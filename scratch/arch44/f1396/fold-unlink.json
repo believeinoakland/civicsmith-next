@@ -1,0 +1,40 @@
+{
+ "reason": "Harvest map §6 item 1397: what the record gives for a letter is a package of its own, `slice/filing-facts`, so links go of entries that `slice/filings` no longer carries out. Technical, by sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1397",
+ "ops": [
+  {
+   "op": "unlink",
+   "src": "g137f4",
+   "rel": "implements",
+   "dst": "y8zgab",
+   "note": "The campaign-spending rule is shown from what the record gives for a letter, which is the new package's; nothing in the code of slice/filings cites it. (item 1397)"
+  },
+  {
+   "op": "unlink",
+   "src": "g137f4",
+   "rel": "implements",
+   "dst": "07m27g",
+   "note": "The venue's standard beside each exhibit is worked out by the new package, and by slice/counsel-packets for a packet. What slice/filings prints of it, it cites by the rule itself. (item 1397)"
+  },
+  {
+   "op": "unlink",
+   "src": "g137f4",
+   "rel": "implements",
+   "dst": "hpvkta",
+   "note": "The check of sentences against the record stands in the new package. What slice/filings does by it, before an approval, it cites by the rules themselves. (item 1397)"
+  },
+  {
+   "op": "unlink",
+   "src": "g137f4",
+   "rel": "implements",
+   "dst": "xcm3zz",
+   "note": "The versions of templates are slice/filing-templates', which implements this; only a test of slice/filings cites it. (item 1397)"
+  }
+ ],
+ "owes": {
+  "y8zgab": [],
+  "07m27g": [],
+  "hpvkta": [],
+  "xcm3zz": []
+ }
+}

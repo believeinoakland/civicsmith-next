@@ -1,0 +1,16 @@
+- Head of the five mended comments: b6804f9ba9. They are in close.txt now.
+- n0np4jq45 (weight 1): close only once cure-beside.test.ts has passed in the landing's list.
+- Port may join more (after-1395.md): draft folds for that part alone.
+- With unit 8 (claude/br-looking): reword vq7txc: the switch governs what nobody asked for (Bob, old ruling K1479); a member may start the assistant on a calculation that they asked for themselves.
+- From the notices of 1394's folds: natqnx4sn (case-judging, told to Port #48; close only if mended), nc4gch47k and n26752yt2 (the folds of zvg7vw and 8ja28f say it now), naa5jxw3v and ndbf6366w (told to Port; close if mended), nd1p0d39q (told to Port).
+- 14:50 UTC, Arch #44: the JOINING SCREEN is out of the joint (a hidden event's id told; item 1234, 525): hwv8dh's "No screen offers this yet" STAYS. Joint: claude/br-joint-1396, body units/br-joint-1396/body.md on claude/p48-scratch.
+- Item 1399 (Port #48, next): A-14 (revises reading 1 of 1394: a member's act that leaves a published breach undetermined is told to the owners), A-17 (approval lists sentences not borne out; approver rewrites or says why it stays; v0sc9r), A-15, A-6, A-18. Next free item: 1400.
+- For item 1399 (tell Port when its unit is drawn): edge/words refusals.ts:1693-1696 `breach_withheld` says "Ask somebody on the project who may see it"; after a withdrawn event nobody may see it until it is brought back (seen with np25bcfay, no notice of its own).
+- 14:57 UTC: nak7qjn3r, n8kzxc041 (new parts joined by walk A), ny1y39v5v, ncxmcpcwh stay OPEN; the first two are taken off close.txt. ar00xf lists first that an edition's breach now reads otherwise, and no owner is told of it (Port #48): say "(Not built yet)" there with this landing; built by 1399, then out.
+- 1399 also: B-7 (a typed quotation found in its cited document goes with that document, like a filled passage), B-8 (To-do: look again before sending), B-1 ("borne out" only of what was held against the cite). Walks A and B done on b6804f9ba9: nothing of weight 1, nobody learned what they may not.
+- Folds read by Arch #44 at dc811caca0: good. hch085 stays linked. Order: 1395's folds first; unlink right before ci.
+- Ruling drafts read by Arch #44. close.txt (47): take out n0np4jq45 unless cure-beside.test.ts passed in the list, ng7d9h8cg unless owners-told.test.ts did. Hold n90stz729 (slice/determinations) at closing.
+- After folding 1396: sort its notices together with 1395's left ones on 8vc2p7, s9p9w3, e7r034 (88, not sorted on purpose: the same entries change again).
+- "owes" is in every fold-*.json now (item 1408; the canon takes it once 1470 is deployed). What a flaw notice carries already isn't named again (s4een1, ar00xf, 33kt9c, e7r034); vkn739 gets its own fold with 1402/1409.
+- vkn739 in fold-docket: hold it against item 1402 before folding.
+- 15:30 UTC: cure-beside and owners-told passed: n0np4jq45, ng7d9h8cg close. 1399: owners are told also where a paper was removed for good (revises 1394 (1)).

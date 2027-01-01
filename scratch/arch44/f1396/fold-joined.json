@@ -1,0 +1,131 @@
+{
+ "reason": "Harvest map §6 item 1396: to whom is told what was kept of an event before it was joined to another, in a determination and in what goes by one, and that an act's event was withdrawn is said where acts are listed, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1396",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "8vc2p7",
+   "body": "Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.\n\nWhere two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a determination, with how its norms read and what Civicsmith states of the act; with what was laid before a norm's questions; with the date of an action; with what a success is about; with a comparison that an AI proposed; with the source of what fills a letter or a packet; and with an event of the timeline that a draft cites. Each of these names the event to a reader only by an id that they knew it by. (Not built yet: the Timeline itself names an event that was joined to another by the id that stands.) So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.",
+   "note": "Whoever saw one of two joined events was told of a determination, a date, a success or a letter's source that had been kept of the other. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "8vc2p7",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "8vc2p7",
+   "rel": "see",
+   "dst": "m8t6ry"
+  },
+  {
+   "op": "edit",
+   "key": "m8t6ry",
+   "body": "No outcome is stated before every question that matters to the part of the norm it speaks of is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and gives as the reason that the team holds something it can't publish. Only a member who may see that thing is told what it is. An outcome that reads the same without it is stated.\n\nTwo events that were joined are one act, and what was laid for either counts for it. Whoever didn't know one of them by the time something was laid for it reads the norm as withheld, and of what was laid is shown only what was laid for the event that they knew. So it is where a question is unread only for a paper that was laid for such an event. Once the two are parted, each has again what was laid for it.",
+   "note": "What was laid for one of two joined events was told to whoever knew only the other. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "m8t6ry",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "m8t6ry",
+   "rel": "see",
+   "dst": "hwv8dh"
+  },
+  {
+   "op": "edit",
+   "key": "v2vz12",
+   "body": "Ending is a member's act. It is refused, naming what is missing, unless one of two things holds.\n\n- **Restored.** Every norm the escalation pursues is settled, and the consequences read addressed. A norm is settled by a recorded cure of either kind (a later act that followed it, or the act undone by the office), one made before the escalation opened too; or because the evidence now shows that it was not broken. At least one is settled by a cure. The page says of each cure whether the norm was followed or the act undone.\n- **No breach.** The evidence now shows of every norm pursued that it was not broken: it was followed, or it asked nothing of the act. Nothing is asked of the consequences then.\n\nA new determination of the same act never shows that a breach was put right, since the evidence on one act reads alike in all its determinations. An undetermined outcome shows neither ending. Nor does a cure that goes by an event withdrawn as a mistake, to whoever could see that event and sees nothing else of it, until it is brought back. Where that was the event of the breach itself, they can't end the escalation either way.\n\nThat a norm read as broken while the event of the act was joined to another is a breach of neither once the two are parted, since nobody can tell whose it was, unless it read so before or reads so still.\n\nThe consequences stay with the breach, whichever determination of the act is the newest. While the evidence shows the breach, one that was cured too, members add to them and say that they were put right. Where it comes to show no breach, they stay and say so, and nothing is added. They are then no harm of any breach: no total adds them up. The one change they still take is to be settled as measuring zero, by a member, where the norm is shown to have been followed or to have asked nothing. If the breach is shown again, that zero reads undetermined until a member revises it. Consequences never recorded read undetermined and block the end as restored. A team that judges the breach did no harm records an assessed part saying so, and addresses it.\n\nWhere one norm was never broken and another was put right, it ends as restored: the page says of each norm what shows it, and never that the office put right the one it hadn't broken, and what was recorded as harm for that one is settled first, as measuring zero. An ended escalation is never reopened; a new breach is a new determination.",
+   "note": "What a norm read as while two events were joined stayed as a breach of both once they were parted. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "v2vz12",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "v2vz12",
+   "rel": "see",
+   "dst": "hwv8dh"
+  },
+  {
+   "op": "edit",
+   "key": "fgqh1e",
+   "body": "Where a norm that a determination names changed since a member last looked, and the outcome worked out anew is the same, that is marked beside the norm, for whoever may see the change, until somebody looks again.\n\nThat the vote by which a norm was adopted or enacted, or at which it starts or ends, was reversed or amended, or that such a statement was withdrawn, is such a change, told to whoever may see both votes and what says so. So is it that either vote was withdrawn as recorded by mistake, or brought back, told to whoever could see what was withdrawn and, where that was the vote that reversed or amended, may see the other vote and what says so. Of a vote at which the norm itself starts or ends, each of these is told only to whoever knew that vote before it was joined to another event, or by the time the norm was recorded.",
+   "note": "That a vote moved by which a norm starts or ends was told to whoever saw the event that it was joined to. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "fgqh1e",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "fgqh1e",
+   "rel": "see",
+   "dst": "8vc2p7"
+  },
+  {
+   "op": "edit",
+   "key": "62dj9f",
+   "body": "An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published, nor while what the evidence shows of it can't be given outside the team; nor while not all of its project may see the event of the act, whoever else sees it, as where that was withdrawn as recorded by mistake, or where they didn't know it before it was joined to another; and nothing of one that ended while what settled any of its rules can't. An end says which ending it was. Of \"no breach\" it says that the evidence now shows none, with both dates; who ended the escalation, and their reason, stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.",
+   "note": "The published record told of an escalation over an act whose event only a hidden paper still held. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "62dj9f",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "62dj9f",
+   "rel": "see",
+   "dst": "qd3qzv"
+  },
+  {
+   "op": "edit",
+   "key": "e7r034",
+   "body": "A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.\n\n**Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.\n\n**It must show:**\n- The objective's condition, progress and gaps, derived and never reported.\n- The declared bar per axis beside the strength reached.\n- The lens in force, or 'no manifest was in force'.\n- Aspirations held and departures marked notable.\n- Participants, owners, visibility setting and its history (to those with full sight).\n- The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.\n- Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.\n- Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.\n- For owners, tension-after-publication items for their published cases.\n- Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.\n- The project's kind of work, which an owner may declare.\n- The way to the suggestions that were set aside in the project, which stand in a list of their own.\n- The acts that the project set beside a rule, but for those replaced since, and what was worked out for it, each leading to its own page. It gives no outcome and no result there, since each would stand without its doubts. Of an act whose event was withdrawn as recorded by mistake it says that, to whoever could see the event and sees nothing else of it.\n- Before an owner closes it, that an action, a plan or a milestone is still open, never how many, or that not all of them could be looked at. Once it is closed, what its measure of success still lacked then, or that it had none.\n\n**It must never show or do:**\n- Never imply project visibility is secrecy.\n- Never show an administrator acts inside a project they do not participate in (except rescue).\n- Aspirations never filter or reorder evidence.\n- Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.\n- Any ranking or priority of plans.",
+   "note": "The list of acts beside rules said of a withdrawn event only that something was withheld. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "e7r034",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "e7r034",
+   "rel": "meets",
+   "dst": "qd3qzv"
+  }
+ ],
+ "owes": {
+  "8vc2p7": [
+   {
+    "package": "slice/case-check-forms",
+    "asks": "RuleUnshown tells of an event once it is joined, also to whoever did not know it. Due before a screen joins events (item 1400)."
+   },
+   {
+    "package": "slice/case-drafts",
+    "asks": "DraftEvent tells of an event once it is joined, also to whoever did not know it. Due before a screen joins events (item 1400)."
+   }
+  ],
+  "m8t6ry": [],
+  "v2vz12": [],
+  "fgqh1e": [],
+  "62dj9f": [],
+  "e7r034": []
+ }
+}

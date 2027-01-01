@@ -1,0 +1,4125 @@
+[
+ {
+  "id": "ngy4mj0tr",
+  "package": "6p7nkq",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/edge/words/src/keys.ts",
+     "line": 140,
+     "declaration": "outsideSaid"
+    },
+    {
+     "path": "packages/edge/words/test/say.test.ts",
+     "line": 361,
+     "declaration": "why a refusal came is said before its facts, a place as a person counts it, with the figure it is past"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n56xdjape",
+  "package": "6w1c8a",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/found/formats/contract.ts",
+     "line": 225,
+     "declaration": "CellsRefused"
+    },
+    {
+     "path": "packages/found/formats/src/cells.ts",
+     "line": 129,
+     "declaration": "readSheets"
+    },
+    {
+     "path": "packages/found/formats/test/doc.test.ts",
+     "line": 164,
+     "declaration": "every place a unit or an item is cited by lies in its document, and no two units share one"
+    },
+    {
+     "path": "packages/found/formats/test/pptx.test.ts",
+     "line": 980,
+     "declaration": "every place a deck's reading gives lies inside the deck by its own facts, and one past it is refused"
+    },
+    {
+     "path": "packages/found/formats/test/xls.test.ts",
+     "line": 194,
+     "declaration": "a sheet the workbook does not hold, and a range that is none, are refused by name"
+    },
+    {
+     "path": "packages/found/formats/test/xlsx.test.ts",
+     "line": 102,
+     "declaration": "an unknown sheet and a range that is not an A1 range on the grid are refused by name"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nwtq9bqzp",
+  "package": "fptxxv",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/found/passages/contract.ts",
+     "line": 395,
+     "declaration": "ExtentOutside"
+    },
+    {
+     "path": "packages/found/passages/src/bounds.ts",
+     "line": 229,
+     "declaration": "checkExtentBounds"
+    },
+    {
+     "path": "packages/found/passages/test/bounds.test.ts",
+     "line": 63,
+     "declaration": "an extent outside its document is refused naming the field, its value and the figure, every bound inclusive"
+    },
+    {
+     "path": "packages/found/passages/test/bounds.test.ts",
+     "line": 216,
+     "declaration": "a bound held is refused even where an earlier bound is undetermined"
+    },
+    {
+     "path": "packages/found/passages/test/bounds.test.ts",
+     "line": 309,
+     "declaration": "a paragraph of a web page is a place, bounded by the page's paragraphs as any document's are"
+    },
+    {
+     "path": "packages/found/passages/test/bounds.test.ts",
+     "line": 432,
+     "declaration": "an extent that does not read is refused as the grammar refuses it, never as outside its document"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nkdeatwew",
+  "package": "dgh7f2",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/found/reading/src/rules/line-places.ts",
+     "line": 32,
+     "declaration": "placesOf"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nn5trp6aa",
+  "package": "b1cjnn",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/kernel/ops/contract.ts",
+     "line": 599,
+     "declaration": "OutsideBound"
+    },
+    {
+     "path": "packages/kernel/ops/src/dispatch.ts",
+     "line": 117,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/kernel/ops/test/dispatch.test.ts",
+     "line": 167,
+     "declaration": "a refusal says why its document is held, the bound its passage is outside, what is wrong with the team's browser and when to ask again, in every answer that refuses"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n1p26hrs0",
+  "package": "5x2y68",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/kernel/passages/CLAUDE.md",
+     "line": 13,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/kernel/passages/contract.ts",
+     "line": 103,
+     "declaration": "PassageReader"
+    },
+    {
+     "path": "packages/kernel/passages/contract.ts",
+     "line": 174,
+     "declaration": "PassageRead"
+    },
+    {
+     "path": "packages/kernel/passages/src/bounds.ts",
+     "line": 75,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/kernel/passages/test/workers/passages.cases.ts",
+     "line": 71,
+     "declaration": "Cases.a passage is answered under the call's sight, with whether the version cited and the newer document hold it"
+    }
+   ]
+  }
+ },
+ {
+  "id": "npnzfcw4y",
+  "package": "ecaq8q",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/intake/interpretation/src/asking.ts",
+     "line": 33,
+     "declaration": "outsideOf"
+    },
+    {
+     "path": "packages/intake/interpretation/test/workers/parts.cases.ts",
+     "line": 207,
+     "declaration": "Cases.a part is refused with what is wrong with its place, and without contribute, sight or a purpose the caller sees"
+    },
+    {
+     "path": "packages/intake/interpretation/test/workers/places.cases.ts",
+     "line": 59,
+     "declaration": "Cases.a proposal whose place has an element that the document doesn't is refused with that, and nothing of it is kept"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nwx8r4rve",
+  "package": "1cfzcf",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/intake/text/contract.ts",
+     "line": 651,
+     "declaration": "PlaceOutside"
+    },
+    {
+     "path": "packages/intake/text/contract.ts",
+     "line": 659,
+     "declaration": "PlaceFinding"
+    },
+    {
+     "path": "packages/intake/text/contract.ts",
+     "line": 865,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/intake/text/contract.ts",
+     "line": 870,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/intake/text/src/cited.ts",
+     "line": 56,
+     "declaration": "outsideOf"
+    },
+    {
+     "path": "packages/intake/text/src/cited.ts",
+     "line": 141,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/intake/text/test/workers/names.cases.ts",
+     "line": 45,
+     "declaration": "Cases.a name that a part read whole doesn't have is none of the document's, and one of its own, or of its reader's, is"
+    },
+    {
+     "path": "packages/intake/text/test/workers/names.cases.ts",
+     "line": 77,
+     "declaration": "Cases.where no list of parts is held a part's own name and a numbered one tell nothing of a part without words"
+    },
+    {
+     "path": "packages/intake/text/test/workers/names.cases.ts",
+     "line": 116,
+     "declaration": "Cases.no part of a PDF has a name, so each is refused"
+    },
+    {
+     "path": "packages/intake/text/test/workers/passages.cases.ts",
+     "line": 158,
+     "declaration": "Cases.a page gives its own words, a picture its own at its place alone, and each says how much of it was read"
+    },
+    {
+     "path": "packages/intake/text/test/workers/reading.cases.ts",
+     "line": 67,
+     "declaration": "Cases.a text is read in order from the start, after a position or at a place, each unit with who read it"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nv8z3d5gc",
+  "package": "h3rj9m",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/intake/withholding/contract.ts",
+     "line": 846,
+     "declaration": "PlaceJudge"
+    },
+    {
+     "path": "packages/intake/withholding/contract.ts",
+     "line": 851,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/intake/withholding/src/redacting.ts",
+     "line": 64,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/intake/withholding/test/workers/placed.cases.ts",
+     "line": 16,
+     "declaration": "Cases.a flag or a member's own copy with a place outside the document is refused whole, and nobody asks of one not seen"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ntq0z546h",
+  "package": "3gmqax",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/action-dates/contract.ts",
+     "line": 424,
+     "declaration": "BasisMalformed"
+    },
+    {
+     "path": "packages/slice/action-dates/src/basis.ts",
+     "line": 117,
+     "declaration": "citesOutside"
+    },
+    {
+     "path": "packages/slice/action-dates/test/workers/places.cases.ts",
+     "line": 61,
+     "declaration": "Cases.a date whose passage lies outside its document is refused as it comes in, and one kept from before can be set aside"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n22zec7gy",
+  "package": "07eemd",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/bias/contract.ts",
+     "line": 447,
+     "declaration": "SetFindingCode"
+    },
+    {
+     "path": "packages/slice/bias/contract.ts",
+     "line": 475,
+     "declaration": "SetFinding"
+    },
+    {
+     "path": "packages/slice/bias/src/judge.ts",
+     "line": 39,
+     "declaration": "askPassages"
+    },
+    {
+     "path": "packages/slice/bias/test/workers/sets.cases.ts",
+     "line": 205,
+     "declaration": "Cases.a passage newly cited is asked of the record, and one cited already is not asked again"
+    },
+    {
+     "path": "packages/slice/bias/test/workers/sets.cases.ts",
+     "line": 250,
+     "declaration": "Cases.every passage refused is told, each by its place among those its statement cites"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nm81ccwwt",
+  "package": "2kkwjm",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/content/contract.ts",
+     "line": 266,
+     "declaration": "PlaceOutside"
+    },
+    {
+     "path": "packages/slice/content/contract.ts",
+     "line": 283,
+     "declaration": "PlaceFinding"
+    },
+    {
+     "path": "packages/slice/content/contract.ts",
+     "line": 1454,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/slice/content/contract.ts",
+     "line": 1472,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/slice/content/contract.ts",
+     "line": 1497,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/slice/content/src/made-from.ts",
+     "line": 13,
+     "declaration": "placeInDocument"
+    },
+    {
+     "path": "packages/slice/content/src/passages.ts",
+     "line": 17,
+     "declaration": "placeBounds"
+    },
+    {
+     "path": "packages/slice/content/src/passages.ts",
+     "line": 32,
+     "declaration": "passageReader"
+    },
+    {
+     "path": "packages/slice/content/src/places.ts",
+     "line": 122,
+     "declaration": "held"
+    },
+    {
+     "path": "packages/slice/content/test/workers/names.cases.ts",
+     "line": 17,
+     "declaration": "Cases.an element that a letter read whole doesn't have is refused wherever a place is given, and its own is not"
+    },
+    {
+     "path": "packages/slice/content/test/workers/observing.cases.ts",
+     "line": 98,
+     "declaration": "Cases.an account's paragraphs are cited by its own words, and none past them"
+    },
+    {
+     "path": "packages/slice/content/test/workers/passages.cases.ts",
+     "line": 140,
+     "declaration": "Cases.a place is refused by name: malformed, outside with the figure, without text, or without the words given for it"
+    },
+    {
+     "path": "packages/slice/content/test/workers/passages.cases.ts",
+     "line": 194,
+     "declaration": "Cases.a place to be looked at is told with its document's bytes and in this program's words, and a document out of use has none"
+    },
+    {
+     "path": "packages/slice/content/test/workers/searching.cases.ts",
+     "line": 304,
+     "declaration": "Cases.a register's row is cited by its cells, and carries the law's notice, as a document of such rows does"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n7g2redka",
+  "package": "wt9dw8",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/contradiction-acts/test/workers/deciding.cases.ts",
+     "line": 335,
+     "declaration": "Cases.an act is refused by its own code, and writes nothing"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nm18gg87b",
+  "package": "xy6e31",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/steps/src/finds.ts",
+     "line": 81,
+     "declaration": "passageOf"
+    },
+    {
+     "path": "packages/slice/steps/test/workers/places.cases.ts",
+     "line": 36,
+     "declaration": "Cases.a place that a document which was read doesn't have is refused, and of one not read yet it is taken"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n0gc05e5v",
+  "package": "g5dgnf",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/analysis/contract.ts",
+     "line": 322,
+     "declaration": "PassageUnknown"
+    },
+    {
+     "path": "packages/substrate/analysis/src/citations.ts",
+     "line": 23,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/analysis/test/workers/citations.cases.ts",
+     "line": 145,
+     "declaration": "Cases.a passage its document does not hold is refused, naming the document and what the passage is outside"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nc5kej6ts",
+  "package": "q31m4r",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/calendar/src/citing.ts",
+     "line": 44,
+     "declaration": "mayCite"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/citing.cases.ts",
+     "line": 98,
+     "declaration": "Cases.no act cites a passage outside its document, and one naming only the document is not refused for it"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ns842y6sf",
+  "package": "k36rq5",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/contracts/contract.ts",
+     "line": 331,
+     "declaration": "PassageOutside"
+    },
+    {
+     "path": "packages/substrate/contracts/src/citations.ts",
+     "line": 49,
+     "declaration": "citePassage"
+    },
+    {
+     "path": "packages/substrate/contracts/test/workers/citations.cases.ts",
+     "line": 92,
+     "declaration": "Cases.no act cites a passage outside its document, and each names the document"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n7g4k3vbn",
+  "package": "705rzq",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/datasets/src/citations.ts",
+     "line": 38,
+     "declaration": "judgePassage"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nxgrw9tsv",
+  "package": "ngy87k",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/entities/contract.ts",
+     "line": 178,
+     "declaration": "PassageOutside"
+    },
+    {
+     "path": "packages/substrate/entities/src/citing.ts",
+     "line": 45,
+     "declaration": "judgeCited"
+    },
+    {
+     "path": "packages/substrate/entities/test/workers/citing.cases.ts",
+     "line": 41,
+     "declaration": "Cases.a passage of a document not released for use, or outside its document, is not cited and nothing is written"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nkfxs2fws",
+  "package": "q71nkk",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/judgments/test/workers/acts.cases.ts",
+     "line": 350,
+     "declaration": "Cases.a link and a treatment are refused where a document is not in use or does not hold the passage, and say a place not told"
+    },
+    {
+     "path": "packages/substrate/judgments/test/workers/proceedings.cases.ts",
+     "line": 330,
+     "declaration": "Cases.a caption is refused where its document is not in use or does not hold it, and a place not told is said to who sees it"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n2mmyzm5p",
+  "package": "bvq9y4",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/law/test/workers/relate.cases.ts",
+     "line": 197,
+     "declaration": "Cases.a relation is refused where its document is not in use or does not hold the passage, and says a place not told"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nzhpya9y6",
+  "package": "h4cjzp",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/money-sums/src/citations.ts",
+     "line": 23,
+     "declaration": "citePassage"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nehm797m1",
+  "package": "bb0wwv",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/money/contract.ts",
+     "line": 805,
+     "declaration": "PassageOutside"
+    },
+    {
+     "path": "packages/substrate/money/src/citations.ts",
+     "line": 29,
+     "declaration": "citePassage"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/citations.cases.ts",
+     "line": 111,
+     "declaration": "Cases.no act cites a passage outside its document, and each names the document"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/citations.cases.ts",
+     "line": 290,
+     "declaration": "Cases.a proposal whose passage is since found outside its document is not taken up"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n0h3faf4h",
+  "package": "xcrk91",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/norms/contract.ts",
+     "line": 493,
+     "declaration": "PassageOutsideDocument"
+    },
+    {
+     "path": "packages/substrate/norms/src/cited.ts",
+     "line": 38,
+     "declaration": "ask"
+    },
+    {
+     "path": "packages/substrate/norms/test/workers/beside.cases.ts",
+     "line": 149,
+     "declaration": "Cases.a refusal of what is taken up names the document and why, and tells a layer's own code as that layer's"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n52cqnt1c",
+  "package": "k7jj2s",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/obligations/contract.ts",
+     "line": 574,
+     "declaration": "PassageUnknown"
+    },
+    {
+     "path": "packages/substrate/obligations/src/citations.ts",
+     "line": 23,
+     "declaration": "judgeCitations"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nzspmvgxe",
+  "package": "mkze59",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/office-acts/src/citing.ts",
+     "line": 34,
+     "declaration": "cited"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n6m3kb9j6",
+  "package": "7vbye9",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/organisation-forms/contract.ts",
+     "line": 284,
+     "declaration": "PassageOutside"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ny0qm199j",
+  "package": "4c80v3",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/organisations/src/citations.ts",
+     "line": 23,
+     "declaration": "citePassage"
+    },
+    {
+     "path": "packages/substrate/organisations/test/workers/citations.cases.ts",
+     "line": 84,
+     "declaration": "Cases.no act cites a passage outside its document, and each names the document"
+    },
+    {
+     "path": "packages/substrate/organisations/test/workers/citations.cases.ts",
+     "line": 170,
+     "declaration": "Cases.a proposal whose passage is since found outside its document is not taken up"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ngsb7e80b",
+  "package": "7nmas2",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/people/src/citations.ts",
+     "line": 23,
+     "declaration": "citePassage"
+    },
+    {
+     "path": "packages/substrate/people/test/workers/citations.cases.ts",
+     "line": 85,
+     "declaration": "Cases.no act cites a passage outside its document, and each names the document"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ndkgzsny2",
+  "package": "w2ct9n",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/policies/test/workers/acts.cases.ts",
+     "line": 325,
+     "declaration": "Cases.a policy's acts are refused where a document is not in use or does not hold the passage, and say a place not told"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nkvv8vxsf",
+  "package": "23t589",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/standards/test/workers/incorporate.cases.ts",
+     "line": 193,
+     "declaration": "Cases.an incorporation is refused where its document is not in use or does not hold the passage, and says a place not told"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n8wd6wdbc",
+  "package": "gsxg34",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/ties/src/citing.ts",
+     "line": 47,
+     "declaration": "mayCite"
+    },
+    {
+     "path": "packages/substrate/ties/test/workers/citing.cases.ts",
+     "line": 322,
+     "declaration": "Cases.no act cites a document held out of use, or a passage outside it, and each names the document"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nrae41243",
+  "package": "y74wrq",
+  "kind": "requirement",
+  "subject": "5fyehr",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.",
+    "status": "current"
+   },
+   "after": {
+    "key": "5fyehr",
+    "parent": "1eepkt",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An extent outside its document is refused by name, with the figure in the refusal",
+    "why": "",
+    "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/time/src/citing.ts",
+     "line": 47,
+     "declaration": "mayCite"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/citing.cases.ts",
+     "line": 114,
+     "declaration": "Cases.no act cites a passage outside its document, and one naming only the document is not refused for it"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nh785p052",
+  "package": "xqy2n0",
+  "kind": "requirement",
+  "subject": "2pb6vf",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.",
+    "status": "current"
+   },
+   "after": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that are linked to none of the powers asked for, or, where every power was, to none that the member saw. An act that uses only another power is among these, and the table doesn't say so. Where two events were joined into one before the table was made, it names the one that stands, the same for everybody, and is shown only to whoever knew the event as its maker did. So it is too where it tells that an act used a power, of a line between somebody and an office, of a due date counted from such a line, or whether the rule behind a duty or a power was in force, where that goes by such an event. A later joining or parting changes none of its rows. A machine never freezes one.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/subjects/src/acts-table.ts",
+     "line": 237,
+     "declaration": "actsOn"
+    },
+    {
+     "path": "packages/ui/subjects/src/power-freeze.ts",
+     "line": 115,
+     "declaration": "freezing"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nmp0q39qt",
+  "package": "g5dgnf",
+  "kind": "requirement",
+  "subject": "2pb6vf",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.",
+    "status": "current"
+   },
+   "after": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that are linked to none of the powers asked for, or, where every power was, to none that the member saw. An act that uses only another power is among these, and the table doesn't say so. Where two events were joined into one before the table was made, it names the one that stands, the same for everybody, and is shown only to whoever knew the event as its maker did. So it is too where it tells that an act used a power, of a line between somebody and an office, of a due date counted from such a line, or whether the rule behind a duty or a power was in force, where that goes by such an event. A later joining or parting changes none of its rows. A machine never freezes one.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": []
+  }
+ },
+ {
+  "id": "nq7p1tk3k",
+  "package": "705rzq",
+  "kind": "requirement",
+  "subject": "2pb6vf",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.",
+    "status": "current"
+   },
+   "after": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that are linked to none of the powers asked for, or, where every power was, to none that the member saw. An act that uses only another power is among these, and the table doesn't say so. Where two events were joined into one before the table was made, it names the one that stands, the same for everybody, and is shown only to whoever knew the event as its maker did. So it is too where it tells that an act used a power, of a line between somebody and an office, of a due date counted from such a line, or whether the rule behind a duty or a power was in force, where that goes by such an event. A later joining or parting changes none of its rows. A machine never freezes one.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/datasets/CLAUDE.md",
+     "line": 16,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/substrate/datasets/contract.ts",
+     "line": 1082,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/datasets/contract.ts",
+     "line": 1121,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/datasets/src/acts-table.ts",
+     "line": 322,
+     "declaration": "holdActs"
+    },
+    {
+     "path": "packages/substrate/datasets/src/occurrence-acts.ts",
+     "line": 275,
+     "declaration": "freezeOccurrencesRun"
+    },
+    {
+     "path": "packages/substrate/datasets/src/uses.ts",
+     "line": 204,
+     "declaration": "unlinkedOf"
+    },
+    {
+     "path": "packages/substrate/datasets/src/uses.ts",
+     "line": 254,
+     "declaration": "freezeUsesRun"
+    },
+    {
+     "path": "packages/substrate/datasets/test/workers/acts.cases.ts",
+     "line": 344,
+     "declaration": "Cases.a duty's table has every dated act with how the duty stood to it, and tells the others beside, each once"
+    },
+    {
+     "path": "packages/substrate/datasets/test/workers/event-joined.cases.ts",
+     "line": 25,
+     "declaration": "Cases.a table that was frozen of two events joined is still told, once they are parted, to who knew one of them alone"
+    },
+    {
+     "path": "packages/substrate/datasets/test/workers/sets.cases.ts",
+     "line": 389,
+     "declaration": "Cases.a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation"
+    },
+    {
+     "path": "packages/substrate/datasets/test/workers/sets.cases.ts",
+     "line": 467,
+     "declaration": "Cases.an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now"
+    },
+    {
+     "path": "packages/substrate/datasets/test/workers/uses-since.cases.ts",
+     "line": 13,
+     "declaration": "Cases.a table of uses frozen after a joining, and its number of those canceled, is read by whom the power's own page tells of the use"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n7vt4h95m",
+  "package": "2c0b51",
+  "kind": "requirement",
+  "subject": "2pb6vf",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.",
+    "status": "current"
+   },
+   "after": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that are linked to none of the powers asked for, or, where every power was, to none that the member saw. An act that uses only another power is among these, and the table doesn't say so. Where two events were joined into one before the table was made, it names the one that stands, the same for everybody, and is shown only to whoever knew the event as its maker did. So it is too where it tells that an act used a power, of a line between somebody and an office, of a due date counted from such a line, or whether the rule behind a duty or a power was in force, where that goes by such an event. A later joining or parting changes none of its rows. A machine never freezes one.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/obligation-forms/contract.ts",
+     "line": 686,
+     "declaration": "HeldUse"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nr9m4frh3",
+  "package": "k7jj2s",
+  "kind": "requirement",
+  "subject": "2pb6vf",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that nobody linked to a power. A machine never freezes one.",
+    "status": "current"
+   },
+   "after": {
+    "key": "2pb6vf",
+    "parent": "4xbafs",
+    "pos": 1,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does",
+    "why": "",
+    "body": "The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. So can the acts that set one duty or prohibition running, every one in the days asked, with how each stands. The two are never one table. An act with no known day and one that was canceled are no row; how many there are is told beside, with those outside the duty's limits, and with the acts of such a kind that are linked to none of the powers asked for, or, where every power was, to none that the member saw. An act that uses only another power is among these, and the table doesn't say so. Where two events were joined into one before the table was made, it names the one that stands, the same for everybody, and is shown only to whoever knew the event as its maker did. So it is too where it tells that an act used a power, of a line between somebody and an office, of a due date counted from such a line, or whether the rule behind a duty or a power was in force, where that goes by such an event. A later joining or parting changes none of its rows. A machine never freezes one.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/obligations/contract.ts",
+     "line": 928,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/obligations/contract.ts",
+     "line": 1478,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/obligations/src/powers.ts",
+     "line": 241,
+     "declaration": "heldUsesRead"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/joined.cases.ts",
+     "line": 209,
+     "declaration": "Cases.what must be seen to be told that the duty was met names a paper of the joined vote where it was matched to that before, and none once it was matched since"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/powers.cases.ts",
+     "line": 233,
+     "declaration": "Cases.the held uses of powers are read for a table, an office's or every one, oldest first, with whether more were held"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/powers.cases.ts",
+     "line": 278,
+     "declaration": "Cases.two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/powers.cases.ts",
+     "line": 304,
+     "declaration": "Cases.a use put off or canceled is placed nowhere: read whatever the days asked, after every dated one"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nr8febcz7",
+  "package": "xqy2n0",
+  "kind": "requirement",
+  "subject": "w1n2k5",
+  "since": "ck8cpvc2f",
+  "sources": [
+   "ck8cpvc2f"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:56.211Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "ck8cpvc2f",
+  "diff": {
+   "before": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.",
+    "status": "current"
+   },
+   "after": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.\n\nA member may tie a figure to an event that was recorded after it, where they see both. That is their word, and never what the source says. Every such act is kept, with who and when, and it can be taken back; so can an event that the figure was recorded with. Of a figure's events the one tied last comes first, and the first that has a day gives it; where that one was put off or canceled, there is no day, and no other event stands in for it. Where an event that comes before it was withdrawn as a mistake, whoever could see it reads that the day isn't known, though an older event has one, until an event with a day is tied anew or the withdrawn one is brought back. A tie to a withdrawn event can't be taken back until the event is brought back, but the figure can be tied to another meanwhile.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "ck8cpvc2f",
+     "reason": "Harvest map §6 item 1395: a figure of money is tied to an event that was recorded after it, and which package reads the chain of authority, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/subjects/src/money-figures.ts",
+     "line": 113,
+     "declaration": "dated"
+    },
+    {
+     "path": "packages/ui/subjects/src/money-tying.ts",
+     "line": 51,
+     "declaration": "tying"
+    },
+    {
+     "path": "packages/ui/subjects/test/money-tying.test.ts",
+     "line": 68,
+     "declaration": "the first event with a day says when a figure's money moved, and no later one where that is put off or canceled, or one was withdrawn"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ndjt6vs2b",
+  "package": "zxxx5t",
+  "kind": "requirement",
+  "subject": "w1n2k5",
+  "since": "ck8cpvc2f",
+  "sources": [
+   "ck8cpvc2f"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:56.211Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "ck8cpvc2f",
+  "diff": {
+   "before": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.",
+    "status": "current"
+   },
+   "after": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.\n\nA member may tie a figure to an event that was recorded after it, where they see both. That is their word, and never what the source says. Every such act is kept, with who and when, and it can be taken back; so can an event that the figure was recorded with. Of a figure's events the one tied last comes first, and the first that has a day gives it; where that one was put off or canceled, there is no day, and no other event stands in for it. Where an event that comes before it was withdrawn as a mistake, whoever could see it reads that the day isn't known, though an older event has one, until an event with a day is tied anew or the withdrawn one is brought back. A tie to a withdrawn event can't be taken back until the event is brought back, but the figure can be tied to another meanwhile.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "ck8cpvc2f",
+     "reason": "Harvest map §6 item 1395: a figure of money is tied to an event that was recorded after it, and which package reads the chain of authority, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/projects/test/workers/tied.cases.ts",
+     "line": 14,
+     "declaration": "Cases.an amount counted by a payment's event is read anew once a member parts the figure from it, though it names it no more"
+    }
+   ]
+  }
+ },
+ {
+  "id": "npghs5jcy",
+  "package": "h4cjzp",
+  "kind": "requirement",
+  "subject": "w1n2k5",
+  "since": "ck8cpvc2f",
+  "sources": [
+   "ck8cpvc2f"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:56.211Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "ck8cpvc2f",
+  "diff": {
+   "before": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.",
+    "status": "current"
+   },
+   "after": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.\n\nA member may tie a figure to an event that was recorded after it, where they see both. That is their word, and never what the source says. Every such act is kept, with who and when, and it can be taken back; so can an event that the figure was recorded with. Of a figure's events the one tied last comes first, and the first that has a day gives it; where that one was put off or canceled, there is no day, and no other event stands in for it. Where an event that comes before it was withdrawn as a mistake, whoever could see it reads that the day isn't known, though an older event has one, until an event with a day is tied anew or the withdrawn one is brought back. A tie to a withdrawn event can't be taken back until the event is brought back, but the figure can be tied to another meanwhile.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "ck8cpvc2f",
+     "reason": "Harvest map §6 item 1395: a figure of money is tied to an event that was recorded after it, and which package reads the chain of authority, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/money-sums/src/contract-money.ts",
+     "line": 207,
+     "declaration": "dueOf"
+    },
+    {
+     "path": "packages/substrate/money-sums/src/contract-money.ts",
+     "line": 263,
+     "declaration": "debtService"
+    },
+    {
+     "path": "packages/substrate/money-sums/test/workers/checks.cases.ts",
+     "line": 240,
+     "declaration": "Cases.a payment put off or canceled dates no amount: apart from the schedule's rows, until its day is known"
+    },
+    {
+     "path": "packages/substrate/money-sums/test/workers/checks.cases.ts",
+     "line": 343,
+     "declaration": "Cases.a payment put off or canceled leaves its amount undated, never dated by another event the fact concerns"
+    },
+    {
+     "path": "packages/substrate/money-sums/test/workers/checks.cases.ts",
+     "line": 637,
+     "declaration": "Cases.a debt fact concerning two dated events is placed at the first it names, whatever their ids"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n6h84jtxw",
+  "package": "bb0wwv",
+  "kind": "requirement",
+  "subject": "w1n2k5",
+  "since": "ck8cpvc2f",
+  "sources": [
+   "ck8cpvc2f"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:56.211Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "ck8cpvc2f",
+  "diff": {
+   "before": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.",
+    "status": "current"
+   },
+   "after": {
+    "key": "w1n2k5",
+    "parent": "210bak",
+    "pos": 3,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "The period is the accounting period only; the date a payment happened is the event's",
+    "why": "",
+    "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.\n\nA member may tie a figure to an event that was recorded after it, where they see both. That is their word, and never what the source says. Every such act is kept, with who and when, and it can be taken back; so can an event that the figure was recorded with. Of a figure's events the one tied last comes first, and the first that has a day gives it; where that one was put off or canceled, there is no day, and no other event stands in for it. Where an event that comes before it was withdrawn as a mistake, whoever could see it reads that the day isn't known, though an older event has one, until an event with a day is tied anew or the withdrawn one is brought back. A tie to a withdrawn event can't be taken back until the event is brought back, but the figure can be tied to another meanwhile.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "ck8cpvc2f",
+     "reason": "Harvest map §6 item 1395: a figure of money is tied to an event that was recorded after it, and which package reads the chain of authority, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/money/contract.ts",
+     "line": 382,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/money/contract.ts",
+     "line": 464,
+     "declaration": "AccountingPeriod"
+    },
+    {
+     "path": "packages/substrate/money/contract.ts",
+     "line": 972,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/money/contract.ts",
+     "line": 1466,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/money/src/facts.ts",
+     "line": 286,
+     "declaration": "concernsKept"
+    },
+    {
+     "path": "packages/substrate/money/src/find.ts",
+     "line": 121,
+     "declaration": "candidate"
+    },
+    {
+     "path": "packages/substrate/money/src/handle.ts",
+     "line": 189,
+     "declaration": "moneyLane"
+    },
+    {
+     "path": "packages/substrate/money/src/tables.ts",
+     "line": 93,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/money/src/tying.ts",
+     "line": 21,
+     "declaration": "tieToEventRun"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/facts.cases.ts",
+     "line": 1033,
+     "declaration": "Cases.a bound row's day is refused where the jurisdiction holds no zone, as a recorded fact's is"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/find.cases.ts",
+     "line": 201,
+     "declaration": "Cases.the days asked are set against the accounting period, and a fact whose period is undetermined says so"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/flows.cases.ts",
+     "line": 116,
+     "declaration": "Cases.the money lane places each fact at the when of the event it concerns, never its period, with its parties"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/flows.cases.ts",
+     "line": 150,
+     "declaration": "Cases.a payment put off or canceled is nowhere in the money lane until its day is known, never at another event's"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/tying.cases.ts",
+     "line": 33,
+     "declaration": "Cases.a figure is dated by the event that a member ties it to, told as that member's word, and not once the tie is taken back"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/tying.cases.ts",
+     "line": 53,
+     "declaration": "Cases.the event tied last dates a figure, one that it was recorded with too once it is tied again"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/tying.cases.ts",
+     "line": 73,
+     "declaration": "Cases.a figure parted from an event that it was recorded with names it no more, and isn't found by it"
+    },
+    {
+     "path": "packages/substrate/money/test/workers/tying.cases.ts",
+     "line": 132,
+     "declaration": "Cases.an event joined into another is that one: tied already by either id, and parted from the figure by either"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nf67qycw0",
+  "package": "xqy2n0",
+  "kind": "requirement",
+  "subject": "nee22w",
+  "since": "cbtb005k4",
+  "sources": [
+   "cbtb005k4"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:50.095Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cbtb005k4",
+  "diff": {
+   "before": {
+    "key": "nee22w",
+    "parent": "42emzy",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one",
+    "why": "",
+    "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone. (Not built yet: Explore connections still shows a match to whoever doesn't see the event that set the duty off.)",
+    "status": "current"
+   },
+   "after": {
+    "key": "nee22w",
+    "parent": "42emzy",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one",
+    "why": "",
+    "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cbtb005k4",
+     "reason": "Harvest map §6 item 1395: where a member is told what went with an event that was withdrawn as recorded by mistake, and who is shown in Explore connections that something met a duty, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/subjects/src/due-limits.ts",
+     "line": 299,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/subjects/src/due-met.ts",
+     "line": 109,
+     "declaration": "metBy"
+    },
+    {
+     "path": "packages/ui/subjects/src/due-met.ts",
+     "line": 214,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/subjects/src/due-met.ts",
+     "line": 236,
+     "declaration": "sayingWhatMet"
+    },
+    {
+     "path": "packages/ui/subjects/test/matched-to.test.ts",
+     "line": 27,
+     "declaration": "what a duty was matched to is called what met it only where it did"
+    },
+    {
+     "path": "packages/ui/subjects/test/subjects.test.ts",
+     "line": 3844,
+     "declaration": "wherever an answer tells that something read in a letter went, its page says so, where nothing is left in the list too"
+    },
+    {
+     "path": "packages/ui/subjects/test/subjects.test.ts",
+     "line": 4214,
+     "declaration": "a member says which event met a duty, of those up to today, and nothing is sent once another's word stands there"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nmgg5k3kk",
+  "package": "2c0b51",
+  "kind": "requirement",
+  "subject": "nee22w",
+  "since": "cbtb005k4",
+  "sources": [
+   "cbtb005k4"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:50.095Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cbtb005k4",
+  "diff": {
+   "before": {
+    "key": "nee22w",
+    "parent": "42emzy",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one",
+    "why": "",
+    "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone. (Not built yet: Explore connections still shows a match to whoever doesn't see the event that set the duty off.)",
+    "status": "current"
+   },
+   "after": {
+    "key": "nee22w",
+    "parent": "42emzy",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one",
+    "why": "",
+    "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cbtb005k4",
+     "reason": "Harvest map §6 item 1395: where a member is told what went with an event that was withdrawn as recorded by mistake, and who is shown in Explore connections that something met a duty, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/obligation-forms/contract.ts",
+     "line": 461,
+     "declaration": "Match"
+    },
+    {
+     "path": "packages/substrate/obligation-forms/contract.ts",
+     "line": 482,
+     "declaration": "MatchTakenBack"
+    },
+    {
+     "path": "packages/substrate/obligation-forms/contract.ts",
+     "line": 617,
+     "declaration": "NotOwed"
+    }
+   ]
+  }
+ },
+ {
+  "id": "npxqdwcrh",
+  "package": "k7jj2s",
+  "kind": "requirement",
+  "subject": "nee22w",
+  "since": "cbtb005k4",
+  "sources": [
+   "cbtb005k4"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:50.095Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cbtb005k4",
+  "diff": {
+   "before": {
+    "key": "nee22w",
+    "parent": "42emzy",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one",
+    "why": "",
+    "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone. (Not built yet: Explore connections still shows a match to whoever doesn't see the event that set the duty off.)",
+    "status": "current"
+   },
+   "after": {
+    "key": "nee22w",
+    "parent": "42emzy",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one",
+    "why": "",
+    "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cbtb005k4",
+     "reason": "Harvest map §6 item 1395: where a member is told what went with an event that was withdrawn as recorded by mistake, and who is shown in Explore connections that something met a duty, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/obligations/contract.ts",
+     "line": 1072,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/obligations/src/came.ts",
+     "line": 71,
+     "declaration": "matchCame"
+    },
+    {
+     "path": "packages/substrate/obligations/src/event-keys.ts",
+     "line": 94,
+     "declaration": "rowsFor"
+    },
+    {
+     "path": "packages/substrate/obligations/src/expunged.ts",
+     "line": 225,
+     "declaration": "takeRecorded"
+    },
+    {
+     "path": "packages/substrate/obligations/src/matches.ts",
+     "line": 52,
+     "declaration": "governingOf"
+    },
+    {
+     "path": "packages/substrate/obligations/src/matching.ts",
+     "line": 28,
+     "declaration": "matchRun"
+    },
+    {
+     "path": "packages/substrate/obligations/src/named.ts",
+     "line": 236,
+     "declaration": "matchedTo"
+    },
+    {
+     "path": "packages/substrate/obligations/src/occurrences.ts",
+     "line": 633,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/obligations/src/occurrences.ts",
+     "line": 875,
+     "declaration": "deriveOccurrence"
+    },
+    {
+     "path": "packages/substrate/obligations/src/occurrences.ts",
+     "line": 1105,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/obligations/src/stands-on.ts",
+     "line": 36,
+     "declaration": "isByMatch"
+    },
+    {
+     "path": "packages/substrate/obligations/src/tables.ts",
+     "line": 76,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/ahead.cases.ts",
+     "line": 101,
+     "declaration": "Cases.what a duty is matched to meets it from the day that it happens, and until then the duty stands as without it"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/ahead.cases.ts",
+     "line": 278,
+     "declaration": "Cases.one still to come that corrects an earlier match governs all the same, so the earlier doesn't come back"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/condition.cases.ts",
+     "line": 165,
+     "declaration": "Cases.one that comes to lie outside is recorded once as owed no more, and anew once it lies within again, with the match it had"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/day-unfound.cases.ts",
+     "line": 66,
+     "declaration": "Cases.what a member says met a duty, on a day still to come that no paper gives, may have been, and nobody is overdue"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/event-withdrawn.cases.ts",
+     "line": 56,
+     "declaration": "Cases.a duty met by an event that was withdrawn is undetermined once it is due, until the match is taken back"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/force.cases.ts",
+     "line": 440,
+     "declaration": "Cases.a source found later to have ended before takes its occurrence with it, and what was recorded of it is kept and told; who may not see what ended it is told of nothing"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/joined.cases.ts",
+     "line": 13,
+     "declaration": "Cases.a duty met before its vote was joined into another is still met, by the old key too, for whoever sees that vote, and for nobody else"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/joined.cases.ts",
+     "line": 74,
+     "declaration": "Cases.of two that contradict each other the kept vote's governs where it is the later; one taken back before the joining undoes nothing of the other's"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/joined.cases.ts",
+     "line": 98,
+     "declaration": "Cases.a correction made since the joining and taken back revives nothing that it had corrected, of either vote; parted again, each has its own"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/joined.cases.ts",
+     "line": 123,
+     "declaration": "Cases.a correction made once two votes were one revives nothing when it is taken back after both were joined into a third"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/kept-ahead.cases.ts",
+     "line": 13,
+     "declaration": "Cases.a match held as made in the next second is recorded by a pass a second later, and not with the next hour's"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/met-by-hidden.cases.ts",
+     "line": 37,
+     "declaration": "Cases.what met a duty is told from either end to whoever sees the vote that set it off, one line for one occurrence once two votes are one, and to nobody who sees the letter alone"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/occurrence-at.cases.ts",
+     "line": 314,
+     "declaration": "Cases.every occurrence a window lists is read and matched by its key, however many events one day holds"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/occurrences.cases.ts",
+     "line": 210,
+     "declaration": "Cases.a later match governs and the earlier is kept; as known on an earlier day, the earlier governs"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/opened.cases.ts",
+     "line": 46,
+     "declaration": "Cases.what was matched while only one project knew of the vote stays theirs once all do, until somebody matches it again"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/opened.cases.ts",
+     "line": 127,
+     "declaration": "Cases.whoever sees only the letter that was joined into another has what they matched since still, once the two are parted"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/transitions.cases.ts",
+     "line": 620,
+     "declaration": "Cases.a match taken back leaves a duty as it stood, told to whoever saw the match, and nothing of either act to whoever didn't"
+    },
+    {
+     "path": "packages/substrate/obligations/test/workers/transitions.cases.ts",
+     "line": 714,
+     "declaration": "Cases.each is told what a duty comes to by the matches that they see, once, and nothing of another's: a match hidden, opened, taken back or over one they see"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nr0gam89h",
+  "package": "q31m4r",
+  "kind": "requirement",
+  "subject": "kf1hnz",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "kf1hnz",
+    "parent": "sxxs0r",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations",
+    "why": "",
+    "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.",
+    "status": "current"
+   },
+   "after": {
+    "key": "kf1hnz",
+    "parent": "sxxs0r",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations",
+    "why": "",
+    "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. The larger event is told only to whoever sees that one too. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": []
+  }
+ },
+ {
+  "id": "na0767d7b",
+  "package": "srq0e1",
+  "kind": "requirement",
+  "subject": "kf1hnz",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "kf1hnz",
+    "parent": "sxxs0r",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations",
+    "why": "",
+    "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.",
+    "status": "current"
+   },
+   "after": {
+    "key": "kf1hnz",
+    "parent": "sxxs0r",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations",
+    "why": "",
+    "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. The larger event is told only to whoever sees that one too. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/event-forms/CLAUDE.md",
+     "line": 16,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/substrate/event-forms/contract.ts",
+     "line": 177,
+     "declaration": "Event"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nn3114tz4",
+  "package": "y74wrq",
+  "kind": "requirement",
+  "subject": "kf1hnz",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "kf1hnz",
+    "parent": "sxxs0r",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations",
+    "why": "",
+    "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.",
+    "status": "current"
+   },
+   "after": {
+    "key": "kf1hnz",
+    "parent": "sxxs0r",
+    "pos": 2,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations",
+    "why": "",
+    "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. The larger event is told only to whoever sees that one too. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may show such an address follows the rule for addresses printed in documents.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/time/src/event-acts.ts",
+     "line": 246,
+     "declaration": "judgeEvent"
+    },
+    {
+     "path": "packages/substrate/time/src/event-acts.ts",
+     "line": 381,
+     "declaration": "setWhereNow"
+    },
+    {
+     "path": "packages/substrate/time/src/events.ts",
+     "line": 932,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/time/src/events.ts",
+     "line": 1039,
+     "declaration": "upwardFrom"
+    },
+    {
+     "path": "packages/substrate/time/src/events.ts",
+     "line": 1384,
+     "declaration": "eventView"
+    },
+    {
+     "path": "packages/substrate/time/src/import.ts",
+     "line": 177,
+     "declaration": "bringPlace"
+    },
+    {
+     "path": "packages/substrate/time/src/import.ts",
+     "line": 493,
+     "declaration": "importSourceRowsRun"
+    },
+    {
+     "path": "packages/substrate/time/src/tables.ts",
+     "line": 103,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/events.cases.ts",
+     "line": 292,
+     "declaration": "Cases.where and status are recorded with the attestation stating them, a named one of the event's or a further one"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/import.cases.ts",
+     "line": 69,
+     "declaration": "Cases.an imported row is never set within an event that lies within it"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/import.cases.ts",
+     "line": 380,
+     "declaration": "Cases.a re-import brings an event to the place its row now states, and one stated again leaves a member's, though it cites that row"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/parted.cases.ts",
+     "line": 285,
+     "declaration": "Cases.a source's next row takes the place of what its own event had, and never of what one split from it keeps"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/parted.cases.ts",
+     "line": 330,
+     "declaration": "Cases.what a source's row says while two are joined is of the one that it names, once they are parted"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/parted.cases.ts",
+     "line": 385,
+     "declaration": "Cases.what an event states of another is its own again, in its order, whatever either was joined into meanwhile"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/reads.cases.ts",
+     "line": 433,
+     "declaration": "Cases.an event is read only through attestations the call may see; one it may see none of is unknown to it"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/sight.cases.ts",
+     "line": 82,
+     "declaration": "Cases.the larger event an event was held within is shown only to a call that may see the attestation stating it"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/sight.cases.ts",
+     "line": 344,
+     "declaration": "Cases.an event says by which attestation its kind is read, as the call may see it"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/sight.cases.ts",
+     "line": 399,
+     "declaration": "Cases.an event merged into one held within none brings the larger event it was within, with the attestation stating it"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/sight.cases.ts",
+     "line": 432,
+     "declaration": "Cases.a limited document that would have an event lie within itself takes nothing from whoever may not see it"
+    },
+    {
+     "path": "packages/substrate/time/test/workers/withdrawn-around.cases.ts",
+     "line": 98,
+     "declaration": "Cases.of two that were one, withdrawing the one takes nothing from the other"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nybaash1z",
+  "package": "xqy2n0",
+  "kind": "requirement",
+  "subject": "vh3ss6",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "vh3ss6",
+    "parent": "bfbrjp",
+    "pos": 4,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required",
+    "why": "",
+    "body": "Each stage states what it presupposes, how many documents it may hold (one, at most one, or any number), the interval after which its absence is overdue, and whether it is required: always, usually, sometimes, never, or unless an exception applies. An item a member places in a stage that holds one is not refused because of an item they may not see: both stand, and whoever may see both sees the conflict. A member may take an item out of a stage again, with a reason. The placing and the taking out both stay readable, with who and when; the item then no longer counts. No answer tells of an item the caller may not see.",
+    "status": "current"
+   },
+   "after": {
+    "key": "vh3ss6",
+    "parent": "bfbrjp",
+    "pos": 4,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required",
+    "why": "",
+    "body": "Each stage states what it presupposes, how many documents it may hold (one, at most one, or any number), the interval after which its absence is overdue, and whether it is required: always, usually, sometimes, never, or unless an exception applies. An item a member places in a stage that holds one is not refused because of an item they may not see: both stand, and whoever may see both sees the conflict. So one event may stand in a stage twice, where it was placed by the ids of two that were joined into one; each placing is told to whoever knew the event by its id, and nobody can place it again who is told of one. Whether a stage is late for the whole team goes by what is placed there openly, and a placing known by a limited paper alone doesn't become open once that paper is purged. A member may take an item out of a stage again, with a reason. The placing and the taking out both stay readable, with who and when; the item then no longer counts. No answer tells of an item the caller may not see.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/subjects/src/timeline-steps.ts",
+     "line": 74,
+     "declaration": "flowShown"
+    },
+    {
+     "path": "packages/ui/subjects/src/timeline-steps.ts",
+     "line": 148,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/subjects/test/subjects.test.ts",
+     "line": 1019,
+     "declaration": "a revised flow keeps each step's key and all that the form doesn't show, and names the version it revises"
+    }
+   ]
+  }
+ },
+ {
+  "id": "neme60y3f",
+  "package": "q31m4r",
+  "kind": "requirement",
+  "subject": "vh3ss6",
+  "since": "c9ky71tk3",
+  "sources": [
+   "c9ky71tk3"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:02.133Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "c9ky71tk3",
+  "diff": {
+   "before": {
+    "key": "vh3ss6",
+    "parent": "bfbrjp",
+    "pos": 4,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required",
+    "why": "",
+    "body": "Each stage states what it presupposes, how many documents it may hold (one, at most one, or any number), the interval after which its absence is overdue, and whether it is required: always, usually, sometimes, never, or unless an exception applies. An item a member places in a stage that holds one is not refused because of an item they may not see: both stand, and whoever may see both sees the conflict. A member may take an item out of a stage again, with a reason. The placing and the taking out both stay readable, with who and when; the item then no longer counts. No answer tells of an item the caller may not see.",
+    "status": "current"
+   },
+   "after": {
+    "key": "vh3ss6",
+    "parent": "bfbrjp",
+    "pos": 4,
+    "kind": "rule",
+    "standing": "settled",
+    "title": "Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required",
+    "why": "",
+    "body": "Each stage states what it presupposes, how many documents it may hold (one, at most one, or any number), the interval after which its absence is overdue, and whether it is required: always, usually, sometimes, never, or unless an exception applies. An item a member places in a stage that holds one is not refused because of an item they may not see: both stand, and whoever may see both sees the conflict. So one event may stand in a stage twice, where it was placed by the ids of two that were joined into one; each placing is told to whoever knew the event by its id, and nobody can place it again who is told of one. Whether a stage is late for the whole team goes by what is placed there openly, and a placing known by a limited paper alone doesn't become open once that paper is purged. A member may take an item out of a stage again, with a reason. The placing and the taking out both stay readable, with who and when; the item then no longer counts. No answer tells of an item the caller may not see.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "c9ky71tk3",
+     "reason": "Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/calendar/contract.ts",
+     "line": 346,
+     "declaration": "Stage"
+    },
+    {
+     "path": "packages/substrate/calendar/contract.ts",
+     "line": 592,
+     "declaration": "StageFull"
+    },
+    {
+     "path": "packages/substrate/calendar/contract.ts",
+     "line": 605,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/calendar/contract.ts",
+     "line": 642,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/calendar/contract.ts",
+     "line": 659,
+     "declaration": "StagePlacing"
+    },
+    {
+     "path": "packages/substrate/calendar/src/placings.ts",
+     "line": 39,
+     "declaration": "takeOutOfStageRun"
+    },
+    {
+     "path": "packages/substrate/calendar/src/progressions.ts",
+     "line": 767,
+     "declaration": "placeInStageRun"
+    },
+    {
+     "path": "packages/substrate/calendar/src/tables.ts",
+     "line": 71,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/progressions.cases.ts",
+     "line": 112,
+     "declaration": "Cases.a declaration refuses a member's absence, a malformed key, stages that name no stage or loop, and an unseen citation"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/progressions.cases.ts",
+     "line": 452,
+     "declaration": "Cases.an event is taken out of a stage and its stages told by any id it answers to, an act's old one among them, and its placing names it by the one it stands under"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/progressions.cases.ts",
+     "line": 471,
+     "declaration": "Cases.an item placed in a stage that holds one stands beside one the member may not see, and whoever sees both sees that it is over"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/progressions.cases.ts",
+     "line": 498,
+     "declaration": "Cases.an item taken out of a stage no longer counts, its placing and its taking out stay readable, and it is placed again"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/scan.cases.ts",
+     "line": 425,
+     "declaration": "Cases.what was raised for an item taken out of its stage is left out, and raised anew by the scan after it is placed again"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/scan.cases.ts",
+     "line": 440,
+     "declaration": "Cases.a member who takes out an item is told no more of what was raised for it, though a scan ended it by what they may not see"
+    },
+    {
+     "path": "packages/substrate/calendar/test/workers/sight.cases.ts",
+     "line": 692,
+     "declaration": "Cases.two events placed in a stage and merged since stand there as one, and are taken out of it as one"
+    }
+   ]
+  }
+ },
+ {
+  "id": "n82014tbr",
+  "package": "mwd750",
+  "kind": "requirement",
+  "subject": "e7r034",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "e7r034",
+    "parent": "18x2gg",
+    "pos": 3,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Project",
+    "why": "",
+    "body": "A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.\n\n**Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.\n\n**It must show:**\n- The objective's condition, progress and gaps, derived and never reported.\n- The declared bar per axis beside the strength reached.\n- The lens in force, or 'no manifest was in force'.\n- Aspirations held and departures marked notable.\n- Participants, owners, visibility setting and its history (to those with full sight).\n- The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.\n- Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.\n- Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.\n- For owners, tension-after-publication items for their published cases.\n- Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.\n- The project's kind of work, which an owner may declare.\n- The way to the suggestions that were set aside in the project, which stand in a list of their own.\n\n**It must never show or do:**\n- Never imply project visibility is secrecy.\n- Never show an administrator acts inside a project they do not participate in (except rescue).\n- Aspirations never filter or reorder evidence.\n- Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.\n- Any ranking or priority of plans.",
+    "status": "current"
+   },
+   "after": {
+    "key": "e7r034",
+    "parent": "18x2gg",
+    "pos": 3,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Project",
+    "why": "",
+    "body": "A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.\n\n**Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.\n\n**It must show:**\n- The objective's condition, progress and gaps, derived and never reported.\n- The declared bar per axis beside the strength reached.\n- The lens in force, or 'no manifest was in force'.\n- Aspirations held and departures marked notable.\n- Participants, owners, visibility setting and its history (to those with full sight).\n- The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.\n- Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.\n- Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.\n- For owners, tension-after-publication items for their published cases.\n- Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.\n- The project's kind of work, which an owner may declare.\n- The way to the suggestions that were set aside in the project, which stand in a list of their own.\n- The acts that the project set beside a rule, but for those replaced since, and what was worked out for it, each leading to its own page. It gives no outcome and no result there, since each would stand without its doubts.\n- Before an owner closes it, that an action, a plan or a milestone is still open, never how many, or that not all of them could be looked at. Once it is closed, what its measure of success still lacked then, or that it had none.\n\n**It must never show or do:**\n- Never imply project visibility is secrecy.\n- Never show an administrator acts inside a project they do not participate in (except rescue).\n- Aspirations never filter or reorder evidence.\n- Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.\n- Any ranking or priority of plans.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/projects/CLAUDE.md",
+     "line": 14,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/ui/projects/contract.ts",
+     "line": 39,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/src/objective-aims.ts",
+     "line": 125,
+     "declaration": "takesPart"
+    },
+    {
+     "path": "packages/ui/projects/src/project-actions.ts",
+     "line": 108,
+     "declaration": "actionsHere"
+    },
+    {
+     "path": "packages/ui/projects/src/project-beside-rules.ts",
+     "line": 41,
+     "declaration": "actsBeside"
+    },
+    {
+     "path": "packages/ui/projects/src/project-plans.ts",
+     "line": 66,
+     "declaration": "plansHere"
+    },
+    {
+     "path": "packages/ui/projects/src/project-questions.ts",
+     "line": 246,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/src/project-worked.ts",
+     "line": 22,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/src/project.ts",
+     "line": 89,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/src/stage.ts",
+     "line": 80,
+     "declaration": "stageTold"
+    },
+    {
+     "path": "packages/ui/projects/test/dashboard-objective.test.ts",
+     "line": 246,
+     "declaration": "whoever takes no part acts on no aspiration of the project's, and another member's own is never called theirs"
+    },
+    {
+     "path": "packages/ui/projects/test/project-leads.test.ts",
+     "line": 110,
+     "declaration": "an act beside a rule leads to its page by its rule and its office, and no outcome stands in the row"
+    },
+    {
+     "path": "packages/ui/projects/test/project-leads.test.ts",
+     "line": 119,
+     "declaration": "what was worked out for the project leads to its page, with whether it was accepted"
+    },
+    {
+     "path": "packages/ui/projects/test/project-leads.test.ts",
+     "line": 133,
+     "declaration": "the project's page has both lists"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nm0fhcakb",
+  "package": "zxxx5t",
+  "kind": "requirement",
+  "subject": "e7r034",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "e7r034",
+    "parent": "18x2gg",
+    "pos": 3,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Project",
+    "why": "",
+    "body": "A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.\n\n**Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.\n\n**It must show:**\n- The objective's condition, progress and gaps, derived and never reported.\n- The declared bar per axis beside the strength reached.\n- The lens in force, or 'no manifest was in force'.\n- Aspirations held and departures marked notable.\n- Participants, owners, visibility setting and its history (to those with full sight).\n- The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.\n- Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.\n- Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.\n- For owners, tension-after-publication items for their published cases.\n- Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.\n- The project's kind of work, which an owner may declare.\n- The way to the suggestions that were set aside in the project, which stand in a list of their own.\n\n**It must never show or do:**\n- Never imply project visibility is secrecy.\n- Never show an administrator acts inside a project they do not participate in (except rescue).\n- Aspirations never filter or reorder evidence.\n- Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.\n- Any ranking or priority of plans.",
+    "status": "current"
+   },
+   "after": {
+    "key": "e7r034",
+    "parent": "18x2gg",
+    "pos": 3,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Project",
+    "why": "",
+    "body": "A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.\n\n**Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.\n\n**It must show:**\n- The objective's condition, progress and gaps, derived and never reported.\n- The declared bar per axis beside the strength reached.\n- The lens in force, or 'no manifest was in force'.\n- Aspirations held and departures marked notable.\n- Participants, owners, visibility setting and its history (to those with full sight).\n- The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.\n- Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.\n- Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.\n- For owners, tension-after-publication items for their published cases.\n- Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.\n- The project's kind of work, which an owner may declare.\n- The way to the suggestions that were set aside in the project, which stand in a list of their own.\n- The acts that the project set beside a rule, but for those replaced since, and what was worked out for it, each leading to its own page. It gives no outcome and no result there, since each would stand without its doubts.\n- Before an owner closes it, that an action, a plan or a milestone is still open, never how many, or that not all of them could be looked at. Once it is closed, what its measure of success still lacked then, or that it had none.\n\n**It must never show or do:**\n- Never imply project visibility is secrecy.\n- Never show an administrator acts inside a project they do not participate in (except rescue).\n- Aspirations never filter or reorder evidence.\n- Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.\n- Any ranking or priority of plans.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/slice/projects/contract.ts",
+     "line": 539,
+     "declaration": "StageNeeds"
+    },
+    {
+     "path": "packages/slice/projects/contract.ts",
+     "line": 545,
+     "declaration": "StageShown"
+    },
+    {
+     "path": "packages/slice/projects/contract.ts",
+     "line": 1126,
+     "declaration": "ProjectShown"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nehec3yyq",
+  "package": "xqy2n0",
+  "kind": "requirement",
+  "subject": "e9kx2j",
+  "since": "cq4wgf2t5",
+  "sources": [
+   "cq4wgf2t5"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:36.762Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cq4wgf2t5",
+  "diff": {
+   "before": {
+    "key": "e9kx2j",
+    "parent": "vdqea7",
+    "pos": 5,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Timeline",
+    "why": "",
+    "body": "What they did and what we did, in two lanes; the matters the project follows through a progression; one matter's steps with its documents and findings; and a progression's steps and basis.\n\n**Acts:** Record an event; Add who took part; Say who it was instead; Say that somebody took no part, with a reason; Link events; Withdraw a link, with a reason; Say what became of an event; Say that an event was recorded by mistake, with a reason; Bring it back; Read a day from a passage; Keep a suspected cause as a hunch; Look for dates in this project; Read a matter's steps; Thread a document to a step; Record a lawful skip, with reason and citation; Set a finding aside; Read a progression; Declare or revise a progression; Follow something through a progression; Follow this item into another dimension; Search; Explore connections; Search the registers.\n\nAn event whose first day is still ahead is marked as still to come, unless it was put off or canceled.\n\n**It must show:** on the page of one event, what was put right of who took part. Each one who was corrected or withdrawn stands there as they stood, with who is in their place, if anybody, and who did it, when and why. Where a later row of the source itself changed it, the page says that, with the day, and names nobody.\n\nIt must show too, of an event that was withdrawn, what the member could see of it, by whom it was withdrawn, when and why. Where they still see the event by something else, its page says that some of what was recorded of it was withdrawn. Before the act it shows which duties lose what the event set off, as far as the member may see them, or that this couldn't be read. It never hints at a paper that they can't see.",
+    "status": "current"
+   },
+   "after": {
+    "key": "e9kx2j",
+    "parent": "vdqea7",
+    "pos": 5,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Timeline",
+    "why": "",
+    "body": "What they did and what we did, in two lanes; the matters the project follows through a progression; one matter's steps with its documents and findings; and a progression's steps and basis.\n\n**Acts:** Record an event; Add who took part; Say who it was instead; Say that somebody took no part, with a reason; Link events; Withdraw a link, with a reason; Say what became of an event; Say that an event was recorded by mistake, with a reason; Bring it back; Read a day from a passage; Keep a suspected cause as a hunch; Look for dates in this project; Read a matter's steps; Thread a document to a step; Record a lawful skip, with reason and citation; Set a finding aside; Read a progression; Declare or revise a progression; Follow something through a progression; Follow this item into another dimension; Search; Explore connections; Search the registers.\n\nAn event whose first day is still ahead is marked as still to come, unless it was put off or canceled.\n\n**It must show:** on the page of one event, what was put right of who took part. Each one who was corrected or withdrawn stands there as they stood, with who is in their place, if anybody, and who did it, when and why. Where a later row of the source itself changed it, the page says that, with the day, and names nobody.\n\nIt must show too, of an event that was withdrawn, what the member could see of it, by whom it was withdrawn, when and why. Where they still see the event by something else, its page says that some of what was recorded of it was withdrawn. Before the act it shows which duties lose what the event set off, as far as the member may see them, or that this couldn't be read. It never hints at a paper that they can't see.\n\n**It must show,** on the page of one event: what tells somebody named there from another of the same name, for the first twenty named; and, beneath each of these who took part, whether the words cited have none of their names, with those words, or that this can't be told. It says the same where a source is chosen for somebody who is added. It doesn't say whom the words mean.\n\nAt a link by which one event authorizes another it shows which of the two is the earlier by their dates, or that this is undetermined, in the same plain words whichever it is. Of one that was put off or canceled it says nothing of an order.\n\nOnce a passage is chosen to record an event from, it lists the events already recorded from that document that the member can see, twenty at most, and that there may be more or that they couldn't be read. It calls none of them the same.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cq4wgf2t5",
+     "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/subjects/CLAUDE.md",
+     "line": 20,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/ui/subjects/contract.ts",
+     "line": 39,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/subjects/src/timeline-forms.ts",
+     "line": 546,
+     "declaration": "recordingOn"
+    },
+    {
+     "path": "packages/ui/subjects/src/timeline-own.ts",
+     "line": 165,
+     "declaration": "ownOn"
+    },
+    {
+     "path": "packages/ui/subjects/src/timeline.ts",
+     "line": 162,
+     "declaration": "(file)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nfzzzcfra",
+  "package": "mwd750",
+  "kind": "requirement",
+  "subject": "8kxkt0",
+  "since": "cy7mh77md",
+  "sources": [
+   "cy7mh77md"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:16:27.195Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cy7mh77md",
+  "diff": {
+   "before": {
+    "key": "8kxkt0",
+    "parent": "18x2gg",
+    "pos": 4,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Objective",
+    "why": "",
+    "body": "A project's objective on its own page: what success means and how it is measured; how it is going; what is still short; the proposals to decide; the aspirations a team, project or member holds, with departures and dead ends; the goals the objective serves.\n\n**Acts:** Save this measure of success; Decide this proposal; Declare this aspiration; Record this departure; Record this dead end; Retire this aspiration; Open this goal; Link this objective to the goal; Close this goal; Help me write this.",
+    "status": "current"
+   },
+   "after": {
+    "key": "8kxkt0",
+    "parent": "18x2gg",
+    "pos": 4,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Objective",
+    "why": "",
+    "body": "A project's objective on its own page: what success means and how it is measured; how it is going; what is still short; the proposals to decide; the aspirations a team, project or member holds, with departures and dead ends; the goals the objective serves.\n\n**Acts:** Save this measure of success; Decide this proposal; Declare this aspiration; Record this departure; Record this dead end; Retire this aspiration; Open this goal; Link this objective to the goal; Close this goal; Help me write this.\n\n**It must show,** beside a total that counts figures whose amount, year or day wasn't found in the words cited, how many they are, and that the total rests on what members entered. What is asked for is then neither met nor missed by that total.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cy7mh77md",
+     "reason": "Harvest map §6 item 1395: how often a day is looked up again in its paper, what is said of a figure that was read from another, what an objective makes of one that wasn't found, and that whoever took part is held against the words cited, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/projects/CLAUDE.md",
+     "line": 13,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/ui/projects/contract.ts",
+     "line": 51,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/src/objective-aims.ts",
+     "line": 741,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/src/objective.ts",
+     "line": 16,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/projects/test/not-known.test.ts",
+     "line": 51,
+     "declaration": "the goals an objective serves stand under their heading, and the team's others apart from them"
+    }
+   ]
+  }
+ },
+ {
+  "id": "ny9q9vt3x",
+  "package": "h4cjzp",
+  "kind": "requirement",
+  "subject": "1h5dck",
+  "since": "ck8cpvc2f",
+  "sources": [
+   "ck8cpvc2f"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:56.211Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "ck8cpvc2f",
+  "diff": {
+   "before": {
+    "key": "1h5dck",
+    "parent": "kenpqz",
+    "pos": 7,
+    "kind": "convention",
+    "standing": "settled",
+    "title": "Chain of authority",
+    "why": "",
+    "body": "The appropriation, commitment, invoice and payment a figure rests on.",
+    "status": "current"
+   },
+   "after": {
+    "key": "1h5dck",
+    "parent": "kenpqz",
+    "pos": 7,
+    "kind": "convention",
+    "standing": "settled",
+    "title": "Chain of authority",
+    "why": "",
+    "body": "The appropriation, commitment, invoice and payment a figure rests on.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "ck8cpvc2f",
+     "reason": "Harvest map §6 item 1395: a figure of money is tied to an event that was recorded after it, and which package reads the chain of authority, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/substrate/money-sums/contract.ts",
+     "line": 509,
+     "declaration": "AuthorityHop"
+    },
+    {
+     "path": "packages/substrate/money-sums/src/authority.ts",
+     "line": 106,
+     "declaration": "authorityChainRun"
+    }
+   ]
+  }
+ },
+ {
+  "id": "np29gt6fq",
+  "package": "xqy2n0",
+  "kind": "requirement",
+  "subject": "pex8b5",
+  "since": "cbtb005k4",
+  "sources": [
+   "cbtb005k4"
+  ],
+  "detail": "",
+  "state": "open",
+  "at": "2027-01-01T15:15:50.095Z",
+  "taken_by": null,
+  "taken_at": null,
+  "pr": null,
+  "done_at": null,
+  "sender": "cbtb005k4",
+  "diff": {
+   "before": {
+    "key": "pex8b5",
+    "parent": "vdqea7",
+    "pos": 10,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Standard",
+    "why": "",
+    "body": "A requirement the city set itself, held and searchable.\n\n**Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Withdraw a provision, with a reason; Enter a withdrawn provision again as it was; Record a policy that overrides a provision of this one; Take up what was set aside.\n\n**It must show:** each provision that was entered, with its number, its passage and what was done to it; and apart from these each that was withdrawn, with who withdrew it, when and why. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.\n\nIt must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.\n\nOf whom it binds it shows who made it, and says that this binds the maker only of a law, a policy or a commitment. Of a decision of a court or an agency it says that it binds those it names, with the way to its case where that is recorded. Of a standard it says that issuing it binds nobody. What a decision says of a rule stands on the pages of both. Where no end is stated, it says so, and names the last day on which the rule is known to be in force, where that is recorded.",
+    "status": "current"
+   },
+   "after": {
+    "key": "pex8b5",
+    "parent": "vdqea7",
+    "pos": 10,
+    "kind": "screen",
+    "standing": "settled",
+    "title": "Standard",
+    "why": "",
+    "body": "A requirement the city set itself, held and searchable.\n\n**Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Withdraw a provision, with a reason; Enter a withdrawn provision again as it was; Record a policy that overrides a provision of this one; Take up what was set aside.\n\n**It must show:** each provision that was entered, with its number, its passage and what was done to it; and apart from these each that was withdrawn, with who withdrew it, when and why. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.\n\nIt must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.\n\nIt must show too which of the events that the rule goes by was withdrawn as recorded by mistake, as far as the member could see it, and that by which a version was enacted is one of these. Where something had reversed or amended such an event, and was withdrawn so itself, it says that this counts for nothing, with who withdrew it, when and why. That is told to whoever could see both events and the link between them as it was withdrawn, and sees nothing else of the one withdrawn. It doesn't say that the rule is in force again.\n\nOf whom it binds it shows who made it, and says that this binds the maker only of a law, a policy or a commitment. Of a decision of a court or an agency it says that it binds those it names, with the way to its case where that is recorded. Of a standard it says that issuing it binds nobody. What a decision says of a rule stands on the pages of both. Where no end is stated, it says so, and names the last day on which the rule is known to be in force, where that is recorded.",
+    "status": "current"
+   },
+   "changes": [
+    {
+     "id": "cbtb005k4",
+     "reason": "Harvest map §6 item 1395: where a member is told what went with an event that was withdrawn as recorded by mistake, and who is shown in Explore connections that something met a duty, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words."
+    }
+   ],
+   "sites": [
+    {
+     "path": "packages/ui/subjects/CLAUDE.md",
+     "line": 19,
+     "declaration": "package"
+    },
+    {
+     "path": "packages/ui/subjects/contract.ts",
+     "line": 89,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/subjects/src/standard.ts",
+     "line": 1420,
+     "declaration": "(file)"
+    },
+    {
+     "path": "packages/ui/subjects/test/decided.test.ts",
+     "line": 78,
+     "declaration": "a rule is in force from a day until a day, and a bound that isn't stated is said to be so"
+    }
+   ]
+  }
+ }
+]
