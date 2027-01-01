@@ -291,7 +291,10 @@ Technical, a session's. Each has its tradeoff where it has one.
 - `near`, the three nearest sentences under "none" (ruling 35).
 - Setting aside a passage that an AI proposed, and a sentence that nothing was found on something without an entry of its own.
 
-The first four come after Arch's trial and before the offer (item 1412).
+- **The page and the paper's day beside each sentence** (`ui/ai`).
+- **Why a sentence stands alone:** by ruling 38 a sentence that the check holds back, such as "But the check bounced.", can stand without the one beside it and with no word on why. The trial shows how often that comes.
+
+The first four and these last two come before the offer, after Arch's trial (item 1412).
 
 ### For Arch: the call that the trial's sender makes
 
