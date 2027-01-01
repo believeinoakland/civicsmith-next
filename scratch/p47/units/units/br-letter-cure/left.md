@@ -6,3 +6,7 @@ Types: every package above slice/success-records, slice/action, slice/filings, s
 Suites due: slice/success-records, slice/action, slice/filings, slice/counsel-packets, ui/action, edge/words (bound.test.ts too: `CuresOutside`, and one code more in three vocabularies), slice/plans and slice/plan-replies as the gate has them.
 Lines in what br-rest-after has open: slice/success-records contract.ts (one rule, one type, one function), src/withdrawn.ts (`export` before inLine, cureIs, isCureGone, linkedTo), and the new src/cures-beside.ts; its CLAUDE.md, one row. Nothing else of its packages.
 slice/filings contract.ts: 99,992 bytes. The next word there needs a cut or a split.
+
+## After reading 1
+Changed: slice/filings src/statement.ts, points.ts, evidence.ts, contract.ts (99,988 bytes), cure-beside.cases.ts (one more check, in its second case; NOT run, as the file); ui/action src/text-parts.ts and its rule-put-right.test.ts (run once, passed); edge/words, three sentences. Types green: slice/filings, slice/counsel-packets, ui/action, edge/words.
+Runs of the reading: one, none avoidable. Read nowhere but by reading 1's own writer: reading 1's mend in evidence.ts.

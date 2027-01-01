@@ -1,3 +1,5 @@
 office-numbers exit 0
 office-apart exit 0
 moved-by-itself exit 1
+origin-accuses exit 0
+line-told exit 1
