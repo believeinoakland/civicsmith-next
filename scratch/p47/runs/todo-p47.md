@@ -6,3 +6,12 @@
 - 10:40 NEXT SLOT FIRST: a reader of casts past type (as never / as unknown as / as any) in the tests of the 53 packages that br-next changes over e829451b89, against the fields the changed code reads (units/br-next/casts.md). Before 1394's list.
 - 10:40 Port B: success-records' mend 64e09c3e2 (sm-b27-old-rest), a test alone. Take with filings' one.
 - 10:50 1392's LIST PASSED WHOLE; head 804c28b730 (holds 64e09c3e2, eae728957), pull request open, waits for ci. Both mends reach br-next with main.
+- 10:58 br-goes-out WRITTEN 802c459f19 (closes 5; 2 avoidable; its reader NEXT SLOT). STARTED casts reader (units/br-next/casts.md).
+- 11:03 br-case-public WRITTEN 361764b0ee (n409stcen, n8hqp1eqq; 2 avoidable; njz8zvetm's rest at the join: left.md 1; moved.ts conflicts with docket-says: left.md 2; for-the-case.md, n5m1n1cf0's case half, NOT built: at the join, or its reader once docket-says is done). (wip-tmp commit came on the remote by our own push.sh.) STARTED reader of br-goes-out. NEXT SLOT: reader of br-case-public.
+- 11:08 br-docket-says WRITTEN 025f6a9e05 (nm8gz75pf, n3njz16vz, nscvdhk33, nq799nk7d, Owed's flaw; 0 avoidable). STARTED on br-case-public: joins docket-says in, builds the three rests (njz8zvetm, n8ykmx9zm, n5m1n1cf0), reads the case half. NEXT SLOT: reader of br-docket-says (on its own branch).
+- 11:14 CASTS READ: no sure failure in 1394 (casts.md). STARTED reader of br-docket-says. Running: it, case join, goes-out reader, outcome-says writer.
+- 11:18 1394's list is ready: runs/groups.py made units/br-next/groups.txt (118 packages, 13 groups); runs/list.sh /home/user/br-next br-next groups.txt runs it. ONCE 1457 (1392) has merged: merge origin/main into br-next, types of the whole, parse.mjs, biome, package-keys, then the list.
+- 11:28 br-outcome-says WRITTEN a4763b77b1 (closes 10, nak7qjn3r too; 1 avoidable). STARTED its reader. Running: it, case join, docket reader, goes-out reader. THEN the join of the four on 1394's landed head.
+- 11:33 br-goes-out READ 1, bc41b4eb33 (several of weight 2 mended). STARTED reader 2 (e5ab5fe59f + the three untold kinds).
+- 11:40 br-docket-says READ 1, 02a7239bd3 (3 of weight 2 mended; 1 avoidable); the case's joiner takes it in. AFTER it: one reader for wentOf, slotsMoved (case-checks) with movedSince, and the joiner's own commits. New flaw on LateDisclosureCode given to it. A SLOT IS FREE: for 1394's list.
+- 11:10 1392 ON MAIN (1457, b1b7cee636). main taken into br-next. (Times above since 10:50 are some 30 minutes fast.)

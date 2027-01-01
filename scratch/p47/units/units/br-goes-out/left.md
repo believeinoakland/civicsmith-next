@@ -8,9 +8,11 @@ found/redaction unseen (passed), across-cells (failed on my own case, then passe
 - **The very hold in the way, and who placed it** (n5q042jw6 4-4): `slice/litigation-holds` tells no hold of a document. Design: a look op `holds_over_document { document }` there, by the judge that answers the locks, giving the holds the call may see and the `unseen` placers to an administrator; `ui/document` asks it where the refusal is `hold_in_place`. With unit 4, which opens the holds.
 - **An area read off the photo** (3-9, last sentence): the shell's `picture` would need a grid or a drawn rectangle (Port B's).
 - **No case of `photo_not_coverable`** in slice/docket-documents: its mapping is one line in `COPY_BARS`; the reason itself is tested in slice/renditions.
+- **Not listed in an office file, nor said** (reader 1): an OpenDocument shape beside its slide (only `pptx` is measured); a shape within a group, one that turns, or one whose place its layout gives; attributes of a web page's tags but links and descriptions.
 ## Outside my packages, small
 intake/gathering (`UploadOpen.sha256`, column `stated`), intake/withholding (`coveredName`, the saved name of a waiting copy), slice/docket-signing (`CarriedCopyTold.holds`; unit 2 works there too: one field, one line of `copyTold`), pnpm-lock.yaml (ui/intake -> intake/withholding).
 ## Old cases changed by reading, not run
 found/redaction text.test.ts (the CSV of "allowed to stand where it is shown"), slice/renditions declared.test.ts (table `unseen`), ui/intake intake.test.ts (owners), drawing.ts (`within`), ui/document photo-docket and pictured (`uncoverable`), ui/case docket-word (`holds`).
+ui/case ceremony.test.ts (`uncoverable: null` in its photo), by reader 1
 ## Suites due
 found/images, found/redaction, intake/gathering, intake/withholding, slice/renditions, slice/docket-documents, slice/docket-signing, edge/words, ui/case, ui/document, ui/intake, and by contract slice/docket, slice/case-checks, slice/case-evidence. New migrations: renditions.unseen, gathering.upload step 3.

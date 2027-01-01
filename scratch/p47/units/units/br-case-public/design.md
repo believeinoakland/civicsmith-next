@@ -36,3 +36,9 @@ Mend: `determination_changed` and its sentence stay as they are for everybody. B
 
 The ONE judge of who is told: `caseShown` (slice/case-preparation src/shown.ts). `HeldState` as it is worked out never has `rules`, so no other place can let it out.
 Tradeoff: the act is named by a link to it, not the rule by its title: the void case's text is gone, and the act's page names its rules.
+
+Left general on purpose: where only judging the case again found a difference, or a document that the case doesn't carry was removed or limited, no `rules` is given, since nobody there knows whether the reader may see why. The sentence of all causes stands then.
+Migration: `ended` has a column `rules` by a second step.
+
+## nscvdhk33, nq799nk7d
+They stand on slice/docket-inbox and slice/import, and in none of this half's packages. Nothing built.

@@ -1,6 +1,7 @@
 Who ought to know of something, or to act on it, is told; and a case says why it leaves an outcome out. The landing after item 1392.
 
-<!-- Units: br-case-links, br-cure-why, br-handed-day, br-owners-told, br-signed, br-judging, sm-b27-typed-told, sm-b27-unpaid, sm-b27-removed, br-hold-follows, br-doubt, br-name-free; and three mends by Arch's reading. No suite has run on the joined code yet. -->
+Item 1394.
+
 
 ## Case and Docket
 
@@ -144,14 +145,13 @@ Nobody has to. The lines stand in `docs/engineering/slices/port/owed/`: `br-next
 ## What stays open
 
 - `njz8zvetm`: a contradiction on a side that had no words as the case was signed.
-- `nafw5bzyr`: its 2-11 is built here; 1-15, 1-16 and 2-13 are elsewhere.
 - An owner who can't see an outcome of their edition keeps a To-do that it couldn't be looked for, while the edition stands.
 - `n409stcen` (`slice/case-judging`): a count under a hundred in a claim passes on a calculation that counts a figure not found.
 - `njstsv6a8`: its last line alone, that a project's page has no link to its acts.
 - `nm2620ms1`: saving a draft and checking it each compose the case. Nothing of it is built.
 - `nqt8arjt3`: on a packet's page a document that was left out stands as "a document".
 - `n5q042jw6` (`ui/document`): all but its part 4-15.
-- `nak7qjn3r` (`slice/success-records`), its second report: a case tells an owner who withdrew an event that a paper out of their sight still holds it. Its first, the look at a hidden paper, is mended.
+- `nak7qjn3r` (`slice/success-records`), its second report (built for the next landing): a case tells an owner who withdrew an event that a paper out of their sight still holds it. Its first, the look at a hidden paper, is mended.
 - `n8ntse084`, `n1yfy6w9a` (`kernel/store`), `n5m1n1cf0` (`slice/case-checks`): what a hold keeps locked too long, or under one document alone.
 - `n3njz16vz` (`ui/published`): the file's size.
 

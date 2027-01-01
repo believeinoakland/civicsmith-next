@@ -2,8 +2,8 @@
 
 ## What this branch gives
 - `slice/import` `ImportChange`: where `happened` is `expunged` it has `act: { ground: { ground: "confidential" | "unlawful_to_hold" }, by } | null`.
-- `slice/registers` `RowMoved`: where `did` is `removed` or `origin_changed` it has the same `act`.
-- `slice/success-records` `movedSince` answers `gone: readonly QuotedGone[]` (of `intake/withholding`) beside `expunged`: the determination or the carried act whose words went, when, and by which act.
+- `slice/registers` `RowMoved`: where `did` is `removed` it has the same `act`. **Changed by the reader:** `origin_changed` has none, since it doesn't say which file of the register it is of, and a case quoting another file would go for good.
+- `slice/success-records` `movedSince` answers `gone: readonly QuotedGone[]` (of `intake/withholding`) beside `expunged`: the determination or the carried act whose words went, when, and by which act. **Changed by the reader:** `gone` is left out where not all that went is known to be what the case states; `expunged` is `true` then, and the lines below take it as `isOfSlot`.
 `act` is `null` where nothing tells it, and where a court's order or a demand required it (items 727, 731: nothing new destroys for that).
 
 ## slice/case-checks, contract.ts, `SlotMoved`
@@ -29,5 +29,5 @@ In the two readers, `add` takes the act as a third argument:
     void things.push({ of: of as Id<string>, at: when, act, isWhole: false });
 ```
 imports: `(one) => { if (one.happened === "expunged" && ...) add(one.edition, one.when, one.act); }`
-rows: `if (one.did !== "removed" && one.did !== "origin_changed") return; ... add(one.material, one.at, one.act)`
+rows: `if (one.did !== "removed" && one.did !== "origin_changed") return; ... add(one.material, one.at, one.did === "removed" ? one.act : null)`
 The comment "No feed tells on what ground these went" goes.
