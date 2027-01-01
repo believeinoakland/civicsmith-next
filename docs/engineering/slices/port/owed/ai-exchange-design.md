@@ -592,4 +592,81 @@ He judged them blind on a private page: would a reader learn exactly the same fr
 
 **What the set is fit for:** a first sieve of cheap models. Not for ranking good ones: Opus is at the top of it, eight of a kind are few, and Opus wrote the everyday wording. Whether Luna and Haiku are asked it is before Bob as `qy9vwbswm`.
 
+**Two weak points found on 1 January 2027,** while the words were cut out for the builders ([`ai-table-words.md`](ai-table-words.md)): the titles of five of the 24 tables say outright that headings are swapped, so the set shows little of how an AI does with a heading that misleads; and the form asked for one number where "between" needs two.
+
 **The records and the set:** `26280b56e5be6c8827d5366f2001cb938407b96eb21328da36ce68ccb83544e9` (its README says how another model is asked).
+
+## 27. What a reader would now believe otherwise (1 January 2027)
+
+`claude-opus-5-6` by item [1353](../../../../harvest/rulings/1353.md): 12 newly drawn pairs of editions, each asked once, no money. A program drew by lot what was done to which long sentence; the wordings were written to the draw. Of each sentence that doesn't stand word for word in both, the AI said which sentence stands for it, and in one line what a reader would now do or believe otherwise, or nothing (item [1355](../../../../harvest/rulings/1355.md)).
+
+| | Opus | The program alone |
+|---|---|---|
+| A plain change, of 15 | 15 | 9 |
+| A plain change in a sentence reworded throughout, of 14 | 14 | 9, one by luck |
+| Only reworded, and raised all the same, of 36 | 0 | 2 |
+| Gone 22, new 9 | all, none wrongly | not tried |
+
+"The program alone" puts first each sentence in which a number, a day, a word such as "not" or "unless", "may", "shall" or "must", or "and" or "or" differs.
+
+**What it shows**
+1. **The question works.** Nothing had to be mended, so no second round was asked.
+2. **What an AI adds is 12 of the 29 changes:** which way something goes, who does it, when a time begins. The rest the program sees by itself.
+3. Each open sentence with one neighbor on each side is enough to go by.
+
+**Decided by the session,** item [1359](../../../../harvest/rulings/1359.md): the job is built so, in place of the labels "reworded" and "changed". Where no answer comes, or an AI isn't used, the program's own list puts first what it can find, and a member is told that this is all it goes by.
+
+**What it doesn't show:** what a cheap model does (`qk5p3x79r`, before Bob); texts with more than 12 open sentences, or cut into parts; two changes in one sentence, sentences split or joined, near synonyms. Opus wrote the wordings, answered, and read the answers, which flatters it. Each kind of change is few, from one to eight.
+
+**The tried words.** For the builders, to the letter; the two editions follow, and nothing after them. The system prompt was: "You compare two editions of a text for the people who read it. Do just what is asked."
+
+```text
+P1 and P2 are the first and the second edition of one text. Only a part of each is shown: every sentence that does not stand word for word in the other edition, with the sentence before it and the one after it.
+Each line is one sentence, with a mark before it: E and a number in the first edition, F and a number in the second. The numbers of the second are its own and tell nothing of the first. A line with = after its mark stands in both editions word for word; it is there only to show the place. A line with three dots stands for sentences that are left out.
+
+Take each line of the first edition that has no =, and say two things of it.
+1. Which line of the second edition without = stands for it. If none does, null.
+2. Otherwise: what would a reader of the second edition now do or believe otherwise than a reader of the first? One short line that tells what it is now and what it was. If nothing, null. A sentence can be turned around or put in other words throughout and still tell its readers the same: that is null. A small word that matters can stand in a sentence that looks nearly the same, or in one that is worded anew. So read both sentences to the end, and set each part of the one beside its part in the other.
+
+Answer with a JSON list and nothing else. It has one entry for each line of the first edition that has no =, in their order, and each entry is a list of three: the mark, the mark of the line that stands for it or null, what is otherwise or null.
+```
+
+**The records and the set:** `5d3fab6492915e46779daf55cb7e1fcc76325e39348146ed7a4e6139fa0f5f03`. Its second editions are altered for a test and are nobody's own words. Builders don't open it.
+
+## 28. Luna and Haiku on both sets (1 January 2027)
+
+By item [1360](../../../../harvest/rulings/1360.md): the questions of §26 and §27, each once to each model, in the very words that Opus had been sent.
+
+| | Opus 5.6 | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| Tables right, of 24 | 23 | 20 | 22 |
+| Names to read / "or" and limits / groups, of 8 each | 7 / 8 / 8 | 7 / 5 / 8 | 7 / 7 / 8 |
+| Names sorted right, of 1,600 | 1,600 | 1,600 | 1,585 |
+| Editions: plain changes told, of 29 | 29 | 28 | 24, and 28 with one answer whose form was wrong |
+| Only reworded, and raised all the same, of 36 | 0 | 0 | 0 |
+| Sentences paired, of 65 | 65 | 65 | 53: 5 called gone, 7 in that one answer |
+
+These are single askings of few questions. They rank no model and reach no mark.
+
+**Where the misses come from**
+
+| Cause | Misses |
+|---|---|
+| The question can fairly be taken in two ways, or no column tells what it asks | 3: a status "paid" that the key doesn't ask for; whether "US" is a state; "how many committees" of a table that names none |
+| The form | 2 of Haiku's editions: null stands both for "no sentence stands for it" and for "nothing is otherwise", and was mixed up |
+| Our words | 2: "what to look for" came back as how a name is spelled, and all 15 names sorted wrongly follow from that; and of two swapped headings only the title told |
+| The model | 2: a condition that holds beside an "or" was left out of its second group; an amount "less than that", turned around within a long sentence, which both models missed and Opus saw |
+
+**What it shows of the architecture**
+1. **The split holds.** The AI says what is wanted, and the program does the work: both cheap models come near Opus, on tables of up to 3,000 rows.
+2. **In the editions test, neither raised a sentence that was only reworded.** So what they name can go first in a member's list.
+3. **Of nine causes seven are ours.** The program would have caught four faults by their form (a part that is no column, a mark of the wrong edition, a sentence called gone beside a new one much like it). It can't catch a recipe that is well formed and means something else: there the member is protected by reading in plain words what the recipe does (§24).
+
+**Decided by the session** (item [1361](../../../../harvest/rulings/1361.md)), to be tried on fresh questions with Opus first:
+1. Conditions that hold for every row stand in a list of their own, "always"; those joined by "or" in another, "any". Nothing has to be repeated.
+2. What is to be read is told by what the thing is, and not by its spelling.
+3. An AI can say in one line that no column tells what the question asks. Then nothing is worked out, and the member reads that line.
+4. For editions each answer has its own word: "none", "nothing", "gone". No null.
+5. A sentence called gone that shares half its words with a new one is asked about once more, the two side by side.
+
+**The records:** `097a4e23502dca3d3d4cb5f51147cd65907ac715113fb4e440dd1cd61b0b0386`.
