@@ -46,6 +46,7 @@ import {
   daysPutOffFrom,
   detailsSeen,
   eventDateHeldRun,
+  eventIdOf,
   eventView,
   hypothesisFence,
   limitedToOf,
@@ -58,7 +59,7 @@ import { idsSeenBy } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { idThen, withdrawalOf } from "./put-right.ts";
+import { thenOf, withdrawalOf } from "./put-right.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -132,12 +133,13 @@ export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside = false): readonly EventWithdrawal[] {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
-  if (event === null || (!beside && attestationsSeen(state, ctx, event).length > 0)) return [];
-  const marked = withdrawnSeen(state, ctx, event);
+  const [asked, event] = [eventIdOf(id), standing(state, id)];
+  if (asked === null || event === null) return [];
+  const isSeen = attestationsSeen(state, ctx, event).length > 0;
+  const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, event);
   if (marked.length === 0) return [];
-  const then = idThen(state, id as EventId, marked);
-  return marked.map((row) => withdrawalOf(row, then));
+  const then = isSeen ? { id: event, rows: marked } : thenOf(state, event, asked, marked);
+  return then.rows.map((row) => withdrawalOf(row, then.id));
 }
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>

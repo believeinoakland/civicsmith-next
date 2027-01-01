@@ -10,7 +10,7 @@ import { TimeState } from "./state.ts";
 export class OpenToTeam extends TimeState {
   readonly #open = new Map<string, boolean>();
 
-  constructor(from: TimeState, countsWithdrawn = false) {
+  constructor(from: TimeState, countsWithdrawn = false, stillWithdrawn?: ReadonlySet<string>) {
     super(
       {
         store: from.store,
@@ -24,11 +24,12 @@ export class OpenToTeam extends TimeState {
         clock: { now: () => from.nowMs() },
       },
       countsWithdrawn,
+      stillWithdrawn,
     );
   }
 
-  override asBefore(): OpenToTeam {
-    return new OpenToTeam(this, true);
+  override asBefore(but?: ReadonlySet<string>): OpenToTeam {
+    return new OpenToTeam(this, true, but);
   }
 
   override sees(ctx: CallContext, id: string): boolean {
