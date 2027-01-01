@@ -100,9 +100,9 @@ const WORDS: Readonly<Record<Purpose, { readonly words: readonly string[]; reado
     ),
   },
   // A letter that speaks of a meeting, an item or a motion tells of that one alone. Its words of time are known only as a
-  // part of a form whose meaning is settled (`kept-days.ts`).
+  // part of a form whose meaning is settled (`kept-days.ts`). A vote that none of the list's phrases holds is another.
   kept: {
-    words: split("vote votes that"),
+    words: ["that"],
     said: phrases("at any meeting", "at no meeting", "at any time", "on it"),
   },
   dayOf: { words: [...HEADED, ...OFFICES, ...FILED], said: phrases("approved minutes", "city hall") },

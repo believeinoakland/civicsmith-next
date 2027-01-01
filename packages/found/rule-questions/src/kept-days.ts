@@ -94,9 +94,9 @@ const FORMS: readonly (readonly [RegExp, (found: Found) => Days & Pick<Form, "is
       return { is: (now ?? asOf) === undefined ? "bound" : "as_of", from: "", to: isWhole ? last : prior(last) };
     },
   ],
-  // A day set apart at the end of a line, as a letter's own is.
+  // A day set apart at the end of a line, as a letter's own is; not one that a line's end alone parts from "on".
   [
-    new RegExp(String.raw`(?<=(?:^|[\r\n,.;:()–—-])[^\S\r\n]*)${DAY}(?=[).,;]*[^\S\r\n]*(?:$|[\r\n]))`, "giu"),
+    new RegExp(String.raw`(?<=(?:^|[,.;:()–—-])\s*)${DAY}(?=[).;]*[^\S\r\n]*(?:$|[\r\n]))`, "giu"),
     ({ days: [one], dated }) =>
       one?.value ? { is: one.value === dated ? "own" : "one", from: one.value, to: one.value } : UNTOLD,
   ],
