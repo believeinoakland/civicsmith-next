@@ -41,7 +41,8 @@ export function curesOutside(state: State, ctx: CallContext, of: Of): C.CuresOut
   if (each.some(({ isWithheld }) => isWithheld)) return { none: "withheld", inTheWay: [] };
   return { none: "not_publishable", inTheWay: [...new Set(each.flatMap(({ inTheWay }) => [...inTheWay]))] };
 }
-/** Whether the call sees a cure of a breach that not all the project sees, and nothing that goes out says of any. */
+/** Whether the call sees a cure of a breach that not all the project sees, or that nothing shows any more, and nothing that goes
+ *  out says of any. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isCuredApart(state: State, ctx: CallContext, of: Of): boolean {
   const { stand, apart } = curesBeside(state.given.successes, ctx, of);

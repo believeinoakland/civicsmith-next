@@ -1,12 +1,13 @@
 // One spelling of each thing that is compared: a finding, a norm with its portion, an event, an office. Two things are
 // one here, or nowhere.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { expungedAt, originalsGone } from "@civicsmith/kernel-record";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+import { type EventId, eventKnownAs, eventOf, eventWithdrawn, knownBy, knownByEach } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 
@@ -64,13 +65,16 @@ export const eventTold = (
   return eventKnownAs(time, ctx, eventWithdrawn(time, ctx, event)[0]?.event ?? eventNow(state, event));
 };
 /** Whether a call knew an event by the id that something kept then names it by: by any paper, before another event was
- *  joined to it or by that instant. Whether it sees the event now is asked beside it. */
+ *  joined to it or by that instant. Whether it sees the event now is asked beside it. Where that thing is to be told of
+ *  the event of something else (`as`), one that the call had lost before the two were joined is another to it still. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const knewEvent = (
   { state, ctx }: { readonly state: State; readonly ctx: CallContext },
   event: string,
   at: Instant | null,
-): boolean => knownBy(state.given.time, ctx, event as Id<string>, at).length > 0;
+  as: string | null = null,
+): boolean =>
+  knownBy(state.given.time, ctx, event as Id<string>, at, as === null ? undefined : eventNow(state, as)).length > 0;
 /** The same, by a paper that it sees still, or by what rests on none. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function seesStill(
@@ -104,8 +108,31 @@ export const withdrawnAt = ({ given }: State, ctx: CallContext, event: string): 
         .map(({ at }) => at)
         .sort()
         .at(-1) ?? null);
+/** Those of some instants that there are, by the time they name. */
+const inOrder = (all: readonly (Instant | null | undefined)[]): readonly Instant[] =>
+  all.flatMap((at) => at ?? []).sort(compareInstants);
+/** Until when a call knew an event by the id that something kept at an instant names it by, once it does no more: until the
+ *  last of its papers was lost to it, each as it was withdrawn or as its document went, whichever was first. `null` where the
+ *  record doesn't tell it of each, as of one purged that nobody had withdrawn. A document went when the file that it was read
+ *  in gave way, though it was held still and only removed later: by the first that did since that instant, so never later
+ *  than it was. */
+export function knewUntil(
+  { state: { given }, ctx }: { readonly state: State; readonly ctx: CallContext },
+  event: string,
+  at: Instant,
+): Instant | null {
+  const went = (document: Id<string>) => [
+    originalsGone(given.record, document).find((one) => compareInstants(one.at, at) > 0)?.at,
+    expungedAt(given.record, document),
+  ];
+  const each = knownByEach(given.time, ctx, event as Id<string>, at).map(
+    ({ documents, withdrawn }) => inOrder([withdrawn, ...documents.flatMap(went)])[0] ?? null,
+  );
+  return each.includes(null) ? null : (inOrder(each).at(-1) ?? null);
+}
 /** Whether what was recorded of an act at an instant tells a call which event that is: not once the event was withdrawn for
- *  the call by then, since only who sees it by another paper can have recorded it, which would tell of that paper. */
+ *  the call and it knew it by no other paper by then, since only who sees it by another can have recorded it, which would
+ *  tell of that one. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function tellsOfAct(
   { state, ctx }: { readonly state: State; readonly ctx: CallContext },
@@ -113,7 +140,7 @@ export function tellsOfAct(
   at: Instant,
 ): boolean {
   const withdrawn = withdrawnAt(state, ctx, event);
-  return withdrawn === null || at < withdrawn;
+  return withdrawn === null || compareInstants(at, knewUntil({ state, ctx }, event, at) ?? withdrawn) < 0;
 }
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>

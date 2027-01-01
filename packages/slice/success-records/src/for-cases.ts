@@ -64,11 +64,10 @@ import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
 import { whyOver } from "./why-out.ts";
 import {
-  eventOfAct,
   isActLost,
   isActUnknown,
+  mayTellActWithdrawn,
   mayTellCure,
-  mayTellWithdrawn,
   outcomeGone,
   outcomeLost,
   ruleGone,
@@ -110,7 +109,7 @@ function isEnded({ given: { effects, whole } }: State, cure: string): boolean {
   return read.ok && read.value.ended !== null;
 }
 /** What becomes of an outcome carried to a case, whoever asks: its words are gone, it is refused, or an event that it goes
- *  by was withdrawn, so that it is over;
+ *  by was withdrawn, so that it is over; an act of it is lost to the case (`outcomeLost`);
  *  nothing held shows it any more; it waits for a held finding; it can't be told; or it goes. `shown` has what shows each
  *  success. */
 function carriedAs(state: State, project: Id<string>, one: Carried, shown: Waited["shown"]) {
@@ -120,10 +119,7 @@ function carriedAs(state: State, project: Id<string>, one: Carried, shown: Waite
   if (outcomeGone(state, project, one.of) !== null) return "over";
   // Of an act of which the case has nothing any more, how the outcome stands by a paper that not all of the project see counts
   // for nothing.
-  const lost = outcomeLost(state, project, one.of);
-  if (lost === "breach") return "over";
-  if (lost === "later" && (one.of.kind !== "cure" || isEnded(state, one.of.id))) return "over";
-  if (lost === "later") return outcomeShownBy(state, one.of).length === 0 ? "shown_no_more" : "over";
+  if (outcomeLost(state, project, one.of) !== null) return kind === "cure" && isEnded(state, id) ? "over" : "lost";
   if (isShownNoMore(state, one.of)) return "shown_no_more";
   const refused = outcomeRefused(state, state.given.whole(), project, one.of, shown);
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -629,11 +625,10 @@ class Answering {
       // Of one kept from the call in part the case waits, which says so already.
       if (seen === null || this.#keptInPart.has(determination)) continue;
       const gone = seen.standing.is === "superseded" ? null : ruleGone(state, project, one);
-      const event = gone === "event_withdrawn" ? eventOfAct(state, determination) : null;
       const isUntold =
         gone === "cure_withdrawn"
           ? !mayTellCure(state, ctx, project, one)
-          : event !== null && (seen.act.event === null || !mayTellWithdrawn(state, ctx, event));
+          : gone === "event_withdrawn" && (seen.act.event === null || !mayTellActWithdrawn(state, ctx, determination));
       // Whoever couldn't see what was withdrawn, sees no such cure, or isn't told that the determination is of that act, as
       // of one made since, learns only that something is out of their sight.
       if (isUntold) {
@@ -768,17 +763,37 @@ class Answering {
       }
       const showing = new Showing(state, ctx, project, reads);
       const is = carriedAs(state, project, one, waited.shown);
-      if ((is === "over" || is === "shown_no_more") && this.#isLostUnknown(one)) continue;
+      if ((is === "over" || is === "lost") && this.#isLostUnknown(one)) continue;
       // One that no case could state is left out whoever asks, and named only to who may see that there is one.
       const isSeen = () => outcomeSeen(state, showing, one) !== null;
       if (is === "over") {
         if (isSeen()) this.#isOut(one, whyOver(state, ctx, one, waited.shown), this.#ended);
+      } else if (is === "lost") {
+        if (isSeen()) this.#isLost(one, whyOver(state, ctx, one, waited.shown));
+        else this.#waitsLost(one);
       } else if (is === "shown_no_more") {
         if (isSeen()) this.#shownNoMore.push({ carried });
       } else if (is === "unread") this.unread = true;
       else if (is === "waits") this.#waits(one, isSeen());
       else this.#goes(one, showing, isSeen);
     }
+  }
+  /** Leaves an outcome out of whose act nothing is left that all of the project see: that what showed it was removed, and
+   *  another paper can be brought in, or what a member did with it before or since. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  #isLost(one: Carried, out: OutcomeOut): void {
+    if (out.why === "breach_not_stated") this.#shownNoMore.push({ carried: one.carried });
+    else this.#isOut(one, out, this.#ended);
+  }
+  /** To who knew the later act of a cure, and wasn't told all of the cure, the case waits as it did before: it would state the
+   *  breach without a word of it. */
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  #waitsLost({ of }: Carried): void {
+    const { state, project } = this;
+    const named = outcomeLost(state, project, of) === "later" ? subjectOf(state, of) : null;
+    const breach = named?.breach == null ? null : normKeyOf(named.breach);
+    if (named?.curedBy != null && this.of.rules.some((rule) => normKeyOf(rule) === breach))
+      this.#waitsUnseen(named.curedBy.determination);
   }
   /** Whether an outcome is out for an act of which nothing is left, and which the call never knew: to it the case waits, as it
    *  did while something attested that act. */

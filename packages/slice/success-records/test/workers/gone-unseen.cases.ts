@@ -3,47 +3,17 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { beginDetermination, supersede } from "@civicsmith/slice-determinations";
-import { lay } from "@civicsmith/slice-norm-answers";
-import { askForDate, attest, holdEvent, holdEventFound } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
+import { SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, rulesOf } from "./given.ts";
+import { hidden, ON, onePaper } from "./one-paper.ts";
 import { breach, carrying, cured, day, harm, purge, putRight, says } from "./support.ts";
 import { world } from "./world.ts";
 
-const ON = "2024-07-03";
-/** A breach by an act that one paper alone attests, which everybody sees and which is laid before the rule's questions too, so
- *  that judging it brings no other paper of the act. */
-async function onePaper(w: World, its: Its, words: string) {
-  const says = [words, "The total price is £72,000.", "The Supplier is a private company."];
-  const { document } = await bring(w, says.join("\n\n"));
-  const by = { document, extent: paragraph(0) };
-  const { id: act } = await w.done("ann", holdEventFound, {
-    ...{ kind: "award", status: "scheduled", passage: by, directness: "direct", where: null, concerns: [] },
-    within: null,
-    date: { passage: by, kind: "meeting", value: day(ON), method: "read" },
-  } as never);
-  const of = { project: TIPS, event: act, office: its.office, norm: its.norm, portion: null, drafted: null };
-  for (const [question, para] of [["over_limit", 1] as const, ["with_public_body", 2] as const]) {
-    const laid = { document, as: "signed_contract", marks: [await passage(w, document, 0)], dated: null };
-    const lays = { lays: "passage", of: laid, shows: await passage(w, document, para), day: null, votes: null };
-    await w.done("ann", lay, { ...of, question, lays } as never);
-  }
-  const determination = await its.determined("noncompliant", act as string);
-  return { act: act as string, document: document as string, determination };
-}
-type Its = Awaited<ReturnType<typeof breach>>;
-/** What dates an act by a paper of another project, which bo doesn't see. */
-async function hidden(w: World) {
-  const { document } = await bring(w, `Of our other project: it was signed on ${ON}.`, { limitedTo: [DUES] });
-  const passage = { document, extent: paragraph(0) };
-  const read = { passage, kind: "meeting", value: day(ON), method: "read" };
-  const { id: datedFact } = await w.done("ann", askForDate, read as never);
-  return { datedFact, passage, document: document as string };
-}
 /** The same answer, with each id in its own place's name, and without the instants at which the two were made. */
 const named = (answer: unknown, ids: readonly string[]): unknown =>
   JSON.parse(
@@ -184,6 +154,8 @@ export const Cases = casesObject({
           carried.push((await w.done("ann", carryOutcome, carrying(what as never, its))).carried.carried);
         made.push({ one, carried });
       }
+      // What was recorded in the very instant in which the papers go isn't told as of before.
+      await w.pass(SECOND);
       for (const { document } of all) await purge(w, document);
       await w.pass(SECOND);
       for (const { one, carried } of made) {
@@ -191,16 +163,17 @@ export const Cases = casesObject({
         assert.deepEqual(read?.carried, []);
         const own = read?.whyOut.filter((its) => carried.includes(its.carried)) ?? [];
         const gone = read?.shownNoMore.filter((its) => "carried" in its && carried.includes(its.carried)) ?? [];
-        told.push(named([own, gone, read?.ended, read?.unseen], [one.determination, ...carried]));
+        assert.deepEqual([own, read?.ended, read?.unseen], [[], [], false]);
+        told.push(named(gone, carried));
       }
-      assert.deepEqual(told[0], told[1]);
-      // Ann reads the harm and the cure still, by the hidden paper, and not that the evidence shows them otherwise.
+      // Each was told to bo until the papers went, and is told as shown no more.
+      const both = [{ carried: "ID-0" }, { carried: "ID-1" }];
+      assert.deepEqual(told, [both, both]);
+      // Ann reads the harm and the cure still, by the hidden paper, and is told the same of the case.
       const [first] = made;
       const read = await first?.one.given.read("ann");
-      assert.deepEqual(
-        read?.whyOut.map(({ carried, why }) => [carried, why]),
-        first?.carried.map((one) => [one, "breach_not_stated"]),
-      );
+      const ofCase = read?.shownNoMore.filter((its) => "carried" in its && first?.carried.includes(its.carried));
+      assert.deepEqual([read?.whyOut, ofCase], [[], first?.carried.map((carried) => ({ carried }))]);
     },
 
   // canon:ar00xf — A tension found after publication leaves the signed edition as it is
@@ -227,7 +200,7 @@ export const Cases = casesObject({
     await purge(w, document);
     await w.pass(SECOND);
     // Bo knew the act by that paper alone; ann sees the other one, which isn't every owner's.
-    assert.deepEqual(await over("bo"), [["breach", "undetermined"], null]);
+    assert.deepEqual(await over("bo"), [["breach", "undetermined"]]);
     assert.ok((await over("ann"))?.every((one) => one?.[1] !== "stands"));
     // A paper that every owner sees attests it again.
     const { document: open } = await bring(w, `The register: it was signed on ${ON}.`);

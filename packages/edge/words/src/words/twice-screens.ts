@@ -12,6 +12,10 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const EVENT_WITHDRAWN =
   "The event this goes by was withdrawn, as recorded by mistake. Its page says who withdrew it, when and why, and there you can bring it back.";
+/** The same of an act once every paper went by which the reader knew it, whatever else attests it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const ACT_GONE =
+  "What showed the act that this goes by was removed for good. Bring in another document that shows it.";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TWICE_SCREEN_WORDS = {
   "screen.due-date.case": { en: "The case it arises in" },

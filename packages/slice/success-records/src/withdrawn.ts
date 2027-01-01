@@ -9,39 +9,66 @@
 // | only what not all of the project could see was withdrawn, and not all see what is left | `unseen`: it counts no more, and who couldn't see that isn't told why |
 //
 // It asks no standing of a determination, since a prepared case would be asked in turn.
+//
+// An event that was withdrawn so stays withdrawn once it is joined to another that the project sees: how `substrate/time`
+// tells that turns on which of the two ids stands. Of a determination's act the id kept isn't named here, but what became
+// of it is (`ActToCall`), so `actIs` is asked of each such, and never `eventIs` alone.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { type DeterminationId, determinationLine, determinationSight } from "@civicsmith/slice-determinations";
-import { eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf, eventWithdrawn, knownBy, knownByEach } from "@civicsmith/substrate-time";
 import { countsIn } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
 import { ownSight } from "./own-acts.ts";
 import type { State } from "./state.ts";
 
 export type EventIs = "counts" | "withdrawn" | "unseen";
+/** Whether what a project reads by the id of an event is another one, which was joined into it once all that the project knew of
+ *  it was withdrawn: it is told nothing then of what was kept by that id before, and something that was withdrawn for it is of
+ *  the event that had the id before any joining, as the whole record tells. Not by what counts now, since a file that gave
+ *  way takes an attestation from that. */
+function isOtherSince({ given: { time, whole } }: State, own: CallContext, event: string): boolean {
+  const id = event as Id<string>;
+  if (knownBy(time, own, id, null).length > 0) return false;
+  const spelled = (documents: readonly string[], at: Instant | null): string => JSON.stringify([documents, at]);
+  const its = new Set(knownByEach(time, whole(), id, null).map((one) => spelled(one.documents, one.withdrawn)));
+  return eventWithdrawn(time, own, event, true).some(({ documents, at }) => its.has(spelled(documents, at)));
+}
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIs = (state: State, project: Id<string>, event: string): EventIs =>
   onceInCall(state.given.ops, state.within, `event in ${JSON.stringify([project, event])}`, () => {
     const { time, whole } = state.given;
     const own = ownSight(state, project);
     const read = eventOf(time, own, event);
-    if (read.ok || read.code === "when_stale") return "counts";
+    if (read.ok) return isOtherSince(state, own, event) ? "withdrawn" : "counts";
+    if (read.code === "when_stale") return "counts";
     if (eventWithdrawn(time, own, event).length > 0) return "withdrawn";
     // Of one that the project knew, and by no paper any more, nothing is told by what became of a paper out of its sight.
     if (knownBy(time, own, eventKnownAs(time, own, event as Id<string>), null).length > 0) return "counts";
     return eventWithdrawn(time, whole(), event, true).length > 0 ? "unseen" : "counts";
   });
+/** How the event counts that a cure goes by. */
+export const cureEventIs = (state: State, project: Id<string>, { event, later }: CureLinked): EventIs =>
+  later === null ? eventIs(state, project, event) : actIs(state, project, later);
 /** How what a cure goes by was withdrawn, as the project may be told it: of a cure judged in another, which not all of this
  *  one may see, nothing. */
 export const cureIs = (state: State, project: Id<string>, one: CureLinked): EventIs => {
-  const is = eventIs(state, project, one.event);
+  const is = cureEventIs(state, project, one);
   return is === "withdrawn" && one.project !== project ? "unseen" : is;
 };
 /** Whether a call may be told that an event was withdrawn: it could see something of it that was. */
 export const mayTellWithdrawn = ({ given: { time } }: State, ctx: CallContext, event: string): boolean =>
   eventWithdrawn(time, ctx, event, true).length > 0;
+/** The same of the event of a determination's act, which that one may name by an id that it had before a joining. */
+export const mayTellActWithdrawn = (state: State, ctx: CallContext, determination: string): boolean => {
+  if (typeof determinationSight(state.given.determinations, ctx, determination)?.act === "object") return true;
+  const event = eventOfAct(state, determination);
+  return event !== null && mayTellWithdrawn(state, ctx, event);
+};
+export const mayTellCureWithdrawn = (state: State, ctx: CallContext, { event, later }: CureLinked): boolean =>
+  later === null ? mayTellWithdrawn(state, ctx, event) : mayTellActWithdrawn(state, ctx, later);
 
 /** A determination as its line has it now, by which nothing is asked of how it stands. */
 export const inLine = (state: State, determination: string) =>
@@ -95,7 +122,10 @@ export function actFor(state: State, ctx: CallContext, project: Id<string>, dete
   if (act !== "seen") return act;
   // It sees the event still, if only by a paper that not every owner sees.
   const event = eventOfAct(state, determination);
-  const isOver = event !== null && eventIs(state, project, event) !== "counts" && mayTellWithdrawn(state, ctx, event);
+  const isOver =
+    event !== null &&
+    actIs(state, project, determination) !== "counts" &&
+    mayTellActWithdrawn(state, ctx, determination);
   return isOver ? { withdrawn: withdrawnSince(state, ctx, project, event) } : "as_read";
 }
 /** When an event was last withdrawn, as the whole project could see it, or else the call. */
@@ -117,20 +147,39 @@ export function isLaterGone(state: State, ctx: CallContext, project: Id<string>,
     (one) => actFor(state, ctx, project, one.determination) === "gone",
   );
 }
+/** When the last that a project could see of the event was withdrawn by which a cure goes, `null` where it goes by none such. */
+export function cureWithdrawnAt(state: State, project: Id<string>, one: CureLinked): Instant | null {
+  if (cureEventIs(state, project, one) !== "withdrawn") return null;
+  const own = ownSight(state, project);
+  const act = one.later === null ? null : determinationSight(state.given.determinations, own, one.later)?.act;
+  return act != null && typeof act === "object" ? act.withdrawn : withdrawnSince(state, own, project, one.event);
+}
 /** How the event of a determination's act counts for a case of a project. */
 export const actIs = (state: State, project: Id<string>, determination: string): EventIs => {
   const event = eventOfAct(state, determination);
-  return event === null ? "counts" : eventIs(state, project, event);
+  if (event === null) return "counts";
+  const act = determinationSight(state.given.determinations, ownSight(state, project), determination)?.act ?? "unknown";
+  // Of one whose papers are gone it isn't asked by the id that stands, which may be another's that was withdrawn.
+  if (act === "seen" || act === "gone") return "counts";
+  return typeof act === "object" ? "withdrawn" : eventIs(state, project, event);
 };
 
 /** Whether the event that a cure goes by was withdrawn so, and by what else the project sees the cure isn't told still. One
  *  by a document that isn't the whole project's goes by the rules for what not everybody sees. A later act's that not all
  *  could see is one too: the case leaves that act out, so it would state the breach and nothing of what cured it. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-export function isCureGone(state: State, project: Id<string>, { event, document }: CureLinked): boolean {
-  const is = eventIs(state, project, event);
+export function isCureGone(state: State, project: Id<string>, one: CureLinked): boolean {
+  const { document } = one;
+  const is = cureEventIs(state, project, one);
   if (document === null) return is !== "counts";
   return is === "withdrawn" && countsIn(state, project, document.id) && !document.isOwnStill;
+}
+/** Whether a cure goes by a later act of which a case of a project has nothing (`isActLost`), whatever a paper out of some
+ *  owner's sight attests. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isLaterLost(state: State, project: Id<string>, cure: string): boolean {
+  const read = cureOf(state.given.effects, state.given.whole(), cure);
+  return read.ok && "followed" in read.value.by && isActLost(state, project, read.value.by.followed);
 }
 type Norm = { readonly norm: string | null; readonly portion: string | null };
 export const linkedTo = (
@@ -162,9 +211,11 @@ function holdingBack(
   if (read?.reads !== "not_followed") return [];
   const isOther = (one: CureLinked): boolean =>
     !gone.has(one) &&
-    eventIs(state, project, one.event) === "counts" &&
+    cureEventIs(state, project, one) === "counts" &&
     (one.document === null || countsIn(state, project, one.document.id)) &&
-    outcomeStands(state.given.effects, one.cure)?.stands === true;
+    outcomeStands(state.given.effects, one.cure)?.stands === true &&
+    // Asked last: of one that rests on a held finding it would ask the case in turn.
+    !isLaterLost(state, project, one.cure);
   return linked.some(isOther) ? [] : [...gone];
 }
 export const isBreachHeldBack = (...asked: Parameters<typeof holdingBack>): boolean => holdingBack(...asked).length > 0;
@@ -178,7 +229,7 @@ export function breachIs(...[state, project, of]: Parameters<typeof holdingBack>
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function mayTellCure(...[state, ctx, project, of]: [State, CallContext, Id<string>, RuleOf]): boolean {
   return holdingBack(state, project, of).some(
-    ({ cure, event }) => mayTellWithdrawn(state, ctx, event) && cureOf(state.given.effects, ctx, cure).ok,
+    (one) => mayTellCureWithdrawn(state, ctx, one) && cureOf(state.given.effects, ctx, one.cure).ok,
   );
 }
 /** Why a case gives none of a rule of a determination for an event withdrawn: the act's own, or the one behind a cure; `null`
@@ -200,14 +251,14 @@ export function outcomeGone(state: State, project: Id<string>, { kind, id }: Sub
   const { norm, portion } = read.value;
   const breach = "breach" in read.value ? read.value.breach : read.value.determination;
   const act = eventOfAct(state, breach);
-  const ofAct = act === null ? "counts" : eventIs(state, project, act);
-  if (act !== null && ofAct !== "counts") return { event: act, is: ofAct, by: null };
+  const ofAct = actIs(state, project, breach);
+  if (act !== null && ofAct !== "counts") return { event: act, is: ofAct, act: breach, by: null };
   const linked = linkedTo(state, project, breach, { norm, portion });
   const own = linked.find(({ cure }) => cure === id);
   const isOwnGone = own !== undefined && isCureGone(state, project, own);
   const [one] = isOwnGone ? [own] : holdingBack(state, project, { determination: breach, norm, portion });
   if (one === undefined) return null;
-  return { event: one.event, is: cureIs(state, project, one), by: one };
+  return { event: one.event, is: cureIs(state, project, one), act: null, by: one };
 }
 /** Of which act of a harm or a cure carried a case of a project has nothing (`isActLost`), the breach's or the later one's;
  *  `null` for neither, and where an event was withdrawn, which is told first. */
@@ -219,10 +270,7 @@ export function outcomeLost(state: State, project: Id<string>, of: Subject): "br
   if (!read.ok) return null;
   const breach = "breach" in read.value ? read.value.breach : read.value.determination;
   if (isActLost(state, project, breach)) return "breach";
-  const isLater = "by" in read.value && typeof read.value.by === "object" && "followed" in read.value.by;
-  return isLater && isActLost(state, project, (read.value.by as { readonly followed: string }).followed)
-    ? "later"
-    : null;
+  return of.kind === "cure" && isLaterLost(state, project, of.id) ? "later" : null;
 }
 /** The same of a cure's own event alone, whatever became of the act's. */
 export function cureGone(
@@ -235,14 +283,18 @@ export function cureGone(
   const own = linked.find((one) => one.cure === cure);
   return own === undefined || !isCureGone(state, project, own)
     ? null
-    : { event: own.event, is: cureIs(state, project, own), by: own };
+    : { event: own.event, is: cureIs(state, project, own), act: null, by: own };
 }
 export type OutcomeGone = {
   readonly event: string;
   readonly is: EventIs;
+  /** The determination of the breach, where the event is its act's. */
+  readonly act: string | null;
   readonly by: CureLinked | null;
 };
 /** Whether a call may be told that an outcome is left out for that: it could see what was withdrawn, and sees the cure that
  *  goes by it. */
-export const mayTellGone = (state: State, ctx: CallContext, { event, by }: OutcomeGone): boolean =>
-  mayTellWithdrawn(state, ctx, event) && (by === null || cureOf(state.given.effects, ctx, by.cure).ok);
+export const mayTellGone = (state: State, ctx: CallContext, { event, act, by }: OutcomeGone): boolean => {
+  if (by !== null) return mayTellCureWithdrawn(state, ctx, by) && cureOf(state.given.effects, ctx, by.cure).ok;
+  return act === null ? mayTellWithdrawn(state, ctx, event) : mayTellActWithdrawn(state, ctx, act);
+};

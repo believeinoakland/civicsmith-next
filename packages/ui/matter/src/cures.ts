@@ -42,7 +42,7 @@ import {
   untold,
   wordsOf,
 } from "./parts.ts";
-import { followsAll, isOfWithdrawn, type Rule, ruleKey } from "./rule-seen.ts";
+import { followsAll, isOfLost, type Rule, ruleKey } from "./rule-seen.ts";
 import { speaksOf } from "./standing.ts";
 import { type CureMade, curePlace, namedByLater } from "./telling-seen.ts";
 import { eventNamed, pieceShown, plain, type Things, thingsOf, whenIt } from "./things.ts";
@@ -283,17 +283,23 @@ const undoneToChoose = (view: MatterView, made: CureMade): View =>
         }),
   );
 
-/** That this act was linked as what put an earlier one right, also where the event of either was withdrawn for the reader,
- *  which is said. */
+/** That this act was linked as what put an earlier one right, also where the event of either was withdrawn for the reader, or
+ *  the papers went by which they knew it, which is said. */
 export const earlierRighted = ({ cures }: Pick<Judged, "cures">): View | null => {
-  const all = cures.filter((cure) => cure.stands || isOfWithdrawn(cure));
+  const all = cures.filter((cure) => cure.stands || isOfLost(cure));
   return all.length === 0
     ? null
     : small(
         said("screen.matter.cures-earlier"),
-        ...all.flatMap(({ breach, stands }) => [
+        ...all.flatMap(({ breach, stands, because }) => [
           link(matterAt(String(breach)), said("screen.matter.see-that-act")),
-          stands ? null : said("screen.matter.event-withdrawn"),
+          stands
+            ? null
+            : said(
+                because === "act_gone"
+                  ? codeWord("determinations.cure-shown.because", because)
+                  : "screen.matter.event-withdrawn",
+              ),
         ]),
       );
 };

@@ -273,6 +273,9 @@ class Filling {
         this.eyes.withheld = true;
         return "withheld";
       }
+      // One that was withdrawn for the call is so still once it was joined to another that the call sees, whose day isn't this
+      // act's to it.
+      if (typeof became === "object") return "undetermined";
       const why = this.keptEvent(act.event);
       if (why !== null) return why;
       const event = eventOf(time, whole(), act.event);

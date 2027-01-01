@@ -9,7 +9,7 @@ import { DUES, SECOND, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
-import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
+import { judged } from "@civicsmith/world-determinations/cases";
 import { blanksGiven, checked, sightOn } from "../../contract.ts";
 import { factsOf, opened, world } from "./world.ts";
 
@@ -18,12 +18,9 @@ const day = { value: ON, precision: "day", zone: "America/Halifax" };
 
 /** A letter on a determination of a contract's signing, which its one paper alone attests, and which is laid before the
  *  rule's questions. */
-async function written(
-  w: World,
-  one: Awaited<ReturnType<typeof oneOfEach>>,
-  rule: Awaited<ReturnType<typeof ruleOf>>,
-  as: string,
-) {
+async function written(w: World, one: Awaited<ReturnType<typeof oneOfEach>>, as: string) {
+  // The one rule of `oneOfEach`, which the office adopted once: adopted again, its resolution would be held in two versions.
+  const { rule } = one;
   const says = [`${as} on ${ON}.`, "The total price is £72,000.", "The Supplier is a private company."];
   const { document } = await bring(w, says.join("\n\n"));
   const by = { document, extent: paragraph(0) };
@@ -80,8 +77,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const one = await oneOfEach(w);
-    const rule = await ruleOf(w, "contracts", one.office, { datedIn: null });
-    const [held, bare] = [await written(w, one, rule, "Signed"), await written(w, one, rule, "The clerk signed")];
+    const [held, bare] = [await written(w, one, "Signed"), await written(w, one, "The clerk signed")];
     await hiddenIn(w, held.event);
     const words = ["Two people signed it.", "The office answered nobody.", `It was done on ${ON}.`];
     await w.pass(SECOND);
@@ -104,8 +100,7 @@ export const Cases = casesObject({
   "the sum in a passage that was laid bears out a sentence, and another sum isn't borne out": async (state, env) => {
     const w = world(state, env);
     const one = await oneOfEach(w);
-    const rule = await ruleOf(w, "contracts", one.office, { datedIn: null });
-    const { told } = await written(w, one, rule, "Signed");
+    const { told } = await written(w, one, "Signed");
     assert.deepEqual((await told("The contract is for £72,000.")).faults, []);
     const { faults, lacks } = await told("The contract was for £61,000.");
     assert.equal(faults?.length, 1);

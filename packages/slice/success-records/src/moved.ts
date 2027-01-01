@@ -40,7 +40,7 @@ import { ruleKey } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { EXPUNGING, FEED } from "./tables.ts";
 import { undoingHeld } from "./undone.ts";
-import { breachIs, type EventIs, eventIs, isActLost, outcomeGone, outcomeLost } from "./withdrawn.ts";
+import { actIs, breachIs, type EventIs, isActLost, outcomeGone, outcomeLost } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 type Slot = DeterminationsForCases["movedAfter"];
@@ -163,8 +163,8 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   };
   const lost = new Set<string>();
   /** Whether the case has nothing of an act, where no event withdrawn says why. */
-  const isLost = ({ determination, event }: { readonly determination: string; readonly event: string }): boolean =>
-    eventIs(state, project, event) === "counts" && isActLost(state, project, determination);
+  const isLost = ({ determination }: { readonly determination: string }): boolean =>
+    actIs(state, project, determination) === "counts" && isActLost(state, project, determination);
   const loses = (id: string, is: string | null): void => {
     lost.add(id);
     stood.set(`of ${id}`, [markOf(["lost", is]), ""]);
@@ -198,7 +198,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (all.some((one) => one.determination === id)) continue;
     const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
     if (its === undefined) continue;
-    const is = eventIs(state, project, its.event);
+    const is = actIs(state, project, its.determination);
     if (!isLost(its)) acts.set(actOf(its), its.determination as Id<string>);
     notes(is, id);
     if (is === "withdrawn") continue;
@@ -218,7 +218,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (!chosen.has(determination) && !acts.has(actOf(one))) continue;
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
     const isLive = standing.is === "live";
-    const event = eventIs(state, project, one.event);
+    const event = actIs(state, project, determination);
     if (chosen.has(determination)) notes(event, determination);
     // No case goes by an act whose event was withdrawn, nor names another determination of it. What becomes of it since is
     // told to nobody, for only a paper that not all see may let somebody determine it anew.

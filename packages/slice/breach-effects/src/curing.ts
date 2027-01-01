@@ -57,15 +57,16 @@ function judgeFollowed(
   breach: InLine,
   by: InLine,
   norm: NormInLine,
-  { order, by: said }: Pick<Sequence, "order" | "by">,
+  { order, by: said, precedes }: Pick<Sequence, "order" | "by" | "precedes">,
 ): Judged<{ readonly followed: D.DeterminationId }, C.NotACure> {
   const not = (reason: string) => notCure(reason, by.determination);
   if (!curesPart(normIn(by, norm), norm)) return not("not_compliant");
   if (officeNow(state, by.office) !== officeNow(state, breach.office)) return not("another_office");
   if (order === "after" || eventNow(state, by.event) === eventNow(state, breach.event)) return not("not_after");
   // A date moved since the order was asked, or one the member can't see, may say otherwise, and why isn't told. What the
-  // dates said they say still; what a member stated holds unless the dates say the contrary.
-  const holds = said === "dates" ? isBefore(state, breach.event, by.event) : !isBefore(state, by.event, breach.event);
+  // dates said they say still; what a member stated, beside the dates too, holds unless the dates say the contrary.
+  const isStated = said === "precedes" || precedes?.agrees === true;
+  const holds = isStated ? !isBefore(state, by.event, breach.event) : isBefore(state, breach.event, by.event);
   return order === "before" && holds ? accept({ followed: by.determination }) : not("order_untold");
 }
 /** Why a document doesn't show the act of a breach undone, or that it does: it is the office's own, and dated after the
@@ -144,7 +145,7 @@ async function judgeOf(state: State, ctx: CallContext, { kept, later }: On, { cu
     return (on: On): Judged<CureKept["by"], LinkRefused> => judgeUndone(on.eyes, on.kept, cure.undone, known);
   }
   const read = await call(ops, ctx, sequence, { a: kept.event, b: later?.event ?? "" });
-  const order = read.ok ? read.value : ({ order: "undetermined", by: null } as const);
+  const order = read.ok ? read.value : ({ order: "undetermined", by: null, precedes: null } as const);
   return (on: On): Judged<CureKept["by"], LinkRefused> => {
     if (on.later === null) throw new TypeError("breach-effects: a later act that was given is gone");
     return judgeFollowed(state, on.kept, on.later, on.norm, order);

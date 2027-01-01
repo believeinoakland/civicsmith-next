@@ -66,6 +66,8 @@ import {
 } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
+/** What is told of a harm whose act the call has no event of any more. */
+const OF_NO_ACT: ReadonlySet<string> = new Set(["event_withdrawn", "act_gone"]);
 /** What leaves an outcome open, by which nothing is known of it any more, and shows nothing otherwise. */
 const OPEN: ReadonlySet<OutcomeOver["why"]> = new Set(["undetermined", "document_removed"] as const);
 /** That all which showed an outcome was removed for good: since the last of it went, as far as the record tells when. */
@@ -155,6 +157,11 @@ function cureEnded(
     return { why: "event_withdrawn", since: withdrawnSince(state, ctx, project, gone.event) };
   }
   if (ended !== null) return { why: "link_ended", since: ended.at };
+  // Once its papers went by which the call knew an act, nothing is told of it by what the whole record reads, which a paper out of
+  // its sight may bear out: of the later one, that it is undetermined; of the breach's, that is told of the breach.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  if (isLaterGone(state, ctx, project, id)) return EVENT_GONE;
+  if (because === "act_gone") return null;
   if ("undone" in by && because !== "event_withdrawn" && isShownNoMore(state, of))
     return removedFor(state, [{ piece: by.undone }]);
   if (isUnsettled(held)) return null;
@@ -189,9 +196,10 @@ function harmEnded(state: State, ctx: CallContext, of: Subject): Ended | typeof 
   const shownBy = read.value.addressed.flatMap((one) =>
     one.why.act === of.statement || one.why.act === latest?.why.act ? one.shownBy : [],
   );
-  // Once the event was withdrawn for the call, whether the rule still reads as broken would tell of a paper that it can't see.
+  // Once the event was withdrawn or gone for the call, whether the rule still reads as broken would tell of a paper that it
+  // can't see.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  const isBroken = read.value.breachReads === "not_followed" && !stirred.includes("event_withdrawn");
+  const isBroken = read.value.breachReads === "not_followed" && !stirred.some((one) => OF_NO_ACT.has(one));
   if (isBroken && shownBy.length > 0 && stillHeld(state, shownBy).length === 0) return removedFor(state, shownBy);
   const held = heldWhole(state, read.value.determination);
   if (isBroken && breachReads === "not_followed" && latest?.addressed === true && !isUnsettled(held)) return STANDS;

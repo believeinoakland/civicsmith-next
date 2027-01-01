@@ -46,6 +46,8 @@
 // open to every reader, as that a document is about an act is. That the document is the office's own the record tells by an
 // event that it states directly, in which that office is its author, sender or signatory; and its day, by the dates it
 // gives of when it was made or given out, every one of which has to lie after the act. A day on which both lie doesn't tell.
+// Nor does a day that the words cited for it were found not to give (`isDayUnfound` of `substrate/time`), of either act:
+// such a day orders nothing, and so puts no later act before this one.
 //
 // Of an act whose event was withdrawn as recorded by mistake (`withdrawEvent` of `substrate/time`) how its norms read is
 // withheld from whoever could see that event and sees nothing of it now, whether or not a paper that they may not see
@@ -55,6 +57,11 @@
 // a cure. To any other these are as none (rule: who sees a record), until somebody brings the event back. An event so
 // withdrawn that told whose a document is tells it to them no more: the cure by that document doesn't stand to them
 // (`not_the_office`), one linked since is as none, and nothing is said to be withheld.
+//
+// So it is once every paper was removed for good by which a call knew the event of an act (`gone` of `ActToCall`), whether or
+// not a paper that it may not see attests the act still: who might be told until they went goes on being told of what was
+// recorded by then, and that they went (`act_gone`), and never that the event was withdrawn. To any other, and where the
+// record doesn't tell when they went, these are as none.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds. None writes back words expunged meanwhile.
@@ -370,7 +377,8 @@ export type AddressedShown = Reasoned & {
  *  `breachReads`, how the norm reads now where this is read: `not_followed` while the breach stands, and `null` where nothing
  *  is stated of it, and `part`, the part of the norm that this speaks of, `null` for all of it and where the norm is
  *  withheld or nothing is stated of it; `stirred` says what moved or was flagged under it since, and for a call for which the act's event was withdrawn that
- *  alone (`event_withdrawn`), `breachReads` being `undetermined` then; and `withheld`, whether something of it is
+ *  alone (`event_withdrawn`), or that every paper by which it knew that event was removed for good (`act_gone`), `breachReads`
+ *  being `undetermined` then; and `withheld`, whether something of it is
  *  withheld. */
 // canon:jv5536 — Consequence
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
@@ -393,6 +401,7 @@ export type ConsequenceShown = {
   readonly stirred: readonly (
     | Extract<Stirred, "piece_moved" | "figure_moved" | "finding_reopened" | "flagged">
     | "event_withdrawn"
+    | "act_gone"
   )[];
   readonly withheld: boolean;
   readonly by: Actor;
@@ -560,13 +569,15 @@ export const undoingOf: (
 /** A cure that a member linked and nobody ended: the norm that was broken; the event that it goes by, that of the later act,
  *  or the one by which the document that shows the act undone was told to be the office's own as it was linked; and that
  *  document, with whether it is told so still by an event that wasn't withdrawn for the sight asked by, `null` for a later
- *  act; and the project whose determination the later act's is, or else the breach's. */
+ *  act; the last determination of that later act, `null` for a document; and the project whose determination that is, or else
+ *  the breach's. The event is the one that the later act has now; a document's keeps the id that it had as it was linked. */
 export type CureLinked = {
   readonly cure: DeterminationActId;
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly event: EventId;
   readonly document: { readonly id: Id<string>; readonly isOwnStill: boolean } | null;
+  readonly later: DeterminationId | null;
   readonly project: Id<string>;
 };
 /** Takes the handle, a sight and a determination, and returns at once the cures linked to a breach of its line that nobody ended,
