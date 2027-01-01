@@ -23,11 +23,12 @@ import {
   roleKinds,
   takenBack,
 } from "@civicsmith/substrate-norms";
+import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actSaid, holdsOn, isCounted, laterEditions, stillHolds } from "./adoption-ends.ts";
 import { type Walked, walked } from "./bodies-above.ts";
 import { parseBindsAt, parseNormArgs, parseOutsideOf } from "./declare.ts";
-import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom, rowSeen } from "./facts.ts";
+import { adoptionFrom, benchmarkFrom, impositionFrom, namedBy, outsideFrom, relianceFrom, rowSeen } from "./facts.ts";
 import { type AskedOf, adoptionsAbove, fromAbove, isCarried, outsideTurns } from "./from-above.ts";
 import type { Ground } from "./grounds.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -534,6 +535,19 @@ export function bindingTurnsOn(
   }
   return accept(found);
 }
+
+/** The events that adoptions and reliances name as kept, each with when that fact was recorded. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const factEvents: typeof C.factEvents = (bindings, facts) => {
+  const state = BindingState.of(bindings).serve();
+  return facts.flatMap(({ fact, is }) => {
+    if (is !== "adoption" && is !== "reliance") return [];
+    return state.rows(sql`SELECT * FROM ${TABLE_OF[is]} WHERE id = ${fact}`).flatMap((row) => {
+      const { at, events } = namedBy(is, row);
+      return events.map((event) => ({ event: event as EventId, at }));
+    });
+  });
+};
 
 /** The days of a span on which whether a norm binds is asked: its first and last, and each between on which that may turn. */
 export const daysToAsk: typeof C.daysToAsk = ({ first, last }, turns) =>

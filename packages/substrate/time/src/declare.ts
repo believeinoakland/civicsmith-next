@@ -397,7 +397,7 @@ export const parseWithdrawEvent = parser<Args<typeof C.withdrawEvent>>({ event: 
 export const withdrawEvent: typeof C.withdrawEvent = authoredOp("withdraw_event", parseWithdrawEvent);
 
 export const parseBringBack = parser<Args<typeof C.bringEventBack>>({ event: "text" });
-export const bringEventBack: typeof C.bringEventBack = authoredOp("bring_event_back", parseBringBack);
+export const bringEventBack: typeof C.bringEventBack = authoredOp("bring_event_back", parseBringBack, REVERSIBLE);
 
 export const parseSplit = parser<Args<typeof C.splitEvent>>({ event: "text", attestations: "texts", reason: "text" });
 export const splitEvent: typeof C.splitEvent = authoredOp("split_event", parseSplit);

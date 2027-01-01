@@ -14,6 +14,9 @@ export const FIGURE_SCREEN_WORDS = {
   "screen.calculation.counts-unfound": {
     en: "At least one figure this rests on wasn't found as entered in the words cited for it. The result rests on what a member entered. That doesn't keep the calculation from being published, but its number can't stand in a sentence of fact.",
   },
+  "screen.calculation.counts-unfound-one": {
+    en: "At least one figure this rests on wasn't found as entered in the words cited for it.",
+  },
   "screen.calculation.figure-not-found": {
     en: "This figure wasn't found in the words cited for it, as they were read. It is what a member entered.",
   },
