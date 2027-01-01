@@ -31,20 +31,28 @@ export const citesUnder = (eyes: Eyes, { version }: VersionOf) => [
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export const answerAsked = (purpose: C.TextPurpose): boolean => purpose.for === "chance_to_fix" || toTheOffice(purpose);
 const toTheOffice = (purpose: C.TextPurpose): boolean => purpose.for === "account" && purpose.audience === "the_office";
-/** Whether a version names a date of its action, still to come, whose day is known. */
-export function answerDayStands(state: State, { text, version }: VersionOf): boolean {
+/** A date as the whole record has it, or as a call is told it. */
+const dateRead = (state: State, ctx: Eyes["ctx"] | null, clock: string) =>
+  state.once(ctx, `date ${clock}`, () => clockOf(state.given.dates, ctx ?? state.given.whole(), clock));
+/** Whether a version names a date of its action, still to come, whose day is known, and wasn't found missing from the
+ *  words cited for it. That last is told only to who reads it of the date itself: for anybody else, who may not see all
+ *  that gives the day, the file lacks something withheld. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function answerDayStands(eyes: Eyes, { text, version }: VersionOf): boolean {
   if (version.answerBy === null) return false;
-  const { answerBy: clock } = version;
-  const held = state.once(null, `date ${clock}`, () => clockOf(state.given.dates, state.given.whole(), clock));
+  const held = dateRead(eyes.state, null, version.answerBy);
   if (!held.ok || held.value.action !== text.action || held.value.stands !== "pending") return false;
+  const mine = dateRead(eyes.state, eyes.ctx, version.answerBy);
+  if (mine.ok && mine.value.isDueUnfound === true) return false;
   return dayOf(dueOf(held.value)) !== null;
 }
 function answerBy(eyes: Eyes, of: VersionOf): readonly C.FaceLine[] {
   const clock = of.version.answerBy;
-  if (clock === null || !answerDayStands(eyes.state, of)) return [];
-  const { state, ctx } = eyes;
-  const mine = state.once(ctx, `date ${clock}`, () => clockOf(state.given.dates, ctx, clock));
-  if (mine.ok && mine.value.due !== null) return [{ line: "answer_by", clock, due: asJson(mine.value.due) as never }];
+  if (clock === null || !answerDayStands(eyes, of)) return [];
+  const [all, mine] = [dateRead(eyes.state, null, clock), dateRead(eyes.state, eyes.ctx, clock)];
+  const isUnfound = all.ok && all.value.isDueUnfound === true;
+  const due = mine.ok && !isUnfound ? mine.value.due : null;
+  if (due !== null) return [{ line: "answer_by", clock, due: asJson(due) as never }];
   eyes.withheld = true;
   return [];
 }

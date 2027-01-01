@@ -7,6 +7,7 @@ import type { Follow } from "@civicsmith/slice-following";
 import type { StandingAnswer } from "@civicsmith/substrate-judgments";
 import type { TimelineItem } from "@civicsmith/substrate-time";
 import {
+  act,
   called,
   heading,
   identifier,
@@ -56,10 +57,12 @@ import {
   inLine,
   type Named,
   named,
+  namesFrom,
   note,
   noticed,
   pager,
   passageNamed,
+  placed,
   placeZone,
   powerAt,
   proceedingAt,
@@ -84,6 +87,8 @@ import {
   type WhomKey,
 } from "./proceeding-page.ts";
 import { askStatuses } from "./response-statuses.ts";
+import { asWithdrawal, type Bundled, normIn, provision, type Relations, recordedBy } from "./standard-page.ts";
+import { askRelations, linkSaid } from "./standard-parts.ts";
 import { cameFrom, merged, unreadSources, untoldSaid, whatItIs, whenOf } from "./timeline-lanes.ts";
 import { askEventsOf, becameOf, knownFrom } from "./timeline-page.ts";
 
@@ -119,6 +124,7 @@ function partiesOn(view: ProceedingView, id: string, { given, names }: Read): Vi
         ? null
         : layout("sheet", ...unsure.map(({ party, line }) => rowOf({ party, line, role: line.role }))),
       truncated ? note("screen.proceeding.parties-cut") : null,
+      parties.length + unsure.length === 0 ? null : note("screen.proceeding.parties-wrong"),
       layout("acts", opens(view, "party", "screen.proceeding.add-party")),
       view.memory.form === "party" ? section("screen.proceeding.add-party", aParty(view, id)) : null,
     ),
@@ -196,7 +202,7 @@ function registerOn(view: ProceedingView, id: string): View {
 
 /** Its own dates beside what the team did, in two lanes. */
 // canon:v6yft8 — The two lanes are never interleaved as one
-function datesOn({ readings, liking }: ProceedingView, id: string): View {
+function datesOn({ readings, liking, now }: ProceedingView, id: string): View {
   const known = knownFrom(readings);
   /** What became of an event: one that was put off or canceled never stands as it was. */
   const saysOf = (item: TimelineItem): ViewPart => {
@@ -205,7 +211,7 @@ function datesOn({ readings, liking }: ProceedingView, id: string): View {
     return whole === undefined
       ? untoldSaid(known)
       : together(
-          becameOf(whole.event),
+          becameOf(whole.event, today(now).value),
           removedSaid([...whole.event.removed, ...whole.event.participantsRemoved], liking.language),
         );
   };
@@ -262,6 +268,7 @@ function datesOn({ readings, liking }: ProceedingView, id: string): View {
 
 const standsKey = (norm: string): string => `stands ${norm}`;
 const citesKey = (norm: string): string => `cites ${norm}`;
+const linksKey = (norm: string): string => `links ${norm}`;
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 const standsSaid = ({ answer: { state: is, why }, date }: StandingAnswer): View =>
   together(
@@ -286,7 +293,40 @@ function verifiedSaid(cites: Reading<JudgedAsked> | undefined): View {
   });
 }
 
-/** Its decisions and orders, whether each still stands and whether its citation is verified. */
+/** What a decision says of rules, and what another says of it, each link with its passage, who recorded it and its
+ *  withdrawal, so that none is entered twice unseen. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function linksOf(decision: string, asked: Reading<JudgedAsked> | undefined): readonly ViewPart[] {
+  if (asked === undefined || asked.is === "waiting") return [];
+  if (asked.is !== "read" || !("links" in asked.value)) return [said("screen.proceeding.links-unread")];
+  const { links } = asked.value;
+  const names = namesFrom(links.more);
+  const end = ({ norm, path }: Relations["given"]["items"][number]["from"]): View =>
+    inLine(normIn({ is: "read", value: links } satisfies Reading<Bundled>, norm), provision(path));
+  return [
+    ...links.given.items.map((one) =>
+      together(
+        inLine(
+          linkSaid(
+            one.kind,
+            one.from.norm === decision && one.from.path === null ? null : end(one.from),
+            one.to.norm === decision
+              ? inLine(said("screen.proceeding.this-decision"), provision(one.to.path))
+              : end(one.to),
+          ),
+          passageNamed(names, placed(one.cites, one.placeUndetermined)),
+          recordedBy(one.by, one.at),
+        ),
+        gapless,
+        // One between two decisions of the case stands beneath both, and each has an act of its own.
+        act(OPS.withdrawNormFact, { ...asWithdrawal(one.id), key: `${decision} ${one.id}` }),
+      ),
+    ),
+    links.given.next === null ? null : link(standardAt(decision), said("screen.proceeding.links-more")),
+  ];
+}
+
+/** Its decisions and orders, whether each still stands, whether its citation is verified, and its links to rules. */
 // canon:zkmsah — The member links a decision to the provision it interprets; each citation shows "verified" or "not verified"
 const decisionsOn = ({ readings, memory, remember, liking }: ProceedingView): View =>
   section(
@@ -310,6 +350,7 @@ const decisionsOn = ({ readings, memory, remember, liking }: ProceedingView): Vi
                         ? null
                         : said("screen.proceeding.stands-unread"),
                     verifiedSaid(cites),
+                    ...linksOf(norm, more[linksKey(norm)]),
                     // Both tell of the decision, so one letter is told of once.
                     removedSaid(
                       [
@@ -494,12 +535,13 @@ export const proceeding: Screen<Reads, Memory> = {
   memory: BEGUN,
   asks: (
     { subject },
-    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from },
+    { source, reported, whom, law, near, numbered, turned, turnedFollows, turnedDecisions, form, from },
     _me,
     _beside,
     now,
-  ) =>
-    ({
+  ) => {
+    const court = whom.forum.chosen?.id ?? numbered.forum;
+    return {
       kinds: askKinds(),
       ...(subject === null
         ? {
@@ -511,9 +553,17 @@ export const proceeding: Screen<Reads, Memory> = {
               limit: LISTED,
             }),
             facets: look(OPS.proceedings, { forum: null, kind: null, after: null, limit: FACETS }),
+            ...(near !== "" && { near: lookForWhom(near, ["proceeding"], now) }),
           }
         : {
             places: askPlaces(),
+            ...((numbered.number !== "" || form === "correct") &&
+              court !== null && {
+                sameCourt: named(
+                  look(OPS.proceedings, { forum: court, kind: null, after: null, limit: FACETS }),
+                  ({ items }) => ({ entities: items.map(({ proceeding }) => proceeding) }),
+                ),
+              }),
             entity: look(OPS.readEntity, { entity: subject }),
             read: named(look(OPS.readProceeding, { proceeding: subject, at: null }), ({ facet, parties }) => {
               const lines = [...parties.parties, ...parties.undetermined];
@@ -558,6 +608,7 @@ export const proceeding: Screen<Reads, Memory> = {
                       citesKey(norm),
                       taken(look(OPS.checkCitations, { text: citation }), (cites): JudgedAsked => ({ cites })),
                     ],
+                    [linksKey(norm), taken(askRelations(norm, "court_link", []), (links): JudgedAsked => ({ links }))],
                   ]),
                 ),
             ),
@@ -606,10 +657,11 @@ export const proceeding: Screen<Reads, Memory> = {
         WHOM.flatMap((key) =>
           whom[key].words === "" || whom[key].chosen !== null
             ? []
-            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key, from))]],
+            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key, from), now)]],
         ),
       ),
-    }) as ReturnType<Screen<Reads, Memory>["asks"]>,
+    } as ReturnType<Screen<Reads, Memory>["asks"]>;
+  },
   draw: (view) => {
     const id = view.address.subject;
     if (id === null) return listed(view);

@@ -172,8 +172,9 @@ const repliedSaid = ({ owedBy }: ClockShown, { on }: NonNullable<ClockShown["rep
     said("screen.action.date-open"),
   );
 
-/** A dated entry as a sentence: what is due, by whom and when; how that stands; where the date comes from; and that
- *  something went of what it is counted from. */
+/** A dated entry as a sentence: what is due, by whom and when; how that stands; where the date comes from; that its
+ *  day isn't in the words cited for it; and that something went of what it is counted from. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:9egx2d — The Action dashboard
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 export function clockSaid(view: InLanguage, clock: ClockShown): View {
@@ -199,10 +200,12 @@ export function clockSaid(view: InLanguage, clock: ClockShown): View {
     layout(
       "small",
       sentences(
-        due === null ? null : basisSaid(due as DueTold),
+        // A day that isn't in the words cited for it is told as nobody's.
+        due === null || (clock.isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due as DueTold),
         law,
         clock.lawSets || law === null ? null : said("screen.action.not-by-law"),
         endedSaid(ended),
+        clock.isDueUnfound === true ? said("screen.action.day-not-found") : null,
         withheld ? withheldSaid() : null,
       ),
     ),

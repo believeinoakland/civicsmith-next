@@ -7,11 +7,13 @@ import { sentIn } from "./letters.ts";
 import { addSource, outwardMoved, readOutward, seesOutward } from "./outward.ts";
 import * as page from "./page.ts";
 import * as readers from "./readers.ts";
+import { isUnfound } from "./stands.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 export const judgeClockBasis: typeof C.judgeClockBasis = (dates, ctx, basis) =>
   judgeBasis(new Eyes(State.of(dates), ctx), basis);
+export const isDateUnfound: typeof C.isDateUnfound = (dates, ctx, basis) => isUnfound(State.of(dates), ctx, basis);
 export const actionWhole: typeof C.actionWhole = (dates, ctx, id) => page.actionWhole(State.of(dates), ctx, id);
 export const clockOf: typeof C.clockOf = (dates, ctx, id) => page.clockOf(State.of(dates), ctx, id);
 export const courseOf: typeof C.courseOf = (dates, ctx, action) => page.courseOf(State.of(dates), ctx, action);
@@ -20,6 +22,13 @@ export const registerReplyFollower: typeof C.registerReplyFollower = (dates, fol
   const state = State.of(dates);
   if (state.follower !== null) return refuse("slot_filled");
   state.follower = follower;
+  return accept(true);
+};
+
+export const registerDayReader: typeof C.registerDayReader = (dates, reader) => {
+  const state = State.of(dates);
+  if (state.days !== null) return refuse("slot_filled");
+  state.days = reader;
   return accept(true);
 };
 

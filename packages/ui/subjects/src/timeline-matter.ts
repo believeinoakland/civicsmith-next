@@ -4,6 +4,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Definition, Instance, Stage, StageReading } from "@civicsmith/substrate-calendar";
+import type { EntityKind, Page } from "@civicsmith/substrate-entities";
 import {
   act,
   type Choice,
@@ -28,6 +29,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { chooseWhom } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -295,7 +297,7 @@ export function matterOn(view: TimelineView): View {
   const matter = atTimes(readings.matter);
   return state(atTimes(readings.flow) ?? { is: "waiting" }, (flow) =>
     matter === undefined
-      ? flowShown(view, flow)
+      ? together(flowShown(view, flow), followingThrough(view, flow))
       : tabs({
           name: "matter",
           label: "screen.timeline.views",
@@ -313,6 +315,63 @@ export function matterOn(view: TimelineView): View {
   );
 }
 
+/** Choosing something to be followed through this flow, among the kinds it follows: it is shown in its steps at once, and
+ *  nothing is recorded by that. */
+// canon:1t7tht — An instance is assembled by following one entity
+function followingThrough({ memory, remember, readings, go }: TimelineView, { key, follows }: Definition): View {
+  const kinds = follows.length === 0 ? null : (follows as readonly EntityKind[]);
+  return section(
+    "screen.timeline.follow-something",
+    chooseWhom({
+      key: "whom",
+      label: "screen.timeline.follow-what",
+      help: "screen.timeline.whose-help",
+      stands: memory.whom,
+      change: (whom) => (whom.chosen === null ? remember({ whom, kinds }) : go(timelineOf([whom.chosen.id], key))),
+      found: atTimes(readings.whom),
+      kinds,
+      but: null,
+    }),
+  );
+}
+
+/** For each thing on the timeline, the progressions declared that follow its kind and that it isn't shown to be followed
+ *  through: a link each to its steps. Nothing where none is declared for any of them. */
+function toFollow({ memory, readings }: TimelineView, instances: Page<Instance>): ViewPart {
+  const [declared, subjects] = [atTimes(readings.progressions), atTimes(readings.subjects)];
+  if (declared === undefined || declared.is === "waiting" || subjects?.is !== "read") return null;
+  // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+  if (declared.is !== "read") return note("screen.timeline.progressions-unread");
+  const { items, next } = declared.value;
+  const isFollowed = (entity: string, key: string): boolean =>
+    instances.items.some((one) => one.entity === entity && one.progression === key);
+  const offered = subjects.value.flatMap(({ id, label, kind }) => {
+    if (kind === null) return [];
+    const open = items.filter(
+      ({ key, follows }) => (follows.length === 0 || follows.includes(kind)) && !isFollowed(id, key),
+    );
+    return open.length === 0 ? [] : [{ id, label, open }];
+  });
+  if (offered.length === 0) return next === null ? null : note("screen.timeline.progressions-cut");
+  return layout(
+    "stack",
+    ...offered.flatMap(({ id, label, open }) => [
+      subjects.value.length === 1
+        ? note("screen.timeline.follow-through")
+        : layout(
+            "note",
+            label === null ? said("screen.subject.no-name") : called(label),
+            called(": "),
+            said("screen.timeline.follow-through"),
+          ),
+      layout("links", ...open.map(({ key, name }) => link(timelineOf([id], key), withIcon("timeline", called(name))))),
+    ]),
+    // Of the things followed already only one page was read, so one may be offered that stands on another.
+    instances.next === null && memory.turnedFlows.length === 0 ? null : note("screen.timeline.follow-some"),
+    next === null ? null : note("screen.timeline.progressions-cut"),
+  );
+}
+
 export const flowKey = (key: string): string => `flow ${key}`;
 /** The flows that the things on the timeline are followed through, each leading to its steps. */
 // canon:1t7tht — An instance is assembled by following one entity
@@ -327,46 +386,43 @@ export function flowsOn(view: TimelineView): ViewPart {
   };
   return section(
     "screen.timeline.flows",
-    state(
-      flows,
-      ({ given: { items, next }, more }) =>
-        together(
-          layout(
-            "sheet",
-            ...items.map(({ progression, entity, stages }) => {
-              const read = more[flowKey(progression)];
-              const filled = stages.filter(({ placed }) => placed.length > 0).length;
-              const found = stages.filter(finds).length;
-              return row({
-                key: `${progression} ${entity}`,
-                mark: withIcon("timeline"),
-                words: link(timelineOf([entity], progression), labelled(entity)),
-                beneath: [
-                  read?.is === "read" ? called(read.value.flow.name) : called(progression),
-                  said({
-                    key: "screen.timeline.steps-filled",
-                    values: { count: String(filled), of: String(stages.length) },
-                  }),
-                  found > 0
-                    ? said({ key: "screen.timeline.findings-count", values: { count: String(found) } })
-                    : unsureOf(stages) === null
-                      ? said("screen.timeline.findings-none")
-                      : null,
-                  unsureOf(stages),
-                  removedSaid(
-                    stages.flatMap(({ removed }) => removed),
-                    view.liking.language,
-                  ),
-                ],
-              });
-            }),
-          ),
-          pager("flows", memory.turnedFlows, next, (turnedFlows) => remember({ turnedFlows })),
-        ),
-      {
-        none: ({ given }) => given.items.length === 0 && memory.turnedFlows.length === 0,
-        empty: note("screen.timeline.flows-none"),
-      },
+    state(flows, ({ given, given: { items, next }, more }) =>
+      together(
+        items.length === 0 && memory.turnedFlows.length === 0
+          ? note("screen.timeline.flows-none")
+          : layout(
+              "sheet",
+              ...items.map(({ progression, entity, stages }) => {
+                const read = more[flowKey(progression)];
+                const filled = stages.filter(({ placed }) => placed.length > 0).length;
+                const found = stages.filter(finds).length;
+                return row({
+                  key: `${progression} ${entity}`,
+                  mark: withIcon("timeline"),
+                  words: link(timelineOf([entity], progression), labelled(entity)),
+                  beneath: [
+                    read?.is === "read" ? called(read.value.flow.name) : called(progression),
+                    said({
+                      key: "screen.timeline.steps-filled",
+                      values: { count: String(filled), of: String(stages.length) },
+                    }),
+                    found > 0
+                      ? said({ key: "screen.timeline.findings-count", values: { count: String(found) } })
+                      : unsureOf(stages) === null
+                        ? said("screen.timeline.findings-none")
+                        : null,
+                    unsureOf(stages),
+                    removedSaid(
+                      stages.flatMap(({ removed }) => removed),
+                      view.liking.language,
+                    ),
+                  ],
+                });
+              }),
+            ),
+        pager("flows", memory.turnedFlows, next, (turnedFlows) => remember({ turnedFlows })),
+        toFollow(view, given),
+      ),
     ),
     { means: "screen.timeline.flows-means" },
   );

@@ -29,10 +29,11 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { chooseSource, chooseWhom, NOWHERE } from "./choosing.ts";
+import { alreadyThere } from "./adding.ts";
+import { chooseSource, chooseWhom, lookAtSector, NOWHERE } from "./choosing.ts";
 import { failingTold, notRunTold } from "./followed.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, ELSEWHERE, inLine, note, proceedingAt, zoneIn } from "./parts.ts";
+import { atTimes, ELSEWHERE, inLine, labelSaid, note, proceedingAt, standardAt, zoneIn } from "./parts.ts";
 import { everyField, isEvery, settings } from "./person-follow.ts";
 import { chooseKind, kindKept } from "./proceeding-kinds.ts";
 import {
@@ -86,11 +87,23 @@ const whomIn = (
 // ---- entering it ----
 
 /** Entering a new proceeding by a name: its court, number and the rest are entered on its own page, which then opens. */
-export const newProceeding = ({ memory, remember, go }: ProceedingView): View => {
+export const newProceeding = ({ memory, remember, readings, go }: ProceedingView): View => {
   const name = `name-${memory.made}`;
   return form(
     note("screen.proceeding.new-says"),
-    field({ name, label: "screen.proceeding.new-name", help: "screen.proceeding.new-name-help", takes: "line" }),
+    field({
+      name,
+      label: "screen.proceeding.new-name",
+      help: "screen.proceeding.new-name-help",
+      takes: "line",
+      paused: (typed) => remember({ near: typed.trim() }),
+    }),
+    alreadyThere(atTimes(readings.near), memory.near, {
+      near: "screen.proceeding.near",
+      none: "screen.proceeding.near-none",
+      unread: "screen.proceeding.near-unread",
+      named: ({ id, label }) => link(proceedingAt(id), called(label)),
+    }),
     layout(
       "acts",
       act(OPS.createEntity, {
@@ -104,13 +117,50 @@ export const newProceeding = ({ memory, remember, go }: ProceedingView): View =>
             : { kind: "proceeding", label, aliases: [] };
         },
         then: ({ written: { entity } }) => {
-          remember({ made: memory.made + 1 });
+          remember({ made: memory.made + 1, near: "" });
           go(proceedingAt(entity));
         },
       }),
     ),
   );
 };
+
+/** A number by its letters and digits alone: a court's papers write one number in more than one way. */
+const bare = (number: string): string => number.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** The cases that the record holds of the court chosen with the number typed, but for the case itself: named, and none
+ *  refused, since one number may serve two matters. */
+function sameNumber({ memory, readings }: ProceedingView, proceeding: string, facet: ProceedingFacet | null): ViewPart {
+  const court = atTimes(readings.sameCourt);
+  const number = bare(memory.numbered.number || (facet?.number ?? ""));
+  if (court === undefined || court.is === "waiting" || number === "") return null;
+  // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+  if (court.is !== "read") return note("screen.proceeding.same-unread");
+  const {
+    given: { items, next },
+    names,
+  } = court.value;
+  const same = items.filter((one) => one.proceeding !== proceeding && bare(one.number) === number);
+  return together(
+    same.length === 0
+      ? null
+      : layout(
+          "box",
+          note("screen.proceeding.same-number"),
+          layout(
+            "sheet",
+            ...same.map((one) =>
+              row({
+                key: one.proceeding,
+                mark: withIcon("case"),
+                words: link(proceedingAt(one.proceeding), labelSaid(names, one.proceeding)),
+                end: identifier(one.number),
+              }),
+            ),
+          ),
+        ),
+    next === null ? null : note("screen.proceeding.same-cut"),
+  );
+}
 
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:9f155y — Civicsmith registers the proceeding from its caption: court, number, a neutral label
@@ -151,7 +201,14 @@ export function registering(view: ProceedingView, proceeding: string, facet: Pro
       "screen.proceeding.forum",
       facet === null ? "screen.proceeding.forum-help" : "screen.proceeding.forum-stays",
     ),
-    field({ name: `number-${made}`, label: "screen.proceeding.number", takes: "line", ...starts(facet?.number) }),
+    field({
+      name: `number-${made}`,
+      label: "screen.proceeding.number",
+      takes: "line",
+      ...starts(facet?.number),
+      paused: (number) => remember({ numbered: { number: number.trim(), forum: facet?.forum ?? null } }),
+    }),
+    sameNumber(view, proceeding, facet),
     chooseKind(view, facet, kinds, memory.kind, (kind) => remember({ kind })),
     field({
       name: `description-${made}`,
@@ -400,10 +457,12 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
       isCourt ? "screen.proceeding.obligor-help" : "screen.proceeding.obligor-help-report",
       ["actingFor", "enforcer"],
     ),
+    lookAtSector(whom.obligor.chosen),
     // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
     ...(mayBeOutside
       ? [
           whomIn(view, "actingFor", "screen.proceeding.acting-for", "screen.proceeding.acting-for-help"),
+          lookAtSector(whom.actingFor.chosen),
           whomIn(view, "enforcer", "screen.proceeding.enforcer", "screen.proceeding.enforcer-help"),
         ]
       : []),
@@ -506,7 +565,13 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
       layout("box", called(held.citation)),
       state(atTimes(readings.law) ?? { is: "waiting" }, ({ portions }) =>
         portions.length === 0
-          ? note("screen.proceeding.law-no-parts")
+          ? together(
+              note("screen.proceeding.law-no-parts"),
+              layout(
+                "links",
+                link(standardAt(held.id), withIcon("standard", said("screen.proceeding.link-part-there"))),
+              ),
+            )
           : menu(
               portionOf(held.id, made),
               "screen.proceeding.law-part",

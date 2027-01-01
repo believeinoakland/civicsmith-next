@@ -10,6 +10,8 @@
 // | What a call sees of what a date names and says, and whether anything is withheld | `Eyes` |
 // | How a date is kept: open, met or waived | the last settling in `deed`, read by `held.ts` |
 // | When a date is due | `dueOf` (`stands.ts`), at each read, by `substrate/calendar` |
+// | What a call is told of when a date is due | `dueSeen` (`stands.ts`) |
+// | Whether the day of a date is missing from the words cited for it | `isUnfound` (`stands.ts`), asked by `Eyes` once for each date |
 // | How a date stands | the table of `stands.ts` |
 // | Which adopted duty tells of a date | `teller` (`teller.ts`) |
 // | How a reminder stands | the table of `reminders.ts` |
@@ -57,6 +59,8 @@ export const ITSELF = must(parseActor("action-dates"), "the package's own name a
 export class State {
   readonly given: C.ActionDatesStart;
   follower: C.ReplyFollower | null = null;
+  /** What tells whether a passage gives a day. */
+  days: C.DayGiven | null = null;
   /** The sources of outward acts of other packages, by name. */
   readonly sources = new Map<string, C.OutwardActSource>();
   /** Whether a case has asked for its acts, after which no source is added. */

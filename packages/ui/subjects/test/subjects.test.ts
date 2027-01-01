@@ -212,6 +212,7 @@ const about = (entity: object, more: object = {}, readings: object = {}, memory:
           count: yes(page()),
           naming: yes({ given: page(), more: {} }),
           events: named(page()),
+          claims: named({ standing: [], withdrawn: [], removed: [] }),
           graph: named({ paths: [], atDepth: [], hubs: [], truncated: null, removed: [] }),
           removedLines: yes(page()),
           ...more,
@@ -394,7 +395,8 @@ test("a name nobody matched is offered to be matched only where it is one they g
       }),
     },
   );
-  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 1);
+  // One beside the name found, and the one of the form that takes any passage.
+  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 2);
   assert.ok(text.includes("a. rao") && !text.includes("J. Ortega"));
 });
 
@@ -415,6 +417,8 @@ const between = (id: string, a: string, b: string, more: object = {}) => ({
   b,
   kind: "same_as",
   basis: { identifiers: { space: "person", value: "7" } },
+  ground: { found: "identifier_shared", bears: true },
+  inText: null,
   grade: { scale: "subject", letter: "A" },
   note: "",
   by: "bo",
@@ -424,13 +428,28 @@ const between = (id: string, a: string, b: string, more: object = {}) => ({
 });
 // canon:j4vmk8 — Where two records may be the same person, the member records a graded claim; records are never merged
 test("a claim is told of the two records it is about, and what both have is no reason that they are two", () => {
-  const cluster = (...claims: readonly object[]) =>
-    about({}, { identity: named({ person: "ENT-1", records: ["ENT-1", "ENT-7", "ENT-8"], claims, removed: [] }) });
-  const { text, keys } = cluster(between("IDC-1", "ENT-1", "ENT-7"), between("IDC-2", "ENT-7", "ENT-8"));
+  const own = between("IDC-1", "ENT-1", "ENT-7");
+  const claims = [own, between("IDC-2", "ENT-7", "ENT-8")];
+  const { text, keys } = about(
+    {},
+    {
+      identity: named({ person: "ENT-1", records: ["ENT-1", "ENT-7", "ENT-8"], claims, removed: [] }),
+      claims: named({ standing: [own], withdrawn: [], removed: [] }),
+    },
+  );
   assert.equal(text.split('"ENT-7"').length - 1, 2);
   assert.ok(text.includes('"ENT-8"') && keys.includes("screen.person.same-through"));
-  const apart = cluster(between("IDC-1", "ENT-1", "ENT-7", { kind: "not_same_as" })).keys;
-  assert.ok(apart.includes("screen.person.compared-identifiers") && !apart.includes("screen.person.basis-identifiers"));
+  // One that says otherwise joins no record to this one, so the cluster has nothing of it.
+  const ground = { found: "identifier_shared", bears: false };
+  const apart = about(
+    {},
+    {
+      identity: named({ person: "ENT-1", records: ["ENT-1"], claims: [], removed: [] }),
+      claims: named({ standing: [{ ...own, kind: "not_same_as", ground }], withdrawn: [], removed: [] }),
+    },
+  ).keys;
+  assert.ok(apart.includes("people.claim-though.identifier_shared"));
+  assert.ok(!apart.some((key) => key.startsWith("people.claim-because.")));
 });
 
 // canon:27322k — Person
@@ -461,7 +480,7 @@ const unmatched = (key: string | null) => ({
 // canon:27322k — Person
 test("two people of one name in one place are two to match, and a match to somebody else is told as that", () => {
   const { acts, act, remembered } = about({}, mayName(unmatched("1"), unmatched("2")));
-  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 2);
+  assert.equal(acts.filter((op) => op === OPS.testify.name).length, 3, "two, and the form for any passage");
   act(OPS.resolve)?.then?.({ written: [{ reference: unmatched("1").reference, entity: "ENT-9" }] });
   const after = about(
     {},
@@ -4263,6 +4282,8 @@ test("a duty is withdrawn with a reason, and then says who did and why, and asks
   assert.ok(keys.includes("screen.due-date.withdrawn") && text.includes("Held twice."));
   for (const op of [OPS.withdrawObligation, OPS.matchOccurrence]) assert.ok(!acts.includes(op.name));
   assert.ok(!keys.includes("screen.subject.overdue-asks") && !keys.includes("screen.due-date.met-say"));
+  // What was overdue then is told as that, and not as if it still asked for something.
+  assert.ok(keys.includes("screen.due-date.overdue-at-withdrawal") && !keys.includes("obligations.overdue"));
   assert.ok(oneTime(gone, { ...TIME, state: "pending" }).keys.includes("screen.due-date.not-due-at-withdrawal"));
   // Withdrawn before its day it has no time, and that isn't said to have been corrected.
   assert.ok(!oneTime(gone, null).keys.includes("screen.due-date.no-occurrence"));

@@ -12,6 +12,7 @@ import {
   layout,
   link,
   look,
+  moment,
   type Phrase,
   paragraph,
   press,
@@ -21,13 +22,30 @@ import {
   searchBox,
   state,
   strong,
+  taken,
   thing,
   together,
   type View,
   type ViewPart,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, documentName, entityThing, inLine, kindWord, note } from "./parts.ts";
+import {
+  AT,
+  bundled,
+  documentName,
+  entityNamed,
+  entityThing,
+  gapless,
+  inLine,
+  kindWord,
+  labelSaid,
+  type Named,
+  type Names,
+  note,
+  placeSaid,
+} from "./parts.ts";
+import { askWho, type Who, whoSaid } from "./people-rows.ts";
 
 /** What is looked for in one place of a screen, and what was chosen of it. */
 export type Looking<T> = { readonly words: string; readonly chosen: T | null };
@@ -109,10 +127,59 @@ function choosing<T, A>(given: {
 
 // ---- somebody or something the record follows ----
 
-export type Whom = Pick<Entity, "id" | "label" | "kind">;
+/** `apart` is what tells one from another that has the same name, where one was offered beside it. */
+export type Whom = Pick<Entity, "id" | "label" | "kind"> & { readonly apart?: Apart };
+/** What the record holds of somebody that tells them from another of their name: their numbers, since when they are
+ *  followed, and who they are today, where that can be asked of their kind. */
+type Apart = Pick<Entity, "identifiers" | "registered"> & { readonly who: Reading<Named<Who>> | null };
+/** What was found by a name; and, by their ids, who those are that share a name with another of them. */
+export type Found = Page<Entity> & { readonly who?: Readonly<Record<string, Reading<Named<Who>>>> };
 
-export const lookForWhom = (words: string, kinds: readonly EntityKind[] | null): Ask<Page<Entity>> =>
-  look(OPS.subjectsNamed, { words, kinds, after: null, limit: OFFERED });
+const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+/** Those found that share a name with another found, by what they are called or by another name of theirs. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+function alikeIn(items: readonly Entity[]): readonly Entity[] {
+  const names = new Map(items.map(({ id, label, aliases }) => [id, new Set([label, ...aliases].map(folded))]));
+  return items.filter((one) =>
+    items.some(
+      (other) => other.id !== one.id && [...(names.get(one.id) ?? [])].some((name) => names.get(other.id)?.has(name)),
+    ),
+  );
+}
+export const lookForWhom = (words: string, kinds: readonly EntityKind[] | null, now: () => number): Ask<Found> =>
+  taken(
+    bundled<Page<Entity>, Readonly<Record<string, Named<Who>>>>(
+      look(OPS.subjectsNamed, { words, kinds, after: null, limit: OFFERED }),
+      ({ items }) =>
+        Object.fromEntries(
+          alikeIn(items).flatMap((one): readonly (readonly [string, Ask<Named<Who>>])[] => {
+            const who = askWho(one, now);
+            return who === null ? [] : [[one.id, who]];
+          }),
+        ),
+    ),
+    ({ given, more }): Found => ({ ...given, who: more }),
+  );
+/** What tells each of those apart that share a name with another of what was found. */
+export const apartIn = ({ items, who = {} }: Found): ReadonlyMap<string, Apart> =>
+  new Map(
+    alikeIn(items).map(({ id, identifiers, registered }) => [id, { identifiers, registered, who: who[id] ?? null }]),
+  );
+/** That, in words: only what is recorded of each, and never which of them is meant. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const apartSaid = (
+  { identifiers, registered, who }: Apart,
+  naming: (names: Names, id: string) => View = labelSaid,
+): View =>
+  inLine(
+    who === null
+      ? null
+      : who.is === "read"
+        ? whoSaid(who.value, naming)
+        : said(who.is === "waiting" ? "screen.subject.who-waiting" : "screen.subject.who-unread"),
+    identifiers.length === 0 ? null : called(identifiers.map(({ value }) => value).join(", ")),
+    together(said("screen.subject.added-on"), gapless, moment(registered)),
+  );
 
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
 export const chooseWhom = (given: {
@@ -121,20 +188,36 @@ export const chooseWhom = (given: {
   readonly help: Phrase;
   readonly stands: Looking<Whom>;
   readonly change: (stands: Looking<Whom>) => void;
-  readonly found: Reading<Page<Entity>> | undefined;
+  readonly found: Reading<Found> | undefined;
   /** The kinds that were looked for, `null` for all. */
   readonly kinds: readonly EntityKind[] | null;
   /** The one the screen is about, which is never offered as the other end of something. */
   readonly but: string | null;
 }): View =>
-  choosing<Whom, Page<Entity>>({
+  choosing<Whom, Found>({
     ...given,
     placeholder: "screen.subject.whom-words",
-    shown: (chosen) => entityThing(chosen),
-    offered: ({ items }) =>
-      items
+    // It stands as it was when they were chosen: nothing more comes of what was still being read then.
+    shown: ({ apart, ...chosen }) =>
+      inLine(
+        entityThing(chosen),
+        apart === undefined
+          ? null
+          : apartSaid(apart.who?.is === "waiting" ? { ...apart, who: null } : apart, entityNamed),
+      ),
+    offered: (found) => {
+      const alike = apartIn(found);
+      return found.items
         .filter(({ id }) => id !== given.but)
-        .map((is) => ({ value: is.id, is, words: inLine(called(is.label), kindWord(is.kind)) })),
+        .map((one) => {
+          const apart = alike.get(one.id);
+          return {
+            value: one.id,
+            is: apart === undefined ? one : { ...one, apart },
+            words: inLine(called(one.label), kindWord(one.kind), apart === undefined ? null : apartSaid(apart)),
+          };
+        });
+    },
     // Somebody not found is added under People, so it is said where they may be held all the same.
     // canon:b2hfhj — There is one entity per person across every role and every source
     none: ({ items, next }) =>
@@ -147,6 +230,17 @@ export const chooseWhom = (given: {
       ),
     more: ({ next }) => next !== null,
   });
+
+/** Where an organization that may or may not be part of government is chosen in a form: the way to its page, which says
+ *  what was recorded of that. Nothing is guessed of it here. */
+// canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
+export const lookAtSector = (chosen: Whom | null): ViewPart =>
+  chosen === null || (chosen.kind !== "institution" && chosen.kind !== "movement")
+    ? null
+    : layout(
+        "links",
+        link(screenAddress(AT.person, { subject: chosen.id }), withIcon("group", said("screen.person.sector-look"))),
+      );
 
 // ---- the passage that says something ----
 
@@ -178,7 +272,7 @@ export const sourceShown = ({ passage, document, excerpt }: Source): View =>
     excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
     inLine(
       documentName(document),
-      passage.extent.kind === "document" ? said("screen.subject.whole-document") : called(passage.extent.ref),
+      passage.extent.kind === "document" ? said("screen.subject.whole-document") : placeSaid(passage.extent),
     ),
   );
 
@@ -225,7 +319,7 @@ export const chooseSource = (given: {
             name: documentName(document),
             card: [said("screen.subject.document-card")],
           }),
-          passage.extent.kind === "document" ? null : together(called(", "), called(passage.extent.ref)),
+          passage.extent.kind === "document" ? null : together(called(", "), placeSaid(passage.extent)),
         ),
         excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
       ),

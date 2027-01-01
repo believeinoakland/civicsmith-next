@@ -2,12 +2,15 @@
 // or has it done to it. A provision is one that its rule's page lists; where none is named, that is said, and never read
 // as the whole.
 
+import type { WordKey } from "@civicsmith/edge-words";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
-import type { HeldPortion, Norm } from "@civicsmith/substrate-norms";
+import type { HeldPortion, Norm, Relation } from "@civicsmith/substrate-norms";
 import {
+  type Ask,
   called,
   layout,
   link,
+  look,
   type Missing,
   type Phrase,
   type Reading,
@@ -19,12 +22,31 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { chooseLaw, chooseSource, chooseWhom } from "./choosing.ts";
-import { atTimes, menu, menuAtOnce, type Named, type Names, note, passageNamed, placed, standardAt } from "./parts.ts";
+import { OPS } from "./ops.ts";
+import {
+  after,
+  askHeld,
+  atTimes,
+  bundled,
+  gapless,
+  menu,
+  menuAtOnce,
+  type Named,
+  type Names,
+  note,
+  passageNamed,
+  placed,
+  standardAt,
+  type Turned,
+  wordFor,
+} from "./parts.ts";
 import {
   BODIES,
+  citations,
   type LawKey,
   type PartKey,
   provision,
+  type Relations,
   type SourceKey,
   type StandardView,
   type WhomKey,
@@ -270,4 +292,42 @@ export function provisionNamed(
         ? { path: one.path, cites: one.passage }
         : { missing: stands === UNTOLD ? "screen.standard.part-first" : "screen.standard.part-needed" },
   };
+}
+
+// ---- the links between rules ----
+
+/** How many links of one set are read at once. */
+const RELATED = 100;
+const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
+/** The links of one set that a rule stands in, with the other rules and the documents that they name. */
+export const askRelations = (
+  norm: string,
+  set: "temporal" | "referential" | "court_link",
+  turned: Turned,
+): Ask<Relations> =>
+  bundled(
+    look(OPS.normRelationsOf, { norm, set, side: "both", withdrawn: false, after: after(turned), limit: RELATED }),
+    ({ items }) => ({
+      ...citations(items.map((one) => otherEnd(one, norm))),
+      ...askHeld(
+        items.flatMap(({ cites, effective }) => [
+          cites.document,
+          ...(effective !== null && "event" in effective ? [effective.event] : []),
+        ]),
+      ),
+    }),
+  );
+/** What a decision says of a rule, as it stands between the names of the two. */
+const DECIDES: Readonly<Record<string, WordKey>> = {
+  interprets: "screen.standard.link-interprets",
+  applies: "screen.standard.link-applies",
+  holds_invalid: "screen.standard.link-holds-invalid",
+  requires: "screen.standard.link-requires",
+};
+/** One rule linked to another by a kind of link, which carries its family before it: `law_amends`, `court_interprets`. Under the
+ *  first of the two its name is left out (`null`). */
+export function linkSaid(kind: string, from: View | null, to: View): View {
+  const [family, name] = [kind.split("_")[0], kind.slice(kind.indexOf("_") + 1)];
+  const word = (family === "court" ? DECIDES[name] : wordFor("norms", name)) ?? "screen.standard.relates";
+  return together(from, from === null ? null : gapless, said(word), called(": "), to);
 }

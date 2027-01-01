@@ -1526,7 +1526,7 @@ export const ACTS = {
   set_event_status: ["Say what became of this event", "It is shown as canceled, postponed or moved."],
   set_event_where: ["Enter where it was", "It is shown with the event."],
   split_event: ["These are two events", "What each rests on is divided between them."],
-  withdraw_event_relation: ["Take back this relation", "It stays readable, marked as taken back."],
+  withdraw_event_relation: ["Take back this relation", "It is no longer shown. The record keeps it, with your reason."],
   withdraw_recurrence: ["Withdraw this repeating date", "It stays readable, marked as withdrawn."],
   mute_item: ["Mute this", "It leaves your own list. Everybody else still sees it."],
   mute_kinds: [

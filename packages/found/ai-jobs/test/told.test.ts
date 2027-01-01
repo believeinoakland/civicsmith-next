@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anotherAccount, ruleBesideRecord, tableRecipe } from "../contract.ts";
+import { anotherAccount, ruleBesideRecord } from "../contract.ts";
 import { isAfterEmptyLine, isHeading, sentencesIn } from "../src/sentences.ts";
 import { drive } from "./driven.ts";
 import { HANDED } from "./pin.ts";
@@ -53,38 +53,6 @@ test("a document that holds something has a sentence that shows it, or is said t
   assert.deepEqual(drive(made, () => undefined).result, {
     ...{ ...nothing, looked: [], unread: all, faults: [fault("not_reached", "b"), fault("not_reached", "c")] },
   });
-});
-
-test("a table's rows are told as a sum only where each stands in it once, and why nothing came out", () => {
-  const cells = ["1", "2", "3", "5"];
-  const made = tableRecipe(HANDED, {
-    ...{ title: "Trees", question: "How many?", headings: ["Place", "Trees"] },
-    rows: cells.map((cell, n) => ({ id: `k${n + 1}`, cells: [`Yard ${"abcd"[n]}`, cell] })),
-  });
-  const SUM = { group: "none", take: "sum", of: "B", sort: "none", order: "none" };
-  const told = (keeps: readonly number[], recipe: { readonly [part: string]: string } = {}) => {
-    const rows = cells.map((_, n) => [`r0${n + 1}`, keeps.includes(n + 1) ? "keep" : "leave"]);
-    const first = { ...Object.fromEntries(rows), ...SUM, ...recipe };
-    const { came, notCarried, twice } = drive(made, ({ purpose }) =>
-      purpose === "result" ? { stands: "yes" } : first,
-    ).result;
-    return [came, notCarried, twice];
-  };
-  // 3 is 1 + 2, and 5 is 2 + 3.
-  assert.deepEqual(told([1, 2, 3, 4]), [
-    ...[{ is: "figure", figure: "11" }, null],
-    [
-      { row: "k3", column: 1, of: ["k1", "k2"] },
-      { row: "k4", column: 1, of: ["k2", "k3"] },
-    ],
-  ]);
-  // Without the row of 3, that of 2 would have to be added twice to come to 5.
-  assert.deepEqual(told([1, 2, 4]), [{ is: "figure", figure: "8" }, null, []]);
-  const byAnother = { group: "A", take: "count", of: "none", sort: "B", order: "up" };
-  assert.deepEqual(told([1, 2], byAnother), [null, "order_not_of_groups", []]);
-
-  const { rows, came, notCarried } = drive(made, () => undefined).result;
-  assert.deepEqual([rows[0]?.faults, came, notCarried], [[fault("not_reached", null)], null, "not_answered"]);
 });
 
 test("where a long text may be cut, and the sentence that a piece is of", () => {

@@ -642,7 +642,7 @@ export const FIND_SCREEN_WORDS = {
   "screen.ask.until": { en: "until" },
   "screen.ask.words": { en: "What to look for" },
   "screen.explore.a-document": { en: "a document" },
-  "screen.explore.a-duty": { en: "something owed" },
+  "screen.explore.a-duty": { en: "a duty or a power" },
   "screen.explore.a-payment": { en: "a figure of money" },
   "screen.explore.a-rule": { en: "a law or a standard" },
   "screen.explore.an-event": { en: "an event" },

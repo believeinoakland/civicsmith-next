@@ -580,10 +580,18 @@ export type TieNoticed = {
   readonly at: Instant;
 };
 
-/** What the item about a tie that matched says: that a tie of the member's meets a project; the kinds of the ties,
- *  the entity, and whether the project has been told of them; and how it was matched, among the project's entities or
- *  as the payee of a money fact it holds. */
-export type OwnTieCode = "own_tie_matched" | "tie_and_project" | "matched_subject" | "matched_vendor";
+/** What the item about a tie that matched says: that a tie of the member's meets a project; whether the
+ *  project has been told of it, or, of several, of none, some or all of them; and how it was matched, among the
+ *  project's entities or as the payee of a money fact it holds. */
+export type OwnTieCode =
+  | "own_tie_matched"
+  | "tie_told"
+  | "tie_untold"
+  | "ties_told"
+  | "ties_some_told"
+  | "ties_untold"
+  | "matched_subject"
+  | "matched_vendor";
 
 // ---- expunging and export ----
 

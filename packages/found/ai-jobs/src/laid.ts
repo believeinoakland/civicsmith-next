@@ -8,10 +8,10 @@ import { type Sentence, sentencesIn, type Unnumbered } from "./sentences.ts";
 
 /** The most that a job takes. `documents` and `text` are those of one message where a matter isn't cut (`parts.ts` has the sizes of
  *  a part, which are the largest that were tried: 28 documents, 8 points, 21 sentences an edition and 64,000 characters). Of a
- *  table 21 rows and 7 columns were tried, and of a rule beside the record 127 counts. */
+ *  rule beside the record 127 counts were tried. Of a table an AI is told its columns and not its rows. */
 const MOST = {
   documents: 40,
-  rows: 60,
+  rows: 5_000,
   columns: 20,
   counts: 300,
   text: 120_000,
