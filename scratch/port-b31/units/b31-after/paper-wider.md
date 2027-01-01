@@ -1,5 +1,7 @@
 # A wider message, and an AI's words before the first search (last piece of item 1415)
 
+Written before Arch's answers: since then 140 looks and 200 pages are usual, up to eight papers more come by the AI's words, and a later asking tells which were searched (rulings 38 to 43 of pr.md, which govern).
+
 ## The way it goes
 | | Until now | From now |
 |---|---|---|
@@ -17,7 +19,7 @@ Where the asking brings nothing fit, can't be read, or is declined, the search g
 |---|---|---|---|
 | First message, usual (Arch) | 1 list + 15 searches + 33 reads = 49 | 1 + 1 | 96,000 |
 | First message, worst | 1 + 40 + 50 = 91, then up to 8 for the AI's words and no read left = 99 | 1 + 6 | 104,000 with the question and the one before |
-| Scope of 28 papers that just doesn't fit | up to some 38 reads on top (pages of 2,000 characters), some 66 (pages of 500) | | |
+| Scope of 28 papers that just doesn't fit | up to some 38 reads on top (pages of 2,000 characters), some 66 (pages of 500); and one look more for each paper without text | | |
 | Second message | up to 8 searches + 50 reads, only while looks are left | 1 + 6, so 14 in all | the same 104,000, its former sentences within it |
 | Follow-up | shared out beforehand, 91 at most; the AI's words only of what is left over | as above | the same |
 

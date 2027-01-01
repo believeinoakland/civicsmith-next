@@ -5,5 +5,5 @@ packages/slice/run-kinds
 packages/slice/assistant
 packages/edge/words
 packages/ui/ai
-packages/app/plane
 packages/fleet/agent
+packages/app/plane
