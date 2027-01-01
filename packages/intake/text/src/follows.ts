@@ -55,6 +55,20 @@ export const unitsHeld: typeof C.unitsHeld = (text, document, after, limit) => {
   return accept({ reading: body.reading, landing: isLanding(state, body), held: Number(row?.held), units, next });
 };
 
+// canon:88715r — The index is maintained in the same write that changes what it indexes
+export const unitsCounted: typeof C.unitsCounted = (text, readings) => {
+  const state = State.of(text);
+  promised(readings.length <= ACQUISITION_PAGE_MAX, "more readings were asked about than one call answers");
+  const counted = new Map(
+    state
+      .rows(
+        sql`SELECT r.reading, (SELECT count(*) FROM ${UNIT.held} u WHERE u.body = b.body) AS held FROM ${READING.held} r JOIN ${BODY.held} b ON b.document = r.document AND b.reading = r.reading WHERE r.reading IN (SELECT value FROM json_each(${JSON.stringify(readings)}))`,
+      )
+      .map(({ reading, held }) => [String(reading), Number(held)]),
+  );
+  return readings.map((reading) => counted.get(reading) ?? null);
+};
+
 // ---- the feed ----
 
 export const readingsAfter: typeof C.readingsAfter = (text, after, limit) => {

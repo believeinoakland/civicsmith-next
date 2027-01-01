@@ -1062,9 +1062,8 @@ export type UnitIndexed = {
  *  undoes the batch, which is tried again. `take` is given units of a reading as they land, at most
  *  `limit.reading.batch_units` at once, the words of a picture under the reading they stand beside. `drop` is given
  *  units that are gone. `current` says which one reading of a document a search answers from this commit on, or `null`
- *  for none, as while it is out of use: units of any other are answered by no search. Where pages alone were read again
- *  it names a new reading of a document whose other units stand: what the index holds of these, under their numbers, is
- *  of that reading from then on. */
+ *  for none, as while it is out of use. Where pages alone were read again it names a new reading of a document whose
+ *  other units stand: what the index holds of these, under their numbers, is of that reading from then on. */
 // canon:88715r — The index is maintained in the same write that changes what it indexes
 // canon:bjba2f — The index holds the text of the capture's current chain only
 // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
@@ -1104,13 +1103,11 @@ export type UnitsHeld = {
 
 /** Takes the handle, a document, the position to read on after (`null` for the start) and a limit, held to
  *  `limit.reading.batch_units`, and returns the units of the document's current reading, or refuses. Each unit that is
- *  held from the first batch to the last is given once. One that lands or goes meanwhile, before the position or after
- *  it, reaches the index by `take` or `drop` as at any other time; one taken so may be given here too, with the same
- *  number, and is one unit. It is for the text
- *  index alone, which makes itself again from what is held here, as after a restore: `readingsAfter`, from its start,
- *  names the documents; and an index told by `current` of a reading of which it has fewer units than `held` says asks
- *  for them here. Internal: it takes no context and applies no sight, which the index does. A document out of use gives
- *  none here either: the index holds nothing of it until `current` names its reading again, and then asks. */
+ *  held from the first batch to the last is given once. One that lands or goes meanwhile reaches the index by `take` or
+ *  `drop`; one taken so may be given here too, with the same number, and is one unit. The text index makes itself again
+ *  from these, as after a restore (`readingsAfter`, from its start, names the documents), and asks for them where it was
+ *  told by `current` of a reading of which it has fewer than `held` says. Internal: it applies no sight, which the index
+ *  does. A document out of use gives none here either, until `current` names its reading again. */
 // canon:88715r — The index is maintained in the same write that changes what it indexes
 // canon:bjba2f — The index holds the text of the capture's current chain only
 // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
@@ -1120,6 +1117,12 @@ export const unitsHeld: (
   after: UnitsPosition | null,
   limit: number,
 ) => Outcome<UnitsHeld, DocumentUnknown | DocumentNotInUse | NoText | ReadingReplaced> = follow.unitsHeld;
+
+/** Takes the handle and at most `ACQUISITION_PAGE_MAX` readings, more being a defect that throws, and returns how many
+ *  units are held of each (`UnitsHeld.held`), in that order; `null` for one that is no document's current one or
+ *  still lands as its first. Internal: it applies no sight; one out of use counts. */
+export const unitsCounted: (text: TextKeeping, readings: readonly ReadingId[]) => readonly (number | null)[] =
+  follow.unitsCounted;
 
 /** Answers whether a document is a kept file of a public register, whose rows the package that brings registers in
  *  keeps. It answers `true` from the commit that files the document as one, though the registers' own commit comes
@@ -1195,8 +1198,7 @@ export type AcquisitionFeedPosition = Branded<number, "AcquisitionFeedPosition">
  *  since, and the texts cleared, in order, with the position to read on from: the document, its current reading, `null`
  *  where its reading was refused whole or its text cleared, and the one it took the place of, `null` for none. A
  *  request for pictures beside a document's text is among them once it ends, the reading being then the same before and
- *  after. It is for the packages that act on what a document says. Internal: it applies no sight, and a document in it
- *  may be out of use by the time it is read. */
+ *  after. Internal: it applies no sight, and a document in it may be out of use by the time it is read. */
 export const readingsAfter: (
   text: TextKeeping,
   after: AcquisitionFeedPosition | null,
@@ -1220,8 +1222,7 @@ export const readingsAfter: (
  *  answers as before. The same goes where the document stays and its `file` gives way to a copy (`goes`, a document that
  *  goes unless it is given); it is then one of its line that is held.
  *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
- *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
- *  same transaction. */
+ *  thrown, so that nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetText: (
@@ -1236,7 +1237,7 @@ export const forgetText: (
 
 /** Takes the handle, the call's context and at most `LOOKS_PAGE_MAX` captures, and returns each as the log's
  *  `textStates` asks for it, in the order given: the capture, when the record first held it so far as the call may
- *  see, and whether a reading of it is held, since every attempt at a text leaves one. */
+ *  see, and whether a reading of it is held. */
 // canon:t3e882 — A subject with no recorded look has three possible causes, read in order
 export const captureAsked: (
   text: TextKeeping,
