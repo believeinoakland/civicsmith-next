@@ -7,7 +7,7 @@ import type { ItemRef } from "@civicsmith/kernel-notice";
 import type { OpName } from "@civicsmith/kernel-ops";
 import type { DraftId } from "@civicsmith/kernel-work";
 import { type AnswerSentence, type RunResult, resultWithout, wordsWithout } from "../contract.ts";
-import { answered, document, held, look, looked, says, words } from "./support.ts";
+import { answered, DRAY, document, held, looked, NO_DRAY, says, words } from "./support.ts";
 
 const OPEN = document("DOC-open", "The Council approved the paving contract on March 3, 2019.");
 const FACT = answered({
@@ -15,8 +15,7 @@ const FACT = answered({
   figure: { value: "4200000", sign: "+", currency: "USD" },
   label: "Paving payment",
 });
-const NONE = look("documents", false);
-const READABLE = [OPEN, FACT, NONE];
+const READABLE = [OPEN, FACT, DRAY, NO_DRAY];
 const approved = words("DOC-open", "The Council approved the paving contract on March 3, 2019");
 const hidden = words("DOC-hidden", "The memo names a second bidder");
 const act = "request_capture" as OpName;
@@ -40,7 +39,7 @@ test("a sentence stays only where all it rests on, and each of its words, is sti
     says("quote", "The Council approved the paving contract on March 3, 2019", approved),
     says("quote", "On March 3, 2019 the Council approved this contract.", approved),
     says("figure", "The paving payment was $4,200,000.", held("FACT-1")),
-    says("not_held", "No record was found.", looked("documents", false)),
+    says("not_held", "Nothing was found on Dray and Sons.", looked("content", false)),
   ];
   const goes: AnswerSentence[] = [
     says("quote", "The memo names a second bidder.", hidden),
@@ -49,7 +48,7 @@ test("a sentence stays only where all it rests on, and each of its words, is sti
     says("quote", "The Council approved the disputed contract.", approved),
     says("joins", "The report names another bidder."),
     says("figure", "The payment was $4,300,000.", held("FACT-1")),
-    says("not_held", "No bidder was found.", looked("documents", false)),
+    says("not_held", "No bidder was found.", looked("content", false)),
   ];
   const result = left(answer([...stays, ...goes]));
   assert.ok(result.is === "answer");

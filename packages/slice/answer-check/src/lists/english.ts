@@ -91,13 +91,14 @@ const LAW =
   "(?:laws?|statute|code|charter|act|ordinance|rule|regulation|policy|constitution|norm|section|title|article|chapter)";
 const WHERE =
   "(?:(?:documents?|records?|files?|titles?|contents?|texts?|words?|wording|meanings?|passages?|web|internet|online|team's|own|held|open|what|is|the|its|their|level|levels|at|in|on|of|or|and|nor)(?: |(?=[.,;:!]|$)))+";
-/** What was looked for: it is named, and nothing is told of it. */
-const SOUGHT =
-  "(?<of>(?!(?:other|further|more|additional) )(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,9}?)";
-const HELD_NOT = "(?:(?<held>held)|found|on file|located)";
+/** What was looked for, under a name of its own in the pattern: it is named, and nothing is told of it. */
+const soughtAs = (name: string): string =>
+  `(?<${name}>(?!(?:other|further|more|additional) )(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,9}?)`;
+const FOUND = "(?:yet |currently )?(?:found|located)";
+const TO = "(?:for|on|about|of|with|from|by|regarding|concerning)";
 /** What it was sought for: nothing is told of that, and it is no place. */
-const FOR = `(?:for|on|about|of|regarding|concerning) (?!${WHERE}(?:[.,;:!]|$))(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,8}?`;
-const TAIL = `(?:,? ?(?:(?:in|among|on|at|by|anywhere in) |(?=online))(?<where>${WHERE})| (?<for>${FOR}))?[.,;:!]*\\s*(?:and|but)?$`;
+const FOR = `${TO} (?!${WHERE}(?:[.,;:!]|$))(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,8}?`;
+const TAIL = `(?:,? (?:in|among) (?<where>${WHERE})(?<on>${FOR})?| (?<for>${FOR})(?:(?:in|among) (?<at>${WHERE}))?)?[.,;:!]*\\s*(?:and|but)?$`;
 
 /** Function words of other languages that are no English word: one of them may be part of a name, two are a language. */
 export const ELSEWHERE: ReadonlySet<string> = new Set(
@@ -832,47 +833,28 @@ export const ENGLISH: WordLists = {
     "never (?:published|answered|replied|responded|recorded|signed|approved|adopted|filed|disclosed|reported|paid|received)",
   ),
   notFound: [
-    `(?:no|not one|not a single) ${SOUGHT}(?:is|are|was|were|has been|have been|could be|can be) (?:yet |currently )?${HELD_NOT}${TAIL}`,
-    `(?:(?:the|this|that|any|an?|its|their) )?${SOUGHT}(?:is|are|was|were|has been|have been|could|can)(?: not|n't|not) (?:be |yet |currently )?${HELD_NOT}${TAIL}`,
-    `(?:nothing|none)(?: (?:on|about|of|for|like) ${SOUGHT}| )(?:is|was|were|has been|could be) ${HELD_NOT}${TAIL}`,
-    `(?:the (?:record|files?|documents?)|civicsmith) (?:holds?|has|have|contains?) no ${SOUGHT}${TAIL}`,
-    `(?:the (?:records?|files?|documents?)|civicsmith|the team) (?:does|do)(?: not|n't) (?:hold|have) (?:(?:the|any|an?) )?${SOUGHT}${TAIL}`,
-    `the team (?:holds?|(?<has>has|have)) no ${SOUGHT}${TAIL}`,
+    `(?:no|not one|not a single) ${soughtAs("of")}(?:is|are|was|were|has been|have been|could be) ${FOUND}${TAIL}`,
+    `nothing (?:${TO} ${soughtAs("whom")})?(?:is|was|has been|could be) ${FOUND}${TAIL}`,
   ].map((like) => new RegExp(`^(?:(?:and|but|so far|also),? )*${like}`, "u")),
   sought: new Set([
-    ...KEPT,
+    ...KEPT.filter((word) => !/^(?:records?|registers?|entry|entries)$/u.test(word)),
     ...words(`
       amendment amendments amount amounts answer answers approval approvals audit audits award awards budget budgets
       calculation calculations comparison date dates decision decisions detail details estimate estimates evidence
-      explanation explanations figure figures finding findings grant grants hearing information inspection inspections
-      item items meeting mention mentions name names number numbers payment payments price prices reason reasons
-      reference references reply replies request requests response responses result results review reviews rule rules
-      section sections source sources study studies vote votes word words`).filter(
-      (word) => !/^(?:hearing|meeting)$/u.test(word),
-    ),
+      explanation explanations figure figures finding findings grant grants information inspection inspections item items
+      mention mentions name names number numbers payment payments price prices reason reasons reference references reply
+      replies request requests response responses result results review reviews rule rules section sections source sources
+      study studies vote votes word words`),
   ]),
-  kept: new Set(KEPT),
-  had: new Set(
-    words(`copy copies correspondence data document documents email emails file files letter letters minutes note notes
-      photo photos record records recording recordings report reports transcript transcripts`),
-  ),
+  besideSought: new Set(words("the a an on about of for from by with")),
   lookMade: new RegExp(
-    `^(?:the |all (?:the |of the )?)?(?<where>${WHERE})(?:was|were|have been|has been) (?:looked through|searched)[.,;:]*\\s*$`,
+    `^(?:the )?(?<where>${WHERE})(?:was|were|have been|has been) (?:looked through|searched)[.,;:]*\\s*$`,
     "u",
   ),
-  ours: any("held", "on file", "the (?:record|team|files?|documents?)", "civicsmith"),
-  web: any("(?:the )?(?:open )?(?:web|internet)", "online"),
-  content: any("contents?", "texts?", "words?", "wording", "passages?"),
-  meaning: any("meanings?"),
-  elsewhere: any(
-    "web ?sites?",
-    "(?:city's|county's|agency's|department's|council's|vendor's|its|their|official) sites?",
-    "(?:held|found|on file|located)(?: anywhere)? (?:in|on|at|by|among) (?:[\\p{L}'-]+ ){0,3}?(?:sites?|news)",
-    "web pages?",
-    "google",
-    "archives?",
-    "elsewhere",
-    "anywhere",
+  lookedIn: new Set(
+    words(
+      "the team own of or and in document documents file files content contents text texts wording passage passages",
+    ),
   ),
   rule: any(
     "must(?: not|n't)?",

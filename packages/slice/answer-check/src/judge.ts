@@ -200,12 +200,12 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
   const stated = task === null ? open : statedIn(open, lists, NAMED);
   const absent = allOf(lists.absence, stated);
   if (as === "not_held") {
-    const why = absenceFails(open, lists, asking, sources);
+    const why = absenceFails(sentence, lists, asking, sources);
     if (why !== null) return why;
   } else if ((absent.length > 0 || has(lists.nowhere, stated)) && !putBack(absent)) {
     // That a source tells of something absent is that source's to say; that a source doesn't tell of it is a look's.
     const looked =
-      absenceFails(open, lists, asking, sources) === null ||
+      absenceFails(sentence, lists, asking, sources) === null ||
       (as !== "joins" && stands(sources, { rule: as === "rule" }));
     if (!looked) return as === "rule" ? "rule_not_read" : "absence_not_looked";
   }
@@ -422,61 +422,78 @@ function tiesOnly(sentence: string, lists: WordLists, asking: Asking, back: bool
   return phrases.every(named);
 }
 
-/** Why it can't be said that something is absent, `null` where it can: each part of the sentence says that a thing
- *  wasn't found, or that a look was made, where a look at that place came back empty; or it is borne out as any is. */
+/** Why it can't be said that something is absent, `null` where it can: one part of the sentence at least says that
+ *  nothing was found on a thing whose look came back empty, and each other says that too, that the look was made, or what
+ *  the sources say. A look bears out no more than that one closed form, with the thing named whole as its own entry
+ *  names it, and with nothing told beside (rule: that nothing was found). */
 function absenceFails(
-  text: string,
+  { text, whole }: Sentence,
   lists: WordLists,
   asking: Asking,
   sources: readonly Sources[],
 ): SentenceWithheld | null {
-  const { rested, readings } = asking;
-  const covered = (where: string, whole: string): boolean => {
-    if (has(lists.elsewhere, where) || has(lists.elsewhere, whole)) return false;
-    const at = (levels: readonly string[]): boolean =>
-      rested.looks.some(({ level, found }) => !found && levels.includes(level));
-    if (has(lists.web, where) && !at(["internet"])) return false;
-    if (has(lists.content, where) && !at(["content", "meaning"])) return false;
-    if (has(lists.meaning, where) && !at(["meaning"])) return false;
-    if ([lists.web, lists.content, lists.meaning].some((like) => has(like, where))) return true;
-    return at(["meaning", "content", "documents", ...(has(lists.ours, whole) ? [] : ["internet"])]);
-  };
-  let absent = false;
-  let told: SentenceWithheld | null = null;
-  // A list of places is one with what was sought there, so a part is what stands between two statements.
-  for (const part of text.split(/(?<=[,:;]) (?=(?:and|but|no|nothing) )/u)) {
-    const found = lists.notFound.map((like) => like.exec(part)).find((one) => one !== null) ?? null;
-    const made = found === null ? lists.lookMade.exec(part) : null;
-    const { of = "", where = "", for: about = "", held, has: isHad } = (found ?? made)?.groups ?? {};
-    if (made !== null || (found !== null && !has(lists.nowhere, part))) {
-      if (!covered(where, part)) return "absence_not_looked";
-      // "No meeting was held" and "the mayor was not found" tell what no look can.
-      if (
-        found !== null &&
-        !isSought(of, held !== undefined ? lists.kept : isHad !== undefined ? lists.had : lists.sought, lists)
-      )
-        return "absence_not_looked";
-      const known = (word: string): boolean =>
-        !/\p{L}/u.test(word) || lists.known(word) || lists.tying.has(word) || namedBy(readings, word);
-      if (!wordsOf(`${of} ${about}`).every(({ word }) => each(word, known))) return "rests_on_nothing";
-      if (found !== null) absent = true;
-      continue;
+  const { as, rested, readings } = asking;
+  // As it is written, since a name that was read is written over by now; what a quote says is its document's.
+  const isOver = (at: number): boolean => text[at] === QUOTED || text[at] === NAMED;
+  const seen = Array.from({ length: whole.length }, (_, at) => (isOver(at) ? QUOTED : whole[at])).join("");
+  // The line that says where was looked stands beneath an answer alone, and goes into no field.
+  const rests = as !== "text" && rested.looks.some(({ level, found }) => level === "content" && !found);
+  const fails = (names: readonly string[]): SentenceWithheld | null => {
+    let named = seen;
+    for (const name of names)
+      for (let at = placeIn(name, named); at !== null; at = placeIn(name, named))
+        named = blank(named, at, at + name.length, NAMED);
+    let from = named.search(/\S/u);
+    let absent = false;
+    let told: SentenceWithheld | null = null;
+    // A list of places is one with what was sought there, so a part is what stands between two statements.
+    for (const part of plainly(named)
+      .trim()
+      .split(/(?<=[,:;]) (?=(?:and|but|no|nothing) )/u)) {
+      const said = seen.slice(from, from + part.length);
+      from += part.length + 1;
+      const found = lists.notFound.map((like) => like.exec(part)).find((one) => one !== null) ?? null;
+      const made = lists.lookMade.exec(part);
+      if (names.length > 0 && found !== null && isOfNamed(found.groups ?? {}, lists)) {
+        absent = true;
+        continue;
+      }
+      if (names.length > 0 && made !== null && isLookedIn(made.groups?.where, lists)) continue;
+      const how: How = { beside: NO_WORDS, cause: null, rule: false, names: false, asAsked: false };
+      if (sources.length > 0 && borne(said, sources, lists, how)) continue;
+      told ??=
+        found !== null || made !== null || has(lists.absence, part) || has(lists.nowhere, part)
+          ? "absence_not_looked"
+          : "rests_on_nothing";
     }
-    const how: How = { beside: NO_WORDS, cause: null, rule: false, names: false, asAsked: false };
-    if (sources.length > 0 && borne(part, sources, lists, how)) continue;
-    told ??= has(lists.absence, part) || has(lists.nowhere, part) ? "absence_not_looked" : "rests_on_nothing";
-  }
-  return told ?? (absent ? null : "rests_on_nothing");
+    return told ?? (absent ? null : "rests_on_nothing");
+  };
+  if (rests && readings.unfound.some((names) => fails(names) === null)) return null;
+  return fails([]);
 }
+const isLookedIn = (where: string | undefined, { lookedIn }: WordLists): boolean =>
+  where === undefined || wordsOf(where).every(({ word }) => lookedIn.has(word));
 
-/** Whether what was looked for is something that a look can find: the thing it names, before "of" or "for" what it is. One
- *  that isn't named ("nothing was found") is whatever was looked for. */
-function isSought(of: string, among: ReadonlySet<string>, { grammar, sought }: WordLists): boolean {
-  const words = wordsOf(of).map(({ word }) => word);
-  if (words.length === 0) return among === sought && !of.includes(NAMED);
-  const end = words.findIndex((word, n) => n > 0 && (grammar.places.has(word) || grammar.of.has(word)));
-  const head = words[(end === -1 ? words.length : end) - 1] ?? "";
-  return among.has(head);
+/** Whether what wasn't found is told of the thing named and of nothing else: one word of what a look looks for, where
+ *  there is one, and beside the name no other word that says anything. */
+function isOfNamed(
+  { of, whom = "", for: about = "", on = "", where, at }: { readonly [group: string]: string | undefined },
+  lists: WordLists,
+): boolean {
+  const beside = (words: string): readonly string[] =>
+    wordsOf(words)
+      .map(({ word }) => word)
+      .filter((word) => !lists.besideSought.has(word));
+  const all = [of ?? "", whom, about, on].join(" ");
+  const [what, ...more] = of === undefined ? [] : beside(of);
+  return (
+    all.includes(NAMED) &&
+    !all.includes(QUOTED) &&
+    (of === undefined || (what !== undefined && lists.sought.has(what) && more.length === 0)) &&
+    beside([whom, about, on].join(" ")).length === 0 &&
+    isLookedIn(where, lists) &&
+    isLookedIn(at, lists)
+  );
 }
 
 /** Whether what is proposed puts its cause as supposed: right before it, in the same clause; or before a clause joined

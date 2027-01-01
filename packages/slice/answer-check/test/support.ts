@@ -30,12 +30,19 @@ export const answered = (value: JsonValue, ...documents: string[]): ReadInRun =>
   answered: value,
   looked: null,
 });
-export const look = (level: NonNullable<ReadInRun["looked"]>["level"], found: boolean): ReadInRun => ({
+export const look = (
+  level: NonNullable<ReadInRun["looked"]>["level"],
+  found: boolean,
+  of: string | null = null,
+): ReadInRun => ({
   documents: [],
   own: null,
   answered: [],
-  looked: { level, found, of: null },
+  looked: { level, found, of: of === null ? null : id(of) },
 });
+/** A body's own entry, and a look for it that came back empty at what the documents say. */
+export const DRAY = answered({ id: "ENT-dray", kind: "organization", label: "Dray and Sons", aliases: ["Dray"] });
+export const NO_DRAY = look("content", false, "ENT-dray");
 
 export const words = (name: string, quote: string, page = 1): SentenceRests => ({
   on: "words",

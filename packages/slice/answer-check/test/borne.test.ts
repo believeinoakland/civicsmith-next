@@ -289,10 +289,10 @@ test("a rule is a rule's own, with its leave or its duty", () => {
 });
 
 // canon:ej0xnp — The assistant answers only from what the team holds
-test("a look bears out that a thing was not found where it was made, and nothing else", () => {
+test("that something was not found is borne out by no look where nothing that it was for is named", () => {
   const none = looked("documents", false);
   table([
-    [null, says("not_held", "The documents were searched, and no signed copy was found.", none)],
+    ["absence_not_looked", says("not_held", "The documents were searched, and no signed copy was found.", none)],
     ["absence_not_looked", says("not_held", "No copy was found on the city's website.", none)],
     ["absence_not_looked", says("not_held", "Nothing was found in the documents or in their content.", none)],
     ["absence_not_looked", says("not_held", "The mayor gave no reason.", none)],
@@ -302,19 +302,18 @@ test("a look bears out that a thing was not found where it was made, and nothing
       (said): Row => ["absence_not_looked", says("not_held", said, none)],
     ),
     ["absence_not_looked", says("not_held", "The team has no money.", none)],
-    ["rests_on_nothing", says("not_held", "No agenda was found, and the mayor pocketed the money.", none)],
+    ["absence_not_looked", says("not_held", "No agenda was found, and the mayor pocketed the money.", none)],
     ["absence_not_looked", says("quote", "Nobody signed the lease.", first)],
-    // What it was sought for says no place, whatever it is called.
-    [null, says("not_held", "No signed copy was found for the lease.", none)],
-    [null, says("not_held", "Nothing was found on the lease.", none)],
-    [null, says("not_held", "No report on the site was found.", none)],
-    [null, says("not_held", "The record does not hold the invoice.", none)],
+    ["absence_not_looked", says("not_held", "No signed copy was found for the lease.", none)],
+    ["absence_not_looked", says("not_held", "Nothing was found on the lease.", none)],
+    ["absence_not_looked", says("not_held", "No report on the site was found.", none)],
+    ["absence_not_looked", says("not_held", "The record does not hold the invoice.", none)],
     ["absence_not_looked", says("not_held", "No report was found on the site.", none)],
     ["absence_not_looked", says("not_held", "No contract was found online", none)],
   ]);
   const web = looked("internet", false);
   for (const said of ["No contract was found online.", "Nothing was found online"])
-    assert.equal(why(says("not_held", said, web), [look("internet", false)]), null, said);
+    assert.equal(why(says("not_held", said, web), [look("internet", false)]), "absence_not_looked", said);
 });
 
 test("what the lists name is known in its other forms, and what is near it isn't taken for it", () => {

@@ -65,6 +65,18 @@
 // it says who has it. What no sentence may say, such as a cause, a likelihood or whether a rule was followed, no
 // instruction may either.
 //
+// Rule: that nothing was found. A look bears out one closed form of sentence and no more: that nothing, or no thing of one
+// listed kind ("contract", "mention"), was found on the body it was for; and beside it that the documents were searched.
+//
+//  - The body is named whole, as its own entry, read in this run, writes its label or an alias, and no other entry that
+//    was read has that name. Nothing else is told: no second name, no word of how or when, and no place but the documents
+//    and their text. "Is not held" and "has none" pass for more: a scan whose text nobody read may have it.
+//  - The look was at what the documents say (`content`), and came back empty; no look of the run's for that body, at any
+//    level, found something; and no document's words that the run read name it, nor what was answered beside a document.
+//  - It is never so in words for a field, nor in what is proposed: where was looked is told beneath an answer alone.
+//
+// That a source says that something is absent is the source's to say, and is judged as all that it says.
+//
 // Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
 // it says otherwise is not looked for. But three things beside it are:
 //
@@ -106,8 +118,8 @@ export type SentenceRests =
   | { readonly on: "words"; readonly document: Id<string>; readonly address: string; readonly quote: string }
   | { readonly on: "held"; readonly id: Id<string> }
   | { readonly on: "look"; readonly level: SearchLevel; readonly found: boolean };
-/** A sentence of the assistant's, and what it rests on: a quote; a figure; what a rule says; that something is not
- *  held, at the levels looked at; or what ties the others together. */
+/** A sentence of the assistant's, and what it rests on: a quote; a figure; what a rule says; that nothing
+ *  was found on a thing, where it was looked for; or what ties the others together. */
 export type AnswerSentence = {
   readonly words: string;
   readonly says: "quote" | "figure" | "rule" | "not_held" | "joins";
