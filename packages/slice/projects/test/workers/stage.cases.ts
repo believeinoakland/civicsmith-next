@@ -3,7 +3,7 @@ import { setDraftAside, startDraft } from "@civicsmith/slice-case-drafts";
 import { drawOn, setStance } from "@civicsmith/slice-project-stances";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, at, DUES, MINE, MINUTE, TIPS, type Who, type World } from "@civicsmith/world";
-import { published } from "@civicsmith/world/editions";
+import { placed, published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { aboveOf } from "@civicsmith/world-stances";
@@ -111,7 +111,10 @@ export const Cases = casesObject({
     const { stage, stages } = await stageIn(w);
     assert.deepEqual([stage, stages[2]?.earnedBy, stages[1]?.earnedBy], ["matured", edition.case, null]);
     await w.done("ann", setDraftAside, { project: TIPS, draft });
-    assert.equal((await casesIn(w)).cases.items.length, 1);
+    // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+    await placed(w, edition, { kind: "withdrawal", shelf: "listed", reason: "We misread the roll." }, null);
+    const [withdrawn, ...others] = (await casesIn(w)).cases.items;
+    assert.deepEqual([withdrawn?.withdrawn, withdrawn?.readiness, others], [[1], "distributed", []]);
   },
 
   // canon:dcwvjr — A work product's readiness

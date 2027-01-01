@@ -18,6 +18,12 @@ export const OUTCOME_SCREEN_WORDS = {
     en: "Its finding is first published with this edition. The rule can go into the next one: publish this one, then put it in.",
   },
   "screen.case.say-who-gave": { en: "Say who gave it" },
+  "screen.case.withdrawn-says": {
+    en: "The edition published from this draft was withdrawn. It stays public, marked as withdrawn, and its docket says why.",
+  },
+  "screen.project.case-withdrawn": { en: "Every published edition of it was withdrawn." },
+  "screen.project.case-withdrawn-some": { en: "Withdrawn:" },
+  "screen.project-dashboard.published-withdrawn": { en: "Published: {count}, of which withdrawn: {withdrawn}" },
   "screen.matter.ask-with-day": {
     en: "To have every day counted, ask the office to write “on or before” or “up to and including”, and then",
   },

@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
+  changed,
   expunged,
   field,
   form,
@@ -56,8 +57,11 @@ type Listed = Answer<"drafts">["items"][number];
 export const draftNamed = ({ title }: Pick<Listed, "title">): View =>
   title === null ? said("screen.case.untitled") : called(title);
 const editionSaid = (edition: number): View => said({ key: "screen.published.edition", values: { edition } });
-/** Which edition of its case a draft would be, or became. */
-export const standsAs = ({ stands }: Pick<Listed, "stands">): View =>
+/** That an edition was withdrawn, as its docket has it, in a word. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+const withdrawnMark = (): View => changed(codeWord("public-docket", "withdrawn"));
+/** Which edition of its case a draft would be, or became, and that this was withdrawn since. */
+export const standsAs = ({ stands, withdrawn }: Pick<Listed, "stands" | "withdrawn">): View =>
   stands.as === "new_case"
     ? said(codeWord("case-drafts", "new_case"))
     : line(
@@ -65,6 +69,7 @@ export const standsAs = ({ stands }: Pick<Listed, "stands">): View =>
         stands.as === "published"
           ? link(publicCase(stands.case, stands.edition), editionSaid(stands.edition))
           : editionSaid(stands.edition),
+        withdrawn === true ? withdrawnMark() : null,
       );
 /** What changed last in a draft, by whom and when. */
 export const lastChanged = ({ lastChange: { what, by, at } }: Pick<Listed, "lastChange">): View =>
@@ -187,6 +192,7 @@ export function drafts(view: CaseView): View {
                   key: one.case,
                   mark: withIcon("signed"),
                   words: strong(link(publicCase(one.case), called(one.title))),
+                  beneath: one.standing.withdrawn ? line(editionSaid(one.newest), withdrawnMark()) : null,
                   end: way(docketOf(one.case), "screen.case.to-docket"),
                 }),
               ),
@@ -222,7 +228,9 @@ export function finding(view: CaseView): View {
 
 /** A screen of one of the project's drafts. */
 type OfDraft = Pick<CaseView, "address" | "go"> & { readonly readings: Pick<CaseView["readings"], "drafts"> };
-/** Which of the project's drafts is shown; choosing another opens it on the same screen. */
+/** Which of the project's drafts is shown, and first of all that the edition it became was withdrawn, where it was; choosing
+ *  another opens it on the same screen. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 export function whichDraft(view: OfDraft, draft: Listed, screen: "case" | "review-copy" | "publish" = "case"): View {
   const project = projectOf(view.address);
   const { drafts: all } = view.readings;
@@ -231,6 +239,16 @@ export function whichDraft(view: OfDraft, draft: Listed, screen: "case" | "revie
   const read = choicesOf([all, valueIn(all)?.next != null]);
   return layout(
     "stack",
+    draft.withdrawn !== true || draft.stands.as !== "published"
+      ? null
+      : layout(
+          "note",
+          sentences(
+            withdrawnMark(),
+            said("screen.case.withdrawn-says"),
+            way(docketOf(draft.stands.case), "screen.case.to-docket"),
+          ),
+        ),
     others.length === 0
       ? read.instead
       : field({
