@@ -19,9 +19,9 @@ const looks: Looks<"here"> = {
     return { ok: true, value: { items: [unit], next: null } };
   },
 };
-/** Two places for the member's papers and one more for the AI's, and characters enough for all of them. */
-async function papersWith(own: number) {
-  const room: Room = { documents: 2, more: 1, text: 1_000, own, sizeOf: (_, text) => text.length };
+/** So many places for the member's papers and one more for the AI's, and characters enough for all of them. */
+async function papersWith(own: number, documents = 2) {
+  const room: Room = { documents, more: 1, text: 1_000, own, sizeOf: (_, text) => text.length };
   const others = { words: ["fee"], mayLook: () => true };
   const got = await searchedFor("Which permit?", "here", looks, room, null, others);
   return got.ok ? got.papers.map(({ document }) => document) : assert.fail(got.code);
@@ -32,4 +32,9 @@ test("a paper by an AI's words comes beside all that the member's own bring, and
   assert.deepEqual(await papersWith(600), ["m1", "m2", "a1"]);
   // With characters for one page first, the member's second place stays free until the AI's page is in.
   assert.deepEqual(await papersWith(100), ["m1", "a1", "m2"]);
+});
+
+test("places that the member's words leave free go to an AI's too", async () => {
+  // Four of the five are taken. One paper comes by the place of its own, and the other by the fifth.
+  assert.deepEqual(await papersWith(600, 5), ["m1", "m2", "m3", "m4", "a1", "a2"]);
 });

@@ -366,7 +366,7 @@ export async function prepares(
         if (searched === null && mayAskAhead(state, at)) return keeps(state, held, { ctx, run }, AHEAD);
       }
       if (searched === null) {
-        // It goes on from what was looked at before the words were asked for, and costs none of that twice.
+        // It goes on from what was looked at before the words were asked for, and costs none of that twice but for a paper without text.
         const by = recordLooks(state, ctx, held, run);
         const before = former === null ? null : { ...former, left: by.left };
         const mayLook = () => {

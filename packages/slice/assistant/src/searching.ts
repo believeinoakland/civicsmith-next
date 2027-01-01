@@ -600,6 +600,9 @@ async function nearestOf<Within>(
   await fills(message, notIn, titles, reader);
   message.widens(room.documents + message.size - size);
   if (room.own !== undefined) await fills(message, own, titles, reader);
+  // The places that the member's words leave free, where those find few papers, go to an AI's too.
+  message.widens(room.documents + (room.more ?? 0));
+  await fills(message, notIn, titles, reader);
   const known = new Set(own.map(keyOf));
   const found = [...ordered, ...byBoth.filter(({ hit }) => !known.has(keyOf(hit)))];
   return {
