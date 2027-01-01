@@ -72,13 +72,20 @@ async function onLimited(w: World, page: string, paper: string, about: readonly 
   return question;
 }
 /** What each owner is told of a paper that gives the event another day: the same case, and one conflict, at the place given,
- *  which one acknowledges for all; and that it is void once that paper is open. */
+ *  which one acknowledges for all; and that it is void once that paper is open. `flagged` is of a finding with a leg that
+ *  names the event: the record flags that one too, whoever may see the paper. */
 async function disagrees(
   w: World,
   { question, draft, compose }: Awaited<ReturnType<typeof caseOn>>,
-  { hidden, before, told, end }: { hidden: string; before: C.CaseComposed; told: object; end: object },
+  {
+    hidden,
+    before,
+    told,
+    end,
+    flagged = false,
+  }: { hidden: string; before: C.CaseComposed; told: object; end: object; flagged?: boolean },
 ) {
-  assert.deepEqual(lookedAt(w, kept(before)), [["conflict_moved"], false]);
+  assert.deepEqual(lookedAt(w, kept(before)), [[...(flagged ? ["finding_moved"] : []), "conflict_moved"], false]);
   for (const [who, unseen] of [
     ["ann", false],
     ["bo", true],
@@ -138,7 +145,7 @@ export const Cases = casesObject({
       const hidden = await saysIt(w, visit.event, "2026-11-25", DUES);
       const at = { to: "leg", finding: findingKey(on.question), leg: 0 };
       const told = stated(on.question, at, "an inspection of 2026-11-20, concerning Port Board");
-      await disagrees(w, on, { hidden, before, told, end: { rule: null, at: { leg: 0 } } });
+      await disagrees(w, on, { hidden, before, told, end: { rule: null, at: { leg: 0 } }, flagged: true });
     },
 
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
