@@ -43,7 +43,8 @@ export async function clearAsWent(shelf: Shelf, draft: string, deals: (tx: Trans
   // Where the way can't be told it may follow something that a hold keeps, so nothing is destroyed while one stands: its
   // locked copy is known by its own name alone.
   // canon:8ghvb1 — Undetermined is a first-class answer
-  const { follows, ground } = went ?? { follows: held.name as Id<string>, ground: null };
+  const ground = went?.ground ?? null;
+  const follows = went?.follows ?? (held.name as Id<string>);
   await askHoldOf(store, { over: { form: "whole" }, follows, ...(ground && { ground }) }, () => clears(true));
   if (!isLocked(store, null)) shelf.write(null, (tx) => forget(tx, shelf, held.name));
 }

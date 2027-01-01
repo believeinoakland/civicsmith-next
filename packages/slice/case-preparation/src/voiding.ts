@@ -1,6 +1,6 @@
 // How a prepared case comes to be void, written once and for good, and what becomes of its text, which no read gives from
 // that instant.
-import { instantAt } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import { type Actor, askHoldOf, destroyLocked, isLocked, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CaseMoved, whatWent } from "@civicsmith/slice-case-checks";
 import { type Ended, type Held, stateOf } from "./held.ts";
@@ -45,12 +45,14 @@ export function toldOf(state: State, held: Held): ReturnType<typeof stateOf> {
 /** Clears for good the text of a case that has its check no more, and answers whether it is gone. Under a litigation hold,
  *  which is asked in this very turn, it is kept; and where something the text quotes was itself removed it is left to the
  *  consumer, which has it go the way that this went (`goAsWent`). What moved is asked before the commit is opened
- *  (`stateOf`), `null` where nobody can tell. */
+ *  (`stateOf`), `null` where nobody can tell; then, and where a part of it can't be told, it is the consumer's too. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export function clearText(state: State, tx: Transaction, held: Held, moved: CaseMoved | null): boolean {
   const { project } = held.draft;
   // One that is locked is the consumer's too, as long as its copy stands: a hold on something else may be why it does.
-  if (held.text === null || state.isHeldBack(project, held.as.case) || moved?.expunged === true) return false;
+  // So is one of which something can't be told: what it quotes may stand in a locked copy.
+  if (held.text === null || state.isHeldBack(project, held.as.case)) return false;
+  if (moved === null || moved.untold || moved.expunged) return false;
   dropText(tx, held);
   return true;
 }
@@ -58,7 +60,8 @@ export function clearText(state: State, tx: Transaction, held: Held, moved: Case
 /** Has the text of a void case go as what it quotes went: for good where any of that was destroyed, and else, while a
  *  hold stands in the team, into a locked copy. Of one locked already the row by which the consumer goes over it stays as long
  *  as any copy does, so that one that gives the words of something destroyed since goes too. Where nothing it quotes was
- *  removed, it stays while a hold covers it. */
+ *  removed, it stays while a hold covers it. Where it can't be told whether anything was, or how, it stays too, or goes
+ *  into a locked copy that is known by the case's own id. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export async function goAsWent(state: State, held: Held): Promise<void> {
@@ -77,8 +80,11 @@ export async function goAsWent(state: State, held: Held): Promise<void> {
     return isLocked(store, null) ? undefined : drop();
   }
   if (went?.is === "destroyed") return drop();
-  if (went === null || went.is === "stands") return state.isHeldBack(project, held.as.case) ? undefined : drop();
-  const { follows, ground } = went;
+  if (went?.is !== "removed" && state.isHeldBack(project, held.as.case)) return;
+  if (went?.is === "stands") return drop();
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const ground = went?.ground ?? null;
+  const follows = went?.follows ?? (preparation as Id<string>);
   const asking = { over: { form: "whole" }, follows, ...(ground && { ground }) } as const;
   await askHoldOf(store, asking, () =>
     state.transact(null, project, (tx) => {
@@ -99,11 +105,12 @@ export function clearReleased(state: State, held: Held): void {
   let isLeft = true;
   try {
     const went = whatWent(state.given.checking, held);
-    isLeft = went !== null && went.is !== "stands";
+    isLeft = went?.is !== "stands";
   } catch {}
   state.transact(null, project, (tx) => {
-    if (!isLeft) clearText(state, tx, held, null);
-    else
+    if (!isLeft) {
+      if (held.text !== null && !state.isHeldBack(project, held.as.case)) dropText(tx, held);
+    } else
       runIn(
         tx,
         sql`UPDATE ${DEALT} SET looked = ${instantAt(0, "millisecond")} WHERE project = ${project} AND preparation = ${held.preparation}`,

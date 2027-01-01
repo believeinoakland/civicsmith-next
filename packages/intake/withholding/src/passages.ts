@@ -8,7 +8,14 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
 import { wholeExpunging, wholeRestriction } from "@civicsmith/kernel-record";
-import { askHoldOf, type HoldAnswer, type HoldAsking, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  askHoldOf,
+  type HoldAnswer,
+  type HoldAsking,
+  removedWhileHeld,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { sawRemoved } from "./items.ts";
 import { filesOf, mayHold } from "./made-from.ts";
@@ -125,13 +132,31 @@ type Act = Pick<NonNullable<ReturnType<typeof wholeExpunging>>, "ground" | "by">
 /** A passage that goes: the document it is of, whose expunging is the one act it goes by; and that act. */
 type Going = Act & { readonly source: Id<string>; readonly since: Instant };
 
-/** Of several acts by which something goes, the one that is followed: the first that no litigation hold stops, where
- *  there is one, and else the first. A row that goes has one tombstone, which states it, and every package that holds
- *  something of the file asks its own holds by it. */
+/** How many removals are read at a time. */
+const READ = 500;
+/** Of several acts by which something goes, in the order in which one is followed: the first that no litigation hold
+ *  stops; else one whose document proved unlawful to hold since, or else one of which a locked copy may stay, since
+ *  another may have gone for good as its owner's alone; and else the first. A row that goes has one tombstone, which
+ *  states it, and every package that holds something of the file asks its own holds by it. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const inTurn = (one: Going, other: Going): number =>
-  Number(one.ground.ground === "confidential") - Number(other.ground.ground === "confidential") ||
-  Date.parse(one.since) - Date.parse(other.since);
+function inTurn(state: State, acts: readonly Going[]): readonly Going[] {
+  if (acts.length < 2) return acts;
+  const went = new Map<string, number>(acts.map(({ source, since }) => [source, Date.parse(since)]));
+  const [unlawful, locked] = [new Set<string>(), new Set<string>()];
+  for (let after = 0; ; ) {
+    const { removed, next } = removedWhileHeld(state.given.store, after, READ);
+    for (const { about, isLocked, ground, at } of removed)
+      for (const one of about.filter((id) => went.has(id)))
+        if (isLocked) locked.add(one);
+        // What was unlawful to hold of a document that stayed then, as words redacted in it, says nothing of how it went.
+        else if (ground === "unlawful_to_hold" && Date.parse(at) >= (went.get(one) ?? 0)) unlawful.add(one);
+    if (removed.length === 0) break;
+    after = next;
+  }
+  const rank = ({ ground, source }: Going): number =>
+    ground.ground !== "confidential" ? 0 : unlawful.has(source) ? 1 : locked.has(source) ? 2 : 3;
+  return [...acts].sort((one, other) => rank(one) - rank(other) || Date.parse(one.since) - Date.parse(other.since));
+}
 
 /** What a call asks, as things stand: the document as it is seen, and of each passage that is not gone yet, or of which
  *  more goes where `isMore`, the act by which it goes. Of nothing but a letter that was sent may a digest stay, so nothing else is taken. */
@@ -154,8 +179,12 @@ function judge(state: State, ctx: CallContext, { document, words }: C.PassageGoi
     if (act === null) return refuse("not_expunged");
     going.push({ source, ground: act.ground, by: act.by, since: act.at });
   }
-  going.sort(inTurn);
-  return accept({ capture: seen.capture, gone, going, again: [...again].some((source) => gone.has(source)) });
+  return accept({
+    capture: seen.capture,
+    gone,
+    going: inTurn(state, going),
+    again: [...again].some((source) => gone.has(source)),
+  });
 }
 /** Whether a removed document was open to all as it went, `false` too where nothing says so any more: a purge takes the
  *  row of its removal with its limits, and a copy put back holds neither. */
@@ -232,6 +261,7 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
         const now = judge(state, ctx, given, isMore);
         if (!now.ok) return now;
         if (now.value.capture !== capture || now.value.going.length !== going.length) return refuse("moved");
+        if (now.value.going[0]?.source !== going[0]?.source) return refuse("moved");
         // The digest that a copy states may have been covered since.
         if (gaveWay !== null && cameAs(captureHold, document)?.capture !== came) return refuse("moved");
         const held = heldBack(going, hold);
@@ -336,9 +366,8 @@ export const forgetAsItCame: typeof C.forgetAsItCame = async (withholding, ctx, 
       .map(({ source, ground, by_actor: by, at }) => ({
         ...{ source: source as Id<string>, ground: JSON.parse(String(ground)) as Act["ground"], by: by as Act["by"] },
         since: at as Instant,
-      }))
-      .sort(inTurn);
-    const [act] = acts;
+      }));
+    const [act] = inTurn(state, acts);
     if (act === undefined) throw new TypeError("withholding: a letter's file gave way and nothing says by which act");
     return accept({ document: document as InformationId, capture: seen.capture, came: came.capture, act });
   };
@@ -359,6 +388,7 @@ export const forgetAsItCame: typeof C.forgetAsItCame = async (withholding, ctx, 
         const now = standing();
         if (!now.ok) return now;
         if (now.value.capture !== capture || now.value.came !== came) return refuse("moved");
+        if (now.value.act.source !== act.source) return refuse("moved");
         const held = heldBack([act], hold);
         if (held !== null) return refuse(held);
         const evidence = evidenceOf(state, ctx, letter, capture);

@@ -369,7 +369,8 @@ export type PassageRemoved = {
  *  it there as machine-read.
  *
  *  Asked for again, it changes nothing. Passages of several documents may go at once or one after another; of those that
- *  go at once, the first act that no litigation hold stops, or else the first, is the one that the tombstones state, that
+ *  go at once, the first act that no litigation hold stops, or else one of whose document a locked copy stays, or else the
+ *  first, is the one that the tombstones state, that
  *  holders elsewhere are told and that other packages follow, and each is kept with its passage. Whoever may act on another document that holds the
  *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
  *  and never of this document; on the confidential ground nobody is. Told with them, and once, is whoever may act on one

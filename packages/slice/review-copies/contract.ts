@@ -1158,14 +1158,15 @@ export type QuestionMoved = Pick<QuestionChanged, "question" | "what" | "at">;
 
 /** How what something states or quotes went that was removed for good since it was made. Nothing did, and it `stands`; or
  *  something was `destroyed`, by which act; or else all that was `removed` went as confidential, or is told on no
- *  ground: then `follows` is the id by which `kernel/store` knows how the first of it went. */
+ *  ground: then `follows` is the id by which `kernel/store` knows how the first of it went, `null` where it can't be told
+ *  how all of it did, so that what goes for it keeps a locked copy while a litigation hold stands. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type WayWent =
   | { readonly is: "stands" }
   | { readonly is: "destroyed"; readonly ground: ExpungeGround; readonly by: Actor }
   | {
       readonly is: "removed";
-      readonly follows: Id<string>;
+      readonly follows: Id<string> | null;
       readonly ground: ExpungeGround["ground"] | null;
     };
 

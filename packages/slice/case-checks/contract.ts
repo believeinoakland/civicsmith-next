@@ -626,7 +626,7 @@ export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | nu
 
 /** Takes the handle and a prepared case, and returns at once how what it states or quotes went that was removed for good
  *  since, each document, observation, question, imported edition and register's file, and what its own project alone
- *  holds: the way that its text goes (`WayWent`), `null` where that can't be told. It needs no text,
+ *  holds: the way that its text goes (`WayWent`), `null` where it can't be told whether anything did. It needs no text,
  *  so it tells of a case whose text is locked too. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const whatWent: (

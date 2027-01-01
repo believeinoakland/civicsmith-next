@@ -56,4 +56,26 @@ export const Cases = casesObject({
     const { letter } = await goes(w, "free");
     assert.equal(filesOf(state, letter), 0);
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "of two documents whose passages go at once it follows the one that is locked, though the other went first and for good":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [own, held] = [await w.bring("ann", SECRET), await w.bring("ann", "a second line of it")];
+      const letter = await w.sends("bo", `To the clerk: ${SECRET}, a second line of it. Yours.`, {
+        name: "letter.txt",
+      });
+      const judge = async ({ over }: { over: { form: string; bundle?: string } }): Promise<LockJudged> =>
+        over.bundle === letter ? "covered" : over.bundle === own ? "free" : "locked";
+      value(registerLocks(w.store, judge));
+      for (const document of [own, held]) {
+        await w.pass(DAY);
+        const ground = { ground: "confidential" } as const;
+        await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+      }
+      const words = ["To the clerk: ", { of: own }, ", ", { of: held }, ". Yours."] as const;
+      const done = await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words });
+      assert.equal(value(done).removed, "now");
+      assert.equal(filesOf(state, letter), 1);
+    },
 });

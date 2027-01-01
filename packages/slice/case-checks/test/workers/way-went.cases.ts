@@ -1,15 +1,18 @@
 // The way that a text goes which quotes two documents, once both were removed as confidential under a litigation hold: one
-// for good, since its owner alone knew it, and one into a locked copy.
+// for good, since its owner alone knew it, and one into a locked copy; and that of one which gives words of its project's own.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { registerLocks } from "@civicsmith/kernel-store";
+import { type ActId, declareBar, drawOn, expungeStanceWords, setStance } from "@civicsmith/slice-project-stances";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { SECOND, value } from "@civicsmith/world";
+import { SECOND, TIPS, value } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
+import { opened } from "@civicsmith/world/slice-inquiry";
+import { joiningOf } from "@civicsmith/world-stances";
 import { whatWent } from "../../contract.ts";
 import { composed, drafted, finding, pause } from "./support.ts";
-import { checksOf, world } from "./world.ts";
+import { checksOf, slotsOf, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -44,4 +47,41 @@ export const Cases = casesObject({
     await removes(last, "unlawful_to_hold");
     assert.equal(whatWent(checksOf(w), of)?.is, "destroyed");
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "of words that the project alone holds it goes by their own removal, and where nothing tells of that by no other":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", "The Board approved the lease.");
+      const question = await finding(w, [document]);
+      const other = await opened(w, "Who signed the lease?");
+      const draft = await drafted(w, [question], [document]);
+      const on = { project: TIPS, bar: { capture: "B", connection: null } } as const;
+      const first = await w.done("ann", declareBar, { ...on, reason: "Mrs Vole said so.", was: null });
+      await pause();
+      await w.pass(SECOND);
+      const { asked, pins, evidencePins } = await composed(w, draft);
+      const of = { draft: asked.draft, pins, evidencePins, opens: asked.opens, at: asked.at };
+      value(registerLocks(w.store, async () => "locked"));
+      const ann = await w.as("ann");
+      const removes = async (act: ActId, ground: "confidential" | "unlawful_to_hold") => {
+        await w.pass(SECOND);
+        value(await expungeStanceWords(joiningOf(w), ann, TIPS, [act], { ground }, "She asked us."));
+      };
+      assert.deepEqual(whatWent(checksOf(w), of), { is: "stands" });
+
+      // Something that another package gives went, and nothing tells what it was.
+      slotsOf(w).gone = true;
+      const untold = { is: "removed", follows: null, ground: null };
+      assert.deepEqual(whatWent(checksOf(w), of), untold);
+      const drawn = (await w.done("ann", drawOn, { project: TIPS, question: other })).stance;
+      const aside = { project: TIPS, question: other, to: "deferred", reason: "It can wait.", was: drawn.act } as const;
+      const { stance } = await w.done("ann", setStance, aside);
+      await removes(stance.act, "unlawful_to_hold");
+      assert.deepEqual(whatWent(checksOf(w), of), untold);
+
+      await removes(first.act, "unlawful_to_hold");
+      assert.equal(whatWent(checksOf(w), of)?.is, "destroyed");
+    },
 });
