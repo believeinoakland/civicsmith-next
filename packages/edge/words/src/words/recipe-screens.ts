@@ -90,6 +90,7 @@ export const RECIPE_SCREEN_WORDS = {
   "screen.recipe.cut-shared": {
     en: "Only the first {shown} of {of} are given. Asked for: {most}. The others share the last place.",
   },
+  "screen.recipe.shared": { en: "{shown} are given. Asked for: {most}. The others share the last place." },
   // What stands below it.
   "screen.recipe.days": { en: "This goes by {column}, from {first} to {last}." },
   "screen.recipe.absent": {
@@ -106,9 +107,9 @@ export const RECIPE_SCREEN_WORDS = {
   "screen.recipe.sums": { en: "{count} rows were left out as lines that sum up others." },
   "screen.recipe.sums-one": { en: "1 row was left out as a line that sums up others." },
   "screen.recipe.twice": {
-    en: "{count} rows that are counted are each as much as other rows that are counted too, so this may be counted twice. They stand below.",
+    en: "{count} rows that are counted are each as much as some others together. Some or all of those are counted too, so something may be counted twice. They stand below.",
   },
   "screen.recipe.twice-one": {
-    en: "1 row that is counted is as much as other rows that are counted too, so this may be counted twice. It stands below.",
+    en: "1 row that is counted is as much as some others together. Some or all of those are counted too, so something may be counted twice. It stands below.",
   },
 } as const satisfies Record<string, ScreenWord>;

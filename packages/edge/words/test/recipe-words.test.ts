@@ -27,7 +27,8 @@ const made = (
     ...{ cant: NO_FAULT, always: NO_FAULT, any: NO_FAULT, group: NO_FAULT, of: NO_FAULT, take: NO_FAULT },
     ...{ limit: NO_FAULT, sort: NO_FAULT, order: NO_FAULT, most: NO_FAULT },
   },
-  ...{ came: { is: "rows", isWhole: true, rows: [] }, notCarried: null, apart: [], twice: [], passed: [], sums: [] },
+  came: { is: "rows", isWhole: true, rows: Array.from({ length: kept }, (_, n) => `k${n}`) },
+  ...{ notCarried: null, apart: [], twice: [], passed: [], sums: [] },
   ...{ read: [], absent: [], alike: [], cut: null, days: [] },
   ...over,
 });
@@ -103,6 +104,13 @@ test("none, one and all of the rows are said as such, and each test by a number,
   ];
   for (const [condition, expected] of cases)
     assert.equal(kept([9, 0], condition), `None of 9 rows is kept. What was looked for: ${expected}.`);
+  // Of none no order is said. Where all there are share the last place, it is said that more are given than were asked for.
+  const sorted = { sort: 1, order: "down" } as const;
+  assert.deepEqual(said(made([9, 0], { ...sorted, always: [vendor] })).slice(1), ["Every row kept is given."]);
+  assert.equal(
+    said(made([3, 3], { ...sorted, most: 2 })).at(-1),
+    "3 are given. Asked for: 2. The others share the last place.",
+  );
 });
 
 test("what an AI read, the day gone by, and what may be missing or counted twice stand after it", () => {
@@ -147,7 +155,7 @@ test("what an AI read, the day gone by, and what may be missing or counted twice
     "This is without 1 row that has nothing in 'Paid' (the second).",
     "These look like one in 'Vendor', and are taken for different ones: 'Acme', 'ACME'.",
     "1 row was left out as a line that sums up others.",
-    "2 rows that are counted are each as much as other rows that are counted too, so this may be counted twice. They stand below.",
+    "2 rows that are counted are each as much as some others together. Some or all of those are counted too, so something may be counted twice. They stand below.",
   ]);
 });
 

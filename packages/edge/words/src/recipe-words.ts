@@ -102,6 +102,9 @@ export function recipeWords(made: TableRecipe, headings: readonly string[]): rea
     });
   };
 
+  /** How many rows, groups or names came out, or one figure. */
+  const given =
+    came.is === "figure" ? 1 : (came.is === "rows" ? came.rows : came.is === "names" ? came.names : came.groups).length;
   const column = of === null ? say("figure") : columnOf(of);
   const taken: Said =
     take === "list"
@@ -112,7 +115,7 @@ export function recipeWords(made: TableRecipe, headings: readonly string[]): rea
           ? say(`take-${take}`, { column })
           : say(`take-${take}-each`, { column, group: columnOf(group) });
   const ordered = (): readonly Said[] => {
-    if (sort === null || order === null) return [];
+    if (sort === null || order === null || given === 0) return [];
     if (sort === "result") return [say(`order-result-${order}`)];
     const by = made.apart.includes("order_by_letters")
       ? "letters"
@@ -123,6 +126,8 @@ export function recipeWords(made: TableRecipe, headings: readonly string[]): rea
     return [say(`order-${by}-${order}`, { column: columnOf(sort) }), ...(cut === null ? [say("order-rest")] : [])];
   };
   const first = (): readonly Said[] => {
+    if (cut === null && most !== null && given > most)
+      return [say("shared", { shown: counted(given), most: counted(most) })];
     if (cut === null) return [];
     const values = { shown: counted(cut.shown), of: counted(cut.of) };
     if (most !== null && cut.shown > most) return [say("cut-shared", { ...values, most: counted(most) })];

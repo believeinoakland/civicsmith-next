@@ -267,8 +267,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "found/ai-jobs": {
     names: ["JobName"],
-    // A condition and a limit are said in a whole sentence.
-    shape: ["CameOut", "ConditionTest", "ResultLimit", "RowCondition"],
+    // A condition is said in a whole sentence.
+    shape: ["CameOut", "ConditionTest", "RowCondition"],
   },
   "found/calc": {
     between_packages: ["FigureInvalid", "FrameInvalid", "IntervalInvalid", "RoundingUnstated", "SeedInvalid"],
