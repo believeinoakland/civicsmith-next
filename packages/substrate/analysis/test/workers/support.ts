@@ -21,6 +21,7 @@ import {
   declareIdKind,
   type Heading,
   type Id,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
@@ -138,6 +139,7 @@ import {
   type Norms,
   openNorms,
   registerLayer,
+  takenBackBy,
 } from "@civicsmith/substrate-norms";
 import {
   commitmentsReader,
@@ -173,6 +175,7 @@ import {
 import {
   attest,
   type Event,
+  type EventId,
   eventOf,
   holdEvent,
   recordDatedFacts,
@@ -388,12 +391,14 @@ export type Fakes = {
   /** Each caller's position in a project, by `caller project`; where none is given, whoever sees the project has joined
    *  it. */
   readonly positions: Map<string, Position>;
-  /** Lines by which one body is part of another from 2000 through 2030, each read in a document. */
+  /** Lines by which one body is part of another from 2000 through 2030, each read in a document, and the event that bounds
+   *  one, with when that one was recorded. */
   readonly parts: {
     readonly line: string;
     readonly from: string;
     readonly of: string;
     readonly document: string;
+    readonly until?: { readonly event: EventId; readonly at: Instant };
   }[];
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
@@ -640,6 +645,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     entities,
     time,
+    takenBackBy: takenBackBy(time, reader),
     jurisdiction: () => current,
     partsOf: (ctx, body) => ({
       lines: parts
@@ -769,7 +775,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     lineSeenBy: (line) => {
       const held = parts.find((one) => one.line === line);
-      return held === undefined ? null : { documents: [held.document as Id<string>], events: [], at: null };
+      if (held === undefined) return null;
+      const { document, until } = held;
+      return { documents: [document as Id<string>], events: until ? [until.event] : [], at: until?.at ?? null };
     },
     policies,
     keptFrom,

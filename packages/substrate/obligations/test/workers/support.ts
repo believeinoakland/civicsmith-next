@@ -148,6 +148,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import {
   lineReader,
+  linesConcerning,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   type Organisations,
@@ -419,6 +420,8 @@ export type Options = {
   readonly proceedingReader?: boolean;
   readonly triggerSource?: boolean;
   readonly evidence?: boolean;
+  /** Whether norms read what a body is part of by the lines held, as in the product; else no body is part of another. */
+  readonly parts?: boolean;
   /** Whether a passage gives the day of a dated fact; nothing tells it where none is given. */
   readonly days?: DayReader;
   /** Runs once obligations has started, before any call, with what makes a fresh record hold and a fresh dimension
@@ -628,6 +631,14 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     time,
     takenBackBy: takenBackBy(time, reader),
+    ...(options.parts === true && {
+      partsOf: (ctx, body) => ({
+        lines: value(linesConcerning(organisations, ctx, body, ["part_of"], "from", null, 1000)).lines.flatMap(
+          ({ id, to, valid }) => ("entity" in to ? [{ line: id, of: to.entity, valid, shownOn: null }] : []),
+        ),
+        removed: [],
+      }),
+    }),
     jurisdiction: () => current,
     clock,
   });
