@@ -9,7 +9,7 @@
 - `eventWithdrawn(..)` answers `documents: readonly Id<string>[]` with each withdrawal: what its attestation rests on. For section E: beside the withdrawn event stand these documents, and `restSeen` of datasets asks for them (none for a testimony, which every member sees).
 - `eventPutRight` answers `undone: readonly EventBefore[]` (nt4h5t8z2), and `withdrawn` has the type `EventBefore | null`. Made-up answers need `undone: []` (ui/subjects/test/event-withdrawn.test.ts:42).
 
-## State: BUILT, head c5d89f53e6, pushed. Nothing of time or calendar is open.
+## State: BUILT, read and mended, head 0ced211d90, pushed. Open in time: `atRemoved` by a guessed id, weight 1 (read-j1.md).
 ## What others should know
 - calendar: `standsAs`, `seenAs`, `placedAs`, `isOpenPlacing` stand in src/placed.ts. Its contract changed in comments alone.
 - `eventWritten` of obligations: give way to `eventKnownAs`. `knownBy` with `null` is `ownIds(..).includes(id)`.

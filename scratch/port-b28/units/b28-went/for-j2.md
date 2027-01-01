@@ -1,0 +1,5 @@
+# For whoever finishes J2 (12:10 UTC, from J1's reader, read-j1.md lines 21 to 24)
+1. obligations src/powers.ts:211 `linkUse` writes the id that stands: write `eventKnownAs(state.time, ctx, event.value.id)`, else after a parting the member has lost the use that they linked. BUILD.
+2. obligations src/matched.ts:44 `usesRemoved` takes the latest act by the id it was kept by: a use linked by B and unlinked by A after the joining still counts as linked when B's paper goes, so that something is told to have gone of a use that no longer stood. BUILD, by every id of the event.
+3. substrate/time src/removed.ts `atRemoved` (weight 1): asked by the id of an event that the call doesn't see, it tells what went of a statement about it. BUILD if it is some 10 lines; say so if not.
+4. `knownBy` compares strictly, to the millisecond. obligations dates to the second: what is kept in the very second of a joining may not be told to its own maker, if they came by a later paper. Calendar's `writtenAs` (src/placed.ts) is the pattern; look where obligations, norms and analysis write, and do the same once, in the smallest way.
