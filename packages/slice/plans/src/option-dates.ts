@@ -31,8 +31,8 @@ export const eventOf = (basis: unknown): string | null => idAt(basis, "precedes"
 /** Whether a date goes by a day that the passage cited for it, the date's own or an event's, was found not to give, or whose
  *  own passage is gone. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export const isByUnfound = ({ eyes: { state, ctx } }: Pick<Door, "eyes">, { basis }: DateHeld): boolean =>
-  isDateUnfound(state.given.dates, ctx, basis);
+export const isByUnfound = ({ eyes: { state, ctx } }: Pick<Door, "eyes">, { basis, dayMissing }: DateHeld): boolean =>
+  isDateUnfound(state.given.dates, ctx, basis, dayMissing === true);
 /** The document whose passage states the day, `null` for a basis that cites none. */
 export const citedBy = (basis: unknown): string | null => idAt(basis, "cites", "document");
 /** Everything a basis names that a call may not see. */
