@@ -339,14 +339,15 @@ export type DeterminationsStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** What determinations registers with the scheduler. It reads what moved in the published record, imported cases, held
- *  cases, what the evidence shows (`normAnswersChangedAfter`), the norms and whom they bind, for the mark beside a norm
- *  alone, the questions (`reevaluationChangedAfter` of `slice/reevaluation`), the record's flags, and what stands no longer
- *  in a newer copy, once for each pairing. Of each determination that so came to read undetermined, or came back by itself,
- *  it writes a note, the feed's entry and the To-do together, by how it stands in that transaction, so a look recorded
- *  meanwhile wins; a further cause raises nothing. It has `slice/norm-answers` hold each norm that it doesn't, as after a
- *  copy is put back; takes out the address of each piece of a document gone for good; and, a batch at a time, goes through
- *  those that stand, for what a lost signal hid, and clears a flag of which nobody is left to be told.
+/** What determinations registers with the scheduler. It reads what moved in the published record, imported cases, each
+ *  project's held cases, what the evidence shows (`normAnswersChangedAfter`), the norms and whom they bind, for the mark
+ *  beside a norm alone, the questions (`reevaluationChangedAfter` of `slice/reevaluation`), the record's flags, and what no
+ *  longer stands in a newer copy, once for each pairing. Of each determination that so came to read undetermined, or came
+ *  back by itself, it writes a note, the feed's entry and the To-do together, by how it stands in that transaction, so a
+ *  look recorded meanwhile wins; a further cause raises nothing. It has `slice/norm-answers` hold each norm that it
+ *  doesn't, as after a copy is put back; once a document is gone for good it takes out the address of each piece of it here.
+ *  By batches it also goes through those that stand, for what a lost signal hid, and clears a flag of which nobody is left
+ *  to be told.
  *
  *  It takes a bounded batch a firing, the longest waiting first, writes what it found before it moves its positions,
  *  wakes only where there is something to read, and asks no AI and no outside host. A read waits for it only for a
@@ -714,8 +715,8 @@ export type DeterminationRefused =
   | TooMany;
 
 /** Takes an act, the findings it rests on and the norms to set beside it, and records that the member set them so.
- *  Civicsmith states of each norm what the evidence shows, at first mostly what is missing; what was laid for the same act
- *  and norm in the project counts at once. The same finding named twice is one. A finding that falls as this is
+ *  Civicsmith states of each norm what the evidence shows; what was laid for the same act and norm in the project counts at
+ *  once. The same finding named twice is one. A finding that falls as this is
  *  written refuses it, or leaves it undetermined at once. It waits for no other member. Rung: reasoned. */
 // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
@@ -1162,10 +1163,9 @@ export const expungeFromDeterminations: Op<
 
 // ---- what members are told ----
 
-/** What an item about a paper that an office handed over says: that a member said so (`by`) and nobody agreed yet. Its
- *  kind is the third: a To-do by name to each member who may agree (`handedWaiting` of `slice/norm-answers`), on the
- *  determination where the paper is laid. It leaves by `agreeHanded`, or by itself once the word or the paper stands no
- *  more. */
+/** What an item about a paper that an office handed over says: that a member said so (`by`) and nobody agreed yet. It is
+ *  the third kind: a To-do by name to each member who may agree (`handedWaiting` of `slice/norm-answers`), on the
+ *  determination where the paper is laid. It leaves by `agreeHanded`, or once the word or the paper stands no more. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export type HandedUnagreedCode = "handed_unagreed";
