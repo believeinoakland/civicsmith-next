@@ -88,6 +88,8 @@ class Looking {
    *  which bears on it only where a level or a word it states lapsed by that. */
   expunged = false;
   isEvidenceExpunged = false;
+  /** Whether it is asked only what was removed for good (`goneSince`), to which a finding that moved is nothing. */
+  isOfGone = false;
   #behind: ReadonlySet<string> | null = null;
   readonly #keyOf: ReadonlyMap<string, string>;
   readonly #stated: ReadonlyMap<string | null, CaseDocument["materials"][number]["sha256"]>;
@@ -198,7 +200,7 @@ const TOLD: Told = {
       if (isAnother) return;
       looking.expunged = true;
       looking.moveOf("material_not_in_use", "material_removed", question);
-    } else {
+    } else if (!looking.isOfGone) {
       const is = questionMoveTold(state, of, entry);
       if (is === "told") looking.moveOf("finding_moved", "finding_moved", question);
       else looking.untold ||= is === "untold";
@@ -372,10 +374,11 @@ function questionMoveTold(
   }
   if (what !== "flagged") return "told";
   const flag = flagOf(reading, own, question);
-  // What stood under the flag as the case was composed is in it. Where nothing newer is, it was looked at and cleared
-  // since, and nobody knows any more by what it had been set.
-  const since = Math.floor(Date.parse(at) / 1000) * 1000;
-  const events = (flag.ok ? (flag.value?.events ?? []) : []).filter((one) => Date.parse(one.at) >= since);
+  // What stood under the flag as the case was composed is in it, and what came after this entry has one of its own. Where
+  // nothing is between, it was looked at and cleared since, and nobody knows any more by what it had been set.
+  const second = (instant: string): number => Math.floor(Date.parse(instant) / 1000);
+  const isMeant = (one: { readonly at: string }) => second(one.at) >= second(at) && second(one.at) <= second(told);
+  const events = (flag.ok ? (flag.value?.events ?? []) : []).filter(isMeant);
   if (events.some(({ seen }) => seen)) return "told";
   const isBeneath = pins.findings.every((one) => one.question !== question || one.role === null);
   const kept = new Set(pins.eventsStood.filter(({ finding }) => finding === question).map(({ event }) => event));
@@ -564,6 +567,7 @@ export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "ev
   // A copy says nothing of what was held back, and none falls for what befalls that.
   const looked: Looked = { ...of, pins: { ...of.pins, heldBack: [] }, document, text: null, isNew: false };
   const looking = new Looking(of.pins, document);
+  looking.isOfGone = true;
   const { heads } = of.pins;
   for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
   slotsMoved(looking, state, looked, heads);
