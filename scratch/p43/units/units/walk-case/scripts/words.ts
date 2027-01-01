@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { hands } from "/home/user/walk-case/packages/e2e/journeys/here/hands.ts";
+import { copyAt } from "/home/user/walk-case/packages/e2e/journeys/here/places.ts";
+const [copy = "", who = "", path = ""] = process.argv.slice(2);
+const kept = JSON.parse(readFileSync(`${copyAt(copy)}/documents.json`, "utf8"));
+const browser = await hands(copy);
+const hand = await browser.as(who);
+await hand.go(path.replace("PROJECT", kept.act.project).replace("HEARSAY", kept["Harbour hearsay"]));
+console.log((await hand.words()).replace(/\n+/g, " / ").slice(0, 2600), hand.troubles(), browser.logged());
+await browser.close();

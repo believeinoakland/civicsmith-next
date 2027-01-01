@@ -120,6 +120,25 @@ New tables only; no data is brought over.
 
 **Must act:** nobody (`docs/engineering/slices/port/owed/br-hold-subject.md`). Whoever calls `place_hold` gives the two new arguments.
 
+# What was joined by mistake is undone
+
+Two events joined by mistake can be parted again, somebody who took no part can be withdrawn, and a proceeding entered twice can be withdrawn for the one that stands.
+
+- **substrate/time**: `partEvents`, `withdrawParticipant`, and `eventPutRight`, a look for members that tells what was put right. A joining now keeps what it takes from the absorbed event (`joined_piece`), so a parting gives each what was its own, under its own id; what came since stays with the kept one unless the member names it. Nothing recorded is lost, and what the member may not see goes along untold. A joining is told of, and may be undone, only by who sees something of both events as they were joined. What rests on either is flagged though no day moved; joining and splitting flag too where somebody comes to be read in an event, or is no more. A source's next row never brings back somebody withdrawn. Repeated canon lines went from the contract; no promise did. Includes Port B's two reads (claude/sm-b23-reads).
+  `eventMovesSeen` may be asked by the cause too, since a parting or a joining can set off two over one event.
+- **slice/determinations**, **slice/success-records**: they ask by the cause, so that whoever read a day is told that it moved, though who took part is known only by a paper hidden from them. Nothing tells that there is such a paper.
+- **substrate/judgments**: `withdrawProceeding`, `proceedingPutRight`. The list of proceedings leaves a withdrawn one out; every other read answers it as before; a correction has it stand again.
+- **"Filed"** is a kind of dated fact (item 1385, `gfac3f`): a member may record from a document the day on which it was filed (**substrate/time**, **edge/words**, **ui/find**). It is never counted as the day the paper was made or given out, since a paper may be filed long after.
+- **edge/words**: the three acts, two refusals, and three sentences made true (two causes of a flag, and `schema_refused`).
+
+# That the program starts
+
+As the three were joined, the program didn't start at all: `app/plane` bound the package of the litigation holds twice, and every op was refused. That was found as the case's walk was prepared, and is mended. `app/plane`'s own `program.test.ts`, which builds the whole program, would have shown it in `ci`; no check is added.
+
+# After the third reading of a standing question
+
+A member's own standing question that ends on its day leaves a locked copy where they were told of a dispute (`5qbxm3`, `rtryvj`), and is kept out of sight and asked again a day later where the holds can't be read. The day on which a paper was filed is a kind of its own (`gfac3f`, item 1385).
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01RAN5eojbYmvUNd3mXEx7W2

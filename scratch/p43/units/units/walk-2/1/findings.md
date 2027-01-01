@@ -26,3 +26,15 @@
 - Stands there: "The record joins nothing here yet. A connection comes when a document names this beside something else, or when you add a fact below." Explore: "The record joins nothing to this by the kinds you follow, on that day", with Money among the kinds. "Its money", in the closed fold "Follow from here", has the £72,000 from the City to Dray and Sons on this very contract.
 - Should: the figure that concerns the contract is among its connections by money, or the page says that there is money recorded on it, with the way there (56qa64, 4f0xx6, 9yzbj1). "Front door: Explore connections on any … contract".
 - Code: substrate/traverse knows money as from payer to payee alone, never by what it concerns; ui/subjects/src/person-graph.ts says "nothing". Same kind as the first walk's F20, which is mended between two parties. No open notice on substrate/traverse, ui/find, ui/subjects. Picture 1-4-contract-page.png
+
+## 1-5. Money. A payment whose row gives its day reads "When it moved: Undetermined, no day stated". Weight 3, untrue of the paper
+- Get there: any figure read as Paid, such as £36,000.00 from payments-2026.csv (its row: Date 2026-09-04), with its period 2026-09-04; open its row in the trail or on its own page.
+- Stands there: "WHEN IT MOVED: Undetermined, no day stated · STAGE Paid · PERIOD September 4, 2026", and "A passage that dates it would help, such as an entry in the accounts or a report. Record the event on the Timeline, then read the figure in again and name that event." The passage cited is that entry and dates it.
+- What is missing is a payment event that a member records, not a day in the paper. To mend it a member has to leave, record an event, read the figure a second time and withdraw the first, for each payment.
+- Should: say what is so, that nobody has recorded when it moved, beside the day of its period; and have it recorded from there ("Record when it moved", an act of ctghwy; 8ghvb1, undetermined says why, truly).
+- Code: edge/words money-screens.ts:213 `screen.money.moved-untold`; ui/subjects/src/money-states.ts. No open notice. Picture 1-5-no-day.png
+
+## 1-6. Money. "figures included: 7" counts withdrawn figures, while the picture beside it says 5. Weight 4
+- Get there: Pier 7 decking > include a figure > withdraw it on its page > back to the trail.
+- Stands there: "Money trail · figures included: 7", "5 figures to Dray and Sons"; two of the seven rows are marked withdrawn, and "Included".
+- Should: one number for one thing; a withdrawn figure is no part of it, or is told apart ("7, 2 of them withdrawn"). Code: ui/subjects/src/money.ts, `trailOn`. No open notice. Seen twice (both trails' lists). Picture: shots/s1/e16c.png

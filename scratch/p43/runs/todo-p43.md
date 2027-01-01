@@ -39,3 +39,4 @@
 - 03:38 case-document undone FAILED (a made-up name that is no handle): AVOIDABLE 4.
 - 03:40 STARTED THE LANDER of the case's list (one worker; tally in units/br-case-holds/runs-told.md). Then: PR 1387 with body.md, ids-joint.txt by merge26.sh AFTER Arch has folded (merge first without ids, tell Arch, then notices-done).
 - 03:45 WALK 2 story 3 DONE (27 of 28; units/walk-2/3/findings.md). STARTED the filer of notices (units/walk-2/notices.md); stories 2, 1 to follow by word to it.
+- 03:48 WALK 2 story 2 DONE (24 of 24): filer told. Story 1 runs.

@@ -47,3 +47,48 @@
 - Person > a fact > Withdraw this fact: as the reason opens, "recorded by ann on …" floats half way down the row at its left.
 - Right after a claim by two passages is recorded: "a name that is still being read, page 1" in place of both papers, until the page is opened again.
 - Timeline: "·" alone on a line between two "Undetermined" boxes.
+
+## 2-10. An order's duty says "These words weren't found in its text as it was read" of the paragraph number that the form asked for. Weight 3, of a court's order
+- Orrin v. City of Port Ellery > Hold an order as an obligation > order of 14 December > City of Port Ellery > "The paragraph that says so" (help: "Such as paragraph 4 of the order.") "paragraph 2" > passage of second-order-MC-26-0142.pdf, January 15, 2027 > Hold; then "How was this worked out?".
+- Stands there: "The part that says so, as it was entered: paragraph 2 / **These words weren't found in its text as it was read**". The order prints "2. The defendant, the City of Port Ellery, shall file …". So whoever follows the help puts a doubt on a true duty. Made twice; with "1" typed instead of "paragraph 1" no doubt is told (a "1" stands anywhere).
+- Should: a paragraph's number isn't held against the text as if it were quoted words (w3rmsn; jv1xs8 "naming the clause"), or the form asks for the words.
+- Code: ui/subjects due-working.ts:353 `clauseSaid` on `adoption.inText`; help `screen.proceeding.order-clause-help` (edge/words screens.ts:8521); the test is made in substrate/obligations at adoption. Notices of ui/subjects, substrate/obligations: none has it. Picture 04-paragraph-not-found.png
+
+## 2-11. A case's orders read "Undetermined, because not all later decisions could be read", and not of what. Weight 3, of a court's orders
+- Proceeding > Decisions and orders, both orders: "Order · Order of 14 December 2026, MC-26-0142 / Undetermined, because not all later decisions could be read · on December 31, 2026 / Citation not verified". Meant is whether it still stands; a reader takes the order itself for in doubt.
+- The same without a subject: "Obligations" on the City's page ("File with the court a list … / Undetermined, because its source states no end …"); "Party to Orrin v. … / Undetermined, because no dates are stated".
+- Should: say of what ("Whether it still stands: undetermined, because …"), as an office's holder now does (8ghvb1; E17). Code: ui/subjects proceeding.ts/proceeding-page.ts (`standing` of substrate/judgments, standing.ts:117), person-duties.ts, person-lines.ts. Picture 05-orders-undetermined.png
+
+## 2-12. Forms send a member to another page and have forgotten everything when they come back. Weight 3
+- Hold an order as an obligation, all filled in > "Refused … it isn't recorded … whether it is part of government" > the form's own link "Look at what kind of organization it is" > record "Government" > Back: the form is shut and empty (seven fields). The same by design at "Link a decision to what it interprets" > "No part of it is held yet" > "Enter the part on the rule's own page"; and at "Add a party by role" for somebody nobody follows yet: there not even a link to People or a word that they must be added there (Registering has one: "One that isn't there yet is added on People first"), and "Orrin" finds only the case itself, offered as a party to itself.
+- Should: what was filled in waits, or the step is done in the form. Code: ui/subjects proceeding-forms.ts. Made once each, the first twice.
+
+## 2-13. Guide "Follow a proceeding": "Show me where" points at nothing in steps 1 and 2. Weight 3
+- Step 1 on Add, with "A file or photo" chosen: "The button isn't on this page now. Something may have to be opened or chosen first, or this act isn't one you can do", while "Add this file" is there. The step names `capture_address` alone (ui/wizards/src/library.ts, "Follow a proceeding" and, by the code, "Follow the money" and the others that begin so). With "From an address" it rings "Capture", well.
+- Step 2 on the list of proceedings: the same words; "Enter a proceeding" has to be pressed first, which neither the step nor the message says. Steps 3, 4, 5 ring the right button; "Build a timeline" rings all of 1 to 3.
+- Notices of ui/wizards: none open.
+
+## 2-14. Who a handed-over paper came from, and who has held it, is asked for, promised to be shown, and shown nowhere. Weight 3
+- Add > A file or photo > "I was handed it" > "Who or where it came from: The court's registry, over the counter, on 16 December 2026." and "Who has held it since: Only me." (both required). Add says: "Who made or obtained it, when and how are kept with it, so anyone can see where it came from."
+- The document's page says "Nobody has said yet whether a person gave it. / You brought it in."; neither text stands there, with "Say more about this" open, nor on its file page. ui/document/src has nothing that reads the custody (only ui/intake/src/bring.ts writes it).
+- Should: y8kt8x (custody is the paper's chain). Weight 1 in kind if the paper's origin is questioned, since what a member said is hidden from the rest; told here as 3. Walked once, confirmed by a search of the code. Not seen by me: a case's own pages (ui/case, ui/published), which do speak of custody.
+
+## 2-15. A suit's kind has to be one of the place's list, so a suit over the closing of a pier is told as a "suit on a budget commitment". Weight 3, of a court case
+- Proceeding > Register the proceeding > What kind of proceeding it is: "suit on a budget commitment", "harbour commission inquiry"; without a choice "Choose what kind of proceeding it is." The case's head then reads "Marlow County Court · suit on a budget commitment", above "A suit over the closing of Pier 7".
+- The short list is the made-up town's, so weigh it lightly; but there is no "another kind" for a case that a place's list doesn't name, and the choice is required. Code: ui/subjects/src/proceeding-kinds.ts.
+
+## 2-16. A project's objective: "What it is about" offers the same-named without telling them apart. Weight 3
+- Objective > State the objective > "Fenn" > Look for it: "T. Fenn / Person, body or thing", "Tobias Fenn / Person, body or thing" three times. The same flaw as 2-1 in another package (ui/projects/src/objective*.ts). Good there: naming somebody with no public role has to be ticked ("This names people who hold no public role").
+
+## 2-17. Small, weight 4
+- Held captures: every row, a court's order, a photo and a ZIP too, says "Undetermined, Whether your team holds its figures in a later state can't be told: nobody has said yet what they count and when, or the document is out of use."
+- Timeline > Show something else / a signing recorded on the contract's timeline though the same signing, by the same date of the same paper, stands on Tobias Fenn's and the City's: taken without a word, and there are three. (nrsnf3mcc says why joining isn't offered.)
+- The page of a due date names the order in bold without a link to it or to its case.
+- The case's page shows a link of an order to a bylaw without its grade; both rules' pages show "Connection B".
+- A case or person entered by mistake ("Orrin v. …: Its court and number aren't entered yet"; a third Tobias Fenn) can't be taken off. Near nk57g0z00 (a case registered twice).
+
+## Known, met again
+nzdvr4ere (the false day on the case's page reads "December 10, 2026 · Undetermined" without why; its own page says why); njtpakgw0 part 5 (2-6).
+
+## No flaw after all
+"No office in it is recorded yet" on the City's page beside "Harbour Master · Part of this": the seed ties them by "Part of", which the screen offers an office nowhere (its own is "Position in"). "Not the same person" by names in two passages earns D though the sign maker writes it himself: by ff5qgg.

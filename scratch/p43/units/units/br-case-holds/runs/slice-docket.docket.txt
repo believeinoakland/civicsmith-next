@@ -55,3 +55,20 @@
   ✔ a member is told why a word given before doesn't answer, and that another has to look where they can't see all of it, and one expunged is among what is public (2299.361482ms)
   ✔ what was weighed is judged as things stand now, and everything that stands in the way is told (2640.924806ms)
 ✔ publishing.cases.ts (16266.798758ms)
+▶ expunging.cases.ts
+  ✔ every word of a filing goes and how it stood stays, and only what a statement needs may then be done (2545.320774ms)
+  ✔ an expunging is refused whole for its ground, its reason, a hold or a place that holds nothing (2075.416283ms)
+  ✔ that a filing was expunged is told, and ends what is owed of it, though a purge took its newest words before (2080.038723ms)
+  ✔ the entry under way and the suggestion go in the same commit, or nothing does (1791.721921ms)
+  ✔ what contests an edition and what is marked as pressure is read in order, wherever a page ends (1786.977361ms)
+  ✔ a document isn't limited out of the sight of those who see a filing on it, until that is taken back (1826.617647ms)
+✔ expunging.cases.ts (13771.156314ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117354.566267
+ran and passed: packages/slice/docket/test/docket.test.ts
