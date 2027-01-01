@@ -38,7 +38,7 @@ import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
 import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, wentFrom, withProjects } from "./parts.ts";
-import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
+import { askApart, documentsFound, subjectsFound, themesFound } from "./picking.ts";
 import { pictured } from "./pictured.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
@@ -64,6 +64,9 @@ const PARTS = 200;
 /** The most ids whose names are asked for at once, and the most placements of a theme looked through for its own. */
 const LABELS = 500;
 
+/** The fields of this page in which a subject is looked for. */
+const SUBJECTS: readonly string[] = ["who", "named", "figures"];
+
 /** Asks for readings, and for what the entities are called that the figures they tell of are of. */
 const withSubjects = <T>(ask: Ask<T>, says: (answer: T) => readonly ReadOfIt[]): Ask<WithSubjects<T>> =>
   taken(
@@ -74,8 +77,9 @@ const withSubjects = <T>(ask: Ask<T>, says: (answer: T) => readonly ReadOfIt[]):
     ({ given, each: [called] }) => ({ ...given, called }),
   );
 
-function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
-  const { open, finds, passage } = memory;
+function asks(document: string, memory: Memory, now: () => number): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
+  const { open, finds, passage, stating } = memory;
+  const isSubject = finds !== null && SUBJECTS.includes(finds.for);
   const marked = (one: string, name: ListName) =>
     refreshed(look(OPS.contentOfDocument, { ...listed(name, ASKED_ABOUT), document: one }));
   // How far a passage's place was read changes as the document is read further, beside the text that shows it.
@@ -259,10 +263,14 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
       ...(finds?.for === "contradicts" &&
         finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
+    ...askApart(
+      [...(isSubject && finds.chosen !== null ? [finds.chosen] : []), ...stating.of].map(({ id }) => id),
+      now,
+    ),
     ...(finds !== null &&
       finds.words !== "" &&
-      (finds.for === "who" || finds.for === "named" || finds.for === "figures"
-        ? { subjects: subjectsFound(finds.words) }
+      (isSubject
+        ? { subjects: subjectsFound(finds.words, now) }
         : finds.for === "theme"
           ? { themes: themesFound(finds.words) }
           : { found: documentsFound(finds.words) })),
@@ -359,8 +367,8 @@ export const document: Screen<Reads, Memory> = {
               },
         ],
   memory: BEGINS,
-  asks: ({ subject }, memory) =>
-    (subject === null ? {} : asks(subject, memory)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
+  asks: ({ subject }, memory, _me, _beside, now) =>
+    (subject === null ? {} : asks(subject, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
     if (view.address.subject === null)
       return together(
