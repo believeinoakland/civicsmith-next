@@ -2242,6 +2242,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1379** [What nobody has said of a figure is told as not known, and a declared tie and its source are one step](rulings/1379.md). 1 January 2027, sessions, under Bob's delegation
 - **1380** [What can be changed is changed where it stands in the data, and not from a list](rulings/1380.md). 1 January 2027, Bob
 - **1381** [The quiet dot stays at the one spot where the program has a sign of doubt](rulings/1381.md). 1 January 2027, Bob
+- **1382** [The search alone is tried on 200 questions made by a program, in a large record, with no AI asked](rulings/1382.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
