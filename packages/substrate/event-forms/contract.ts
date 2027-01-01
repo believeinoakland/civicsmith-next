@@ -150,10 +150,9 @@ export type EventRelation = {
 
 /** An event: its id, kind and status; its when, derived with precision and zone from the attestation that governs among
  *  those the call may see, as though the event held no other (`null` when none of them states one); where, if known; its
- *  participants; what it concerns; the larger event it is within, as the call may see it (held with the event, where it
- *  sees that event and the attestation stating it, else by a `within` relation through an attestation it may see; where
- *  what the call sees would have an event lie within itself, the statement attested last counts for nothing); its
- *  attestations; and its `aliases`, the old ids of acts and of events joined into it: an op names those events
+ *  participants; what it concerns; the larger event it is within, where the call sees that event and the attestation
+ *  stating it (held with the event, else by a `within` relation; where what the call sees would have an event lie within
+ *  itself, the statement attested last counts for nothing); its attestations; and its `aliases`, the old ids of acts and of events joined into it: an op names those events
  *  alone that the call saw.
  *  `putOff` says that it was put off and its new day is not known, as the call may see it, so that nothing is timed from
  *  the day it holds: its status is `postponed`; or `rescheduled` while its when is not settled to be another day than the

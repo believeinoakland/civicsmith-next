@@ -726,6 +726,9 @@ export const partEvents: Op<
 > = acts.partEvents;
 
 type PutRightBy = { readonly by: Actor; readonly at: Instant };
+/** The last withdrawal of what the call could see of an event, and the event as the call would read it without any
+ *  withdrawal, leaving out what was attested after that last one. */
+export type EventBefore = PutRightBy & { readonly reason: string; readonly was: Event };
 /** What members put right of an event, as far as the call sees it: each participant corrected or withdrawn, as it stood,
  *  with the one in its place (`null` for none) and why (`null` where the source's own row did it); each event joined into
  *  it that may be parted from it, with its own attestations and what was added since; and each it was parted from. */
@@ -747,8 +750,11 @@ export type EventPutRight = {
   readonly parted: readonly (PutRightBy & { readonly event: EventId; readonly reason: string })[];
   /** Who recorded each attestation that the call sees count. */
   readonly recorded: readonly PutRightBy[];
-  /** The last withdrawal of what the call could see of it, and the event as the call would read it without any. */
-  readonly withdrawn: (PutRightBy & { readonly reason: string; readonly was: Event }) | null;
+  /** What was withdrawn of it, and the event before that. */
+  readonly withdrawn: EventBefore | null;
+  /** The same of each event of which the call sees only what was withdrawn, and which reversed or amended this one by a
+   *  link that the call could see as that was withdrawn, whatever became of the link since. */
+  readonly undone: readonly EventBefore[];
 };
 /** Takes an event, one that `eventWithdrawn` tells of too, and answers it, for members alone. It never says that something of this is hidden. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -788,11 +794,13 @@ export const bringEventBack: Op<
   ArgumentsMalformed | NotAMember | EventUnknown,
   "authored"
 > = acts.bringEventBack;
-/** Who withdrew an attestation as recorded by mistake, when and why; `event` is its id then. */
+/** Who withdrew an attestation as recorded by mistake, when and why; `event` is its id then, and `documents` are those
+ *  that the attestation rests on, none for a testimony: whoever sees them all could see that it was withdrawn. */
 export type EventWithdrawal = PutRightBy & {
   readonly event: EventId;
   readonly attestation: AttestationId;
   readonly reason: string;
+  readonly documents: readonly Id<string>[];
 };
 /** Takes an event by any id it has, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
@@ -805,6 +813,13 @@ export const eventWithdrawn: (
   event: string,
   beside?: boolean,
 ) => readonly EventWithdrawal[] = reads.eventWithdrawn;
+/** Takes an entity, and answers each event that concerned it, or that it took part in, before something that the call
+ *  could see of that event was withdrawn: one that the call sees no more, and one that it still sees in part. For a
+ *  package that goes by the events of an entity, to say what went with one; the words of whoever withdrew it are for
+ *  members alone. In the order of the events' ids. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventsBefore: (time: Time, ctx: CallContext, entity: Id<string>) => readonly EventBefore[] =
+  reads.eventsBefore;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
@@ -1133,6 +1148,26 @@ export const eventIdsSeen: (
   readonly by: readonly { readonly since: Instant | null; readonly documents: readonly Id<string>[] }[];
 }[] = reads.eventIdsSeen;
 
+/** By which documents the call knew an event when something was kept by that id of it: for each attestation by which it
+ *  did, those that the attestation rests on. It knew it before any joining, or by the instant given (`null`: before any
+ *  joining alone). Where there is none, the call is told nothing of what was kept. It goes by what the call saw once, a
+ *  paper withdrawn or gone among it, so whether the call sees the event now is asked beside it. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const knownBy: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+) => readonly (readonly Id<string>[])[] = reads.knownBy;
+
+/** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
+ *  joining; else the first by which it did; else the one that it reads the event under. By it a package writes what a
+ *  member keeps of an event, so that once two are parted again each member has their own still; and by it a kept id is
+ *  answered, so that none is named to who never knew it. One never seen is answered as given. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventKnownAs: (time: Time, ctx: CallContext, id: Id<string>) => EventId = reads.eventKnownAs;
+
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
   reads.isDayUnfound;
@@ -1229,7 +1264,7 @@ export const eventsListed: (
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = reads.eventListed;
 
 /** What an event concerns, and the larger events it is said to be within (the first is `Event.within`), each once, with
- *  the attestations that state it. */
+ *  the attestations that state it. An event of which the call sees nothing that counts has the id it was stated by. */
 export type EventDetails = {
   readonly concerns: readonly { readonly what: Id<string>; readonly by: readonly AttestationId[] }[];
   readonly within: readonly { readonly what: EventId; readonly by: readonly AttestationId[] }[];
