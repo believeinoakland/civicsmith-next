@@ -20,6 +20,8 @@
 - **nsexq9g6s.** "Bring in a figure you hold" takes a document too: every figure read in it that the member may see, also one that names nobody, each to be included, left out or opened, with from whom and to whom. The list by whose money it is tells the period and the source. Where two figures or two events still read alike, each has its number beside it and a way to its own page, before either is chosen; so too in the choice of the figure that another one changes, which now tells the period. A typed reading's letter says why it is C and what makes it B. The picture has one line for each pair and direction; several figures on it are counted, listed one by one on its card with from whom and to whom, with the weakest grade or none, and never added up.
 - **nbarsswsf, on the page.** "Recorded as holding it: Tobias Fenn since April 1, 2024 · Undetermined, because no end is stated, so it isn't known whether they still hold it", for one and for several, on People and on both pages of an office. Every other reason now follows "Who holds it:" (part 2 of na6e261gz, which stays open for the rest).
 
+- **Words and days not found in the cited text** (what the record now tells as `inText`, `dueInText`, `lastKnown`) are marked where they stand: the words a power or a duty was entered by, with who entered them and when; a due day, beside its passage and beside the day, so that it never stands as the law's own without that; a dated event, a person's event, and each date offered for one; an act's reason and decision in a table of acts. Where a source states no end, the last day on which a rule is known to be in force is said. Nothing is marked where the text has it, or where there is no paper.
+
 ## Rulings (sessions', none of them Bob's words)
 
 1. **Two figures are two only by a member's word.** Tradeoff: two payments that are plainly two read as undetermined until somebody says so. No sum changes: sums never read this.
@@ -33,7 +35,7 @@
 9. **An open line is a reason of its own only where it is all that is open.** Where another line covers the day, or one has no stated start, the answer stays `line_undetermined`. Tradeoff: nobody is named in those cases.
 
 10. **A total or a count is held to its dates unless the member chooses otherwise**, where its table says each row's day. Tradeoff: how figures are made one has to be chosen for a total. Worked out again for other dates, it follows them.
-11. **A result that reaches beyond its dates is told and not refused.** Tradeoff: another way in can still store one. Of a result made from another calculation it is said that nobody looked whether what lies beneath is within the dates, unless that one was held to days within them: the dates it is stated for hold nothing.
+11. **A result that reaches beyond its dates is told and not refused.** Tradeoff: another way in can still store one. Of a result made from another calculation it is said that nobody looked whether what lies beneath is within the dates, unless that one was held to days within them: then nothing is said of it, even where it is stated for longer. The dates it is stated for hold nothing.
 12. **A share isn't held to its dates**, since its part is chosen from its whole; the form and the result say so.
 13. **The page of a decision doesn't list the parties of its case under "Whom it binds"**: an order may name one of three. Tradeoff: one press more.
 
@@ -57,13 +59,13 @@ Nothing stored changes and there is no migration. A label held before as undeter
 - money-sums `sums.cases.ts`: every pair from one document is `told_apart`, not `two`; one of two documents gains its `why`. `checks.cases.ts`: the one noticed answer compared whole gains `compared`.
 - money `flows.cases.ts`: after its day a payment is there, undetermined; the walk that reaches nothing is asked before the day, not after it.
 - organisations `structure.cases.ts`: an open end answers `end_unstated`.
-- ui/subjects `subjects.test.ts`: the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`; a check that noticed something has its `compared`.
+- ui/subjects `subjects.test.ts`: duties and powers have who entered them, `inText` and `versions`, and dated facts `inText`; the form of a table with a column of days begins with its dates and not with the natural resolution, which the case now chooses; the answer for a day in force is told by another word; a pair compared has its `why`; a check that noticed something has its `compared`.
 
-New cases stand in files of their own: money `years`, `flow-days`; money-sums `told`; organisations `open-end`; ui/subjects `decided`, `calculation-held`, `money-steps`, `money-compared`, `money-found`, `holders`.
+New cases stand in files of their own: money `years`, `flow-days`; money-sums `told`; organisations `open-end`; ui/subjects `decided`, `calculation-held`, `money-steps`, `money-compared`, `money-found`, `holders`, `marks`.
 
 ## The screens that change
 
-ui/subjects: Standard, Calculation (a table, working out, a result, the lists of results), Money trail (the pair, the checks, reading a figure, bringing one in, the picture), Person (the picture of connections; who holds an office), People. ui/find (its exploration, and the form for a figure), ui/home, and the key of every picture by words alone.
+ui/subjects: Standard, Calculation (a table, working out, a result, the lists of results), Money trail (the pair, the checks, reading a figure, bringing one in, the picture), Person (the picture of connections; who holds an office; an event's day), People, Power, Due date, Timeline (an event's day; choosing a date). ui/find (its exploration, and the form for a figure), ui/home, and the key of every picture by words alone.
 
 ## Notices
 
