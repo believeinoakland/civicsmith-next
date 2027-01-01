@@ -70,3 +70,7 @@ For Arch: folds 16, 17 and 18, and the question on ruling 107 (pr.md). His count
 ui/shell 99,985; intake/text 99,996; intake/interpretation 99,996; substrate/money 99,869; slice/plans 99,814; substrate/time 99,787; slice/determinations 99,737; substrate/obligations 99,323. A unit still to come that adds to one shortens first.
 
 ## Needless runs: none here; 5 over all units
+
+## From Port #44 (05:29 UTC), to run once its heads are joined, lowest first
+claude/br-case-words: slice/case-words, case-document, question-reading, contradiction, reevaluation, case-checks, docket-signing, edge/words, tool/case-checker, ui/published, ui/case. `edge/words` bound.test.ts needs main's new list entries: main goes in first. Its nine new files have passed.
+claude/br-cover: named with its head (found/redaction, ui/document and what rests on them; br-clean: found/images).
