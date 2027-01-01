@@ -24,6 +24,7 @@ import { dueDateRun, governingLinesRun } from "./due.ts";
 import { lateStageOf } from "./lateness.ts";
 import { correctedDaysOf } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
+import { placingSeen } from "./placed.ts";
 import { definition } from "./progressions.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { text } from "./shapes.ts";
@@ -93,17 +94,20 @@ export function progressionOf(calendar: Calendar, key: string): Outcome<Definiti
   return found === null ? refuse("progression_unknown") : accept(found);
 }
 
-/** The progressions in a stage of which the item stands, by every id an event the call sees answers to, from the index
- *  on the item placed. */
+/** The progressions in a stage of which the item stands by a placing that the call is told of, by every id an event the
+ *  call sees answers to, from the index on the item placed. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function progressionsHolding(calendar: Calendar, ctx: CallContext, item: Id<string>): readonly ProgressionKey[] {
   const state = CalendarState.of(calendar).serve();
   const event = eventListed(state.time, ctx, item);
-  const placedAs = event === null ? [item] : [event.id, ...event.aliases];
-  return state
+  const ids = event === null ? [item] : [event.id, ...event.aliases];
+  const holding = state
     .rows(
-      sql`SELECT DISTINCT progression FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${canonicalJson(placedAs)})) ORDER BY progression`,
+      sql`SELECT progression, item, made_at FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${canonicalJson(ids)})) ORDER BY progression`,
     )
+    .filter((row) => placingSeen(state, ctx, row).isTold)
     .map((row) => text(row.progression) as ProgressionKey);
+  return [...new Set(holding)];
 }
 
 export function dueDate(calendar: Calendar, ctx: CallContext, ask: DueAsk | OwnDaysAsk) {

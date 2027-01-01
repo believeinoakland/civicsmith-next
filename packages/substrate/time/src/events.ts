@@ -62,6 +62,7 @@ import {
   IN_TEXT,
   PARTICIPANT,
   PASSAGE_ON,
+  PIECE,
   RELATION,
   STALE,
   STATED,
@@ -807,8 +808,38 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: 
   ).some((row) => attestationSeen(state, ctx, row));
 }
 
-/** What an event concerns, as the call may see it: each target that an attestation it sees states, once, in target
- *  order. */
+/** The ids by which a statement (`what`, kept by `by`) of a standing event names the thing it is of: as its row has it,
+ *  but for another event of which the call sees nothing that counts. That one keeps the id that it was stated by, since a
+ *  joining would else tell, by the change of it, that there is something more; and where two that were stated apart are one
+ *  now, each keeps its own. What a statement names is kept as events are joined (`PIECE`), and stays once they are parted,
+ *  so it is asked whether both its ends stand for the two still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function namedIn(
+  state: TimeState,
+  ctx: CallContext,
+  event: EventId,
+  to: string,
+  { what, by }: { readonly what: "concern" | "within" | "relation"; readonly by: string },
+): readonly string[] {
+  const named = eventIdOf(to);
+  if (named === null || attestationsSeen(state, ctx, named).some(({ withdrawn_at }) => withdrawn_at === null))
+    return [to];
+  if (what === "relation") {
+    // Each joining on the way to the one that stands keeps the link by the event that it was of then: the first stated it.
+    const ends = state.rows(
+      sql`SELECT event FROM ${PIECE} WHERE what = 'relation' AND other = 'to' AND id = ${by} ORDER BY seq`,
+    );
+    const first = ends.find((row) => standing(state, row.event) === to);
+    return [first === undefined ? to : text(first.event)];
+  }
+  const kept = state
+    .rows(sql`SELECT event, other FROM ${PIECE} WHERE what = ${what} AND id = ${by} ORDER BY seq`)
+    .filter((row) => standing(state, row.event) === event && standing(state, row.other) === to);
+  return kept.length === 0 ? [to] : [...new Set(kept.map(({ other }) => text(other)))];
+}
+
+/** What an event concerns, as the call may see it: each target that an attestation it sees states, once, in the order of
+ *  the ids answered (`namedIn`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
   const targets = state
@@ -816,8 +847,8 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
       sql`SELECT c.target, c.attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
-    .map((row) => text(row.target));
-  return [...new Set(targets)];
+    .flatMap((row) => namedIn(state, ctx, id, text(row.target), { what: "concern", by: text(row.attestation) }));
+  return [...new Set(targets)].sort();
 }
 
 /** What an event concerns and the larger events it is said to be within, each with the attestations that state it, as the
@@ -841,10 +872,13 @@ export function detailsSeen(state: TimeState, ctx: CallContext, id: EventId): Ev
     const attestation = saying.get(by);
     return attestation === undefined ? [] : [{ what: larger, attestation }];
   });
-  const stated = concerns.map((row) => ({
-    what: text(row.what) as Id<string>,
-    attestation: text(row.attestation) as AttestationId,
-  }));
+  const stated = concerns
+    .flatMap((row) => {
+      const attestation = text(row.attestation) as AttestationId;
+      const ids = namedIn(state, ctx, id, text(row.what), { what: "concern", by: attestation });
+      return ids.map((one) => ({ what: one as Id<string>, attestation }));
+    })
+    .sort((a, b) => (a.what === b.what ? 0 : a.what < b.what ? -1 : 1));
   return { concerns: byWhat(stated), within: byWhat(within) };
 }
 /** Each thing once, in the order given, with every attestation that states it. */
@@ -950,16 +984,21 @@ export function linkedEvents(
   return [...new Set(linked)].filter((id) => kinds === null || kinds.includes(kindSeen(state, ctx, id))).sort();
 }
 
-/** A larger event an event is said to lie within: by a `within` relation or held with it, and the number of the
- *  attestation saying so. */
-type Larger = { readonly larger: EventId; readonly related: boolean; readonly by: number };
+/** A larger event an event is said to lie within: by a `within` relation or held with it; the number of the attestation
+ *  saying so; and what of it is kept as events are joined (`namedIn`). */
+type Larger = {
+  readonly larger: EventId;
+  readonly related: boolean;
+  readonly by: number;
+  readonly stated: Parameters<typeof namedIn>[4];
+};
 /** Whether a `within` relation counts, by its `link`, the event it is of (`link_of`), its `link_made` and its `link_withdrawn`. */
 export type LinkCounts = (row: Readonly<Record<string, unknown>>) => boolean;
 const linkStands: LinkCounts = ({ link_withdrawn }) => link_withdrawn === null;
 
-/** Every larger event an event is said to lie within by an attestation the call may see, in the order in which they are
- *  read: those held with it, the first stated first, where the call sees that larger event too; then those of the
- *  standing `within` relations, the latest first, but for an event that the call sees no more since it was withdrawn. */
+/** Every larger event an event is said to lie within by an attestation the call may see, and that the call
+ *  sees too, in the order in which they are read: those held with it, the first stated first; then those of the standing
+ *  `within` relations, the latest first. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function largerSeen(
   state: TimeState,
@@ -974,12 +1013,14 @@ function largerSeen(
     sql`SELECT w.larger, w.attestation, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = w.event THEN a.withdrawn_at END AS withdrawn_at, w.event AS link_of, NULL AS link, NULL AS link_made, NULL AS link_withdrawn FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, r.attestation, 0, -r.seq, a.seq, a.form, a.passage, f.document, a.made_at, a.withdrawn_at, r.from_event, r.id, r.made_at, r.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' ORDER BY held DESC, place`,
   )
     .filter((row) => (Number(row.held) === 1 || counts(row)) && attestationSeen(state, ctx, row))
-    .filter(
-      ({ held, larger }) =>
-        seenStanding(state, ctx, larger, tx) !== null ||
-        (Number(held) === 0 && withdrawnSeen(state, ctx, text(larger) as EventId, tx).length === 0),
-    )
-    .map((row) => ({ larger: text(row.larger) as EventId, related: Number(row.held) === 0, by: Number(row.said) }));
+    .filter(({ larger }) => seenStanding(state, ctx, larger, tx) !== null)
+    .map((row) => ({
+      larger: text(row.larger) as EventId,
+      related: Number(row.held) === 0,
+      by: Number(row.said),
+      stated:
+        row.link === null ? { what: "within", by: text(row.attestation) } : { what: "relation", by: text(row.link) },
+    }));
 }
 
 /** Whether one event is reached from another, or is it, going up from each to the larger ones. */
@@ -1035,10 +1076,12 @@ export function withinLoops(
 }
 
 /** The larger event an event is within, as the call may see it: the first of what it reads (`largerSeen`) that stands;
- *  `null` where none does. Given which relations count, as it was by these. */
+ *  `null` where none does. Given which relations count, as it was by these; and then one of which everything that the call
+ *  saw was withdrawn has the id that it was stated by. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function withinSeen(state: TimeState, ctx: CallContext, id: EventId, counts = linkStands): EventId | null {
-  return upwardFrom(state, ctx, id, null, counts).get(id)?.[0]?.larger ?? null;
+  const first = upwardFrom(state, ctx, id, null, counts).get(id)?.[0];
+  return first === undefined ? null : (namedIn(state, ctx, id, first.larger, first.stated)[0] as EventId);
 }
 
 /** The standing events said to be within an event through an attestation the call may see: those that read it as the one

@@ -40,17 +40,15 @@ const readBy = (row: Row): ReadThen => ({
 });
 
 /** What an attestation rests on that states something beside another event, which must be seen too: one that the call
- *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went.
- *  The event that a relation says this one lies within is shown by that relation's attestation alone (`itself`). */
+ *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly ReadThen[] {
   const read = readBy(row);
   if (row.beside === null || state.sees(ctx, text(row.beside))) return [read];
-  const both = attestedOnce(state, row.beside).map((more) => ({
+  return attestedOnce(state, row.beside).map((more) => ({
     ...read,
     readIn: [...new Set([...read.readIn, ...(more as readonly Id<string>[])])],
   }));
-  return row.itself === 1 ? [read, ...both] : both;
 }
 
 /** Whether any of it was read in a file that gave way or in a document that is gone, which of most events nothing was. */
@@ -82,7 +80,7 @@ const told = (
 const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly ReadThen[] =>
   state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside FROM (SELECT id AS attestation, NULL AS beside FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
     )
     .flatMap((row) => readBeside(state, ctx, row))
     .filter(({ readIn }) => readIn.length > 0);
@@ -156,7 +154,7 @@ function askedRead(
   }
   return state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside, 0 AS itself FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
     )
     .flatMap((row) => readBeside(state, ctx, row));
 }
@@ -237,7 +235,7 @@ export function atRemoved(state: TimeState, ctx: CallContext, id: string): reado
   const { removed, participantsRemoved: parts } = eventRemoved(state, ctx, event);
   const inside = state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, w.event AS beside, 0 AS itself FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation WHERE w.larger = ${event}`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, w.event AS beside FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation WHERE w.larger = ${event}`,
     )
     .flatMap((row) => readBeside(state, ctx, row));
   return oneEach([
