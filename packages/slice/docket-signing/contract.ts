@@ -331,13 +331,21 @@ export const startDocketSigning: (
 /** Something the case would have had to disclose, as the package that knows it gives it: its own key for it, the same
  *  each time; which code of that package's says what it is, with the values its words take; and since when it stands.
  *  Under one key that may be later than was given before, as of something that went and came again; an entry that
- *  answered the key answers it all the same. */
+ *  answered the key answers it all the same. `of` is there where one thing may come to be told first one way and then another:
+ *  it names the thing, and is the key of one way or stands before the key of each, with a space between. Then an entry
+ *  answers its key only while no later one that stands answers another of the same thing, so that each way is owed again
+ *  once it isn't the docket's last word. `stated` is there where it is an outcome that the edition states: the words in
+ *  which it does, and whether the team doesn't stand by it any more (`over`), its record leaves it `undetermined`, or that is so
+ *  since a document was `removed` for good, by which the To-do says which it is (`outcome_over`, `outcome_undetermined`,
+ *  `outcome_removed`). */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type LateDisclosure = {
   readonly key: string;
+  readonly of?: string;
   readonly code: ForeignCode;
   readonly values: Readonly<Record<string, string | number | boolean | null>>;
   readonly since: Instant;
+  readonly stated?: { readonly says: string; readonly reads: "over" | "undetermined" | "removed" };
 };
 
 /** Answers, for an owner's call and a case's newest standing edition (rule: newest standing edition), what a signing
@@ -1192,7 +1200,9 @@ export const citationsMoved: Op<
  *  copy put back holds; list a response, a statement, a newer edition or a disclosure the docket owes; say that a
  *  response was withdrawn, or, of one the docket doesn't owe, decline it; disclose a contradiction, one that the edition
  *  or an entry may disclose already among them, where nobody can tell, or something else found since, the same
- *  (`late_unsure`); decide on an outcome, or on something a member chose for the public docket; or, of any filing or
+ *  (`late_unsure`), of which an outcome that the edition states is named in its words, as one that the team doesn't stand by
+ *  any more (`outcome_over`) or that its record leaves undetermined (`outcome_undetermined`), since a document was removed for good among others
+ *  (`outcome_removed`); decide on an outcome, or on something a member chose for the public docket; or, of any filing or
  *  newer edition that may be listed already (`mayBeListedAs` of `Owed`), compare it with those entries first
  *  (`listing_unsure`, `edition_unsure`), or, where not all are named, with all that was published
  *  (`listing_unsure_more`). `not_looked_for` says that not all could be looked for, so that more may have to be
@@ -1200,6 +1210,7 @@ export const citationsMoved: Op<
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type DocketOwesCode =
   | "numbers_to_compare"
   | "response_owed"
@@ -1212,6 +1223,9 @@ export type DocketOwesCode =
   | "contradiction_unsure"
   | "late_disclosure"
   | "late_unsure"
+  | "outcome_over"
+  | "outcome_undetermined"
+  | "outcome_removed"
   | "listing_chosen"
   | "listing_unsure"
   | "listing_unsure_more"

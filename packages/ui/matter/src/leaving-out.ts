@@ -21,6 +21,7 @@ import {
 import { naming, type Of, valueRead } from "./answer-shown.ts";
 import { pickedRows, withPicked } from "./cause.ts";
 import { choosingPiece } from "./choosing.ts";
+import { readFirst } from "./edition-says.ts";
 import { leavingForm } from "./laying.ts";
 import { fieldOf, type LeavingMade, mayLay, openForm, questionPlace, remakeOf, settled } from "./laying-seen.ts";
 import { wording } from "./matter-seen.ts";
@@ -178,6 +179,7 @@ export function leavingOutForm(of: Of, made: LeavingMade): View {
         take: (piece) => ({ shownBy: withPicked(made.shownBy, piece) }),
       }),
       court.note,
+      readFirst(view, of.rule),
       layout(
         "acts",
         act(OPS.leaveOut, {

@@ -18,6 +18,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { naming, type Of } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
+import { isBeingRead, readFirst } from "./edition-says.ts";
 import { leavingForm } from "./laying.ts";
 import { fieldOf, type HandedMade, mayLay, openForm, questionPlace, settled } from "./laying-seen.ts";
 import { OPS } from "./ops.ts";
@@ -44,8 +45,9 @@ export function handedShown(of: Of, laid: Laid): View | null {
   const pair = mayLay(of);
   const at = pair === null ? null : { ...pair, document: String(document) };
   const canAgree = at !== null && word !== null && handed.mayAgree;
+  const mayTakeBack = at !== null && handed.mayTakeBack.length > 0;
   const takeBack = (key: string, one: string): View | null =>
-    at === null || !handed.mayTakeBack.some((its) => String(its) === one)
+    at === null || !handed.mayTakeBack.some((its) => String(its) === one) || isBeingRead(view, rule)
       ? null
       : act(OPS.takeBackHanded, {
           key: `${key} ${laid.laid}`,
@@ -98,6 +100,7 @@ export function handedShown(of: Of, laid: Laid): View | null {
               document: at.document,
             }),
         }),
+    mayTakeBack ? readFirst(view, rule) : null,
     agreed === null ? null : takeBack("agreed", String(agreed.act)),
     word === null ? null : takeBack("said", String(word.act)),
   );
@@ -108,9 +111,12 @@ const officeKnown = (question: Of["question"], document: string): string | null 
   question.laid.find(({ documents, handed }) => handed?.known != null && String(documents[0]?.document) === document)
     ?.handed?.known ?? null;
 
+/** Whether a member's word on a paper stands, which one said anew takes the place of, with who agreed to it. */
+const hasWord = (question: Of["question"], document: string): boolean =>
+  question.laid.some(({ documents, handed }) => handed?.said != null && String(documents[0]?.document) === document);
 /** The form for it: from whom, and the day; the day alone where an office is said to have given it. What was written as the file came in stands in no field. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function handedForm({ view, question, known: { things } }: Of, made: HandedMade): View {
+export function handedForm({ view, rule, question, known: { things } }: Of, made: HandedMade): View {
   const office = officeKnown(question, made.document);
   const court = courtBefore(view.readings.court, "say_handed");
   const [whom, day] = [fieldOf(made, "handed-from"), fieldOf(made, "handed-day")];
@@ -132,6 +138,7 @@ export function handedForm({ view, question, known: { things } }: Of, made: Hand
       small(said(office === null ? "screen.matter.handed-kept" : "screen.matter.handed-known-says")),
       field({ name: day, label: "screen.matter.handed-day", takes: "day" }),
       court.note,
+      hasWord(question, made.document) ? readFirst(view, rule) : null,
       layout(
         "acts",
         act(OPS.sayHanded, {

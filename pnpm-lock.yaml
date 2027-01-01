@@ -20187,6 +20187,9 @@ importers:
       '@civicsmith/slice-register-list':
         specifier: workspace:*
         version: link:../../slice/register-list
+      '@civicsmith/slice-success-records':
+        specifier: workspace:*
+        version: link:../../slice/success-records
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
