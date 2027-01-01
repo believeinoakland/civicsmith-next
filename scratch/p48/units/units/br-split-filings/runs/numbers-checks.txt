@@ -1,0 +1,19 @@
+(node:3972) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-split-filings
+> node --no-warnings tools/build-cache/src/cli.ts once test/numbers-from.test.ts
+
+never kept, since it reads what it doesn't declare: packages/slice/case-checks/turbo.json: "test" leaves out test/workers/moved.cases.ts, on which it rests
+▶ numbers-from.cases.ts
+  ✔ beside each number of an office a case names the document it was read in, listed or not, or says that it isn't named (6762.348751ms)
+✔ numbers-from.cases.ts (10496.133803ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10906.720536
+ran and passed: packages/slice/case-checks/test/numbers-from.test.ts

@@ -1,1 +1,38 @@
 # Walker B, findings
+
+(In order found; the summary has them by weight.)
+
+## B-1. Start and send: a sentence that its cite doesn't say reads "What it cites bears it out." Weight 2
+Ann's letter to the Selectboard. "Nobody asked the Selectboard to approve it.", citing the team's finding "The contract for the decking was signed before the Selectboard approved it.": "What it cites bears it out." The finding says nothing of anybody asking. The program looks for figures, days, names and quotations only; where a sentence has none of them it tells the member, flatly, that it is shown. It should say what was looked for and that whether the cite says it is for the member to read. The sentence goes out as a fact, and it speaks against an office.
+
+## B-2. Start and send: a figure that the determination's own paper gives is told as "in nothing it cites". Weight 3
+"The contract is for £72,000.", citing the determination (its statement says "The contract is for £72,000", its laid passage "The total price of the works is £72,000."): "Something in it is in nothing it cites: “£72,000”". Beside it "The contract was for £50,000.", citing the same, reads just alike ("“£50,000”"): that one is right, the sum stands only in the rule and its question. So the member can't tell the true sum from the false one.
+
+## B-3. Start and send: what a member marks as "Opinion" goes out as a plain statement, and is flagged all the same. Weight 3
+"The Harbour Master signed behind the Selectboard's back.", marked "Opinion": the file to send has it among the facts, with no word that it is an opinion, and nothing tells the member so. Beside the sentence: "Something in it is in nothing it cites: “Harbour Master”", though the canon (`wh5t51`) says that a member's own opinion is never flagged.
+
+## B-4. Start and send: "Nothing stands in the way." of a letter with eight sentences of fact that cite nothing. Weight 3
+Right by the rule (only accusing words and what the record contradicts stop a letter). But the page's own sentence says more: "One stops the letter where it says something other than what it cites". "The contract was for £50,000." cites the determination, which says £72,000, and it stopped nothing. The line at "Approve it" doesn't count the sentences that nothing shows.
+
+## B-5. Start and send: each opening and each change takes 15 to 35 seconds. Weight 3
+"ms to sentences 15595, ms to approve part 23494" for a letter of eleven sentences; keeping a version 34 s. Two copies on the machine; the other screens take 1 to 3 s beside it. "APPROVE IT … Still loading" stands meanwhile. (Like 2-7 of the case's draft.)
+
+## B-6. Start and send, small things. Weight 4
+- "Write the letter first." stands under "Begin this letter" while the letter's words, put together from the record, stand in the field above; what it waits for is "Keep these words".
+- "Say which language it is written in first.": a code typed by hand ("en") for each letter of one's own words.
+- A letter's salutation ("To the Selectboard") and its request ("Please put the contract to a vote …") read "It is taken to state a fact, and cites nothing that shows it."
+- Of several things that no cite has only the first is named ("“14”" of "14 Capstan Street 555 0142").
+- The words put together from the record for the public are "Harbour Master: Signed on 1 September 2026." | "P.E.B.L. § 21" | the finding: a bare section number for a reader who doesn't know the rule.
+
+## B-7. Start and send: a letter that quotes a document removed as given in confidence stays approved, with its words, and the queue tells its writer to send it. Weight 2
+Gil removed "14 Capstan Street 555 0142 complaint.txt" for good, "It was given in confidence". Ann's approved version 6 still reads “The Harbour Master broke the law, and Tobias Fenn lied to the Selectboard.”, word for word, in the letter, in "The file to send" and in six versions. Under that sentence the page now has: "No version with these words can be approved"; above, at the letter: "Approved, not recorded as sent", "The file to send", and no word that what it rests on has changed (the sentence that stood there after Ann's own change of the action, "Something this letter rests on has changed since it was written", doesn't come). Ann's queue: "You approved a letter, and nobody has recorded sending it. Send it and record that, or take your approval back." Nothing tells her that a document it quotes was given in confidence and went, nor tells Gil that words of it stand on elsewhere ("The document, its files, its text and its history are removed").
+So words given in confidence, which by now accuse an office in the team's own name, go out if Ann does what the queue says. A passage filled in from a document would have gone with it (contract, "a document's passage in a text"); words that a member typed as a quotation don't. Seen once.
+
+## B-8. Start and send, Queue: the event under an approved letter is withdrawn as recorded by mistake, and its writer is told to send the letter. Weight 3
+Ben withdrew the signing. Ann's approved letter still says "The contract is for £72,000." and "The record shows no emergency order.", both on that act's determination. The page: "Some of what this rests on is withheld from you.", and at the sentence "It can't be checked for you, since something it cites is Withheld". Nothing is withheld here: a teammate withdrew the event, which the event's page and Matter say openly, with name and reason. The queue says only "You approved a letter, and nobody has recorded sending it. Send it …". slice/filings chose not to say that it moved (contract.ts:101, so that nobody learns of a hidden paper), but the plain word of Matter ("The event this goes by was withdrawn, as recorded by mistake.") would tell no more.
+
+## B-9. Matter: a withdrawn act's outcome, office and rule read "Withheld", and the cause stands far below. Weight 3
+Ben, who withdrew it, and Ann alike (that they read alike is 1396's no. 3, and works). At the head: "an event | Undetermined, because it could not be read, or you may not see it | · Harbour Master | Withheld", "Something here is withheld from you, so there may be more."; "Outcome | Withheld"; "On the day of the act | Withheld"; "Something this rests on is withheld from you, so you can't open, decline or end an escalation here." Only under "The act" stands what is so: "The event this goes by was withdrawn, as recorded by mistake. Its page says who withdrew it …". "Withheld" tells two owners that somebody keeps something from them.
+
+## B-10. Event's page: "Bring it back" fails on every press (known, mended in 1395). 
+Ben, then Ann, with a reason: "Refused. Your team's Civicsmith failed partway, so whether this was done isn't certain. Look at what this page shows now before you try again." Nothing was done; the event stays withdrawn. The console: "an act asked for a reason and dropped it".

@@ -28,3 +28,16 @@ Ann, project's page, "Words in the question": "mooring fee", "limit", "Pier 7", 
 
 ## A-10. Case: "Open the act, where this can be mended" leads to a page where it can't be. Weight 3
 An outcome left out "because … bylaw-1231.docx. The case doesn't say who gave it" and three more papers: the one way offered is the act in Matter. It is mended on each document's own page ("Say more about this"), and the papers' names there are no links.
+
+## A-11. Public page: of the signed contract it says "It gives no day of its own", right under its words "Signed on 1 September 2026." Weight 3, public
+Edition 2, "Asked: Is the other party to the contract a public body?", the source `contract-2026-14-signed.docx`: "For what kind of document it is: Read in … ¶2: Signed on 1 September 2026. | It gives no day of its own." No member had pointed at a day for it; the page says so of the paper. Should be: "No day of its own was pointed at", or nothing.
+
+## A-12. Public page: program's numbers in a reader's sentence. Weight 4
+"Read in clerks-certificate.pdf, at page 1, counting the file's first page as 1, the area from 56.8, 715.839 to 338.608, 727.839 in the page's own units"; days as "2026-09-03" beside days as "January 1, 2027"; "Against Harbour Master." without "the".
+
+## A-13. Money trail: started on a project's page, it is readable by the whole team, and nobody says so. Weight 3
+Ann, "MONEY TRAILS OF THIS PROJECT" of a project that Gil and Cleo can't find, starts "The price of the decking", with her reason "To add up what the contract costs.". Gil and Cleo read all of it at its address: its name, reason, starter and figure. The project isn't named to them, and no list or search of theirs leads there. By the canon (`7gkfw3`) a trail is the team's record; but the form says nothing of who reads it, where asking a question in a project does ("Every member can see a question").
+
+## A-14. Docket, Queue, Matter: the breach that a public edition states has become Undetermined, and no owner is told. Weight 2
+Edition 2 says in public "the rule was not followed" on two members' word on a certificate. Ben takes his agreement back: Matter reads "Undetermined" at once. Of the edition nobody hears: "WHAT THE PUBLIC DOCKET STILL OWES" has only "A newer edition · Edition 2 · Say what changed", to Ann and to Sol; neither's queue has a word of it; Ben, as he takes it back, isn't told that an edition states it; Matter says only "What the evidence shows of a rule changed", never that a public edition states otherwise. Looked at again after a minute and after four.
+Read: it is built so. `slice/success-records/src/over.ts` tells an owner of a success, a harm put right, a cure, an undoing and an event withdrawn (`OutcomeOver.is`), and of a breach itself never; "While it isn't [known] … an item of the determination's own tells of it", and there is no such item in the queue. 1394's "An edition that states an outcome the team stands by no longer … the owners read which outcome" leaves out the gravest outcome there is.

@@ -12,3 +12,5 @@ n8kzxc041 closes with what it can't do said (body.md, 10): without a published n
 # added by br-after-1395
 close whole: n14tcd6vb (met already),np25bcfay,n0djnswpy,naa5jxw3v,ndbf6366w
 stay open: Port B's notices of weight 3 on slice/norm-answers src/list.ts:744 and slice/case-checks src/bound.ts:81, once raised
+nq2j94des closes: ui/case, six buttons ask for the reason (468150c759)
+ncxmcpcwh STAYS OPEN (older parts): of it only the last report, ending an escalation asks for the reason, is met (468150c759); tell Arch
