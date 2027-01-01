@@ -2250,6 +2250,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1387** [A case says whose word its papers rest on, a litigation hold refuses only whoever may see it, and what was joined or entered by mistake is undone](rulings/1387.md). 1 January 2027, a session, under Bob's delegation
 - **1388** [The second walk: most works, and what it found goes to one builder by weight](rulings/1388.md). 1 January 2027, a session, under Bob's delegation
 - **1389** [The search finds the page in 92 to 93 of 100 drawn questions, a large record hardly hurts it, and its one common fault is mended](rulings/1389.md). 1 January 2027, a session, under Bob's delegation
+- **1390** [A figure or a day that its paper doesn't have is told as a member's, nothing covered stays readable unasked, and what a hidden paper changed is told to nobody who can't see it](rulings/1390.md). 1 January 2027, a session, under Bob's delegation
 - **1391** [A certificate that two members vouched for still counts after the team has shrunk to one member](rulings/1391.md). 1 January 2027, Bob
 - **1393** [The case is walked from its first paper to its withdrawal: it holds together, and what it says wrongly or loses is mended first](rulings/1393.md). 1 January 2027, a session, under Bob's delegation
 
