@@ -10,6 +10,7 @@ import {
   type ChainFinding,
   type CitedEdition,
   type Material,
+  moneyWords,
   type OutcomeTold,
   officeTexts,
   thingsUnnamed,
@@ -117,9 +118,8 @@ function cellTexts(
   if (words === "") return [];
   if (!/^-?\d[\d,.]*$/.test(words)) return [words];
   if (field?.unit === "percent") return [`${words}%`];
-  return [
-    `${field?.currency === undefined ? "" : `${field.currency} `}${words}${field?.unit === undefined ? "" : ` ${field.unit}`}`,
-  ];
+  const amount = field?.currency === undefined ? words : moneyWords(words, field.currency);
+  return [field?.unit === undefined ? amount : `${amount} ${field.unit}`];
 }
 
 /** An edition's number with what it numbers, so that it bears out no amount. */

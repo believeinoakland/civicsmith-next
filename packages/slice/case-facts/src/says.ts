@@ -17,6 +17,7 @@ import {
   type Worked,
 } from "@civicsmith/found-rule-questions";
 import type { ActSaid } from "../contract.ts";
+import { grouped, moneyWords } from "./money-words.ts";
 
 // Every mark that is drawn as a double quotation mark or can be taken for one; the single ones, of which two together
 // are drawn as a double; and what may stand between two unseen. They are listed and not asked of the runtime by property,
@@ -47,13 +48,11 @@ const joined = (all: readonly string[], last: "and" | "or"): string =>
   all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${last} ${all.at(-1)}`;
 const daysWords = (days: readonly string[]): string => joined(days.map(dayWords), "and");
 
-/** An amount as a reader writes it: "$72,000", "EUR 72,000", "5%", "40 acres". */
+/** An amount as a reader writes it: "$72,000", "£72,000", "5%", "40 acres". */
 function amount(signed: string, { unit, currency }: Figure): string {
-  const [whole = "", part] = signed.replace("-", "").split(".");
-  const digits = `${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${part === undefined ? "" : `.${part}`}`;
-  const money = currency === undefined ? digits : currency === "USD" ? `$${digits}` : `${currency} ${digits}`;
-  const minus = signed.startsWith("-") ? "-" : "";
-  return `${minus}${money}${unit === undefined ? "" : unit === "percent" ? "%" : ` ${unit}`}`;
+  const plain = `${signed.startsWith("-") ? "-" : ""}${grouped(signed.replace("-", ""))}`;
+  const amounts = currency === undefined ? plain : moneyWords(signed, currency);
+  return `${amounts}${unit === undefined ? "" : unit === "percent" ? "%" : ` ${unit}`}`;
 }
 // canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
 function figureWords(figure: Figure): string {

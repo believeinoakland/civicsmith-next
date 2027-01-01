@@ -73,6 +73,7 @@ import {
   officeTexts as officeTextsImpl,
 } from "./src/facts.ts";
 import { DATA_NESTING as DATA_NESTINGImpl } from "./src/json.ts";
+import { moneyWords as moneyWordsImpl } from "./src/money-words.ts";
 import { askedAgain as askedAgainImpl, stateRule as stateRuleImpl } from "./src/rules.ts";
 import { civicsmithSays as civicsmithSaysImpl } from "./src/says.ts";
 
@@ -1174,6 +1175,9 @@ export const readCalculationInput: (text: string) => Outcome<TableInput | Figure
 
 /** Takes a value from outside and returns whether it is a figure the engine reads, stating no more. Never throws. */
 export const isFigure: (value: unknown) => value is Figure = isFigureImpl;
+/** An amount and its currency's code as a reader writes money: "£72,000", and by the code where the checks of sentences
+ *  read no sign for it, "CAD 72,000". */
+export const moneyWords: (amount: string, currency: string) => string = moneyWordsImpl;
 
 /** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates the
  *  recipe again compares the two whole. */

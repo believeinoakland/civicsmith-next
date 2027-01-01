@@ -41,7 +41,7 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "finding", finding: "lease" }, ["for $4,200", "City Clerk", CLAIM]],
     [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
     [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
-    [{ to: "leg", finding: "lease", leg: 6 }, ["USD 4200000"]],
+    [{ to: "leg", finding: "lease", leg: 6 }, ["$4,200,000"]],
     [
       { to: "leg", finding: "lease", leg: 8 },
       ["Pier Watch", "one letter", "A date is in doubt", fixed["credit.project"]],
@@ -82,7 +82,7 @@ test("each cite of a case holds what the document states of it and nothing furth
       ],
     ],
     [{ to: "action", item: 3 }, ["The older lease", "It had ended"]],
-    [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
+    [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "$750,125", "$12"]],
     [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
     [{ to: "finding", finding: "lease" }, ["The office of the port clerk", "The agenda left it out"]],
     [
@@ -188,7 +188,7 @@ test("a calculation holds its result and what is printed with it, and no note of
   const words = fixedWords(CASE_FORMAT);
   // Its share stands alone, as a value that a sentence may speak of as a percentage.
   assert.ok(texts.some((text) => Number(text) === 0.25));
-  for (const part of ["USD 4200000", "USD 93.5", "2024", ": 12", ": 7", words["label.money_transfers"]])
+  for (const part of ["$4,200,000", "$93.5", "2024", ": 12", ": 7", words["label.money_transfers"]])
     assert.ok(
       texts.some((text) => text.includes(part)),
       part,

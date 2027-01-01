@@ -50,6 +50,7 @@ import {
   type LevelSearched,
   lackingVouchers,
   type Material,
+  moneyWords,
   type OfficePart,
   type Recipient,
   type RegisterExtract,
@@ -176,9 +177,9 @@ export function dueWords(say: Say, { due, ended }: Pick<CitedOccurrence, "due" |
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
-  const [sign, amount] = signed.startsWith("-") ? ["-", signed.slice(1)] : ["", signed];
-  if (unit === "percent") return `${sign}${amount}%`;
-  return `${sign}${currency === undefined ? "" : `${currency} `}${amount}${unit === undefined ? "" : ` ${unit}`}`;
+  if (unit === "percent") return `${signed}%`;
+  const amount = currency === undefined ? signed : moneyWords(signed, currency);
+  return unit === undefined ? amount : `${amount} ${unit}`;
 }
 
 /** A figure's amount, or a range's two, without how exactly it is known. */
