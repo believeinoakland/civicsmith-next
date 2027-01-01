@@ -1079,6 +1079,12 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.put-in": { en: "Offer this version" },
   "screen.send.put-on": { en: "Put this on the sentence" },
   "screen.send.put-on-means": { en: "Holds it for the next version. Nothing is recorded until you keep that." },
+  "screen.send.reads-blanks": {
+    en: "What stands in brackets is a blank. It is filled in as a letter is prepared.",
+  },
+  "screen.send.reads-filled": {
+    en: "Marked words were filled in where the letter has a blank. What stands in brackets is still a blank.",
+  },
   "screen.send.recorded-by": { en: "recorded by {member}" },
   "screen.send.resolved-anew": { en: "Something else was pointed out since. Look at it again." },
   "screen.send.resolved-stands": { en: "A member said why it stays:" },
@@ -1197,6 +1203,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.the-letter": { en: "The letter" },
   "screen.send.title": { en: "Start and send" },
   "screen.send.unchecked": { en: "It can't be checked for you, since something it cites is" },
+  "screen.send.unfilled": { en: "[UNFILLED: {name}]" },
   "screen.send.unresolved": { en: "Nobody has said yet what becomes of this." },
   "screen.send.unsupported": { en: "It is taken to state a fact, and cites nothing that shows it." },
   "screen.send.venue-untold": { en: "because it can't be told what is accepted where this goes" },
@@ -1222,6 +1229,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.will-say": { en: "What the action says" },
   "screen.send.with": { en: "with" },
   "screen.send.words": { en: "The words of the letter" },
+  "screen.send.words-blanks": {
+    en: "A name between double braces is a blank. Leave it as it is, and the words for it are put there.",
+  },
   "screen.send.words-help": {
     en: "What was said of a sentence goes on to the next version only while the sentence stays exactly as it was.",
   },

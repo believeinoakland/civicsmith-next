@@ -29,7 +29,6 @@ import {
   together,
   toKeep,
   type View,
-  written,
 } from "@civicsmith/ui-shell";
 import { asksForRecords } from "./action-recording.ts";
 import { labelsHere } from "./action-says.ts";
@@ -53,7 +52,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
-import { blankSaid, documentWords, nameToCome, prose, rulesOtherwise } from "./text-parts.ts";
+import { blankSaid, documentWords, nameToCome, prose, rulesOtherwise, sentenceRead } from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -65,12 +64,12 @@ const APPROVE = { name: OPS.approveText.name, owner: "@civicsmith/slice-filings"
 >;
 /** Why one can't be approved, with the sentences and blanks it is about, and the way on where that is on another page. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-function refused(view: TextView, action: Action, { code, sentences, blanks }: Judged): View {
+function refused(view: TextView, action: Action, text: Text, { code, sentences, blanks }: Judged): View {
   const isOfAction = code === "statement_not_current" || code === "action_over";
   return layout(
     "stack",
     refusal({ refusal: { code }, op: APPROVE }),
-    sentences.length === 0 ? null : list(sentences.map((one) => written(one))),
+    sentences.length === 0 ? null : list(sentences.map((one) => sentenceRead(one, text.blanks))),
     blanks.length === 0 ? null : list(blanks.map((one) => said(blankSaid(one)))),
     code === "risk_unstated" ? statingTier(action, view.readings.court) : null,
     !isOfAction
@@ -138,7 +137,7 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
             refusedFor.length > 0
               ? together(
                   strong(said("screen.send.cannot-approve")),
-                  ...refusedFor.map((one) => refused(view, action, one)),
+                  ...refusedFor.map((one) => refused(view, action, text, one)),
                 )
               : form(
                   small(said("screen.send.nothing-stops")),
