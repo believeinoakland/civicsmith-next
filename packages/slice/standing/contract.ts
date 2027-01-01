@@ -375,9 +375,10 @@ export const stopStanding: Op<
  *  or over the record, which belongs to no project, while any hold stands in the team. The answer is the same, since
  *  one of its own would tell the member of a hold on what they may not see; the act's words say beforehand, of every
  *  question alike, that something may have to be kept a while. Where locks are registered (`registerLocks` of
- *  `kernel/store`) this is so of one over a project alone: any other goes for good on its day, and `hold_unknown` refuses
- *  to clear it before its member said whether it bears on a dispute they were told of, or while holds can't be read. One over a project they no longer see is refused as over
- *  one that never was. Rung: terminal; it can never be undone. */
+ *  `kernel/store`) this is so of one over a project alone. Any other goes on its day, and leaves a locked copy where its
+ *  member was told of a dispute; while the holds can't be read it is kept unsaid. `hold_unknown` refuses to clear it
+ *  before its member said whether it bears on that dispute, or while the holds can't be read. One over a project they no
+ *  longer see is refused as over one that never was. Rung: terminal; it can never be undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const clearStanding: Op<
