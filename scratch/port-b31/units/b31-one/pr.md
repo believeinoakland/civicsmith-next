@@ -368,7 +368,9 @@ Nothing was weakened or skipped.
 
 Once all was joined, the old cases of every changed package, and of those that use what changed, were searched by reading. No further one was untrue.
 
-**One needless run:** still-had.test.ts of slice/assistant failed once on its own new case, since the world of the tests gives a run more projects than the product does.
+- `app/plane` test/names.test.ts: `slice/run-states`, types alone, is among the libraries that nothing starts.
+
+**Two needless runs:** still-had.test.ts of slice/assistant failed once on its own new case, since the world of the tests gives a run more projects than the product does; and names.test.ts of app/plane ran twice, since the search of the old cases had missed its list.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

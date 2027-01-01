@@ -72,3 +72,7 @@
 - 20:23 ARCH'S FOUR BUILT: claude/sm-b31-eight d060caef96; the READER merges it into sm-b31-after and reads it too.
 - 20:26 1415 WHOLE, READ, SETTLED 93b2023e28 (sm-b31-after). To Arch. Its suites (suites.txt, 9) after the joint landing is merged and main taken in.
 - 20:35 SECOND TRIAL (Arch): b31-second/task.md: (a)-(d) by code, (e)-(g) by words (paper, read blind, to Arch). Before 1415's suites. BUILDER (a)-(d) on sm-b31-after and DRAWER (e)-(g) going. Arch asks Bob whether I may start #32 (his saved rule 3 has it: refresh until depth 6).
+- 20:37 THE JOINT LIST THROUGH: 72 suites, none failing at the end. Main (documents) in. WAITS: Arch's fold; then package-keys found/ai-jobs, open-one.sh one, bg.sh.
+- 20:39 PR 1482 OPEN: 1398+1406+1407, bg.sh lands it. Then: Arch gets ids.txt (23) + needless (2); Port the screens.
+- 20:41 PAPER (e)-(g) drawn: one new field 'earlier_or_same' (b31-second/paper.md); BLIND READER going (paper-read.md). Then the words to ARCH, then a builder (VERSION 3), a reader of (a)-(g), the settled head, 1415's suites.
+- 20:43 ARCH: no further builder from me; at 49% stop; #32 not started until Bob answered Arch. Page on claude/sm-b31-handover (pull request), PROMPT-PORT-B32.md in runs/.
