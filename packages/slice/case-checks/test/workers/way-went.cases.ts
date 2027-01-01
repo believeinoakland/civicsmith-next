@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { registerLocks } from "@civicsmith/kernel-store";
+import { expungeFromQuestion } from "@civicsmith/slice-citing";
 import { type ActId, declareBar, drawOn, expungeStanceWords, setStance } from "@civicsmith/slice-project-stances";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
-import { opened } from "@civicsmith/world/slice-inquiry";
+import { accepted, opened } from "@civicsmith/world/slice-inquiry";
 import { joiningOf } from "@civicsmith/world-stances";
 import { whatWent } from "../../contract.ts";
 import { composed, drafted, finding, pause } from "./support.ts";
@@ -83,5 +85,41 @@ export const Cases = casesObject({
 
       await removes(first.act, "unlawful_to_hold");
       assert.equal(whatWent(checksOf(w), of)?.is, "destroyed");
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "with a version of its question gone in confidence it follows nothing, though a document it quotes went for good":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", "The Board approved the lease.");
+      const question = await finding(w, [document]);
+      await accepted(w, question, "A claim that nobody stands on", "second");
+      const draft = await drafted(w, [question], [document]);
+      await pause();
+      await w.pass(SECOND);
+      const { asked, pins, evidencePins } = await composed(w, draft);
+      const of = { draft: asked.draft, pins, evidencePins, opens: asked.opens, at: asked.at };
+      const judge = async ({ over }: { readonly over: { readonly form: string; readonly bundle?: string } }) =>
+        over.bundle === document ? ("free" as const) : ("locked" as const);
+      value(registerLocks(w.store, judge));
+      const without = async (version: string, ground: "confidential" | "unlawful_to_hold") => {
+        await pause();
+        await w.pass(SECOND);
+        const { seen } = await w.done("ann", readQuestion, { question });
+        const places = [{ at: "version", version }];
+        const asks = { question, seen, places, ground: { ground }, reason: "It names a child." };
+        await w.done("ann", expungeFromQuestion, asks as never);
+      };
+      await without("first", "confidential");
+      await pause();
+      await w.pass(SECOND);
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      const untold = { is: "removed", follows: null, ground: null };
+      assert.deepEqual(whatWent(checksOf(w), of), untold);
+      // Another version than the case states is nothing to its text.
+      await without("second", "unlawful_to_hold");
+      assert.deepEqual(whatWent(checksOf(w), of), untold);
     },
 });

@@ -144,6 +144,7 @@ import {
   startWithholding as startWithholdingImpl,
 } from "./src/start.ts";
 import { HIDDEN_FIELDS as HIDDEN_FIELDSImpl } from "./src/values.ts";
+import { wayOfText as wayOfTextImpl } from "./src/way.ts";
 
 // ---- binding ----
 
@@ -369,8 +370,7 @@ export type PassageRemoved = {
  *  it there as machine-read.
  *
  *  Asked for again, it changes nothing. Passages of several documents may go at once or one after another; of those that
- *  go at once, the first act that no litigation hold stops, or else one of whose document a locked copy stays, or else the
- *  first, is the one that the tombstones state, that
+ *  go at once, the act that the letter follows by `wayOfText` is the one that the tombstones state, that
  *  holders elsewhere are told and that other packages follow, and each is kept with its passage. Whoever may act on another document that holds the
  *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
  *  and never of this document; on the confidential ground nobody is. Told with them, and once, is whoever may act on one
@@ -1121,6 +1121,32 @@ export const expungedUnderHold: (
   }[];
   readonly next: CaptureFeedPosition | null;
 } = expungedUnderHoldImpl;
+
+/** Something that a kept text gives the words of and that was removed for good: by its id; when; by which act, `null`
+ *  where nothing tells its ground; and whether all of it went, as a document does, or a part of what bears the id, as a
+ *  version of a question. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type QuotedGone = {
+  readonly of: Id<string>;
+  readonly at: Instant;
+  readonly act: { readonly ground: ExpungeGround; readonly by: Actor } | null;
+  readonly isWhole: boolean;
+};
+/** Takes a store handle of any scope, everything that a kept text quotes and that was removed for good, and whether that
+ *  is known to be all, and says what becomes of the text. Every package whose text quotes several things asks here and
+ *  judges nothing by itself. It is `destroyed`, by which act, where one of them went on a ground that no litigation hold
+ *  stops, or proved unlawful to hold since. Else it `follows` one of them, as `askHoldOf` of `kernel/store` takes it: one
+ *  that is locked before any other, and else the first that went. Where none is known to be locked, and of any it can't
+ *  be told how it went, or whether it is all, it follows nothing, and the asker has it follow an id of its own, so that
+ *  it is locked while a hold stands. With nothing given and all known nothing went, which the asker tells by itself.
+ *  Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const wayOfText: (
+  store: PackageStore,
+  gone: readonly QuotedGone[],
+  isAll: boolean,
+) => { readonly destroyed: NonNullable<QuotedGone["act"]> | null; readonly follows: QuotedGone | null } = wayOfTextImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document expunged,
  *  in order: on what ground, by whom and when; and what is kept of it while its bytes are still held elsewhere, `null`

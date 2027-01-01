@@ -8,14 +8,7 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
 import { wholeExpunging, wholeRestriction } from "@civicsmith/kernel-record";
-import {
-  askHoldOf,
-  type HoldAnswer,
-  type HoldAsking,
-  removedWhileHeld,
-  sql,
-  type Transaction,
-} from "@civicsmith/kernel-store";
+import { askHoldOf, type HoldAnswer, type HoldAsking, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { sawRemoved } from "./items.ts";
 import { filesOf, mayHold } from "./made-from.ts";
@@ -25,6 +18,7 @@ import { forgetAbove, forgetWaiting, holdRefused, keepRemoval } from "./removing
 import { factsOf, isSeen, runIn, State } from "./state.ts";
 import { PASSAGE, REMOVED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
+import { wayOfText } from "./way.ts";
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 declare const TextDecoder: new () => {
@@ -132,30 +126,18 @@ type Act = Pick<NonNullable<ReturnType<typeof wholeExpunging>>, "ground" | "by">
 /** A passage that goes: the document it is of, whose expunging is the one act it goes by; and that act. */
 type Going = Act & { readonly source: Id<string>; readonly since: Instant };
 
-/** How many removals are read at a time. */
-const READ = 500;
-/** Of several acts by which something goes, in the order in which one is followed: the first that no litigation hold
- *  stops; else one whose document proved unlawful to hold since, or else one of which a locked copy may stay, since
- *  another may have gone for good as its owner's alone; and else the first. A row that goes has one tombstone, which
- *  states it, and every package that holds something of the file asks its own holds by it. */
+/** Several acts by which something goes, the one that is followed first (`wayOfText`). A row that goes has one tombstone,
+ *  which states it, and every package that holds something of the file asks its own holds by it. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function inTurn(state: State, acts: readonly Going[]): readonly Going[] {
-  if (acts.length < 2) return acts;
-  const went = new Map<string, number>(acts.map(({ source, since }) => [source, Date.parse(since)]));
-  const [unlawful, locked] = [new Set<string>(), new Set<string>()];
-  for (let after = 0; ; ) {
-    const { removed, next } = removedWhileHeld(state.given.store, after, READ);
-    for (const { about, isLocked, ground, at } of removed)
-      for (const one of about.filter((id) => went.has(id)))
-        if (isLocked) locked.add(one);
-        // What was unlawful to hold of a document that stayed then, as words redacted in it, says nothing of how it went.
-        else if (ground === "unlawful_to_hold" && Date.parse(at) >= (went.get(one) ?? 0)) unlawful.add(one);
-    if (removed.length === 0) break;
-    after = next;
-  }
-  const rank = ({ ground, source }: Going): number =>
-    ground.ground !== "confidential" ? 0 : unlawful.has(source) ? 1 : locked.has(source) ? 2 : 3;
-  return [...acts].sort((one, other) => rank(one) - rank(other) || Date.parse(one.since) - Date.parse(other.since));
+  const gone = acts.map(({ source, since, ground, by }) => ({
+    of: source,
+    at: since,
+    act: { ground, by },
+    isWhole: true,
+  }));
+  const { follows } = acts.length < 2 ? { follows: null } : wayOfText(state.given.store, gone, true);
+  return [...acts].sort((one, other) => Number(other.source === follows?.of) - Number(one.source === follows?.of));
 }
 
 /** What a call asks, as things stand: the document as it is seen, and of each passage that is not gone yet, or of which
@@ -365,7 +347,8 @@ export const forgetAsItCame: typeof C.forgetAsItCame = async (withholding, ctx, 
       .rows(sql`SELECT source, ground, by_actor, at FROM ${PASSAGE} WHERE document = ${document}`)
       .map(({ source, ground, by_actor: by, at }) => ({
         ...{ source: source as Id<string>, ground: JSON.parse(String(ground)) as Act["ground"], by: by as Act["by"] },
-        since: at as Instant,
+        // When the document itself went, by which it is told what became of it since.
+        since: wholeExpunging(state.given.record, source as Id<string>)?.at ?? (at as Instant),
       }));
     const [act] = inTurn(state, acts);
     if (act === undefined) throw new TypeError("withholding: a letter's file gave way and nothing says by which act");

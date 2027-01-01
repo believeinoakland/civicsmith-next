@@ -52,9 +52,20 @@ export function clearText(state: State, tx: Transaction, held: Held, moved: Case
   // One that is locked is the consumer's too, as long as its copy stands: a hold on something else may be why it does.
   // So is one of which something can't be told: what it quotes may stand in a locked copy.
   if (held.text === null || state.isHeldBack(project, held.as.case)) return false;
-  if (moved === null || moved.untold || moved.expunged) return false;
+  if (moved === null || moved.untold || moved.expunged || !quotesNothingGone(state, held)) return false;
   dropText(tx, held);
   return true;
+}
+
+/** Whether nothing that a case quotes was removed for good since it was prepared, which `whatWent` alone says: what moved
+ *  since the last look tells nothing of what went before that. What can't be asked is no. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function quotesNothingGone(state: State, held: Held): boolean {
+  try {
+    return whatWent(state.given.checking, held)?.is === "stands";
+  } catch {
+    return false;
+  }
 }
 
 /** Has the text of a void case go as what it quotes went: for good where any of that was destroyed, and else, while a
@@ -102,11 +113,7 @@ export async function goAsWent(state: State, held: Held): Promise<void> {
 export function clearReleased(state: State, held: Held): void {
   const { project } = held.draft;
   // What can't be asked just now is the consumer's to ask again.
-  let isLeft = true;
-  try {
-    const went = whatWent(state.given.checking, held);
-    isLeft = went?.is !== "stands";
-  } catch {}
+  const isLeft = !quotesNothingGone(state, held);
   state.transact(null, project, (tx) => {
     if (!isLeft) {
       if (held.text !== null && !state.isHeldBack(project, held.as.case)) dropText(tx, held);
