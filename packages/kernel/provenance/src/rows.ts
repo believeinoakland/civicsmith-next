@@ -110,6 +110,14 @@ const nameOf = (given: StatedGiver | UnnamedSender | GiverNotCarried): string | 
   return given.source === "stated" ? given.giver : given.receipt;
 };
 
+/** What a receipt's own row keeps of who gave the material: by what words, and whether that was an office, a person or
+ *  nobody, which name no one. */
+const sourceBare = (given: StatedGiver | UnnamedSender | GiverNotCarried): JsonValue => {
+  const gave = "gave" in given ? given.gave : undefined;
+  const source = given.source === "not_carried" ? given.was : given.source;
+  return gave === undefined ? { source } : { source, gave };
+};
+
 /** Splits what a receipt holds into what its own row keeps, as JSON values, and what that row withholds. In a chain
  *  someone's giving begins, the last hop is the giver's, and in one a record made or obtained in person begins, the
  *  last is the member's, whose words may name whoever gave it. Every locator in hand carries the same custody notes. */
@@ -141,8 +149,7 @@ export function withholding(held: {
   return {
     kept: {
       fetch: fetchKept as JsonValue,
-      source:
-        given === null ? (source as JsonValue) : { source: given.source === "not_carried" ? given.was : given.source },
+      source: given === null ? (source as JsonValue) : sourceBare(given),
       hops: hopsKept as unknown as JsonValue,
     },
     withheld: {
@@ -205,8 +212,11 @@ function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"], hops
   if (kept === null) return null;
   if (kept.source === "own_browser") return browserWhole(kept, hops);
   const name = giver?.name ?? null;
-  if (name === null) return { source: "not_carried", was: kept.source };
-  return kept.source === "stated" ? { source: "stated", giver: name } : { source: "unnamed_sender", receipt: name };
+  const gave = kept.source === "stated" && kept.gave !== undefined ? { gave: kept.gave } : {};
+  if (name === null) return { source: "not_carried", was: kept.source, ...gave };
+  return kept.source === "stated"
+    ? { source: "stated", giver: name, ...gave }
+    : { source: "unnamed_sender", receipt: name };
 }
 
 function fetchWhole(kept: FetchSeen | null, direction: Direction | null): Fetch | null {

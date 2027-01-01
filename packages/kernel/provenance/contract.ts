@@ -59,6 +59,7 @@ import {
   receiptsAt as receiptsAtImpl,
   receiptsOf as receiptsOfImpl,
   recordReceipt as recordReceiptImpl,
+  sourceStated as sourceStatedImpl,
   undeterminedRaised as undeterminedRaisedImpl,
 } from "./src/receipts.ts";
 import {
@@ -275,10 +276,16 @@ export type FetchSeen = Omit<Fetch, "directedBy"> & {
 
 // ---- where received material came from ----
 
-/** The giver, as the member who brought the material in stated them: that member's words, and no evidence of their own
- *  truth. A giver to be kept unnamed is stated as the record is to show them. */
+/** Who gave it, as the member who brought it in was asked: an office or a public body, a person, or nobody, the member
+ *  having taken it from a public place themselves. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
-export type StatedGiver = { readonly source: "stated"; readonly giver: string };
+export type GivenAs = "office" | "person" | "no_one";
+/** The giver, as the member who brought the material in stated them: that member's words, and no evidence of their own
+ *  truth. A giver to be kept unnamed is stated as the record is to show them. `gave` is who that was, where the member
+ *  was asked and said: of an office the words are its name. It is absent of every receipt recorded before this was
+ *  asked, and where it isn't. It names nobody, so it stays with the receipt where the words leave it. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export type StatedGiver = { readonly source: "stated"; readonly giver: string; readonly gave?: GivenAs };
 /** A sender with no name, identified by the receipt the doorbell gave their knock: its id, never a secret of the
  *  sender's or a way to reach them. */
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
@@ -338,13 +345,14 @@ export type OwnBrowser = {
 export type ReceivedSource = StatedGiver | UnnamedSender | OwnBrowser;
 
 /** In a team's copy put back, where material received before came from: that someone gave it, stated by the member or
- *  with no name (`was`). Who is not here until a part of that copy that holds it is opened (`provenanceLocked`), and
+ *  with no name (`was`), and `gave` as the giver stated has it. Who is not here until a part of that copy that holds it is opened (`provenanceLocked`), and
  *  after a reduced copy never; which of the two it will be can't be told. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export type GiverNotCarried = {
   readonly source: "not_carried";
   readonly was: (StatedGiver | UnnamedSender)["source"];
+  readonly gave?: GivenAs;
 };
 
 // ---- what a capturing component observed ----
@@ -713,6 +721,13 @@ export const recordReceipt: (
 // canon:pspvfz — Provenance
 export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha256Hex) => readonly Receipt[] =
   receiptsOfImpl;
+
+/** Takes provenance's handle, a document and the instant of one arrival of it, and returns where that came from, as the
+ *  last receipt of the document up to that instant says, which states every arrival that said the same as the one
+ *  before; `null` where there is none, or it wasn't received. Internal: it applies no sight. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export const sourceStated: (provenance: Provenance, document: Id<string>, at: Instant) => Receipt["source"] =
+  sourceStatedImpl;
 
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually

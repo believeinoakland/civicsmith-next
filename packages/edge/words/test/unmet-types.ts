@@ -940,6 +940,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "DocumentLive",
       "DocumentUnheld",
       "ExpungingUnauthored",
+      "GivenAs",
       "GiverNotCarried",
       "HomeHeld",
       "HomeUnresolved",

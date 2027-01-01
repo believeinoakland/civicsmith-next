@@ -12,7 +12,7 @@ import {
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { append, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, joinTransaction, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AssistantCapture,
   AuthorityRaised,
@@ -319,6 +319,16 @@ export function heldReceiptsOf(kernel: Kernel, ctx: CallContext, capture: Sha256
 export function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sha256Hex): readonly Receipt[] {
   const kernel = Kernel.of(provenance);
   return heldReceiptsOf(kernel, ctx, capture).map(receiptSeen(kernel, ctx));
+}
+
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export function sourceStated(provenance: Provenance, document: Id<string>, at: Instant): Receipt["source"] {
+  const kernel = Kernel.of(provenance);
+  const query = (statement: Statement) => rows(kernel, statement);
+  const found = query(
+    sql`SELECT * FROM ${RECEIPTS} WHERE capture IN (SELECT capture FROM ${REGISTER} WHERE document = ${document}) AND document = ${document} AND at <= ${at} ORDER BY seq DESC LIMIT 1`,
+  );
+  return receiptsWhole(query, found)[0]?.receipt.source ?? null;
 }
 
 // A page of receipts read by number, as the caller may see them, with the position to read the next page after: that of
