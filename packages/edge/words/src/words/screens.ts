@@ -2654,7 +2654,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.theme-place": { en: "Place a passage in a theme" },
   "screen.question.themes": { en: "Themes its passages are in" },
   "screen.question.themes-cut": {
-    en: "There may be more themes than these: only the first {count} documents cited are looked up, and of each only so many connections.",
+    en: "There may be more themes than these: only the first {count} documents cited are looked up, for each only its first {count} themes, and of a long theme only a part.",
   },
   "screen.question.themes-newest": {
     en: "These are the newest themes. To place it in another, open the document and look for the theme there.",

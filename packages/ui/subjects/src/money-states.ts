@@ -2,7 +2,7 @@
 // act by which a member says that figures state one payment, or that each states its own.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { FactLabel, FactRead, FigureState } from "@civicsmith/substrate-money";
+import type { AccountingPeriod, FactLabel, FactRead, FigureState, MoneyFact } from "@civicsmith/substrate-money";
 import {
   act,
   called,
@@ -115,22 +115,33 @@ export const oneOrTwo = (
       : null,
   );
 
-/** Whether a figure said to be another payment may still be one amount with this one: never one of another kind, phase,
- *  stage or currency, nor counted in another stated way, which a label doesn't tell (`substrate/money`). One whose name
- *  isn't known here may be. */
+type Stated = Pick<FactLabel, "kind" | "phase" | "stage" | "period"> &
+  Partial<Pick<MoneyFact, "basis">> & { readonly currency: string | undefined };
+const statedBy = (fact: MoneyFact): Stated => ({ ...fact, currency: fact.figure.currency });
+const isOtherDay = ({ period: one }: AccountingPeriod, { period: other }: AccountingPeriod): boolean =>
+  one?.precision === "day" && other?.precision === "day" && one.zone === other.zone && one.value !== other.value;
+const isOtherWay = (one: Stated["basis"] = "undetermined", other: Stated["basis"] = "undetermined"): boolean =>
+  one !== "undetermined" && other !== "undetermined" && one !== other;
+/** Whether what two figures state alone tells that they can never be recorded as one amount (`substrate/money`): another
+ *  kind, phase, stage or currency, another day of one zone, or another stated way of counting, which a label doesn't
+ *  tell. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+const neverAlike = (one: Stated, other: Stated): boolean =>
+  (["kind", "phase", "stage", "currency"] as const).some((what) => one[what] !== other[what]) ||
+  isOtherDay(one.period, other.period) ||
+  isOtherWay(one.basis, other.basis);
+/** Whether some figures may be one amount, as far as what they state tells. */
+export const mayAllBeOne = (facts: readonly MoneyFact[]): boolean => {
+  const stated = facts.map(statedBy);
+  return !stated.some((one, at) => stated.slice(at + 1).some((other) => neverAlike(one, other)));
+};
+
+/** Whether a figure said to be another payment may still be one amount with this one. One whose name isn't known here may
+ *  be. */
 function mayBeOneWith({ fact, labels, sources }: WithStates, id: string): boolean {
   const read = sources?.[id];
-  const held = read?.is === "read" ? read.value.fact : null;
-  const other =
-    held !== null ? { ...held, currency: held.figure.currency } : (labels?.find((one) => one.id === id)?.label ?? null);
-  const ways = held === null ? [] : [held.basis, fact.basis];
-  return (
-    other === null ||
-    (other.currency === fact.figure.currency &&
-      (["kind", "phase", "stage"] as const).every((what) => other[what] === fact[what]) &&
-      (ways[0] === ways[1] || ways.includes("undetermined")))
-  );
+  const other = read?.is === "read" ? statedBy(read.value.fact) : labels?.find((one) => one.id === id)?.label;
+  return other == null || !neverAlike(statedBy(fact), other);
 }
 
 /** What opens beneath a figure of its other sources: each state of it, the latest first; what was said to be another

@@ -56,6 +56,7 @@ import {
 import { settle, standingBrief, standingSaid, standingsSaid } from "./money-standing.ts";
 import {
   actKey,
+  mayAllBeOne,
   oneOrTwo,
   periodBrief,
   type Stands,
@@ -784,7 +785,12 @@ export function figuresOn(
         acts: (picked) => [
           each(picked, "include"),
           each(picked, "exclude"),
-          ...(picked.length < 2 || picked.length > TAKEN_MOST ? [] : oneOrTwo("picked", picked)),
+          ...(picked.length < 2 || picked.length > TAKEN_MOST
+            ? []
+            : oneOrTwo("picked", picked, {
+                one: mayAllBeOne(all.flatMap(({ fact }) => (picked.includes(fact.id) ? [fact] : []))),
+                two: true,
+              })),
           picked.length === 2
             ? press({
                 key: "compare",

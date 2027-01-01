@@ -67,7 +67,13 @@ test("opened from no project, a question leads its projects' owner to where a ch
 });
 
 // canon:dp99nh — From suspicion to a closed plan
-test("a question leads to the plans about it, where one is opened", () => {
-  const { says, text } = drawn({ readings: read() });
-  assert.ok(says("screen.plan.begin") && text.includes('"/app/action-plan/INQ-1"'));
+// canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
+test("a question leads to the plans about it, and only whoever may open one is told to plan", () => {
+  const at = (given: { readonly me?: object }) => {
+    const { says, text } = drawn({ readings: read(), ...given });
+    assert.ok(text.includes('"/app/action-plan/INQ-1"'));
+    return [says("screen.plan.begin"), says("screen.plan.list-of-question")];
+  };
+  assert.deepEqual(at({}), [true, false]);
+  assert.deepEqual(at({ me: { member: "mai", active: true, capabilities: [] } }), [false, true]);
 });

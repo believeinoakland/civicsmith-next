@@ -186,18 +186,24 @@ test("of two that can never be one amount nothing is asked, and of two that a lo
   // Said to be two already: that they are one is offered only where it may be.
   assert.deepEqual(compared(stage, { figure: "two" }), [0, 0, 0]);
   assert.deepEqual(compared([{ dimension: "amount", a: "1", b: "2" }], { figure: "two" }), [0, 0, 1]);
-  const beside = (label: FactLabel, sources: Row["sources"] = {}) => {
+  const beside = (label: FactLabel, sources: Row["sources"] = {}, own: Partial<MoneyFact> = {}) => {
     const stands = {
       states: { states: [], others: [TWO], said: [], removed: [] },
       ...{ mayBeOne: { facts: [], more: false }, standings: [], removed: [] },
     };
-    return table([rowOf(figure(), { stands, labels: [{ id: TWO, label }], sources })]).of(OPS.sayWhetherSame).length;
+    return table([rowOf(figure(own), { stands, labels: [{ id: TWO, label }], sources })]).of(OPS.sayWhetherSame).length;
   };
   assert.deepEqual([beside(LABEL), beside({ ...LABEL, stage: "encumbered" })], [1, 0]);
   // Of one that was read, how it was counted is known too.
   const counted = (basis: MoneyFact["basis"]) =>
     beside(LABEL, { [TWO]: read({ fact: figure({ id: TWO, basis }), names: NAMES }) });
   assert.deepEqual([counted("accrual"), counted("undetermined")], [0, 1]);
+  const day = (value: string): MoneyFact["period"] => ({
+    period: { value, precision: "day", zone: "Europe/London" },
+    fiscal: null,
+  });
+  const on = (value: string) => beside({ ...LABEL, period: day(value) }, {}, { period: day("2026-09-01") });
+  assert.deepEqual([on("2026-09-14"), on("2026-09-01")], [0, 1]);
 });
 
 // canon:cypkr2 — Period, of an amount
