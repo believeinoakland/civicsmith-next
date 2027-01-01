@@ -418,6 +418,9 @@
       "path": "../../substrate/entities"
     },
     {
+      "path": "../../substrate/event-forms"
+    },
+    {
       "path": "../../substrate/judgments"
     },
     {

@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { Event, EventId } from "../contract.ts";
 import { idsRead } from "./cascade.ts";
-import { documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
+import { attestedOnce, documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
 import { text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CHANGE, EVENT, PIECE } from "./tables.ts";
@@ -160,6 +160,35 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
     };
   });
 }
+
+/** Whether what the call saw of an event since an instant made it known by an id of it before that event was one with any
+ *  other: for always, or since before every joining of it. */
+const isBeforeAny = ({ joined }: IdSeen, since: Instant | null): boolean =>
+  since === null || Object.values(joined).every((at) => Date.parse(at) > Date.parse(since));
+
+/** By which documents the call knew an event by this id of it, before any joining or by an instant, for each attestation
+ *  by which it did: whoever it is none for is told nothing that was kept by that id then. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function knownThrough(
+  state: TimeState,
+  ctx: CallContext,
+  id: string,
+  at: Instant | null,
+): readonly (readonly Id<string>[])[] {
+  const one = idsSeenBy(state, ctx, id).find((known) => known.id === id);
+  if (one === undefined) return [];
+  // Of an event of one attestation nothing is said by each, since whoever sees the event sees that one.
+  if (one.by.length === 0) return attestedOnce(state, id) as readonly (readonly Id<string>[])[];
+  const isBy = (since: Instant | null): boolean =>
+    isBeforeAny(one, since) || (at !== null && since !== null && Date.parse(at) > Date.parse(since));
+  return one.by.flatMap(({ since, documents }) => (isBy(since) ? [documents] : []));
+}
+
+/** The ids by which the call knew an event before that was one with any other, the one that stands first. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const ownIdsOf = (state: TimeState, ctx: CallContext, id: string): readonly EventId[] =>
+  idsSeenBy(state, ctx, id).flatMap((one) => (isBeforeAny(one, one.since) ? [one.id] : []));
 
 /** An event as an op answers it: of the events joined into it, it names those alone with no `since`, since any other id
  *  would tell that there was another. The packages above read them all (`eventOf`). */

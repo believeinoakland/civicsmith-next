@@ -39,6 +39,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [content](content.md) | 113 | `content` 85 (88 bound), `renditions` 50 (52 bound), measured on the contracts |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 75, `review-copies` 74, as built (707) |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |
+| [time, again](event-forms.md) | 100.0 | `time` 91.0, `event-forms` 10.9, as built (1 January 2027) |
 | [obligations](obligations.md) | 98.5 | `obligations` 78, `obligation-forms` 32, as built (780) |
 | [money](money.md) | 94, and 103 with the rule on figures (714) | `money` 88 (two checkers), `money-sums` 45, as built with the rule (778, 787) |
 | [norms](norms.md) | 101, with 396 | `norms` 87 (90 bound), `norm-binding` 34 (36 bound) |

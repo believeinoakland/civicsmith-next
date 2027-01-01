@@ -9,6 +9,7 @@ import type { VocabularyName } from "../contract.ts";
 export const TOLD_AS: Readonly<Record<string, string>> = {
   "slice/case-check-forms": "slice/case-checks",
   "substrate/dataset-forms": "substrate/datasets",
+  "substrate/event-forms": "substrate/time",
   "substrate/organisation-forms": "substrate/organisations",
 };
 

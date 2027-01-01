@@ -743,10 +743,8 @@ export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknow
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
-  if (row.withdrawn_at !== null) {
-    if (!state.countsWithdrawn || typeof row.withdrawn_at !== "string") return false;
-    if (state.stillWithdrawn.has(String(row.attestation ?? row.id))) return false;
-  }
+  if (row.withdrawn_at !== null && (!state.countsWithdrawn || typeof row.withdrawn_at !== "string")) return false;
+  if (state.leftOut.has(String(row.attestation ?? row.id))) return false;
   const named = documentsNamed(row);
   if (named === null) return true;
   return named.every((one) => one !== null && state.sees(ctx, one)) && !isOutdated(state, row);

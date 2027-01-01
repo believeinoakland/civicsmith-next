@@ -27,10 +27,11 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseWhom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, doubtsByDay, entityNamed, gapless, gradeByDay, gradeOf, inLine, type Names, note } from "./parts.ts";
+import { atTimes, entityNamed, gapless, gradeByDay, gradeOf, inLine, marked, type Names, note } from "./parts.ts";
 import { chooseStatus, evidence, opens } from "./timeline-forms.ts";
 import { joinedOn, joining, partedFrom } from "./timeline-joined.ts";
-import { linksAt, linksRead, linkTold } from "./timeline-links.ts";
+import { linksAt, linksRead, linkTold, orderTold } from "./timeline-links.ts";
+import { apartOfCorrected, correctedIn, moreNamed, toldOfPart, type WithTold } from "./timeline-named.ts";
 import { isTurnedRound, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
 import { withdrawing, withdrawnInPart } from "./timeline-withdrawn.ts";
 
@@ -94,8 +95,12 @@ const partSaid = (names: Names, { role, entity, vote }: Participant): View =>
     vote === null ? null : called(` (${vote})`),
   );
 
-/** One that took part, in which part and by what, with the two ways to put it right. */
-function partRow(view: TimelineView, { attestations, participants }: Event, names: Names, part: Participant): View {
+/** One that took part, in which part and by what, with what is told of them and the two ways to put it right. */
+function partRow(view: TimelineView, own: WithTold<Event>, part: Participant): View {
+  const {
+    given: { attestations, participants },
+    names,
+  } = own;
   const { memory, remember } = view;
   const source = attestations.find(({ id }) => id === part.attestation);
   const isOpen = (name: "instead" | "no-part"): boolean => memory.form === name && memory.participant === part.id;
@@ -115,7 +120,8 @@ function partRow(view: TimelineView, { attestations, participants }: Event, name
     words: partSaid(names, part),
     ...(source !== undefined && { end: gradeByDay(source) }),
     beneath: [
-      source === undefined ? null : inLine(restsOn(source, names), ...doubtsByDay(source)),
+      source === undefined ? null : marked(restsOn(source, names), source),
+      ...toldOfPart(own, part),
       // Each source states it for itself, so that putting one right leaves the other as it was.
       participants.some(({ id, entity, role }) => id !== part.id && entity === part.entity && role === part.role)
         ? said("screen.timeline.who-twice")
@@ -143,7 +149,8 @@ function linkRow(view: TimelineView, names: Names, event: string, link: Relation
     words: linkTold(knownIn(view), names, link, event),
     end: gradeByDay(attestation),
     beneath: [
-      inLine(restsOn(attestation, names), ...doubtsByDay(attestation)),
+      marked(restsOn(attestation, names), attestation),
+      orderTold(knownIn(view), names, link),
       together(said("screen.timeline.link-ends"), gapless, gradeOf(ends.weaker)),
       together(said({ key: "screen.person.recorded-by", values: { member: by } }), gapless, moment(at)),
       act(OPS.withdrawEventRelation, {
@@ -164,15 +171,10 @@ export function ownOn(view: TimelineView): ViewPart {
     view.memory.unmarked ? note("screen.timeline.unmarked") : null,
     section(
       "screen.timeline.who",
-      state(
-        own,
-        ({ given: event, names }) =>
-          layout("sheet", ...event.participants.map((part) => partRow(view, event, names, part))),
-        {
-          none: ({ given }) => given.participants.length === 0,
-          empty: note("screen.timeline.who-none"),
-        },
-      ),
+      state(own, (event) => layout("sheet", ...event.given.participants.map((part) => partRow(view, event, part))), {
+        none: ({ given }) => given.participants.length === 0,
+        empty: note("screen.timeline.who-none"),
+      }),
     ),
     // Its links are asked for with the line, and not for days written the wrong way round, which is said above.
     isTurnedRound(view.memory)
@@ -216,36 +218,41 @@ function rightOn(view: TimelineView): ViewPart {
   return fold(
     "right",
     "screen.timeline.right",
-    layout(
-      "sheet",
-      withdrawn === null ? null : withdrawnInPart(view, withdrawn, names),
-      ...participants.map(({ was, now, by, at, reason }) => {
-        const source = stands?.given.attestations.find(({ id }) => id === was.attestation);
-        return row({
-          key: was.id,
-          mark: withIcon("subject"),
-          words: partSaid(names, was),
-          beneath: [
-            source === undefined || stands === null
-              ? null
-              : together(said("screen.timeline.right-by-source"), gapless, restsOn(source, stands.names)),
-            now !== null
-              ? together(said("screen.timeline.right-instead"), gapless, partSaid(names, now))
-              : // Told as said, of that part alone: they may stand in another, by another source, or have been added again.
-                // Where its source changed it, nobody has said so.
-                reason === null
+    together(
+      moreNamed(correctedIn(right.value.given)),
+      layout(
+        "sheet",
+        withdrawn === null ? null : withdrawnInPart(view, withdrawn, names),
+        ...participants.map(({ was, now, by, at, reason }) => {
+          const source = stands?.given.attestations.find(({ id }) => id === was.attestation);
+          return row({
+            key: was.id,
+            mark: withIcon("subject"),
+            words: partSaid(names, was),
+            beneath: [
+              apartOfCorrected(right.value, was.entity),
+              source === undefined || stands === null
                 ? null
-                : said("screen.timeline.right-none"),
-            reason === null
-              ? inLine(said("screen.timeline.right-row"), moment(at))
-              : inLine(
-                  together(said({ key: "screen.timeline.right-by", values: { member: by } }), gapless, moment(at)),
-                  written(reason),
-                ),
-          ],
-        });
-      }),
-      ...parted.map((one) => partedFrom(one, names)),
+                : together(said("screen.timeline.right-by-source"), gapless, restsOn(source, stands.names)),
+              now !== null
+                ? together(said("screen.timeline.right-instead"), gapless, partSaid(names, now))
+                : // Told as said, of that part alone: they may stand in another, by another source, or have been added again.
+                  // Where its source changed it, nobody has said so.
+                  reason === null
+                  ? null
+                  : said("screen.timeline.right-none"),
+              now === null ? null : apartOfCorrected(right.value, now.entity),
+              reason === null
+                ? inLine(said("screen.timeline.right-row"), moment(at))
+                : inLine(
+                    together(said({ key: "screen.timeline.right-by", values: { member: by } }), gapless, moment(at)),
+                    written(reason),
+                  ),
+            ],
+          });
+        }),
+        ...parted.map((one) => partedFrom(one, names)),
+      ),
     ),
   );
 }
