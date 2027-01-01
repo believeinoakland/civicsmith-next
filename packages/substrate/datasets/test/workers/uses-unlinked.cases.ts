@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { linkUse } from "@civicsmith/substrate-obligations";
 import { correctOffice } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { freezeUses, frozenStands, readTable } from "../../contract.ts";
-import { act, event, heldUses, world, wrote } from "./support.ts";
+import { actsOfTable, freezeUses, frozenStands, readTable } from "../../contract.ts";
+import { act, event, heldUses, value, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -33,4 +33,21 @@ export const Cases = casesObject({
       const unseen = ["table_unknown", "table_unknown"];
       assert.deepEqual(await told({ office: open.clerk }), [0, [0, "same"], unseen]);
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a table that tells of an act by one of two powers names the other to nobody who can't see it": async (s) => {
+    const w = await world(s);
+    const open = await heldUses(w, []);
+    const hidden = await heldUses(w, [], true);
+    // It has no known day, so it is only counted, which whoever sees either power may be told.
+    const undated = await event(w, "waiver", null, [open.clerk]);
+    for (const obligation of [open.power, hidden.power])
+      await wrote(w, linkUse, { obligation, event: undated.id, linked: true, reason: "It cites § 12." });
+    const asked = { powers: null, office: null, from: null, to: null, classBy: null, focus: null };
+    const { key, frozen } = (await wrote(w, freezeUses, asked)).table;
+    assert.equal(frozen?.undated, 1);
+    const named = (ctx: typeof w.ctx.ann) => [...value(actsOfTable(w.datasets, ctx, key)).obligations].sort();
+    assert.deepEqual(named(w.ctx.ann), [open.power, hidden.power].sort());
+    assert.deepEqual(named(w.ctx.bo), [open.power]);
+  },
 });

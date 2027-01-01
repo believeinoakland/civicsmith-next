@@ -1173,13 +1173,13 @@ export type TableWhole = {
 export const tableWhole: (datasets: Datasets, ctx: CallContext, table: TableKey) => Outcome<TableWhole, TableUnknown> =
   tableWholeImpl;
 
-/** What the rows of a frozen table of acts are of: which table it is; the powers used or asked for, or the one duty; the event of
- *  each row, in the rows' order; and each column by which acts can be alike, but the reason, since its words are the
- *  office's own: `act`, `provision`, `decider`, `subject`, `subject_class` where a class was picked, `relationship`,
- *  `month` and `year`. `called` is the heading that a class read from a declared table has there, and `null` for every
- *  other column, which is worded by its name. `ofPeople` is as in `Column`; `namesPersons` says that a cell of it, as
- *  of `subject`, is a person of whom the call sees no office, seat or post held. The cells are `tableWhole`'s: an empty
- *  one can't be told. */
+/** What the rows of a frozen table of acts are of: which table it is; the powers used or asked for that the call sees,
+ *  or the one duty; the event of each row, in the rows' order; and each column by which acts can be alike, but the
+ *  reason, since its words are the office's own: `act`, `provision`, `decider`, `subject`, `subject_class` where a
+ *  class was picked, `relationship`, `month` and `year`. `called` is the heading that a class read from a declared
+ *  table has there, and `null` for every other column, which is worded by its name. `ofPeople` is as in `Column`;
+ *  `namesPersons` says that a cell of it, as of `subject`, is a person of whom the call sees no office, seat or post
+ *  held. The cells are `tableWhole`'s: an empty one can't be told. */
 export type ActsOfTable = {
   readonly of: FrozenOf["of"];
   readonly obligations: readonly ObligationId[];
