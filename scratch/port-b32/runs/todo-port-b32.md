@@ -114,3 +114,4 @@
 - 22:27 NORMS BUILT 9db7d7bce6 (needless 2); undone.patch waits for eventsUndone. DRAWER of B3's first four going. NEXT: when eventsUndone stands: merge sm-b32-known into sm-b32-norms, apply the patch, its READER.
 - 22:28 nmmpxp948 (Port's, on time knownBy: when each was withdrawn) into B1: BUILDER 3 of time (build-3.md: it, sequence, postponed) as soon as builder 2 ends. eventWithdrawn's answer stays as it is.
 - 22:29 MONEY BUILT b85c22997a (no needless run); moved.patch waits for eventsMoved. READER of norms going (read-norms.md); read-money.md is written, for the next free worker. RAISE at the landing: moneyMoved weight 1 (money-paper-read.md finding 2).
+- 22:29 ARCH: I stand at 43%. Begin nothing beyond B1 + 1400's first half. At 50%: handover page on main, PROMPT-PORT-B33.md, start #33 myself (depth 0 -> 1), tell Arch its id. 09:00 UTC stop holds for #33. Order: B1, B3's AI part, B2 (1419).
