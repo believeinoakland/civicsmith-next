@@ -35,6 +35,8 @@ test("one in another script, or broken over a line, is found whole, and nothing 
     assert.deepEqual(foundIn(`Ask (${one}).`), [["email", one]], one);
   for (const one of ["jane@\nmail.example", "jane@mail.\n  example", "jane@mail\n.example", "jane@ma\u00adil.example"])
     assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
+  for (const one of ["jane@free-\nspeech.example", "jane@free\u2011speech.example", "jane@ma\u200eil.example"])
+    assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
   assert.deepEqual(foundIn("Ask jane@mail.example.\nThe board met."), [["email", "jane@mail.example"]]);
   assert.deepEqual(foundIn("Ask harbour.ward@port-ellery.\nexample."), []);
 });
@@ -43,6 +45,7 @@ test("one in another script, or broken over a line, is found whole, and nothing 
 test("one at the domain of an office or organization that the view names is its own, and one beside that isn't", () => {
   for (const own of ["harbour.ward@port-ellery.example", "J.Doe@PORT-ELLERY.example", "jdoe@clerk.port-ellery.example"])
     assert.deepEqual(foundIn(`Write to ${own}.`), [], own);
+  assert.deepEqual(foundIn("harbour.ward@port-ellery.exampleまで、harbour.ward@port\u2011ellery.example"), []);
   for (const other of ["jdoe@notport-ellery.example", "jdoe@port-ellery.example.net"])
     assert.deepEqual(foundIn(`Write to ${other}.`), [["email", other]], other);
 });
@@ -67,8 +70,11 @@ test("one is found in a file's name and in an address of the web, and its file's
     "https://files.example/inbox?q=from%3Djane%2540mail.example",
     "https://files.example/inbox?from=ren%C3%A9%40mail.example",
     "https://files.example/inbox?from=jane%40b%C3%BCcher.example",
+    "https://files.example/inbox?from=jane%40mail%2Eexample.pdf",
+    "https://files.example/inbox?from=jane%40%D0%BF%D0%BE%D1%87%D1%82%D0%B0.%D1%80%D1%84",
   ])
     assert.deepEqual(isIn(name), ["email"], name);
   assert.deepEqual(isIn("Letter to harbour.ward@port-ellery.example.pdf"), []);
+  assert.deepEqual(isIn("https://social.example/share?with=%40jane%40other.example"), []);
   assert.deepEqual(isIn("412-Elm-Street.pdf"), ["street_address"]);
 });

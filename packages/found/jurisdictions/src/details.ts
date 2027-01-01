@@ -7,18 +7,24 @@ import { contactFinder } from "./contacts.ts";
 /** The sign of an e-mail address, as an address of the web may write it too, once or again over. */
 const AT = /[@\uff20\ufe6b]|%(?:25){0,3}40/gi;
 /** What its name ends with, read back from the sign: no more than an address may have. */
-const NAME = /[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}.+_'’~%-]*[\p{L}\p{M}\p{N}_+-])?$/u;
+const NAME = /[\p{L}\p{N}%](?:[\p{L}\p{M}\p{N}.+_'’~%\u2010\u2011-]*[\p{L}\p{M}\p{N}._+\u2010\u2011-])?$/u;
 const NAME_MOST = 64;
-/** A letter or a figure of a domain, or a byte of a letter that an address of the web writes so, "b%C3%BCcher". */
-const ONE = "(?:[\\p{L}\\p{N}]|%(?:25){0,3}[89a-f][\\da-f])";
-/** What follows the sign: a domain of two parts at least, the last of them with no figure first. */
+/** A byte of a letter as an address of the web writes it, "b%C3%BCcher"; and a letter or a figure of a domain, or such. */
+const BYTE = "%(?:25){0,3}[89a-f][\\da-f]";
+const ONE = `(?:[\\p{L}\\p{N}]|${BYTE})`;
+/** A hyphen, which a layout may write by a sign of its own. */
+const HYPHEN = "\\u2010\\u2011-";
+const POINT = "(?:[.\\uff0e]|%(?:25){0,3}2e)";
+/** The last part of a domain, with no figure first: of one script, so that words run on to it in another are none of it. */
+const LAST = `(?:xn--[a-z\\d-]{1,58}[a-z\\d]|[a-z][a-z\\d]{1,62}|(?:(?![a-z])\\p{L}|${BYTE})(?:(?![a-z])[\\p{L}\\p{M}]|${BYTE}){1,62})`;
+/** What follows the sign: a domain of two parts at least. */
 const DOMAIN = new RegExp(
-  `(?:${ONE}(?:(?:${ONE}|[\\p{M}-]){0,61}(?:${ONE}|\\p{M}))?\\.){1,126}(?:xn--[a-z\\d-]{1,58}[a-z\\d]|\\p{L}[\\p{L}\\p{M}\\p{N}]{1,62})`,
+  `(?:${ONE}(?:(?:${ONE}|[\\p{M}${HYPHEN}]){0,61}(?:${ONE}|\\p{M}))?${POINT}){1,126}${LAST}`,
   "iuy",
 );
-/** What an address of the web writes another sign by, as "=" in "email%3Djane%40mail.example": none that a name may hold,
- *  nor a byte of a letter, as in "ren%C3%A9%40mail.example". */
-const BEFORE_NAME = /^.*%(?:25){0,3}(?:[01][\da-f]|2[0-4689acf]|3[a-f]|5[b-e]|60|7[b-d])/iu;
+/** What an address of the web writes another sign by, as "=" in "email%3Djane%40mail.example", or the sign of an address
+ *  itself: none that a name may hold, nor a byte of a letter, as in "ren%C3%A9%40mail.example". */
+const BEFORE_NAME = /^.*%(?:25){0,3}(?:[01][\da-f]|2[0-4689acf]|3[a-f]|40|5[b-e]|60|7[b-d])/iu;
 /** A file's ending, which is no domain's: "from jane@mail.example.pdf". */
 const FILE =
   /\.(?:pdf|docx?|xlsx?|pptx?|csv|tsv|txt|rtf|eml|msg|html?|xml|json|js|css|png|jpe?g|gif|svg|webp|heic|tiff?|tgz|gz|mp[34]|wav)$/i;
@@ -26,11 +32,11 @@ const FILE =
 const NO_DOMAIN = /^v?\d+(?:\.\d+)*x?(?:\.min)?$/i;
 
 const BREAK = "[^\\S\\n]{0,9}\\n\\s{0,9}";
-const PART = "[@\\uff20\\ufe6b][\\p{L}\\p{N}-]{1,63}";
-/** What an address is still read across: a sign that shows nothing, and the end of a line right after the address's sign or
- *  beside the first point of its domain. */
+const PART = `[@\\uff20\\ufe6b][\\p{L}\\p{N}${HYPHEN}]{1,63}`;
+/** What an address is still read across: a sign that shows nothing, and the end of a line right after the address's sign,
+ *  beside the first point of its domain, or after a hyphen before that. */
 const ACROSS = new RegExp(
-  `[\\u00ad\\u200b-\\u200d\\u2060\\ufeff]+|(?=\\s)(?:(?<=[\\p{L}\\p{N}_][@\\uff20\\ufe6b])${BREAK}(?=[\\p{L}\\p{N}])|(?<=${PART}\\.)${BREAK}(?=\\p{L}{2})|(?<=${PART})${BREAK}(?=\\.\\p{L}{2}))`,
+  `[\\u00ad\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u2069\\ufeff]+|(?=\\s)(?:(?<=[\\p{L}\\p{N}_][@\\uff20\\ufe6b])${BREAK}(?=[\\p{L}\\p{N}])|(?<=${PART}\\.)${BREAK}(?=\\p{L}{2})|(?<=${PART})${BREAK}(?=\\.\\p{L}{2})|(?<=${PART}(?<=[${HYPHEN}]))${BREAK}(?=[\\p{L}\\p{N}${HYPHEN}]{1,63}\\.\\p{L}{2}))`,
   "gu",
 );
 /** A text without these, and where each of its characters stood. */
@@ -75,7 +81,14 @@ function ownJudge(view: View): (address: string) => boolean {
 
 /** Whether what stands before a sign names an account at a site, and no mailbox: "@jane@social.example". */
 const isHandle = (text: string, from: number): boolean =>
-  /(?:^|[^\p{L}\p{M}\p{N}])@$/u.test(text.slice(Math.max(0, from - 3), from));
+  /(?:^|[^\p{L}\p{M}\p{N}])(?:@|%(?:25){0,3}40)$/u.test(text.slice(Math.max(0, from - 12), from));
+
+/** A part of an address by the signs that the view writes. */
+const plain = (part: string): string =>
+  part
+    .replace(/%(?:25){0,3}2e/gi, ".")
+    .normalize("NFKC")
+    .replace(/\u2010/g, "-");
 
 /** Where a text has e-mail addresses, in order and apart, each with the address as it is written by itself. */
 function emailsIn(whole: string, isOfName: boolean) {
@@ -92,9 +105,9 @@ function emailsIn(whole: string, isOfName: boolean) {
     const isFile = FILE.test(written);
     // ".zip" ends domains too, and a file's name more often.
     const domain = written.replace(isFile ? FILE : isOfName ? /(?<=\..*)\.zip$/i : /(?!)/, "");
-    if (isFile && (NO_DOMAIN.test(domain) || !domain.includes("."))) continue;
+    if (isFile && (NO_DOMAIN.test(domain) || !plain(domain).includes("."))) continue;
     past = DOMAIN.lastIndex - (written.length - domain.length);
-    found.push({ from: at(from), to: at(past - 1) + 1, address: `${name}@${domain}`.toLowerCase() });
+    found.push({ from: at(from), to: at(past - 1) + 1, address: `${plain(name)}@${plain(domain)}`.toLowerCase() });
   }
   return found;
 }
