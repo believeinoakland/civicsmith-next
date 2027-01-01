@@ -63,4 +63,4 @@ Export classes: everything a member wrote is exported, and so is when each casca
 
 ## Dependencies
 
-`slice/inquiry`, `slice/question-reading` and `slice/citing` (questions, their readings and accounts), `slice/reevaluation` (what moved under one), `slice/bias` (the lens), `slice/publication`, `slice/basis` (the forms and the arithmetic), `slice/import-lens` (its slot's shape); `intake/file-safety` (a type); `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work` (the mark of a draft). No third-party dependency.
+`slice/inquiry`, `slice/question-reading` and `slice/citing` (questions, their readings and accounts), `slice/reevaluation` (what moved under one), `slice/bias` (the lens), `slice/publication`, `slice/basis` (the forms and the arithmetic), `slice/import-lens` (its slot's shape); `substrate/time` (by which papers a move of an event is judged, for the removal of a look's words); `intake/file-safety` (a type); `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work` (the mark of a draft). No third-party dependency.

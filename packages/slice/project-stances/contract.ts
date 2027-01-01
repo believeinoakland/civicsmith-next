@@ -118,6 +118,7 @@ import type {
   SupportShown,
 } from "@civicsmith/slice-question-reading";
 import type { Cause, Reevaluating, Unread } from "@civicsmith/slice-reevaluation";
+import type { Time } from "@civicsmith/substrate-time";
 import {
   applyInProject as applyInProjectImpl,
   conclude as concludeImpl,
@@ -254,6 +255,7 @@ export type ProjectStancesStart = {
   readonly items: ItemHold;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
+  readonly time: Time;
   readonly citing: Citing;
   readonly reevaluating: Reevaluating;
   readonly bias: Bias;
@@ -1205,7 +1207,7 @@ export type FlagStands = {
 /** One event under the record's flag on something a project keeps: its name, opaque, by which a look settles it, and
  *  which another event never has; the event and when it came under the flag; and whether the call may be told of it. An
  *  act on a question, an event's moved date and a corrected participant are judged by the cascade set off
- *  (`flagMovesSeen` of `slice/question-reading`): `seen`; `withheld`, of which the call is told neither that it moved
+ *  (`isFlagEventTold` of `slice/question-reading`): `seen`; `withheld`, of which the call is told neither that it moved
  *  nor when, nor that anything is withheld, and which keeps the flag for whoever sees it; or `nobody`, where no call can
  *  be told any more, which holds no flag back. Anything else is `not_asked`: whether its source may be named is the
  *  asker's to judge (`thingsSeen`). */
@@ -1252,7 +1254,7 @@ export const flagLookSeen: (
 /** Takes the handle, a project, a bundle of that project's, the names of what one look at its flag settled and the id of a
  *  thing, and answers whether the words of that look are withheld from every member since the thing was purged: nobody can
  *  be told of the look any more, and the thing is what an event it settled happened to, or a paper or other thing that who
- *  was told of it turned on (`flagMovesOn` of `slice/question-reading`). Once the question itself was purged, its own id alone finds them. It is for a removal
+ *  was told of it turned on. Once the question itself was purged, its own id alone finds them. It is for a removal
  *  alone, by which each package of a project's own work finds the words of its looks (`WordsNamed`). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const flagLookPurged: (

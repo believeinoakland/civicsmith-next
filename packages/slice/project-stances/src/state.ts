@@ -14,7 +14,7 @@
 //   what the bar is, and the last act on it                `barFrom` (`bar.ts`), likewise
 //   which words an act wrote, and whether they are shown   `textsOf`, `written` (`words.ts`)
 //   when a cascade that was replayed had been set off      the table REPLAYED, by `keepReplayed` (`flag-events.ts`)
-//   what stands under a flag, and who is told of each      `flagEventsSeen` (`flag-events.ts`), by `flagMovesSeen`
+//   what stands under a flag, and who is told of each      `flagEventsSeen` (`flag-events.ts`), by `isFlagEventTold`
 //   whether a call is told of a look at a flag             `flagLookSeen` (`flag-events.ts`), by what the look settled
 //   what of it is still to look at, and when it is done    `flagOnStance` (`flags.ts`), by `settledIn` (`stance-table.ts`)
 //   whether a reader is told of a stance's question        `Reader.question` (`reader.ts`), by `thingsSeen`
