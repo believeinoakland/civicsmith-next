@@ -1,0 +1,9 @@
+# Left by the builder of item 1400, part 1
+**To run, once, after the reader and the next builder of time:** the suites of substrate/time, substrate/office-acts, substrate/datasets, app/plane, and ui/subjects (takes the whole contract of office-acts). My four new files passed by `pnpm once`, and count unless the code under them changes.
+**Types:** app/plane and all beneath it passed (types.sh, exit 0); nothing in src changed since. Not run: what stands above time, office-acts and datasets but not beneath app/plane (the ui packages). One new export, no type changed.
+**Made untrue and turned, not run:** time test/workers/known-by.cases.ts (the last line of the last case); datasets test/workers/event-joined.cases.ts (first case).
+**Not searched case by case:** the other packages whose tests join events (obligations, calendar, money, norms, analysis, determinations, norm-answers and others). I looked by grep for `eventKnownAs(` and for an event's aliases in their tests. What could move one is ownIdsOf alone: who is told of a joining now counts an id for each side.
+**Needless runs, 2, both of faults in my own made-up data:** known-as.test.ts (asked ops with a context that no admission made); known-statement.test.ts (held the order of a map that promises none). Needless types, 3: runs of types.sh that failed on one missing import (StatementId); I should have run datasets by folder first.
+**Not tested:** doorOf and eventNames over real packages (the pure test has the names made up); that "none is stated", said before a joining, rests on a way (by reading it can't be told apart: its document must attest the event).
+**No pull request was opened.** ends-read.md's rest and time-paper.md are others'. handle.ts `eventWithdrawn` stands word for word; `knownAs` (put-right.ts) has its own short form of the same test, so whoever mends nd1payden changes both.
+**In this folder** my throwaway scripts (t.py, o.py, p.py, q.py) and ty-* stay: they can go.

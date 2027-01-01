@@ -107,3 +107,5 @@
 - 22:11 MONEY-PAPER drawn; BLIND READER going (money-paper-read.md). It wants eventsMoved in time (builder 2's hand, if the reading upholds it).
 - 22:14 1415 folded (c5aaxs46r, PR 1490). norm-forms = v51cs6 (28 of 53 keys). Builder told.
 - 22:18 MONEY-PAPER READ; BUILDER of money going: claude/sm-b32-money, tree /home/user/sm-b32-money. factSeenSince + readFact's flaw -> B2 (Arch told, may overrule). eventsUndone, eventsMoved in build-2.md. Builder 1 of 1400: four commits, pushed 7b2d6aa0e3, its account still to come.
+- 22:20 1400 PART 1 BUILT a844931af9 (needless: 2 tests, 3 type runs). BUILDER 2 of time going (flaw 1, eventsUndone, eventsMoved, sequence, postponed). THE READER of 1400 weighs: a refusal after an act that was done (event-names.ts); doorOf/eventNames without a case over real packages; ownIds' order. ids.txt: nv8yn4h1j, nn53yvfg3.
+- 22:20 READER of 1400 part 1 (door, office-acts, datasets) going: claude/sm-b32-read1, tree /home/user/sm-b32-read1 (read-1.md); joined into sm-b32-known after. FOUR workers: time-2, norms, money, this reader.
