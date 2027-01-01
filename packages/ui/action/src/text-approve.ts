@@ -293,7 +293,7 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
 type Leaving = { readonly isRequest: boolean; readonly isCounsels: boolean };
 /** One approval: whose, when, the stamp as it is written, why sentences stayed, and the file to send while the text wasn't
- *  sent; but none where something the text rests on changed since, until it is approved once more. */
+ *  sent; but none where something the text rests on changed since, which is said in the same words whatever that was. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, isCounsels }: Leaving): View {
   const { me, readings } = view;
@@ -334,24 +334,26 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
       leftOf(view, one),
       one.text !== null && stands && !isCounsels && isCoverUntold(one) ? note(said("screen.letter.cover-file")) : null,
       // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-      file === null || !stands || isCounsels
+      !stands || isCounsels
         ? null
         : one.moved
           ? note(said("screen.send.file-again"))
-          : fold(
-              `file-${one.approval}`,
-              "screen.send.file",
-              layout(
-                "stack",
-                note(said("screen.send.file-says")),
-                toCome !== undefined
-                  ? state(toCome, () => null)
-                  : together(
-                      leftOutHere(view, documentsNamed(one)),
-                      toKeep({ text: file, file: `letter-${one.version}.txt` }),
-                    ),
+          : file === null
+            ? null
+            : fold(
+                `file-${one.approval}`,
+                "screen.send.file",
+                layout(
+                  "stack",
+                  note(said("screen.send.file-says")),
+                  toCome !== undefined
+                    ? state(toCome, () => null)
+                    : together(
+                        leftOutHere(view, documentsNamed(one)),
+                        toKeep({ text: file, file: `letter-${one.version}.txt` }),
+                      ),
+                ),
               ),
-            ),
       !isMine || !stands || text.sent !== null
         ? null
         : together(

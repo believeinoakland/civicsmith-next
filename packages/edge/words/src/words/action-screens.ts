@@ -951,7 +951,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.credited": { en: "Named in the letter:" },
   "screen.send.drafted-record": { en: "Put together from your team's record, with no AI" },
   "screen.send.edition-moved": {
-    en: "It was cited at edition {was}. Edition {now} was the newest that says the same, so edition {now} is cited.",
+    en: "It was first cited at edition {was}. Edition {now} is newer and says the same, so that is cited now.",
   },
   "screen.send.exhibits": { en: "What it rests on, and what is accepted there" },
   "screen.send.exhibits-none": { en: "No document is named by what this rests on." },
@@ -960,7 +960,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.file": { en: "The file to send" },
   "screen.send.file-again": {
-    en: "Something this letter rests on has changed since this approval, so its file isn't offered. It is offered again once the letter is approved once more.",
+    en: "Something this letter rests on has changed since it was approved, so this file isn't offered. A file is offered again once the letter's latest version is approved once more.",
   },
   "screen.send.file-gone": { en: "Words of this file were removed for good." },
   "screen.send.file-says": {

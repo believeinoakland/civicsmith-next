@@ -132,6 +132,10 @@ test("where something under an approved letter changed, its file waits until the
   assert.ok(moved.says("screen.send.look-again") && moved.says("screen.send.file-again"));
   assert.ok(!moved.says("screen.send.file") && !moved.says("filings.event_withdrawn"));
   assert.ok(moved.acts.includes("approve_text") && moved.acts.includes("record_text_sent"));
+  // Where a statement in the file fell the same is said first, and then why.
+  const fell = { ...APPROVAL, moved: true, file: null, text: null, gone: "statement_moved" as const };
+  const fallen = with_({ approvals: [fell] });
+  assert.ok(fallen.says("screen.send.file-again") && fallen.says("filings.statement_moved"));
   const again = with_({}, false, false);
   assert.ok(again.says("screen.send.file") && !again.says("screen.send.look-again"));
   assert.ok(!again.acts.includes("approve_text"));
