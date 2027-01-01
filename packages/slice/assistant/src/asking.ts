@@ -91,7 +91,9 @@ function wordsWrong(asked: AskedFor): Refused | null {
       code: "words_malformed",
       facts: [fact("field", "before"), fact("size", said), fact("bound", ASSISTANT_LIMITS.before)],
     };
-  return told.every((words) => frontMatterCarries(words))
+  // What was said before has the line breaks of a page that it quotes, or of a draft in parts. It stands in no record, so only half a
+  // sign, which can't be kept as it is, is refused.
+  return told.every((words) => !/\p{Surrogate}/u.test(words))
     ? null
     : { code: "words_malformed", facts: [fact("field", "before")] };
 }
