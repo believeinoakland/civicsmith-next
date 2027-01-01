@@ -262,18 +262,13 @@ const page = {
   limit: whole("How many to answer at most.", { least: 1, most: PAGE_MAX }),
 };
 const whichAction = record("Which action.", { action: said("The action's id.") });
-/** What an answer with dates is for, and what is said of one whose day was found missing. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const withDates = (purpose: string): string =>
-  `${purpose} A date with \`isDueUnfound\` has a day that wasn't found in the words cited for it: say so, and never that it passed.`;
 const inProject = or(said("The id of the project they were made in, or null for any."));
 
 export const stateClock: typeof C.stateClock = act("state_clock", PARSE.stateClock, "reversible");
 export const settleClock: typeof C.settleClock = act("settle_clock", PARSE.settleClock, "reversible");
 export const clocks: typeof C.clocks = look("clocks", PARSE.clocks, {
-  purpose: withDates(
+  purpose:
     "Lists the dates that the team's actions run under, the earliest due first, each with why it is due, how it was counted and how it stands. A date that passed is a question and no finding of a breach. One that reads `source_ended` is owed no more: the law it rests on, or the one provision of it that `ended` names by `portion`, ended before its day, and `ended` gives the last day it was in force, which may have been earlier where `exact` is false. Those of an action that has ended are listed only where that action is named. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left.",
-  ),
   args: record("Which dates.", {
     project: inProject,
     action: or(said("The id of the action they are of, or null for any.")),
@@ -292,15 +287,13 @@ export const deadlinesFile: typeof C.deadlinesFile = look("deadlines_file", PARS
 export const recordSent: typeof C.recordSent = act("record_sent", PARSE.recordSent, "reversible");
 export const recordReceived: typeof C.recordReceived = act("record_received", PARSE.recordReceived, "reversible");
 export const readAction: typeof C.readAction = look("read_action", PARSE.readAction, {
-  purpose: withDates(
+  purpose:
     "Reads one action whole: whom it speaks to, what it asks, its laws, what it rests on and what that has to disclose, the statements of Civicsmith's that it carries, how it stands, the date that comes next and whether a litigation hold reaches it. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left. In `rests`, `removed` names one that a determination was worked out from, of when the act was, of whether a norm applied or of what was done: say so too. `holderRemoved` names one that said who held the office it speaks to: say so too.",
-  ),
   args: whichAction,
 });
 export const actions: typeof C.actions = look("actions", PARSE.actions, {
-  purpose: withDates(
+  purpose:
     "Lists the team's actions, newest first, each with how it stands, whose move it is and the date that comes next. By an office it finds the open ones with that office.",
-  ),
   args: record("Which actions.", {
     project: inProject,
     kind: or(said("The key of a kind of action, or null for any.")),
