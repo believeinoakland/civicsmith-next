@@ -7,11 +7,11 @@
 | | |
 |---|---|
 | **What** | One of three: a recipe for a question in the member's words, from the tables, documents, money facts and calculations they chose; what the columns of one table hold; where the table is in one file and what its columns are called; or what one remark on a spreadsheet means. The second and third are one kind of work, `analysis_table` |
-| **By whom** | A member in their own session, with suggestions on for their own account. The assistant never asks |
+| **By whom** | A member in their own session, whether or not the assistant may suggest things to them (since item 1398). The assistant never asks |
 | **In whose sight** | The member's, and that of the run that would do it: a run sees the project it is over and what is open to everybody. So the member names the project, or none. What they see and the run wouldn't is refused at once, and nothing is paid for a look at what stays hidden. What is kept from AI is refused as it is handed over, since the member may do the work themselves |
-| **Refused** | Suggestions off (`suggestions_off`: "You have not switched on the assistant's suggestions."); a recipe from nothing (`nothing_chosen`); over 200 things (`too_many`); something not there for the member (`table_unknown`, `input_unknown`, `capture_unknown`, `workbook_unknown`, `finding_unknown`, `project_unknown`), or held back (`document_not_in_use`); something the run couldn't read (`out_of_reach`); a question that is empty, too long, or holds a telephone number or a street address |
+| **Refused** | A recipe from nothing (`nothing_chosen`); over 200 things (`too_many`); something not there for the member (`table_unknown`, `input_unknown`, `capture_unknown`, `workbook_unknown`, `finding_unknown`, `project_unknown`), or held back (`document_not_in_use`); something the run couldn't read (`out_of_reach`); a question that is empty, too long, or holds a telephone number or a street address |
 | **Written** | Nothing here. The request goes to the member first, who does the work or starts the assistant on it. It names each thing by its id or key, with the document of a table or a file, since in this work the assistant looks for nothing |
-| **Asked again** | As it is handed over (`handOverJudge` of `app/plane`): suggestions still on, and all of it still there for the run |
+| **Asked again** | As it is handed over (`handOverJudge` of `app/plane`): whoever hands it over asked for it or has suggestions on, and all of it is still there for the run |
 
 **Buttons,** all on Calculation: "Ask how to work it out", with the member's question, on a table, a trail and a calculation, and where one begins, where they choose the table and the document; "Ask what its columns hold" on a table; "Ask where the table is" in the form that reads one in; "Ask what this means" on each remark. Each says that the request comes to the member. What comes back changes nothing until a member takes it up.
 
