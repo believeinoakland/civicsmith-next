@@ -1165,6 +1165,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-event-forms':
+        specifier: workspace:*
+        version: link:../../substrate/event-forms
       '@civicsmith/substrate-interest-checks':
         specifier: workspace:*
         version: link:../../substrate/interest-checks
@@ -16440,6 +16443,31 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/event-forms:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/interest-checks:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -17834,6 +17862,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
+      '@civicsmith/substrate-event-forms':
+        specifier: workspace:*
+        version: link:../event-forms
     devDependencies:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
