@@ -169,3 +169,4 @@
 - 16:00 A FINISHED d43cdf541f (contract 99,973); NARROW READER of its guard going. THEN join D e3b6475b79 + B 1325644d5b into claude/sm-b29-shell, types, and wait for 1396+1397.
 - 16:10 A READ e62b96b980; A+B+D JOINED in claude/sm-b29-shell efc206c17b, types over the whole still to run (after 1395's lists). Needless: none of 1398.
 - 16:15 UNIT 9 DRAWER going: p19/b29-told/paper.md (reads sm-b29-shell).
+- 16:25 list2b ALL PASSED (128 ran, 0 failed). JOINT at its final head 1b5bc1336a; list3 (obligations, analysis) running in sm-b29-force = same tree.
