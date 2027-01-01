@@ -25,6 +25,7 @@ import {
   together,
   type View,
   type ViewPart,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import { AT, documentName, entityThing, inLine, kindWord, note } from "./parts.ts";
@@ -147,6 +148,17 @@ export const chooseWhom = (given: {
       ),
     more: ({ next }) => next !== null,
   });
+
+/** Where an organization that may or may not be part of government is chosen in a form: the way to its page, which says
+ *  what was recorded of that. Nothing is guessed of it here. */
+// canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
+export const lookAtSector = (chosen: Whom | null): ViewPart =>
+  chosen === null || (chosen.kind !== "institution" && chosen.kind !== "movement")
+    ? null
+    : layout(
+        "links",
+        link(screenAddress(AT.person, { subject: chosen.id }), withIcon("group", said("screen.person.sector-look"))),
+      );
 
 // ---- the passage that says something ----
 

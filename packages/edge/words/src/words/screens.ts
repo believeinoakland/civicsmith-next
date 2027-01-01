@@ -11,6 +11,7 @@ import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -6641,11 +6642,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.person.another-name-it": { en: "Another name it goes by" },
   "screen.person.as-written": { en: "As the source writes it. You can leave this empty." },
-  "screen.person.basis-corroborated": { en: "by a post, license or membership that was compared" },
-  "screen.person.basis-identifiers": { en: "by an identifier that was compared" },
-  "screen.person.basis-name": { en: "by their names, which were compared" },
   "screen.person.basis-needed": { en: "Choose what your claim rests on first." },
-  "screen.person.basis-word": { en: "on a member's own word" },
   "screen.person.by-document": { en: "A document" },
   "screen.person.by-name": { en: "by the name {name}" },
   "screen.person.by-word": { en: "My own word, from what I know" },
@@ -6685,9 +6682,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.claim-why-needed": { en: "Write why first." },
   "screen.person.claim-withdraw": { en: "Withdraw this claim" },
   "screen.person.claimed-by": { en: "claimed by {member} on" },
-  "screen.person.compared-corroborated": { en: "by a post, license or membership that was compared" },
-  "screen.person.compared-identifiers": { en: "by an identifier that was compared" },
-  "screen.person.compared-names": { en: "by their names, which were compared" },
   "screen.person.connect": { en: "Connect the documents that name them" },
   "screen.person.connect-it": { en: "Connect the documents that name it" },
   "screen.person.connected-cut": {
@@ -6864,7 +6858,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.matched-elsewhere-says": { en: "If that is wrong, report the match on that page." },
   "screen.person.may-name": { en: "Documents that may name them" },
   "screen.person.may-name-it": { en: "Documents that may name it" },
-  "screen.person.may-name-none": { en: "No other document you can see has one of these names in what was read of it." },
+  "screen.person.may-name-none": {
+    en: "No other was found among the documents that were searched for names. In others nobody may have looked yet: Find searches their words.",
+  },
   "screen.person.may-name-says": {
     en: "Each has one of the names above, and nobody has matched it yet. Two people can share a name.",
   },
@@ -6995,7 +6991,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Records claimed to be this person are linked and never merged. Each claim has its grade and its reason, and any member can withdraw it with theirs.",
   },
   "screen.person.same-none": {
-    en: "No claim that stands, and that you can see, says that another record is this person.",
+    en: "No member has said, where you can see it, whether another record is this person.",
   },
   "screen.person.same-through": { en: "Linked through another record's claims:" },
   "screen.person.same-undetermined": {
@@ -8602,7 +8598,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.timeline.more-cut": { en: "No more can be shown at once. Show certain days only to see the rest." },
   "screen.timeline.more-means": { en: "Reads further down both lanes." },
   "screen.timeline.no-dates": {
-    en: "No date is recorded from this document yet. Record the one it states, then choose it here.",
+    en: "No date is recorded from this document yet. Read it from the passage below, then choose it here.",
   },
   "screen.timeline.none": { en: "Nothing is on this timeline yet." },
   "screen.timeline.none-dated": { en: "Nothing here has a date yet." },
@@ -8628,7 +8624,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.timeline.place-needed": { en: "Choose what belongs in the step first." },
   "screen.timeline.place-what": { en: "What belongs in it" },
   "screen.timeline.purpose": { en: "What happened, in order: what they did, and what your team did." },
-  "screen.timeline.record-date": { en: "Record a date this document states" },
   "screen.timeline.record-event": { en: "Record an event" },
   "screen.timeline.relation": { en: "How it relates" },
   "screen.timeline.relation-needed": { en: "Choose how they relate first." },
@@ -9201,8 +9196,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.name-waiting": { en: "a name that is still being read" },
   "screen.subject.named-in": { en: "named in {count} documents" },
   "screen.subject.named-in-more": { en: "named in {count} documents or more" },
-  "screen.subject.named-in-none": { en: "named in no document you can see" },
-  "screen.subject.named-in-none-sure": { en: "named in no document by a match that stands" },
+  "screen.subject.named-in-none": { en: "matched to no document that you can see" },
+  "screen.subject.named-in-none-sure": { en: "matched to no document that you can see by a match that stands" },
   "screen.subject.named-in-one": { en: "named in 1 document" },
   "screen.subject.named-in-reported": { en: "matches reported as wrong: {count}" },
   "screen.subject.day-not-found": { en: "This day wasn't found in the words cited, as they were read" },
@@ -14133,6 +14128,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
@@ -14145,6 +14141,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof SUBJECT_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
@@ -14153,6 +14150,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...SUBJECT_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };
