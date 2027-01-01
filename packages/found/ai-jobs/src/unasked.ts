@@ -19,6 +19,8 @@ const WITH: { readonly [part: string]: readonly string[] } = {
 };
 /** Names by which a field turns round the answers that stand within it. */
 const TURNS = /^(?:not|neither|nor|exclude|excluding|excluded|except|unless|without)$/;
+/** Names by which one of the conditions within it is enough, where those of "always" must all hold. */
+const ENOUGH = /^(?:or|either|anyof|oneof)$/;
 /** Names of what may stand beside a whole recipe and is none of it. */
 const ASIDE = /^(?:summary|description|thinking|confidence|title|question|answer|table|id)$/;
 /** The first such word of a remark on an order. */
@@ -91,8 +93,9 @@ export const unaskedOf =
     }
     const own = name.toLowerCase().replace(/[\s_-]+/g, "");
     if (isAround) {
-      if (!TURNS.test(own)) return [];
       const within = isFields(value) ? parts.filter((part) => Object.hasOwn(value, part)) : [];
+      if (ENOUGH.test(own) && within.includes("always")) return back("any");
+      if (!TURNS.test(own)) return [];
       return back(...(within.length > 0 ? within : ["always"]));
     }
     /** Whether it is a remark on one part by its name, as "group_note". */

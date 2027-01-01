@@ -84,6 +84,10 @@ test("a field that is no part of a recipe goes back at the part it may change, w
     const given = new Map(Object.entries({ ...WHOLE, ...parts }));
     assert.deepEqual(unasked(name, value, given), back, JSON.stringify([parts, name, value]));
   }
+  // Conditions of which one is enough aren't conditions that must all hold.
+  const all = new Map(Object.entries(WHOLE));
+  assert.deepEqual(unasked("or", { always: [ELM, { ...ELM, value: "Fir" }] }, all, true), ["any", "always"]);
+  assert.deepEqual(unasked("or", { any: [[ELM]] }, all, true), []);
   const { order: _, most: __, ...some } = WHOLE;
   assert.deepEqual(unasked("offset", 3, new Map(Object.entries(some))), ["order", "most", "sort"]);
 });

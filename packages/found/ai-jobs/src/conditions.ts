@@ -44,6 +44,8 @@ export type Read<Value extends JsonValue> = Omit<OwnRead, "value"> & { readonly 
 
 /** More conditions in one answer are none, nor is a longer text of what to look for. */
 const MOST_CONDITIONS = 40;
+const LONGEST_SOUGHT = 600;
+/** The longest line of an answer, and what is shown of one that goes back. */
 export const LONGEST_WORDS = 300;
 
 /** Other ways to write a test, in small letters and with one space between words. */
@@ -282,7 +284,7 @@ export class Conditions {
       if (isList(value)) repairs.push("list_as_one");
     }
     if (test === "read") {
-      if (typeof list[0] !== "string" || [...first].length > LONGEST_WORDS) return notOffered(given);
+      if (typeof list[0] !== "string" || [...first].length > LONGEST_SOUGHT) return notOffered(given);
       const looksFor = inLine(first);
       if (looksFor !== first) repairs.push("spelling");
       return column.isFiguresAlone() ? atFault(made(looksFor)) : made(looksFor);
