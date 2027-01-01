@@ -17,7 +17,7 @@ export const STAYING_ACTS = {
   read_held_register_again: ["Read it again", "The document is read here. No site is asked."],
   begin_held_copy: [
     "I captured this in my browser",
-    "The site saw your own internet address and who you were signed in as. The record will say that you captured this.",
+    "The site saw your own internet address and, if you were signed in there, who you are. The record will say that you captured this.",
   ],
   stop_sharing_ai_counts: ["Stop sharing counts", "No more counts are sent. What was sent before can't be taken back."],
   keep_ai_test_results: ["Don't send the results", "The results stay with your team."],

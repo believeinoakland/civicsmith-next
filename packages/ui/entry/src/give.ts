@@ -270,8 +270,8 @@ function statedIn({ typed, chosen }: Given, { evidence, classification, critical
 }
 
 /** Filing takes two presses, since the first tells the record that the source was asked from the member's browser, which
- *  is an act of its own. Nothing leaves by it: the browser holds the copy already. Its ticket ends, and an upload may be dropped: the first press is then made
- *  again, which is also how what was stated is changed once an upload holds it. */
+ *  is an act of its own. Nothing leaves by it: the browser holds the copy already. Its ticket ends, and an upload may be
+ *  dropped: the first press is then made again, which is also how what was stated is changed once an upload holds it. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 function filing({ memory }: Give, copy: CopyReceived): View {
   const { work, keeps } = memory;
