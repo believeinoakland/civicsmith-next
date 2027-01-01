@@ -344,18 +344,35 @@ export class Reading {
   }
 
   /** Whether words of a document here name a thing, by one of these names in small letters, or what was answered does
-   *  beside a document: an excerpt, or a fact that rests on one. What the thing's own entry says is none of that. */
+   *  beside a document or a table: an excerpt, a fact that rests on one, or what stands under no id of its own where a
+   *  document was read, as a sheet's cells do. What the thing's own entry says is none of that. */
   tellsOf(thing: string, names: readonly string[]): boolean {
     const isNamed = (text: string): boolean => names.some((name) => placeIn(name, plainly(text)) !== null);
     if (this.parts.some((part) => isNamed(part.words.text))) return true;
-    const isDocument = (value: JsonValue): boolean => this.read.documents.some((document) => document === value);
-    return objectsIn(this.read.answered, ({ id }) => id === thing).some((of) => {
-      const isFact = typeof of["id"] === "string" && !ASKING.test(of["id"]) && holds(of, isDocument);
-      return (
-        (isFact || Object.values(of).some(isDocument)) &&
-        holds(of, (text) => text === thing || isNamed(formed(text).text))
-      );
-    });
+    const { answered, documents } = this.read;
+    const isBeneath = (value: JsonValue): boolean =>
+      typeof value === "string" && (documents.some((document) => document === value) || BENEATH.test(value));
+    const waiting: { readonly value: JsonValue; readonly isLoose: boolean }[] = [
+      { value: answered, isLoose: documents.length > 0 },
+    ];
+    for (let next = waiting.pop(); next !== undefined; next = waiting.pop()) {
+      const { value, isLoose } = next;
+      if (typeof value === "string" && isLoose && isNamed(formed(value).text)) return true;
+      if (value === null || typeof value !== "object") continue;
+      if (Array.isArray(value)) {
+        for (const item of value) waiting.push({ value: item as JsonValue, isLoose });
+        continue;
+      }
+      const of = value as Fields;
+      if (of["id"] === thing) continue;
+      const its = Object.values(of);
+      const ids = its.filter((one) => typeof one === "string" && RECORD.test(one)) as string[];
+      const isFact = ids.some((id) => !ASKING.test(id)) && holds(of, isBeneath);
+      if ((isFact || its.some(isBeneath)) && holds(of, (text) => text === thing || isNamed(formed(text).text)))
+        return true;
+      for (const item of its) waiting.push({ value: item, isLoose: isLoose && ids.length === 0 });
+    }
+    return false;
   }
 
   /** Whether an id is of something here: a document its words are of, or a thing the record answered. */
@@ -364,22 +381,20 @@ export class Reading {
   }
 }
 
+/** An id of the record's grammar, alone in its field. */
+const RECORD = /^[A-Z]{2,}-[\w-]+$/u;
 /** What a member asks about, and where they work: that one of these names a thing tells of nothing found on it. */
-const ASKING = /^(?:Q|PROJ)-/u;
-/** The objects of a value, each before those within it, and none within one that `stops` holds for. */
-function objectsIn(value: JsonValue, stops: (of: Fields) => boolean): Fields[] {
+const ASKING = /^(?:INQ|PROJ|STEP)-/u;
+/** What rests on a document though it names none: a fact of money, and a table or a file by its digest. */
+const BENEATH = /^(?:MNY-[\w-]+|[0-9a-f]{64})$/u;
+/** Every object of a value. */
+function objectsIn(value: JsonValue): Fields[] {
   const found: Fields[] = [];
   const waiting: JsonValue[] = [value];
   for (let at = waiting.pop(); at !== undefined; at = waiting.pop()) {
     if (at === null || typeof at !== "object") continue;
-    if (Array.isArray(at)) {
-      for (const item of at) waiting.push(item as JsonValue);
-      continue;
-    }
-    const of = at as Fields;
-    if (stops(of)) continue;
-    found.push(of);
-    for (const item of Object.values(of)) waiting.push(item);
+    if (!Array.isArray(at)) found.push(at as Fields);
+    for (const item of Object.values(at)) waiting.push(item as JsonValue);
   }
   return found;
 }
@@ -394,7 +409,7 @@ function unfoundIn(all: readonly Reading[]): readonly (readonly string[])[] {
   if (empty.size === 0) return [];
   const called = new Map<string, Set<string>>();
   for (const { read } of all)
-    for (const { id, label, aliases } of objectsIn(read.answered, () => false)) {
+    for (const { id, label, aliases } of objectsIn(read.answered)) {
       if (typeof id !== "string" || typeof label !== "string") continue;
       const names = called.get(id) ?? new Set<string>();
       for (const name of [label, ...(Array.isArray(aliases) ? aliases : [])])

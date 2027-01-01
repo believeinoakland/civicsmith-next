@@ -372,7 +372,7 @@ function asRun(state: State, ctx: CallContext, { project }: Pick<Run, "project">
  *  begin anew for ever. A document goes by `aiMayHave`, and another project's work by whether that is kept from AI, since
  *  the run's own sight leaves out a project that its member hasn't joined. Of the things, one that the record holds goes
  *  by the projects it is limited to, as a document does; a document that stands among them was limited as it went, and
- *  goes by those; and of a row its owner is asked, in the run's sight, or in the whole where it is of another project's
+ *  goes by those; and of a row its owner is asked, in the run's sight, with the other project where it is of that one's
  *  work: the record knows no limit of a row. What is held no more is not had. Without a call no row's owner is asked. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -385,7 +385,14 @@ export function mayStillHave(
   const { record, materialForAi } = state.given;
   const documents = aiMayHave(state, run, [...new Set(all.flatMap((of) => of.documents))]);
   const own = ctx === null ? null : asRun(state, ctx, run);
-  const whole = ctx === null ? null : { ...ctx, sight: { projects: "all", skeleton: [], administers: true } as Sight };
+  // No more than that: a row that rests on a paper limited to a third project since is had no more, whose work it is of.
+  const withOthers = (others: readonly Id<string>[]): CallContext | null => {
+    if (own === null || own.sight.projects === "all") return own;
+    return {
+      ...own,
+      sight: { ...own.sight, projects: [...new Set([...own.sight.projects, ...others])] },
+    } as CallContext;
+  };
   const known = new Map<string, boolean>();
   const once = (name: string, judge: () => boolean): boolean => {
     const has = known.get(name) ?? judge();
@@ -401,15 +408,15 @@ export function mayStillHave(
     return sees === null || heldAndVisible(record, sees, thing).ok;
   };
   return (of) => {
-    const others = new Set(of.work.filter(({ project }) => project !== run.project).map(({ what }) => what));
+    const others = of.work.filter(({ project }) => project !== run.project);
+    const whose = (thing: string) => others.filter(({ what }) => what === thing).map(({ project }) => project);
     return (
       of.documents.every((document) => documents.has(document)) &&
       of.work.every(({ project }) => once(project, () => materialForAi([project]).ok)) &&
-      of.things.every((thing) =>
-        others.has(thing)
-          ? once(`${thing} of others`, () => hasThing(thing, whole as CallContext | null))
-          : once(thing, () => hasThing(thing, own)),
-      )
+      of.things.every((thing) => {
+        const beside = whose(thing);
+        return once([thing, ...beside].join(" "), () => hasThing(thing, withOthers(beside)));
+      })
     );
   };
 }

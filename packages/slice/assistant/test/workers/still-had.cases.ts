@@ -134,6 +134,14 @@ export const Cases = casesObject({
         [await leftOut(alone.run, RECORD), await leftOut(alone.run), await leftOut(placed.run, RECORD)],
         [1, 0, 0],
       );
+      // That work names a row which rests on what is limited to a third project.
+      const { step: asking } = await w.done("ann", planStep, {
+        ...{ work: "Ask who was paid", place: { on: "questions", questions: [question] }, project: null },
+        ...{ day: null, apart: [], start: false },
+      });
+      const beside = id(asking.step);
+      const third = await look(RECORD, { things: [beside], work: [{ project: TIPS, what: beside }] });
+      assert.equal(await leftOut(third.run, RECORD), 1);
       const account = { words: "The gate was chained.", observedAt: "2026-12-20", where: null, basis: "I was there." };
       const stated = { ...account, relays: null, project: null, draft: null };
       const { observation } = await w.done("ann", recordObservation, stated);

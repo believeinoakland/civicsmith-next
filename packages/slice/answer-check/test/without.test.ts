@@ -40,6 +40,8 @@ test("a sentence stays only where all it rests on, and each of its words, is sti
     says("quote", "On March 3, 2019 the Council approved this contract.", approved),
     says("figure", "The paving payment was $4,200,000.", held("FACT-1")),
     says("not_held", "Nothing was found on Dray and Sons.", looked("content", false)),
+    // Whatever else it is said to rest on, the look bears it out.
+    says("not_held", "No contract with Dray and Sons was found.", approved, looked("content", false)),
   ];
   const goes: AnswerSentence[] = [
     says("quote", "The memo names a second bidder.", hidden),
