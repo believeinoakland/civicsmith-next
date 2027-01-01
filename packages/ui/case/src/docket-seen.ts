@@ -10,6 +10,7 @@ import {
   type Ask,
   called,
   each,
+  list,
   look,
   type Phrase,
   type Reading,
@@ -348,6 +349,13 @@ export function findingNamed(view: DocketView, question: string): View {
 }
 export const itemNamed = (item: string): View =>
   thing({ kind: "inbox_item", id: item, name: said("screen.docket.sent-item"), card: [said("screen.inbox.card")] });
+/** Messages of the inbox, each leading to itself. */
+export const messagesNamed = (messages: readonly string[]): View =>
+  list(
+    messages.map((id) =>
+      thing({ kind: "inbox_item", id, name: said("screen.docket.message"), card: [said("screen.inbox.card")] }),
+    ),
+  );
 
 /** The way to where the next edition is begun. */
 // canon:krb8v7 — A published case is revised only as a new edition
