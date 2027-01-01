@@ -40,3 +40,22 @@ ndv3ngsqk  flaw  assistant  (open)
       
       To mend: either a page for each kind that shows the open ones with their acts, or words that say of these kinds that no page takes them up yet. What the assistant says or is told waits for the design of the exchange (items 1306 to 1312).
 
+
+## raised 1 January, 03:00: ui/question question (joined into nefa6r4ma or new)
+On ui/question `question`, kind flaw. Weight 4.
+Whoever lets a question rest on a duty chooses one of the times that it fell due, from a list that gives each as what set it running and its state, such as "Undetermined", with no why; and "Overdue" stands there also where it isn't known whether the law or order behind the duty was in force on the day that counts.
+The way to it: open a question, let it rest on a duty, and look at the list of its times, one of which can't be told or rests on an order whose start isn't stated.
+"Undetermined" is always stated with its reason (8ghvb1), and the contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it.
+Cause: src/citing.ts, `ofDuty`, words `state` and `derivation.sourceEnded` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+Should: after the state its reason, by `codeWord("obligations", reason)`; and beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why, as ui/subjects src/due-date.ts says it. ui/matter does the same in the list of a plan; that is a notice of its own.
+## ui/matter actionPlan
+On ui/matter `actionPlan`, kind flaw. Weight 4.
+Whoever lets a step of a plan wait for a duty chooses one of the times that it falls due, from a list that gives each with its day, what it is counted from and its state. "Undetermined" stands there with no why; "Overdue" also where it isn't known whether the law or order behind the duty was in force on the day that counts; and a day that wasn't found in the words cited for it stands like any other.
+The way to it: in a plan, let a step begin with a duty, choose the duty, then "Show the times it falls due".
+"Undetermined" is always stated with its reason (8ghvb1). The contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it, and that a day not found in its passage is told as no law's, order's or paper's.
+Cause: src/plan-laying.ts, the list of `occurrences` and `undated`, words `state`, `trigger.when` and `derivation.dueDate` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+Should: after the state its reason, by `codeWord("obligations", reason)`; beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why; and where `isDueUnfound` is there and the reason doesn't say it, the same words that nhxerzkbg (`OptionDate`) asks for beside the plan's other dates, with which this is best mended.
+## slice/plans OptionDate nhxerzkbg
+On slice/plans `OptionDate`, kind flaw. Weight 3. A plan's own pages name whose day it is, of a day that wasn't found in the words cited for it.
+`OptionDate` and the `waits` of `WhereItStands` give `due` with who sets it, and nothing that says its day wasn't found (`isDateUnfound` of slice/action-dates; `isDueUnfound` of `ClockShown`). So ui/matter `dateSaid` (src/plan-options.ts) and `standingShown` (src/plan-going.ts) still say "The body itself said when this is due. It is no deadline the law sets." of it, or the like of a law, a report or a contract. Nothing there calls it late: the check `date_passed` reads `undetermined`, with no why.
+Should: both carry `isDueUnfound?: true` where a day is told to the call, and the two places then say "screen.action.day-not-found" in place of whose day it is, as src/clocks.ts does. The contract of slice/plans stands near its limit of 100,000 bytes, so something there is to be shortened with it.
