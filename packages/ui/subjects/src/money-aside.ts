@@ -25,6 +25,7 @@ import {
 } from "@civicsmith/ui-shell";
 import {
   type AsideRead,
+  amountDoubt,
   amountOf,
   askKnown,
   type HeldProposal,
@@ -99,6 +100,7 @@ export function asideOn({ readings, memory, remember }: MoneyView, acts: readonl
           says: layout(
             "stack",
             known === null ? null : layout("small", sourceSaid(known)),
+            known === null ? null : amountDoubt(known.fact),
             known === null ? null : withdrawnSaid(known.fact),
             explained(inclusion.reason),
             layout(

@@ -90,7 +90,7 @@ export const MONEY_SCREEN_WORDS = {
   },
   "screen.money.column-amount": { en: "Amount" },
   "screen.money.column-amount-means": {
-    en: "As its source prints it. Beneath it stands what the source says of how settled it is, or why that isn't known.",
+    en: "As it was read from its source. Beneath it stands what the source says of how settled it is, or why that isn't known.",
   },
   "screen.money.column-figure": { en: "Figure" },
   "screen.money.column-from": { en: "From" },
@@ -99,7 +99,7 @@ export const MONEY_SCREEN_WORDS = {
     en: "The day of the event this figure is tied to. A year of accounts is never taken for a day.",
   },
   "screen.money.column-period": { en: "Period" },
-  "screen.money.column-period-means": { en: "The accounting period that the source puts the figure in." },
+  "screen.money.column-period-means": { en: "The accounting period of the figure, as it was read from its source." },
   "screen.money.column-source": { en: "Source" },
   "screen.money.column-source-means": { en: "How good the copy is that the figure was read from." },
   "screen.money.column-stage": { en: "Stage" },
@@ -210,7 +210,7 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.moved-more": { en: "There are more events than are listed here." },
   "screen.money.moved-none": { en: "No event is recorded for them yet." },
   "screen.money.moved-record": { en: "Record when it moved, on the Timeline" },
-  "screen.money.moved-untold": { en: "no day stated" },
+  "screen.money.moved-untold": { en: "because nobody has recorded when it moved" },
   "screen.money.moved-whom": {
     en: "Choose what the figure is about, from whom the money comes, or to whom it goes, to tie the figure to the event in which it moved.",
   },
@@ -225,7 +225,7 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.of": { en: "The money of" },
   "screen.money.of-this": { en: "What your team's record holds of its money" },
   "screen.money.one-figure": { en: "One figure" },
-  "screen.money.one-says": { en: "A figure is what one source says of one amount." },
+  "screen.money.one-says": { en: "A figure is one amount, as it was read from one source." },
   "screen.money.others": { en: "Said to be a separate amount" },
   "screen.money.over": { en: "Choose the period they are added up over" },
   "screen.money.over-help": {
@@ -261,7 +261,7 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.period-none": { en: "no period stated" },
   "screen.money.period-to": { en: "Period until" },
   "screen.money.period-untold": {
-    en: "Its source calls the period {label}, and which dates that means can't be told.",
+    en: "Its period is given as {label}, and which dates that means can't be told.",
   },
   "screen.money.phase": { en: "Planned, or did it happen?" },
   "screen.money.phase-help": { en: "A budget says what was planned. Only an actual figure says what was done." },
@@ -364,7 +364,7 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.table-row": { en: "row {row} of a table your team read in" },
   "screen.money.table-use-untold": { en: "because it isn't known whether the document of this table may be used" },
   "screen.money.tension": {
-    en: "Each column says what the figure's own source says. A new source adds a figure beside this one and changes nothing. Where two sources disagree, both stay.",
+    en: "Each column says what was read of the figure in its own source. Where the words cited for it don't give it, that is said with it. A new source adds a figure beside this one and changes nothing. Where two sources disagree, both stay.",
   },
   "screen.money.this-one": { en: "this figure" },
   "screen.money.title": { en: "Money trail" },

@@ -21,7 +21,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { amountOf, type Called, type Known, sourceSaid } from "./money-page.ts";
+import { amountDoubt, amountOf, type Called, doubtsOf, type Known, sourceSaid } from "./money-page.ts";
 import { standingBrief } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
 import { dateShown, gapless, inLine, moneyAt, note } from "./parts.ts";
@@ -115,6 +115,22 @@ export const oneOrTwo = (
       : null,
   );
 
+/** Whether a figure said to be another payment may still be one amount with this one: never one of another kind, phase,
+ *  stage or currency (`substrate/money`). One whose name isn't known here may be. */
+// canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
+function mayBeOneWith({ fact, labels, sources }: WithStates, id: string): boolean {
+  const read = sources?.[id];
+  const other =
+    read?.is === "read"
+      ? { ...read.value.fact, currency: read.value.fact.figure.currency }
+      : (labels?.find((one) => one.id === id)?.label ?? null);
+  return (
+    other === null ||
+    (other.currency === fact.figure.currency &&
+      (["kind", "phase", "stage"] as const).every((what) => other[what] === fact[what]))
+  );
+}
+
 /** What opens beneath a figure of its other sources: each state of it, the latest first; what was said to be another
  *  payment; what may be the same one, and nobody has said; and who said which. */
 export function statesOn(given: WithStates): ViewPart {
@@ -146,6 +162,7 @@ export function statesOn(given: WithStates): ViewPart {
                   one === own ? tag("screen.money.this-one") : own === undefined ? null : said(beside(one, own)),
                   standingBrief(one.standing),
                   one === own ? sourceSaid(given) : sourceOf(given, one.fact),
+                  amountDoubt(one),
                 ],
                 ...(canSay &&
                   one !== own && {
@@ -187,9 +204,10 @@ export function statesOn(given: WithStates): ViewPart {
               row({
                 key: `other-${id}`,
                 ...figureParts(given, id),
-                ...(canSay && {
-                  says: layout("acts", ...oneOrTwo("other", [fact.id, id], { one: true })),
-                }),
+                ...(canSay &&
+                  mayBeOneWith(given, id) && {
+                    says: layout("acts", ...oneOrTwo("other", [fact.id, id], { one: true })),
+                  }),
               }),
             ),
           ),
@@ -262,6 +280,7 @@ export function figureParts(
           ? said("screen.money.standing-none")
           : said(codeWord("calc.standing", label.standing)),
       source,
+      ...doubtsOf(shown),
     ],
   };
 }
