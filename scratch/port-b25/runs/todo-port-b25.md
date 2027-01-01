@@ -169,3 +169,9 @@
 - 04:57 find: paper decided (mends 1-6, no tally:false); new worker reads blind and builds on claude/sm-b25-find; then a code reader, then join. Notice nj72bxp31 closes only after the next trial
 - 05:01 rows SOUND 4dc60cc5d (last commit read by me): JOIN once the figures joiner ends. ARCH ASKED: keep "not": false dropped (ruling 4)? No landing before the answer. After landing raise: an "or" holding a list or a wrapped recipe around "always" is unwrapped (same on main)
 - 05:03 ARCH: YES to 'not': false dropped (name it among the decisions). nj72bxp31: no trial; CLOSE WITH THE LANDING on the count of reads
+- 05:08 withdraw: paper.md drawn (179 lines); BLIND reader going -> paper-read.md; then its question to Arch (Overdue by what still stands: recommended accept) and 4 lines of Port's (determinations flags/moves/changed, success-records) to agree with Port #44. Lands AFTER the one landing
+- 05:08 flag: new notice on question-reading flagOf (qkztj2; W2, hidden paper's move told); builder going on claude/sm-b25-flag; then a reader, then join
+- 05:13 FIGURES JOINED: joint a099d0de1c (rulings to 125, folds 16+17 new, 39 ids). Of the eight notice texts most were raised by #24; still n4.md and notice-split.md (after the landing): check by canon notices. Rows joiner next
+- 05:18 flag (npq02qs0z): first worker stopped with paper; DECIDED one reader for flagOf + toldNow (reevaluation) + project-stances, closer keeps own note; new worker reads blind + builds. THEN two readers (who may learn of what). Joins the landing only if sound before the list starts
+- rows joiner going (worktree joint)
+- 05:25 withdraw: paper-read.md governs (6 commits). ARCH asked 3 (limited paper's exception; law in force again; join 1390 if ready before br-cover), PORT asked for ~10 lines (determinations, success-records). BUILD by the recommendations: builder A commits 1-3 (time), builder B commits 4+6; each read by two

@@ -1,5 +1,6 @@
 # Left of the joint (units 1 to 7)
 Nothing to build here now; one thing once Port's joint is on main (next part). Not run: any whole suite. Types of everything that the round changes and of what stands on it pass (227 tasks, 0 failed, on 1fa2d2440c, and again 227 once b24-time was in; after that only a page under docs).
+Types once more, 227 of 227, with figures in (on 255151143; after that only a page under docs).
 Ran and passed, each once: slice/action-dates day-untold and day-unfound, ui/projects action-dates (again after its words changed), ui/subjects due-date-leads; before, told2's seven; by the units, substrate/time ids-seen and substrate/obligations joined, substrate/time grade-read, passage-links, link-withdrawn, ui/subjects day-grades, link-by-passage, dates-and-links; figures': app/plane in-figures, substrate/money in-text, substrate/obligations and slice/contradiction-acts figures-in-text, ui/subjects figure-in-text and money-compared, ui/document amount-unfound, ui/matter figure-unfound.
 
 ## Once Port's joint is on main (nx139b0s0; Port agreed to these lines, and only then)

@@ -1,4 +1,4 @@
-(node:4379) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(node:16172) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 found/passages readExtent  changed, its comment alone  ← found/formats, found/redaction (changed here), intake/acquisition, intake/interpretation (changed here), intake/text (changed here), intake/withholding (changed here), kernel/dimension, slice/action-dates (changed here), slice/bias, slice/breach-effects (changed here), slice/case-document (changed here), slice/case-judging (changed here), slice/citing (changed here), slice/content (changed here), slice/contradiction (changed here), slice/find, slice/looks (changed here), slice/plan-replies (changed here), slice/public-read (changed here), slice/publication (changed here), slice/register-imports (changed here), slice/registers, slice/steps (changed here), substrate/analysis (changed here), substrate/calendar (changed here), substrate/contracts, substrate/datasets, substrate/entities, substrate/judgments (changed here), substrate/law, substrate/money-sums, substrate/money (changed here), substrate/norm-binding (changed here), substrate/norms, substrate/obligation-forms (changed here), substrate/obligations (changed here), substrate/office-acts, substrate/organisations, substrate/people, substrate/policies, substrate/standards, substrate/ties, substrate/time (changed here), tool/case-checker (changed here)
 found/rule-questions DocumentLaid  changed  ← slice/case-checks (changed here), slice/case-document (changed here), slice/case-facts (changed here), slice/case-judging (changed here), slice/norm-answers (changed here), slice/success-records (changed here), tool/case-checker (changed here), ui/published (changed here)
@@ -216,11 +216,4 @@ ui/shell ScreenDesk  changed, its comment alone  ← ui/ai (changed here), ui/en
 ui/shell ScreenView  changed, its comment alone  ← ui/action (changed here), ui/ai (changed here), ui/case (changed here), ui/document (changed here), ui/entry (changed here), ui/find (changed here), ui/home (changed here), ui/intake, ui/matter (changed here), ui/projects (changed here), ui/published (changed here), ui/question (changed here), ui/settings (changed here), ui/subjects (changed here), ui/wizards
 ui/shell startInterface  changed, its comment alone  ← dist/installer, ui/interface
 
-The merge would raise:
-contract notice on xqy2n0 ui/subjects: substrate/money.MoneyFact, FactLabel, FigureState
-contract notice on d0a7rw ui/document: substrate/money.MoneyFact, FactLabel, FigureState
-contract notice on pp80yv ui/matter: substrate/money.MoneyFact, FactLabel, FigureState
-contract notice on pp80yv ui/matter: slice/determinations.FigureRead
-contract notice on x7pw23 slice/success-records: slice/determinations.FigureRead
-contract notice on f2sm77 slice/breach-effects: slice/determinations.FigureRead
-contract notice on 6p7nkq edge/words: edge/words: who must act is not stated
+The merge would raise no contract notice.
