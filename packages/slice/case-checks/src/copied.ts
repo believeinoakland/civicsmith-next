@@ -18,7 +18,6 @@ import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { type LookId, readLook } from "@civicsmith/slice-looks";
-import { eventLost } from "@civicsmith/slice-norm-answers";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type { BasisHeld } from "@civicsmith/slice-question-reading";
@@ -38,6 +37,7 @@ import { pinsOf } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import {
   basesOf,
+  eventLost,
   givenBySlots,
   isLimited,
   isObservation,
@@ -588,7 +588,7 @@ export function mayShowCited(
         // those of another that it was joined to, where none of its own was left by then.
         const [documents] = [ownSightOfRules(state, project), whole].flatMap((sight) => {
           const read = eventDocuments(given.time, sight, cite.occurrence);
-          const isIts = read.ok && read.value.length > 0 && !eventLost(given.answers, sight, cite.occurrence);
+          const isIts = read.ok && read.value.length > 0 && !eventLost(state, sight, cite.occurrence);
           return isIts ? [read.value] : [];
         });
         return documents !== undefined && areOpen(documents);

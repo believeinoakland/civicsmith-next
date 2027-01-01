@@ -63,7 +63,8 @@
 // Never its id, nor what of it is withheld.
 //
 // Two events that were joined are one act, and what was done for either counts for it. To a call that didn't know one of
-// them as something was done for it (`knownBy` of `substrate/time`) the norm is withheld whole, and nothing of what was
+// them as something was done for it, or had lost it as the two were joined, since all of its papers that it saw were removed
+// or withdrawn (`knownBy` of `substrate/time`, asked `as` the event that is read), the norm is withheld whole, and nothing of what was
 // done there is told; and so where a document is unread for that alone, that it was laid there before another norm. Each act is kept for the event that its member knew, and each outcome for the event that had it, so
 // that either has its own again once the two are parted; of what was read while they were one it isn't known whose it was.
 //
@@ -298,7 +299,6 @@ import * as expunging from "./src/expunging.ts";
 import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
 import * as above from "./src/for-above.ts";
 import { keptHere as keptHereImpl } from "./src/kept.ts";
-import { eventLost as eventLostImpl } from "./src/known.ts";
 import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
 import { eventBehind as eventBehindImpl } from "./src/list.ts";
 import * as ops from "./src/ops.ts";
@@ -1102,7 +1102,8 @@ export const outcomeFell: (
 ) => { readonly since: Instant; readonly by: "gone" | "moved" | "paper" | "list" } | null = above.outcomeFell;
 /** Takes an act and a norm, an outcome and a time, and returns whether the call had been told by then that the norm reads
  *  so, or all of how it read: by what it may see of the documents that this turned on as they were noted before that time.
- *  What counts since changes nothing. It is for an act whose event was withdrawn, of which `normsRead` tells nothing. */
+ *  What counts since changes nothing, and so an event that this one was joined to since. It is for an act whose event was
+ *  withdrawn, or whose papers went, of which `normsRead` tells nothing. */
 // canon:m3nb22 — A count is a disclosure
 export const wasTold: (
   answers: NormAnswers,
@@ -1232,13 +1233,6 @@ export const eventBehind: (
   are: (documents: readonly Id<string>[]) => boolean,
   within?: CallContext,
 ) => (event: string) => boolean = eventBehindImpl;
-
-/** Takes the handle, a sight and an event's id, and returns whether nothing was left to the sight of the event that it knew
- *  by this id, every paper of it removed or withdrawn, as that was joined to another that it reads by the id now. What was
- *  kept by the id then tells it nothing of the other, or it would learn that somebody sees more. `false` for one that it
- *  lost later, never knew by this id, or doesn't read. Internal. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const eventLost: (answers: NormAnswers, sight: CallContext, event: string) => boolean = eventLostImpl;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and

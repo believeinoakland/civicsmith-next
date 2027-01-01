@@ -8,10 +8,9 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { observationsNamed } from "@civicsmith/slice-content";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
-import { eventLost } from "@civicsmith/slice-norm-answers";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { normOf } from "@civicsmith/substrate-norms";
-import { knownBy, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import { eventIdsSeen, eventListed, knownBy, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { calculationIn } from "./once.ts";
 import { type Opens, type Pins, pinsOf } from "./pins.ts";
@@ -101,11 +100,24 @@ export function seesMaterial({ given }: State, ctx: CallContext, id: Id<string>)
   const use = useOf(given.safety, ctx, id, null);
   return use.ok || use.code !== "document_unknown";
 }
-/** Whether a sight knew an event by the id that something kept of it, before any joining, and hadn't lost it by then
- *  (`eventLost` of `slice/norm-answers`). */
+/** Whether a sight that sees an event by this id, which something kept of it, knew it by that before any joining, and not as
+ *  another that it had lost by then. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const knowsEvent = ({ given }: State, sight: CallContext, event: string): boolean =>
-  knownBy(given.time, sight, event as Id<string>, null).length > 0 && !eventLost(given.answers, sight, event);
+  knownBy(given.time, sight, event as Id<string>, null).length > 0;
+/** Whether nothing was left to a sight of the event that it knew by this id, every paper of it removed or withdrawn, as that
+ *  was joined to another that it sees: what was kept by the id tells it nothing of the other then, or it would learn that
+ *  somebody sees more. Not so of one that it lost later, nor of one that it never knew, which whoever sees both may say it
+ *  of. Of the one whose id was kept time answers both alike, so its papers are asked too. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventLost({ given: { time, whole } }: State, sight: CallContext, event: string): boolean {
+  const id = event as Id<string>;
+  const now = eventListed(time, whole(), id)?.id ?? id;
+  if (eventListed(time, sight, now) === null || knownBy(time, sight, id, null, now).length > 0) return false;
+  const joined = eventIdsSeen(time, sight, now).find((one) => one.id === id)?.since ?? null;
+  const mayHaveSeen = (one: Id<string>): boolean => seenOrGone(time, sight, one, limitedTo(time, one));
+  return joined !== null && knownBy(time, whole(), id, joined).some((papers) => papers.every(mayHaveSeen));
+}
 /** Every account of a question that is held: its live basis, and each accepted version. */
 export function basesOf({ given }: State, ctx: CallContext, question: string): readonly BasisHeld[] | null {
   const all: BasisHeld[] = [];
