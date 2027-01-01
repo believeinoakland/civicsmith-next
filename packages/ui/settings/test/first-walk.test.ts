@@ -290,6 +290,9 @@ test("removing an administrator says, before the vote and once it is done, that 
   assert.ok(administered({ subject: "ben" }).says("screen.members.removal-hosting"));
   assert.equal(administered({ subject: "ana" }).says("screen.members.removal-hosting"), 0);
   assert.equal(administered({ subject: "ana", memory: { removed: "ana" } }).says("screen.members.removed-hosting"), 1);
+  // Ben administers again, so that he doesn't is said no more.
+  const among = (removed: string) => administered({ memory: { removed } }).says("screen.members.removed");
+  assert.deepEqual([among("ana"), among("ben")], [1, 0]);
 });
 
 // canon:zypght — An administrator's unused invitation stops working once somebody else becomes an administrator
