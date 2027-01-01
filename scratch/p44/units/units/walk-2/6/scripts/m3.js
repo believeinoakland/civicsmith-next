@@ -1,0 +1,1 @@
+const h=await who("ann"); await keep(h,"potholes"); await keep(h,"Tar Lane"); await h.go("/app/ask"); await main(h,"WHAT YOU KEEP ASKING",1800); await fields(h,"Search",1500); await h.shot("m3-kept");

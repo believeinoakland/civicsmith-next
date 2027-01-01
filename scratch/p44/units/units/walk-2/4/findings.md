@@ -34,3 +34,36 @@ second-invoice-infected.txt, Ann: "Captured. Capture B. It waits among the held 
 
 ## 4-8. Weight 3. Going on with a broken-off upload with another file of the same size: nothing is said
 Add, "Uploads that were broken off", Ann: another file of the same size chosen, "Go on with it": the parts go up, `finish_upload` answers `digest_mismatch`, and the row is gone without a word; what had been sent and said is lost. (A file of another size: "That is not the same file: its size is different", right.) Once. c3.
+
+## 4-9. Weight 3. Two of one name can't be told apart where a source is said to be a person
+/app/source/SRC-2027-8fmpz34ale5ug6ms, "The person they are", Ann: "fenn", "Look them up": "Which person | Tobias Fenn | Tobias Fenn | T. Fenn" and nothing beside them (one is the Harbour Master, one a director of Kettle Lane Signs). Chosen wrong, a protected source is tied to another man. Elsewhere since 1437 they are told apart. Picture h4.png. Twice.
+
+## 4-10. Weight 3. A reader who is no member is taken without a word
+Same place, Ann: "Members who may read it": "ann" and "nobodyhere": recorded, "Members who may read it: ann, nobodyhere". A slip ("bne" for ben) leaves the reader out unnoticed, and whoever joins later by that handle would read it. (An entry's own readers were held against the members in the first walk.) Once. h5.
+
+## 4-11. Weight 4. An agreement's day is shown as the machine writes it
+Same page: "Agreed: A name, January 1, 2027 at 12:44 AM, for the team | 2026-12-30T04:00:00.000Z | Recorded by ann". Should: December 30, 2026. Every time, to every member. h3-2026-12-30.png.
+
+## 4-12. Weight 3, near 1. Find shows an account that its member took back as if it stood
+Ann records "I saw the harbour master lock the gate with a padlock numbered 4417." for the team, and takes it back ("It was 4471, not 4417."); Add says so to her alone: "You took it back on January 1, 2027 at 12:47 AM". Find "padlock", Ann and Gil: "No title | What a member saw · recorded · Changed January 1, 2027 at 12:47 AM | I saw the harbour master lock the gate with a padlock numbered 4417." Nothing says that it was taken back, nor whose it is, and it can't be opened. So the team reads a withdrawn statement about an officer as standing. Should: that it was taken back. Three searches. Pictures j1-find.png, i2.png.
+
+## 4-13. Weight 3. "Refused" and "Recorded by ann" under one another
+/app/document/<the limited paper>, Hand over to another member, to gil: "Refused. That member can't be given this document: … Choose another member. … | Recorded by ann, January 1, 2027 at 12:49 AM." Nothing was handed on. (`hand_over_material` answers ok with an item `cannot_hold`.) C15's second half in another place. Twice. j4-gil.png.
+
+## 4-14. Weight 4. "Each field is marked below", and the mark is above
+Define a sweep, Ann: the refusal stands beneath the button, at the form's end, and says "Each field is marked below"; the field's mark is above it, a screen up. w4-refused.png.
+
+## 4-15. Weight 3. A link to a document that was removed for good says that there is none
+told-at-the-harbour-office.docx and colt-in-confidence.pdf, removed by Ben and by Ann. At the moment of the act the page says "The document was removed for good."; opened anew by its address, by Ben (who removed it), Ann (who brought it in) and Gil: "This could not be read. There is no such document that you can see. Look for it again, or ask the member who gave you the reference." For Gil, who never could see it, right (8vc2p7); for a member who could, the fact and the authority of the removal are told nowhere. Should: d5kpaf "The fact and authority of a removal must stay visible even though the material is gone", as the inbox does ("Removed for good by fay, January 1, 2027 at 1:00 AM. It was given in confidence"). Twice. x5.
+In the question that cited it: "Undetermined, because it could not be read, or you may not see it | A passage or a picture … It is gone.": the last words are right, the first aren't. y3-q.png.
+
+## 4-16. Weight 3; with 4-1 it is part of weight 1. That covered copies stay isn't said, before or after
+Removing a paper "given in confidence" for good: before, "The document, its files, its text and its history are destroyed"; after, other documents with the same file are named (right: Gil's own). That a covered copy made from it stands on as a document of its own (INFO-2027-4zvrvo7kq1bo7lm1, and the one opened to the team, INFO-2027-p0ge8n8yt9pgyex0) is told at neither time. Ann's original being gone, its copy still serves "Vera Colt" and "31 Capstan Rise" in its file to the whole team. Twice.
+
+## 4-17. Weight 3. What a member saw themselves can't be removed for good by any screen
+"What you recorded" offers "Take back my account" and "Open to the whole team" alone; no interface package asks `expunge_observation`. An account that holds what was told in confidence stays. (Part of the first walk's C12.)
+
+## Not findings
+- That Fay can't open a paper kept to Pier 7 is right: Pier 7 is hidden, and Add says "unless the project is hidden".
+- After a removal the words still stand in the bytes of this machine's own database file (free pages and its log of writes), in no row and no kept file. The platform's own storage wasn't looked at.
+- `renditions-copies` threw a second time about half an hour later: it tries the empty file again (4-6).

@@ -6,3 +6,12 @@
 - 04:29 AGREED by both: whatMoved + ngb2rr4r5 are ours (br-case-words). It JOINS Port B's landing if read before its runs begin, else lands right after. Port B #25 takes over within the hour.
 - 04:43 PORT B #25 = session_01RAN5eozWUs8LzmyuzDH9K9 (writes before its list). sm-b24-figures FINAL at 982aa67789.
 - 04:43 RAISED 4-1, 4-2 on found/redaction redactFile (weight 1; ids in chat below)
+- 04:44 ARCH #41: redactFile is OURS: claude/br-cover (worktree made) on sm-b24-joint, task units/br-cover/task.md; Port B's landing WAITS for it. START as soon as one of four workers ends.
+- 04:45 PORT B #25 agreed: leaves found/redaction + covered form alone; WAITS for both heads; sends the settled head of sm-b24-joint, which each branch takes in ONCE before its new files run. Name our packages with the heads: their suites run in ITS list.
+- 04:49 br-case-words WRITTEN 1b02025c41 (unread by another, no runs); NEXT: its READER when a slot frees, then settled base, runs. STARTED br-cover's builder.
+- 04:50 ci of 1442 RED in share 4: handles.grit lacked LockedReader (AVOIDABLE 11 of 1387: the lint's own suite wasn't in the list). Mended in /home/user/br-case-holds, unpushed until the shares end.
+- 04:59 WALK 2 story 6 DONE (30 steps, no weight 1; 6-5 weight 2). DAY-LATER LOOK from 2 Jan 04:49 UTC on copy s6 (day-later.md). STARTED reader 1 of br-case-words. TO DO: gatherer files stories 4,5,6 when all are done.
+- 04:59 Day-later look scheduled into THIS session, 2 Jan 04:56 UTC (the copy lives only in this container; packed in S/s6.tgz, not pushed: it holds the made-up team's keys).
+- 05:03 PORT B #25 writes the event_withdrawn lines in slice/determinations + success-records on claude/sm-b25-withdraw (WE READ them when it names the head); it gives up its flagOf mend for ours; isFlagEventTold keeps name + meaning; npq02qs0z closes with br-case-words (add to ids).
+- 05:03 WALK 2 story 4 DONE (23 of 24; 17 findings; weight 1 only 4-1, 4-2, both in br-cover). STARTED the gatherer for 4, 6, then 5 (and summary.md).
+- 05:03 ci of 1442 also RED in shares 1, 3: edge/words bound.test (six types without words/reasons) and intake/inbox removing.cases:246. Port #44 mends them itself in /home/user/br-case-holds.

@@ -38,3 +38,5 @@ const dopen=async(h,t)=>{await h.page.locator("aside.cs-dock summary",{hasText:t
 const op=async(h,o,args)=>{const body=JSON.stringify({op:o,args}); return await h.page.evaluate(`fetch("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:${JSON.stringify(body)}}).then(r=>r.json())`);};
 
 const connect=async(h,name)=>{await h.go("/app/connect-ai/stand-in-by-use/mine"); await h.fill("A name for this account",name); await act(h,/^Connect this account/,"For my own work.",{n:300}); await act(h,/^Switch on/,"For my own work.",{n:300}); return h.page.url().match(/AIACCT-[\w-]+/)?.[0];};
+
+const keep=async(h,w)=>{await h.go("/app/ask"); await typ(h,"What to look for",w); await btn(h,"Search"); await main(h,"What to look for",900); await open(h,"Keep asking this"); await vis(h,"Every day").click(); await vis(h,"Until").fill("2027-01-10"); await act(h,"Keep asking this",null,{peek:1,n:1500,last:1}); };

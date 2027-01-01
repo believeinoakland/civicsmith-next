@@ -1,35 +1,31 @@
-# An AI's own words in the draft of a case are told only to whoever may see all that it had read; and Case shows what the record holds against each claim
-Step 4 of harvest map §6 item 1261 for `slice/case-drafts`, with the pages of `ui/case`. An AI that read a paper kept to one project may say something of it in an account that it drafts, or as it says why a sentence isn't borne out. Until now everybody who saw what the suggestion cites was told those words. None of this is Bob's word; no real AI works for a team yet.
+# An amount that a member entered is told as that in a case too; and a hidden paper that moved something tells no reader of a case
 
-**Which are the AI's own words.** The sentences that it drafts, of the account or of what changed, are the suggestion itself: whoever may not see all that was read isn't told that there is one, and can't take it up, set it aside or remove it. Why it says that a sentence isn't borne out stands beside: that the sentence was pointed out is told, and why is not.
+Nothing here is Bob's word. It stands on Port B's `claude/sm-b24-figures` (982aa67789), whose `MoneyFact.inText` it uses, and on the case and the holds.
 
-**An AI may give no reason; a member may not.** Where no reason stands, for whichever cause, the pages of a case, of its publication and its docket say "No explanation is shown."
+## What changed for a member
+- **A contradiction that a member laid between two amounts.** Where the words cited for one of them were found not to have it, the case says beside it that it wasn't found there and is what a member of the team entered. So on the published page, in the signed text, in a review copy and its file, and before an owner acknowledges it. Nothing is refused, and the contradiction is disclosed as before. No sentence of fact in the case can rest on such an amount.
+- **A paper that only another project may see moves a day under a finding,** or is put on that finding's question. The case no longer tells its owners that the finding moved, for which they looked and found nothing. Where the project's own papers and the paper differ on something the case states, it says as before that a record not shown disagrees. Where that can't be told at once, the case reads as undetermined until whoever prepared it judges it again.
+- **"Look again" on a finding** tells that a day moved, or that who took part was corrected, only to whoever may see the paper that did it. So it is with what was closed.
 
-**What a member takes up is theirs** as far as they left it as it was. Where they changed a sentence, the AI's own text, kept beside, is still judged.
+## Decisions, each with its tradeoff
+1. **The flag is asked of `flagOf` of `slice/question-reading`, which now leaves out a move by a hidden paper** (the first of the notice's two ways). The rule stands once, and `slice/reevaluation`, which told the same to members, is mended by it. *Tradeoff:* `flagOf` has a second user.
+2. **Who sees is the project, not the reader.** One case reads alike to every owner. *Tradeoff:* an owner who may see the hidden paper isn't told by the case that the finding moved; "Look again" tells them.
+3. **Of an event of which the case keeps how it stood, nothing is said where the move makes no difference**, not even "undetermined". *Tradeoff:* none known; what makes a difference is asked by itself.
+4. **A subject untied from a question, and a flag that somebody cleared before the case was looked at, no longer void a case**; it is judged again. *Tradeoff:* a change that everybody may see can leave a case standing, where judging it again finds it whole. Nobody can tell any more by what either was.
+5. **Such an amount counts as a member's words when sentences are checked.** *Tradeoff:* an account that said the wrong figure as a fact, and rested on the contradiction alone, is now refused.
+6. An owner who had acknowledged such a contradiction is asked once more, since what is disclosed reads otherwise.
 
-**Why a member set one aside** may quote it, so it is told as the AI's words are; whoever wrote it goes on reading it.
+## Texts for the canon
+- `s9p9w3`, after the second paragraph: "A case that discloses a contradiction with such an amount says beside it that the amount wasn't found in the words cited for it and is what a member entered; and no sentence of fact can rest on it there."
+- `4v8k5m`, to add: "Where what changed is known only by something that not all the project may see, no cause is told: the case is undetermined until whoever prepared it has it judged again, and nothing is said at all of a change that makes no difference to what it states."
 
-**Once something the run had read is expunged,** its drafted sentences and its reasons go for good, open, set aside or taken up, in every project; what a member took up stays in the draft. On the ground of confidentiality they are kept, hidden, while any litigation hold stands in the team. What went under a hold is told to its placer.
+## Must act
+`docs/engineering/slices/port/owed/br-case-entered.md`: nobody.
 
-**Case shows what the record holds against each claim,** after its findings. Everybody who takes part sees what is connected to each finding against its answer. An owner also sees what of it the case leaves out, withdrawn since too, with whether the case names it, and the way to where suggestions against a claim are decided on. Where what the case leaves out couldn't be read, it says so. Until now only the page where the case is published showed that.
+## Notices closed
+- `ngb2rr4r5`. Of `n018fy9zm` the four older reports (the feeds of norms and bindings, and the stale calculation, are mended by the case's own branch beneath; the flag here); its fifth, of a look that is withheld, was raised by this unit and stays open, so the notice stays.
+- By the case's own branch beneath, looked at again here and found met: `nypft64td` (`CarriedInCase.shows`, asked by `settles`), `nts1wwfe5` (`actsStood`, `isActApart`), `n7vvyrxxq` (the timeline goes by the project's own sight; `eventsStood`), `ntk1an5rj` (`ruleToldApart` and `actToldApart` of `slice/norm-answers` took the place of the comparison).
 
-**The timeline** tells its owners too that what the team itself published can't be left out.
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-# Must act
-docs/engineering/slices/port/owed/br-case-words.md: nobody.
-
-# Entries to fold
-- `5sn82d`, last paragraph: drafts of a case's account and of what changed, and sentences of an account pointed out, are built. In "Not built yet", "or a case" goes, but for why a document is suggested as a response in a case's docket (`slice/docket-inbox`), which is still told by what the suggestion names.
-- `b386fv`, last paragraph: "the pages of a case don't say that sentence everywhere" goes; they do.
-- `5qbxm3`: built for this package; no word has to change.
-- `1xppq4`: met. "What the record holds against each claim" may say who is shown what: "to whoever takes part, what is connected against it; to an owner alone, what of that the case leaves out, and where suggestions are decided on".
-- Item 1261's "Not built" loses `slice/case-drafts` and `ui/case`.
-
-# Readings, none Bob's word
-1. **A drafted account vanishes for whoever may not see all that was read.** *Tradeoff:* one limited paper that has nothing to do with the account hides all of it.
-2. **A sentence stays pointed out though why isn't told.** *Tradeoff:* now and then a sentence pointed out that nobody can explain.
-3. **One sentence changed leaves all the drafted sentences the AI's.** *Tradeoff:* a member who changed one word may no longer be told what the rest was in the list of what was set aside; the draft keeps what they wrote.
-4. **A suggestion that a member may not be told of can't be removed by them;** it answers as one not there. Nor do they remove it with all that names something since gone, also where a member had taken it up as it was: why somebody else had set it aside before is kept from them, and would go with it. *Tradeoff:* it stays until somebody who may see all that the AI had read removes it.
-5. **On Case, suggestions against a claim are shown to owners by a way to the publishing page and not again,** said alike whether any waits. *Tradeoff:* one press more.
-6. **A member who is no owner sees what is connected against a claim, and isn't told there what the case leaves out;** what the case itself states of that stands with what it leaves out, as before.
-7. **An AI's suggestion taken up with a change before this stood is taken for the AI's words,** since it wasn't kept whether anything was left as it was; one taken up as proposed is the member's. *Tradeoff:* too much hidden, never too little; no real AI has worked for a team.
+https://claude.ai/code/session_01RAN5en73aadQ5FCU5MhwAc

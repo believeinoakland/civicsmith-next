@@ -1,24 +1,40 @@
-# Left of br-case-words
-Head febe5bdbfc on claude/br-case-words, pushed; it stands on origin/main at a9aa739852. No test was run, `once` neither. No pull request. Typecheck of slice/case-drafts, slice/review-copies, ui/case, app/plane and edge/words, biome, package-keys, stale citations (local) and a frozen install passed. Its first commit was read whole by somebody new (findings.md); their one commit, 7b9e431cb3 (ui/case alone: ceremony-notices.ts, case-against.ts and the two new test files), nobody else has read. It merges with origin/claude/br-13c without a conflict (git merge-tree; not typechecked together).
-## Runs, lowest first (the new file of each first, by `pnpm -w once`)
-1. edge/words (screens.ts: one text longer, five new)
-2. slice/case-drafts: test/free-words.test.ts, then test/case-drafts.test.ts (an older case changed), then the check
-3. slice/review-copies (its test world tells what runs had read; no case changed)
-4. ui/case: test/held-against.test.ts, test/no-explanation.test.ts, then the check
-5. app/plane (tools.ts, holds.ts, compose.ts, one or two lines each) and whatever else stands on slice/case-drafts: by ci
+# Left of br-case-words (the case's weight-1 flaws; the older unit of this name, item 1294, is in item-1294-*.md)
+Branch claude/br-case-words, pushed on top of its older commits (a fast-forward), on Port B's claude/sm-b24-figures 982aa67789. Head 1b02025c41 (8cf20bea7c and one page of docs). Type check of the nine changed packages passes on that base; biome and key lists pass. No test was run. No pull request. To do once Port B's settled head is named: merge it, type check, then each new file once, lowest first.
+
+## Test files, lowest package first
+NEW
+slice/case-document test/amount-entered.test.ts
+slice/question-reading test/flag-hidden.test.ts
+slice/contradiction test/amount-entered.test.ts
+slice/reevaluation test/event-hidden.test.ts
+slice/case-checks test/amount-entered.test.ts
+slice/case-checks test/move-not-told.test.ts
+ui/published test/amount-entered.test.ts
+ui/case test/amount-entered.test.ts
+CHANGED
+slice/case-checks test/event-not-shown.test.ts (workers/event-not-shown.cases.ts: no `finding_moved` any more)
+slice/reevaluation test/workers/beneath.ts (the world gives `dimensions`: counts for every worker file of the package)
+
+## Files changed in src and contracts
+- slice/case-words: contract.ts, src/words.ts
+- slice/case-document: contract.ts, src/content.ts, src/document-shape.ts, src/evidence.ts
+- slice/question-reading: contract.ts (`flagOf`'s comment, new `isFlagEventTold`), src/flag.ts, CLAUDE.md
+- slice/contradiction: contract.ts (99,968 bytes), src/shown.ts
+- slice/reevaluation: src/closed.ts
+- slice/case-checks: contract.ts, src/moved.ts, src/conflicts.ts, src/copied.ts
+- edge/words: src/words/outside/screens.ts (one sentence, `screen.published.side-amount-entered`)
+- ui/published: src/about.ts
+- ui/case: src/parts.ts, src/case-tensions.ts, src/review-shown.ts, src/review-file.ts
+- docs/engineering/slices/port/owed/br-case-entered.md
+
+## Open
+1. `looked_again` and `flag_looked_at` in the feed of slice/project-stances are still a cause for a case: if the look was at something hidden, every owner is told that the finding moved. The entry doesn't say what was looked at, so slice/case-checks can't tell. Read, not run; raised on whatMoved with 2. The canon put it into n018fy9zm as a fifth report: so that notice is NOT closed whole by this unit, its four older reports are.
+2. Where a case knowingly carries a paper of another project, a connection that the project's own papers don't have is marked by the whole record (`derivedMark` of src/cited.ts). A further hidden paper that moves it is then told as `finding_moved`. Read, not proven; older than this.
+3. By design a case that reads undetermined tells that something couldn't be told, where a hidden paper was put on a finding's question.
+
+4. `words-all.mjs` names one barred word, 'knows' in `screen.money.in-question-says`: it isn't this unit's (money screens, Port B's).
+
 ## To be read with care
-- slice/case-drafts keeps its rows by project, so `forgetDraftingWords` goes through every project, each in a transaction of its own; stopped between two, it is asked again and goes on.
-- `theirs`, a new column of `decided` (second migration): whether a member left every word as it was. It is asked of the sentences as a whole, as kernel/work judges a place: one changed leaves all the AI's.
-- No `uptakeKept`: sentences are told whole or not at all and a flag can't be taken up, so nobody can take up words that they weren't told.
-- One line in the holds' feed for each proposal: the feed names `proposal_words` and `decided`, not `decided_words`, whose words go in the same act as the row of `decided` is written anew.
-- A position to read on from that the caller may not be told of now counts as the start, also one that cites something hidden; before it told that something stands there.
-- An older case held that an AI's flag with no reason is refused; now a member's is.
-- kernel/passages went from the dev dependencies of slice/case-drafts to its dependencies; pnpm-lock.yaml was changed by hand for it (a frozen install accepts it).
-- ui/case, beyond the notices: why something was suggested against a claim (ceremony-against.ts) says "No explanation is shown." too.
-## Not done
-- slice/case-check-forms: the comment of the notice `flag_open` doesn't say that `says` may be a text of nothing. Left, since a comment there would run every package above again; to go in with that contract's next change.
-- slice/docket-inbox still tells a response's own words by what the suggestion names (U2: n0dxbgh4n and two more); its page is ready.
-## Since, 6792fba6aa (a reader of br-contra-words)
-A sentence flagged of which the caller is told no word (why, or why it was set aside) can't be removed by its id: slice/case-drafts src/taking-out.ts, contract (`takeOutWords`), five lines in the first case of free-words.cases.ts; ui/case src/case-suggested.ts doesn't offer it. Typecheck, biome, package-keys passed; no test run. Read by nobody else.
-## Since, febe5bdbfc
-`proposals_of_gone` (slice/case-drafts src/taking-out.ts, `readingAll` in src/free-words.ts, contract `takeOutWords`) takes what a machine sent only for whoever may see all that its run had read. Flags cite nothing and never went by it; what went untold was why somebody had set aside sentences that a member later took up as they were. Lines added at the end of the second case of free-words.cases.ts. body.md, reading 4, says it. Typecheck, biome, package-keys passed; no test run. Read by nobody else.
+- slice/case-checks `questionMoveTold`: of an entry `flagged` the event itself isn't in the feed, so it goes by what came under the flag since the case was composed. If nothing is found there the case is judged again.
+- slice/reevaluation `isEventTold`: whoever closed a cause is always told of it; an act on a question beneath is now asked by `movesSeen` there too, once closed.
+- slice/case-document: the mark is refused with any value but `true`.
