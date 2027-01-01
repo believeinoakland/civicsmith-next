@@ -33,7 +33,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { chosenNamed, offeredIn } from "./about.ts";
+import { chosenNamed, offering } from "./about.ts";
 import {
   type BiasMemory,
   type BiasView,
@@ -332,27 +332,16 @@ function about(view: BiasView, writing: Writing, edit: Edit, change: (some: Part
         label: "screen.ties.find",
         means: "screen.ties.find-means",
         icon: "search",
-        does: ({ typed }) => change({ looked: orNull(typed(name)) }),
+        does: ({ typed }) => change({ looked: typed(name).trim() }),
       }),
     ),
-    edit.looked === null
+    edit.looked === "" ? layout("note", said("screen.find.look-words-needed")) : null,
+    edit.looked === null || edit.looked === ""
       ? null
       : state(asked(readings.found), (found) =>
           found.items.length === 0
             ? empty("screen.ties.none-found")
-            : field({
-                name: `${name}-found`,
-                label: "screen.ties.whom-which",
-                takes: { one: offeredIn(found) },
-                choices: "plain",
-                atOnce: {
-                  stands: "",
-                  choose: (id) => {
-                    const one = found.items.find((item) => item.id === id);
-                    if (one !== undefined) change({ subject: { id: one.id, name: one.label } });
-                  },
-                },
-              }),
+            : offering(found, `${name}-found`, (subject) => change({ subject })),
         ),
   );
 }
@@ -391,10 +380,11 @@ function citing({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>
         label: "screen.bias.passage-look",
         means: "screen.bias.passage-look-means",
         icon: "search",
-        does: ({ typed }) => change({ passagesFor: orNull(typed(name)) }),
+        does: ({ typed }) => change({ passagesFor: typed(name).trim() }),
       }),
     ),
-    edit.passagesFor === null
+    edit.passagesFor === "" ? layout("note", said("screen.find.look-words-needed")) : null,
+    edit.passagesFor === null || edit.passagesFor === ""
       ? null
       : state(asked(readings.passages), ({ lanes, documents, tally, unread }) => {
           const hits = lanes.flatMap((lane) => (lane.searched && lane.of === "passages" ? lane.hits : []));

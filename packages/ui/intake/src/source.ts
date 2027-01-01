@@ -883,7 +883,7 @@ const vouching = ({ source, known: said_ }: Source): View =>
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 function linkRow(
   { memory, readings, remember }: Told,
-  { link: id, sight, notActive, by, at, reads }: SourceLinkHeld,
+  { link: id, sight, cannotRead, by, at, reads }: SourceLinkHeld,
 ): View {
   const who = memory.who[id];
   const label =
@@ -899,10 +899,15 @@ function linkRow(
     words: strong(said("screen.source.person-said")),
     beneath: [said({ key: "screen.source.recorded-by", values: { member: by } }), moment(at)],
     says: [
-      paragraph(said({ key: "screen.source.readers-are", values: { members: sight.join(", ") } })),
-      notActive.length === 0
+      paragraph(
+        said({
+          key: "screen.source.readers-are",
+          values: { members: sight.filter((member) => !cannotRead.includes(member)).join(", ") },
+        }),
+      ),
+      cannotRead.length === 0
         ? null
-        : paragraph(said({ key: "screen.apart.readers-not-active", values: { members: notActive.join(", ") } })),
+        : paragraph(said({ key: "screen.apart.readers-cannot", values: { members: cannotRead.join(", ") } })),
       who === undefined
         ? null
         : layout(
@@ -979,10 +984,11 @@ function person(view: Told, { source }: Source, writes: boolean): View | null {
             means: "screen.source.look-up-means",
             icon: "search",
             tone: "primary",
-            does: ({ typed }) => remember({ sought: orNull(typed(of(view, "person-name"))) }),
+            does: ({ typed }) => remember({ sought: typed(of(view, "person-name")).trim() }),
           }),
         ),
-        memory.sought === null
+        memory.sought === "" ? layout("note", said("screen.find.look-words-needed")) : null,
+        memory.sought === null || memory.sought === ""
           ? null
           : state(
               readings.people,
@@ -1271,7 +1277,7 @@ export const source: Screen<Reads, Memory> = {
               called: look(OPS.labelsOf, { ids: persons }),
               apart: each(look(OPS.labelsOf, { ids: persons }), (all) => all.map(({ id }) => askChosen(id, now))),
             }),
-            ...(memory.sought !== null && {
+            ...(memory.sought && {
               people: lookForWhom(memory.sought, ["person"], now, PAGE),
             }),
           };

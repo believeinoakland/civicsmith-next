@@ -82,7 +82,7 @@ const isRemoved = (tx: Transaction, version: string): boolean =>
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export function seenLocked(state: PeopleState, ctx: CallContext): readonly LockedRow[] {
   if (ctx.class !== "interface" || (ctx.session === null && !ctx.away)) return [];
-  const named = (rows: readonly Row[]) => rows.filter((row) => namesReader(row, ctx.caller));
+  const named = (rows: readonly Row[]) => rows.filter((row) => namesReader(state, row, ctx.caller));
   const governing = named(
     state.rows(
       sql`SELECT version, source, person, evidence, sight, author, made_at FROM ${SOURCE_LINK} ORDER BY version`,

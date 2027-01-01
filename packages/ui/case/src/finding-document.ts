@@ -18,9 +18,11 @@ import {
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { asked, small, way } from "./parts.ts";
 
-/** What a screen keeps of it: the words looked for, and the document chosen. */
+/** What a screen keeps of it: the words looked for, and whether the last press came with nothing typed; and the document
+ *  chosen. */
 export type Finding = {
   readonly looked: string;
+  readonly empty?: boolean;
   readonly document: { readonly id: string; readonly name: string } | null;
 };
 type FindingView = {
@@ -64,9 +66,13 @@ export function findingDocument(
         label: "screen.document.find",
         means: "screen.document.find-means",
         icon: "search",
-        does: ({ typed }) => change({ looked: typed(name).trim(), document: null }),
+        does: ({ typed }) => {
+          const looked = typed(name).trim();
+          change({ looked, empty: looked === "", document: null });
+        },
       }),
     ),
+    memory.empty === true ? layout("note", said("screen.find.look-words-needed")) : null,
     memory.looked === ""
       ? null
       : state(asked(readings.found), ({ documents }) => {

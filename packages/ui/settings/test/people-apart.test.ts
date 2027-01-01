@@ -31,6 +31,8 @@ const told = (view: View) => {
   return {
     apart: count("screen.subject.added-on"),
     unread: count("screen.apart.others-unread"),
+    more: count("screen.subject.choose-more"),
+    needed: count("screen.find.look-words-needed"),
     text: JSON.stringify(view),
   };
 };
@@ -54,7 +56,18 @@ const PAGE = `/app/person/${FENN}`;
 // canon:b2hfhj — There is one entity per person across every role and every source
 // canon:s51pvn — Declaring your own ties
 test("whom a tie is to is told apart as they are chosen, in the member's list and in the administrators'", () => {
-  assert.equal(drawn(ties, { words: "fenn" }, { found: yes(FOUND) }).apart, 2);
+  const offered = (next: string | null) => drawn(ties, { words: "fenn" }, { found: yes({ ...FOUND, next }) });
+  assert.deepEqual(
+    [offered(null), offered(`s:${OTHER}`)].map(({ apart, more }) => [apart, more]),
+    [
+      [2, 0],
+      [2, 1],
+    ],
+  );
+  assert.deepEqual(
+    [null, ""].map((words) => drawn(ties, { words }, {}).needed),
+    [0, 1],
+  );
   const one = drawn(ties, { chosen: { id: FENN, name: "Tobias Fenn" } }, { apart: chosen(true) });
   assert.ok(one.apart === 1 && one.text.includes(PAGE));
 
@@ -88,6 +101,9 @@ test("whom a statement is about is told apart as they are chosen, as it is writt
   const edit = editing(writing, 0);
   const choosing = { ...writing, edit: { ...edit, subject: null, looked: "fenn" } };
   assert.equal(drawn(bias, { view: "sets", writing: choosing }, { lens, found: yes(FOUND) }).apart, 2);
+  const needed = (typed: object) =>
+    drawn(bias, { view: "sets", writing: { ...writing, edit: { ...edit, subject: null, ...typed } } }, { lens }).needed;
+  assert.deepEqual([{}, { looked: "" }, { passagesFor: "" }].map(needed), [0, 1, 1]);
   for (const at of [writing, { ...writing, edit }]) {
     const { apart, text } = drawn(bias, { view: "sets", writing: at }, written);
     assert.ok(apart === 1 && text.includes(PAGE));

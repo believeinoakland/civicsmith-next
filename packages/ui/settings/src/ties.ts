@@ -44,7 +44,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type AboutRead, apartAmong, askAbout, chosenNamed, labelAmong, offeredIn } from "./about.ts";
+import { type AboutRead, apartAmong, askAbout, chosenNamed, labelAmong, offering } from "./about.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, done, line, pageAt, projectNamed, type Standings, space, type Turned, turning } from "./parts.ts";
 
@@ -60,7 +60,7 @@ type Reads = {
 };
 type Memory = {
   readonly kind: TieKind | null;
-  /** The words last searched for, and what was chosen of what they found. */
+  /** The words last searched for, empty where the press came with nothing typed, and what was chosen of what they found. */
   readonly words: string | null;
   readonly chosen: Chosen | null;
   /** How many were added on this visit: the fields of the next begin blank. */
@@ -290,28 +290,17 @@ function whom({ memory, remember, readings }: Ties): View {
         label: "screen.ties.find",
         means: "screen.ties.find-means",
         icon: "search",
-        does: ({ typed }) => remember({ words: typed(name).trim() || null }),
+        does: ({ typed }) => remember({ words: typed(name).trim() }),
       }),
     ),
-    words === null
+    words === "" ? layout("note", said("screen.find.look-words-needed")) : null,
+    words === null || words === ""
       ? null
       : together(
           state((readings.found ?? { is: "waiting" }) as Reading<Found>, (found) =>
             found.items.length === 0
               ? empty("screen.ties.none-found")
-              : field({
-                  name: "whom-found",
-                  label: "screen.ties.whom-which",
-                  takes: { one: offeredIn(found) },
-                  choices: "plain",
-                  atOnce: {
-                    stands: "",
-                    choose: (id) => {
-                      const one = found.items.find((item) => item.id === id);
-                      if (one !== undefined) remember({ chosen: { id: one.id, name: one.label } });
-                    },
-                  },
-                }),
+              : offering(found, "whom-found", (chosen) => remember({ chosen })),
           ),
           naming({ memory, remember }),
         ),
@@ -523,7 +512,7 @@ export const ties: Screen<Reads, Memory> = {
       items.map(({ project }) => standingOf(project)),
     ),
     ...(chosen !== null && { apart: askChosen(chosen.id, now) }),
-    ...(words !== null && { found: lookForWhom(words, null, now, FOUND) }),
+    ...(words !== null && words !== "" && { found: lookForWhom(words, null, now, FOUND) }),
   }),
   draw: (view) =>
     together(

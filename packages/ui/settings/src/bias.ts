@@ -399,10 +399,10 @@ export const bias: Screen<BiasReads, BiasMemory> = {
               writtenAbout(writing).map((id) => askChosen(id, now)),
             ),
           }),
-          ...(writing.edit?.looked != null && {
+          ...(writing.edit?.looked && {
             found: lookForWhom(writing.edit.looked, null, now, PAGE),
           }),
-          ...(writing.edit?.passagesFor != null && {
+          ...(writing.edit?.passagesFor && {
             passages: look(OPS.search, {
               ask: {
                 query: writing.edit.passagesFor,
