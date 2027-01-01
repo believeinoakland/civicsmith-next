@@ -1305,8 +1305,9 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 
 /** Takes the handle, the call's context and an event's id, and answers the ids that the event goes by: its own first, then
  *  each joined into it, with when it came to be one with each other (`joined`, by that one's id). What was kept by an id
- *  before `since` is of an event that the call sees nothing of (`null`: all of it is the call's). None for one it may not
- *  see. Internal: an id with a `since` is named to nobody. */
+ *  before `since` is of an event that the call sees nothing of (`null`: all of it is the call's); so it is for whoever sees
+ *  one of `by`, each the documents of an attestation. None for one it may not see. Internal: an id with a `since` is named
+ *  to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIdsSeen: (
   time: Time,
@@ -1316,6 +1317,7 @@ export const eventIdsSeen: (
   readonly id: EventId;
   readonly joined: Readonly<Record<string, Instant>>;
   readonly since: Instant | null;
+  readonly by: readonly (readonly Id<string>[])[];
 }[] = eventIdsSeenImpl;
 
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */

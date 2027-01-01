@@ -3,8 +3,16 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { askForDate, attest, eventIdsSeen, holdEventFound, mergeEvents, partEvents } from "../../contract.ts";
-import { document, onPage, otherProject, testimony, world, wrote } from "./support.ts";
+import {
+  askForDate,
+  attest,
+  eventIdsSeen,
+  holdEventFound,
+  mergeEvents,
+  partEvents,
+  splitEvent,
+} from "../../contract.ts";
+import { document, givesWay, onPage, otherProject, testimony, world, wrote } from "./support.ts";
 
 const minute = (n: number): string => `2026-12-21T18:0${n}:00.000Z`;
 const asRead = (doc: string) => ({
@@ -35,7 +43,7 @@ export const Cases = casesObject({
       const seen = (ctx: CallContext, id = ids.one) => eventIdsSeen(w.time, ctx, id as Id<string>);
       const since = (ctx: CallContext, id = ids.one) =>
         Object.fromEntries(seen(ctx, id).map((one) => [nameOf(one.id), one.since]));
-      assert.deepEqual(seen(inProjects(1)), [{ id: ids.one, joined: {}, since: null }]);
+      assert.deepEqual(seen(inProjects(1)), [{ id: ids.one, joined: {}, since: null, by: [] }]);
 
       at(1);
       await wrote(w, mergeEvents, { keep: ids.two, absorb: ids.three, reason: "One vote." }, admin);
@@ -75,5 +83,55 @@ export const Cases = casesObject({
       assert.deepEqual(since(inProjects(1)), { one: null });
       assert.deepEqual(since(inProjects(2), ids.two), { two: null, three: first });
       assert.deepEqual(since(inProjects(4), ids.two), { two: first, three: first });
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was split from an event and came back by another joining counts as that other's; and a paper read anew after a joining as it did before":
+    async (s) => {
+      const w = await world(s);
+      const { admin, bo } = w.ctx;
+      const at = (n: number) => w.clock.set(Date.parse(minute(n)));
+      const docs = [document(w, [otherProject(1)]), document(w, [otherProject(2)])] as const;
+      const held = (doc: string) => {
+        const given = {
+          ...{ kind: "vote", status: "scheduled", passage: onPage(doc, 2), date: asRead(doc), directness: "direct" },
+          ...{ where: null, concerns: [], within: null },
+        };
+        return wrote(w, holdEventFound, given, admin);
+      };
+      const [one, two] = [await held(docs[0]), await held(docs[1])];
+      const seen = (n: number) => {
+        const ctx = { ...bo, sight: { ...bo.sight, projects: [otherProject(n)] } } as CallContext;
+        return Object.fromEntries(eventIdsSeen(w.time, ctx, one.id).map(({ id, since, by }) => [id, { since, by }]));
+      };
+      at(1);
+      await wrote(w, mergeEvents, { keep: one.id, absorb: two.id, reason: "One vote." }, admin);
+      at(2);
+      const attestations = [two.attestations[0]?.id ?? ""];
+      const { split } = await wrote(w, splitEvent, { event: one.id, attestations, reason: "They are two." }, admin);
+      at(3);
+      await wrote(w, mergeEvents, { keep: one.id, absorb: split.id, reason: "One after all." }, admin);
+      at(4);
+      const [by, first, last] = [[[docs[1]]], minute(1), minute(3)];
+      assert.deepEqual(seen(2), {
+        [one.id]: { since: last, by },
+        [two.id]: { since: last, by },
+        [split.id]: { since: null, by },
+      });
+      const own = {
+        [one.id]: { since: null, by: [[docs[0]]] },
+        [two.id]: { since: first, by: [[docs[0]]] },
+        [split.id]: { since: last, by: [[docs[0]]] },
+      };
+      assert.deepEqual(seen(1), own);
+
+      await givesWay(w, docs[0], { ground: "confidential" });
+      assert.deepEqual(seen(1), {}, "nothing read in its file counts any more");
+      const more = await wrote(w, askForDate, asRead(docs[0]), admin);
+      await wrote(w, attest, { event: one.id, attestation: { datedFact: more.id, passage: null } }, admin);
+      const sinces = (of: Readonly<Record<string, { readonly since: string | null }>>) =>
+        [one.id, two.id, split.id].map((id) => of[id]?.since);
+      assert.deepEqual(sinces(seen(1)), [null, first, last]);
     },
 });
