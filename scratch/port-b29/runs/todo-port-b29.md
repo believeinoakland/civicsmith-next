@@ -170,3 +170,11 @@
 - 16:10 A READ e62b96b980; A+B+D JOINED in claude/sm-b29-shell efc206c17b, types over the whole still to run (after 1395's lists). Needless: none of 1398.
 - 16:15 UNIT 9 DRAWER going: p19/b29-told/paper.md (reads sm-b29-shell).
 - 16:25 list2b ALL PASSED (128 ran, 0 failed). JOINT at its final head 1b5bc1336a; list3 (obligations, analysis) running in sm-b29-force = same tree.
+- 16:35 1398 head 93dcba6693 (citing's contract back under 100,000). UNIT 9 PAPER READY b29-told/paper.md, BLIND READER going; 5 questions to Arch; Bob's question (a heading above a passage) in §6, TO ASK with canon ask once the canon answers (D1 overloaded 14:45). 1395's keys + dry run must be run again.
+- 16:50 PORT's reader: readEvent under the hidden kept id (w4). Decision 4 of b28-joined is only of ANOTHER event that a paper states; readEvent was never decided (corrected to Arch). ASKED ARCH: a or b, before the joining screen. Notice text b29-raised/id-stands.md, raise after 1395's closing if Arch wants it.
+- 16:55 ARCH on unit 9: b29-told/arch-answers.md. Bob's heading question NOT to be raised. UNIT 9 IS BUILT ONLY AFTER 1398 LANDS. Near 42% context it is the successor's. Bob is back since 14:40 UTC.
+- 17:05 ARCH: readEvent by the known id (b) IS DONE; RAISED on substrate/time readEvent. Joining screen NOT in 1396: it lands TOGETHER with (b), on its own branch (claude/sm-b28-join-screen). DRAWER going: b29-known-id/paper.md; then read blind, size to Arch. Not into 1398; with unit 9 or 10, or small by itself if it stays in time's read layer.
+- 17:05 HANDOVER DRAFTER going (tree sm-b29-handover, PROMPT-PORT-B30.md). I stood at 424K at 16:55.
+- 17:15 LIST ALL GREEN. PR 1466 opened for 1395 at 1b5bc1336a; bg.sh lands it (no ids).
+- 17:25 RAISED substrate/datasets ActsOfTable (office's words in a frozen table, w2): belongs to (b). 1398 joined with 1395: ce0ff75d13; types over it running (S/types1398.log). PR 1466 in ci, lander running (land-1466.log).
+- 14:51 (real clock; hours above after 14:30 are guesses and run ahead). PORT AGREED: part C takes ui/published parts.ts:210, :220, docket.ts:343; the seven dead buttons are mended on claude/br-rest-after, both notices close with 1396. Drafts of page and prompt ready (9c531da70a).

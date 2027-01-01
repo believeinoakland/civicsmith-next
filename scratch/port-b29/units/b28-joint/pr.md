@@ -5,7 +5,7 @@ One landing of Port B. Two things run through much of it.
 - **A withdrawn event:** what went with it is now said where a member looks for it, and not on the event's page alone.
 - **Two events joined into one:** what was kept by the id of one is told to whoever knew that one, and not to everybody who sees the other.
 
-No screen joins two events yet: the acts of `substrate/time` do. The screen comes with Port's item 1396. Most of what it would have laid open is put right here first, and the rest before that screen lands.
+No screen joins two events yet: the acts of `substrate/time` do. The screen that joins them is a later landing, once whoever knew one event alone is answered by its own id too (`readEvent`, raised). Most of what it would have laid open is put right here first.
 
 ## What people see now, by screen
 
@@ -123,7 +123,7 @@ Nothing that leaves the team says "overdue" or "met late" by what a look kept (A
 75. **A list of calculations marks each whose result rests on a figure that wasn't found, as that one's own page does; an assistant that lists them reads the same mark** (Arch #43). Else a result stood in the list as sure, and only its page said otherwise. This ends item 1394's "a list of calculations doesn't". *Tradeoff:* each item listed is asked of the figures beneath it, so a long list takes longer.
 
 ### How a rule stood, by an event that was joined to another (the second report of `nj1rr41cy`)
-Nothing new on any screen: nobody meets it until a page joins events (item 1396).
+Nothing new on any screen: nobody meets it until a page joins events, which is a later landing.
 76. **What rests on how a rule stood names one paper by which its maker knew the event behind it, where that event was joined to another.** Such an event is one at which the rule began, ended, was repealed or amended; until which another rule displaces it; from which an office adopted what displaces it; which bounds a line by which that binds an office; or on which an office relied. The paper is one by which the event was known as that was recorded, the one open to the most first. Of three events joined one after another, where the maker knew the recorded one only through the second, the paper is the second's, and not that of the one that stands. Where a paper that is named already does, none is added; where nothing was joined, nothing changes. *Tradeoff:* whoever knew the event by another limited paper alone isn't shown the table (as in ruling 71); and of three events joined in turn, where a rule was recorded by the last and its maker knows the second too, the second's paper is asked for as well, so that whoever sees the last alone isn't shown the table though they could be. Nothing is told by it. To tell the two apart, `substrate/norms` and `substrate/norm-binding` would have to hand on the id that was kept.
 77. **The vote that enacted a rule is named so only where a later vote took it back.** Whoever doesn't know the first vote reads the rule as everybody does, unless it was undone. *Tradeoff:* none found; naming it for every rule would keep tables from people for nothing.
 78. **Of an override that was over, no such paper is named.** Whoever doesn't know the event that ended it isn't told of the override either, and reads the same; so too where another rule displaces it still. *Tradeoff:* none; the event itself is named, as before.
@@ -155,7 +155,8 @@ Nothing new on any screen: nobody meets it until a page joins events (item 1396)
 **Met:** `nfg5my6xm`, `n7fmftzs7`, `nc53f0kxn`, `nwvsrkcmr`, `ng2fvq4dh`, `nybq1g0jq`, `ns3xty828`, `nb2r7sehn`, `nxahdkpd2`, `na46ng2d3`, `nt4h5t8z2`, `nh7r4h4vq`, `nhxk6k9vk`, `n2b587d4h`, `nbzz8je6z`, `nc19ynjy1`, `n3x6ybnyc`, `nrn8m1a9f`, `n4v5zecds`, `nwqmzmaqd`, and `nqaejrayj` (the entry of `substrate/time`, by ruling 67).
 
 **Met in part, and staying open:**
-- `njtpakgw0`: all but one event entered twice, which no screen joins until Port's item 1396.
+- `nj1rr41cy` (`substrate/obligations`), its second report, of a norm's force read by the kept ids of events: **met here** (rulings 76 to 81). The notice stays open for its first report.
+- `njtpakgw0`: all but one event entered twice, which no screen joins until the landing of that screen.
 - `nvfsxd2z9`: its first report. Its second, that Find lists such a figure with no word of it, isn't built.
 - `ngmcxzp3d`: its first report, by the second way that it names, since the split is refused. Its second, raised on 1 January at 13:21 UTC, is of a paper's limits changed after they were last kept and before a purge (ruling 70).
 
@@ -165,11 +166,11 @@ Nothing new on any screen: nobody meets it until a page joins events (item 1396)
 - `nkzcjq4c2` (`substrate/obligations`): to whom a match that names a payment is told.
 - `nkxdyawpv` (`substrate/norms`): a limit entered with its passage is never held against it.
 - `nz1gv0k33` (`substrate/norms`): whoever asks for a law's force alone isn't told that what had taken it back was withdrawn (ruling 20).
-- `nj1rr41cy` (`substrate/obligations`), its second report: a table made after a joining goes by the kept ids of the events that bound the norm behind a duty. Nobody meets it until a page joins events.
 - `nvxzztmsy` (`slice/contradiction-acts`): two payments paired as differing, with no word that the year of one wasn't found.
 - `n19yvkn64` (`slice/determinations`): a list of acts beside a rule doesn't tell that an act's event was withdrawn.
 - `ntp0jstd3` (`substrate/time`): splitting off an event's first paper, with no joining before, still loses a duty's match. No page splits an event.
 - `ngmcxzp3d` (`substrate/time`), its second report: limits changed after they were kept, and then a purge. Nothing purges yet.
+- On `substrate/time` `readEvent`: where a hidden event is the one kept in a joining, whoever knew only the other reads its id. Before any screen joins events.
 
 ## Old cases changed
 - `substrate/time`: in ids-seen and sight, a later paper is split off, and no more the whole of an event that was joined in. `substrate/office-acts` stating: the two are parted, and not split.
@@ -258,9 +259,15 @@ Under `packages/`, the lines as the code stands now. The entry of `substrate/eve
 - **pnpm-lock.yaml:** the links of the new package; `substrate-time` among the dependencies of `slice/projects`; two links more for `ui/projects`, types alone; `found-civil-time` for `ui/subjects`.
 
 ## What was run
-@RUN@
+At the head that is merged here, with item 1394 in it:
+- Types of all that changed and all that rests on it: 229 tasks, 0 failed.
+- The suites of the 31 packages that changed, each passed, 0 failing, by the gate's rule that a suite counts its own code and the contracts beneath it: among them `substrate/obligations` 343 cases, `substrate/analysis` 210, `substrate/money` 155, `substrate/datasets` 110. `substrate/time` ran twice, since bringing an event back was mended after its first pass.
+- `biome ci`, the key lists and `canon merged --dry-run`: clean.
+- The packages that this changes nothing in run in `ci`.
 
-Needless runs: @NEEDLESS@
+One suite failed on the way, `substrate/calendar`, by one old case that copied a row by hand without its new column.
+
+Needless runs: 15. 13 came from made-up data or a wrongly expected value in new cases; one was that of `substrate/calendar`; and `substrate/obligations` was stopped midway, since a mend was still to come into it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
