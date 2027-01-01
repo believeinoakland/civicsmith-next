@@ -10,7 +10,8 @@ import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { isFlagEventTold, movesOn } from "@civicsmith/slice-question-reading";
 import { eventMovesOn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { thingsSeen } from "./seen.ts";
+import { eyesOf } from "./gate.ts";
+import { questionSeen, thingsSeen } from "./seen.ts";
 import { runIn, State } from "./state.ts";
 import { REPLAYED } from "./tables.ts";
 import { must } from "./values.ts";
@@ -111,16 +112,17 @@ function movesReplayed(state: State, project: Id<string>, bundle: Id<string>): R
 export const flagLookSeen: typeof C.flagLookSeen = (stances, ctx, project, bundle, settled) => {
   const state = State.of(stances);
   const moves = movesReplayed(state, project, bundle);
-  // One of which nobody is asked is told to whoever is told of the flag.
-  const seen = settled.map((name) => {
+  const eyes = eyesOf(state, ctx, project);
+  const seen = settled.map((name): C.FlagLookSeen => {
     const move = moves.get(name);
-    return move === undefined ? "not_asked" : moveTold(state, ctx, move);
+    // One that no replay brought was set off in the project itself, over what is the project's own.
+    if (move === undefined) return "seen";
+    const told = moveTold(state, ctx, move);
+    if (told === "withheld" || told === "nobody") return told;
+    const source = eyes.ok ? questionSeen(state, eyes.value, move.source) : "withheld";
+    return source === "untold" ? "nobody" : source === "seen" || source === "gone" ? "seen" : "withheld";
   });
-  return seen.includes("seen") || seen.includes("not_asked")
-    ? "seen"
-    : seen.includes("withheld")
-      ? "withheld"
-      : "nobody";
+  return seen.includes("seen") ? "seen" : seen.includes("withheld") ? "withheld" : "nobody";
 };
 
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member

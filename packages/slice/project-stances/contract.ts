@@ -1235,7 +1235,7 @@ export const flagEventsSeen: (
   flag: ReevaluationFlag,
 ) => readonly FlagEventSeen[] = flagEventsSeenImpl;
 /** Whether a call may be told that a member looked at a flag: `seen`, as it may of one of the events that the look
- *  settled; `withheld`, as it may of none, and others may; or `nobody`, as no call can any more. */
+ *  settled and of what that was of; `withheld`, as it may of none, and others may; or `nobody`, as no call can any more. */
 export type FlagLookSeen = "seen" | "withheld" | "nobody";
 /** Takes the handle, the call's context, a project the caller may read, a bundle of that project's and the names of
  *  what one look at its flag settled (`FlagEventSeen`), and answers whether the call may be told of that look, whether
