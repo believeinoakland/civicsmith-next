@@ -200,7 +200,7 @@ test("a declared tie and the passage attached to it are one, in the picture and 
   );
   const [BARE, BY] = ["screen.explore.declared-means", "screen.explore.stated-by"];
   const walked: Walked = {
-    paths: [DECLARED, ATTACHED].map((one) => ({ hops: [one], grade: null, lead: true, undetermined: false })),
+    paths: [ATTACHED, DECLARED].map((one) => ({ hops: [one], grade: null, lead: true, undetermined: false })),
     ...{ reached: null, level: null, hubs: [], truncated: null, atDepth: [], visited: 2, at: AT, depth: 2 },
     removed: [],
   };
