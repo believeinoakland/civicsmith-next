@@ -11,3 +11,4 @@ What rests on a withdrawn event stays, and reads its day as not known. What each
 - `substrate/time` `TeamTime`, `teamTime` -> none: one answer more, which `substrate/calendar` asks.
 - `substrate/time` `eventAttestedOnce`, `seenOrGone`, `attestationSeen`, `eventMovesSeen` -> none: what they answer of something withdrawn, which nothing was before.
 - `edge/words` `words` -> none: the words of two acts, a refusal and a cause.
+- `substrate/time` `*` -> none: of every other item the comment alone, in fewer words with no duty changed, or the cause that `CascadeReach` tells of besides.
