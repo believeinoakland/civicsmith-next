@@ -103,3 +103,5 @@
 - 12:09 J2 stopped full a8bd1c2bfe (obligations, analysis, datasets restSeen, pages DONE; 1 needless: 5 of ours); J2b goes on (norms cases, norm-binding, for-j2 2-4, types). THEN J2's CODE READER (rulings 5 + 6 of pr-j2.md), F1 (from J2b's head + EVENT).
 - 12:10 EVENT whole 1e71d6e80 (its reader's/E2's commits 51f27d70e 613feed3c 1e71d6e80 to be read: NARROW READER going, with 5e0f80e4d3 + 0ced211d90); JOINED. Needless: 7 of ours so far. for-j2.md point 5 (factDate) to J2b.
 - raised: money moneyMoved (w3)
+- 12:15 SECOND READING done: all sound, its mend 75bece61f6 in money JOINED. F1 BUILDER going: tree sm-b28-figures on went's 96c3864cd3 + joint.
+- 12:16 F2 SOUND cb010ee1b8 (reader's two commits read by me: right), JOINED. Raised: determinations DeterminationListed (w4), PORT asked to take it in 1396. slice/projects takes substrate/time as a dependency (lock).

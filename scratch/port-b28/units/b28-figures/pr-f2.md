@@ -3,7 +3,8 @@ An objective rests on no amount that wasn't found in its source, a closing says 
 Notices: `nrn8m1a9f` and `n4v5zecds` are met. Of `n3x6ybnyc` this is the project's part of 1-8 alone; 1-8 on Calculations and on a trail is F1's. 1-7, 1-9 and 6-5 were met before, by the reading of the paper.
 
 **What is so now**
-- `slice/projects`: an instance's total that counts a figure whose amount, or year or day, wasn't found in the words cited reads `undetermined`. It isn't met by it and isn't left out by it. `InstanceRead.amount.unfound` names those figures, there only where there is one. Objective says it under what the instance comes to.
+- `slice/projects`: an instance's total that counts a figure whose amount, or year or day, wasn't found in the words cited reads `undetermined`. It isn't met by it and isn't left out by it. `InstanceRead.amount.unfound` names those figures, there only where there is one. Objective says it under what the instance comes to. A figure that a sum would leave out by a year or day that its words don't have leaves the instance undetermined too, with no total (`period_undetermined`).
+- `slice/projects`: that a project's progress moved on a day is told by an event only to whom that event was known then, whatever it was joined into since (`measurements`). `ProjectsStart` takes `time` for it.
 - Closing a project: an owner is told that an action, a plan or a milestone is still open, or that it can't be told. The words say that what the measure of success still lacks is kept, and no more. Closed without a measure, the page says that there was none.
 - The project's page lists the acts set beside a rule (rules, office, when it was set there) and what was worked out for it (the question, accepted or not), a page at a time, each leading to its own page. Who takes part in an open project gets the way to set another act.
 
@@ -21,12 +22,12 @@ Notices: `nrn8m1a9f` and `n4v5zecds` are met. Of `n3x6ybnyc` this is the project
 - The link's words are the key `screen.matter.new-title`, which has that text already.
 - Old cases: the paper says none becomes untrue. One did: `ui/projects` test/projects.test.ts holds every op against its owner's, so the two new ones stand there too. No other.
 
-**A tradeoff told:** a figure typed to a wrong year that lies outside the days an objective asks for is left out as any other of that year, and isn't named. So it is in a calculation today.
+**A tradeoff told:** in a calculation, a figure typed to a wrong year outside the days asked for is still left out as any other of that year. An objective no longer does so, but doesn't name the figure. What a project closed before this kept of its progress stays as it was kept.
 
-**Sizes:** `slice/projects` contract 93,095 -> 93,468 bytes. pnpm-lock.yaml: two links, `slice-determinations` and `substrate-analysis`, for `ui/projects`, both types alone.
+**Sizes:** `slice/projects` contract 93,095 -> 93,683 bytes. pnpm-lock.yaml: two links, `slice-determinations` and `substrate-analysis`, for `ui/projects`, both types alone; and `substrate-time` goes from the devDependencies of `slice/projects` to its dependencies.
 
 **For the folds**
-- Objective, and `s9p9w3`: `packages/slice/projects/src/amounts.ts:85` and the end of `amountJudged`. It does NOT yet count a figure read from an unfound one (F1's line), nor name one left out by its year.
+- Objective, and `s9p9w3`: `packages/slice/projects/src/amounts.ts:85` (`isNotFound`) and the end of `amountJudged`. It does NOT yet count a figure read from an unfound one (F1's line), nor name one that it would leave out by its year: it says that when one of the amounts falls can't be told. An instance that lacks a stage besides reads short, as with any amount that can't be told.
 - Project, closing: `packages/ui/projects/src/project-life.ts:210` (`workOpen`) and :402. It does NOT keep what was open, nor say how many or which.
 - Project, acts beside a rule: `packages/ui/projects/src/project-beside-rules.ts`. It does NOT say an outcome, that the evidence can't settle one now, or that the act's event was withdrawn; superseded ones aren't listed.
 - Project, worked out for it: `packages/ui/projects/src/project-worked.ts`. It does NOT give a result, a doubt or a date, nor list what was worked out from a table without naming the project.
