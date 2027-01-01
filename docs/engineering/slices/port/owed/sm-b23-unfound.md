@@ -9,5 +9,6 @@ A date of an action, or of an option, goes by a day that a member entered. Where
 - `slice/action-dates` `DayGiven` -> none: it is what `registerDayReader` takes.
 - `slice/action-dates` `isDateUnfound` -> none: `slice/plans` asks it in the same pull request.
 - `slice/action-dates` `OpenRequest` -> none: `closes` may be undetermined as it was before, and `ui/case` says so.
+- `slice/action-dates` `deadlinesFile` -> none: a comment alone, on what the file says of such a date.
 - `slice/plans` `OptionDate` -> none: a day is withheld as it is of an event already.
 - `slice/plans` `PlanCheck` -> none: a comment alone; `undetermined` is an answer that its pages draw already.
