@@ -1,7 +1,7 @@
 // One browser kept open for the walk; each step's code comes in by HTTP on this machine.
 import { createServer } from "node:http";
 import { hands } from "/home/user/walk-case/packages/e2e/journeys/here/hands.ts";
-const browser = await hands("undo");
+const browser = await hands("undo-2");
 const people: Record<string, any> = {};
 const who = async (n: string, on: "wide" | "phone" = "wide") => (people[`${n}-${on}`] ??= await browser.as(n, on));
 const flat = (s: string) => s.replace(/\s*\n\s*/g, " | ");
@@ -15,4 +15,4 @@ createServer((q, a) => {
     a.end(out.join("\n") + "\n");
     if (b.startsWith("//close")) { await browser.close(); process.exit(0); }
   });
-}).listen(7752, "127.0.0.1");
+}).listen(7753, "127.0.0.1");
