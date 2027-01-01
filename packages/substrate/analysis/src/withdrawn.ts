@@ -1,15 +1,17 @@
 // Whether a calculation rests on an event of which what the call saw was withdrawn, so that it says nothing any more of
 // whether a duty was met, and no duty is overdue for that (`occurrenceEvidence`).
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
 import { countedThrough } from "@civicsmith/substrate-datasets";
-import { concernsWithdrawn, factOf } from "@civicsmith/substrate-money";
+import { concernsWithdrawn } from "@civicsmith/substrate-money";
 import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { heldAs, heldOrNone } from "./held.ts";
 import { inputsHeld } from "./inputs.ts";
 import { moneyUnder } from "./limits.ts";
 import type { EvaluationRead } from "./settings.ts";
-import { shaKey } from "./shapes.ts";
+import { shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { CALCULATION } from "./tables.ts";
 
 /** A calculation and each that it takes as an input, itself or through another. */
 function andBeneath(state: AnalysisState, calculation: string): ReadonlySet<string> {
@@ -45,21 +47,16 @@ export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calcula
   return false;
 }
 
-/** Whether a payment that the figures of a calculation, or of one it takes as an input, are judged by concerns such an event,
- *  by which alone two may have been told apart: that its figures read otherwise may be for that. `beside`, asked for every reader at once, one of which something
- *  else stands counts too. */
+/** Whether a payment that the figures of a calculation, or of one it takes as an input, are judged by concerns an event
+ *  withdrawn for the call since that calculation was made, by which alone two may have been told apart: that its figures
+ *  read otherwise may be for that. One made since was made without it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export const countsByWithdrawn = (
-  state: AnalysisState,
-  ctx: CallContext,
-  calculation: string,
-  beside: boolean,
-): boolean =>
-  [...andBeneath(state, calculation)]
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function countsByWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
+  const [row] = state.rows(sql`SELECT made_at FROM ${CALCULATION} WHERE id = ${calculation}`);
+  if (row === undefined) return false;
+  const made = Date.parse(text(row.made_at));
+  return [...andBeneath(state, calculation)]
     .flatMap((one) => [...moneyUnder(state, ctx, one)])
-    .some((id) => {
-      if (concernsWithdrawn(state.money, ctx, id)) return true;
-      const fact = beside ? factOf(state.money, ctx, id) : null;
-      const concerns = fact?.ok === true ? fact.value.concerns : [];
-      return concerns.some((one) => one.startsWith("EVT-") && eventWithdrawn(state.time, ctx, one, true).length > 0);
-    });
+    .some((id) => concernsWithdrawn(state.money, ctx, id).some(({ at }) => Date.parse(at) >= made));
+}

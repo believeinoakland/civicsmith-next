@@ -50,7 +50,7 @@ export const Cases = casesObject({
       assert.equal(told(open)[0], "in_force");
 
       const secret = (await hiddenEvent(w, "2024-05-01")).id;
-      const limited = (await released(w, whole(doc), from(secret, doc))).id;
+      const limited = (await released(w, whole(doc), { citation: "HSO 4/23", ...from(secret, doc) })).id;
       const before = told(limited, w.ctx.bo);
       await wrote(w, withdrawEvent, { event: secret, reason });
       assert.deepEqual(told(limited), ["undetermined", { eventUndated: secret }]);

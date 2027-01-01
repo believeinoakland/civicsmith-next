@@ -175,5 +175,12 @@ export const Cases = casesObject({
       );
       await wrote(w, takeOutOfStage, council.at("minutes", inTime));
       assert.deepEqual(count(w.ctx.ann), [1, 1, 0]);
+
+      // Another meeting withdrawn gives this one no minutes that name none, and takes from it none of its own.
+      await council.place("minutes", "publication", "2026-03-11");
+      const wrong = await council.place("meeting", "meeting", "2026-04-01");
+      assert.deepEqual(count(w.ctx.ann), [1, 2, 1]);
+      await wrote(w, withdrawEvent, { event: wrong, reason });
+      assert.deepEqual(count(w.ctx.ann), [1, 1, 0]);
     },
 });

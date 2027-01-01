@@ -74,7 +74,7 @@ export function matchCame(
     const [came, { from }] = [cameOn(state, read, asOf), read];
     return from.length === 0 && came === "unsure" ? "yes" : came;
   });
-  return (["withdrawn", "no", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
+  return (["no", "withdrawn", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
 }
 
 /** The measured evidence as it bears on a duty at the instant: without what measures something still to come, so that it

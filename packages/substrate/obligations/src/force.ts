@@ -80,9 +80,13 @@ const daysAsked = ({ earliest, latest }: Days, turns: () => readonly string[]): 
 const holdsBy = ({ answer }: InForceAnswer): Force["holds"] =>
   answer === "in_force" ? "yes" : answer === "undetermined" ? "unsure" : "no";
 
-/** What answers, for one obligation and one call, whether its source was in force on the days given; and, by `ended`,
- *  whether it had ended before a due date. */
-export type ForceReader = ((days: Days) => Force) & { readonly ended: ReturnType<typeof endReader> };
+/** What answers, for one obligation and one call, whether its source was in force on the days given; by `ended`, whether it
+ *  had ended before a due date; and, by `withdrawn`, whether the answer for the days isn't surely that it was in force, with
+ *  an event behind it of which what the call saw was withdrawn. */
+export type ForceReader = ((days: Days) => Force) & {
+  readonly ended: ReturnType<typeof endReader>;
+  readonly withdrawn: (days: Days) => boolean;
+};
 
 /** What answers, for one obligation and one call, whether its source was in force on the days given. Where they are
  *  several it holds or doesn't only as it does on each (`daysAsked`); where they differ, or one isn't known, it isn't
@@ -120,7 +124,22 @@ export function forceReader(state: ObligationsState, ctx: CallContext, { source,
     };
     return { read: untold ?? { source: one.source, answer }, holds: "unsure" };
   };
-  return Object.assign(over, { ended: endReader(state, ctx, source, on) });
+  const known = new Map<string, boolean>();
+  // What is behind the answer turns on the days on which that may turn, so each stretch between two of these is asked once.
+  const withdrawn = (days: Days): boolean => {
+    if (!isNorm(source)) return false;
+    const { read, holds } = over(days);
+    if (holds === "yes") return false;
+    turns ??= turnsFor(state, ctx, source, obligor);
+    const all = turns;
+    const at = (day: string | null) => (day === null ? null : all.filter((one) => one <= day).length);
+    const key = canonical([at(days.earliest), at(days.latest)]);
+    const isBehind =
+      known.get(key) ?? forceBehind(state, ctx, { source, obligor }, read, days, true).withdrawn.length > 0;
+    known.set(key, isBehind);
+    return isBehind;
+  };
+  return Object.assign(over, { ended: endReader(state, ctx, source, on), withdrawn });
 }
 
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
