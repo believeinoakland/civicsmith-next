@@ -16,7 +16,7 @@ What the record gives for a letter, a filing or a packet for counsel. It keeps n
 The rules a change must keep stand at the head of `contract.ts`, each under its name. Beside them:
 
 1. What is only known of a letter isn't asked here. Whose words a passage is comes in as a function (`WhoseWords`), a version as the documents that its statements rest on.
-2. None answers a shorter list without saying that something is withheld, and none asks who may see a text or a packet.
+2. None answers a shorter list without saying that something is withheld, but `rulesToldOtherwise`, where saying so would tell it; and none asks who may see a text or a packet.
 3. What a text and a packet must say alike is made here once. The sentences are checked by `slice/case-judging`'s `checkSentences`, and by no second check.
 
 ## How it is built

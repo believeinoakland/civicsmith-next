@@ -27,7 +27,7 @@ const fed = async (w: World, who: Who) =>
     typeof addressed === "string" ? addressed : addressed.map(({ to }) => to),
   ]);
 const OWN_TURN = ["approved_unsent", "approved_unsent", [], ["member"]];
-const owners = (code: string, norm: string) => ["approved_told_otherwise", code, [norm], ["owners"]];
+const owners = (code: string, norm: string) => ["approved_told_otherwise", code, [norm], ["member"]];
 
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -56,6 +56,12 @@ export const Cases = casesObject({
       const project = w.here.projects.get(TIPS) ?? assert.fail("the project is there");
       project.owners.add("bo");
       assert.deepEqual(await fed(w, "bo"), [OWN_TURN], "an owner who doesn't see the paper");
+      const dues = w.here.projects.get(DUES) ?? assert.fail("the other project is there");
+      dues.joined.add("bo");
+      assert.deepEqual(await fed(w, "bo"), [OWN_TURN, ...told], "a second owner who sees it");
+      const mine = async (who: Who) => (await w.items(who, FILINGS_PACKAGE)).at(-1)?.id;
+      assert.notEqual(await mine("ann"), await mine("bo"), "each has one of their own, which no other ends");
+      dues.joined.delete("bo");
       project.joined.add("ann");
       project.owners.delete("ann");
       assert.deepEqual(await fed(w, "ann"), [], "who sees it and is no owner");

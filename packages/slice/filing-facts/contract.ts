@@ -744,7 +744,7 @@ export type FaceDisclosure =
         | null;
     };
 /** Takes the handle, the call's context, an action or `null`, and findings, and returns everything that what is made of
- *  them must disclose, each finding once (rule: what a text rests on); and whether any of it is withheld from the call,
+ *  them must disclose, each finding once (rule: what a text rests on, and must disclose); and whether any of it is withheld from the call,
  *  when no file is made from it. It answers at once, so that whoever writes asks it in the transaction. A text and a
  *  packet disclose by this alone. */
 // canon:tytt9b — Everything prepared from an action resting on held findings says so

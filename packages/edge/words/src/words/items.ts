@@ -711,9 +711,9 @@ export const ITEMS = {
     name: "An approved letter that you know more of",
     says: {
       approved_rule_put_right:
-        "An approved letter says that a rule was not followed, or names it, and the office has since put that right. Not everybody in this project sees what shows it, so the letter doesn't say so, and whoever wrote it may not know. Look at the letter before it goes out. Nobody else is told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+        "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may not know. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
       approved_rule_otherwise:
-        "An approved letter speaks of a rule, and something you can see tells otherwise how that rule stood. Not everybody in this project sees it, so the letter doesn't say so, and whoever wrote it may not know. Look at the letter before it goes out. Nobody else is told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+        "An approved letter speaks of a rule, and something you can see disagrees with it about that rule, or leaves it in doubt. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may not know. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
     },
   },
   action_date_reminder: {

@@ -18,7 +18,8 @@
 - Where no owner sees what put the breach right, nobody is told.
 - An approved earlier version, with a newer one not approved, raises none.
 - No call can ask what another member sees, so it goes for every such letter, and says "may not know".
-- An owner who marks it done ends it for every owner who has it, by the feed's own rule.
+- Each owner has an item of their own, which only they mark done: two may see two different papers on one rule. So no owner sees that another has dealt with it, and an item that an owner marked done isn't raised again for another paper on the same rule of the same version.
+- The item gives the day of the approval as its own, also where the cure was linked later: an owner who looked at the project in between isn't told that it is new.
 
 ## The office in a statement
 

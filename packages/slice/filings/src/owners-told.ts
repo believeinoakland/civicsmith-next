@@ -1,17 +1,21 @@
 // What the owners of a project are told of a letter that is approved and not sent: that it speaks of a rule whose breach was
 // since put right, or of which something tells otherwise how it stood, by what not everyone in the project sees. Whoever
 // wrote the letter may not know, and is told nothing by it. It judges nothing anew: it says to an owner what the letter's
-// page says to them (`rulesOtherwise`). An item is derived at each reading, and nothing is kept of it.
+// page says to them (`rulesOtherwise`). Each owner has an item of their own, since two may see two papers on one rule: what one
+// marks done would else take from the other what only they know, and tell them that the first was told something. An item is
+// derived at each reading, and nothing is kept of it.
+import type { Id } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
-import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { actionOver, type RuleOtherwise } from "@civicsmith/slice-filing-facts";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, TYPE } from "./declare.ts";
 import { type TextSeen, textSeen } from "./eyes.ts";
-import { approvalsHeld, textsApproved } from "./held.ts";
+import { approvalsHeld, textHeld, textsApproved } from "./held.ts";
 import { latestOf } from "./outgoing.ts";
 import { rulesOtherwise } from "./spoken.ts";
+import { sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -37,14 +41,17 @@ const instanceOf = ({ norm, portion, citedAs }: RuleOtherwise) =>
     ? { kind: "norm", id: norm, title: citedAs }
     : { kind: "norm_portion", id: `${norm} ${portion}`, title: citedAs };
 
-/** What an owner is told of one text, by each code apart; nothing to anybody else. That the caller owns the project is
- *  asked before anything is judged. */
+/** Whether a call is that of an owner who may act in a project. */
+function owns(state: State, ctx: CallContext, project: Id<string>): boolean {
+  const place = gate(state.given.stances, ctx, project);
+  return place.ok && place.value.acts.may && place.value.acts.owns;
+}
+/** What an owner is told of one text of their project, by each code apart. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function toldOf(state: State, { text, eyes }: TextSeen): readonly { readonly place: 0 | 1; readonly item: Item }[] {
   const { project } = text;
+  const { caller } = eyes.ctx;
   if (project === null || eyes.action === null || actionOver(eyes.action)) return [];
-  const place = gate(state.given.stances, eyes.ctx, project);
-  if (!place.ok || !place.value.acts.may || !place.value.acts.owns) return [];
   const of = latestOf(state, text);
   const [first] = approvalsHeld(state, text.text).filter(
     (one) => one.version === of.version.version && one.state === "standing",
@@ -57,11 +64,17 @@ function toldOf(state: State, { text, eyes }: TextSeen): readonly { readonly pla
     if (its.length === 0) return [];
     const says = { code, values: {} } as const;
     const item: Item = {
-      ...{ kind: OTHERWISE, key: `${of.version.act} ${code}`, summary: says, detail: says },
+      ...{ kind: OTHERWISE, key: `${of.version.act} ${code} ${caller}`, summary: says, detail: says },
       ...{ subject: { kind: TYPE.name, id: text.text, title: null }, instances: its.map(instanceOf) },
       case: { kind: "project", id: project },
       basis: { rests: [{ kind: "action", id: text.action }], derivation: { shown: true, how: says } },
-      ...{ door: null, options: [], raised: { at: first.at }, deadline: null, addressed: [{ to: "owners", project }] },
+      ...{
+        door: null,
+        options: [],
+        raised: { at: first.at },
+        deadline: null,
+        addressed: [{ to: "member", member: caller }],
+      },
     };
     return [{ place, item }];
   });
@@ -77,10 +90,20 @@ export const ownersProducer = (state: State): ItemProducerSpec => ({
     // A place is that of the text, twice over, and of which of its two items.
     const from = orderAfter(state, LIST, after, -1);
     if (!from.ok) return refuse(from.code as string as ForeignCode);
+    // That the caller owns the project, and that the text isn't sent, is asked before any sight is judged, since every letter
+    // that was ever approved is passed here.
+    const owned = new Map<string, boolean>();
+    const isTheirs = (id: string): boolean => {
+      const project = textHeld(state, id)?.project ?? null;
+      if (project === null) return false;
+      const is = owned.get(project) ?? owns(state, ctx, project);
+      owned.set(project, is);
+      return is && sentNow(state, id) === null;
+    };
     const found: { readonly order: number; readonly item: Item }[] = [];
     for (const { text, order } of textsApproved(state, Math.floor(from.value / 2) - 1)) {
       if (found.length > limit) break;
-      const seen = textSeen(state, ctx, text);
+      const seen = isTheirs(text) ? textSeen(state, ctx, text) : null;
       for (const { place, item } of seen === null ? [] : toldOf(state, seen))
         if (2 * order + place > from.value) found.push({ order: 2 * order + place, item });
     }

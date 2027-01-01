@@ -1202,7 +1202,8 @@ export type OwnersToldCode = "approved_rule_put_right" | "approved_rule_otherwis
  *  each of the two codes, each rule told an instance, while the latest version has an approval standing, by whomever, the
  *  text isn't sent and its action goes on. It goes by that owner's own sight, and says what the text's page says to them.
  *  Nobody else is told that there is one, or that none could be: not who wrote the text, nor an owner who doesn't see what
- *  it goes by. It holds nothing up, since that would tell. It leaves also by the feed's own "done". */
+ *  it goes by. It holds nothing up, since that would tell. Each owner has one of their own, which
+ *  leaves also by the feed's own "done", for that owner alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with

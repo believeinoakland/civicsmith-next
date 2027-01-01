@@ -1,4 +1,4 @@
-// Civicsmith's own statement for outside the team (the contract's head, "Civicsmith's statement in a text"): what it says
+// Civicsmith's own statement for outside the team (the contract's head, "Civicsmith's statement outside the team"): what it says
 // now, which of them an action carries, and which norms a text names. Nothing here words an outcome: `civicsmithSays` does.
 import { ruleList } from "@civicsmith/found-jurisdictions";
 import type { RuleList } from "@civicsmith/found-rule-questions";
