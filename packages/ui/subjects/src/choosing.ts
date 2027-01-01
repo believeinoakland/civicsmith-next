@@ -119,8 +119,10 @@ function choosing<T, A>(given: {
 
 // ---- somebody or something the record follows ----
 
-/** `apart` is what tells one from another that has the same name, where one was offered beside it. */
-export type Whom = Pick<Entity, "id" | "label" | "kind"> & { readonly apart?: Apart };
+/** `apart` is what tells one from another that has the same name, where one was offered beside it; `aliases`, the other
+ *  names, as they were found with it. */
+export type Whom = Pick<Entity, "id" | "label" | "kind"> &
+  Partial<Pick<Entity, "aliases">> & { readonly apart?: Apart };
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
 export const chooseWhom = (given: {
   readonly key: string;
