@@ -2,6 +2,7 @@
 - packages/found/redaction (whole; pdf-compact-rare.test.ts has passed by `pnpm once`; pdf-compact-names.test.ts was changed and not run)
 - packages/slice/filings (own-words.cases.ts changed, not run)
 - packages/found/jurisdictions, packages/found/recognisers, packages/found/rule-questions: they read `other_abbreviations`. By search no case of theirs rests on a sentence ending at "Stat."
+- packages/edge/words (one sentence changed by the reader, 376a20f1f8; nothing run)
 # Left
 - The third kind of nf0p5q7fz: see pr.md; Arch to say whether the notice closes.
 - PDF's own `MacExpertEncoding`, named by the PDF's font and not by its program, is still not known (font-table.ts `namedGlyphs`). Not in the notice; refused or shown by a reader's font, as before.
