@@ -86,8 +86,12 @@
 // stays. Any words do, and they are kept with the approval, for whoever reads the text's page, and stand in no file. A
 // sentence without one, as a salutation, is not asked about, nor an opinion, a question, what the team does, or one in a
 // language that the check doesn't read; nor what the record, the profile or the team filled a blank with, while no member
-// changed it; nor the name that the text closes with, where its last line is nothing else. The same member isn't asked again of a sentence with the same words, cites, way of
-// stating and missing word; another says their own.
+// changed it. What a member typed into the action is none of that, though it fills a blank by itself (`addressee_role` and
+// `addressee_described` of no office, `laws`, the words of `dates`): it is asked about like the writer's own, but for the
+// days in `dates`, and a law that the action names as a rule of the record's, by that rule's citation. Whom the action
+// speaks to may be named in any sentence, so nobody is asked of that name, whoever typed it. Nor is anybody asked of the
+// name that the text closes with, where its last line is nothing else. The same member isn't asked again of a sentence
+// with the same words, cites, way of stating and missing word; another says their own.
 //
 // Rule: a cite names an edition. A published finding that a member cites at an older edition is kept at the newest that
 // claims the same, by which alone it may be cited now, and the cite says at which they gave it (`movedFrom` of `TextCite`),
