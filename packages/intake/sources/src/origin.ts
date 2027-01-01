@@ -3,14 +3,24 @@
 import { type Arrived, arrivalNamed, arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
 import type { ItemKnown } from "@civicsmith/intake-inbox";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
-import type { SourcesState } from "./state.ts";
+import { arrivalStated, isOfficeName } from "@civicsmith/kernel-provenance";
+import { parseActor, sql } from "@civicsmith/kernel-store";
+import { idOf, type SourcesState } from "./state.ts";
 import { GIVER, MADE_FROM } from "./tables.ts";
 import { isSet, msOf, textOrNull } from "./values.ts";
 import { governing, itemOfArrival, itemsOfDocument } from "./view.ts";
 
-/** Who gave one arrival: a source, no person, or a member has still to say. */
-export type Gave = { readonly by: string } | "no_one" | "unstated";
+/** Who gave one arrival: a source; an office or a public body, which is no person and so no source; nobody; or a member
+ *  has still to say. */
+// canon:d5fzkw — Source and disclosure
+export type Gave = { readonly by: string } | { readonly office: string } | "no_one" | "unstated";
+/** The source that gave an arrival, or `null`. */
+export const sourceOf = (gave: Gave): string | null => (typeof gave === "object" && "by" in gave ? gave.by : null);
+/** The office that gave an arrival, or `null`. */
+export const officeOf = (gave: Gave): string | null =>
+  typeof gave === "object" && "office" in gave ? gave.office : null;
+/** Whether an arrival came from no person: an office gave it, or nobody did. */
+export const isNoPerson = (gave: Gave): boolean => gave === "no_one" || officeOf(gave) !== null;
 
 /** One arrival that a document stands on: the document it is of; its name, `null` for one that may have been and of which
  *  nothing is kept; who gave it; whether it came through the inbox, and the item it came as. */
@@ -47,30 +57,57 @@ export type Origin = {
 
 type Stated = Pick<Behind, "gave" | "beside">;
 
-/** What the statement of an arrival made last says, or that there is none; and what a part opened after it says
+/** Whether words name a member of the team, who never gave what a member brought in. */
+// canon:hpw9ba — The capturing member is never recorded as the source
+export function isMember(state: SourcesState, words: string, broughtBy: string | null): boolean {
+  const name = words.trim().replace(/^@\s*/, "").toLowerCase();
+  if (name === broughtBy?.toLowerCase()) return true;
+  const actor = parseActor(name);
+  return actor.ok && state.given.activeMember(actor.value);
+}
+
+/** Who gave an arrival by what its member said as they brought it in, where nobody has stated it since: an office, or
+ *  nobody. That a person did makes no source, so a member has still to say who, and it reads as not said. So does one
+ *  that came before the copy was put back here: what was stated of it since may stand in a part that isn't opened. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+function gaveAtFirst(state: SourcesState, { document, at, by }: Came): Gave {
+  const source = state.hadHere(at) ? arrivalStated(state.given.provenance, idOf(document), at)?.source : null;
+  if (source?.source !== "stated") return "unstated";
+  if (source.gave === "no_one") return "no_one";
+  const isOffice = source.gave === "office" && isOfficeName(source.giver) && !isMember(state, source.giver, by);
+  return isOffice ? { office: source.giver.trim() } : "unstated";
+}
+
+/** One arrival as its receipt is found by. */
+type Came = { readonly document: string; readonly arrival: string; readonly at: Instant; readonly by: string | null };
+
+/** What the statement of an arrival made last says, or else what its receipt does; and what a part opened after it says
  *  besides. */
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-function statedOf(state: SourcesState, arrival: string): Stated {
+function statedOf(state: SourcesState, came: Came): Stated {
   const stated = state.rows(
-    sql`SELECT source, at, opened FROM ${GIVER} WHERE arrival = ${arrival} ORDER BY at DESC, seq DESC`,
+    sql`SELECT source, office, at, opened FROM ${GIVER} WHERE arrival = ${came.arrival} ORDER BY at DESC, seq DESC`,
   );
   const [governs] = stated;
-  if (governs === undefined) return { gave: "unstated", beside: [] };
+  if (governs === undefined) return { gave: gaveAtFirst(state, came), beside: [] };
   const by = textOrNull(governs.source);
+  const office = textOrNull(governs.office);
   // Of what came with parts, the statement made last alone says who gave it there.
   const there = governs.opened === null ? stated.find(({ opened }) => opened !== null) : undefined;
   const other =
     there !== undefined && msOf(String(governs.at)) <= msOf(String(there.opened)) ? textOrNull(there.source) : null;
-  return { gave: by === null ? "no_one" : { by }, beside: other === null || other === by ? [] : [other] };
+  const gave = by !== null ? { by } : office !== null ? { office } : "no_one";
+  return { gave, beside: other === null || other === by ? [] : [other] };
 }
 
 /** Who gave what came as an item: a knock's sender for good. What another package's kind of item brought names no source
  *  of its own, so its giver is stated as an upload's is. */
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-const gaveAs = (state: SourcesState, arrival: string, item: ItemKnown | null): Stated & Pick<Behind, "statable"> =>
+const gaveAs = (state: SourcesState, came: Came, item: ItemKnown | null): Stated & Pick<Behind, "statable"> =>
   item?.kind === "knock"
     ? { gave: { by: String(item.source) }, beside: [], statable: false }
-    : { ...statedOf(state, arrival), statable: true };
+    : { ...statedOf(state, came), statable: true };
 
 // canon:d5fzkw — Source and disclosure
 // canon:hpw9ba — The capturing member is never recorded as the source
@@ -78,7 +115,7 @@ function behindOf(state: SourcesState, document: string, { arrival, at, by, came
   const one = { document, arrival, at, broughtBy: by, throughInbox: came === "pulled" };
   if (came !== "given" && came !== "pulled") return { ...one, gave: "no_one", beside: [], statable: false, item: null };
   const item = itemOfArrival(state, arrival);
-  return { ...one, ...gaveAs(state, arrival, item), item };
+  return { ...one, ...gaveAs(state, { document, arrival, at, by }, item), item };
 }
 
 /** The arrivals still known here of a document that is gone, when capture no longer says how it arrived: those that
@@ -94,20 +131,19 @@ function remembered(state: SourcesState, document: string): readonly Behind[] {
             at: item.filed.arrived,
             broughtBy: item.filed.by,
             throughInbox: true,
-            ...gaveAs(state, item.filed.arrival, item),
+            ...gaveAs(state, { ...item.filed, document, at: item.filed.arrived }, item),
             item,
           },
         ],
   );
-  const stated = governing(state, { document }).map((row) => ({
-    document,
-    arrival: String(row.arrival),
-    at: String(row.arrived) as Instant,
-    broughtBy: textOrNull(row.brought_by),
-    throughInbox: isSet(row.pulled),
-    ...gaveAs(state, String(row.arrival), null),
-    item: null,
-  }));
+  const stated = governing(state, { document }).map((row) => {
+    const arrival = String(row.arrival);
+    const at = String(row.arrived) as Instant;
+    const by = textOrNull(row.brought_by);
+    const throughInbox = isSet(row.pulled);
+    const given = gaveAs(state, { document, arrival, at, by }, null);
+    return { document, arrival, at, broughtBy: by, throughInbox, ...given, item: null };
+  });
   return [...items, ...stated.filter((one) => items.every(({ arrival }) => arrival !== one.arrival))];
 }
 

@@ -76,6 +76,7 @@ export function sourceHere(
       sources: [],
       howTheyKnow,
       unsaid: [],
+      handed: null,
     };
   }
   const told = attributionOf(state.given.sources, ctx, id, "public");

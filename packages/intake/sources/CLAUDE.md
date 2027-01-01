@@ -28,6 +28,7 @@ What a change must keep:
 - Nobody opens on their own word a detail that they may not read: a consent to show it, or that one in doubt holds, is said by its readers alone (`opensUnread` in `consent.ts`), and the others are told. What a source answers by their secret opens it whoever records it.
 - What the inbox holds is asked there at each use, by its contract, and never kept here. A sender may stand there under two ids (`Sender.same`): what one of them took back, or gave, is the other's too.
 - An answer that something is hidden from the caller is never one that reads as "no source".
+- An office or a public body is no source, and has no page: `isNoPerson` of `origin.ts` alone says what came from no person, and until a member states a giver the receipt's own word counts (`gaveAtFirst`), but not that of a receipt that came with a copy put back.
 - What was learned of a source through an item or a document that is limited stays with those who may see that, however the source is met again.
 - A package that publishes is given the day a knock came in to publish, never the receipt's id; the time only by `arrivalsGiven`, and every day material came in by `daysGiven`, with no sight applied, both to judge by and never to publish; and is told which timestamps would tell the hour (`TimestampsShown`).
 - Whether a member knows who a source is stands on that member's own word, is told to nobody else but the package that publishes, and is never read from anything else they recorded; nor may it keep a source in anybody else's sight (`letGo` in `consumers.ts`).

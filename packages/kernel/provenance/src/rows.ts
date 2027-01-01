@@ -5,6 +5,7 @@ import type { CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type {
   AddressVaried,
+  ArrivalStated,
   AuthorityRaised,
   ContentAuthority,
   DirectedByNone,
@@ -191,6 +192,15 @@ export function isAttestation(evidence: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** When and how a member made or obtained a record in person, and their word, as the hop of theirs says; `null` where
+ *  their words aren't here. */
+export function attestedIn({ asserts, evidence }: Hop): ArrivalStated["made"] {
+  const { at } = asserts;
+  if (at === null || !isAttestation(evidence)) return null;
+  const words = JSON.parse(evidence) as { readonly device_or_setting?: unknown; readonly attestation?: unknown };
+  return { at, deviceOrSetting: String(words.device_or_setting), attestation: String(words.attestation) };
 }
 
 /** What a row keeps of a fetch in a member's own browser: one recorded before the last two were asked has neither. */

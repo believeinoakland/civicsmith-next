@@ -5,9 +5,10 @@ import type { Audience, EntryId, ItemKnown } from "@civicsmith/intake-inbox";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   Attribution,
+  HandedIn,
   PublicAt,
   Rests,
   Shown,
@@ -21,7 +22,7 @@ import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
 import { detailRow, History, opened, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
-import { type Behind, originOf } from "./origin.ts";
+import { type Behind, isNoPerson, officeOf, originOf, sourceOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { DETAIL, ENTRY, GIVER, LEARNED_FROM } from "./tables.ts";
@@ -135,9 +136,10 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
   const view = new View(state, null);
   const { arrivals } = originOf(state, document);
   const sources = new Map<string, Behind[]>();
-  for (const arrival of arrivals)
-    if (typeof arrival.gave === "object")
-      sources.set(arrival.gave.by, [...(sources.get(arrival.gave.by) ?? []), arrival]);
+  for (const arrival of arrivals) {
+    const source = sourceOf(arrival.gave);
+    if (source !== null) sources.set(source, [...(sources.get(source) ?? []), arrival]);
+  }
   // In an order that tells nothing of which came first, since a list may be published as it is given.
   const told = [...sources].sort(byKey).map(([source, from]): SourceTold => {
     const shown = shownOf(view, source, audience, (entry) => seenByAllWhoSee(state, document, entry));
@@ -154,16 +156,30 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
   const isUnstated = arrivals.some(({ gave }) => gave === "unstated");
   const isNamed = told.some(({ withheld }) => withheld === null);
   const areAllNamed = !isUnstated && told.every(({ withheld }) => withheld === null);
-  const without = arrivals.find(({ gave }) => gave === "no_one");
+  const impersonal = arrivals.filter(({ gave }) => isNoPerson(gave));
+  const [without] = impersonal;
   const genuine = genuineNow(state, document);
-  if (without !== undefined)
-    return { rests: "no_source", sources: [], timestamps: areAllNamed ? "any" : { since: without.at }, genuine };
+  if (without !== undefined) {
+    const timestamps = areAllNamed ? "any" : { since: without.at };
+    return { rests: "no_source", sources: [], timestamps, genuine, handed: handedOf(impersonal) };
+  }
   return {
     rests: isNamed ? "named" : isUnstated ? "undetermined" : "withheld",
     sources: told,
     timestamps: areAllNamed ? "any" : ("day_end" satisfies TimestampsShown),
     genuine,
+    handed: null,
   };
+}
+
+/** The arrival that a case tells of, of those that came from no person, where a member brought it in: `null` where
+ *  one of them came by itself, as a fetch does, which says more than anybody's word; and of what nobody gave though it
+ *  came through the inbox, where somebody put it. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+function handedOf(impersonal: readonly Behind[]): HandedIn | null {
+  if (impersonal.some(({ statable }) => !statable)) return null;
+  const told = impersonal.find(({ gave, throughInbox }) => officeOf(gave) !== null || !throughInbox);
+  return told === undefined ? null : { at: told.at, by: told.broughtBy as Actor | null, office: officeOf(told.gave) };
 }
 
 /** A receipt as a package that publishes is given it: never its id, nor its time. */
@@ -203,9 +219,9 @@ export function restsOf(
  *  that no person gave. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function sourcesBehind(state: SourcesState, document: string): readonly string[] {
-  if (originOf(state, document).arrivals.some(({ gave }) => gave === "no_one")) return [];
+  if (originOf(state, document).arrivals.some(({ gave }) => isNoPerson(gave))) return [];
   const { arrivals } = originOf(state, document, { untold: true });
-  return arrivals.flatMap(({ gave, beside }) => [...(typeof gave === "object" ? [gave.by] : []), ...beside]);
+  return arrivals.flatMap(({ gave, beside }) => [sourceOf(gave), ...beside]).filter((source) => source !== null);
 }
 
 /** Everyone whom standing entries say is one person with a source, or who presented the same secret, through any number
@@ -268,7 +284,8 @@ export function waitingSince(state: SourcesState): Waiting {
  *  its giver now. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function isHeld(state: SourcesState, waiting: Waiting, arrival: Behind): boolean {
-  if (typeof arrival.gave === "object" && waiting.has(arrival.gave.by)) return true;
+  const source = sourceOf(arrival.gave);
+  if (source !== null && waiting.has(source)) return true;
   if (arrival.beside.some((source) => waiting.has(source))) return true;
   if (!arrival.statable) return false;
   const stated = state.rows(sql`SELECT source, at FROM ${GIVER} WHERE arrival = ${arrival.arrival} ORDER BY at, seq`);
@@ -288,7 +305,7 @@ export function withdrawalsWaiting(sources: Sources, documents: readonly Id<stri
     const held = (arrival: Behind): boolean => isHeld(state, waiting, arrival);
     // Whoever sent the bytes untold holds the document too, and one that came so from no person frees it of nobody.
     const { arrivals } = originOf(state, document);
-    if (arrivals.some((arrival) => arrival.gave === "no_one" && !held(arrival))) return false;
+    if (arrivals.some((arrival) => isNoPerson(arrival.gave) && !held(arrival))) return false;
     return originOf(state, document, { untold: true }).arrivals.some(held);
   });
 }

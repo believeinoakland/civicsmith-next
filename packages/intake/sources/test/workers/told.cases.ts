@@ -76,15 +76,19 @@ export const Cases = casesObject({
     const document = await w.bring("bo", "a letter");
     const arrived = at(w.clock.now());
     const seen = async (who: CallerName) => (await w.sourcesOf(who, document)).arrivals;
-    assert.deepEqual(await seen("bo"), [{ arrived, own: true, gave: "unstated", source: null }]);
+    const wrote = { from: "someone I met", custody: null, made: null };
+    const first = { document, arrived, office: null, wrote };
+    assert.deepEqual(await seen("bo"), [{ ...first, own: true, gave: "unstated", source: null }]);
     const one = await w.given("bo", document, "someone_new");
-    assert.deepEqual(await seen("cy"), [{ arrived, own: false, gave: "person", source: one }]);
+    assert.deepEqual(await seen("cy"), [{ ...first, own: false, gave: "person", source: one }]);
     assert.equal((await w.done("cy", source, { source: one ?? "" })).rung, "unknown");
     w.clock.advance(MINUTE);
     assert.equal(await w.given("bo", document, "no_one"), null);
-    assert.deepEqual(await seen("cy"), [{ arrived, own: false, gave: "no_one", source: null }]);
+    assert.deepEqual(await seen("cy"), [{ ...first, own: false, gave: "no_one", source: null }]);
     const stated = await w.done("cy", giversStated, { document, after: null, limit: 1 });
-    assert.deepEqual(stated.items, [{ arrived, source: null, by: "bo", at: at(w.clock.now()), reason: "I was there" }]);
+    assert.deepEqual(stated.items, [
+      { arrived, source: null, office: null, by: "bo", at: at(w.clock.now()), reason: "I was there" },
+    ]);
     // Nobody but bo, who recorded them, sees a source whom nothing here came from any more, nor that one is left out.
     assert.equal(stated.next, null);
     const own = await w.done("bo", giversStated, { document, after: null, limit: 9 });
@@ -214,7 +218,7 @@ export const Cases = casesObject({
       withheld: "nothing_allows_naming",
       said: [],
     };
-    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end", genuine: null };
+    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end", genuine: null, handed: null };
     assert.deepEqual(await w.attribution(document), withheld);
     assert.equal(JSON.stringify(withheld).includes(receipt), false);
     const { entry } = await w.disclosed("ann", one);
@@ -234,6 +238,7 @@ export const Cases = casesObject({
       ],
       timestamps: "any",
       genuine: null,
+      handed: null,
     });
   },
 

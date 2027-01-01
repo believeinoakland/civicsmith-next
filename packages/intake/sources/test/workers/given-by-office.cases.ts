@@ -1,0 +1,140 @@
+// What an office gave, and what a member took from a public place: as they said when they brought it in, and as stated
+// since; and what is told of it beside whoever else gave the same bytes.
+import assert from "node:assert/strict";
+import type { Arrival } from "@civicsmith/intake-gathering";
+import type { GivenAs } from "@civicsmith/kernel-provenance";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { giversStated, type Rests, recordConsent, recordGiver } from "../../contract.ts";
+import { at, type CallerName, MINUTE, moved, refusedWith, WORDS, type World, world } from "./support.ts";
+
+const CLERK = "the Town Clerk's office";
+const said = (from: string, gave?: GivenAs): { readonly arrival: Arrival } => ({
+  arrival: { came: "given", from, where: { custody: "only me" }, ...(gave !== undefined && { gave }) },
+});
+const stated = (w: World, who: CallerName, document: string, giver: Parameters<World["given"]>[2], arrived: string) =>
+  w.done(who, recordGiver, { document, arrived, giver, reason: "I was there" });
+
+type Kind = "office" | "nobody" | "named" | "withheld" | "unsaid";
+type Told = readonly [Rests, "any" | "day_end" | "since"];
+/** The table of `Rests`, each pair once. */
+const TABLE: Readonly<Record<Kind, Readonly<Partial<Record<Kind, Told>>>>> = {
+  office: {
+    office: ["no_source", "any"],
+    nobody: ["no_source", "any"],
+    named: ["no_source", "any"],
+    withheld: ["no_source", "since"],
+    unsaid: ["no_source", "since"],
+  },
+  nobody: {
+    nobody: ["no_source", "any"],
+    named: ["no_source", "any"],
+    withheld: ["no_source", "since"],
+    unsaid: ["no_source", "since"],
+  },
+  named: { named: ["named", "any"], withheld: ["named", "day_end"], unsaid: ["named", "day_end"] },
+  withheld: { withheld: ["withheld", "day_end"], unsaid: ["undetermined", "day_end"] },
+  unsaid: { unsaid: ["undetermined", "day_end"] },
+};
+
+/** Has a member bring the bytes in as one kind of arrival, answering its document and instant. */
+async function arrive(w: World, who: CallerName, text: string, kind: Kind) {
+  w.clock.advance(MINUTE);
+  const gave = kind === "office" ? "office" : kind === "nobody" ? "no_one" : undefined;
+  const document = await w.bring(who, text, said(kind === "office" ? `${CLERK} (${who})` : "Jane, a friend", gave));
+  const arrived = at(w.clock.now());
+  if (kind === "named" || kind === "withheld") {
+    const { source } = await stated(w, who, document, "someone_new", arrived);
+    if (kind === "named") {
+      const { entry } = await w.disclosed(who, source ?? "", { readers: [who] });
+      const to = { detail: { entry }, audience: "public" } as const;
+      await w.done(who, recordConsent, { source: source ?? "", to, given: at(w.clock.now()), evidence: WORDS });
+    }
+  }
+  return { document, arrived, kind, who };
+}
+
+export const Cases = casesObject({
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  // canon:170x29 — An upload requires the member's statement of where the file came from
+  "every two kinds of arrival of the same bytes come to what the table says, whichever came first": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const kinds = Object.keys(TABLE) as readonly Kind[];
+    for (const one of kinds)
+      for (const other of kinds) {
+        const label = `${one}, then ${other}`;
+        const first = await arrive(w, "ann", label, one);
+        const second = await arrive(w, "bo", label, other);
+        assert.equal(second.document, first.document, label);
+        const [rests, timestamps] = TABLE[one][other] ?? TABLE[other][one] ?? assert.fail(label);
+        const impersonal = [first, second].find(({ kind }) => kind === "office" || kind === "nobody");
+        const told = await w.attribution(first.document);
+        assert.equal(told.rests, rests, label);
+        assert.deepEqual(told.timestamps, timestamps === "since" ? { since: impersonal?.arrived } : timestamps, label);
+        const office = impersonal?.kind === "office" ? `${CLERK} (${impersonal.who})` : null;
+        const handed = impersonal === undefined ? null : { at: impersonal.arrived, by: impersonal.who, office };
+        assert.deepEqual(told.handed, handed, label);
+        if (impersonal !== undefined) assert.ok(!JSON.stringify(told).includes("Jane"), label);
+      }
+  },
+
+  // canon:d5fzkw — Source and disclosure
+  // canon:hpw9ba — The capturing member is never recorded as the source
+  "an office is stated by name and is no source, and no member's handle is one, stated or as it was brought in": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "a certificate", said("Jane, a friend", "person"));
+    const arrived = at(w.clock.now());
+    const wrote = { from: "Jane, a friend", custody: "only me", made: null };
+    const seen = async () => (await w.sourcesOf("cy", document)).arrivals;
+    const alike = { document, arrived, own: false, source: null, wrote };
+    assert.deepEqual(await seen(), [{ ...alike, gave: "unstated", office: null }]);
+    const as = (office: string) =>
+      w.ask("ann", recordGiver, { document, arrived, giver: { office }, reason: "I was there" });
+    refusedWith(await as("@Bo"), "handed_by_member");
+    refusedWith(await as(`${CLERK}\nRoom 2`), "words_malformed");
+    assert.equal(await w.given("ann", document, { office: CLERK }), null);
+    assert.deepEqual(await seen(), [{ ...alike, gave: "office", office: CLERK }]);
+    const { items } = await w.done("cy", giversStated, { document, after: null, limit: 9 });
+    assert.deepEqual(
+      items.map(({ source, office }) => [source, office]),
+      [[null, CLERK]],
+    );
+    const handed = await w.bring("ann", "a note", said("bo", "office"));
+    assert.deepEqual(
+      (await w.sourcesOf("cy", handed)).arrivals.map(({ gave, office }) => [gave, office]),
+      [["unstated", null]],
+    );
+  },
+
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  // canon:xvmk0h — A source's records are exempt from purge and never leak
+  "in a copy put back nothing is taken from what a receipt says until a part is opened, since it may have been put right":
+    async (state, env) => {
+      const w = await world(state, env);
+      const righted = await w.bring("ann", "a memo", said("the counter", "no_one"));
+      const one = await w.given("ann", righted, "someone_new");
+      const certificate = await w.bring("ann", "a certificate", said("Jane, a friend"));
+      await w.given("ann", certificate, { office: CLERK });
+      const part = await w.part("ann");
+      const back = await moved(w);
+      const gave = async (document: string) =>
+        (await back.sourcesOf("ann", document)).arrivals.map(({ gave: by, source, office }) => [by, source, office]);
+      const nothing = [["unstated", null, null]];
+      assert.deepEqual([await gave(righted), await gave(certificate)], [nothing, nothing]);
+      assert.equal((await back.attribution(righted)).rests, "undetermined");
+      assert.equal(back.opens(part), 0);
+      assert.deepEqual(
+        [await gave(righted), await gave(certificate)],
+        [[["person", one, null]], [["office", null, CLERK]]],
+      );
+      // What comes in here since is taken by its receipt again.
+      const leaflet = await back.bring("ann", "a leaflet", said("the counter", "no_one"));
+      assert.deepEqual(await gave(leaflet), [["no_one", null, null]]);
+    },
+});

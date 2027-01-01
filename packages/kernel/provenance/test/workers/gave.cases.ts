@@ -4,7 +4,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
-import { type GivenAs, type Observation, PROVENANCE_READINGS, receiptsOf, sourceStated } from "../../contract.ts";
+import { arrivalStated, type GivenAs, type Observation, PROVENANCE_READINGS, receiptsOf } from "../../contract.ts";
 import { capture, digest, direct, unpackedFrom, uploaded, world } from "./support.ts";
 
 const given = (giver: string, gave: GivenAs): Observation => ({
@@ -27,11 +27,22 @@ export const Cases = casesObject({
       assert.deepEqual(unasked.receipt.source, { source: "stated", giver: "Dana Ortiz" });
       const fetched = capture(w, digest("page"), direct());
 
-      const said = ({ document, at }: typeof office.receipt) => sourceStated(w.provenance, document, at);
-      assert.deepEqual(said(office.receipt), office.receipt.source);
-      assert.deepEqual(said(unasked.receipt), unasked.receipt.source);
-      assert.equal(said(fetched.receipt), null);
-      assert.equal(sourceStated(w.provenance, office.receipt.document, "2020-01-01T00:00:00.000Z" as Instant), null);
+      const madeAt = "2026-12-01T18:00:00Z" as Instant;
+      const photo = capture(w, digest("photo"), {
+        route: "in_person",
+        locator: { locator: "in_hand", custody: "kept by me" },
+        madeAt,
+        deviceOrSetting: "a phone",
+        attestation: "I took it.",
+      });
+
+      const said = ({ document, at }: typeof office.receipt) => arrivalStated(w.provenance, document, at);
+      const none = { source: null, custody: null, made: null, isHere: true };
+      assert.deepEqual(said(office.receipt), { ...none, source: office.receipt.source, custody: "only me" });
+      assert.deepEqual(said(fetched.receipt), none);
+      const made = { at: madeAt, deviceOrSetting: "a phone", attestation: "I took it." };
+      assert.deepEqual(said(photo.receipt), { ...none, custody: "kept by me", made });
+      assert.equal(arrivalStated(w.provenance, office.receipt.document, "2020-01-01T00:00:00.000Z" as Instant), null);
     },
 
   // canon:xvmk0h — A source's records are exempt from purge and never leak
@@ -45,6 +56,11 @@ export const Cases = casesObject({
     putBack(kernelStore, w.store, PROVENANCE_READINGS.owner, copy);
     const source = { source: "not_carried", was: "stated", gave: "no_one" };
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("bylaw"))[0]?.source, source);
-    assert.deepEqual(sourceStated(w.provenance, receipt.document, receipt.at), source);
+    assert.deepEqual(arrivalStated(w.provenance, receipt.document, receipt.at), {
+      source,
+      custody: null,
+      made: null,
+      isHere: false,
+    });
   },
 });

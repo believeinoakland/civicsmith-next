@@ -59,11 +59,11 @@ import { isTeamsCopy as isTeamsCopyImpl } from "./src/holding.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
+  arrivalStated as arrivalStatedImpl,
   awaitingDetermination as awaitingDeterminationImpl,
   receiptsAt as receiptsAtImpl,
   receiptsOf as receiptsOfImpl,
   recordReceipt as recordReceiptImpl,
-  sourceStated as sourceStatedImpl,
   undeterminedRaised as undeterminedRaisedImpl,
 } from "./src/receipts.ts";
 import {
@@ -729,12 +729,21 @@ export const recordReceipt: (
 export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha256Hex) => readonly Receipt[] =
   receiptsOfImpl;
 
-/** Takes provenance's handle, a document and the instant of one arrival of it, and returns where that came from, as the
- *  last receipt of the document up to that instant says, which states every arrival that said the same as the one
- *  before; `null` where there is none, or it wasn't received. Internal: it applies no sight. */
+/** What the member who brought an arrival in wrote of it: where it came from; the custody notes of what was held in hand;
+ *  and, of a record made or obtained in person, when, with what or where, and their word; each `null` for none.
+ *  `isHere` is false where any of these words are in a part of a copy put back that isn't opened. */
+export type ArrivalStated = {
+  readonly source: Receipt["source"];
+  readonly custody: string | null;
+  readonly made: { readonly at: Instant; readonly deviceOrSetting: string; readonly attestation: string } | null;
+  readonly isHere: boolean;
+};
+/** Takes provenance's handle, a document and the instant of one arrival of it, and returns what was written of that one,
+ *  as the last receipt of the document up to that instant states it, which states every arrival that said the same as
+ *  the one before; `null` where there is none. Internal: it applies no sight. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
-export const sourceStated: (provenance: Provenance, document: Id<string>, at: Instant) => Receipt["source"] =
-  sourceStatedImpl;
+export const arrivalStated: (provenance: Provenance, document: Id<string>, at: Instant) => ArrivalStated | null =
+  arrivalStatedImpl;
 
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually
