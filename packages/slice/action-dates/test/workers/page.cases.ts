@@ -33,7 +33,10 @@ export const Cases = casesObject({
     const window = (on: string) => ({ basis: { basis: "window", date: day(on) } });
     await stated(w, one, window("2027-01-20"));
     const next = await stated(w, one, { ...window("2027-01-04"), owedBy: "us" });
-    await w.done("ann", placeHold, { on: { action: one } as never, why: words("They threaten to sue."), from: null });
+    await w.done("ann", placeHold, {
+      ...{ on: { action: one } as never, why: words("They threaten to sue."), from: null },
+      ...{ dispute: words("The lease."), tell: [] },
+    });
 
     const { action } = await w.done("ann", readAction, { action: one });
     assert.deepEqual([action.next?.clock, action.held, action.discloses], [next.clock, true, []]);
