@@ -471,7 +471,8 @@ export function usesOf(state: DatasetsState, row: Row): UsesRead {
 const placesOf = (state: DatasetsState, row: Row): readonly Place[] => heldList(state, listOf.places(Number(row.seq)));
 
 /** The held table of a key, when the call may see it: its first declaration the call may see, a captured table
- *  following its document's sight and a frozen table of acts its events' and that of what states each thing its rows
+ *  following its document's sight and a frozen table of acts its events' (each is among `rests`) and that of what states
+ *  each thing its rows
  *  tell of them. A table is never withheld because a capture the call may not see holds the same bytes. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -535,7 +536,7 @@ export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): bo
   const uses = usesOf(state, row);
   const office = frozenOf(row)?.of === "uses" ? (frozenOf(row) as { office: string | null }).office : null;
   if (office !== null && !entityOf(state.entities, ctx, office).ok) return false;
-  return restsSeen(state, ctx, uses, at) && uses.events.every((event) => restSeen(state, ctx, event, at, []));
+  return restsSeen(state, ctx, uses, at);
 }
 
 /** A declaration by its number. */
