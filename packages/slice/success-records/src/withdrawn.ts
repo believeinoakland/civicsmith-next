@@ -143,6 +143,19 @@ export function outcomeGone(state: State, project: Id<string>, { kind, id }: Sub
   if (one === undefined) return null;
   return { event: one.event, is: cureIs(state, project, one), by: one };
 }
+/** The same of a cure's own event alone, whatever became of the act's. */
+export function cureGone(
+  state: State,
+  project: Id<string>,
+  cure: string,
+): (OutcomeGone & { readonly by: CureLinked }) | null {
+  const read = cureOf(state.given.effects, state.given.whole(), cure);
+  const linked = read.ok ? linkedTo(state, project, read.value.breach, read.value) : [];
+  const own = linked.find((one) => one.cure === cure);
+  return own === undefined || !isCureGone(state, project, own)
+    ? null
+    : { event: own.event, is: cureIs(state, project, own), by: own };
+}
 export type OutcomeGone = {
   readonly event: string;
   readonly is: EventIs;

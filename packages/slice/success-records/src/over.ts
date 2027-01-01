@@ -16,7 +16,7 @@ import { type Carried, evidenceOf, outcomeSeen, outcomesGathered, publishedAs, t
 import { type Gathered, ownSight } from "./own-acts.ts";
 import type { State } from "./state.ts";
 import { ownActRefused, replacedBy, successHeld } from "./successes.ts";
-import { actIs, eventOfAct, mayTellGone, mayTellWithdrawn, outcomeGone } from "./withdrawn.ts";
+import { actIs, cureGone, eventOfAct, mayTellGone, mayTellWithdrawn } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 /** What ended an outcome, and since when, `null` where the record keeps no instant of it. */
@@ -80,9 +80,9 @@ function cureEnded(state: State, ctx: CallContext, project: Id<string>, id: stri
   if (!read.ok || !seen.ok) return null;
   // By what the whole project sees, so alike for each owner, though the cure stands for one by a paper that others don't see.
   // That the event of the breach's act or of a later one was withdrawn is told of that act, which the edition states too.
-  const gone = outcomeGone(state, project, { kind: "cure", id, statement: null });
-  const isOwnGone = gone?.by?.cure === id && gone.by.document !== null;
-  if (!isOwnGone && seen.value.stands) return null;
+  const own = cureGone(state, project, id);
+  const gone = own?.by.document == null ? null : own;
+  if (gone === null && seen.value.stands) return null;
   const { breach, by } = read.value;
   const { ended, because } = seen.value;
   const held = heldWhole(state, breach);
@@ -92,7 +92,7 @@ function cureEnded(state: State, ctx: CallContext, project: Id<string>, id: stri
   const isAlike = (one: CureShown): boolean =>
     "undone" in by ? "undone" in one.by : "followed" in one.by && one.by.followed === by.followed;
   if (held?.curedBy.some((one) => standing.includes(one.cure) && isOf(one, read.value) && isAlike(one))) return null;
-  if (isOwnGone) {
+  if (gone !== null) {
     if (!mayTellGone(state, ctx, gone)) return "unread";
     return { why: "event_withdrawn", since: withdrawnSince(state, ctx, project, gone.event) };
   }

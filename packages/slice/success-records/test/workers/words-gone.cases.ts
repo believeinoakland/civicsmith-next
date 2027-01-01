@@ -57,7 +57,7 @@ export const Cases = casesObject({
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "that an earlier cause went is told, and never as the cause that the case states, whose text a hold may cover":
+  "that an earlier cause went is nothing to a case that states a later one, and that this went is told with its act":
     async (state, env) => {
       const w = world(state, env);
       const its = await breach(w);
@@ -78,6 +78,19 @@ export const Cases = casesObject({
         reason: "It named a witness.",
       });
       const now = slot.movedAfter(TIPS, { ...of, words }, before.next) ?? assert.fail("it can't be told");
-      assert.deepEqual([now.expunged, "gone" in now], [true, false]);
+      assert.deepEqual([now.expunged, "gone" in now && now.gone, now.rules], [false, [], undefined]);
+      const stated = (await w.done("ann", readDetermination, { determination })).determination.cause?.says;
+      const reason = "It named a witness too.";
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromDeterminations, { what: [{ act: stated?.act ?? "" }], ground, reason });
+      const after = slot.movedAfter(TIPS, { ...of, words }, now.next) ?? assert.fail("it can't be told");
+      const gone = (("gone" in after ? after.gone : undefined) ?? []) as readonly {
+        readonly of: string;
+        readonly act: unknown;
+      }[];
+      assert.deepEqual(
+        [after.expunged, gone.map((one) => [one.of, one.act])],
+        [true, [[determination, { ground, by: "ann" }]]],
+      );
     },
 });
