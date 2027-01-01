@@ -37,3 +37,7 @@ Mended there: the head of the last row; a project's list showed a day that isn't
 - Obligations: `Arising` and the joined matches meet in `deriveAll` alone, which both it and `occurrencesOf` ask; `reason`, `isDueUnfound`, `matchRemoved` come after the filter by reading, and its `key` is that of the event that stands. Nothing of late's stands in a file that joined changed but the contract. 99,323 bytes.
 - edge/words: joined has no word; copy's are three places of its own, no key twice.
 - Mended: owed/b24-joined.md is new (the merge would have raised "who must act is not stated" three times); the file names the law that was to state a day itself; the list of a project has one sentence of a day that isn't in its paper.
+
+# The fourth round: time
+- No conflict; the one file both sides changed is edge/words screens.ts (its list of word files). `"passage" in by` is asked of links alone in ui/subjects; no other package reads a link's attestation. The joint's own rows of who took part take the new grade and its doubt.
+- Mended: owed/b24-time.md is new (the merge would have raised "who must act is not stated").
