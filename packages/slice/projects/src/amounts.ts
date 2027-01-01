@@ -81,8 +81,11 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
-/** Whether the words cited for a figure were found not to have its amount, or its year or day. */
-const isUnfound = ({ inText }: MoneyFact): boolean => inText?.amount === false || inText?.period === false;
+/** Whether the words cited for a figure were found not to have its amount, or not its year or day. */
+const isNotFound = ({ inText }: MoneyFact, what: "amount" | "period"): boolean => inText?.[what] === false;
+const isUnfound = (fact: MoneyFact): boolean => isNotFound(fact, "amount") || isNotFound(fact, "period");
+/** Why a sum leaves a figure out by its period. */
+const BY_PERIOD: ReadonlySet<string> = new Set(["period_crosses_edge", "period_coarser", "period_outside"]);
 
 async function amountJudged(
   state: State,
@@ -116,6 +119,10 @@ async function amountJudged(
     const { differs, overlapping, suggested } = sum;
     return untold("not_addable", { differs, overlapping, suggested });
   }
+  // One left out by a year or a day that its own words don't have may belong to the sum all the same.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const byPeriod = new Set(sum.leftOut.flatMap(({ fact, why }) => (BY_PERIOD.has(why) ? [fact] : [])));
+  if (facts.some((fact) => byPeriod.has(fact.id) && isNotFound(fact, "period"))) return untold("period_undetermined");
   if (sum.counted.length === 0) return untold("not_addable");
   const counted = facts.filter(({ id }) => sum.counted.includes(id)).map(valueOf);
   let total: Decimal | null = parseDecimal("0");

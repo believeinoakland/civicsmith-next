@@ -79,4 +79,36 @@ export const Cases = casesObject({
       assert.deepEqual([...over.read.keys()].sort(), [String(amiss.body), String(undated.body)].sort());
       assert.equal(over.gaps, 0);
     },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an amount entered to a year that its words don't have isn't left out of a sum as one of that year": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    reading(w);
+    await purchase(w);
+    await stated(w, "What was spent on tips.");
+    const pier = await entity(w, "body", "Pier one");
+    const pays = async (figure: string, day: string) => {
+      const paper = String((await bring(w, `Pier one paid ${figure} then.`)).document);
+      return { paper, fact: await paid(w, pier, paper, figure, day) };
+    };
+    const inYear = await pays("$150", "2026-03-01");
+    await placed(w, pier, "award", inYear.paper);
+    const amount = { currency: "USD", kind: "payment", phase: null, from: "2026-01-01", to: "2026-12-31" };
+    const needs = [flow(pier, { stages: ["award"], amount: { ...amount, min: null, max: "200" } })];
+    await w.done("ann", C.setCondition, condition(needs));
+    const stands = async () => {
+      const { state: how, needs: read } = await w.done("ann", C.progressOf, { project: TIPS });
+      const need = read[0]?.key ?? assert.fail("it has no need");
+      const { items } = await w.done("ann", C.instancesOf, { project: TIPS, need, state: null, ...FIRST });
+      return [how, items.map((one) => one.amount)];
+    };
+    // One whose words have its year is left out as any other of that year.
+    await pays("$30", "2019-03-01");
+    assert.deepEqual(await stands(), ["met", [{ total: "150", from: [inYear.fact] }]]);
+    await pays("$70", "2019-04-01");
+    assert.deepEqual(await stands(), ["undetermined", [{ total: null, why: "period_undetermined", apart: null }]]);
+  },
 });
