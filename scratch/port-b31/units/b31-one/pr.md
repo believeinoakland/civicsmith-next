@@ -179,7 +179,7 @@ No AI was asked anything for either. What an AI is told in a run of today is wor
 ### What changes for a member
 
 - **An AI that declines is told as one.** The panel says "Its AI declined to answer", that it says nothing against the question, and what may be done: another AI, other words (only to whoever wrote some), or doing it oneself. The queue says so too, and so do a translation and a transcription. Before, it read as an answer that couldn't be read. Nothing that had passed the check is lost by it.
-- **"Nothing was found on ..." is shown only for a body that was looked for by name,** and beneath it always stand two lines: "Texts that only members may read weren't counted. Nor were documents limited to another project, or kept away from AI." Before, no such sentence ever passed for an AI, so that the member got an empty answer. Broader sentences ("the team has none", "no record") are held back.
+- **"Nothing was found on ..." is shown only for a body that was looked for by name,** and beneath it always stand two lines: "Texts that only members may read weren't counted. Nor were documents limited to another project, or kept away from AI." Before, no such sentence ever passed for an AI, so that the member got an empty answer. It can come where something is investigated or explored, and not yet in a plain question. Broader sentences ("the team has none", "no record") are held back.
 - **More of a conversation may be left out** once something that it rests on may no longer go to an AI: a question, a fact, a step or another project's work, and not documents alone. The member reads how many turns.
 - **A request that names something its AI may not have is refused before anybody pays for it.**
 - **Fewer right proposals are sent back for nothing:** an id is no longer taken for a telephone number, and for a quote that was cut the AI is given the whole sentence.
@@ -293,8 +293,9 @@ Technical, a session's. Each has its tradeoff where it has one.
 
 - **The page and the paper's day beside each sentence** (`ui/ai`).
 - **Why a sentence stands alone:** by ruling 38 a sentence that the check holds back, such as "But the check bounced.", can stand without the one beside it and with no word on why. The trial shows how often that comes.
+- **"Nothing was found on ..." in a plain question:** the look that bears it out (`namingDocuments`) is given to investigating and exploring alone (`app/plane`, src/tools.ts).
 
-The first four and these last two come before the offer, after Arch's trial (item 1412).
+The first four and these last three come before the offer, after Arch's trial (item 1412).
 
 ### For Arch: the call that the trial's sender makes
 
@@ -335,10 +336,10 @@ Each held against its own text and the code.
 - `nbbywq8as`: an id that was read or handed is no telephone number (ruling 8).
 - `nkx8wje3j`: a quote refused for a heading before it goes back with the whole stretch, which the AI can give (ruling 9). The check itself is as strict as before, by Arch's answer.
 - `n1kzr03j2`: that an AI declined is told as that, with what to do next (ruling 10).
-- `n0tbg9zbq`: built by the provider's page and not tried, since no AI may be asked (ruling 11).
 
 **Met in part, and left open:**
 
+- `n0tbg9zbq`: built by the provider's page for the AIs of the list, and not tried, since no AI may be asked (ruling 11). An AI that a team adds itself runs on fixed settings without `binds` (`slice/ai-catalog`, `OWN_SETTINGS`), so it can still be refused.
 - `n0rhy0qt4`: for whatever has an entry of its own (rulings 5 and 7). Not for a name without one.
 - `nvfsxd2z9`: Find lists that an amount or a period wasn't found (ruling 12); `ui/find` doesn't show it yet.
 - `ng5jvdxw7`: how an exchange stands is held with the run and goes with its words. Of its faults no code is kept after the end.
