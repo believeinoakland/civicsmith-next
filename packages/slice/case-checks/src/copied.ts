@@ -232,8 +232,8 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       ...one,
       sides: one.sides.map((side) => {
         if (!("says" in side) || !shows(side.at as Cite)) return side;
-        // Beside no amount nothing is said of whether its passage has it.
-        const { notInText: _, ...its } = side;
+        // Beside no amount nothing is said of whether its passage has it, nor whether the record gives any words of it.
+        const { notInText: _, noWords: _none, ...its } = side;
         return isOfIt(side.at as Cite) ? { ...its, says: NOTHING_GIVEN } : { ...side, says: cut(String(side.says)) };
       }),
     })) ?? null;

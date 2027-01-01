@@ -399,6 +399,10 @@ function titleNames({ title, findings }: CaseDocument, of: SentenceEvidence["of"
 }
 const WORDS = /[\p{L}\p{M}\p{Nd}]+/gu;
 
+/** Beneath how many findings of a text such a calculation is looked for, so that no line of findings is walked anew for
+ *  each of its own; what only a deeper one has is told and not refused. */
+const BENEATH_MAX = 200;
+
 function reading(document: CaseDocument) {
   const say = sayIn(document.format);
   const lists = listsOf(document);
@@ -520,6 +524,41 @@ function reading(document: CaseDocument) {
    *  that wasn't found, whose number could be written there too. */
   const definedBy = (id: Id<"CALC">): readonly string[] =>
     isUnfound(id) ? [] : (calculationSaid(id)?.membersWords ?? []);
+  /** The figures that the calculations beneath some findings were given and came to, of those that count one that wasn't
+   *  found as entered. They show nothing: a number that stands there and in nothing else rests on what a member entered. */
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  const unfoundBeneath = (keys: readonly string[]): readonly string[] => {
+    if (!countsAny) return [];
+    const reached = new Set(keys);
+    const most = reached.size + BENEATH_MAX;
+    const rested = new Set<Id<"CALC">>();
+    for (const key of reached) {
+      const { entered, beneath } = restsOf(key);
+      for (const one of entered) rested.add(one);
+      // A set is walked with what is added to it meanwhile.
+      for (const one of beneath) if (reached.size < most) reached.add(one);
+    }
+    return [...rested].flatMap((id) => {
+      const calculation = lists.calculations.get(id);
+      return calculation === undefined ? [] : [...givenTexts(say, calculation), ...resultTexts(say, calculation)];
+    });
+  };
+  const countsAny = document.calculations.some((one) => one.countsUnfound === true);
+  type Rests = { readonly entered: ReadonlySet<Id<"CALC">>; readonly beneath: ReadonlySet<string> };
+  const restsKnown = new Map<string, Rests>();
+  /** Which of those calculations a finding's own legs name, and which findings of the case. */
+  const restsOf = (key: string): Rests => {
+    const known = restsKnown.get(key);
+    if (known !== undefined) return known;
+    const made = { entered: new Set<Id<"CALC">>(), beneath: new Set<string>() };
+    for (const { target } of chain.get(key)?.legs ?? []) {
+      if (target.kind === "calculation" && isUnfound(target.calculation)) made.entered.add(target.calculation);
+      const beneath = target.kind === "inquiry" ? lists.answering.get(target.inquiry) : undefined;
+      if (beneath !== undefined) made.beneath.add(beneath.key);
+    }
+    restsKnown.set(key, made);
+    return made;
+  };
   // Only a finding a project has concluded stands in a case, so its claim is one the record holds.
   // canon:enk06k — Only a concluded finding may be a member of a case
   const claimOf = (finding: ChainFinding): Evidence["claim"] => ({ text: finding.claim, adopted: true });
@@ -737,7 +776,7 @@ function reading(document: CaseDocument) {
       ...[...norms, ...rules].flatMap(({ title, citedAs }) => [title, citedAs]),
     ]),
   ];
-  return { of, names, lists, isShownElsewhere, findingShown, legTexts, definedBy };
+  return { of, names, lists, isShownElsewhere, findingShown, legTexts, definedBy, unfoundBeneath };
 }
 
 /** Whether every longer word of a title begins with a capital, so that no name in it can be told from another word. */
@@ -748,11 +787,12 @@ const isInCapitals = (title: string): boolean =>
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:kz6rn4 — The disclosure is stated and attributed
 export function textsHeld(document: CaseDocument): readonly TextHeld[] {
-  const { of, names, lists, isShownElsewhere, findingShown, legTexts, definedBy } = reading(document);
+  const { of, names, lists, isShownElsewhere, findingShown, legTexts, definedBy, unfoundBeneath } = reading(document);
   const { title, findings, exclusions, contradictions, calculations } = document;
   const holds = (cite: Cite): readonly string[] => of(cite)?.texts ?? [];
   const ofFinding = (key: string): readonly string[] => holds({ to: "finding", finding: key });
-  const relied = findings.filter(({ role }) => role === "relied_on").flatMap(({ key }) => ofFinding(key));
+  const reliedOn = findings.filter(({ role }) => role === "relied_on").map(({ key }) => key);
+  const relied = reliedOn.flatMap(ofFinding);
   const whole = [
     ...document.chain.flatMap(({ key }) => ofFinding(key)),
     ...document.materials.flatMap(({ sha256 }) => holds({ to: "material", material: sha256 })),
@@ -769,7 +809,7 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
     ...calculations.flatMap(({ calculation }) => holds({ to: "calculation", calculation })),
   ];
   const nothing: readonly string[] = [];
-  const plainly = { names, mayShow: nothing, mayName: whole, onlyTold: "none" } as const;
+  const plainly = { names, mayShow: nothing, mayName: whole, unfound: nothing, onlyTold: "none" } as const;
   return [
     ...document.chain.map(
       (finding): TextHeld => ({
@@ -783,6 +823,7 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
             finding.legs.flatMap(({ target }) => (target.kind === "calculation" ? definedBy(target.calculation) : [])),
           ),
         ],
+        unfound: unfoundBeneath([finding.key]),
         onlyTold: isShownElsewhere(finding) ? "all" : "none",
       }),
     ),
@@ -791,6 +832,7 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
       is: "title",
       text: title,
       texts: relied,
+      unfound: unfoundBeneath(reliedOn),
       // In such a title no name can be told from another word, so of its words that nothing shows the owner is told.
       names: isInCapitals(title) ? [...titleNames(document, of), ...names] : names,
       onlyTold: isInCapitals(title) ? "names" : "none",
@@ -814,6 +856,7 @@ export function textsHeld(document: CaseDocument): readonly TextHeld[] {
               text: publisherSays,
               texts: [...holds({ to: "contradiction", item: contradiction }), ...on.flatMap(ofFinding)],
               mayShow: whole,
+              unfound: unfoundBeneath(on),
             },
           ],
     ),

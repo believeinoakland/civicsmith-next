@@ -849,8 +849,13 @@ const lens: Shape<BiasManifest> = object({
   ),
 });
 const sideAlone = { at: cite, says: text };
+/** No side is both: one has an amount that a member entered, the other no words of its own. */
 const side: Shape<CarriedSide> = chosen<CarriedSide>((row) =>
-  has(row, "notInText") ? object({ ...sideAlone, notInText: yes }) : object<Omit<CarriedSide, "notInText">>(sideAlone),
+  has(row, "notInText")
+    ? object<Omit<CarriedSide, "noWords">>({ ...sideAlone, notInText: yes })
+    : has(row, "noWords")
+      ? object<Omit<CarriedSide, "notInText">>({ ...sideAlone, noWords: yes })
+      : object<Pick<CarriedSide, "at" | "says">>(sideAlone),
 );
 type BothSides = Exclude<DisclosedContradiction, { readonly standing: "not_shown" }>["sides"];
 const bothSides: Shape<BothSides> = (value, at) => {
