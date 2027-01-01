@@ -3,12 +3,17 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import type { GradeNote } from "@civicsmith/intake-capture";
 import { add } from "../src/add.ts";
 import { file } from "../src/file.ts";
 import { AT, drawn, page, yes } from "./drawing.ts";
 
 const DOCUMENT = "INFO-2026-0000000000000001";
 const COPY = "c0".repeat(32);
+const GRADE: GradeNote = {
+  ...{ letter: "B", rests: "fetched", by: null, coAttested: true, owed: [], lowered: false, unprotected: false },
+  gap: "no_replayable_archive",
+};
 const SAFETY = {
   ...{ document: DOCUMENT, file: COPY, use: { use: "released" }, holds: [], latestScan: null, deeperCheck: null },
   threat: { threat: "high", reasons: ["not_fetched"], active: [] },
@@ -68,10 +73,7 @@ test("an upload isn't gone on with by another file of the same size, and nothing
 test("a file that is held back is told so where it was added", () => {
   const filed = {
     ...{ outcome: "captured", document: DOCUMENT, page: null, earlier: null },
-    grade: {
-      ...{ letter: "B", rests: "fetched", by: null, unprotected: false, lowered: false, coAttested: false },
-      owed: [],
-    },
+    grade: GRADE,
   };
   const keys = (use: object) =>
     drawn(add, { memory: { way: "file", filed }, readings: { safety: yes({ ...SAFETY, use }) } }).keys;
