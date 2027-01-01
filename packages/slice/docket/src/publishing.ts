@@ -7,6 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import {
+  contactsIn,
   type DocumentAsked,
   type DocumentWeighed,
   knownNow,
@@ -150,8 +151,18 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
       return answer([{ bar: "document_gone" }], NOTHING_GOES);
     const origin = what.origin === null || textRefused("origin", what.origin) !== null ? null : what.origin;
     const said = { origin, printed: placeRefused(prints) === null ? prints : null };
-    const its = mayGo(documents, ctx, weighed.document, ownersOf(what, document), said, what.by);
-    return its.may ? answer([], its) : answer(its.why, NOTHING_GOES);
+    const asked = ownersOf(what, document);
+    const found = contactsIn(asked, said, knownNow(documents, weighed.document, asked))?.found ?? [];
+    const why = new Map((what.looked ?? []).map((one) => [one.words, one.why]));
+    const looked = found.flatMap(({ key, words }) => {
+      const its = why.get(words);
+      return its === undefined || textRefused("why", its) !== null ? [] : [{ key, why: its }];
+    });
+    const its = mayGo(documents, ctx, weighed.document, asked, { ...said, looked }, what.by);
+    if (its.may) return answer([], its);
+    const saidOfIt = new Set(looked.map(({ key }) => key));
+    const contacts = [...new Set(found.flatMap(({ key, words }) => (saidOfIt.has(key) ? [] : [words])))];
+    return { ...answer(its.why, NOTHING_GOES), ...(contacts.length > 0 && { contacts }) };
   }
 
   const held = filingSeen(state, ctx, what.filing);
@@ -174,6 +185,6 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
   }
   const says = statedTo(state, ctx, held);
   const publicBy = says === null ? null : publicSaid(state, held, says);
-  const its = mayGo(documents, ctx, weighed.document, asked, saidOf(says), publicBy);
+  const its = mayGo(documents, ctx, weighed.document, asked, saidOf(held, says), publicBy);
   return its.may ? answer([...own, ...again], its, told) : answer([...its.why, ...own, ...again], NOTHING_GOES);
 };

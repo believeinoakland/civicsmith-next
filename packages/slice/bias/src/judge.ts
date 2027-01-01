@@ -1,6 +1,7 @@
 // The whole judgment of a set about to be written: its structure, and what turns on the record, the registry, the
 // measures and the team's words; and the content as it would be held, its ids given and its marks carried. The record's
 // judgment of a passage is waited for apart (`askPassages`), so the rest is judged in the one turn that writes.
+import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
@@ -152,6 +153,13 @@ function namesTeamStatement(state: BiasState, ref: StatementRef): boolean {
   return set !== null && set.project === null && n !== null && n <= set.given;
 }
 
+/** Whether a text says in its writer's own words that somebody broke or followed a rule, or calls somebody a liar or the
+ *  like, in quotation marks too: of a passage cited only the place is at hand here, and not its words. */
+function accuses(state: BiasState, texts: readonly (string | null)[]): boolean {
+  const place = state.jurisdiction();
+  return texts.some((text) => text !== null && (accusingUnlessGiven(text, place, () => []) ?? []).length > 0);
+}
+
 export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgment {
   const { set, project, base, given, standsAt, passages, ownMarks } = asked;
   const findings: SetFinding[] = [
@@ -199,11 +207,13 @@ export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgmen
       (one.overrides !== null && project !== null && !namesTeamStatement(state, one.overrides))
     )
       wrong("override_refused");
-    if (one.text !== null && phrases !== null) {
-      const wording = judgeWording(phrases, one.text);
-      if (wording.verdict) wrong("verdict_stated");
-      if (wording.threshold) wrong("threshold_stated");
-    }
+    const wording = one.text === null || phrases === null ? null : judgeWording(phrases, one.text);
+    if (wording?.verdict) wrong("verdict_stated");
+    if (wording?.threshold) wrong("threshold_stated");
+    // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+    // canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
+    if (standsAt !== "draft" && accuses(state, [wording?.verdict ? null : one.text, one.justification]))
+      wrong("words_accuse");
     one.citations.forEach((cited, place) => {
       const found = citationWrong(state, ctx, project, cited, passages.get(passageKey(cited)));
       if (found !== null) findings.push({ ...found, at, cited: place });

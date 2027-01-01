@@ -35,8 +35,14 @@ export const Cases = casesObject({
     const w = world(state);
     value(installClaim(w.root, ONE_TIME));
     putBack(kernelStore, w.store, BY, copy);
-    assert.deepEqual(differing(state, copy), ["head/kernel-members/invitations", "head/kernel-members/claim"]);
-    assert.deepEqual(w.toAuthority.rostered(), roster);
+    assert.deepEqual(differing(state, copy), [
+      "head/kernel-members/covers",
+      "head/kernel-members/invitations",
+      "head/kernel-members/claim",
+    ]);
+    // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+    const withoutCovers = roster.map((one) => (one.founder ? one : { ...one, cover: null }));
+    assert.deepEqual(w.toAuthority.rostered(), withoutCovers, "the covers leave locked");
     refusedWith(
       await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "mal", password: PASSWORD }),
       "claim_unusable",

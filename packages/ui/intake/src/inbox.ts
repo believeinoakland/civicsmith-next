@@ -5,7 +5,7 @@ import type { AlreadyHeld, Captured, CapturePage } from "@civicsmith/intake-capt
 import type { Gatekeeper, InboxItem, SourceExpunged, TurnedAway } from "@civicsmith/intake-inbox";
 import type { WaitingView } from "@civicsmith/intake-safe-views";
 import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
-import type { givenBy, Source } from "@civicsmith/intake-sources";
+import type { Source } from "@civicsmith/intake-sources";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { InquiryPage, QuestionListed } from "@civicsmith/slice-question-reading";
 import {
@@ -13,6 +13,7 @@ import {
   act,
   called,
   day,
+  each,
   empty,
   facts,
   field,
@@ -26,12 +27,11 @@ import {
   list,
   look,
   moment,
-  type OpRef,
   origin,
   type Phrase,
   paragraph,
   press,
-  type RefOf,
+  type Reading,
   type RowParts,
   row,
   rows,
@@ -54,6 +54,7 @@ import { questionChosen, UNBEGUN, type Weighed, weighing, whichQuestion } from "
 import { LETTERS } from "./bring.ts";
 import { broughtIn } from "./came.ts";
 import { type From, shown } from "./file.ts";
+import { askNames, type Given, type GivenNamed, givenName, itemName } from "./given-names.ts";
 import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -72,7 +73,6 @@ import {
 } from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
 
-type Given = RefOf<typeof givenBy> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Reads = {
   readonly inbox: WithProjects<CapturePage<InboxItem>>;
   readonly gatekeeper: Gatekeeper;
@@ -83,6 +83,12 @@ type Reads = {
   readonly projects: readonly ProjectStanding[];
   readonly source: Source;
   readonly others: Given;
+  readonly othersNamed: GivenNamed;
+  /** The items whose numbers a message gives, and each of them. */
+  readonly names: {
+    readonly given: { readonly names: readonly string[] };
+    readonly each: readonly Reading<InboxItem>[];
+  };
   readonly parts: SourcePartStanding;
 };
 type Order = "received" | "status" | "secret" | "project";
@@ -108,22 +114,12 @@ const space = called(" ");
 
 // ---- what came ----
 
-/** What an item is, by the name its sender gave a file, or by what it is in place of one. Words sent alone come as a file
- *  of plain text with no name; where no type was stated either, nothing tells them from a file. */
-function nameOf({ kind, file, status }: InboxItem): View {
-  if (file?.name) return called(file.name);
-  if (status === "expunged") return said("screen.inbox.was-removed");
-  if (kind === "answer") return said("screen.inbox.an-answer");
-  if (file === null) return said("screen.inbox.another-kind");
-  if (file.mediaType === null) return said("screen.inbox.unnamed");
-  return said(file.mediaType.startsWith("text/plain") ? "screen.inbox.words-alone" : "screen.inbox.a-file");
-}
 const itemNamed = (item: InboxItem): View =>
   thing({
     kind: "inbox_item",
     id: item.item,
-    name: nameOf(item),
-    card: [nameOf(item), said("screen.inbox.card"), moment(item.received)],
+    name: itemName(item),
+    card: [itemName(item), said("screen.inbox.card"), moment(item.received)],
   });
 
 /** Whether nothing but a member's recording it ends an item: a source took back what they had agreed to. */
@@ -198,7 +194,7 @@ function itemRow(item: InboxItem, standings: Standings): RowParts & { readonly k
       answered(item) === null ? null : paragraph(answered(item)),
       item.holdsPublication ? turnedAway(said("screen.inbox.holds-publication")) : null,
     ],
-    ...(waits && !isWithdrawal(item) ? { pick: nameOf(item) } : { mark: withIcon("document") }),
+    ...(waits && !isWithdrawal(item) ? { pick: itemName(item) } : { mark: withIcon("document") }),
   };
 }
 
@@ -259,7 +255,7 @@ function listed({ readings, memory, remember }: Inbox): View {
                   label: "screen.inbox.discard",
                   names: (item) => {
                     const one = items.find((other) => other.item === item);
-                    return one === undefined ? null : nameOf(one);
+                    return one === undefined ? null : itemName(one);
                   },
                 }),
             },
@@ -449,19 +445,21 @@ function fromSame({ readings, memory, remember }: Inbox, { item, source, pseudon
                     "sheet",
                     ...items
                       .filter((one) => one.item !== item)
-                      .map(({ item: other, document, at }) =>
-                        row({
+                      .map(({ item: other, document, at }) => {
+                        const named = givenName(readings.othersNamed, { item: other, document });
+                        return row({
                           key: `${other} ${document}`,
                           mark: withIcon("document"),
-                          words: moment(at),
+                          words: named ?? moment(at),
+                          beneath: named === null ? null : moment(at),
                           end:
                             other !== null
                               ? link(screenAddress(AT.inbox, { subject: other }), said("screen.intake.open-it"))
                               : document === null
                                 ? null
                                 : documentAt(document),
-                        }),
-                      ),
+                        });
+                      }),
                   ),
                   turning("others", memory.turnedOthers, next, (turnedOthers) => remember({ turnedOthers })),
                 ),
@@ -541,6 +539,28 @@ function what({ readings }: Inbox): View {
   );
 }
 
+/** What was sent before whose number a message gives, as a response that it may take back: each leads to its own page. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function namesSent({ readings: { names } }: Inbox): View | null {
+  if (names === undefined || names.is === "waiting") return null;
+  if (names.is !== "read") return layout("note", said("screen.inbox.names-unread"));
+  const { given, each: sent } = names.value;
+  if (given.names.length === 0) return null;
+  return layout(
+    "note",
+    said("screen.inbox.names-sent"),
+    list(
+      given.names.map((id, nth) => {
+        const one = sent[nth];
+        return one?.is === "read"
+          ? itemNamed(one.value)
+          : link(screenAddress(AT.inbox, { subject: id }), said("screen.intake.open-it"));
+      }),
+    ),
+  );
+}
+
 function done(view: Inbox, item: InboxItem): View | null {
   const { memory, remember, readings } = view;
   const on = item.item;
@@ -560,7 +580,7 @@ function done(view: Inbox, item: InboxItem): View | null {
               on,
               args: ({ reason }) => ({ items: [on], reason }),
               label: "screen.inbox.discard",
-              names: () => nameOf(item),
+              names: () => itemName(item),
             })
           : null,
         item.status === "discarded" ? act(OPS.returnItem, { on, args: ({ reason }) => ({ item: on, reason }) }) : null,
@@ -619,11 +639,12 @@ const stillHeld = ({ memory }: Inbox): View | null => {
 function one(view: Inbox): View {
   const { readings, memory } = view;
   const item = readings.item?.is === "read" ? readings.item.value : null;
-  const name = item === null ? said("screen.inbox.one") : nameOf(item);
+  const name = item === null ? said("screen.inbox.one") : itemName(item);
   return together(
     layout("top", link(screenAddress(AT.inbox), said("screen.inbox.all"))),
     heading("screen.inbox.purpose", { thing: name, card: [said("screen.inbox.card")] }, said("screen.inbox.one-lede")),
     what(view),
+    item?.kind === "knock" ? namesSent(view) : null,
     memory.filed === null ? null : broughtIn(memory.filed),
     stillHeld(view),
     ...(item === null
@@ -662,6 +683,7 @@ export const inbox: Screen<Reads, Memory> = {
     stillHeld: null,
   },
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+    const others = (source: string) => look(OPS.givenBy, { source, after: pageAt(memory.turnedOthers), limit: PAGE });
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
       subject === null
         ? {
@@ -685,13 +707,13 @@ export const inbox: Screen<Reads, Memory> = {
             projects: look(OPS.ownProjects, {}),
             questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
             parts: look(OPS.sourcePartStanding, {}),
+            names: each(look(OPS.messagesNaming, { of: subject }), ({ names }) =>
+              names.map((item) => look(OPS.inboxItem, { item })),
+            ),
             ...(memory.source !== null && {
               source: look(OPS.source, { source: memory.source }),
-              others: look(OPS.givenBy, {
-                source: memory.source,
-                after: pageAt(memory.turnedOthers),
-                limit: PAGE,
-              }),
+              others: others(memory.source),
+              othersNamed: each(others(memory.source), askNames),
             }),
           };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };

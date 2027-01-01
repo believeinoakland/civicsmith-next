@@ -4,7 +4,7 @@ import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import { type AnswerOf, type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which field it is about. The contract has no type of them. */
-type Told = "holder" | "material" | "origin" | "public_at" | "reason" | "says" | "why";
+type Told = "contact" | "holder" | "material" | "origin" | "public_at" | "reason" | "says" | "why";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -33,6 +33,7 @@ const ELSEWHERE = {
 
 export const docketSigning = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
+    contact: "Why an address or a phone number in the document is no person's",
     holder: "Who is given the right",
     material: "The document to delete",
     name: "Whom it is from",
@@ -72,8 +73,9 @@ export const docketSigning = vocabulary<Met, Record<never, never>, typeof ELSEWH
 export const docketSigningDeletionToldOwnWords = vocabulary<
   Codes<At<DocketSigning.DeletionTold, "document.from.ownWords">>
 >()({
-  readable: "Its own signed text still quotes this document, or says what it held.",
-  none: "Nothing of this document was found in its own signed text.",
+  readable: "Its own signed text still quotes or cites this document, or says what it held.",
+  untold:
+    "Its own signed text cites nothing of this document, but still lists it. Whether words that somebody wrote there say what it held can't be told here: read the text before you sign.",
 });
 
 export const docketSigningReasonPlaceAt = vocabulary<Codes<At<DocketSigning.ReasonPlace, "at">>>()({

@@ -91,7 +91,7 @@ function staffNamed(eyes: Eyes, cited: readonly string[]): readonly Finds[] {
 
 /** Why each sentence is pointed out now, by its key. `cited` are the determinations that the sentences cite, beside
  *  those the action rests on. At once, so that an approval is judged by it in its own transaction. */
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 export function pointedIn(
   eyes: Eyes,
   of: {

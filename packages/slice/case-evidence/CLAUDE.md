@@ -32,7 +32,7 @@ Nine rules a change must keep.
 2. Whether a source is withheld is judged before anything of the document is stated. It picks the timestamp by how it was asked for, never by its date.
 3. `attributionOf` and `withdrawalsWaiting` are asked last, in the turn that answers.
 4. Every instant a case states goes through `momentOf`, which cuts it to its day, by UTC, where the hour would tell of an unnamed source.
-5. What the call may not see reads `unseen`, and so does what can't be told apart from it. `gone` is said only where the removal tells that the call could have seen the document.
+5. What the call may not see reads `unseen`, and so does what can't be told apart from it. `gone` is said only where the record tells that the call could see the document as it went (`thingsSeen`).
 6. Neither the digest nor the size of an original is told where `sealed`, and `bytesOf` never gives another copy in the place of the one asked for.
 7. Why a timestamp may not be shown is never told: it is lacking, or it waits. One over the archive that a file was cut from stands apart (`overArchive`), and only while that very archive would travel: over any other nothing is told, not even its digest.
 8. No reader but a contribution's own member is told who wrote or vouched for what a level of credit hides, a refusal, a count and a log line included; nor that a member left. An owner names a credit by the contribution.

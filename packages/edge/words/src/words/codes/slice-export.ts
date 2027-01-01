@@ -65,11 +65,19 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   reduced: "Reduced copy",
   sources: "Who your team's sources are and what is held of them is left out.",
   sources_unlocked:
-    "What leaves only locked, about a source or about who gave something, is left out where nobody who may see it chose a passphrase in time. Only the members it concerns are told whether anything was.",
+    "What leaves only locked, about a source, about who gave something, or about which cover name is whose, is left out where nobody who may see it chose a passphrase in time. Only the members it concerns are told whether anything was.",
   giver_words: "Words that members may read and that may name who gave something are left out.",
   waiting_files: "Files still waiting in the inbox are left out.",
   earlier_parts: "The locked parts of an earlier copy that was put back here are left out, opened or not.",
   held_copies: "Where a locked copy of something removed stays for a litigation hold, it is left out.",
+  cover_names:
+    "Which cover name goes with whose handle is left out. An administrator gives each member one anew after a move. What was sent or published under a cover name goes along as it went out, so whoever compares it with who wrote it may still tell whose it is.",
+  own_ties: "The ties members declared are left out. Each member declares theirs anew after a move.",
+  people_contacts:
+    "Addresses and other contacts that documents state of people are left out. They are recorded anew after a move, from the same documents.",
+  standing_questions: "Members' standing questions are left out. Each member sets theirs up anew after a move.",
+  reminders: "Members' reminders are left out. Each member sets theirs anew after a move.",
+  security_tools: "The security tools your team connected are left out. They are connected anew after a move.",
   waits: "Waiting to be begun",
   lapsed: "Not begun in time",
   begun: "Being taken",

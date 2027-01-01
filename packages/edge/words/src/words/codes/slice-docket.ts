@@ -65,7 +65,7 @@ export const docket = vocabulary<Met>()({
   both: "The public docket, with a note in your team's record",
   not_told: "It is none of these, or you can't tell.",
   person: "Somebody gave it.",
-  no_one: "Nobody gave it, as when it was fetched.",
+  no_one: "No person gave it: an office did, a member took it from a public place, or it was fetched.",
   unstated: "Nobody has said yet whether somebody gave it.",
   document_not_in_use: "Its document is held back, or waits for its safety check.",
   document_limited: "Its document is limited to certain projects.",
@@ -80,6 +80,10 @@ export const docket = vocabulary<Met>()({
   private_list:
     "This document lists private persons with their race, sex, age or the like, and it isn't known to have been public, so it can't be published.",
   home_to_cover: "A person's home address or phone number in this document still has to be covered.",
+  contact_unsaid:
+    "Something in this document reads as a street address or a phone number. Say for each why it is no person's home address or own number, here or on the page of what was filed with it, or cover it in a redacted copy.",
+  contacts_not_looked:
+    "This document couldn't be looked through just now for addresses and phone numbers, because its file couldn't be read. Try again in a while.",
   photo_unchecked: "A member still has to look at this photo, for areas to cover and for a list of private persons.",
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
@@ -91,7 +95,8 @@ export const docket = vocabulary<Met>()({
     "Civicsmith can't tell whether a standard that is sold is in this file or attached to it, or is made up by it and what is public here already. A member has to open it, with any files shown beside it, and say.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
-  origin_missing: "Nothing says where it came from.",
+  origin_missing:
+    'Nothing says where it came from, and your team took it from no address. Write where it came from: of something filed already, under "Change what is said of it".',
   expunged: "What was said of it was removed for good.",
   not_withdrawn:
     "No withdrawal of this response stands, or the docket didn't owe it, so there is nothing to say of one.",

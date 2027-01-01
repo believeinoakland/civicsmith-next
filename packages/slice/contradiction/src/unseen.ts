@@ -4,11 +4,10 @@ import {
   type ArgumentsMalformed,
   type CapabilityMissing,
   type NotASession,
-  ownFacts,
   type PositionCode,
 } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -301,8 +300,7 @@ export async function respondRun(
   { readonly given: boolean },
   ArgumentsMalformed | InProject | C.ConflictEnded | C.NotAsked | C.ReachMalformed | C.TextMalformed
 > {
-  const facts = args.share.cover ? await call(state.given.ops, ctx, ownFacts, {}) : null;
-  const cover = facts?.ok === true ? facts.value.cover : null;
+  const byCover = args.share.cover && state.given.cover(ctx.caller) !== null ? 1 : null;
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof respondRun>> => {
     const told = conflictFor(state, ctx, args);
     if (!told.ok) return told;
@@ -326,7 +324,7 @@ export async function respondRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${RESPONSE_WORDS} (response, candidate, project, words, cover, reach) VALUES (${response}, ${one.id}, ${project}, ${text.value}, ${cover}, ${reach})`,
+      sql`INSERT INTO ${RESPONSE_WORDS} (response, candidate, project, words, by_cover, reach) VALUES (${response}, ${one.id}, ${project}, ${text.value}, ${byCover}, ${reach})`,
     );
     return accept({ given: namedIn(state, one.id).includes(project) });
   });
@@ -342,8 +340,18 @@ export function responsesTo(
   const named = namedIn(state, candidate);
   const from = named.includes(project) ? [project, ...named] : [project];
   return state.rows(
-    sql`SELECT r.*, w.words, w.cover, w.reach FROM ${RESPONSE} r LEFT JOIN ${RESPONSE_WORDS} w ON w.response = r.response WHERE r.candidate = ${candidate} AND r.project IN (SELECT value FROM json_each(${JSON.stringify(from)})) AND r.n < ${before} ORDER BY r.n DESC`,
+    sql`SELECT r.*, w.words, w.by_cover, w.reach FROM ${RESPONSE} r LEFT JOIN ${RESPONSE_WORDS} w ON w.response = r.response WHERE r.candidate = ${candidate} AND r.project IN (SELECT value FROM json_each(${JSON.stringify(from)})) AND r.n < ${before} ORDER BY r.n DESC`,
   );
+}
+
+/** The cover a response shares, `null` for none. Whoever takes part in its project reads there who wrote it, so they are
+ *  told that a cover was shared and not which; its writer, which. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+function coverShared(state: ContradictionState, eyes: Eyes, row: Row): C.ConflictResponse["cover"] {
+  if (row.by_cover === null) return null;
+  const by = String(row.by_actor) as Actor;
+  const isTold = by === eyes.ctx.caller || !eyes.takesPart(String(row.project));
+  return { name: isTold ? state.given.cover(by, String(row.at) as Instant) : null };
 }
 
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
@@ -369,11 +377,12 @@ export async function responsesRun(
   const from = orderAfter(state, list, args.after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
   const rows = responsesTo(state, one.id, args.project, from.value);
+  const eyes = new Eyes(state, ctx);
   return accept(
     await pageOf(state, list, rows, limitOf(args.limit, CONTRADICTION_PAGE_MAX), (row) => ({
       project: idOf(row.project),
       text: textOrNull(row.words),
-      cover: textOrNull(row.cover),
+      cover: coverShared(state, eyes, row),
       reach: textOrNull(row.reach),
       at: String(row.at) as Instant,
       by: row.project === args.project ? (String(row.by_actor) as Actor) : null,

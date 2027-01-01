@@ -41,7 +41,7 @@ A text prepared to be sent is a bundle of the meaning scope; versions, approvals
 
 The rules a change must keep stand at the head of `contract.ts`, each under its name. Beside them:
 
-1. Nothing is refused for its grade, nor for its wording but where the team's own words say whether somebody followed a rule: `src/accusing.ts` alone judges that, by the list of `found/rule-questions`. What refuses an approval is what `ApproveRefused` names, judged by the one function behind `beforeApproving` and `approveText`.
+1. Nothing is refused for its grade, nor for its wording but where the team's own words say whether somebody followed a rule, or call them a liar or the like: `src/accusing.ts` alone judges that, by the list of `found/rule-questions`. What refuses an approval is what `ApproveRefused` names, judged by the one function behind `beforeApproving` and `approveText`.
 2. The sentences are checked by `slice/case-judging`'s `checkSentences`, and by no second check.
 3. What a text and a packet must say alike is made once, by the four functions for `slice/counsel-packets`. None answers a shorter list without `withheld`, but for a document removed that the call could see until then, which is kept from nobody; none asks who may see a packet, or keeps anything.
 

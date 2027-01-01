@@ -2,11 +2,17 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { captureTold, type DocumentsKnown, type LookAsked, lookOf } from "@civicsmith/slice-docket-documents";
+import {
+  captureTold,
+  contactsIn,
+  type DocumentsKnown,
+  type LookAsked,
+  lookOf,
+} from "@civicsmith/slice-docket-documents";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { askedOf, barsOf, knownFor } from "./bars.ts";
+import { askedOf, barsOf, knownFor, saidOf } from "./bars.ts";
 import {
   documentTold,
   filingSeen,
@@ -77,6 +83,8 @@ function shown(state: State, ctx: CallContext, held: Held, known: DocumentsKnown
     pressure: pressureNow(state, ctx, filing),
     project,
     seen,
+    contacts:
+      asked === null || states === null || document === null ? null : contactsIn(asked, saidOf(held, states), known),
   };
 }
 
@@ -118,6 +126,7 @@ export async function filingsRun(
     ctx,
     () => pageOf(state, ctx, { case: of, stands }, start.value, limit),
     ({ found }) => found,
+    false,
   );
   const last = selected.found.at(-1);
   return accept({
@@ -148,6 +157,7 @@ export async function readRun(
     ctx,
     () => filingSeen(state, ctx, args.filing),
     (one) => (one === null ? [] : [one]),
+    true,
   );
   if (held === null) return unknownFiling(args.filing);
   return accept({ ...shown(state, ctx, held, known), history: historyOf(state, ctx, held.filing) });

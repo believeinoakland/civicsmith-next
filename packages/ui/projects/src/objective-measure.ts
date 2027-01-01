@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Need, NeedProgress, Objective } from "@civicsmith/slice-projects";
+import { chosenApart, labelSaid } from "@civicsmith/ui-apart";
 import {
   act,
   called,
@@ -31,7 +32,6 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { knownSaid } from "./known.ts";
 import { choosing } from "./looking.ts";
 import { nowNaming, whomIn } from "./naming.ts";
 import { removingText } from "./objective-removing.ts";
@@ -88,11 +88,11 @@ function aboutWhom(view: ObjectiveView, held: readonly string[], statement: stri
   const { memory, readings, remember } = view;
   const now = memory.about ?? held;
   const names = labelsIn(readings.named);
-  // One that isn't read isn't told of by itself: the page says of its name alone what it knows.
-  const known = readings.known?.is === "read" ? (readings.known.value?.each ?? []) : [];
-  const apart = (id: string): View | null => {
-    const one = known.find((other) => other.is === "read" && other.value.is.id === id);
-    return one === undefined ? null : knownSaid(one);
+  // What is read is known by whose it is, since the list may have changed since; what isn't, by its place alone.
+  const chosen = readings.apart?.is === "read" ? (readings.apart.value?.each ?? []) : [];
+  const apart = (id: string, nth: number): View | null => {
+    const unread = chosen[nth]?.is === "read" ? undefined : chosen[nth];
+    return chosenApart(chosen.find((one) => one.is === "read" && one.value.entity.id === id) ?? unread, labelSaid);
   };
   const typed = memory.naming?.of === OBJECTIVE ? memory.naming.each.statement : undefined;
   const change = (about: readonly string[]): void =>
@@ -104,11 +104,11 @@ function aboutWhom(view: ObjectiveView, held: readonly string[], statement: stri
       ? layout("small", said("screen.objective.about-none"))
       : layout(
           "sheet",
-          ...now.map((id) =>
+          ...now.map((id, nth) =>
             row({
               key: `about-${id}`,
               words: subjectAmong(names, id),
-              beneath: apart(id),
+              beneath: apart(id, nth),
               end: press({
                 key: id,
                 label: "screen.objective.about-off",

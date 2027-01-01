@@ -2,6 +2,7 @@
 // proposed for it; and what is asked only while a form that wants it is open.
 
 import type { LawKept } from "@civicsmith/slice-action";
+import type { Found as SubjectsFound } from "@civicsmith/ui-apart";
 import {
   type Ask,
   type AskedMemory,
@@ -28,6 +29,7 @@ import { type Bundle, bundled, labelledEach, mayAct, maybe, pageAt, type Turned,
 import { subjectsOf } from "./shown.ts";
 import { determinationsOf, type Rest, type Whom } from "./start-seen.ts";
 import { askStated, type Carried, type StatedReads } from "./stating.ts";
+import { type ApartReads, askApart, askSuggestedApart, type SuggestedApart } from "./told-apart.ts";
 
 export type Action = Answer<"readAction">["action"];
 export type Entry = Answer<"correspondence">["items"][number];
@@ -73,11 +75,14 @@ export type Reads = {
   /** The work that members asked for about it. */
   readonly askedWork: AskedRead;
   /** Asked where there is something to ask it of. */
-  readonly subjects?: Answer<"subjectsNamed">;
+  readonly subjects?: SubjectsFound;
+  /** What tells each of those chosen in an open form from another of their name. */
+  readonly [chosen: `apart:${string}`]: ApartReads[`apart:${string}`];
   readonly held?: Answer<"search">;
   readonly office?: Answer<"officesAsHeld">;
   readonly holder?: HolderRead;
   readonly suggested?: { readonly given: Answer<"suggestOffices">; readonly each: readonly Reading<Labels>[] };
+  readonly suggestedApart?: SuggestedApart;
   /** What the project has that an action can rest on, while that is being changed. */
   readonly determined?: { readonly given: Answer<"determinations">; readonly each: readonly Reading<Labels>[] };
   readonly successes?: Answer<"successRecords">;
@@ -314,9 +319,11 @@ export function asks(
 ): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const action = subject ?? "";
   const { looking, whom, to, about, routes, historyOn, eventsOf, recording, recorded } = memory;
-  const subjects = SUBJECTS.map((name) => askSubjects(looking, name)).find((one) => one !== null);
+  const subjects = SUBJECTS.map((name) => askSubjects(looking, name, now)).find((one) => one !== null);
   const held = HELD.map(([name, lanes]) => askHeld(looking, name, lanes)).find((one) => one !== null);
   const office = whom === "office" ? to : null;
+  const { part, offices, partners, other } = memory;
+  const several = part === "copied" ? offices : part === "partners" ? partners : [];
   return {
     whole: bundled(refreshed(look(OPS.readAction, { action })), (read) => ({
       ...around(read),
@@ -346,7 +353,9 @@ export function asks(
       suggested: labelledEach(look(OPS.suggestOffices, { about: about.id }), ({ offices }) =>
         offices.map((one) => String(one.office)),
       ),
+      suggestedApart: askSuggestedApart(about.id, now),
     }),
+    ...askApart([to, about, other, ...several], now),
     ...(office !== null && {
       office: look(OPS.officesAsHeld, { offices: [office.id] }),
       holder: askHolder(office.id, now),

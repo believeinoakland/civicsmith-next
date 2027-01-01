@@ -1,5 +1,5 @@
 // The readers the composition root gives other packages: who keeps custody, whether the caller is the founder or holds
-// contribute, whether a member is active or contributes, every active member, a member's cover, and when they last left.
+// contribute, whether a member is active or contributes, every active member, a member's cover, when they joined, and when they last left.
 // Each is read from the record at every call.
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
@@ -12,10 +12,11 @@ import type {
   FounderReader,
   LastDepartureReader,
   MemberContributesReader,
+  MemberSinceReader,
   MembersRoot,
 } from "../contract.ts";
 import { capabilitiesOf, Members } from "./state.ts";
-import { MEMBERS } from "./tables.ts";
+import { COVERS, MEMBERS } from "./tables.ts";
 
 export function custodyReader(root: MembersRoot): CustodyReader {
   const auth = Members.of(root);
@@ -48,7 +49,12 @@ export function activeMembersReader(root: MembersRoot): ActiveMembersReader {
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export function coverReader(root: MembersRoot): CoverReader {
   const auth = Members.of(root);
-  return (member) => (auth.member(member)?.cover as Cover | undefined) ?? null;
+  return (member, at) => {
+    const cover = (auth.member(member)?.cover as Cover | undefined) ?? null;
+    if (cover === null || at === undefined) return cover;
+    const given = auth.one(sql`SELECT given_at FROM ${COVERS} WHERE member = ${member}`)?.given_at ?? null;
+    return given !== null && String(given) > at ? null : cover;
+  };
 }
 
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
@@ -74,4 +80,10 @@ export function contributeReader(root: MembersRoot): ContributeReader {
 export function lastDepartureReader(root: MembersRoot): LastDepartureReader {
   const auth = Members.of(root);
   return (member) => auth.member(member)?.deactivatedAt ?? null;
+}
+
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+export function memberSinceReader(root: MembersRoot): MemberSinceReader {
+  const auth = Members.of(root);
+  return (member) => auth.member(member)?.joinedAt ?? null;
 }

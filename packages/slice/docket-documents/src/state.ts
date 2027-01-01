@@ -1,7 +1,7 @@
 // The state, which the handle is: what the composition root gave, and the slot filled at startup. It holds nothing read
 // from storage, so nothing outlives a request. And what was asked or weighed, which is held for one call.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { Carried } from "@civicsmith/slice-renditions";
+import type { Carried, PrintedDetails } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 
 export class State {
@@ -32,13 +32,19 @@ export type Copies = ReadonlyMap<string, Carried | null>;
 /** What is known of the texts in documents, by what each is judged as (`textKey` of `sold.ts`). */
 export type Texts = ReadonlyMap<string, C.SoldTextKnown>;
 
+/** What a machine found of homes and telephones in each document looked through: `null` for one that no machine reads,
+ *  and `"not_now"` for one whose file couldn't be had just then, of which nothing is known. */
+export type Prints = ReadonlyMap<string, PrintedDetails | "not_now" | null>;
+
 /** What was asked of documents before they are judged. */
 export class Known {
   readonly copies: Copies;
   readonly texts: Texts;
-  constructor(copies: Copies, texts: Texts) {
+  readonly prints: Prints;
+  constructor(copies: Copies, texts: Texts, prints: Prints) {
     this.copies = copies;
     this.texts = texts;
+    this.prints = prints;
   }
   static of(given: C.DocumentsKnown): Known {
     if (!(given instanceof Known))
@@ -58,7 +64,9 @@ export class Weighed {
   readonly copies: Copies;
   readonly seals: boolean;
   readonly since: Instant;
-  constructor(document: string, copies: Copies, seals: boolean, since: Instant) {
+  readonly prints: Prints;
+  constructor(document: string, copies: Copies, seals: boolean, since: Instant, prints: Prints) {
+    this.prints = prints;
     this.document = document;
     this.copies = copies;
     this.seals = seals;

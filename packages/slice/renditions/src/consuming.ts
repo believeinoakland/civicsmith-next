@@ -85,18 +85,26 @@ async function run(state: RenditionsState, ctx: CallContext): Promise<boolean> {
   cleanAnew(state);
   while (takeUses(state)) did = true;
   const turned = new Set<string>();
+  const faults: unknown[] = [];
   while (state.now() < until) {
     const document = nextDue(state, turned);
     if (document === null) break;
     turned.add(document);
     did = true;
     // Out of use, it is told of when it comes into use again.
-    if (!(await makeCopy(state, ctx, document, false)))
+    const isInUse = await makeCopy(state, ctx, document, false).catch((fault: unknown) => {
+      faults.push(fault);
+      return true;
+    });
+    if (!isInUse)
       state.write(null, (tx) =>
         runIn(tx, sql`UPDATE ${COPY} SET claim = NULL, due = NULL WHERE document = ${document}`),
       );
   }
-  return (await clearFiles(state)) || did;
+  const isCleared = await clearFiles(state);
+  // One document's fault keeps no other waiting, and is told of once the rest is done.
+  if (faults.length > 0) throw faults[0];
+  return isCleared || did;
 }
 
 // canon:m7q03v — What hangs on the alarm

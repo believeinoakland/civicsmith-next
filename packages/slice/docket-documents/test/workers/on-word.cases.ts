@@ -9,7 +9,7 @@ import type { DocumentSaid, HomeDetailsPrinted } from "../../contract.ts";
 import { SIGN, type World, world } from "./world.ts";
 
 const OFFICE = { office: "The clerk's counter" } as const;
-const ROLL = "Kim Lee, 41, lives at 12 Elm Street.\n";
+const ROLL = "Kim Lee, 41, lives by the old mill.\n";
 type Homes = Extract<HomeDetailsPrinted, { is: "public" }>["home"];
 const byWord = (home: Homes, where: { address: string } | { office: string } = OFFICE): DocumentSaid => ({
   origin: "The city's roll",

@@ -7,12 +7,13 @@ import type { Calculation, FiguresChosen } from "@civicsmith/substrate-analysis"
 import type { Entity } from "@civicsmith/substrate-entities";
 import type { ClaimsOn, IdentityClaim, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Walked } from "@civicsmith/substrate-traverse";
+import { type ApartAsked, askApart } from "@civicsmith/ui-apart";
 import { keysIn, type Reading, together, type ViewPart } from "@civicsmith/ui-shell";
 import { calculation } from "../src/calculation.ts";
 import { triedOn } from "../src/calculation-figures.ts";
 import { aTable } from "../src/calculation-forms.ts";
 import type { CalculationView } from "../src/calculation-page.ts";
-import { type ApartAsked, askApart, lookAtSector, type Source } from "../src/choosing.ts";
+import { lookAtSector, type Source } from "../src/choosing.ts";
 import { OPS } from "../src/ops.ts";
 import type { Named, Names } from "../src/parts.ts";
 import { person } from "../src/person.ts";

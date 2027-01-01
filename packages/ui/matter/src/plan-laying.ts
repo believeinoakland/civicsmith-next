@@ -40,6 +40,7 @@ import {
   scenarioStated,
 } from "./plan-seen.ts";
 import { whyUntold } from "./rule.ts";
+import { besideChosen, besideFound, besideOffered } from "./told-apart.ts";
 
 type PhaseAsked = Taken<"layOutScenario">["phases"][number];
 const MOST = 50;
@@ -182,6 +183,7 @@ function officesNear(
   });
 }
 /** Choosing the duty, by whose it is, and which time it falls due. */
+// canon:b2hfhj — There is one entity per person across every role and every source
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 function dutyChosen(
   view: PlanView,
@@ -217,7 +219,10 @@ function dutyChosen(
       });
     return together(
       chosenRow(`duty-${phase.nth}`, name === "" ? said("screen.explore.a-duty") : called(name), () =>
-        remake({ phases: rephrase(laying, phase, { duty: null, hangs: {} }), choosing: phase.nth }),
+        remake({
+          ...{ phases: rephrase(laying, phase, { duty: null, hangs: {} }), choosing: phase.nth },
+          near: officesNear(view, known),
+        }),
       ),
       choosing !== phase.nth
         ? together(
@@ -248,24 +253,28 @@ function dutyChosen(
   if (choosing !== phase.nth)
     return press({
       ...{ key: `duty-${phase.nth}`, label: "screen.plan.duty-choose", means: "screen.plan.duty-choose-means" },
-      does: () => remake({ choosing: phase.nth, owes: null, sought: null }),
+      does: () => remake({ choosing: phase.nth, owes: null, near: officesNear(view, known), sought: null }),
     });
   if (owes === null)
     return lookedFor(laying, remake, {
       ...{ slot: "owes", label: "screen.plan.duty-whose", found: asked(readings.offices) },
-      near: officesNear(view, known).map((one) => ({
-        ...{ key: one.id, shown: called(one.name), take: () => remake({ owes: one, sought: null }) },
+      near: (laying.near ?? []).map((one) => ({
+        ...{ key: one.id, shown: called(one.name), says: besideOffered(readings[`near:${one.id}`]) },
+        take: () => remake({ owes: one, sought: null }),
       })),
-      all: ({ items, next }) => ({
-        isWhole: next === null,
-        offered: items.map(({ id, label, kind }) => ({
-          ...{ key: String(id), shown: called(label), says: said(codeWord("entities", kind)) },
-          take: () => remake({ owes: { id: String(id), name: label }, sought: null }),
-        })),
-      }),
+      all: (found) => {
+        const beside = besideFound(found);
+        return {
+          isWhole: found.next === null,
+          offered: found.items.map((one) => ({
+            ...{ key: String(one.id), shown: called(one.label), says: beside(one) },
+            take: () => remake({ owes: { id: String(one.id), name: one.label }, sought: null }),
+          })),
+        };
+      },
     });
   return together(
-    chosenRow("owes", called(owes.name), () => remake({ owes: null })),
+    chosenRow("owes", called(owes.name), () => remake({ owes: null }), besideChosen(readings.owesApart)),
     state(asked(readings.duties), ({ items, next }) =>
       together(
         items.length === 0

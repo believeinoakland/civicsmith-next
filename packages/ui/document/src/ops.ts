@@ -129,10 +129,7 @@ type Owned = Pick<
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
   Pick<typeof watches, "limitedBearings" | "limitedLook" | "setLimitedLooks"> &
   Pick<typeof datasets, "tablesRemoved"> &
-  Pick<
-    typeof entities,
-    "labelsOf" | "referencesRemoved" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"
-  > &
+  Pick<typeof entities, "labelsOf" | "referencesRemoved" | "reportWrongResolution" | "resolutionsFor" | "testify"> &
   Pick<typeof money, "factLabelsOf" | "factsFromPassage" | "factsRemoved"> &
   Pick<typeof time, "datesRemoved"> &
   Pick<
@@ -263,7 +260,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sourcesOf: opRef("sources_of"),
   statedReadings: opRef("stated_readings"),
   stateReading: opRef("state_reading"),
-  subjectsNamed: opRef("subjects_named"),
   tablesRemoved: opRef("tables_removed"),
   takeUpCandidate: opRef("take_up_candidate"),
   testify: opRef("testify_resolution"),

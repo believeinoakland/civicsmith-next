@@ -306,7 +306,7 @@ export const ITEMS = {
     name: "Choose a passphrase for a copy",
     says: {
       choose_passphrase:
-        "A complete copy of your team's record was asked for. What you may see of its sources, and the words you can read that may name who gave something, are sure to go along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
+        "A complete copy of your team's record was asked for. What you may see of its sources, and the words you can read that may name who gave something, are sure to go along only under a passphrase that you choose before this is due. An administrator's passphrase also locks which cover name is whose. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
     },
   },
   stayed_out_of_copy: {
@@ -395,6 +395,14 @@ export const ITEMS = {
       only_administrator: "You are now your team's only administrator.",
       vote_reason: "The reason the vote began with: {reason}",
       vote_reason_expunged: "The reason the vote began with was removed for good.",
+    },
+  },
+  cover_given: {
+    name: "You were given a cover name",
+    says: {
+      cover_given: "{by} gave you the cover name {cover}.",
+      cover_who_sees:
+        "Only you and your team's administrators see which cover name goes with your handle, unless it is published. You can choose that on your account.",
     },
   },
   place_held_now: {

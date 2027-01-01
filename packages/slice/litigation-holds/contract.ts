@@ -514,7 +514,7 @@ export type HoldReason = Wording & { readonly drafted: null };
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const placeHold: Op<
   {

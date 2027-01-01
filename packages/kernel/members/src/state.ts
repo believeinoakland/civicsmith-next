@@ -33,14 +33,15 @@ import type {
   WorkingCapability,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { MEMBERS, PRODUCED_BY } from "./tables.ts";
+import { COVERS, MEMBERS, PRODUCED_BY } from "./tables.ts";
 import { CAPABILITIES, WORKING } from "./values.ts";
 
 /** A member's row, as the ops read it. */
 export type MemberRow = {
   readonly member: Actor;
   readonly active: boolean;
-  readonly cover: string;
+  /** The cover an administrator gave them, the founder's own handle, or `null` where none is held here. */
+  readonly cover: string | null;
   readonly administrator: boolean;
   readonly founder: boolean;
   readonly working: readonly WorkingCapability[];
@@ -60,11 +61,20 @@ export function workingIn(text: unknown): readonly WorkingCapability[] {
   return WORKING.filter((capability) => stored.includes(capability));
 }
 
+/** Reads a member's cover from their row read beside `COVERS`, whose cover is `held`. The member's own row has one only
+ *  until `membersRebuild` has moved it. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+function coverIn({ member, founder, cover, held }: Row): string | null {
+  const kept = held ?? cover;
+  if (typeof kept === "string" && kept !== "") return kept;
+  return Number(founder) === 1 ? String(member) : null;
+}
+
 export function memberOf(row: Row): MemberRow {
   return {
     member: row.member as Actor,
     active: Number(row.active) === 1,
-    cover: String(row.cover),
+    cover: coverIn(row),
     administrator: Number(row.administrator) === 1,
     founder: Number(row.founder) === 1,
     working: workingIn(row.capabilities),
@@ -162,8 +172,19 @@ export class Members {
   }
 
   member(handle: string): MemberRow | null {
-    const row = this.one(sql`SELECT * FROM ${MEMBERS} WHERE member = ${handle}`);
+    const row = this.one(
+      sql`SELECT m.*, c.cover AS held FROM ${MEMBERS} AS m LEFT JOIN ${COVERS} AS c ON c.member = m.member
+        WHERE m.member = ${handle}`,
+    );
     return row === null ? null : memberOf(row);
+  }
+
+  /** Every member, those who left included, in order of handle. */
+  everyone(): readonly MemberRow[] {
+    return this.rows(
+      sql`SELECT m.*, c.cover AS held FROM ${MEMBERS} AS m LEFT JOIN ${COVERS} AS c ON c.member = m.member
+        ORDER BY m.member`,
+    ).map(memberOf);
   }
 
   /** Holds a handle no member holds while `work` runs, and releases it after; `null` when it is held or taken. */

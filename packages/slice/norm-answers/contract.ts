@@ -828,7 +828,7 @@ export type ReadsThere = "reads_there";
 export type FoundThere =
   "holds_words_of_kind" | "every_paper_is_of_its_kind" | "says_what_is_asked" | "search_found_it" | "shows_the_act";
 /** Words of a member's own say that an office or an official violated, broke or failed to follow a rule, or that they
- *  followed one (`accusingUnlessGiven` of `found/rule-questions`); the refusal names them. A quotation may say so only
+ *  followed one, or call them a liar or the like (`accusingUnlessGiven` of `found/rule-questions`); the refusal names them. A quotation may do so only
  *  where its words stand in a piece that the same act names, but for a member's own account. The member's words state what happened, or place Civicsmith's
  *  own statement. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule

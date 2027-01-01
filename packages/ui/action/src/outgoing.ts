@@ -4,17 +4,29 @@
 
 import { codeWord, say } from "@civicsmith/edge-words";
 import type { FaceLine } from "@civicsmith/slice-filings";
-import { called, day, expunged, moment, type Phrase, said, together, type View, written } from "@civicsmith/ui-shell";
+import {
+  called,
+  day,
+  expunged,
+  identifier,
+  moment,
+  type Phrase,
+  said,
+  together,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
 import type { DueTold } from "./due.ts";
 import type { Answer } from "./ops.ts";
 import type { Approval, Exhibit } from "./text-seen.ts";
 
 /** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
- *  name or a code; a day; or an instant. */
+ *  name or a code; a fingerprint, which a machine checks; a day; or an instant. */
 export type Bit =
   | { readonly word: Phrase }
   | { readonly theirs: string | null }
   | { readonly name: string }
+  | { readonly id: string }
   | { readonly day: string }
   | { readonly at: string };
 export type Printed = readonly Bit[];
@@ -29,9 +41,11 @@ const bitShown = (bit: Bit): View =>
         : written(bit.theirs)
       : "name" in bit
         ? called(bit.name)
-        : "day" in bit
-          ? day(bit.day)
-          : moment(bit.at);
+        : "id" in bit
+          ? identifier(bit.id)
+          : "day" in bit
+            ? day(bit.day)
+            : moment(bit.at);
 /** A printed line on the page. */
 export const lineShown = (bits: Printed): View =>
   together(...bits.flatMap((bit, nth) => (nth === 0 ? [bitShown(bit)] : [called(" "), bitShown(bit)])));
@@ -44,9 +58,11 @@ const bitTold = (bit: Bit): string =>
       ? (bit.theirs ?? plain("screen.letter.words-gone"))
       : "name" in bit
         ? bit.name
-        : "day" in bit
-          ? bit.day
-          : bit.at.slice(0, 10);
+        : "id" in bit
+          ? bit.id
+          : "day" in bit
+            ? bit.day
+            : bit.at.slice(0, 10);
 /** The same in the file. */
 export const lineTold = (bits: Printed): string => bits.map(bitTold).join(" ");
 
@@ -148,7 +164,11 @@ export function printed(line: FaceLine, named: Named): Printed {
 
 /** Who approved something, as they chose to be credited. */
 export const creditSaid = (credit: Approval["stamp"]["author"]): Bit =>
-  "name" in credit ? { name: credit.name } : word(codeWord("basis", credit.level));
+  !("name" in credit)
+    ? word(codeWord("basis", credit.level))
+    : credit.name === null
+      ? word("screen.letter.cover-not-shown")
+      : { name: credit.name };
 
 /** What the stamp says: the team and what it has at stake; who wrote it and when; the bar of its project; and the digest
  *  by which anybody can check the bytes. */
@@ -183,7 +203,9 @@ export function stamped({ stamp }: Pick<Approval, "stamp">): readonly Printed[] 
         ],
     [
       word("screen.letter.digest"),
-      sha256 === null ? word("screen.letter.digest-gone") : { name: `${String(sha256)} (${Number(bytes)})` },
+      ...(sha256 === null
+        ? [word("screen.letter.digest-gone")]
+        : [{ id: String(sha256) }, { name: `(${Number(bytes)})` }]),
     ],
   ];
 }
@@ -207,12 +229,16 @@ export function topLine(words: string): string | null {
   return isHeading && line !== "" && line.length <= 120 ? line : null;
 }
 
+/** Whether the file would print a cover that isn't told here, as to anybody but whoever approved it. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const isCoverUntold = ({ stamp: { author } }: Pick<Approval, "stamp">): boolean =>
+  "name" in author && author.name === null;
 /** The file a member sends: whose it is, what is printed before the words, the words, the exhibits, and at the foot the
  *  exact text that the stamp is of, so that whoever gets it can check it. `null` where the approved file isn't there to
- *  be read. Of a records request the line it begins with stands above everything else too. */
+ *  be read, or would print a cover that isn't told here. Of a records request the line it begins with stands above everything else too. */
 export function fileText(approval: Approval, named: Named, isRequest = false): string | null {
   const { file, text } = approval;
-  if (file === null || text === null) return null;
+  if (file === null || text === null || isCoverUntold(approval)) return null;
   const first = isRequest ? topLine(file.words) : null;
   const parts: readonly (readonly string[])[] = [
     first === null ? [] : [first],

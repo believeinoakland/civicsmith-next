@@ -21,21 +21,38 @@ export function askedOf(state: State, ctx: CallContext, held: Held): DocumentAsk
   const sender = says !== null && "from" in says ? says.from.name : null;
   return { document, as: held.kind, case: held.case, sender };
 }
+/** Where what somebody sent by the docket's own form came from, as its entry says it, where the filing says nothing
+ *  else: Civicsmith received it itself. Of a reaction it isn't said, whose entry is to link to where anyone reads it. */
+// canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+const SENT_HERE = "Sent to this docket";
 /** What a filing says beside its document, `null` where the call isn't told what it states. */
-export function saidOf(says: C.FilingStated | null): DocumentSaid | null {
-  return says === null ? null : { origin: says.origin, printed: "printed" in says ? says.printed : null };
+export function saidOf({ item }: Pick<Held, "item">, says: C.FilingStated | null): DocumentSaid | null {
+  if (says === null) return null;
+  const looked = says.kind === "reaction" ? undefined : says.looked;
+  return {
+    origin: says.origin ?? (item === null || says.kind === "reaction" ? null : SENT_HERE),
+    printed: "printed" in says ? says.printed : null,
+    ...(looked !== undefined && { looked }),
+  };
 }
 
 /** Selects filings, and asks which copy of each one's document would go, as `copiesFor` of `slice/docket-documents`
- *  does. */
+ *  does. A list doesn't look through its documents for homes and telephones, which grow with the docket: one filing
+ *  does, where it is read or placed. */
 export const knownFor = <T>(
   state: State,
   ctx: CallContext,
   select: () => T,
   among: (selected: T) => readonly Held[],
+  looks: boolean,
 ): Promise<{ readonly selected: T; readonly known: DocumentsKnown }> =>
-  copiesFor(state.given.documents, ctx, select, (selected) =>
-    among(selected).flatMap((held) => askedOf(state, ctx, held) ?? []),
+  copiesFor(
+    state.given.documents,
+    ctx,
+    select,
+    (selected) => among(selected).flatMap((held) => askedOf(state, ctx, held) ?? []),
+    looks,
   );
 
 /** What a filing has against it itself, beside its document. */
@@ -56,7 +73,7 @@ export function filingBars(state: State, ctx: CallContext, held: Held): readonly
 /** Everything that keeps a filing from being published whole now, each once; `known` as `knownFor` answered it. */
 export function barsOf(state: State, ctx: CallContext, held: Held, known: DocumentsKnown): readonly C.PlacingBar[] {
   const asked = askedOf(state, ctx, held);
-  const said = saidOf(statedTo(state, ctx, held));
+  const said = saidOf(held, statedTo(state, ctx, held));
   const its = asked === null ? [] : documentBars(state.given.documents, ctx, asked, said, known);
   return [...new Set<C.PlacingBar>([...its, ...filingBars(state, ctx, held)])];
 }

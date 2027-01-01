@@ -1,11 +1,11 @@
 // The one consumer: evidence drawn into a copy is cleared once it may no longer be shown, and a finding it states is
-// marked once its question changed. Each copy keeps how far the three feeds were read for it, so a run stopped at any
+// marked once its question changed, if all who read the copy may be told so. Each copy keeps how far the three feeds were read for it, so a run stopped at any
 // instant begins again where a copy was last dealt with. Where it can't be told whether evidence may still be shown, the
 // copy keeps that it is to be asked again, and when, so no change is passed over.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { clearGone, type FeedName, feedPage, keptOf, positionsIn, readOn, stillStands } from "./drawing.ts";
+import { clearGone, type FeedName, feedPage, keptOf, moveTold, positionsIn, readOn, stillStands } from "./drawing.ts";
 import { ASK_AGAIN, COPIES_A_FIRING } from "./limits.ts";
 import { must } from "./outcome.ts";
 import { type CopiesState, runIn, type Shelf } from "./state.ts";
@@ -92,7 +92,9 @@ function dealWith(
     runIn(tx, sql`UPDATE ${DRAWN} SET again = ${again} WHERE project = ${project} AND draft = ${draft}`);
   }
   const moved = new Map<string, Instant>();
-  for (const { question, at: when } of mine) if (!moved.has(question)) moved.set(question, when);
+  const beganAt = String(row.began ?? row.at) as Instant;
+  for (const change of mine)
+    if (!moved.has(change.question) && moveTold(shelf, beganAt, change)) moved.set(change.question, change.at);
   for (const [question, when] of moved)
     runIn(
       tx,

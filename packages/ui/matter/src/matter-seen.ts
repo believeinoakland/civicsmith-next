@@ -219,6 +219,7 @@ export const isNew = ({ address }: Pick<MatterView, "address">): boolean => addr
 export const asks = (
   address: MatterView["address"],
   memory: Memory,
+  now: () => number,
 ): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
   const id = address.subject;
   return {
@@ -245,7 +246,7 @@ export const asks = (
     }),
     ...(typeof memory.others === "string" && askRests(memory.others)),
     ...askMaking(address, memory.making),
-    ...askOpen(memory),
+    ...askOpen(memory, now),
     ...askAttaching(memory.attaching),
     ...askSeeking(memory.open ?? memory.causing ?? memory.making),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };

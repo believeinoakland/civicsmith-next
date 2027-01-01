@@ -347,11 +347,28 @@ export const CHOOSING_DAYS_MOST: 10 = CHOOSING_DAYS_MOSTImpl;
  *  whatever of either nobody who may see it locked in time (`sources_unlocked`), which is said of every one, whether or
  *  not anything did stay out; files still waiting in the inbox (`waiting_files`); the parts of an earlier copy that
  *  was put back here, opened or not (`earlier_parts`); and the copies that a litigation hold keeps locked
- *  (`held_copies`), which is said of every copy, hold or none, so that none tells whether one stands. */
+ *  (`held_copies`), which is said of every copy, hold or none, so that none tells whether one stands. A reduced copy
+ *  leaves out which cover is whose too (`cover_names`), which a complete one holds locked, for administrators. And both
+ *  leave out, whether or not there is any, what members wrote or set up that never leaves, for them to enter anew after
+ *  a move: the ties they declared (`own_ties`), the contacts that documents state of people (`people_contacts`), their
+ *  standing questions (`standing_questions`), their reminders (`reminders`) and the security tools connected
+ *  (`security_tools`). */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type LacksCode =
-  "sources" | "sources_unlocked" | "giver_words" | "waiting_files" | "earlier_parts" | "held_copies";
+  | "sources"
+  | "sources_unlocked"
+  | "giver_words"
+  | "cover_names"
+  | "waiting_files"
+  | "earlier_parts"
+  | "held_copies"
+  | "own_ties"
+  | "people_contacts"
+  | "standing_questions"
+  | "reminders"
+  | "security_tools";
 
 /** What a copy of each kind leaves out when it is taken here, the one list of it. Whoever asks for a copy, and whoever
  *  signs for one, is told it before they do; a copy's manifest states it as it was then (`lacksOf`). */

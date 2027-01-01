@@ -105,6 +105,13 @@ export const OPTION_VERSION = table(
   ],
   ADDED_TO,
 );
+/** What a later round of the consumer's found of the passage that a date of a version cites, where that is another answer
+ *  than is kept: `missing` is 1 where it doesn't give the day, and 0 where it does after all. It goes before
+ *  `dayMissing` of the version's `states`, which are never rewritten. */
+export const DAY_READ = table("day_read", ["option", "version", "date"], (t) => [
+  sql`CREATE TABLE ${t} (option TEXT NOT NULL, version INTEGER NOT NULL, date TEXT NOT NULL, plan TEXT NOT NULL, missing INTEGER NOT NULL, PRIMARY KEY (option, version, date))`,
+  sql`CREATE INDEX ${t}_by_plan ON ${t} (plan)`,
+]);
 
 // ---- scenarios ----
 
@@ -232,6 +239,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MATTER_KEY,
   OPTION,
   OPTION_VERSION,
+  DAY_READ,
   SCENARIO,
   LAYOUT,
   JUDGMENT,

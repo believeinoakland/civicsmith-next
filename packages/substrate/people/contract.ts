@@ -169,7 +169,9 @@ export const peopleRebuild: (people: People) => OwnerRebuild = peopleRebuildImpl
 export type People = Branded<object, "People">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the dimension registry and the record;
- *  the handles of entities, time and organisations; the jurisdiction reader; the clock; and `linkKey`, the key that the
+ *  the handles of entities, time and organisations; the jurisdiction reader; the clock; `activeMember`, whether a member
+ *  is active on the team now, `false` for a handle that nobody holds; `memberSince`, since when somebody is a member,
+ *  `null` for such a handle; and `linkKey`, the key that the
  *  fingerprints of removed links between a source and a person are made under: text of at least 32 characters, a secret
  *  binding of this team's alone, drawn as Civicsmith is installed, kept the same ever after, shown to nobody, and in no
  *  copy. */
@@ -184,6 +186,8 @@ export type PeopleStart = {
   readonly organisations: Organisations;
   readonly jurisdiction: JurisdictionReader;
   readonly clock: Clock;
+  readonly activeMember: (member: Actor) => boolean;
+  readonly memberSince: (member: Actor) => Instant | null;
   readonly linkKey: unknown;
 };
 
@@ -623,19 +627,25 @@ export type SourceUnknown = "source_unknown";
 /** The source reader is not registered yet. */
 export type SourcesUnreadable = "sources_unreadable";
 
-/** Takes a source, a person, the evidence and the members who may read the link, and links them, as the caller's act;
- *  a later link of the same pair governs, the one it replaces kept. */
+/** A member named is not active on the team, or nobody has that handle: the refusal tells each of them, as a fact called
+ *  `name`. */
+export type MemberNotActive = "member_not_active";
+
+/** Takes a source, a person, the evidence and the members who may read the link, each active on the team, and links them,
+ *  as the caller's act; a later link of the same pair governs, the one it replaces kept. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:4nb9x3 — People, members and sources are three regimes, kept apart
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
 export const linkSourceToPerson: Op<
   { readonly source: string; readonly person: string; readonly evidence: string; readonly sight: readonly string[] },
   SourceLink,
-  ArgumentsMalformed | NotAMember | SourceUnknown | SourcesUnreadable | EntityRefused | TextMalformed,
+  ArgumentsMalformed | NotAMember | SourceUnknown | SourcesUnreadable | EntityRefused | TextMalformed | MemberNotActive,
   "authored"
 > = linkSourceToPersonImpl;
 
 /** That such a link is held, as its readers alone are told it: the id it is read by (`readSourceLink`); the members who
- *  may read it; who said it and when; and the latest 50 times it was read, newest first, those of a link of the same
+ *  were named to read it, and in `cannotRead` those of them who can't: who isn't active on the team now, and a handle
+ *  that nobody held when the link was made, whoever took it since; who said it and when; and the latest 50 times it was read, newest first, those of a link of the same
  *  pair that this one replaced included, where that one named the caller too. It names neither whom it joins nor what
  *  shows it. An administrator who isn't named learns of none of it. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
@@ -643,13 +653,14 @@ export const linkSourceToPerson: Op<
 export type SourceLinkHeld = {
   readonly link: Id<string>;
   readonly sight: readonly Actor[];
+  readonly cannotRead: readonly Actor[];
   readonly by: Actor;
   readonly at: Instant;
   readonly reads: readonly { readonly by: Actor; readonly at: Instant }[];
 };
 
 /** Takes a source or a person (one of the two), and answers that links are held on it that name the caller among those
- *  who may read them, and nothing more of them; to anybody else, and to a caller of the assistant's class, none. */
+ *  who may read them, as a member then already, and nothing more of them; to anybody else, and to a caller of the assistant's class, none. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const sourceLinksOf: Op<

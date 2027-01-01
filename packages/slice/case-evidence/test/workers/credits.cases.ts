@@ -49,8 +49,7 @@ export const Cases = casesObject({
         "draft_published",
       );
 
-      // The next edition: the same level under the same cover, though it is another by now, and its member is asked again.
-      bo.cover = "Crane";
+      // The next edition: the same level under the same cover, and its member is asked again.
       const second = await draftOn(w, [{ question }], of);
       const kept = await shown(w, second, "bo", seen);
       assert.deepEqual([kept?.chosen?.name, kept?.chosen?.kept, kept?.last, kept?.asked], ["Heron", 1, "cover", null]);
@@ -66,10 +65,18 @@ export const Cases = casesObject({
       const credit = credits.find((one) => "observation" in one.of);
       assert.deepEqual([credit?.credit, credit?.kept], [{ level: "cover", name: "Heron" }, 2]);
 
+      // No row has the cover, which would stand beside the handle in a copy of the record. Where the roster has none of
+      // theirs any more, the level it showed is kept no longer.
+      assert.deepEqual(w.keeps(C.CASE_EVIDENCE_PACKAGE, "Heron"), []);
+      bo.cover = null;
+      const [without] = (await pinned(w, third)).credits.filter((one) => "observation" in one.of);
+      assert.deepEqual([without?.credit, without?.kept], [null, null]);
+      bo.cover = "Heron";
+
       const places = [{ at: "credit", draft: third, for: { observation: seen } }] as const;
       const why = { ground: { ground: "unlawful_to_hold" }, reason: "It names somebody." } as const;
       await w.done("ann", C.expungeFromEvidence, { project: TIPS, places, ...why });
-      assert.deepEqual(w.keeps(C.CASE_EVIDENCE_PACKAGE, "Heron"), []);
+      assert.deepEqual(w.keeps(C.CASE_EVIDENCE_PACKAGE, "I stand by it."), []);
       assert.equal((await shown(w, third, "ann", seen))?.chosen, null);
       assert.equal((await w.done("ann", C.askForCredits, on(third))).asked, 1);
     },

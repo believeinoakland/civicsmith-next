@@ -33,7 +33,7 @@ import { mayCite, quoteOf } from "./citing.ts";
 import { type Labels, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
 import { joined, line, type Placed, pageOf, placeOf, space, turning, WHOLE_DOCUMENT } from "./parts.ts";
-import { chosenFor, finder } from "./picking.ts";
+import { apartHere, chosenFor, subjectFinder } from "./picking.ts";
 import {
   type Chosen,
   type DocumentView,
@@ -377,12 +377,7 @@ export function statesFigures(view: DocumentView, document: string, { state: { t
           help: "screen.document.figures-what-help",
           takes: "line",
         }),
-        finder(view, {
-          name: "figures",
-          label: "screen.document.figures-of",
-          found: readings.subjects,
-          offers: ({ items }) => items.map(({ id, label }) => ({ id, name: label })),
-        }),
+        subjectFinder(view, { name: "figures", label: "screen.document.figures-of" }),
         subject === null
           ? null
           : layout(
@@ -403,7 +398,10 @@ export function statesFigures(view: DocumentView, document: string, { state: { t
               "small",
               said("screen.document.figures-of-chosen"),
               space,
-              joined(stating.of.map(({ name }) => called(name))),
+              joined(
+                stating.of.map(({ id, name }) => line(called(name), apartHere(readings, id))),
+                "; ",
+              ),
             ),
         wordsFor(view, "measures"),
       ),

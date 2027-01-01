@@ -2,6 +2,7 @@
 // states is judged in one place, at once, for a member's act and for the package above alike.
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { allocateId, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AddresseeAsked, judgeAddressee, type Wording } from "@civicsmith/slice-action";
 import { type ClockBasis, isDateUnfound, judgeClockBasis } from "@civicsmith/slice-action-dates";
@@ -306,6 +307,8 @@ export async function writeRun(
     },
   });
   if (!done.ok) return done;
+  // The passage that a date cites is looked at again each day.
+  if (asked.dates.some(({ basis }) => citedBy(basis) !== null)) await arm(state.given.scheduler);
   const [option] = await optionsAfter(state, ctx, plan, [done.value]);
   if (option === undefined) throw new TypeError("plans: an option just written is not held");
   return accept({ option });

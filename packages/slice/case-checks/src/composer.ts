@@ -6,6 +6,7 @@ import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
 import { coveredByForm, goneCited, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
+import { copyMoveTold } from "./copy-moved.ts";
 import { judgeCase } from "./judge.ts";
 import { isSignedAccount, mayNotName } from "./persons.ts";
 import type { State } from "./state.ts";
@@ -37,6 +38,7 @@ export const composerOf = (state: State): DraftComposer => ({
   sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
   gone: (project, cites) => goneCited(state, project, cites),
   mayShow: (project, cites) => mayShowCited(state, project, cites),
+  moved: (project, since, change) => orElse(() => copyMoveTold(state, project, since, change), false),
   names: (people) => new Telling(state, people).names(),
 });
 /** The evidence of a copy without the names of those told of by title alone, wherever the case itself would give one: a

@@ -2,6 +2,7 @@
 // cured it, what changed for the better, or that one of these goes into a case; and what is asked to choose from. None of
 // these holds what the evidence shows of a rule.
 
+import { askChosen, type Chosen as ChosenRead, type Found, lookForWhom } from "@civicsmith/ui-apart";
 import { type Ask, look, type View } from "@civicsmith/ui-shell";
 import { LISTED, type Seeking } from "./choosing-seen.ts";
 import type { Chosen, Picked } from "./making-seen.ts";
@@ -34,13 +35,16 @@ export type FigureMade = {
 };
 /** Where a figure is looked for: among the project's calculations, or among the facts about the money of somebody or
  *  something, of which `factsAfter` is the page, and `factsFrom` the year that they are listed from, with that as the op
- *  takes it, `null` where what was written is no year. */
+ *  takes it, `null` where what was written is no year: with nothing written all of them are listed (`isListed`). */
 export type FigureSeeking = {
   readonly figureBy: "calculation" | "fact" | null;
   readonly moneyOf: Chosen | null;
   readonly factsAfter: string | null;
   readonly factsFrom: { readonly words: string; readonly period: Taken<"moneyOf">["period"] } | null;
 };
+/** Whether the facts about the money are listed: from the year on that was written, or all of them where none was. */
+export const isListed = ({ factsFrom }: Pick<FigureSeeking, "factsFrom">): boolean =>
+  factsFrom === null || factsFrom.words === "" || factsFrom.period !== null;
 export const NO_FIGURE: FigureSeeking = { figureBy: null, moneyOf: null, factsAfter: null, factsFrom: null };
 /** The choice of whose money it is, as it is looked for. */
 export const MONEY_OF = "money-of";
@@ -143,7 +147,10 @@ export const namedByFacts = ({ items }: Answer<"moneyOf">): Named => ({
 });
 export type TellingReads = {
   /** The registry's subjects that the words find. */
-  readonly subjects?: Answer<"subjectsNamed">;
+  readonly subjects?: Found;
+  /** What tells whom it reached, and whose money was chosen, from another of their name. */
+  readonly whoApart?: ChosenRead;
+  readonly moneyApart?: ChosenRead;
   readonly calculations?: Answer<"calculationsOf">;
   /** The facts about the money of whom the member chose. */
   readonly facts?: With<Answer<"moneyOf">>;
@@ -157,18 +164,22 @@ export type TellingReads = {
   /** Acts of the same office that read as having followed the rule. */
   readonly later?: With<Answer<"determinations">>;
 };
-const askSubjects = (words: string): object =>
-  words === "" ? {} : { subjects: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: LISTED }) };
+const askSubjects = (words: string, now: () => number): object =>
+  words === "" ? {} : { subjects: lookForWhom(words, null, now, LISTED) };
 /** What a figure is chosen from. */
-const askFigure = ({ project, figureBy, moneyOf, factsAfter, factsFrom, looking }: OnAct & FigureSeeking): object => ({
-  ...(looking?.slot === MONEY_OF && askSubjects(looking.words)),
+const askFigure = (
+  { project, figureBy, moneyOf, factsAfter, factsFrom, looking }: OnAct & FigureSeeking,
+  now: () => number,
+): object => ({
+  ...(looking?.slot === MONEY_OF && askSubjects(looking.words, now)),
   ...(figureBy === "calculation" && {
     calculations: look(OPS.calculationsOf, { focus: project, input: null, after: null, limit: LISTED }),
   }),
-  ...(figureBy === "fact" && moneyOf !== null && { zone: look(OPS.teamZone, {}) }),
+  ...(figureBy === "fact" &&
+    moneyOf !== null && { zone: look(OPS.teamZone, {}), moneyApart: askChosen(moneyOf.id, now) }),
   ...(figureBy === "fact" &&
     moneyOf !== null &&
-    (factsFrom === null || factsFrom.period !== null) && {
+    isListed({ factsFrom }) && {
       facts: withThings(
         look(OPS.moneyOf, {
           entity: moneyOf.id,
@@ -184,7 +195,7 @@ const askFigure = ({ project, figureBy, moneyOf, factsAfter, factsFrom, looking 
     }),
 });
 /** What is asked while such a form is open, and no more than it needs yet. */
-export function askTelling(open: Telling): object {
+export function askTelling(open: Telling, now: () => number): object {
   const { project, looking } = open;
   const answered = look(OPS.questions, {
     states: ["concluded"],
@@ -195,7 +206,7 @@ export function askTelling(open: Telling): object {
   });
   if (open.does === "carry") return {};
   if (open.does === "righted") return { answered };
-  if (open.does === "success") return { answered, ...askFigure(open) };
+  if (open.does === "success") return { answered, ...askFigure(open, now) };
   if (open.does === "cure")
     return {
       ...(open.by === "followed" && {
@@ -218,8 +229,9 @@ export function askTelling(open: Telling): object {
     };
   return {
     ...(open.isNothing ? {} : { answered }),
-    ...(looking?.slot === "who" && askSubjects(looking.words)),
-    ...(open.how === "computed" && askFigure(open)),
+    ...(looking?.slot === "who" && askSubjects(looking.words, now)),
+    ...(open.entity !== null && { whoApart: askChosen(open.entity.id, now) }),
+    ...(open.how === "computed" && askFigure(open, now)),
     ...(open.cameBy !== null && {
       teamAnswer: look(OPS.readQuestion, { question: open.cameBy }),
       ownAnswer: look(OPS.readStance, { project, question: open.cameBy, after: null, limit: 1 }),

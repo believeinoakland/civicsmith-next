@@ -9,6 +9,7 @@
 import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
 import { notYetReread } from "../checks.ts";
 import { enAccusing } from "./en-accusing.ts";
+import { enBlaming } from "./en-blaming.ts";
 import { enFollowed } from "./en-followed.ts";
 import { enPersonFacts, enPersonWords } from "./en-people.ts";
 import { enPhrases } from "./en-phrases.ts";
@@ -67,6 +68,7 @@ export const en: {
     "reference_words",
     "accusing_words",
     "followed_words",
+    "blaming_words",
     "person_fact_heading_words",
     "person_heading_words",
   ],
@@ -905,6 +907,7 @@ export const en: {
     ],
     accusing_words: enAccusing,
     followed_words: enFollowed,
+    blaming_words: enBlaming,
     person_fact_heading_words: enPersonFacts,
     person_heading_words: enPersonWords,
     ...enPhrases,

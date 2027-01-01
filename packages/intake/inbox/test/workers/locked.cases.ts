@@ -11,7 +11,7 @@ const isCopied = (w: World, text: string): boolean =>
   w.state.storage.sql.exec("SELECT 1 FROM store__locked_values WHERE value = ?", text).toArray().length > 0;
 
 export const Cases = casesObject({
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "under a hold a discard goes on its day, and what a sender gave with a document goes with that, each leaving a locked copy":
     async (state, env) => {

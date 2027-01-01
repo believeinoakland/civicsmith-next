@@ -426,7 +426,7 @@ const EACH: readonly (readonly [TableDeclaration, (row: Row) => boolean, Put])[]
 
 /** The entries of which a part names an item they were learned from that is neither held nor was cleared here, and why:
  *  the inbox has put back what it can of the same part by now, which holds each item that its rows of sources name. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 function unheldIn(state: SourcesState, rows: readonly Row[]): ReadonlyMap<string, Unheld> {
   const unheld = new Map<string, Unheld>();
   for (const { entry, given } of rows) {

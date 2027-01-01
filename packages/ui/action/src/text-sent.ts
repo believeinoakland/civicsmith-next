@@ -106,7 +106,7 @@ export function recordingSent(view: TextView, action: Action, text: Text): View 
         takes: "line",
         most: 200,
       }),
-      holdingFields(view, "sent", "screen.send.sent-document"),
+      holdingFields(view, "sent", "screen.send.sent-document", action.project),
       isRequest === null ? small(said("screen.project.choices-unread")) : null,
       isRequest !== true
         ? null

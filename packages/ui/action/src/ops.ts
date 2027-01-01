@@ -128,7 +128,7 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
   Pick<typeof stancesOf, "whereEvidenceStands"> &
   Pick<typeof successes, "readSuccess" | "successRecords"> &
   Pick<typeof time, "eventsFor"> &
-  Pick<typeof entities, "createEntity" | "labelsOf" | "subjectsNamed"> &
+  Pick<typeof entities, "createEntity" | "labelsOf"> &
   Pick<typeof norms, "namesOfNorms" | "normsIn"> &
   Pick<typeof organisations, "holderAt" | "officesAsHeld"> &
   Pick<typeof feed, "readFeed">;
@@ -231,7 +231,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   startedByReply: opRef("started_by_reply"),
   startOption: opRef("start_option"),
   stateClock: opRef("state_clock"),
-  subjectsNamed: opRef("subjects_named"),
   successRecords: opRef("success_records"),
   suggestOffices: opRef("suggest_offices"),
   takeBackApproval: opRef("take_back_approval"),
