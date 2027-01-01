@@ -31,6 +31,7 @@ import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
 import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
 import {
+  isActKept,
   isActOfAll,
   isActSeen,
   isActTold,
@@ -199,8 +200,8 @@ function causeShown(
  *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
 function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const { state, ctx, gate } = eyes;
-  if (gate.reads === "opened" || !isActSeen(eyes, kept) || isWithdrawnFor(eyes, kept)) return true;
   const whole = wholeEyes(state, kept.project);
+  if (gate.reads === "opened" || isActKept(eyes, whole, kept) || isWithdrawnFor(eyes, kept)) return true;
   const reads = readTold(eyes, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);
   // Since when something went is counted from each caller's own look, and withholds nothing.
