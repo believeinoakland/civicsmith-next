@@ -17,7 +17,7 @@ type Term = readonly [name: string, means: string];
 export const WEIGHTS = {
   reversible: ["Reversible", "You can undo this."],
   reasoned: ["Reasoned", "You are asked why, and your reason becomes part of the record."],
-  terminal: ["Terminal", "It ends or removes something. No act takes it back."],
+  terminal: ["Terminal", "No act takes it back. What it ends or removes doesn't return."],
   attested: [
     "Signed",
     "You sign it with your key, and it stands under your name. You can take it back only by signing again, and both stay in the record.",
