@@ -245,7 +245,7 @@ function heard(
         : eventMovesSeen(
             time,
             ctx,
-            dates.map(({ thing, at }) => ({ source: thing as Id<string>, at: at as Instant })),
+            dates.map(({ thing, at }) => ({ source: thing as Id<string>, at: at as Instant, cause: "date_moved" })),
           ),
     ),
     ...seen(
