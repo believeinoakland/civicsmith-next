@@ -27,7 +27,7 @@ What anyone may read without an account, and the team's public face. It holds no
 
 Two ways in, one set of answers. The door: `readPublicPath` reads an address, `openPublic` answers it with a page or a file, and `publicPath` and `publicDataPath` are the only makers of an address, which never changes once served. The ops, for members, the assistant and strangers alike: `readTeamPage`, `listCases`, `readCase`, `readPublishedFinding`, `readDocket`, `readDocketEntry`, `readOpenedSeals`, `checkFingerprint`, `readCheckerPage`. No public read writes, or keeps anything of its reader.
 
-The public face, set in an administrator's session: `setDisplayName`, `declareStake`, `showAccount`, `setLogo`, `claimDomain`, `checkDomain`; members read it with `identitySettings`. Its history names who set what: it is the one thing in these tables that no public answer may hold.
+The public face, set in an administrator's session: `setDisplayName`, `declareStake`, `showAccount`, `takeAccountOff`, `setLogo`, `claimDomain`, `checkDomain`; members read it with `identitySettings`. Its history names who set what: it is the one thing in these tables that no public answer may hold.
 
 Three consumers: `public-domain` asks the claimed domain again; `public-keys` copies the team's slug, the owners' keys and what is revoked, and `public-seals` each opened weekly seal, so a public read asks no other scope. A domain that is no longer verified is an item put before administrators (`PUBLIC_READ_ITEMS`). The keys that signed something published come from `publication` at each answer. Once a copy is put back, `publicReadRebuild` makes the keys' copy at once, and the consumers the rest.
 

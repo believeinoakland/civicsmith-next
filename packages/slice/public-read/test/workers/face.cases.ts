@@ -124,6 +124,7 @@ export const Cases = casesObject({
       ["set_display_name", { name: "" }],
       ["declare_team_stake", { says: "" }],
       ["show_account", { account: ACCOUNT, warned: false }],
+      ["take_account_off", {}],
       ["set_logo", { picture: "not base64" }],
       ["claim_domain", { host: "not a host" }],
       ["check_domain", {}],
@@ -216,7 +217,7 @@ export const Cases = casesObject({
       for (const [op, args] of [
         ["set_display_name", {}],
         ["declare_team_stake", { says: 1 }],
-        ["show_account", { account: null }],
+        ["show_account", { account: null, warned: true }],
         ["set_logo", { picture: 1 }],
         ["claim_domain", null],
       ] as const)
@@ -235,7 +236,7 @@ export const Cases = casesObject({
       const less = { kinds: null, focus: ["The port"], why: null };
       await act(w, "show_account", { account: less, warned: true });
       assert.deepEqual((await page(w, { at: "team" })).account, less);
-      assert.deepEqual(await act(w, "show_account", { account: null, warned: false }), { account: null });
+      assert.deepEqual(await act(w, "take_account_off"), { account: null });
       assert.equal((await page(w, { at: "team" })).account, null);
     },
 
@@ -331,7 +332,7 @@ export const Cases = casesObject({
       await act(w, "declare_team_stake", { says: "An earlier stake" });
       await act(w, "declare_team_stake", { says: null });
       await act(w, "show_account", { account: ACCOUNT, warned: true });
-      await act(w, "show_account", { account: null, warned: true });
+      await act(w, "take_account_off");
       await act(w, "claim_domain", { host: "unverified.example.org" });
       const settings = (await ask(w, "identity_settings", {}, "ana")) as { readonly value: unknown };
       const { history, domain, checks, shown } = settings.value as IdentitySettings;
@@ -340,8 +341,11 @@ export const Cases = casesObject({
         { to: "Harbor Watch", by: ANA_M, at },
       ]);
       assert.deepEqual(
-        history.account.map(({ to }) => to),
-        [ACCOUNT, null],
+        history.account.map(({ to, by }) => [to, by]),
+        [
+          [ACCOUNT, ANA_M],
+          [null, ANA_M],
+        ],
       );
       assert.deepEqual(
         [history.stake, history.logo, history.domain].map((all) => all.map(({ to }) => to)),
