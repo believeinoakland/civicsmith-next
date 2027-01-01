@@ -30,7 +30,7 @@ import {
 } from "./pages.ts";
 import { Scope } from "./scope.ts";
 import { glyphCount, matMul, SLICE_UNITS, type Slicer } from "./text.ts";
-import { isRef, isStream } from "./values.ts";
+import { isArr, isRef, isStream } from "./values.ts";
 import { shortFilter } from "./xref.ts";
 
 const IMAGE_FILE_MIME: Readonly<Record<string, "image/jpeg" | "image/jp2">> = {
@@ -40,7 +40,8 @@ const IMAGE_FILE_MIME: Readonly<Record<string, "image/jpeg" | "image/jp2">> = {
 };
 
 /** A placement and what is behind it: the image XObject's stream (null inline), the matrix it is painted through, and the
- *  rectangle it is clipped to, null where the clip is no upright rectangle or wasn't followed. */
+ *  rectangle it is clipped to, null where that isn't all that decides what of it is seen: a clip of another shape or not
+ *  followed, a layer, a mask, transparency, or something painted after it. */
 export interface Placement {
   readonly image: PdfImage;
   readonly stream: PdfStream | null;
@@ -77,16 +78,42 @@ function boxThrough(ctm: readonly number[], [left, bottom, right, top]: Rect): R
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/** The annotations that show nothing of their own, or mark words without hiding them. */
+const LEAVES_SEEN = new Set(["Link", "Popup", "Highlight", "Underline", "StrikeOut", "Squiggly"]);
+
+/** As many annotations of a page are looked at; of a page with more it isn't known what lies over its picture. */
+const ANNOTATIONS_MAX = 200;
+
+/** Whether an annotation, such as a stamp or a typed note, is or may be painted over `seen` of a page; true, too, where one
+ *  can't be read, as in a page cut out of its file without them (`pageSource`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isLaidOver(doc: PdfDoc, pageMap: PdfDictMap, seen: Rect): boolean {
+  const annots = doc.resolve(pageMap.Annots);
+  if (!isArr(annots)) return doc.isLost(pageMap.Annots, annots);
+  if (annots.items.length > ANNOTATIONS_MAX) return true;
+  return annots.items.some((one) => {
+    const map = doc.dictOf(one);
+    if (map === null) return true;
+    const subtype = nameOfIn(doc, map.Subtype);
+    if (map.AP === undefined || (subtype !== null && LEAVES_SEEN.has(subtype))) return false;
+    const rect = inheritedBox(doc, map, "Rect");
+    return rect === null || rectArea(clipRect(rect, seen)) > 0;
+  });
+}
+
 /** Where the one picture of a page stands, and what of it is seen inside its clip and the page's visible box; null of a
  *  page that paints none or several, of one that leans, and where nobody can tell what of it is seen. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function pictureOn(page: number, [one, other]: readonly Placement[], box: Rect | null): PicturePlaced | null {
-  if (one === undefined || other !== undefined || one.clip === null || box === null) return null;
+function pictureOn(doc: PdfDoc, page: number, [one, other]: readonly Placement[]): PicturePlaced | null {
+  if (one === undefined || other !== undefined || one.clip === null) return null;
+  const pageMap = doc.pageDict(page);
+  const box = pageMap && visibleBox(doc, pageMap);
+  if (pageMap === null || box === null) return null;
   const whole = boxThrough(one.ctm, [0, 0, 1, 1]);
   if (whole === null) return null;
   const [left, bottom, right, top] = clipRect(clipRect(whole, one.clip), box);
   const seen: Rect = [r3(left), r3(bottom), r3(right), r3(top)];
-  return rectArea(seen) > 0 ? { page, matrix: one.ctm.map(r3), seen } : null;
+  return rectArea(seen) > 0 && !isLaidOver(doc, pageMap, seen) ? { page, matrix: one.ctm.map(r3), seen } : null;
 }
 
 /** A stream's filter names, names only. */
@@ -103,6 +130,16 @@ class Unwalkable {
   constructor(why: ImagesUnread) {
     this.why = why;
   }
+}
+
+/** The entries of a picture by which it may be hidden, whole or in part: a layer, a soft mask, a mask. */
+const MAY_HIDE = ["OC", "SMask", "Mask"] as const;
+
+/** Whether what is painted under a graphics state is seen as it is: no soft mask, and nothing seen through. */
+function isPlain(doc: PdfDoc, state: PdfDictMap | null): boolean {
+  if (state === null) return false;
+  const isMasked = state.SMask !== undefined && nameOfIn(doc, state.SMask) !== "None";
+  return !isMasked && (state.ca === undefined || doc.resolve(state.ca) === 1);
 }
 
 const numberOr = (v: unknown): number | null => (typeof v === "number" ? v : null);
@@ -203,6 +240,7 @@ async function placementsOrThrow(
   let expanded = top.data.length;
   const formData = new Map<number, Uint8Array | null>();
   let held = 0;
+  let isPaintedOver = false;
   let inline: { width: number | null; height: number | null; filters: string[] } | null = null;
   const walk = async (
     content: Uint8Array,
@@ -214,11 +252,15 @@ async function placementsOrThrow(
   ): Promise<void> => {
     doc.objs.spendStream(content.length * TOKENIZE_COST);
     const xobjects = resources ? doc.dictOf(resources.XObject) : null;
+    // Each graphics state named here, by whether what is painted under it is seen as it is.
+    const plain = new Map<string, boolean>();
     let ctm = ctm0;
     let clip = clip0;
     // The path being made, as far as a clip may be taken from it: one rectangle, none yet, or null for any other.
     let path: Rect | "none" | null = "none";
     let isClipping = false;
+    // How many marked contents are open from the outermost that stands on a layer, which may be hidden.
+    let layered = 0;
     const saved: { readonly ctm: readonly number[]; readonly clip: Rect | null }[] = [];
     const operands: Token[] = [];
     const numbers = (count: number): number[] => operands.flatMap((o) => (o.t === "num" ? [o.v] : [])).slice(-count);
@@ -271,6 +313,7 @@ async function placementsOrThrow(
         case "B*":
         case "b":
         case "b*":
+          if (tk.v !== "n" && path !== "none" && placements.length > 0) isPaintedOver = true;
           if (isClipping) clip = clip === null || path === null || path === "none" ? null : clipRect(clip, path);
           path = "none";
           isClipping = false;
@@ -278,6 +321,25 @@ async function placementsOrThrow(
         // Letters shown in these modes are a clip.
         case "Tr":
           if ((numbers(1)[0] ?? 0) >= 4) clip = null;
+          break;
+        case "sh":
+          if (placements.length > 0) isPaintedOver = true;
+          break;
+        case "gs": {
+          const named = operands.at(-1);
+          const name = named?.t === "name" ? named.v : "";
+          if (!plain.has(name)) plain.set(name, isPlain(doc, doc.dictOf(doc.dictOf(resources?.ExtGState)?.[name])));
+          if (plain.get(name) !== true) clip = null;
+          break;
+        }
+        case "BMC":
+        case "BDC": {
+          const tag = operands[0];
+          if (layered > 0 || (tk.v === "BDC" && tag?.t === "name" && tag.v === "OC")) layered++;
+          break;
+        }
+        case "EMC":
+          if (layered > 0) layered--;
           break;
         case "Do": {
           let name: string | null = null;
@@ -311,7 +373,7 @@ async function placementsOrThrow(
               },
               stream: st,
               ctm,
-              clip,
+              clip: layered > 0 || MAY_HIDE.some((key) => st.dict[key] !== undefined) ? null : clip,
             });
           } else if (sub === "Form") {
             const key = isRef(ref) ? ref.n : null;
@@ -338,7 +400,8 @@ async function placementsOrThrow(
             const inner = matMul(m, ctm);
             const bounds = inheritedBox(doc, st.dict, "BBox");
             const box = bounds && boxThrough(inner, bounds);
-            const shown = clip === null || box === null ? null : clipRect(clip, box);
+            const isHidden = layered > 0 || st.dict.OC !== undefined;
+            const shown = clip === null || box === null || isHidden ? null : clipRect(clip, box);
             await walk(data, entered.resources ?? resources, inner, shown, depth + 1, within);
             scope.leave(entered.held);
           }
@@ -368,7 +431,7 @@ async function placementsOrThrow(
             },
             stream: null,
             ctm,
-            clip,
+            clip: layered > 0 ? null : clip,
           });
           break;
         }
@@ -387,7 +450,7 @@ async function placementsOrThrow(
     if (e instanceof Unwalkable) return { placements: null, why: e.why };
     throw e;
   }
-  return { placements, why: null };
+  return { placements: isPaintedOver ? placements.map((p) => ({ ...p, clip: null })) : placements, why: null };
 }
 
 export async function pageImages(
@@ -410,11 +473,10 @@ export interface ImagesListed {
   readonly why: ImagesUnread | null;
 }
 
-/** A page's visible box; null, too, where the bound on the work ends the search for it. */
-function boxOf(doc: PdfDoc, page: number): Rect | null {
+/** What is looked for, or null where the bound on the work ends the search for it. */
+function within<T>(search: () => T): T | null {
   try {
-    const pageMap = doc.pageDict(page);
-    return pageMap ? visibleBox(doc, pageMap) : null;
+    return search();
   } catch (e) {
     if (e !== WORK_SPENT) throw e;
     return null;
@@ -447,7 +509,7 @@ export class ImageList implements ImagesListed {
     if (ends && got.why?.code === "images-over-bound") return false;
     if (got.placements) {
       for (const p of got.placements) this.images.push(p.image);
-      const its = pictureOn(idx, got.placements, boxOf(this.doc, idx));
+      const its = within(() => pictureOn(this.doc, idx, got.placements));
       if (its !== null) this.placed.set(idx, its);
     } else {
       this.unlisted.add(idx);
@@ -541,6 +603,11 @@ export function markImages(
     ];
     added = true;
   }
+  const boxOf = (page: number): Rect | null =>
+    within(() => {
+      const pageMap = doc.pageDict(page);
+      return pageMap ? visibleBox(doc, pageMap) : null;
+    });
   const byPage = new Map<number, PdfImage[]>();
   for (const im of images) {
     const list = byPage.get(im.page);
@@ -554,7 +621,7 @@ export function markImages(
     if (marks.some((m) => m.reason === "no-text-layer")) continue;
     const glyphs = glyphCount(pg.text) + marks.reduce((n, m) => n + (Number.isFinite(m.count) ? m.count : 0), 0);
     if (glyphs >= IMAGE_CONTENT_TEXT_GLYPHS) continue;
-    const box = boxOf(doc, pg.page);
+    const box = boxOf(pg.page);
     const share =
       box && rectArea(box) > 0
         ? Math.round((unionArea(painted.map((im) => clipRect(im.rect, box))) / rectArea(box)) * 10000) / 10000
@@ -577,7 +644,7 @@ export function markImages(
   for (const pg of pages) {
     const painted = byPage.get(pg.page) ?? [];
     if (!painted.length) continue;
-    const box = boxOf(doc, pg.page);
+    const box = boxOf(pg.page);
     const boxArea = box ? rectArea(box) : 0;
     const marks: Marker[] = [];
     for (const im of painted) {

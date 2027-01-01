@@ -18,7 +18,7 @@ import type {
   TranscriberAnswer,
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
-import { linesOnPage } from "../rules/line-places.ts";
+import { linesOnPage, type PlacedAt } from "../rules/line-places.ts";
 import { ocrText } from "../rules/ocr.ts";
 import { ocrProducer, refusedAs } from "../rules/picture.ts";
 import { answeredBy, pageRecord } from "../rules/provenance.ts";
@@ -66,12 +66,12 @@ const RECT_CHARS = 16;
 
 const RECTS_MAX = readBounds.pdf.image_placements.standard;
 
-/** Takes the rectangles' room, or says there is none. */
-function fits(room: Room, regions: readonly Rect[]): boolean {
-  if (regions.length > room.rects) return false;
+/** Takes the room of a page's rectangles, or of where its one picture stands, or says there is none. */
+function fits(room: Room, regions: readonly Rect[] | PlacedAt, count = regions.length): boolean {
+  if (count > room.rects) return false;
   const chars = JSON.stringify(regions).length;
   if (chars > room.chars) return false;
-  room.rects -= regions.length;
+  room.rects -= count;
   room.chars -= chars;
   return true;
 }
@@ -79,26 +79,31 @@ function fits(room: Room, regions: readonly Rect[]): boolean {
 /** The room beside the pictures held. */
 export function roomFor(held: readonly OpenPicture[]): Room {
   const room = { rects: RECTS_MAX, chars: RECTS_MAX * RECT_CHARS };
-  for (const { regions } of held) if (regions !== null) fits(room, regions);
+  for (const { regions, placed } of held) {
+    if (regions !== null) fits(room, regions);
+    if (placed !== null) fits(room, placed, 0);
+  }
   return room;
 }
 
 /** A picture to be read, as the state keeps it. The rectangles of one document's pictures are kept while there is room,
  *  which they take; past it they are stated as not listed, and where a page's one picture stands isn't kept. Beside text
- *  of the page's own it isn't either: a rectangle around lines of the picture would show that text, and not tell it. */
+ *  of the page's own, decoded or not, it isn't either: a rectangle around lines of the picture would show that text, and
+ *  not tell it. */
 export const openPicture = (
   page: LadderPage,
   regions: readonly Rect[] | null,
   room: Room,
 ): Pick<OpenPicture, "page" | "text" | "undetermined" | "regions" | "placed"> => {
   const isKept = regions !== null && fits(room, regions);
-  const { picture } = page;
+  const isAlone = glyphs(page.text) === 0 && page.undetermined.every(({ count }) => count === 0);
+  const placed: PlacedAt | null = isKept && isAlone && page.picture ? [page.picture.matrix, page.picture.seen] : null;
   return {
     page: page.page,
     text: pageNumber(page.text),
     undetermined: fewMarks(page.undetermined),
     regions: isKept ? regions : null,
-    placed: isKept && picture && glyphs(page.text) === 0 ? [picture.matrix, picture.seen] : null,
+    placed: placed !== null && fits(room, placed, 0) ? placed : null,
   };
 };
 

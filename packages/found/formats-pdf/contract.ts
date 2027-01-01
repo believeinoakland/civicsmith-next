@@ -786,7 +786,9 @@ export type LinesPlaced = readonly (Rect | null)[] | null;
 /** Where the one picture that a page paints stands, for whoever brings a place on it into the page's space: `matrix`, which
  *  takes the unit square to the page, the picture's upper left corner at (0, 1); and `seen`, the rectangle of the page in
  *  which it shows, inside its clip and the page's crop box. Its edges stay upright or are turned by quarters. Told of no
- *  page that paints several pictures, or one that leans or is clipped to another shape. */
+ *  page that paints several pictures, or one that leans or is clipped to another shape; nor where the picture may be
+ *  hidden or covered: on a layer, under a mask, seen through, painted over, or under an annotation that shows something of
+ *  its own. A page cut out of its file without its pictures (`pageSource`) tells it only where it had no annotation. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 export interface PicturePlaced {
   readonly page: number;
