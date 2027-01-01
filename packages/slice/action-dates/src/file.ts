@@ -35,14 +35,19 @@ function folded(line: string): string {
 const plain = (day: string): string => day.replaceAll("-", "");
 const said = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value : null);
 
-/** What sets a date, in words: the law with its citation, and whoever else's day never as the law's. */
+/** What sets a date, in words: the law with its citation, and whoever else's day never as the law's. Of a day that wasn't
+ *  found in the words cited for it (`isUnfound`), a rule is named as what it is counted by; and one that the passage itself
+ *  was to give is nobody's, `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<string, unknown>>): string {
+function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<string, unknown>>): string | null {
+  const isUnfound = shown.isDueUnfound === true;
+  if (isUnfound && "cites" in kind) return null;
   if (kind.basis === "rule") {
     const cited = [said(trace.citation), said(shown.law?.citation.words)].filter((one) => one !== null);
-    return `Due by law: ${cited.length === 0 ? "its citation can't be shown" : [...new Set(cited)].join("; ")}.`;
+    const uncited = isUnfound ? "a rule whose citation can't be shown" : "its citation can't be shown";
+    return `${isUnfound ? "Counted by" : "Due by law:"} ${cited.length === 0 ? uncited : [...new Set(cited)].join("; ")}.`;
   }
   if (kind.basis === "commitment") {
     if (!("statedBy" in kind)) return "Due by the body's own commitment. No law sets this day.";
@@ -111,11 +116,9 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   const days = due && "due" in due ? daysOf(due.due) : null;
   if (shown === null || !due || days === null) return null;
   const trace = traceOf(due);
-  const isUnfound = shown.isDueUnfound === true;
   const about = [
-    // A day that isn't in the words cited for it is told as nobody's.
-    isUnfound && "cites" in date.basis ? null : dueBy(date.basis, shown, trace),
-    isUnfound ? UNFOUND : null,
+    dueBy(date.basis, shown, trace),
+    shown.isDueUnfound === true ? UNFOUND : null,
     countedOn(trace),
     uncertain(days, trace),
     shown.owedBy === "us" ? "The team owes this." : null,
