@@ -14,7 +14,7 @@
 > (3) What is hidden, destroyed or published is judged by ONE function, and its places are listed by the types. Where a list can't be whole, one standing sentence says so; that ended the third reading of the files that go out.
 > (4) While a list runs, the next landing is written, read, joined and searched on branches of its own, from the head that lands.
 
-**The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1317](rulings/1317.md), [1325](rulings/1325.md)). **Lifted** for units 1 and 8 of [`notices-order.md`](../engineering/slices/port/owed/notices-order.md) and for `ndv3ngsqk`, all Port B's (item [1385](rulings/1385.md)). Else, until Arch says otherwise ([1313](rulings/1313.md); the limit is Arch's), nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands. Notices there wait; of one that shows somebody what they may not see, tell Arch.
+**The exchange with an AI is being designed anew** (items [1307](rulings/1307.md) to [1317](rulings/1317.md), [1325](rulings/1325.md)). **Lifted** for `nb130nq5g`, `nbbywq8as`, `n0tbg9zbq`, `ndcgpp9s7` and `ndv3ngsqk`, all Port B's (item [1385](rulings/1385.md); unit 9 of [`notices-order.md`](../engineering/slices/port/owed/notices-order.md), as it is numbered now). Else, until Arch says otherwise ([1313](rulings/1313.md); the limit is Arch's), nothing new is built or mended in `found/ai-gate`, `fleet/agent`, `fleet/ai-tester`, `slice/answer-check`, `slice/run-kinds`, `slice/assistant`, `dist/ai-*`, nor in what an AI is told or answers, wherever it stands. Notices there wait; of one that shows somebody what they may not see, tell Arch.
 
 As of 1 January 2027, about 12:50 UTC, by Port #47 (`session_01RAN5emGL9hx77ukTfR1aCj`, depth 41), for **Port #48, depth 42**, which Port #47 starts itself (item [1137](rulings/1137.md)). **Arch** is Arch #43 (`session_01RAN5emSFDEL81m8G6TeyEX`), **Port B** is Port B #28 (`session_01RAN5eo5CjfpWZeyZy99WDQ`), or whoever follows them: `list_sessions` shows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
@@ -32,7 +32,7 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 
 ### 1. Item 1394: ours, on claude/br-next
 
-The head is 02ab76bf25, with `main` and 1392 in it. Everything in it was read before the list; the one commit since mends a test.
+The head is 02ab76bf25, with `main` and 1392 in it. Everything in it was read before the list; the one commit since mends a test, and is read by somebody else before the merge.
 
 **STATE-1394:** the list began at 11:11 UTC in Port #47's container, in 13 groups. Groups 1 to 9 passed. Group 10 stopped at one old case of slice/success-records, mended by its cause, and the list goes on.
 
