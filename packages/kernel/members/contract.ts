@@ -654,7 +654,7 @@ export const registerCoverGivenItems: (
 /** Takes this package's hold, and returns what it offers of the covers to the package that locks a copy's parts (rule:
  *  covers): an active administrator sees every cover, and anybody else none, their own among them. What a part puts
  *  back is given to each member who is one here and has none; whoever has been given another meanwhile keeps that, and one
- *  that somebody else was given meanwhile is put back to nobody. */
+ *  that somebody else was given meanwhile is put back to nobody. Two who had one alike in the copy have it again. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const membersLocked: (root: MembersRoot) => OwnerLocked<CallContext> = membersLockedImpl;

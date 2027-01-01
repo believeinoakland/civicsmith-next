@@ -92,10 +92,16 @@ type Held = {
   readonly given_at: string | null;
 };
 
-/** Whether somebody else has the cover here, compared without regard to case and spaces. */
-function isHeldByAnother(auth: Members, member: string, cover: string): boolean {
+/** Whether somebody else has the cover here, compared without regard to case and spaces; but for who had it already by
+ *  what is given of the copy it comes from. */
+function isHeldByAnother(auth: Members, member: string, cover: string, had: readonly Held[] = []): boolean {
   const key = labelKey(cover);
-  return auth.everyone().some((one) => one.member !== member && one.cover !== null && labelKey(one.cover) === key);
+  const before = new Set(had.filter((one) => labelKey(one.cover) === key).map((one) => one.member));
+  return auth
+    .everyone()
+    .some(
+      (one) => one.member !== member && !before.has(one.member) && one.cover !== null && labelKey(one.cover) === key,
+    );
 }
 
 /** A row of a part, or `null` where it can't be read as one. */
@@ -111,12 +117,12 @@ function heldFrom({ table, row }: LockedRow): Held | null {
   return isRead ? (row as Held) : null;
 }
 
-/** Gives each member named the cover a part holds of them, where they are a member here and have none, and nobody else has
- *  been given that one meanwhile: no two go by one cover. */
+/** Gives each member named the cover a part holds of them, where they are a member here and have none, and nobody else was
+ *  given that one meanwhile. Two who went by one cover when the copy was taken, as invitations let them, do again. */
 function putBack(tx: Transaction, auth: Members, held: readonly Held[]): void {
   for (const { member, cover, given_by: by, given_at: at } of held) {
     const here = auth.member(member);
-    if (here === null || here.cover !== null || isHeldByAnother(auth, member, cover)) continue;
+    if (here === null || here.cover !== null || isHeldByAnother(auth, member, cover, held)) continue;
     exec(tx, sql`INSERT INTO ${COVERS} (member, cover, given_by, given_at) VALUES (${member}, ${cover}, ${by}, ${at})`);
   }
 }

@@ -1026,6 +1026,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     fence,
     hidden,
     ownMatter: (project) => here.ownMatters.has(project),
+    cover: (member) => (here.covers.get(member) ?? null) as never,
     demandKinds: () => ["records_act_order"],
     whole: wholeNow,
     clock,

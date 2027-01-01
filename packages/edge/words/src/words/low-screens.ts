@@ -15,6 +15,10 @@ export const LOW_SCREEN_WORDS = {
   "screen.account.cover-none": {
     en: "You have no cover name here. An administrator can give you one. Your work shows your handle.",
   },
+  "screen.account.cover-teammates": {
+    en: "What goes out under your cover name names you by it. Your teammates see in the record whose handle wrote or approved things, so whoever of them reads both may tell that the cover name is yours, before any copy is made.",
+    protected: true,
+  },
   "screen.case.cleaned-may-hold": {
     en: "It may still hold what no page shows, such as a hidden sheet, a layer that is off, or notes, and names in them. Open the copy and look before it goes out.",
     protected: true,
@@ -25,6 +29,10 @@ export const LOW_SCREEN_WORDS = {
   },
   "screen.case.home-copy-still-unknown": {
     en: "This copy was made before Civicsmith kept where something covered can still be read in it, so that isn't known. Look through the copy yourself.",
+    protected: true,
+  },
+  "screen.letter.cover-compared": {
+    en: "If you choose your cover name, a teammate who compares this with your team's record may still tell that it is yours.",
     protected: true,
   },
   "screen.letter.cover-file": {

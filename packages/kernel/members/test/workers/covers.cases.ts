@@ -117,6 +117,17 @@ export const Cases = casesObject({
     );
     const same = { member: "cal", cover: "given  ANEW", given_by: null, given_at: null };
     part.push({ table: "covers", key: "cal", row: same });
+    // Two whom invitations gave one cover both had it in the copy, and do again.
+    await w.member("dan");
+    await w.member("eve");
+    value(
+      transact(w.own, { producedBy: { component: BY, version: "test" }, actor: actor("fay") }, (tx) => {
+        value(run(tx, sql`DELETE FROM ${COVERS} WHERE member IN ('dan', 'eve')`));
+        return { ok: true, value: true };
+      }),
+    );
+    for (const member of ["dan", "eve"])
+      part.push({ table: "covers", key: member, row: { member, cover: "alike", given_by: null, given_at: null } });
     const there = membersLocked(w.root);
     const odd = { table: "covers", key: "cal", row: { member: "cal", cover: "", given_by: null, given_at: null } };
     for (const _ of ["once", "again"]) assert.equal(there.putBack([...part, odd], OPENED), 1, "one can't be read");
@@ -124,6 +135,8 @@ export const Cases = casesObject({
       ["ann", "Given anew"],
       ["bea", "cover of bea"],
       ["cal", null],
+      ["dan", "alike"],
+      ["eve", "alike"],
       ["fay", "fay"],
     ]);
   },

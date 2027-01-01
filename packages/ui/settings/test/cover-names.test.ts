@@ -73,5 +73,6 @@ test("Your account says who else can read the cover name, and that one who has n
   for (const cover of [null, "the surveyor"]) {
     assert.equal(says(at(cover), "screen.account.cover-hosting"), 1);
     assert.equal(says(at(cover), "screen.account.cover-none"), cover === null ? 1 : 0);
+    assert.equal(says(at(cover), "screen.account.cover-teammates"), cover === null ? 0 : 1);
   }
 });

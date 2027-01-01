@@ -7,12 +7,10 @@
 // `slice/contradiction-acts`'. By a hold given to it alone it has a candidate raised, and an act on one kept.
 //
 // Two assertions are a pair until somebody judges them, and a candidate from then on. Its weight, state and marks are
-// worked out at each reading from what was judged and done, and none is written on a side. No act here edits, grades or
-// removes either side.
+// worked out at each reading, and none is written on a side. No act here edits, grades or removes either side.
 //
-// A notice to those whose finding rests on a side marked stale is `slice/reevaluation`'s, from the feed here; a
-// determination on an obligation against an act `slice/determinations`'. Aspirations are never compared. It lives in the
-// meaning scope.
+// A notice to whoever rests a finding on a side marked stale is `slice/reevaluation`'s, from the feed here; a
+// determination on an obligation against an act `slice/determinations`'. Aspirations are never compared.
 //
 // A candidate is answered only to a call that may see both sides; to any other it answers as one that does not exist,
 // and is left out of every list and count. But a project is told of a conflict on its own side with a record its member
@@ -39,6 +37,7 @@ import type {
   ArgumentsMalformed,
   CapabilityMissing,
   ContributeReader,
+  CoverReader,
   HiddenReader,
   NotASession,
   OwnMatterReader,
@@ -176,16 +175,16 @@ export const CANDIDATE_ID: IdKind<"CTD"> = CANDIDATE_IDImpl;
 // canon:pxfcfh — Candidate
 export type CandidateId = Id<"CTD">;
 
-/** The handle, given by the composition root to the packages that depend on this one. */
+/** The handle, given to the packages that depend on this one. */
 export type Contradictions = Branded<object, "Contradictions">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, items (bound
  *  with `UNSEEN_ITEMS`), dimensions and work (bound with no kind); the handles of the packages whose records a side is,
- *  or that tell what became of one; datasets' readers of what a table was read from; authority's readers; the kinds of
- *  lawful demand; the clock and the randomness; and the scheduler's own context, admitted by the composition root once
- *  the whole Durable Object is started. That one sees the whole record, so a conflict stands alike whoever is told
- *  of it; nothing is written under it, nor is what is read shown to anybody who may not see it. What a document is
- *  called and the dates it states are read through ops alone. */
+ *  or that tell what became of one; datasets' readers of what a table was read from; authority's readers, of members'
+ *  covers too; the kinds of lawful demand; clock and randomness; and the scheduler's own context, admitted once
+ *  the whole Durable Object is started. It sees the whole record, so a conflict stands alike whoever is told of it;
+ *  nothing is written under it, nor read for anybody who may not see it. What a document is called and the dates it
+ *  states are read through ops alone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ContradictionStart = {
   readonly store: PackageStore;
@@ -213,6 +212,7 @@ export type ContradictionStart = {
   readonly fence: ProjectFence;
   readonly hidden: HiddenReader;
   readonly ownMatter: OwnMatterReader;
+  readonly cover: CoverReader;
   readonly demandKinds: DemandKindReader;
   readonly whole: () => CallContext;
   readonly clock: Clock;
@@ -224,8 +224,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers the resolver of its ids, its dimension, its producer of items, its
  *  consumers and its `WordsForgetter`; provides every op below; and returns the handle and the hold, or refuses. Called
- *  once by the composition root, at startup. Every op that looks admits a member's session and the assistant, but for
- *  `unseenConflicts` and `conflictResponses`, which a session alone may call; every authored op a session of a member
+ *  once, at startup. Every op that looks admits a member's session and the assistant, but for `unseenConflicts` and
+ *  `conflictResponses`, for a session alone; every authored op a session of a member
  *  who holds contribute; and none a caller with no credential.
  *
  *  **Dimension.** Its one relationship kind is `in_tension_with`, derived: it joins what the two sides are of (a
@@ -1237,7 +1237,7 @@ export const unseenConflicts: Op<
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type ConflictUnknown = "conflict_unknown";
-/** The conflict no longer stands, as the caller may see it. What was asked and answered can still be read. */
+/** The conflict no longer stands, as the caller may see it. What was said can still be read. */
 export type ConflictEnded = "conflict_ended";
 /** Takes a project the member takes part in, a conflict it holds a side of that not every member may see whole, and
  *  words for its own members, or `null`; and says for the project that it would like the conflict resolved. A member
@@ -1254,15 +1254,14 @@ export const askToResolve: Op<
   "authored"
 > = askToResolveImpl;
 
-/** The project has not asked to resolve the conflict. */
+/** The project has not asked. */
 export type NotAsked = "not_asked";
-/** What is given as a way to be reached is not one line of at most 254 characters. */
+/** The way to be reached is not one line of at most 254 characters. */
 export type ReachMalformed = "reach_malformed";
 /** Takes a project the member takes part in, a conflict it asked to resolve, what the member says to the others, and
- *  what of themselves they share, each `false` or `null` for nothing: their cover, as the administrators gave it, and a
- *  way to be reached, which nobody checks. The others are given it only once every project is named, with the project
- *  and nothing else of who wrote it. Rung: terminal; it can never be
- *  undone. */
+ *  what of themselves they share, each `false` or `null` for nothing: their cover, and a way to be reached, which nobody
+ *  checks. The others are given it only once every project is named, with the project and nothing else of who wrote it.
+ *  Rung: terminal; it can never be undone. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:c8qt8r — A cover is a distinguishing label, never a legal name
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -1286,13 +1285,15 @@ export const respondToConflict: Op<
   | TextMalformed,
   "authored"
 > = respondToConflictImpl;
-/** A response, as a member of a project reads it: the project; the text, `null` once it was expunged; what was shared;
- *  when; and, of their own project alone, who wrote it and each time it was expunged, the latest first. */
+/** A response, as a member of a project reads it: the project; the text, `null` once expunged; what was shared, a cover's
+ *  `name` `null` to all who take part in its project but its writer, and where none is held; when; and, of their own
+ *  project, who wrote it and each expunging, latest first. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 export type ConflictResponse = {
   readonly project: Id<string>;
   readonly text: string | null;
-  readonly cover: string | null;
+  readonly cover: { readonly name: string | null } | null;
   readonly reach: string | null;
   readonly at: Instant;
   readonly by: Actor | null;

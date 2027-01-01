@@ -15,12 +15,14 @@ import {
 type Me = Pick<ScreenView<unknown, unknown>, "me">;
 const LEVELS = ["team", "project", "cover", "name"] as const;
 
-/** The choice of it, `project` only for what is of one. */
+/** The choice of it, `project` only for what is of one. Whoever may choose their cover reads there that it can be worked
+ *  out whose it is, since the record shows by their handle what they wrote or approved. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export const creditField = ({ me }: Me, hasProject: boolean, label: Phrase, help: Phrase): View =>
   field({
     name: "credit",
     label,
-    help,
+    help: [help, ...(me?.cover == null ? [] : ["screen.letter.cover-compared" as const])],
     takes: {
       one: LEVELS.filter(
         (level) => (level !== "project" || hasProject) && (level !== "cover" || me?.cover != null),

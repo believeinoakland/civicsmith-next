@@ -161,6 +161,7 @@ const pairing = ({ readings: { membership } }: Account, { member, cover }: Facts
       }),
       layout("note", said("screen.account.pairing-note")),
       // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+      cover === null ? null : layout("note", said("screen.account.cover-teammates")),
       layout("note", said("screen.account.cover-hosting")),
     ),
   );
