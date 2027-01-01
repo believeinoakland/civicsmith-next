@@ -553,6 +553,7 @@ function slotsMoved(
     else {
       if (one.moved) onMove();
       looking.expunged ||= one.expunged;
+      looking.untold ||= one.again === true && !looking.isOfGone;
     }
     return one?.next ?? was;
   };

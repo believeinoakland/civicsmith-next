@@ -820,11 +820,18 @@ export type OutwardActsReader = (
 } | null;
 
 /** Whether what a slot gives of a case may have changed after a position of the package that fills it, though it was
- *  changed back; whether anything it gave of the case was removed for good since; and the position to ask from next;
- *  `null` where that can't be told, when no case is told as held. */
+ *  changed back; whether anything it gave of the case was removed for good since; the position to ask from next; and
+ *  `again` where something happened that the case's owners may not be told of, for which the case is judged again and no
+ *  cause is given; `null` where that can't be told, when no case is told as held. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export type SlotMoved = { readonly moved: boolean; readonly expunged: boolean; readonly next: string } | null;
+export type SlotMoved = {
+  readonly moved: boolean;
+  readonly expunged: boolean;
+  readonly next: string;
+  readonly again?: true;
+} | null;
 
 /** What `slice/action-dates` gives a case: `read`, the acts and the risk (`OutwardActsReader`); `sees`, whether a call,
  *  or, for `null`, a reader outside the team, may be told of each act, at once; and `movedAfter`, at once and asking no

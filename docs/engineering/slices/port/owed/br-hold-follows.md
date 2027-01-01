@@ -4,7 +4,6 @@ Under a litigation hold a copy of a document's words is locked where that docume
 
 ## Owes
 
-- `slice/success-records` `movedSince`: still takes a look at what a hidden paper did for a move of what a case carries.
 - `kernel/store`: a locked copy whose words come of several documents is found by the one that it followed alone; a prepared case's text and a review copy's evidence are looked at once a day for it, and nothing else is.
 - `slice/case-checks` `SlotMoved`: says only that something a determination or an act gave was expunged, and not which. A case's text that quotes such words keeps a locked copy until the last hold ends, those that proved unlawful to hold too. So it is of a row or an imported edition that was removed, whose feeds tell no ground.
 

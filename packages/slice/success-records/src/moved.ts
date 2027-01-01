@@ -8,7 +8,7 @@
 // | a determination of which the case has a rule, another on its findings of the same act, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; of one with a rule of the case, all that the record gives of its act, and whether what the case told of it (`acts`) fits another act, where it didn't before, or no more; `determinationsChangedAfter` |
 // | a cure carried | whether it stands, what is held of what shows it, and the mark of both its determinations, or, of an act undone, of its breach's, with the words and the day of the document that shows it; `determinationsChangedAfter`, of its breach |
 // | a harm carried | its latest statement, whether it stands, what is held of what shows it, and the mark of its determination |
-// | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |
+// | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it; but of a flag, or a look again, that the project's own sight isn't told of, only that the case is to be judged again |
 // | an outcome carried, withdrawn, stated or expunged | the feed here |
 // | anything that rests on a held finding | nothing, until its case is known to be published |
 //
@@ -26,11 +26,12 @@ import {
   determinationsOnFindings,
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
-import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
+import { type ProjectPosition, projectChangedAfter, projectChangesSeen } from "@civicsmith/slice-project-stances";
+import { flagOf } from "@civicsmith/slice-question-reading";
 import { actNow } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } from "./outcomes.ts";
-import { restsNow, showsOtherwise } from "./own-acts.ts";
+import { ownSight, restsNow, showsOtherwise } from "./own-acts.ts";
 import type { Happened, State } from "./state.ts";
 import { replacedBy } from "./successes.ts";
 import { FEED } from "./tables.ts";
@@ -105,6 +106,16 @@ const TELLS: ReadonlySet<DeterminationsChanged["did"]> = new Set<DeterminationsC
 /** What moved on a question that bears on what its answer rests on. */
 const UNDER: ReadonlySet<string> = new Set(["state", "conclusion", "version", "flagged", "version_expunged"]);
 const ANSWERS: ReadonlySet<string> = new Set(["stood_on", "concluded", "looked_again", "withdrawn", "expunged"]);
+
+const second = (instant: string): number => Math.floor(Date.parse(instant) / 1000);
+/** Whether what came under the flag on a question at an instant may be told to all who read the case, by the project's own
+ *  sight. Of a flag that was looked at and cleared since nobody knows any more by what it was set. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isFlagTold(state: State, project: Id<string>, question: string, at: string): boolean {
+  const flag = flagOf(state.given.reading, ownSight(state, project), question as Id<string>);
+  const events = flag.ok ? (flag.value?.events ?? []) : [];
+  return events.some((one) => one.seen && second(one.at) === second(at));
+}
 
 /** How everything a case is given stands now, and what to look for in the feeds; `null` where something can't be told
  *  now, which is no move. */
@@ -220,6 +231,16 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   const expunged =
     here.found.some(({ did, what }) => did === EXPUNGED && words.has(String(what))) ||
     judged.found.some(({ determination, did }) => did === "cause_expunged" && words.has(determination));
+  const isUnder = (question: string | null): boolean => question !== null && questions.has(question);
+  const under = asked.found.filter(({ question, what }) => UNDER.has(what) && isUnder(question));
+  const answers = answered.found.filter(({ question, did }) => ANSWERS.has(did) && isUnder(question));
+  const positions = answers.map(({ position }) => position);
+  // That somebody looked again at what only another project may see is told to nobody, and may have changed nothing.
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  const mayTell = [
+    ...under.map(({ question, what, at }) => what !== "flagged" || isFlagTold(state, project, question, at)),
+    ...projectChangesSeen(stances, ownSight(state, project), project, positions).map((seen) => seen === "seen"),
+  ];
   const moved =
     stood !== from.stood ||
     isActOther ||
@@ -229,8 +250,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
       ({ determination, did }) =>
         (TELLS.has(did) && told.has(determination)) || (did === "cure_moved" && breaches.has(determination)),
     ) ||
-    asked.found.some(({ question, what }) => UNDER.has(what) && questions.has(question)) ||
-    answered.found.some(({ question, did }) => question !== null && ANSWERS.has(did) && questions.has(question));
+    mayTell.includes(true);
   const next = {
     here: here.next,
     determinations: judged.next,
@@ -238,5 +258,5 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     project: answered.next,
     stood,
   };
-  return { moved, expunged, next: written(next) };
+  return { moved, expunged, next: written(next), ...(mayTell.includes(false) ? { again: true } : {}) };
 }
