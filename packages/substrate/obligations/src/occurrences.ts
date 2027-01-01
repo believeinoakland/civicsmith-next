@@ -553,7 +553,8 @@ export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyF
     return withdrawn.every(({ before }) => before.includes(target)) ? datedOn(state, ctx, event.value) : WITHDRAWN;
   }
   if (withdrawn.length > 0) return WITHDRAWN;
-  return { ...UNDATED, when: read.value.period.period, isDayUnfound: read.value.inText?.period === false };
+  const { period, inText, beneath } = read.value;
+  return { ...UNDATED, when: period.period, isDayUnfound: (inText ?? beneath)?.period === false };
 }
 
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed
