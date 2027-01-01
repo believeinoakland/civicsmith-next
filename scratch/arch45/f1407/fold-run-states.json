@@ -1,0 +1,20 @@
+{
+ "reason": "Harvest map §6 item 1407 (a session, under Bob's delegation of technical questions, items 208, 243 and 528; none of it his words): how a run of the assistant stands is a package of types of its own, since the contract of slice/assistant was full.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1407",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "states",
+   "parent": "5er059",
+   "pos": 6,
+   "kind": "package",
+   "standing": "settled",
+   "title": "`slice/run-states`: how a run of the assistant stands",
+   "why": "Whoever shows a run needs the words for how it stands and nothing else of the assistant, and the contract of `slice/assistant`, which held them, had reached the size a contract is held to.",
+   "body": "The conditions a run was formed under, its step, what it waits for, how it ended, and what stood in the way where an account was refused, as types alone. It has no table, no op and no code. `slice/assistant` moves a run from one state to another and answers all of this; whoever shows a run takes the words for it from here."
+  }
+ ],
+ "owes": {
+  "@states": []
+ }
+}
