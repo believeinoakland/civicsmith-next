@@ -7,3 +7,14 @@
 - 16:04 Arch #45 agrees to --behind-main on that condition (list.sh looks before each group); it merges nothing until our landing is in. KNOWN FLAW for the handoff: tools/build-cache carry.ts:112 (hashesIn) leaves out tools/world/.turbo/beneath; mend it when no list runs, before 1399's list if it costs no rerun.
 - 16:06 1399-b BUILT dc11fd3862 (0 avoidable), but the small counts (need substrate/like-cases). STARTED its reader 2, and a builder of the small counts on claude/br-1399-c (from dc11fd3862). Four small questions to Arch (account-2b.md).
 - 16:06 Arch answered the letter's four questions (arch-at-landing.md, end); passed to the reader (2, 4) and the small counts' builder (1).
+- 16:15 1399-b READ 2, 2ab134686a (nothing of w1/w2; its own w3 mend read by nobody else). claude/br-1399-u = 1398's 34a7afe551 + 1399-b: step U, builder 2's screens.
+- 16:15 STARTED step U, the letter's screens, on claude/br-1399-u (account-u2.md).
+- 16:15 Arch: figures and names in TYPED blanks of the action are asked about (but the days in dates, and a law the record holds by that number); if over 40 lines or not tellable, not in 1399 but contract + flaw notice. Reader 2 of 1399-b builds it on -b; then a short reader. TELL ARCH which it became.
+- 16:18 1399-a BUILT ab33269ce9 (removed for good; told again; 2 avoidable, so 1399 stands at 5). STARTED its reader 3 (read-1a-3.md). Four questions to Arch (a to d; a strains 8vc2p7).
+- 16:19 Arch on 1399-a: (a) as built, an EXCEPTION to 8vc2p7 (own line in the description, with the tradeoff), only for owners of the case and the determination a published edition states; (b)-(d) yes. worker.md has a new line on acts and refusals.
+- 16:19 Typed blanks BUILT, 1399-b 4f969790c2. 2ab134686a + 4f969790c2 still need a reader: together with the small counts, once claude/br-1399-c is done. Arch told.
+- 16:26 SMALL COUNTS BUILT 8c45716d56, merged into claude/br-1399-b. Reader 3 of -b STARTED (seven commits; read-2c.md). 1399-a still has rules-moved (renamed rules-changed on the joint): see that the join takes the rename.
+- 16:27 Arch: (a) leave, say so in the description; (b) exhibit: WEIGHTY notice raised on slice/filings exhibitsFor; (c) keep.
+- 16:28 1399-a READ 3, 5a4d421078 (one w1 mended, 1dccd5bff4 read by nobody else). Two questions to Arch (knownBy narrows the exception; a To-do when undetermined is borne out again). claude/br-1399-v = 34a7afe551 + 1399-a: step U of builder 1 STARTED (account-u1.md).
+- 16:28 ARCH TAKES THE EXCEPTION BACK: narrow way (only owners who knew the act read undetermined), NO line on 8vc2p7 in the description; gap where no present owner knew. Reader 3 of 1399-a builds it and raises the docket notice; then a fresh reader 4.
+- 16:33 Narrow way BUILT, 1399-a ee86f89589; gap not closed (would tell who knew): contract + under nak7qjn3r; docket notice nm1svmrq5 raised. STARTED reader 4 (read-1a-4.md).

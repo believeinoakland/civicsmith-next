@@ -8,3 +8,7 @@
 16:01:33 group 4 begins: 11 packages
 16:02:18 group 4 FAILED: /tmp/claude-0/s/275176971560/scratchpad/p19/units/br-joint-1396/runs/g4.160133.txt
 16:03:52 group 4 begins: 11 packages
+16:18:35 group 4 passed
+16:18:35 group 5 begins: 8 packages
+16:32:09 group 5 passed
+16:32:09 group 6 begins: 8 packages

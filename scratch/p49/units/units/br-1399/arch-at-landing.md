@@ -12,3 +12,15 @@ Folds to come: ar00xf, rh116q (a small count from a list that was public may sta
 2. Names and quotations in a record-filled passage: spared, "for as long as nobody changed the passage; once changed, what stands in it is asked about like the writer's own."
 3. A bare name as the last line: spared: "a bare name states nothing."
 4. movedFrom in a packet's file: yes, "as long as the edition it names is one that was published; of any other nothing is said in the packet."
+
+## Arch #45, 1 January 2027, on read-2b.md's question (typed blanks), sent on by Port #49
+"The words spared are those from the record; what a member typed into the action isn't from it, whoever sets it into the letter, and the letter would say it under the team's name unasked. So figures and names in typed blanks (the role, the laws, the words of a date) are asked about like the writer's own, with two exceptions: the days themselves in `dates`, and a law that the record holds as a rule by that number. Asking holds nothing back: whoever approves rewrites it or says why it stays. If this comes to more than some 40 lines, or the rule can't be told from the blank, don't build it in 1399: say in the contract and the description that typed blanks aren't looked at, and raise a flaw notice on the package."
+
+## Arch #45, 1 January 2027, 16:18 UTC, on a paper removed for good (1399-a)
+(a) As built: "an owner answers in public for the outcome, so that it can no longer be told outweighs that they can tell that something changed; they learn neither what nor why, nor that a paper was removed. It is an exception to 8vc2p7: say so in the description, in its own line with this tradeoff, for my fold and for Bob to overturn. It holds only for owners of the case, and only for the determination that a published edition states; nobody else's reading changes. Have the fresh reader try just that." (b) to (d): as recommended.
+
+## Arch #45, 16:26 UTC, on the small counts
+(a) A case refusing any such figure: "leave so; say in the description that a case thus refuses more than item 973 asks (ten or more could stand without the list's rows), as a light notice for later." (b) The exhibit: not in 1399; a weighty notice. (c) "fewer than ten" as a way on: keep.
+
+## Arch #45, 1 January 2027, on read-1a-3.md's question 1 (sent on by Port #49); takes back (a) of 16:18 UTC
+"the narrow way; I take my ruling back. [...] since it can be told who knew the act, those owners are told and can put the case right, and an owner who never could see it already reads that it couldn't be looked for. So no exception to 8vc2p7 is needed, and the line on it goes from the description. One gap to close if it takes few lines: where none of the case's present owners knew the act, nobody would be told; then each owner reads "undetermined". If that isn't few lines, or would itself tell an owner who knew, say it in the contract and raise a notice."
