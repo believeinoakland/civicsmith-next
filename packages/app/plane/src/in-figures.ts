@@ -225,9 +225,22 @@ function mayState(value: string, [low, high]: readonly [string, string]): boolea
 const digitsOf = (value: string): string =>
   (value.includes(".") ? value.replace(/\.?0+$/u, "") : value).replace(/\D/gu, "");
 
-/** Numbers in groups that something else than a comma parts: read as several, and as one may be what a figure is
- *  rounded from. */
-const GROUPED = /(?<![\d.,])\d{1,3}(?:['\u2019.\s]\d{3})+(?!\d|[.,]\d{3})/u;
+/** Digits in groups, whatever parts them and whatever is glued to them, and a part smaller than one after a comma. */
+const GROUPED = /(?<![\d.,])\d{1,3}(?:['\u2019.,\s]\d{2,3})+(?!\d)/gu;
+const AFTER_COMMA = /(?<![\d.,])(\d+),(\d{1,2})(?!\d)/gu;
+/** Every number that some digits may be together, though they are read as several, or as none: as "1 500", two columns of
+ *  a row, or "1,5". */
+function mayBeWhole(text: string): readonly string[] {
+  const runs = [...text.matchAll(GROUPED)].flatMap(([run]) => {
+    const groups = run.match(/\d+/gu) ?? [];
+    return groups.flatMap((_, from) =>
+      groups.slice(from + 1, from + GROUPS_MOST).map((_end, more) => groups.slice(from, from + more + 2).join("")),
+    );
+  });
+  return [...runs, ...[...text.matchAll(AFTER_COMMA)].map(([, whole, part]) => `${whole}.${part}`)];
+}
+/** The most groups of digits that one amount has: those of a thousand billion. */
+const GROUPS_MOST = 5;
 /** Below this an amount in words has no word of scale. */
 const HUNDRED = parseDecimal("100");
 const isBelowHundred = (value: string): boolean => {
@@ -280,9 +293,10 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
     });
   };
   const digits = text.replace(/\D/gu, "");
+  const together = mayBeWhole(text);
 
   const found = endsOf(figure).map((end): boolean | null => {
-    const { value, sign, currency, precision } = end;
+    const { value, sign, currency } = end;
     const isIt = (one: Amount): boolean =>
       same(one.value, value) &&
       (one.isBelow === (sign === "-") || same(value, "0")) &&
@@ -293,7 +307,7 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
       same(value, "0") ||
       digits.includes(digitsOf(value)) ||
       [...numbers, ...given].some((one) => mayState(one.value, around)) ||
-      (precision !== "exact" && GROUPED.test(text)) ||
+      together.some((one) => mayState(one, around)) ||
       (isCounted && isBelowHundred(value));
     return !mayStandThere && isSure() ? false : null;
   });
