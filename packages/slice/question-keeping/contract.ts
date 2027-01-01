@@ -85,6 +85,7 @@ import {
   isInRaisedWords as isInRaisedWordsImpl,
   QUESTION_FREE_WORDS as QUESTION_FREE_WORDSImpl,
   raisedWordsExpungedUnderHold as raisedWordsExpungedUnderHoldImpl,
+  registerRaisedFor as registerRaisedForImpl,
   registerWorkReader as registerWorkReaderImpl,
   WORDS_REMOVED as WORDS_REMOVEDImpl,
 } from "./src/raised.ts";
@@ -348,6 +349,13 @@ export type WorkReader = (question: QuestionId) => boolean;
  *  transaction to say so (`countWork`): it is asked as an AI's words must go, and the question then stays too. */
 export const registerWorkReader: (held: HeldQuestions, owner: PackageName, reader: WorkReader) => void =
   registerWorkReaderImpl;
+/** Answers the member a run works for, where the call may see that run, and `null` otherwise, which withholds it, and for
+ *  one of the team's, which no one member asked for. It is asked at each reading, and waits for nothing. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export type RaisedFor = (ctx: CallContext, run: RunId) => { readonly member: Actor } | null;
+/** Takes the reading handle and what answers whom a run works for, and registers it, as the composition root does once the
+ *  assistant has started; a second throws. Until it is, `askedBy` of `MachineRaised` is `null`. */
+export const registerRaisedFor: (held: HeldQuestions, reader: RaisedFor) => void = registerRaisedForImpl;
 /** Takes the reading handle and a question, and returns whether the words it stands in are still an AI's, which rest on all
  *  that its run had read. It applies no sight: it is for who reads a question by no call and gives it out to readers that
  *  no call stands for, as to the public, which such words are kept from. */
@@ -520,12 +528,21 @@ export type InstanceUnknown = "instance_unknown";
  *  instances, the newest 200 the call may see, and in `more` whether it may see others; why; and the member who took
  *  it up, when, and whether they reworded it, or `null` while nobody has. `run` and `why` are `null` where the
  *  caller may not learn of the project the run was over; and `why` alike where the caller may not be told it (rule: a
- *  question in an AI's words), none was given, or it was expunged. */
+ *  question in an AI's words), none was given, or it was expunged.
+ *
+ *  `askedBy` is the member whom that run worked for. It is told to a member's own call alone, which may see the run, and
+ *  only while the question stands in the AI's words. Once a member has taken it up or worded it otherwise, or its owners
+ *  published it, or its words went, it is `null` for everybody, that member too. Otherwise whoever then sees a question of
+ *  a hidden project's could tell by the missing name, beside one that has it, where it came from. While the words stand, a
+ *  name missing tells of no such project: of its question there is nothing to see. It is missing too where the run was over
+ *  the whole record, which its member alone sees, where the team's own account explored, and where no run is known. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type MachineRaised = {
   readonly run: RunId | null;
+  readonly askedBy: Actor | null;
   readonly instances: readonly Id<string>[];
   readonly more: boolean;
   readonly why: string | null;

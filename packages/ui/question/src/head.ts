@@ -61,6 +61,16 @@ export const questionAt = (id: string, known: Known): View => {
   return thing({ kind: "question", id, name, card: [name, said("screen.question.card")] });
 };
 
+/** That the machine raised it, and at whose request, where that is told: while the question stands in the machine's words
+ *  (`MachineRaised` of `slice/question-keeping`). Where it isn't told nothing says so. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const raisedAt = ({ askedBy }: Raised): View =>
+  said(
+    askedBy === null
+      ? "screen.question.surfaced"
+      : { key: "screen.question.surfaced-at-request", values: { member: askedBy } },
+  );
+
 /** The question's words, and under them who opened it, when, and for which project. */
 function named(
   view: QuestionView,
@@ -73,7 +83,7 @@ function named(
   return heading("screen.question.purpose", { thing: name, card: [name, said("screen.question.card")] }, [
     line(
       from.from === "machine" && askedBy === null
-        ? together(said("screen.question.surfaced"), space, moment(at))
+        ? together(raisedAt(from), space, moment(at))
         : together(said("screen.question.opened-by"), space, byWhom(askedBy, at)),
       project === null
         ? null
@@ -88,7 +98,8 @@ function named(
 }
 
 /** How the machine came to raise a question: from what and why, and who took it up. The run is told to nobody: were it
- *  left out only for whoever may not know of its project, its absence would tell of one (item 1274). */
+ *  left out only for whoever may not know of its project, its absence would tell of one (item 1274). Nor is it said here at
+ *  whose request: the head says that while it may be told. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function raisedBy({ instances, more, why, takenUp }: Omit<Raised, "from">): View {
   return layout(
