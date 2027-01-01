@@ -25,3 +25,9 @@ It stands under "Under no question or project you can see", though the hold is o
 ## 4-8. Case, Publish and Review copy: of a finding whose document was removed for good they say that somebody else can still see it. Weight 2
 Ann and Sol, both owners, after step 6, under "What it still needs" and "What would stop it now": "Something the case rests on is outside what you can see. Another owner who can see it can prepare it. | Finding 1", and four times "This part can't be read just now." Nobody can see it, and it won't come back. The same page knows it: "It is gone." stands further down, at "What it cites" and in the search. Hold or none, as far as I read. An owner is so sent to look for an owner who doesn't exist, in place of reopening the question or taking the finding out.
 
+## 4-9. Your notes: the form for deleting squeezes the note to a narrow strip beside it. Weight 5
+Ann, Cleo, wide screen (picture `07-asked.png`): "I was at the pier on 2 September 2026, ..." runs in five lines of two or three words, its day far below, and "Change | Make something from it" slide to the middle.
+
+## 4-10. The copy's log has `"threw":["renditions-copies"]` here too. Weight 3, cause not known
+Once, at about 06:48 UTC, when a file that Ben had just added was removed for good a few seconds later; no screen said anything. The same as 1-18. By the code (`slice/renditions/src/consuming.ts`) a copy is begun for each document that comes into use; why it throws the log doesn't say.
+

@@ -10,3 +10,11 @@
 - 06:40 COMMIT 0 = 61d0231c33; worktrees br-1392-a, -d made on it. Next free slot: a, then d.
 - 06:45 ACCUSING WORDS DRAWN (units/br-accuse/design.md, task.md): needs Arch's new key + word on the assistant (judge shared) before building; goes as branch e of 1392. STARTED builder a. Running: walker 4, a, b, c.
 - 06:46 ARCH on accusing words: BEGIN (branch e, tree br-1392-e ready); key 2acn4m; question now qck0b90w8; write to Arch just BEFORE the PR opens (v0sc9r's title). Order of starts: d1, e, d2.
+- 06:50 WALK 3 DONE (Port #44): 14 findings in walk-case/3; weight 1: nznm82tsv, n79eq0sjc raised. Gatherer: the other 12, with notice ids beside each finding (walk 1's too).
+- 06:51 task-f.md written (walk 3's two of weight 1 + 3-10, 3-11), tree br-1392-f ready. Starts: d1, e, f, d2; a FRESH gatherer for walks 2-4 once walk 4 ends.
+- 06:51 ARCH on walk 3: agreed; 3-7 is WEIGHT 1 and goes into f (one judge, the case's); task-f.md updated. NEXT SLOT: f before e? order now d1, f, e, d2.
+- 06:55 BRANCH c WRITTEN fc0d77a9a6 (unread; closes 5; ui/projects known.ts+looking.ts to ui/apart = d builder 2). STARTED d builder 1. NEXT: f, reader of c, e, d2.
+- 06:56 BRANCH b WRITTEN a1e14b5113 (unread; avoidable run: 1, made-up data; recipe number left at /1: tell Arch). c: 1 file to run again (people-apart of ui/intake changed after its pass). STARTED f. Running: walker 4, a, d1, f. NEXT slots: reader of b, reader of c, then e, d2.
+- 06:57 d1: no act gives a lost cover anew; builds giveCover + control on Members; Arch told (also of recipe /1 in b).
+- 06:57 ARCH: giveCover yes, 4 conditions (told d1); recipe stays /1.
+- 06:57 State by branch: units/br-1392/STATE.md. Context 29% (Arch). Port B #26 follows #25.
