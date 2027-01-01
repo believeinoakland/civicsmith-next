@@ -274,3 +274,4 @@
 - 08:33 FOR #27: take claude/br-1392 e8d2ae4d69 into the joint (v0sc9r's new title, citations; read by nobody but Port #46: read it; slice/filings contract.ts 99,997 bytes, cure adds to filings worked-out.ts + blanks.ts only). ARCH wants our half of the description "For the folds" in the form of Port's body.md: per subject the file and line that do it, and what the code does NOT do; pushed as a file before the merge
 - 08:40 MATCH SOUND fe901d0f02 (reader's commit read by #26): #27 told, it joins. ids nzt0a6de7. Left: cure alone (9663af6591, builder ending; then its reader here)
 - 08:50 CURE built, joint merged in: 9b0aad798c, types green; LAST READER going here. Needless runs 6 in all. sevvc7 raised (determinations: a determination made after a withdrawal names the event)
+- 09:05 CURE SOUND b8ae5892cc (its reader's commits read by #26): #27 told, it joins. Closes nk9g4vhhm ns8pmm8jj n9hjqb81m. #26 is DONE
