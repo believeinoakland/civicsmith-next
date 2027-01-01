@@ -73,3 +73,9 @@
 - walk2 READ: paper-read.md governs. UNITS: 1 guides (BUILDER going, tree sm-b22-guides on top of replies); 2 reads (substrate/time + calendar looks) after Port's joint; 3 subjects-1 after joint, money, guides; 4 subjects-2 after 2+3; 5 tie-item after money. OUT: Q (action's case, new link ~230 lines), joining events. Six notices raised (judgments, time x2, ui/find, ui/document, ui/question). For Arch: "filed" isn't in gfac3f's closed list
 - AFTER 1418 lands: notice-ui-question.md (csv!A1:C3) was joined into n8j5b8n0x, which closes with it: RAISE IT AGAIN
 - tables READ: paper-read.md governs. A READY (95+85), B1 700/330 + B2 320/170 (need Arch's tried words, §9), C (gate) after F1 editions + B2. BUILDER A going (sm-b22-tables)
+- gate READ: b22-gate/paper-read.md governs. F1 (editions, ~510+230) BUILDER going (sm-b22-gate); then a reader + suites. F2 sound but `says` stays; F3 sound, after F1. Tables' part (C): paper-read §3.1
+- 23:58 HANDOVER drafted: /home/user/sm-b22-handover (claude/sm-b22-handover) + runs/PROMPT-PORT-B23.md; [FILL]s: hour, 1418, 1420, branches, guides, gate, tables, needless
+- 1418: first ci would have failed on app/plane library digest (set-up); row mended 2bbe012329, main in (05e8c7d56d), pushed; lander started again
+- tables A BUILT b031d43cf2, 0 needless; READER going -> read-a.md, pr.md; then open22.sh tables, bg.sh <pr> (no ids)
+- 1420 MERGED (binds, nw8ate8de closed)
+- 00:01 Port #42: its JOINT goes before 1418; lander of 1418 STOPPED, main NOT taken in until Port says the joint is on main; then merge main into sm-b22-replies, types, push, bg.sh 1418 <ids.txt>. 'unfound' unit: also slice/plans, one reader of days (b22-money/words-reading-5.md)

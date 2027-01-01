@@ -52,6 +52,7 @@ An office replied, late, and four screens went on saying that no reply was recor
 
 - `replied` also stands in the answers of the assistant's tools `clocks`, `readAction` and `actions`. No text of a tool's purpose is changed; `correspondence`, which tells the same letters, is its tool already.
 - No migration: nothing new is kept.
+- `app/plane` (`src/library.ts`) knows each wizard by the digest of its words: the row of "Set up and claim" follows its one changed name. Its test runs in `ci`.
 - The glossary said of an action that waits "no reply has come". It waits on after a lawyer's letter too, so it now says "no reply in their own words is recorded".
 
 ## Old cases changed
