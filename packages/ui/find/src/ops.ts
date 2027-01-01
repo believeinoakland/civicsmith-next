@@ -5,6 +5,7 @@ import type * as review from "@civicsmith/intake-review";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as citing from "@civicsmith/slice-citing";
+import type * as content from "@civicsmith/slice-content";
 import type * as finding from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
 import type * as inquiry from "@civicsmith/slice-inquiry";
@@ -47,6 +48,7 @@ type Owned = Pick<
   Pick<typeof watches, "clearSecondLook" | "flagSecondLook" | "markWatched"> &
   Pick<typeof following, "followSubject" | "follows" | "stopFollow"> &
   Pick<typeof citing, "citeLeg"> &
+  Pick<typeof content, "readObservation"> &
   Pick<typeof inquiry, "openQuestion"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<typeof looks, "readFrontier"> &
@@ -96,7 +98,7 @@ type Owned = Pick<
   > &
   Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
-  Pick<typeof money, "readFact" | "recordFact"> &
+  Pick<typeof money, "moneyOf" | "readFact" | "recordFact"> &
   Pick<typeof normBinding, "readNorm"> &
   Pick<typeof norms, "declareNorm"> &
   Pick<typeof obligations, "readObligation"> &
@@ -147,6 +149,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   markWatched: opRef("mark_watched"),
   matchRow: opRef("match_row"),
   measureRegister: opRef("measure_register"),
+  moneyOf: opRef("money_of"),
   mySelections: opRef("my_selections"),
   nameRegister: opRef("name_register"),
   openQuestion: opRef("open_question"),
@@ -163,6 +166,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readImportAgain: opRef("read_register_import_again"),
   readNorm: opRef("read_norm"),
   readObligation: opRef("read_obligation"),
+  readObservation: opRef("read_observation"),
   readPlan: opRef("read_register_plan"),
   readQuestion: opRef("read_question"),
   readRow: opRef("read_row"),

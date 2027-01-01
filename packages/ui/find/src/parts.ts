@@ -42,6 +42,10 @@ export const AT = {
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 /** The address of `ui/intake`'s screen that brings material in (its contract states it). */
 export const ADD = "/app/add";
+/** The address of `ui/intake`'s screen of leads (its contract states it). */
+export const LEADS = "/app/leads";
+/** The address of `ui/subjects`' Money trail of somebody or something (its contract states it). */
+export const moneyAt = (entity: string): string => `/app/money/${encodeURIComponent(entity)}`;
 
 /** One of these addresses with words to begin with, which stand after the `#`: a server is never told them, and the
  *  browser's history keeps none. */

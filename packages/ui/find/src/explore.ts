@@ -12,8 +12,10 @@ import {
   graph,
   heading,
   layout,
+  link,
   type Phrase,
   press,
+  type Reading,
   type Screen,
   said,
   screenAddress,
@@ -24,6 +26,7 @@ import {
   together,
   undetermined,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { type Chosen, choosing } from "./choosing.ts";
 import { between, bounds, built, chainRow, further, untoldSaid } from "./explore-chains.ts";
@@ -38,6 +41,7 @@ import {
   type ExploreView,
   FARTHEST,
   type Memory,
+  moneyOnIn,
   passedIn,
   passedShown,
   type Reads,
@@ -45,7 +49,7 @@ import {
   trailOf,
   WALKED_ANEW,
 } from "./explore-seen.ts";
-import { AT, asked, asText, orNull, sentences, space, wentFrom } from "./parts.ts";
+import { AT, asked, asText, moneyAt, orNull, sentences, space, wentFrom } from "./parts.ts";
 
 /** The presets: each ticks the kinds of one well-trodden way. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
@@ -236,6 +240,19 @@ function wentOn({ readings: { around: near, between: far, shorter }, liking }: E
   );
 }
 
+/** That nothing is joined to the center; or that only money is recorded on it, with the way to it. */
+function nothingFrom(center: string, money: Reading<boolean> | null): View {
+  if (money === null) return layout("note", said("screen.explore.nothing-joined"));
+  if (money.is === "waiting") return layout("note", said("screen.shell.loading"));
+  if (money.is !== "read") return layout("note", said("screen.explore.money-unread"));
+  return money.value
+    ? together(
+        layout("note", said("screen.explore.money-on-it")),
+        layout("links", link(moneyAt(center), withIcon("money", said("screen.explore.see-money")))),
+      )
+    : layout("note", said("screen.explore.nothing-joined"));
+}
+
 /** What is joined to the center: the picture, and with no other end chosen, every chain. */
 function around(view: ExploreView): View {
   const { address, memory, readings, remember } = view;
@@ -252,13 +269,10 @@ function around(view: ExploreView): View {
         together(
           paths.length > 0 || way.hops.length > 0
             ? drawn(view, walk, way)
-            : layout(
-                "note",
-                // That nothing is joined is said only where all that is joined was looked through.
-                hubs.length === 0 && truncated === null
-                  ? said("screen.explore.nothing-joined")
-                  : undetermined(said("screen.explore.joined-untold")),
-              ),
+            : // That nothing is joined is said only where all that is joined was looked through.
+              hubs.length === 0 && truncated === null
+              ? nothingFrom(center, moneyOnIn(read.each))
+              : layout("note", undetermined(said("screen.explore.joined-untold"))),
           onward === null && memory.to !== null
             ? layout("note", said({ key: "screen.explore.chain-not-drawn", values: { name: memory.to.name } }))
             : null,

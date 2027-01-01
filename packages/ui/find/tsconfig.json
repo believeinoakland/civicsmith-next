@@ -26,6 +26,9 @@
       "path": "../../slice/citing"
     },
     {
+      "path": "../../slice/content"
+    },
+    {
       "path": "../../slice/find"
     },
     {
