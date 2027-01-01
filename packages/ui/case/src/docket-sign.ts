@@ -458,7 +458,7 @@ function contactsAsked(view: DocketView, { at, asked: what }: Doing, { facts = [
       "acts",
       press({
         key: `contacts-${at}`,
-        label: "screen.docket.contacts-say",
+        label: "screen.docket.prepare",
         means: "screen.docket.prepare-means",
         does: ({ typed }) => {
           const more = words.map((one, place) => ({ words: one, why: typed(nameOf(place)).trim() }));
