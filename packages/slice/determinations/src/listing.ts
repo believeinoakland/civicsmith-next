@@ -12,7 +12,7 @@ import { type DeterminationKept, latestLook, restsAt, supersededBy } from "./kep
 import { pageOf } from "./pages.ts";
 import { type CausesRead, causesRead } from "./questions.ts";
 import { heldShown, normsListed } from "./reading.ts";
-import { eventNow, isOurs, officeNow } from "./spelling.ts";
+import { eventNow, eventTold, isOurs, officeNow } from "./spelling.ts";
 import { standingOf, standingShown } from "./standing.ts";
 import type { State } from "./state.ts";
 import { questionsSeen, stirredShown, underPins } from "./stirred.ts";
@@ -116,7 +116,7 @@ function listed(state: State, ctx: CallContext, id: string, causes: CausesRead):
   const { kept, eyes } = seen;
   const showing = eyes.showing();
   const read = {
-    act: { event: showing.thing(eventNow(state, kept.event)), office: officeNow(state, kept.office) },
+    act: { event: showing.thing(eventTold(eyes, kept.event)), office: officeNow(state, kept.office) },
     norms: normsListed(showing, kept),
     standing: standingShown(showing, kept),
   };

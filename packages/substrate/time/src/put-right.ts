@@ -11,17 +11,31 @@ import { accept, refuse } from "./outcome.ts";
 import { joiningOf, sinceSeen } from "./pieces.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { CHANGE, PARTICIPANT, PIECE } from "./tables.ts";
+import { CHANGE, EVENT, PARTICIPANT, PIECE } from "./tables.ts";
 
 type Held = Readonly<Record<string, unknown>>;
 /** Who withdrew an attestation as recorded by mistake, when and why. */
-export const withdrawalOf = (row: Held): EventWithdrawal => ({
-  event: text(row.event) as EventId,
+export const withdrawalOf = (row: Held, event: EventId): EventWithdrawal => ({
+  event,
   attestation: text(row.id) as AttestationId,
   by: text(row.withdrawn_by) as Actor,
   at: text(row.withdrawn_at) as Instant,
   reason: text(row.withdrawn_reason),
 });
+/** The id that an event had, asked for by one of its own, as the last of these attestations was withdrawn from it. Only who
+ *  still saw it by something else can have joined it to another since, so the id that it has by that would tell of a paper
+ *  that the call doesn't see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function idThen(state: TimeState, asked: EventId, marked: readonly Held[]): EventId {
+  const last = Math.max(...marked.map((row) => Date.parse(text(row.withdrawn_at))));
+  for (let id = asked; ; ) {
+    const [joined] = state.rows(
+      sql`SELECT e.absorbed_into, c.made_at FROM ${EVENT} e JOIN ${CHANGE} c ON c.event = e.id AND c.kind = 'merged_into' WHERE e.id = ${id} AND e.absorbed_into IS NOT NULL ORDER BY c.seq DESC LIMIT 1`,
+    );
+    if (joined === undefined || Date.parse(text(joined.made_at)) > last) return id;
+    id = text(joined.absorbed_into) as EventId;
+  }
+}
 const whoOf = ({ by, at, reason }: EventWithdrawal) => ({ by, at, reason });
 const madeBy = (row: Held) => ({ by: text(row.author) as Actor, at: text(row.made_at) as Instant });
 
@@ -85,14 +99,17 @@ export async function eventPutRightRun(
     )
     .map((row) => ({ event: text(row.other) as EventId, ...madeBy(row), reason: text(row.reason) }));
   const last = marked
-    .map(withdrawalOf)
+    .map((row) => withdrawalOf(row, event))
     .reduce<EventWithdrawal | null>((a, b) => (a !== null && Date.parse(a.at) > Date.parse(b.at) ? a : b), null);
   const was = last === null ? null : eventView(state.asBefore(), ctx, event, true);
+  const then = last === null || attested.length > 0 ? event : idThen(state, args.value.event as EventId, marked);
+  const byThen = then === event ? {} : { id: then, aliases: [] };
   return accept({
     participants,
     joined,
     parted,
     recorded: attested.map(madeBy),
-    withdrawn: last === null || was === null || typeof was === "string" ? null : { ...whoOf(last), was },
+    withdrawn:
+      last === null || was === null || typeof was === "string" ? null : { ...whoOf(last), was: { ...was, ...byThen } },
   });
 }

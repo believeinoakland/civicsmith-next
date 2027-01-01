@@ -58,7 +58,7 @@ import { idsSeenBy } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { withdrawalOf } from "./put-right.ts";
+import { idThen, withdrawalOf } from "./put-right.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -134,7 +134,10 @@ export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside 
   const state = TimeState.of(time).serve();
   const event = standing(state, id);
   if (event === null || (!beside && attestationsSeen(state, ctx, event).length > 0)) return [];
-  return withdrawnSeen(state, ctx, event).map(withdrawalOf);
+  const marked = withdrawnSeen(state, ctx, event);
+  if (marked.length === 0) return [];
+  const then = idThen(state, id as EventId, marked);
+  return marked.map((row) => withdrawalOf(row, then));
 }
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>

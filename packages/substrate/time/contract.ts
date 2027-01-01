@@ -940,7 +940,7 @@ export const bringEventBack: Op<
   ArgumentsMalformed | NotAMember | EventUnknown,
   "authored"
 > = acts.bringEventBack;
-/** Who withdrew an attestation as recorded by mistake, when and why. */
+/** Who withdrew an attestation as recorded by mistake, when and why; `event` is its id then. */
 export type EventWithdrawal = PutRightBy & {
   readonly event: EventId;
   readonly attestation: AttestationId;

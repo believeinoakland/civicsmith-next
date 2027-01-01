@@ -2,6 +2,7 @@
 // one here, or nowhere.
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import { type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
@@ -51,6 +52,13 @@ export function eventNow({ given: { time, whole } }: State, event: string): Even
   const read = eventOf(time, whole(), event);
   return read.ok ? read.value.id : (eventWithdrawn(time, whole(), event)[0]?.event ?? (event as EventId));
 }
+/** The same as a call is told it: of one that it sees no more since that was withdrawn, the id that it had then, whoever
+ *  joined it to another since by what the call may not see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventTold = (
+  { state, ctx }: { readonly state: State; readonly ctx: CallContext },
+  event: string,
+): EventId => eventWithdrawn(state.given.time, ctx, event)[0]?.event ?? eventNow(state, event);
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);
