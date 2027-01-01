@@ -185,6 +185,7 @@ export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withhe
     says: writtenAt(rows, eyes, date.says),
     basis,
     due: (now === null || whole ? now : uncited(now)) as C.OptionDate["due"],
+    ...(now !== null && "due" in now && isByUnfound(door, date) && { isDueUnfound: true }),
     sourceEnded: over === null || !eyes.tellsOfSource(over.clock) ? (over?.ended ?? null) : withheld.of(null),
     onClock: clock === null || !eyes.tellsOfSource(clock.clock) ? (clock?.clock ?? null) : withheld.of(null),
     reminder: door.reads === "sees" && over === null ? reminder : null,

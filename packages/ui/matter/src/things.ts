@@ -388,14 +388,29 @@ function documentCalled(id: string, { name, address, uncaptured }: Answer<"heldD
 // ---- the words of a passage ----
 
 type Content = Answer<"readContent">;
-/** A place as it is said: a page by its number, counted from one, any other as its reader names it. */
-const placeOf = ({ place }: Pick<Content, "place">): View => {
-  const { kind, ref } = place;
-  if (kind === "document") return said("screen.document.whole");
-  return "page" in place && typeof place.page === "number"
-    ? said({ key: "screen.document.page", values: { page: place.page + 1 } })
-    : called(asText(ref));
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and of
+ *  cells their sheet and which they are. */
+type Placed = {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+  readonly sheet?: string;
+  readonly cell?: string;
+  readonly range?: string;
 };
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
+/** A place as it is said: a page by its number, cells of a file of one table by theirs, any other as its reader names
+ *  it. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export const placeOf = ({ kind, ref, page, sheet, cell, range }: Placed): View => {
+  if (kind === "document") return said("screen.document.whole");
+  if (sheet === NO_SHEET && range !== undefined)
+    return said({ key: "screen.document.cells", values: { cells: range } });
+  if (sheet === NO_SHEET && cell !== undefined) return said({ key: "screen.document.cell", values: { cell } });
+  return page === undefined ? called(ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+};
+
 const wordsIn = ({ text }: Pick<Content, "text">): View =>
   text.words !== null
     ? layout("passage", written(text.words))
@@ -441,7 +456,7 @@ export function pieceShown(things: Things, piece: Piece): View {
   const from = documentNamed(things, piece.document);
   return read.is !== "read"
     ? together(from, called(" · "), untold(read))
-    : layout("stack", wordsIn(read.value), small(line(from, placeOf(read.value), ...besideWords(read.value))));
+    : layout("stack", wordsIn(read.value), small(line(from, placeOf(read.value.place), ...besideWords(read.value))));
 }
 /** The name of a document, or the words of a passage, as they are read now, or while they aren't as they were `shown`. */
 export const documentNow = (things: Things, document: string, shown: View): View =>
@@ -454,7 +469,7 @@ export function pieceInLine(read: Reading<Content>): View {
   const { text } = read.value;
   return line(
     text.words === null ? undetermined(said(codeWord("content", text.why))) : written(shortened(text.words)),
-    placeOf(read.value),
+    placeOf(read.value.place),
     ...besideWords(read.value),
   );
 }

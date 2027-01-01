@@ -29,7 +29,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { basisSaid, dueInLine, lastDayOf } from "./clocks.ts";
+import { dueInLine, lastDayOf, whoseDay } from "./clocks.ts";
 import { OPS } from "./ops.ts";
 import { byWhom, courtBefore, isIn, joined, line, sentences, small, space, wordsOf } from "./parts.ts";
 import { matterById } from "./plan-matters.ts";
@@ -83,18 +83,22 @@ function daysOfDate({ due }: OptionDate): readonly string[] {
     (typeof one === "string" ? one : String((one as { readonly value: unknown }).value)).slice(0, 10),
   );
 }
-/** A date it hangs on: what is due, when, and where that comes from; that the law it rests on ended first; and that it is
+/** A date it hangs on: what is due, when, and where that comes from, or that its day isn't in the words cited for it; that
+ *  the law it rests on ended first; and that it is
  *  the same as one on the clock of its action, where it is then followed. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
-export function dateSaid({ says, basis, due, sourceEnded, onClock }: OptionDate): View {
+export function dateSaid(date: OptionDate): View {
+  const { says, basis, due, sourceEnded, onClock } = date;
   const isOwn = basis?.basis === "window";
+  const { whose, unfound } = whoseDay(date);
   return together(
     wordsOf(says),
     called(": "),
     due === null ? gap("withheld") : dueInLine(due),
     small(
-      due === null ? null : isOwn ? said("screen.plan.date-own") : basisSaid(due),
+      due !== null && isOwn ? said("screen.plan.date-own") : whose,
+      unfound,
       basis?.basis === "dependency" ? explained(basis.why) : null,
       sourceEnded === null ? null : together(lastDayOf(sourceEnded), space, day(sourceEnded.lastDay)),
       onClock === null ? null : said("screen.plan.date-on-clock"),

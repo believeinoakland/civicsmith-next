@@ -27,7 +27,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { basisSaid, dueInLine } from "./clocks.ts";
+import { dueInLine, whoseDay } from "./clocks.ts";
 import type { Answer } from "./ops.ts";
 import { asked, byWhom, joined, kindSaid, line, matterAt, small, space, untold, valueIn, wordsOf } from "./parts.ts";
 import { matterById, matterNamed, pursuitSaid, standsSaid } from "./plan-matters.ts";
@@ -323,6 +323,11 @@ export function startedShown(view: PlanView, known: Known): View {
   );
 }
 
+/** What a date comes to, in one line, and beneath it, in sentences of its own, that its day isn't in the words cited for it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const withUnfound = (told: View, unfound: View | null): View =>
+  unfound === null ? told : layout("stack", told, small(unfound));
+
 // ---- its line of time ----
 
 type Moment = Answer<"planTimeline">["items"][number];
@@ -361,10 +366,8 @@ function momentSaid(view: PlanView, known: Known, { is }: Moment): View {
     (one) => String(one.clock) === String(is.clock),
   );
   if (clock === undefined) return line(named, said("screen.plan.line-date"));
-  const { says, due, isDueUnfound } = clock;
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const from = isDueUnfound === true ? said("screen.action.day-not-found") : due === null ? null : basisSaid(due);
-  return line(named, wordsOf({ gone: "expunged", ...says }), from);
+  const { whose, unfound } = whoseDay(clock);
+  return withUnfound(line(named, wordsOf({ gone: "expunged", ...clock.says }), whose), unfound);
 }
 
 /** Whether an option that may still be started has dates of its own: they stand at the option, and no line of time holds
@@ -440,13 +443,12 @@ export function standingShown(view: PlanView, known: Known, stands: Stands): Vie
     ),
     part(
       "screen.plan.waits",
-      waits.map(({ action, due }) =>
-        line(
-          actionNamed(view, String(action)),
-          due === null ? gap("withheld") : dueInLine(due),
-          due === null ? null : basisSaid(due),
-        ),
-      ),
+      waits.map((wait) => {
+        const { action, due } = wait;
+        const { whose, unfound } = whoseDay(wait);
+        const at = due === null ? gap("withheld") : dueInLine(due);
+        return withUnfound(line(actionNamed(view, String(action)), at, whose), unfound);
+      }),
     ),
     part(
       "screen.plan.checkpoints",

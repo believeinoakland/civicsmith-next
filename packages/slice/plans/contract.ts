@@ -733,7 +733,9 @@ export type OptionStarted = "option_started";
 export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
 /** A date an option hangs on, as it is read: its key, the same however often the option is written again; what is
  *  due; its basis, `null` where the call may not see what it names or its words are gone, and the day worked out
- *  from it, `null` where the basis names an event withheld, or a passage withheld that was found not to give the day, or is gone;
+ *  from it, `null` where the basis names an event withheld, or a passage withheld that was found not to give the day, or
+ *  is gone, with `isDueUnfound` beside a day that wasn't found in the words cited for it, or these are gone, as `ClockShown`
+ *  of `slice/action-dates` has it, which whoever shows the day says in place of whose it is;
  *  the entry of the option's action, not yet settled and seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
  *  where several do, or `null`; where there is none, and one of that day is owed no more since its law ended, that
  *  (`sourceEnded`), and else `null`: no check points at such a date, and no reminder of it comes; and the day the caller
@@ -746,6 +748,7 @@ export type OptionDate = {
   readonly says: Written;
   readonly basis: AsJson<ClockBasis> | null;
   readonly due: AsJson<DueDate> | null;
+  readonly isDueUnfound?: true;
   readonly onClock: ClockId | null;
   readonly sourceEnded: DateSourceEnded | null;
   readonly reminder: string | null;
@@ -1093,8 +1096,8 @@ export type ScenarioShown = {
  *  refuses: an option's regulated date has passed, or falls before the phase that holds it can start; it serves only
  *  matters no longer live, or, while it addresses somebody, only suspected ones; it lobbies for a norm since
  *  superseded; a judgment leads nowhere; or a scenario that addresses somebody has no phase answering a hostile
- *  response. `undetermined` says that it can't be told: so read a date that goes by a day which no paper gives, that of
- *  the passage it cites or of an event (`isDateUnfound` of `slice/action-dates`), and the checks over an option's matters
+ *  response. `undetermined` says that it can't be told: so read a date that goes by a day that isn't found
+ *  (`isDateUnfound` of `slice/action-dates`), and the checks over an option's matters
  *  wherever the plan withholds anything from the call, since one it may not see may read otherwise. Nothing is pointed out of a closed plan, a
  *  scenario set aside, or an option declined or done; and one that lobbies for no existing requirement is refused as it
  *  is written. */
@@ -1224,7 +1227,7 @@ export const planNotes: Op<
 // ---- reading it ----
 
 /** Where a plan stands, put together from the record with no words of the machine's: each matter with where it stands;
- *  each date awaited under its actions, with its basis, the earliest first; the checkpoints ahead; the litigation holds
+ *  each date awaited under its actions, with its basis and `isDueUnfound` as `OptionDate` has it, the earliest first; the checkpoints ahead; the litigation holds
  *  on its actions and project that the call may see, `null` where they can't be read, it being said beside every answer
  *  alike that there may be others (`holdsOver`); the options declined and the scenarios set aside; its escalations, with which ending it was; and the watches it set running, with their last day, `null` where
  *  they can't be read. It rates nothing.
@@ -1244,6 +1247,7 @@ export type WhereItStands = {
     readonly action: ActionId;
     readonly basis: AsJson<ClockBasis> | null;
     readonly due: AsJson<DueDate> | null;
+    readonly isDueUnfound?: true;
   }[];
   readonly checkpoints: readonly {
     readonly scenario: ScenarioId;
