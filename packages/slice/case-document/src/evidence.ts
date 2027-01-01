@@ -40,6 +40,7 @@ import {
   figureCounts,
   figureIn,
   figureWords,
+  notInText,
   standingWord,
   strengthWords,
   whenWords,
@@ -639,9 +640,13 @@ function reading(document: CaseDocument) {
         const contradiction = document.contradictions[cite.item];
         if (contradiction === undefined) return null;
         const { sides, standing, acknowledged, publisherSays } = contradiction;
+        const words = (isMembers: boolean) =>
+          sides.flatMap((side) => ("says" in side && (side.notInText === true) === isMembers ? [side.says] : []));
         return wordsOf(
-          [publisherSays],
-          ...sides.map((side) => ("says" in side ? side.says : say("contradiction.not_carried"))),
+          // An amount that its passage was found not to have shows what somebody entered, and nothing that happened.
+          [publisherSays, ...words(true)],
+          ...words(false),
+          ...sides.flatMap((side) => ("says" in side ? notInText(say, side) : [say("contradiction.not_carried")])),
           say(standingWord(standing, sides[0].at)),
           creditWords(say, acknowledged.by),
           acknowledged.at,

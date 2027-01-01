@@ -558,8 +558,8 @@ export const REFUSALS = {
     "Make the redacted copy yourself, check it, and bring it in.",
   ],
   still_shown: [
-    "Words that were to be covered can still be found in the copy.",
-    "Mark every place where they stand, or make the redacted copy yourself and bring it in.",
+    "Words that were to be covered, or an address, a number or a name among them, also stand elsewhere in the document, so no copy was made.",
+    "Cover each place listed below too, or say of the words there that they stay readable. In a document that wasn't public, a home address or a way to reach somebody can't stay.",
   ],
   request_standing: [
     "This request has already moved past the point where that can be done.",

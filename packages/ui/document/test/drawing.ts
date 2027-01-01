@@ -50,6 +50,7 @@ export type Options = {
   readonly then?: (answer: { readonly written: unknown }) => void;
   readonly names?: (item: string) => unknown;
 };
+type Pressed = { readonly key?: string; readonly does: () => void };
 /** The screen as it stands: the words it says, the acts it offers with what each is given, and what it was told to
  *  remember. */
 export function drawn(
@@ -92,10 +93,14 @@ export function drawn(
     team: null,
   } as unknown as ScreenView<Reads, Memory>);
   const acts = new Map<string, Options>();
+  /** What each press does, by its key. */
+  const presses = new Map<string, () => void>();
   const text = JSON.stringify(view, (_, at: unknown) => {
     const one = at as { readonly is?: string; readonly op?: string; readonly options?: Options } | null;
     if (one?.is === "act" && one.op !== undefined && one.options !== undefined) acts.set(one.op, one.options);
+    const { key, does } = (one?.is === "press" && (one.options as unknown as Pressed)) || {};
+    if (key !== undefined && does !== undefined) presses.set(key, does);
     return at;
   });
-  return { keys: keysIn(view) as readonly string[], acts, text, kept };
+  return { keys: keysIn(view) as readonly string[], acts, presses, text, kept };
 }

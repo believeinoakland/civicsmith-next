@@ -48,6 +48,7 @@ import {
   orNull,
   pairOf,
   sentences,
+  sideSays,
   small,
   space,
   told,
@@ -407,13 +408,13 @@ function tensions(facts: Evidence | null): View | null {
           beneath: said(codeWord("case-document", one.standing)),
           says: layout(
             "stack",
-            paragraph(strong(said("screen.published.side-one")), called(": "), written(first.says)),
+            paragraph(strong(said("screen.published.side-one")), called(": "), sideSays(first)),
             second === undefined
               ? null
               : paragraph(
                   strong(said("screen.published.side-other")),
                   called(": "),
-                  "says" in second ? written(second.says) : said("screen.published.side-not-carried"),
+                  "says" in second ? sideSays(second) : said("screen.published.side-not-carried"),
                 ),
             one.publisherSays === null
               ? null

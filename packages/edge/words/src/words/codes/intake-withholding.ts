@@ -5,11 +5,7 @@ import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, voca
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Withholding.NotLimited
-  | Withholding.CannotHold
-  | At<Withholding.MayOpen, "ask">
-  | At<Withholding.Redaction, "made">
-  | Withholding.ShownElsewhere
+  Withholding.NotLimited | Withholding.CannotHold | At<Withholding.MayOpen, "ask"> | At<Withholding.Redaction, "made">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -27,8 +23,6 @@ export const withholding = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     not_limited: "The whole team can see it.",
     cannot_hold:
       "This member can't hold it: it is you, or they are not active, or have joined no project that you can see into and that it, or something that goes with it, is limited to. What is limited to another project is handed on by itself.",
-    refuse: "Make no copy if it does",
-    allow: "Leave it standing there",
   },
   ELSEWHERE,
 );

@@ -221,11 +221,12 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
   const contradictions =
     facts.contradictions?.map((one) => ({
       ...one,
-      sides: one.sides.map((side) =>
-        "says" in side && shows(side.at as Cite)
-          ? { ...side, says: isOfIt(side.at as Cite) ? NOTHING_GIVEN : cut(String(side.says)) }
-          : side,
-      ),
+      sides: one.sides.map((side) => {
+        if (!("says" in side) || !shows(side.at as Cite)) return side;
+        // Beside no amount nothing is said of whether its passage has it.
+        const { notInText: _, ...its } = side;
+        return isOfIt(side.at as Cite) ? { ...its, says: NOTHING_GIVEN } : { ...side, says: cut(String(side.says)) };
+      }),
     })) ?? null;
   const cutting = { isUnlooked, names, shows, none: () => NOTHING_GIVEN, cut };
   const kept = new Set<string>(

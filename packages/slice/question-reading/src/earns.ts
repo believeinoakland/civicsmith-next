@@ -81,7 +81,7 @@ export async function earnsOf(
 ): Promise<Earns> {
   const { state } = look;
   const occurrence = target.kind === "occurrence" ? await dutyRead(state, target, limitedTo, startedBy) : null;
-  const now = nowOf(state, target);
+  const now = nowOf(state, target, limitedTo);
   const base = {
     now,
     occurrence,

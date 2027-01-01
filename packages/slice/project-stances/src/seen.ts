@@ -47,7 +47,8 @@ export const thingsSeen: typeof C.thingsSeen = (stances, ctx, things) => {
   });
 };
 
-/** Whether a stance's question is told to a reader at all, and by what it is kept from them. */
+/** Whether a stance's question, or what an event under a flag was of, is told to a reader at all, and by what it is kept
+ *  from them. */
 export function questionSeen(state: State, eyes: Eyes, question: Id<string>): C.ThingSeen | "source" {
   const [seenAs = "untold"] = thingsSeen(state as unknown as C.ProjectStances, eyes.ctx, [question]);
   return seenAs !== "withheld" && eyes.tells(question) ? "source" : seenAs;

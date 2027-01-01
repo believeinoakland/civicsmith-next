@@ -15,7 +15,8 @@ import { basisNamed, steps } from "./walk.ts";
 /** A leg as what it comes from is told by. Of one on an occurrence that is not all: its event and papers are waited
  *  for. */
 function traced(state: State, held: HeldLeg): LegTraced {
-  const now = nowOf(state, held.target);
+  // Of a connection its ends alone are read here, whoever derives it.
+  const now = nowOf(state, held.target, null);
   const rows = now.kind === "standard" ? documentsOf(now.text ?? []) : [];
   return { held, earns: { now, rows, startedBy: null, amountsPlaced: true }, facts: { inherits: inheritsFrom(now) } };
 }

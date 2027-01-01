@@ -99,5 +99,5 @@ export async function begin(
     }
     return all;
   };
-  return { ...t, target, cites: t.cites, citedOn: cited, says, told, read };
+  return { ...t, w, paper: t.read, target, cites: t.cites, citedOn: cited, says, told, read };
 }

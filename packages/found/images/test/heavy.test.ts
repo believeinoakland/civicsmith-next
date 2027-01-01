@@ -8,10 +8,11 @@ import { cleanDocument, type PdfOpener, type PdfValue } from "../contract.ts";
 
 const ref = (n: number): PdfValue => ({ t: "ref", n, g: 0 });
 
-/** Opens any file as a catalog that names `count` lists, each of the values that `item` makes. */
+/** Opens the file as a catalog that names `count` lists, each of the values that `item` makes; and its copy, which is read
+ *  again, as one of as many that have nothing to lose. */
 const listsOf =
   (count: number, length: number, item: () => PdfValue): PdfOpener =>
-  async () => ({
+  async (bytes) => ({
     isEncrypted: () => false,
     revision: () => ({
       trailer: { Root: ref(1) },
@@ -19,7 +20,7 @@ const listsOf =
       object: (n) =>
         n === 1
           ? { t: "dict", map: { Lists: { t: "arr", items: Array.from({ length: count }, (_, i) => ref(i + 2)) } } }
-          : { t: "arr", items: Array.from({ length }, item) },
+          : { t: "arr", items: Array.from({ length }, bytes === FILE ? item : kept) },
       streamRawBytes: () => null,
       streamDecoded: async () => null,
       isOver: () => false,
@@ -28,6 +29,7 @@ const listsOf =
     }),
   });
 const FILE = new TextEncoder().encode("%PDF-1.7\n");
+const kept = (): PdfValue => ({ t: "dict", map: { Kept: 1 } });
 const secret = (): PdfValue => ({ t: "dict", map: { Metadata: { t: "name", v: "Secret" }, Kept: 1 } });
 
 if (process.argv[2] === "within") {
