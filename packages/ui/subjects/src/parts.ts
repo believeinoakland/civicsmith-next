@@ -473,19 +473,21 @@ export function settingAside(id: string, doing: (reasonIn: (given: Given) => str
   );
 }
 /** Opens a form, or closes the one that stands open: one form stands open at a time, and closing it drops what was
- *  written in it. */
+ *  written in it. Of a closed one a guide is told which acts stand in it (`acts`). */
 export const formButton = <F extends string>(
   open: F | "",
   change: (form: F | "") => void,
   name: F,
   label: Phrase,
   primary = false,
+  acts: readonly { readonly name: string }[] = [],
 ): View =>
   press({
     key: `open-${name}`,
     label: open === name ? "screen.timeline.close-form" : label,
     means: open === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
     ...(primary && open !== name && { tone: "primary" }),
+    ...(acts.length > 0 && open !== name && { opens: acts }),
     does: () => change(open === name ? "" : name),
   });
 /** One of several in a list that opens. */

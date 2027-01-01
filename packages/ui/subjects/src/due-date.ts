@@ -198,12 +198,18 @@ const STATES = { met: "good", met_late: "attention", overdue: "attention" } as c
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 const standing = ({ state: at, reason }: Occurrence, isWithdrawn: boolean): View =>
   together(
-    // Its day may be long past by now, and nothing falls due under a duty that was withdrawn.
-    tag(at === "pending" && isWithdrawn ? "screen.due-date.not-due-at-withdrawal" : codeWord("obligations", at), {
-      as: at in STATES ? STATES[at as keyof typeof STATES] : "plain",
-    }),
+    // Nothing falls due under a duty that was withdrawn, so what stood open then asks for nothing now.
+    isWithdrawn && at !== "met"
+      ? tag(AT_WITHDRAWAL[at] ?? codeWord("obligations", at), { as: "plain" })
+      : tag(codeWord("obligations", at), { as: at in STATES ? STATES[at as keyof typeof STATES] : "plain" }),
     reason === null ? null : together(gapless, said(codeWord("obligations", reason))),
   );
+/** What is said of a time under a duty that was withdrawn: how it stood then, and nothing that came after. */
+// canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+const AT_WITHDRAWAL: Partial<Readonly<Record<Occurrence["state"], Phrase>>> = {
+  pending: "screen.due-date.not-due-at-withdrawal",
+  overdue: "screen.due-date.overdue-at-withdrawal",
+};
 
 // ---- a duty ----
 
