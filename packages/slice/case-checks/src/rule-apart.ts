@@ -9,7 +9,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RuleToldOtherwise, RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import type { CarriedSide, CaseDocument } from "@civicsmith/slice-case-document";
-import { actsHere, actToldApart, ruleToldApart } from "@civicsmith/slice-norm-answers";
+import { actsHere, ruleToldApart } from "@civicsmith/slice-norm-answers";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -18,7 +18,7 @@ import type { Ask, On, Span } from "./bound.ts";
 import type { ChainMade } from "./chain.ts";
 import { lawApartStated } from "./conflicts.ts";
 import type { LawApart } from "./ended.ts";
-import { isEventApart } from "./event-apart.ts";
+import { isActApart, isEventApart } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import { citeKey, type Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
@@ -46,7 +46,6 @@ const ruleApart = (
   );
 
 type RulePin = Pins["rulesStood"][number];
-type ActPin = Pins["actsStood"][number];
 /** Whether the whole record tells a rule of a prepared case otherwise, on the days that the project's own papers give its
  *  acts now, or on the one day that the case tells it on: asked at once and of nobody. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -62,11 +61,6 @@ export function isRuleApart(
   return ruleApart(state, state.given.whole(), project, rule, { days, outcomeOf });
 }
 const spanOf = (day: string): Span => ({ first: day, last: day });
-/** The same of an act: whether it took place, and when. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const isActApart = ({ given }: State, project: Id<string>, { event }: Pick<ActPin, "event">): boolean =>
-  actToldApart(given.answers, given.whole(), { project, event: event as Id<string> });
-
 /** From before any rule was made to long after it may end: all the days on which one may turn lie in it. */
 const EVER: readonly Span[] = [{ first: "1000-01-01", last: "9999-12-30" }];
 /** Whether the two tell a rule otherwise on any day at all: all that can be asked for a case prepared in the form before,
@@ -128,7 +122,7 @@ export function rulesApartStated(
   events: ReadonlyMap<string, string | null>,
 ): readonly CopyContradiction[] {
   const { state, project, ctx, rests } = making;
-  const whole = state.given.whole();
+  const [whole, carried] = [state.given.whole(), making.carried()];
   const chosen = pins.filter(({ role }) => role !== null);
   const stated: CopyContradiction[] = [];
   const said = new Set<string>();
@@ -199,8 +193,7 @@ export function rulesApartStated(
     const side: CarriedSide = { at: { to: "determination", item }, says: act.what };
     for (const pin of standsWith(item)) {
       const its = { pin, key: actKey(determination), end: { rule: null, at }, side };
-      const of = { project, event: event as Id<string> };
-      const apart = say(its, (sight) => actToldApart(state.given.answers, sight, of));
+      const apart = say(its, (sight) => isActApart(state, sight, project, event, carried));
       if (apart !== null) rests.actsStood.push({ finding: pin.question, determination, event, apart });
     }
   }
@@ -239,7 +232,7 @@ export function rulesApartStated(
     if (isOut || !isOwn || place === undefined || pin === undefined || isTold(id)) continue;
     const its = { pin, key: eventKey(id), end: { rule: null, at: { event: id } } };
     const apart = say({ ...its, side: { at: place, says: item.what } }, (sight) =>
-      isEventApart(state, sight, project, id),
+      isEventApart(state, sight, project, id, carried),
     );
     if (apart !== null) rests.eventsStood.push({ finding: pin.question, event: id, apart });
   }

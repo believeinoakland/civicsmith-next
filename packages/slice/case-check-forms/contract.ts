@@ -208,7 +208,8 @@ export type EndToldOtherwise = {
  *  another law of that list was in force. One for a finding, a rule, with its portion, and an office, whichever
  *  of its legs name the rule; and one for each act that is judged by it. And the same of the act itself, once for each
  *  determination: when it was, or that it took place; of the event that a leg says met a duty or used a power; and of any
- *  other event that the case has on its timeline, once, beside one finding. */
+ *  other event that the case has on its timeline, once, beside one finding. A paper that the case itself carries tells no
+ *  act and no event so, since that is shown. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export type RuleUnshown = Branded<string, "RuleUnshown">;

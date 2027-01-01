@@ -26,7 +26,7 @@ import { counselIn, type Found, filesOutdated, OF_THE_TEXT, peopleMoved, saidGon
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { apartInNothing, dutyApart, endKey } from "./ended.ts";
-import { isEventApart } from "./event-apart.ts";
+import { isActApart, isEventApart } from "./event-apart.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
@@ -35,7 +35,7 @@ import { bearsOnMeasured, isTurned, isVersionOf, measuredMark } from "./measured
 import { observedOf } from "./observed.ts";
 import { contactsObserved, contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
-import { isActApart, isRuleApart, isRuleEverApart, ruleOfKey } from "./rule-apart.ts";
+import { isRuleApart, isRuleEverApart, ruleOfKey } from "./rule-apart.ts";
 import { isLimited, maySeeAll, ownSightOfRules, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
@@ -571,11 +571,12 @@ function apartMoved(
     const none = apartInNothing(state, project, target);
     if (isSaid && apart !== none && now === none) moved(question);
   }
-  for (const { finding, determination, ...act } of pins.actsStood)
-    if (looking.ask(() => isActApart(state, project, act), act.apart) !== act.apart) moved(finding);
   const whole = state.given.whole();
+  const carried = new Set<string>(pins.materials.map(({ material }) => material));
+  for (const { finding, event, apart } of pins.actsStood)
+    if (looking.ask(() => isActApart(state, whole, project, event, carried), apart) !== apart) moved(finding);
   for (const { finding, event, apart } of pins.eventsStood)
-    if (looking.ask(() => isEventApart(state, whole, project, event), apart) !== apart) moved(finding);
+    if (looking.ask(() => isEventApart(state, whole, project, event, carried), apart) !== apart) moved(finding);
   for (const [place, { finding, on, apart, ...rule }] of pins.rulesStood.entries()) {
     const now = looking.ask(
       () => (on === null ? isRuleEverApart(state, project, rule) : isRuleApart(state, project, rule, on)),

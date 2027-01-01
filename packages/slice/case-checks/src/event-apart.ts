@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import { actToldApart } from "@civicsmith/slice-norm-answers";
-import { dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
+import { datedFactOf, dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
 import { isAnotherDay } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
@@ -21,16 +21,54 @@ const isOff = ({ putOff, status }: Event): boolean => putOff || status === "canc
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const isAnother = (own: Event, other: Event): boolean =>
   isOff(own) !== isOff(other) || isAnotherDay(dayOf(own), dayOf(other));
-/** Whether what a call sees does so: by the attestation that governs, as a case states an event, or by any that counts, as
- *  an act is judged. One less exact, or within the days that the project's own papers give, tells nothing otherwise. */
+/** Whether all that a sight has of an event beside what the project's own papers say stands in documents that the case
+ *  carries, as one limited to another project that a finding cites knowingly: then no record that isn't shown disagrees. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+function isCarried({ given }: State, sight: CallContext, own: Event, other: Event, carried: ReadonlySet<string>) {
+  const mine = new Set(own.attestations.map(({ id }) => id));
+  const more = other.attestations.filter(({ id }) => !mine.has(id));
+  return (
+    more.length > 0 &&
+    more.every(({ by }) => {
+      const fact = "datedFact" in by ? datedFactOf(given.time, sight, by.datedFact) : null;
+      if (fact === null || !("datedFact" in by)) return false;
+      return carried.has(fact.passage.document) && (by.passage === null || carried.has(by.passage.document));
+    })
+  );
+}
+/** Whether what a call sees does so, by a document that the case doesn't carry (`carried` are those it does): by the
+ *  attestation that governs, as a case states an event, or by any that counts, as an act is judged. One less exact, or
+ *  within the days that the project's own papers give, tells nothing otherwise. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export function isEventApart(state: State, sight: CallContext, project: Id<string>, event: string): boolean {
-  const { time, answers } = state.given;
+export function isEventApart(
+  state: State,
+  sight: CallContext,
+  project: Id<string>,
+  event: string,
+  carried: ReadonlySet<string>,
+): boolean {
+  const { time } = state.given;
   const id = event as Id<string>;
   const [own, other] = [eventListed(time, ownSightOfRules(state, project), id), eventListed(time, sight, id)];
   if (own === null || other === null) return false;
-  return isAnother(own, other) || actToldApart(answers, sight, { project, event: id });
+  const isApart = isAnother(own, other) && !isCarried(state, sight, own, other, carried);
+  return isApart || isActApart(state, sight, project, event, carried);
+}
+/** The same of the act of a determination, by any attestation that counts, as an act is judged. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isActApart(
+  state: State,
+  sight: CallContext,
+  project: Id<string>,
+  event: string,
+  carried: ReadonlySet<string>,
+): boolean {
+  const { time, answers } = state.given;
+  const id = event as Id<string>;
+  if (!actToldApart(answers, sight, { project, event: id })) return false;
+  const [own, other] = [eventListed(time, ownSightOfRules(state, project), id), eventListed(time, sight, id)];
+  return own === null || other === null || !isCarried(state, sight, own, other, carried);
 }
 
 /** Keeps whether that is so of the event of a connection that a finding of the case cites, as its leg calls it (`says`),
@@ -48,10 +86,11 @@ export function eventApartKept(
   const { question, leg } = at;
   if (!reach.findings.some((one) => one.question === question && one.entry !== null)) return;
   if (rests.eventsStood.some((one) => one.finding === question && one.event === event)) return;
-  const apart = isEventApart(state, state.given.whole(), project, event);
+  const carried = making.carried();
+  const apart = isEventApart(state, state.given.whole(), project, event, carried);
   rests.eventsStood.push({ finding: question, event, apart });
   if (!apart) return;
   const key = `${obligation} ${event}` as RuleUnshown;
-  const unseen = !isEventApart(state, ctx, project, event);
+  const unseen = !isEventApart(state, ctx, project, event, carried);
   endsApart.push({ question, leg, key, duty: says, unseen, end: { rule: null, at: { leg } } });
 }

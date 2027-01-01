@@ -3,19 +3,23 @@
 // gives another; and nothing of the kind where it gives the same.
 import assert from "node:assert/strict";
 import { openToTeam } from "@civicsmith/intake-withholding";
+import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
+import { conclude, drawOn } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
 import { findingKey } from "../../src/chain.ts";
 import { lookedAt } from "./judged-act.ts";
 import { derivedOf, dutyOf, matched } from "./matched-duty.ts";
-import { conflicts, day, disclosed, first, saysIt, stated } from "./rules-by.ts";
+import { attested, conflicts, day, disclosed, first, saysIt, stated } from "./rules-by.ts";
 import { CODE, composed, drafted, finding, kept, normIn, pause, type Rests, wants, worded } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -42,6 +46,30 @@ async function caseOn(w: World, rests: readonly Rests[], documents: readonly str
     return composed(w, draft, { as }, who, { ...worded(question), ...words });
   };
   return { question, draft, compose };
+}
+/** A finding on a page and, knowingly, on a paper that is limited to another project, which this project concludes on so. */
+async function onLimited(w: World, page: string, paper: string, about: readonly object[]): Promise<string> {
+  const question = await opened(w, "When did the Board meet?", { about: about as never });
+  const limited = true;
+  const legs = [
+    await cited(w, question, { document: page, place: paragraph(0) }),
+    await cited(w, question, { document: paper, place: paragraph(0) }, { limited }),
+  ];
+  const { seen } = await w.done("ann", readQuestion, { question });
+  await w.done("ann", writeVersion, {
+    ...{ question, seen, derivedFrom: null, name: "first", description: "the account", claim: "The Board met in May" },
+    ...{ legs, grounds: [], regroupedWhy: null, drafted: null, limited },
+  } as never);
+  const moving = { question, version: "first", to: "accepted", reason: "It is how it stands.", limited };
+  await w.done("ann", moveVersion, moving as never);
+  await w.settle();
+  const { stance } = await w.done("ann", drawOn, { project: TIPS, question } as never);
+  await w.done("ann", conclude, {
+    ...{ project: TIPS, question, version: "first", falsifier: { none: true }, falsifierDrafted: null },
+    ...{ againstOffice: { against: false }, comment: null, limited, seen: null, was: stance.act },
+  } as never);
+  await w.settle();
+  return question;
 }
 /** What each owner is told of a paper that gives the event another day: the same case, and one conflict, at the place given,
  *  which one acknowledges for all; and that it is void once that paper is open. */
@@ -137,5 +165,29 @@ export const Cases = casesObject({
       assert.deepEqual([disclosed(without), without.evidence.facts.timeline?.theyDid], [[], []]);
       const told = stated(on.question, { to: "timeline", lane: "they_did", item: 0 }, what);
       await disagrees(w, on, { hidden, before, told, end: { rule: null, at: { event } } });
+    },
+
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  "a paper that is limited to another project and that the case carries is no record not shown, though it gives the event another day; one that it doesn't carry is":
+    async (state, env) => {
+      const w = world(state, env);
+      const office = await board(w);
+      const { event, document: page } = await happened(w, "meeting", "2026-05-02", office);
+      const { document: paper } = await bring(w, "It was on 2026-05-09, as I was told.", { limitedTo: [DUES] });
+      await attested(w, event, "2026-05-09", paper);
+      const question = await onLimited(w, page, paper, [{ entity: office }]);
+      const draft = await drafted(w, [question], [page, paper]);
+      const told = async () => {
+        await pause();
+        await w.pass(SECOND);
+        const made = await composed(w, draft);
+        const days = made.evidence.facts.timeline?.theyDid.map(({ when }) => when?.value);
+        return [made.evidence.facts.materials?.some((one) => one.document === paper), days, disclosed(made).length];
+      };
+      assert.deepEqual(await told(), [true, ["2026-05-02"], 0]);
+      const { document: other } = await bring(w, "It was on 2026-05-11, I hear.", { limitedTo: [DUES] });
+      await attested(w, event, "2026-05-11", other);
+      await w.settle();
+      assert.deepEqual(await told(), [true, ["2026-05-02"], 1]);
     },
 });

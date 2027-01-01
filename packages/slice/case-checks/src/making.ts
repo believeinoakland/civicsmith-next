@@ -357,6 +357,8 @@ export class Making {
   }
   drafted = (): readonly MachineDraft[] => [...this.#drafted.values()];
 
+  /** The documents that the case carries, by id: those of its pins. */
+  carried = (): ReadonlySet<string> => new Set<string>(this.reach.materials.map(({ material }) => material));
   /** The documents the case reaches, by which it is judged whether a change bears on it. */
   materialPins(): readonly MaterialPin[] {
     return this.reach.materials.map(({ material, behind }) => ({
