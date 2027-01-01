@@ -20,3 +20,4 @@
 - 23:26 ROWS READ, head 2fbdf018d sent to Arch for the trial. TIME's last reading back (e09aeb764, weight 5 in analysis mended, READ BY ME); daysStated merged: JOINT c2ed6d424 holds everything; wide types run (types-1418.log). landing.md whole (rulings 42, 43). NEXT: biome, dry run, key lists; head to Arch; wait for 1399, main in once, Arch's line, list.sh with g1..g8.
 - TO RAISE after 1418's notices are closed: b33-raised/kept-since.md on substrate/time knownBy; b33-raised/knew-pair.md on slice/norm-answers knewPair (Port told).
 - BUILDERS: 1 (claude/sm-b33-ownday, on the joint) and 2 (claude/sm-b33-panel, on rows 2fbdf018d). B2's drawer still going.
+- 23:27 ARCH: n30maq06q (published case on a project kept from AI) HELD till Bob's answer; builder 1 told. 1418's head to Arch once more when 1399 is in.
