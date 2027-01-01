@@ -1,0 +1,3 @@
+packages/edge/words/test/read.ts
+packages/edge/words/test/say.test.ts
+

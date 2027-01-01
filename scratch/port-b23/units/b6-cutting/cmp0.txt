@@ -1,0 +1,361 @@
+  =   typed | in its place | under 16                                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | in its place | 16-31                                           0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | in its place | 32-63                                           0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | in its place | 64-200                                          0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | in its place | 201-1200                                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place, exhibit without it | under 16                           0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place, exhibit without it | 16-31                              0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place, exhibit without it | 32-63                              0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place, exhibit without it | 64-200                             0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place, exhibit without it | 201-1200                           0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a head | under 16                              0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a head | 16-31                                 0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a head | 32-63                                 0 0 0 0 0  ->  0 0 0 0 0
+WORSE typed | place broken by a head | 64-200                                5 0 5 0 0  ->  7 0 7 0 0
+  =   typed | place broken by a head | 201-1200                              0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a long foot | under 16                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a long foot | 16-31                            0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a long foot | 32-63                            0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place broken by a long foot | 64-200                           4 0 4 0 0  ->  4 0 4 0 0
+  =   typed | place broken by a long foot | 201-1200                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place changed | under 16                                       0 0 0 0 0  ->  0 0 0 0 0
+      typed | place changed | 16-31                                          6 7 0 0 0  ->  0 0 0 0 0
+  =   typed | place changed | 32-63                                          0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place changed | 64-200                                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | place changed | 201-1200                                       0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | head before it, words written in | under 16                    6 0 224 0 0  ->  6 0 224 0 0
+  =   typed | head before it, words written in | 16-31                       0 0 0 0 0  ->  0 0 0 0 0
+      typed | head before it, words written in | 32-63                       0 0 320 0 0  ->  0 0 32 0 0
+      typed | head before it, words written in | 64-200                      0 0 383 0 0  ->  0 0 0 0 0
+      typed | head before it, words written in | 201-1200                    0 0 384 0 0  ->  0 0 0 0 0
+  =   typed | head before it | under 16                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | head before it | 16-31                                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | head before it | 32-63                                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | head before it | 64-200                                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | head before it | 201-1200                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, whole | under 16                                        121 0 0 0 0  ->  121 0 0 0 0
+  =   typed | twice, whole | 16-31                                           0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, whole | 32-63                                           0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, whole | 64-200                                          0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, whole | 201-1200                                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a head | under 16                      127 0 0 0 0  ->  127 0 0 0 0
+  =   typed | twice, second broken by a head | 16-31                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a head | 32-63                         0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a head | 64-200                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a head | 201-1200                      0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a long foot | under 16                 114 0 0 0 0  ->  114 0 0 0 0
+      typed | twice, second broken by a long foot | 16-31                    273 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a long foot | 32-63                    0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a long foot | 64-200                   0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second broken by a long foot | 201-1200                 0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice, second changed | under 16                               99 0 0 0 0  ->  99 0 0 0 0
+      typed | twice, second changed | 16-31                                  178 0 0 0 0  ->  2 0 0 0 0
+WORSE typed | twice, second changed | 32-63                                  361 0 0 1 0  ->  0 0 0 5 0
+      typed | twice, second changed | 64-200                                 759 0 0 2 0  ->  0 0 0 0 0
+      typed | twice, second changed | 201-1200                               304 0 0 208 0  ->  0 0 0 12 0
+  =   typed | twice, second changed much | under 16                          109 0 0 0 0  ->  109 0 0 0 0
+      typed | twice, second changed much | 16-31                             243 0 0 0 0  ->  23 0 0 0 0
+      typed | twice, second changed much | 32-63                             452 0 0 1 0  ->  110 0 0 0 0
+      typed | twice, second changed much | 64-200                            1686 0 0 0 0  ->  529 0 0 0 0
+      typed | twice, second changed much | 201-1200                          8236 0 0 443 0  ->  1076 0 0 354 0
+  =   typed | twice near, first broken, second changed | under 16            127 0 0 0 0  ->  127 0 0 0 0
+      typed | twice near, first broken, second changed | 16-31               274 0 0 0 0  ->  0 0 0 0 0
+      typed | twice near, first broken, second changed | 32-63               244 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice near, first broken, second changed | 64-200              0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice near, first broken, second changed | 201-1200            0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice near, first a letter short | under 16                    114 0 0 0 0  ->  114 0 0 0 0
+      typed | twice near, first a letter short | 16-31                       267 0 0 0 0  ->  0 0 0 0 0
+      typed | twice near, first a letter short | 32-63                       565 0 0 0 0  ->  0 0 0 0 0
+      typed | twice near, first a letter short | 64-200                      201 0 0 0 0  ->  0 0 0 0 0
+  =   typed | twice near, first a letter short | 201-1200                    0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | elsewhere alone | under 16                                     96 0 0 0 0  ->  96 0 0 0 0
+  =   typed | elsewhere alone | 16-31                                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | elsewhere alone | 32-63                                        0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | elsewhere alone | 64-200                                       0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | elsewhere alone | 201-1200                                     0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | elsewhere alone, changed | under 16                            76 0 0 0 0  ->  76 0 0 0 0
+      typed | elsewhere alone, changed | 16-31                               136 0 0 0 0  ->  0 0 0 0 0
+      typed | elsewhere alone, changed | 32-63                               276 0 0 1 0  ->  0 0 0 0 0
+      typed | elsewhere alone, changed | 64-200                              388 0 0 54 0  ->  0 0 0 3 0
+      typed | elsewhere alone, changed | 201-1200                            426 0 0 4 0  ->  1 0 0 4 0
+  =   typed | its name of a law in an exhibit | under 16                     0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | its name of a law in an exhibit | 16-31                        0 0 0 217 0  ->  0 0 0 217 0
+WORSE typed | its name of a law in an exhibit | 32-63                        0 0 0 44 0  ->  0 0 0 93 0
+  =   typed | its name of a law in an exhibit | 64-200                       0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | its name of a law in an exhibit | 201-1200                     0 0 0 0 0  ->  0 0 0 0 0
+  =   typed | changed at its end, more letters | under 16                    132 0 0 0 0  ->  132 0 0 0 0
+      typed | changed at its end, more letters | 16-31                       270 0 0 0 0  ->  29 0 0 0 0
+      typed | changed at its end, more letters | 32-63                       72 0 0 0 0  ->  35 0 0 0 0
+      typed | changed at its end, more letters | 64-200                      75 0 0 0 0  ->  68 0 0 0 0
+WORSE typed | changed at its end, more letters | 201-1200                    1 0 0 0 0  ->  3 0 0 0 0
+  =   scan 0.3% | in its place | under 16                                    0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | in its place | 16-31                                       0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | in its place | 32-63                                       0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | in its place | 64-200                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | in its place | 201-1200                                    0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place, exhibit without it | under 16                       0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place, exhibit without it | 16-31                          0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place, exhibit without it | 32-63                          0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place, exhibit without it | 64-200                         0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place, exhibit without it | 201-1200                       0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place broken by a head | under 16                          6 0 6 0 0  ->  6 0 6 0 0
+  =   scan 0.3% | place broken by a head | 16-31                             0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place broken by a head | 32-63                             5 0 37 0 0  ->  5 0 37 0 0
+      scan 0.3% | place broken by a head | 64-200                            0 0 64 0 0  ->  0 0 32 0 0
+  =   scan 0.3% | place broken by a head | 201-1200                          0 0 32 0 0  ->  0 0 32 0 0
+  =   scan 0.3% | place broken by a long foot | under 16                     0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place broken by a long foot | 16-31                        0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place broken by a long foot | 32-63                        0 0 0 0 1  ->  0 0 0 0 1
+      scan 0.3% | place broken by a long foot | 64-200                       0 0 0 0 2  ->  0 0 0 0 1
+      scan 0.3% | place broken by a long foot | 201-1200                     0 0 0 0 4  ->  0 0 0 0 2
+  =   scan 0.3% | place changed | under 16                                   0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place changed | 16-31                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place changed | 32-63                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | place changed | 64-200                                     0 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | place changed | 201-1200                                   0 0 0 0 1  ->  0 0 0 0 0
+  =   scan 0.3% | head before it, words written in | under 16                0 0 256 0 1  ->  0 0 256 0 1
+  =   scan 0.3% | head before it, words written in | 16-31                   0 0 32 0 0  ->  0 0 32 0 0
+      scan 0.3% | head before it, words written in | 32-63                   0 0 319 0 0  ->  0 0 127 0 0
+      scan 0.3% | head before it, words written in | 64-200                  0 0 381 0 0  ->  0 0 63 0 0
+      scan 0.3% | head before it, words written in | 201-1200                0 0 320 0 1  ->  0 0 0 0 0
+  =   scan 0.3% | head before it | under 16                                  0 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | head before it | 16-31                                     0 0 96 0 0  ->  0 0 0 0 0
+      scan 0.3% | head before it | 32-63                                     0 0 64 0 0  ->  0 0 0 0 0
+      scan 0.3% | head before it | 64-200                                    0 0 32 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | head before it | 201-1200                                  0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | twice, whole | under 16                                    114 0 0 0 0  ->  114 0 0 0 0
+      scan 0.3% | twice, whole | 16-31                                       29 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | twice, whole | 32-63                                       0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | twice, whole | 64-200                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | twice, whole | 201-1200                                    0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | twice, second broken by a head | under 16                  102 0 0 0 0  ->  102 0 0 0 0
+  =   scan 0.3% | twice, second broken by a head | 16-31                     27 0 0 0 0  ->  27 0 0 0 0
+  =   scan 0.3% | twice, second broken by a head | 32-63                     46 0 6 0 0  ->  46 0 6 0 0
+WORSE scan 0.3% | twice, second broken by a head | 64-200                    101 0 50 0 0  ->  0 0 32 245 0
+      scan 0.3% | twice, second broken by a head | 201-1200                  0 0 96 0 0  ->  0 0 64 0 0
+  =   scan 0.3% | twice, second broken by a long foot | under 16             120 0 0 0 0  ->  120 0 0 0 0
+      scan 0.3% | twice, second broken by a long foot | 16-31                258 0 0 0 0  ->  16 0 0 0 0
+WORSE scan 0.3% | twice, second broken by a long foot | 32-63                66 0 0 0 0  ->  73 0 7 0 0
+WORSE scan 0.3% | twice, second broken by a long foot | 64-200               117 0 0 0 0  ->  34 0 35 0 0
+      scan 0.3% | twice, second broken by a long foot | 201-1200             0 0 642 1 0  ->  0 0 225 0 0
+  =   scan 0.3% | twice, second changed | under 16                           113 0 0 0 0  ->  113 0 0 0 0
+      scan 0.3% | twice, second changed | 16-31                              196 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | twice, second changed | 32-63                              305 0 0 2 0  ->  39 0 0 0 0
+WORSE scan 0.3% | twice, second changed | 64-200                             1040 0 0 0 0  ->  73 0 0 81 0
+      scan 0.3% | twice, second changed | 201-1200                           1574 0 0 5 0  ->  1 0 0 3 0
+  =   scan 0.3% | twice, second changed much | under 16                      113 0 0 0 0  ->  113 0 0 0 0
+      scan 0.3% | twice, second changed much | 16-31                         235 0 0 0 0  ->  46 0 0 0 0
+WORSE scan 0.3% | twice, second changed much | 32-63                         534 0 0 0 0  ->  94 0 0 2 0
+      scan 0.3% | twice, second changed much | 64-200                        1556 0 0 0 0  ->  684 0 0 0 0
+WORSE scan 0.3% | twice, second changed much | 201-1200                      7089 0 0 0 0  ->  2567 0 0 3 0
+  =   scan 0.3% | twice near, first broken, second changed | under 16        137 0 0 0 0  ->  137 0 0 0 0
+      scan 0.3% | twice near, first broken, second changed | 16-31           255 0 31 0 0  ->  19 0 31 0 0
+WORSE scan 0.3% | twice near, first broken, second changed | 32-63           346 0 0 0 0  ->  6 0 64 0 0
+      scan 0.3% | twice near, first broken, second changed | 64-200          409 0 32 42 0  ->  125 0 32 42 0
+      scan 0.3% | twice near, first broken, second changed | 201-1200        3 0 32 0 0  ->  0 0 32 0 0
+  =   scan 0.3% | twice near, first a letter short | under 16                116 0 0 0 0  ->  116 0 0 0 0
+      scan 0.3% | twice near, first a letter short | 16-31                   257 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | twice near, first a letter short | 32-63                   571 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | twice near, first a letter short | 64-200                  367 0 0 0 1  ->  65 0 0 0 0
+      scan 0.3% | twice near, first a letter short | 201-1200                12 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | elsewhere alone | under 16                                 73 0 0 0 0  ->  73 0 0 0 0
+      scan 0.3% | elsewhere alone | 16-31                                    0 0 0 0 1  ->  0 0 0 0 0
+  =   scan 0.3% | elsewhere alone | 32-63                                    0 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | elsewhere alone | 64-200                                   0 0 0 29 2  ->  0 0 0 29 0
+WORSE scan 0.3% | elsewhere alone | 201-1200                                 0 0 0 0 0  ->  0 0 0 2 0
+  =   scan 0.3% | elsewhere alone, changed | under 16                        86 0 0 0 0  ->  86 0 0 0 0
+      scan 0.3% | elsewhere alone, changed | 16-31                           209 0 0 0 0  ->  0 0 0 0 0
+WORSE scan 0.3% | elsewhere alone, changed | 32-63                           256 0 0 4 0  ->  1 0 0 15 0
+      scan 0.3% | elsewhere alone, changed | 64-200                          803 0 0 4 1  ->  1 0 0 0 0
+      scan 0.3% | elsewhere alone, changed | 201-1200                        1372 0 0 6 0  ->  0 0 0 4 0
+  =   scan 0.3% | its name of a law in an exhibit | under 16                 0 0 0 0 0  ->  0 0 0 0 0
+WORSE scan 0.3% | its name of a law in an exhibit | 16-31                    0 0 0 176 0  ->  0 0 0 257 0
+WORSE scan 0.3% | its name of a law in an exhibit | 32-63                    0 0 0 36 0  ->  0 0 0 37 0
+      scan 0.3% | its name of a law in an exhibit | 64-200                   0 0 0 0 1  ->  0 0 0 0 0
+  =   scan 0.3% | its name of a law in an exhibit | 201-1200                 0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 0.3% | changed at its end, more letters | under 16                126 0 0 0 0  ->  126 0 0 0 0
+      scan 0.3% | changed at its end, more letters | 16-31                   267 0 0 0 0  ->  41 0 0 0 0
+      scan 0.3% | changed at its end, more letters | 32-63                   123 0 0 0 1  ->  36 0 0 0 0
+      scan 0.3% | changed at its end, more letters | 64-200                  4 0 0 0 0  ->  0 0 0 0 0
+      scan 0.3% | changed at its end, more letters | 201-1200                3 0 0 1 0  ->  0 0 0 0 0
+  =   scan 1% | in its place | under 16                                      0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | in its place | 16-31                                         0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | in its place | 32-63                                         0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | in its place | 64-200                                        0 0 0 0 0  ->  0 0 0 0 0
+      scan 1% | in its place | 201-1200                                      0 0 0 0 3  ->  0 0 0 0 1
+  =   scan 1% | place, exhibit without it | under 16                         0 0 0 0 1  ->  0 0 0 0 1
+  =   scan 1% | place, exhibit without it | 16-31                            0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | place, exhibit without it | 32-63                            0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | place, exhibit without it | 64-200                           0 0 0 0 0  ->  0 0 0 0 0
+      scan 1% | place, exhibit without it | 201-1200                         0 1 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | place broken by a head | under 16                            0 0 0 0 2  ->  0 0 0 0 2
+  =   scan 1% | place broken by a head | 16-31                               0 0 64 0 0  ->  0 0 64 0 0
+  =   scan 1% | place broken by a head | 32-63                               0 0 95 0 0  ->  0 0 95 0 0
+      scan 1% | place broken by a head | 64-200                              6 0 135 0 0  ->  6 0 70 0 0
+  =   scan 1% | place broken by a head | 201-1200                            0 0 96 0 0  ->  0 0 96 0 0
+  =   scan 1% | place broken by a long foot | under 16                       0 0 0 0 2  ->  0 0 0 0 2
+  =   scan 1% | place broken by a long foot | 16-31                          0 0 0 0 2  ->  0 0 0 0 2
+  =   scan 1% | place broken by a long foot | 32-63                          0 0 0 0 7  ->  0 0 0 0 7
+      scan 1% | place broken by a long foot | 64-200                         0 0 0 0 10  ->  0 0 0 0 8
+      scan 1% | place broken by a long foot | 201-1200                       4 0 4 0 6  ->  4 0 4 0 2
+  =   scan 1% | place changed | under 16                                     0 0 0 0 1  ->  0 0 0 0 1
+      scan 1% | place changed | 16-31                                        0 0 0 0 1  ->  0 0 0 0 0
+      scan 1% | place changed | 32-63                                        0 0 0 0 4  ->  0 0 0 0 3
+WORSE scan 1% | place changed | 64-200                                       0 0 0 0 0  ->  5 5 0 0 0
+WORSE scan 1% | place changed | 201-1200                                     0 0 0 0 2  ->  1 0 0 0 2
+  =   scan 1% | head before it, words written in | under 16                  30 0 224 0 0  ->  30 0 224 0 0
+  =   scan 1% | head before it, words written in | 16-31                     0 0 0 0 3  ->  0 0 0 0 3
+      scan 1% | head before it, words written in | 32-63                     0 0 380 0 0  ->  0 0 223 0 0
+      scan 1% | head before it, words written in | 64-200                    0 0 256 0 1  ->  0 0 128 0 0
+      scan 1% | head before it, words written in | 201-1200                  0 0 350 0 0  ->  0 0 127 0 0
+  =   scan 1% | head before it | under 16                                    0 0 0 0 0  ->  0 0 0 0 0
+      scan 1% | head before it | 16-31                                       0 0 62 0 2  ->  0 0 0 0 1
+      scan 1% | head before it | 32-63                                       0 0 32 0 2  ->  0 0 32 0 0
+      scan 1% | head before it | 64-200                                      0 0 128 0 2  ->  0 0 64 0 0
+WORSE scan 1% | head before it | 201-1200                                    0 0 32 0 2  ->  1 0 32 0 0
+  =   scan 1% | twice, whole | under 16                                      110 0 0 0 0  ->  110 0 0 0 0
+WORSE scan 1% | twice, whole | 16-31                                         44 0 0 0 0  ->  0 0 0 28 0
+      scan 1% | twice, whole | 32-63                                         183 0 0 0 1  ->  0 0 0 0 0
+      scan 1% | twice, whole | 64-200                                        83 0 0 1 0  ->  0 0 0 0 0
+      scan 1% | twice, whole | 201-1200                                      1 0 0 1 1  ->  0 0 0 0 0
+  =   scan 1% | twice, second broken by a head | under 16                    109 0 0 0 0  ->  109 0 0 0 0
+  =   scan 1% | twice, second broken by a head | 16-31                       38 0 0 1 0  ->  38 0 0 1 0
+      scan 1% | twice, second broken by a head | 32-63                       164 0 0 0 0  ->  124 0 0 0 0
+WORSE scan 1% | twice, second broken by a head | 64-200                      519 1 51 0 0  ->  90 0 117 0 0
+WORSE scan 1% | twice, second broken by a head | 201-1200                    28 0 155 1 1  ->  52 0 147 0 0
+  =   scan 1% | twice, second broken by a long foot | under 16               101 0 0 0 0  ->  101 0 0 0 0
+      scan 1% | twice, second broken by a long foot | 16-31                  258 0 0 0 0  ->  61 0 0 0 0
+WORSE scan 1% | twice, second broken by a long foot | 32-63                  115 0 32 0 0  ->  116 1 30 0 0
+      scan 1% | twice, second broken by a long foot | 64-200                 391 1 0 1 0  ->  104 1 0 0 0
+WORSE scan 1% | twice, second broken by a long foot | 201-1200               678 0 754 2 0  ->  353 0 1157 0 0
+  =   scan 1% | twice, second changed | under 16                             100 0 0 0 1  ->  100 0 0 0 1
+      scan 1% | twice, second changed | 16-31                                214 0 0 0 0  ->  74 0 0 0 0
+      scan 1% | twice, second changed | 32-63                                432 0 0 1 1  ->  130 0 0 0 0
+      scan 1% | twice, second changed | 64-200                               1306 0 0 5 1  ->  250 0 0 0 0
+      scan 1% | twice, second changed | 201-1200                             2185 0 0 2 0  ->  128 0 0 0 0
+  =   scan 1% | twice, second changed much | under 16                        110 0 0 0 0  ->  110 0 0 0 0
+      scan 1% | twice, second changed much | 16-31                           219 1 0 0 1  ->  26 1 0 0 0
+WORSE scan 1% | twice, second changed much | 32-63                           515 0 0 0 0  ->  299 0 0 70 0
+      scan 1% | twice, second changed much | 64-200                          1264 0 0 0 1  ->  773 0 0 0 0
+WORSE scan 1% | twice, second changed much | 201-1200                        6903 0 0 0 0  ->  2852 1 0 3 0
+  =   scan 1% | twice near, first broken, second changed | under 16          120 0 0 0 1  ->  120 0 0 0 1
+      scan 1% | twice near, first broken, second changed | 16-31             283 0 38 0 0  ->  62 0 38 0 0
+WORSE scan 1% | twice near, first broken, second changed | 32-63             424 0 0 0 0  ->  66 0 33 0 0
+WORSE scan 1% | twice near, first broken, second changed | 64-200            514 0 32 0 0  ->  145 1 0 0 0
+WORSE scan 1% | twice near, first broken, second changed | 201-1200          42 0 127 0 0  ->  4 1 127 0 0
+  =   scan 1% | twice near, first a letter short | under 16                  97 1 0 0 3  ->  97 1 0 0 3
+      scan 1% | twice near, first a letter short | 16-31                     272 0 0 0 0  ->  90 0 0 0 0
+      scan 1% | twice near, first a letter short | 32-63                     447 0 0 0 0  ->  26 0 0 0 0
+      scan 1% | twice near, first a letter short | 64-200                    595 0 0 0 0  ->  92 0 0 0 0
+      scan 1% | twice near, first a letter short | 201-1200                  47 0 0 2 0  ->  15 0 0 0 0
+  =   scan 1% | elsewhere alone | under 16                                   51 0 0 0 1  ->  51 0 0 0 1
+      scan 1% | elsewhere alone | 16-31                                      69 0 0 0 2  ->  45 0 0 0 0
+      scan 1% | elsewhere alone | 32-63                                      38 0 0 0 1  ->  0 0 0 0 0
+      scan 1% | elsewhere alone | 64-200                                     368 0 0 0 0  ->  0 0 0 0 0
+      scan 1% | elsewhere alone | 201-1200                                   35 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | elsewhere alone, changed | under 16                          66 0 0 0 0  ->  66 0 0 0 0
+      scan 1% | elsewhere alone, changed | 16-31                             74 0 0 0 4  ->  41 0 0 0 0
+WORSE scan 1% | elsewhere alone, changed | 32-63                             251 0 0 2 1  ->  42 198 0 201 0
+      scan 1% | elsewhere alone, changed | 64-200                            820 0 0 2 3  ->  0 0 0 2 1
+      scan 1% | elsewhere alone, changed | 201-1200                          2502 0 0 0 2  ->  0 0 0 0 2
+  =   scan 1% | its name of a law in an exhibit | under 16                   1 0 0 0 0  ->  1 0 0 0 0
+WORSE scan 1% | its name of a law in an exhibit | 16-31                      0 0 0 174 0  ->  0 0 0 234 0
+WORSE scan 1% | its name of a law in an exhibit | 32-63                      0 0 0 77 0  ->  0 0 0 78 0
+  =   scan 1% | its name of a law in an exhibit | 64-200                     0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | its name of a law in an exhibit | 201-1200                   0 0 0 0 0  ->  0 0 0 0 0
+  =   scan 1% | changed at its end, more letters | under 16                  139 0 0 0 0  ->  139 0 0 0 0
+      scan 1% | changed at its end, more letters | 16-31                     304 0 0 0 0  ->  179 0 0 0 0
+      scan 1% | changed at its end, more letters | 32-63                     247 0 0 0 1  ->  89 0 0 0 0
+      scan 1% | changed at its end, more letters | 64-200                    704 0 0 0 1  ->  67 0 0 0 0
+      scan 1% | changed at its end, more letters | 201-1200                  249 0 0 0 0  ->  0 0 0 0 0
+  =   scan 3% | in its place | under 16                                      0 0 0 0 1  ->  0 0 0 0 1
+      scan 3% | in its place | 16-31                                         1 9 0 0 1  ->  0 0 0 0 1
+      scan 3% | in its place | 32-63                                         0 0 0 0 5  ->  0 0 0 0 1
+      scan 3% | in its place | 64-200                                        0 0 0 0 3  ->  0 0 0 0 2
+  =   scan 3% | in its place | 201-1200                                      0 0 0 0 1  ->  0 0 0 0 1
+  =   scan 3% | place, exhibit without it | under 16                         0 0 0 0 1  ->  0 0 0 0 1
+      scan 3% | place, exhibit without it | 16-31                            0 0 0 0 2  ->  0 0 0 0 0
+      scan 3% | place, exhibit without it | 32-63                            0 0 0 0 2  ->  0 0 0 0 1
+      scan 3% | place, exhibit without it | 64-200                           0 0 0 0 4  ->  0 0 0 0 2
+  =   scan 3% | place, exhibit without it | 201-1200                         0 0 0 0 2  ->  0 0 0 0 2
+  =   scan 3% | place broken by a head | under 16                            0 0 0 0 7  ->  0 0 0 0 7
+  =   scan 3% | place broken by a head | 16-31                               0 0 126 0 2  ->  0 0 126 0 2
+      scan 3% | place broken by a head | 32-63                               0 0 159 0 3  ->  0 0 159 0 2
+      scan 3% | place broken by a head | 64-200                              0 0 287 0 3  ->  0 0 256 0 2
+  =   scan 3% | place broken by a head | 201-1200                            0 0 159 0 5  ->  0 0 159 0 5
+  =   scan 3% | place broken by a long foot | under 16                       0 0 0 0 5  ->  0 0 0 0 5
+  =   scan 3% | place broken by a long foot | 16-31                          0 0 0 0 2  ->  0 0 0 0 2
+  =   scan 3% | place broken by a long foot | 32-63                          1 0 1 0 9  ->  1 0 1 0 9
+WORSE scan 3% | place broken by a long foot | 64-200                         0 0 0 0 12  ->  1 1 0 0 10
+      scan 3% | place broken by a long foot | 201-1200                       0 0 0 0 11  ->  0 0 0 0 9
+  =   scan 3% | place changed | under 16                                     0 0 0 0 2  ->  0 0 0 0 2
+      scan 3% | place changed | 16-31                                        0 0 0 0 5  ->  0 0 0 0 3
+      scan 3% | place changed | 32-63                                        0 0 0 0 6  ->  0 0 0 0 5
+WORSE scan 3% | place changed | 64-200                                       0 0 0 0 7  ->  1 0 0 0 6
+      scan 3% | place changed | 201-1200                                     0 0 0 0 4  ->  0 0 0 0 3
+  =   scan 3% | head before it, words written in | under 16                  6 0 96 0 8  ->  6 0 96 0 8
+  =   scan 3% | head before it, words written in | 16-31                     0 0 97 0 7  ->  0 0 97 0 7
+      scan 3% | head before it, words written in | 32-63                     0 0 223 0 4  ->  0 0 128 0 4
+      scan 3% | head before it, words written in | 64-200                    0 1 319 0 2  ->  0 1 287 0 2
+      scan 3% | head before it, words written in | 201-1200                  0 0 319 0 1  ->  0 0 191 0 1
+  =   scan 3% | head before it | under 16                                    0 0 64 0 1  ->  0 0 64 0 1
+      scan 3% | head before it | 16-31                                       0 0 129 0 4  ->  0 0 33 0 1
+      scan 3% | head before it | 32-63                                       0 0 96 0 4  ->  0 0 32 0 4
+      scan 3% | head before it | 64-200                                      0 0 159 0 5  ->  0 0 32 0 0
+      scan 3% | head before it | 201-1200                                    0 0 192 0 4  ->  0 0 32 0 2
+  =   scan 3% | twice, whole | under 16                                      104 0 0 0 1  ->  104 0 0 0 1
+      scan 3% | twice, whole | 16-31                                         106 0 0 0 1  ->  66 0 0 0 0
+      scan 3% | twice, whole | 32-63                                         178 2 0 0 0  ->  132 0 0 0 0
+      scan 3% | twice, whole | 64-200                                        678 2 0 0 4  ->  184 1 0 0 2
+WORSE scan 3% | twice, whole | 201-1200                                      837 0 0 2 2  ->  0 0 0 22 0
+  =   scan 3% | twice, second broken by a head | under 16                    89 0 0 0 1  ->  89 0 0 0 1
+  =   scan 3% | twice, second broken by a head | 16-31                       171 0 0 0 0  ->  171 0 0 0 0
+WORSE scan 3% | twice, second broken by a head | 32-63                       438 53 0 0 2  ->  256 0 10 0 1
+WORSE scan 3% | twice, second broken by a head | 64-200                      821 1 60 110 2  ->  557 1 94 109 0
+WORSE scan 3% | twice, second broken by a head | 201-1200                    447 1 189 1 3  ->  86 0 268 0 0
+  =   scan 3% | twice, second broken by a long foot | under 16               102 1 0 0 2  ->  102 1 0 0 2
+      scan 3% | twice, second broken by a long foot | 16-31                  240 0 0 0 1  ->  126 0 0 0 0
+WORSE scan 3% | twice, second broken by a long foot | 32-63                  216 0 0 0 4  ->  239 0 30 0 0
+WORSE scan 3% | twice, second broken by a long foot | 64-200                 981 0 82 0 1  ->  826 0 165 0 0
+WORSE scan 3% | twice, second broken by a long foot | 201-1200               1269 0 52 0 7  ->  548 0 898 0 3
+  =   scan 3% | twice, second changed | under 16                             107 0 0 0 0  ->  107 0 0 0 0
+      scan 3% | twice, second changed | 16-31                                161 0 0 7 3  ->  131 0 0 0 1
+      scan 3% | twice, second changed | 32-63                                382 0 0 0 3  ->  274 0 0 0 1
+WORSE scan 3% | twice, second changed | 64-200                               1290 0 0 0 2  ->  842 1 0 0 2
+      scan 3% | twice, second changed | 201-1200                             3097 1 0 0 5  ->  1269 0 0 0 3
+  =   scan 3% | twice, second changed much | under 16                        98 0 0 0 0  ->  98 0 0 0 0
+      scan 3% | twice, second changed much | 16-31                           196 0 0 0 2  ->  103 0 0 0 0
+      scan 3% | twice, second changed much | 32-63                           311 0 0 0 5  ->  270 0 0 0 3
+      scan 3% | twice, second changed much | 64-200                          1130 0 0 0 3  ->  1092 0 0 0 2
+WORSE scan 3% | twice, second changed much | 201-1200                        8903 0 0 0 1  ->  5967 1 0 0 1
+  =   scan 3% | twice near, first broken, second changed | under 16          103 0 0 0 3  ->  103 0 0 0 3
+      scan 3% | twice near, first broken, second changed | 16-31             237 0 95 0 1  ->  62 0 95 0 1
+WORSE scan 3% | twice near, first broken, second changed | 32-63             483 0 129 0 1  ->  379 0 161 0 0
+WORSE scan 3% | twice near, first broken, second changed | 64-200            961 0 160 0 3  ->  1037 0 74 0 1
+WORSE scan 3% | twice near, first broken, second changed | 201-1200          598 0 161 1 4  ->  11 0 206 0 1
+  =   scan 3% | twice near, first a letter short | under 16                  98 0 0 0 3  ->  98 0 0 0 3
+      scan 3% | twice near, first a letter short | 16-31                     171 0 0 0 3  ->  97 0 0 0 1
+      scan 3% | twice near, first a letter short | 32-63                     473 0 0 0 1  ->  212 0 0 0 1
+      scan 3% | twice near, first a letter short | 64-200                    493 0 0 0 3  ->  151 0 0 0 1
+WORSE scan 3% | twice near, first a letter short | 201-1200                  473 0 0 0 6  ->  29 2 0 0 2
+  =   scan 3% | elsewhere alone | under 16                                   42 0 0 0 2  ->  42 0 0 0 2
+      scan 3% | elsewhere alone | 16-31                                      126 0 0 0 1  ->  21 0 0 0 1
+      scan 3% | elsewhere alone | 32-63                                      239 0 0 0 1  ->  141 0 0 0 1
+      scan 3% | elsewhere alone | 64-200                                     667 0 0 0 3  ->  0 0 0 0 2
+      scan 3% | elsewhere alone | 201-1200                                   144 111 0 210 4  ->  0 0 0 0 3
+  =   scan 3% | elsewhere alone, changed | under 16                          54 0 0 0 2  ->  54 0 0 0 2
+      scan 3% | elsewhere alone, changed | 16-31                             85 0 0 0 5  ->  22 0 0 0 1
+      scan 3% | elsewhere alone, changed | 32-63                             154 0 0 214 6  ->  117 0 0 0 4
+      scan 3% | elsewhere alone, changed | 64-200                            774 0 0 2 5  ->  115 0 0 0 5
+      scan 3% | elsewhere alone, changed | 201-1200                          2412 0 0 3 4  ->  856 0 0 0 4
+  =   scan 3% | its name of a law in an exhibit | under 16                   1 0 0 7 0  ->  1 0 0 7 0
+WORSE scan 3% | its name of a law in an exhibit | 16-31                      0 0 0 96 1  ->  26 0 0 184 0
+      scan 3% | its name of a law in an exhibit | 32-63                      0 0 0 0 5  ->  0 0 0 0 1
+      scan 3% | its name of a law in an exhibit | 64-200                     0 0 0 0 4  ->  0 0 0 0 1
+WORSE scan 3% | its name of a law in an exhibit | 201-1200                   0 0 0 0 6  ->  1 0 0 0 2
+  =   scan 3% | changed at its end, more letters | under 16                  113 0 0 0 1  ->  113 0 0 0 1
+      scan 3% | changed at its end, more letters | 16-31                     267 7 0 0 1  ->  172 1 0 0 0
+WORSE scan 3% | changed at its end, more letters | 32-63                     307 0 0 59 4  ->  247 1 0 59 0
+      scan 3% | changed at its end, more letters | 64-200                    621 0 0 2 2  ->  287 0 0 0 1
+      scan 3% | changed at its end, more letters | 201-1200                  191 0 0 0 4  ->  0 0 0 0 2
+[ 'passage stays', 'own go', 'page go', 'exhibit go', 'gave way' ] {"typed":[[16823,7,1320,975,0,291,null],[3008,0,267,688,0,146,null]],"scan":[[77057

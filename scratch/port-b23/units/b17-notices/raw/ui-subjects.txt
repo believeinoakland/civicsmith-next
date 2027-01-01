@@ -1,0 +1,88 @@
+n9f3syks1  requirement  m2h4y2  A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cwj6cnsjf: Harvest map §6 item 961 (a session, 27 December 2026, under Bob's delegation, from his words in items 957 and 958): a standard that a body adopted and a law that it passed hold for its departments too, on the same terms as its policies.
+    title before:
+      A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+    title now:
+      A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+    body before:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+    body now:
+      A norm binds a body on a date when, on that date, one of these puts it in force for the body:
+      
+      - the body issued it;
+      - the body adopted it;
+      - the body is part of a body that issued it, where it is a policy or a law, or that adopted it, and isn't outside it;
+      - it is a policy, and a member has recorded that the body relied on it to justify one of its decisions, citing that decision;
+      - a norm that binds the body incorporates it;
+      - a member has recorded that a held law imposes it on the body, citing the passage that says so.
+  cited at: packages/ui/subjects/src/standard-forms.ts (adopted), packages/ui/subjects/src/standard.ts (whomItBinds), packages/ui/subjects/test/subjects.test.ts (nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read)
+
+n07cg2425  requirement  3va9ag  An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it  (open)
+  change cmbabbvx9: Harvest map §6 item 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): where slice/policy-use reads an act's outcome, and what a record that an office is outside covers, by Port B's contracts on paper for units 8 and 9b and by item 1212 as built. Readings of his item 957, for him to overturn.
+    body before:
+      Where an office is outside a policy, a law or an adopted standard of the body it is part of, or outside all of them, such as an elected auditor or a port with a board of its own, a member records that once, citing the passage that shows it. Until then it holds for the office like any other part of the body. A law of that body that the office is so recorded as outside doesn't bind it either, and reads "not binding on" it.
+    body now:
+      Where an office is outside a policy, a law or an adopted standard of the body it is part of, or outside all of them, such as an elected auditor or a port with a board of its own, a member records that once, citing the passage that shows it. Until then it holds for the office like any other part of the body. A law of that body that the office is so recorded as outside doesn't bind it either, and reads "not binding on" it. A record of all of them says which of these kinds its passage covers, or that it covers every kind.
+      
+      What is part of an office that is outside is outside with it. Where it is part of the body in another way too, the policy, law or standard still holds for it by that way.
+      
+      Not built yet: the record can be made, but whether something binds an office doesn't go by it.
+  cited at: packages/ui/subjects/src/person-outside.ts (outsideOn), packages/ui/subjects/src/standard-outside.ts ((file)), packages/ui/subjects/test/subjects.test.ts (an office's page lists what it is outside of, and a record of all of a body says which kinds of rule its passage names)
+
+n9405thrp  requirement  b386fv  One accepting act covers every kind of proposal, and the record keeps how it was taken up  (open)
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change cxs67jz0e: Harvest map §6 item 1232 (Bob, 29 December 2026, on q0adhka2h): what was set aside stays visible as "a list of project notes that can be referred back to and reconsidered at a later point in the investigation." The list gets its screen entry, from Port B #14's design of item 1229, checked against items 1228 and 1232 to 1237. That it is a screen of its own, and holds nothing suggested for the whole team, are Arch #32's readings, for Bob to overturn.
+  change cnak6qeey: Harvest map §6 item 1229 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: a suggestion that was set aside can be taken up later in the packages beneath the questions and the cases, and a placement in a theme is proposed again once the document's text differs. It carries out Bob's items 1228, 1232, 1236 and 1237.
+  change cqtys15jt: Harvest map §6 items 1229 and 1243 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull requests 1278 and 1282: a suggestion that was set aside can be taken up later in the packages of the questions and the cases too, and who sets aside one that speaks against a claim is told that a published case may name it. It carries out Bob's items 1228, 1232, 1235 and 1236.
+  change cd2e99m14: Harvest map §6 item 1249 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1294, with part 3d from 1287: the pages show what was set aside, with the act that takes it up, and the project has its list. It carries out Bob's items 1228, 1232, 1235 and 1236, and shows what his item 1244 asks of a question's page.
+    body before:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+    body now:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      The pages of a question, a document, a conflict, declared bias and a theme show what was set aside there, with the act that takes it up; what exploring found and was set aside stands on its question's page, and is used by citing it there. Most other kinds are shown in the project's list alone.
+      
+      Not built yet: no page takes up those other kinds once they were set aside, though the packages beneath do. Three kinds still refuse it, and the list says that they aren't in it yet: what was suggested for the dates of an action, a draft of a case's account, and a comparison of an act with a rule.
+  cited at: packages/ui/subjects/src/calculation-proposed.ts (takingUp), packages/ui/subjects/src/calculation-proposed.ts (settingAside), packages/ui/subjects/test/subjects.test.ts (what is proposed in analysis is told whole and taken up as it is, changed or in the member's own words, or set aside)
+
+nm7053877  requirement  x6e7zq  Calculation  (open)
+  change cr2sexvpf: Harvest map §6 item 1241 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words): the screens of like cases as Port B #14 drew them (docs/engineering/slices/port/owed/like-cases-screens.md): a page for one power, and lines on Person, Calculation and How this date was worked out. Checked against the entries on discretion, powers and reasons. None is built yet.
+    body before:
+      A computed fact with its method, or a member's spreadsheet bound to the record.
+      
+      **Acts:** Work it out; Declare the table; Draw a random sample; Bind your spreadsheet; Tie an input to the record; Record a second member's check; Accept the result; Record what you saw at a report; Count it for the drawn report; Take up what is proposed, as it is or with your changes; Set a proposal aside.
+    body now:
+      A computed fact with its method, or a member's spreadsheet bound to the record.
+      
+      **Acts:** Work it out; Declare the table; Draw a random sample; Bind your spreadsheet; Tie an input to the record; Record a second member's check; Accept the result; Record what you saw at a report; Count it for the drawn report; Take up what is proposed, as it is or with your changes; Set a proposal aside; Compare these acts, on a table of what an office did (not built yet).
+      
+      **It must show,** of a measure of what an office did (not built yet):
+      - Which acts count and which don't, and why, before the result.
+      
+      **It must never show or do:**
+      - Such a measure's groups in the order of their shares.
+      - That such a figure may leave the team.
+  cited at: packages/ui/subjects/CLAUDE.md (package), packages/ui/subjects/contract.ts ((file)), packages/ui/subjects/src/calculation.ts ((file))
+
+n2455b02g  flaw  standard  (open)
+  from: report by vm:4192 2026-12-30T04:30:57.876Z
+      No page holds a part of a rule (`hold_norm_portion` is asked for by none), and the form that relates laws gives the whole at both ends (`related` in src/standard-forms.ts: `path: null`). So no member can record on a page that "5(a)" was repealed, or hold "5(b)" to cite it instead, which is the way out where it can't be told of the whole whether it still stands. Found by reading the code on main and on claude/ui-action, not by a run.
+      
+      To mend: a form that holds a part by its path and its passage, and a choice of the part at either end of a relation. `screen.standard.moved-provision` in `edge/words` says that no page can add one yet, and changes with it.

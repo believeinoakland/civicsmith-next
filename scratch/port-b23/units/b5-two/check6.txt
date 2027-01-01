@@ -1,0 +1,120 @@
+(node:9274) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/entities packages/substrate/ties packages/substrate/norm-binding packages/substrate/obligations packages/slice/case-checks packages/slice/question-reading packages/slice/understanding packages/slice/plans packages/slice/action packages/slice/filings packages/slice/export packages/slice/restore packages/slice/contradiction
+
+--- @civicsmith/slice-case-checks#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a use of a power that its member took back on a later day stands no more, and the case is told so (56442.128266ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty since withdrawn and an event since canceled are said to be so, and judging finds what the look finds (83138.728272ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/slice-case-checks#test:judging
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a person is found by each name the record holds of them, however it stands in the case's own words (56014.224543ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Command failed with exit code 1.
+
+--- @civicsmith/slice-filings#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a stamp has the project's stake as it stands and a credit that is the sender's own (32485.615255ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-obligations#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an event the consumer can't read is said to be so through every part of its pass and after it, until one reads all (54876.99751ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ one look goes through 1,000 obligations the caller may see, says where it was cut, and is taken up from there (36106.925139ms)
+  Error: Durable Object storage operation exceeded timeout which caused object to be reset.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:126:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async TestContext.<anonymous> (file:///home/user/sm-b5-two/tools/workers-test/suite.ts:124:9)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    overloaded: true,
+    durableObjectReset: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 186 tasks in 24.1 minutes
+  80 had passed before (3 from the shared cache, 77 from this machine's)
+  106 ran, 4 failed
+  failed: @civicsmith/slice-case-checks#test
+  failed: @civicsmith/slice-case-checks#test:judging
+  failed: @civicsmith/slice-filings#test
+  failed: @civicsmith/substrate-obligations#test
+  slowest: @civicsmith/substrate-obligations#test 765 s, @civicsmith/slice-filings#test 760 s, @civicsmith/slice-case-checks#test 741 s, @civicsmith/slice-contradiction#test 600 s, @civicsmith/slice-case-checks#test:moved 384 s, @civicsmith/slice-case-checks#test:judging 349 s, @civicsmith/slice-contradiction#test:leaving 329 s, @civicsmith/slice-question-reading#test 274 s
+  77 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 4 times (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone): what it might have held ran as before
+  no test file, so nothing was tested: @civicsmith/slice-plans
+  the whole output: .turbo/check-1798352172809.log
+ ELIFECYCLE  Command failed with exit code 1.
+done

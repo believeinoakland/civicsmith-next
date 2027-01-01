@@ -1,0 +1,92 @@
+diff --git a/packages/slice/case-checks/src/bound.ts b/packages/slice/case-checks/src/bound.ts
+index 97d6f99f4..7e2820134 100644
+--- a/packages/slice/case-checks/src/bound.ts
++++ b/packages/slice/case-checks/src/bound.ts
+@@ -5,15 +5,15 @@ import type { Id } from "@civicsmith/kernel-grammar";
+ import { openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
+ import type { EntityId } from "@civicsmith/substrate-entities";
+ import {
+-  adoptionsOf,
+   type BindingBasis,
+   type BindingRead,
+   type BindingTurnsOn,
+   bindingTurnsOn,
+   bindsWithout,
++  bodiesAbove,
+ } from "@civicsmith/substrate-norm-binding";
+ import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
+-import { officeReadAs } from "@civicsmith/substrate-organisations";
++import { lineSeenBy, officeReadAs } from "@civicsmith/substrate-organisations";
+ import { eventDocuments, limitedTo } from "@civicsmith/substrate-time";
+ import type { Making } from "./making.ts";
+ 
+@@ -43,22 +43,20 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
+     const read = eventDocuments(given.time, whole, event as Id<string>);
+     return read.ok ? read.value : null;
+   };
++  const ofLine = (line: string) => {
++    const by = lineSeenBy(given.organisations, line as Id<string>);
++    if (by === null) return null;
++    const events = by.events.map(ofEvent);
++    return events.includes(null) ? null : [...by.documents, ...events.flatMap((one) => one ?? [])];
++  };
+   return new Set(
+-    leads.flatMap(({ norm, facts, laws, events }): string[] => {
+-      const adoptions = adoptionsOf(given.bindings, whole, norm);
+-      const cites = new Map(
+-        adoptions.ok ? adoptions.value.map(({ adoption }) => [String(adoption.id), adoption.cites.document]) : [],
+-      );
+-      return [
+-        ...facts.filter((fact) => {
+-          const document = cites.get(fact);
+-          return document !== undefined && isLost([document]);
+-        }),
+-        ...laws.filter((law) => isLost(ofNorm(law))),
+-        ...events.filter((event) => isLost(ofEvent(event))),
+-        ...(isLost(ofNorm(norm)) ? [norm] : []),
+-      ];
+-    }),
++    leads.flatMap(({ norm, facts, lines, laws, events }): string[] => [
++      ...facts.filter(({ document }) => isLost([document])).map(({ fact }) => fact),
++      ...lines.filter((line) => isLost(ofLine(line))),
++      ...laws.filter((law) => isLost(ofNorm(law))),
++      ...events.filter((event) => isLost(ofEvent(event))),
++      ...(isLost(ofNorm(norm)) ? [norm] : []),
++    ]),
+   );
+ }
+ 
+@@ -67,7 +65,7 @@ function restingElse({ state: { given } }: Making, leads: readonly BindingTurnsO
+ const isAnotherDays = (basis: BindingBasis): boolean =>
+   "incorporatedBy" in basis
+     ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
+-    : !("benchmark" in basis || "kindDefault" in basis);
++    : !("benchmark" in basis || "outside" in basis || "kindDefault" in basis);
+ /** What a leg may say of a read. It is cited of an act whose day isn't told, so what binds the body on another day is no
+  *  benchmark. */
+ const answerOf = ({ answer, restsOn }: BindingRead): BindingRead["answer"] =>
+@@ -83,7 +81,9 @@ export function boundAs(
+ ): Pick<BindingRead, "answer" | "restsOn"> | null {
+   const { bindings, organisations, whole } = making.state.given;
+   const isBody = (one: EntityId) => officeReadAs(organisations, one) === ask.body;
+-  const leads = bindingTurnsOn(bindings, whole(), ask.norm, isBody);
++  const above = bodiesAbove(bindings, whole(), { body: ask.body, date: null });
++  if (!above.ok) return null;
++  const leads = bindingTurnsOn(bindings, whole(), ask.norm, isBody, above.value.above);
+   if (!leads.ok) return null;
+   const counts: Is = (document) => countsIn(making, document);
+   const goes: Is = (document) => counts(document) && making.mayGo(document);
+diff --git a/packages/slice/case-checks/src/said.ts b/packages/slice/case-checks/src/said.ts
+index 098fc498c..d4926f9da 100644
+--- a/packages/slice/case-checks/src/said.ts
++++ b/packages/slice/case-checks/src/said.ts
+@@ -62,6 +62,9 @@ export const BINDING_NOW = {
+   adoption: "the record holds that it adopted this",
+   incorporatedBy: "another norm the record holds makes this part of itself",
+   imposition: "the record holds a law that imposes this on it",
++  reliance: "the record holds that it relied on this for a decision of its own",
++  partOf: "it is part of a body that issued or adopted this",
++  outside: "the record holds that it, or a body it is part of, is outside this",
+   benchmark: "a member of the team set this down as a benchmark for it",
+ } as const;
+ /** Of whatever isn't known of how a norm stands, whatever the reason: one wording, since another for what is held back
