@@ -1,0 +1,44 @@
+##### substrate/money
+nvfsxd2z9  flaw  MoneyFact  (open)
+  from: report by vm:11148 2027-01-01T04:36:32.816Z; report by vm:11189 2027-01-01T04:36:33.328Z
+      On `substrate/money` `MoneyFact`, kind flaw. Weight 3. A figure that rests on another, whose amount or year wasn't found in the words cited for it, says nothing of that.
+      Way: a figure "£90,000" read from a line that prints 9000 (`inText.amount` is `false`) > a second figure recorded with that one as its source (`source: { fact }` of `recordFact`; no form of `ui/subjects` makes one, an act of another program or of the assistant may) > the second put in a trail, in a contract's checks or in a calculation.
+      Said: its row gives the amount with no mark, above "Where the words cited for it don't give it, that is said with it"; only the opened row says that it was read from "another figure", whose own page has the mark. A sum that counts the second says nothing either ("One of the figures counted here wasn't found ..." goes by each figure's own answer). So silence is taken for found.
+      Should: that the figure it rests on, however many steps down, wasn't found in the words cited for that one (s9p9w3); never that this one wasn't, since it cites no words.
+      Cause: ruling 10 of the unit "figures": only a fact whose own source is a passage is asked, and `inText` is absent of any other, in `MoneyFact`, `FactLabel` and `FigureState`.
+      To mind: a duty or a pair of amounts that goes by the second is settled by it as today (read-1.md of the unit, part 2). The contract stands at 99,869 bytes of 100,000. A mark followed down at each read has to keep to what the call may see; one kept at the recording would miss a figure corrected beneath.
+      
+      On `substrate/money` `MoneyFact`, kind flaw. Weight 3. Find lists a figure that wasn't found in the words cited for it beside its document and its capture grade, with no word of that.
+      Way: Money trail > Read a figure > "£90,000" typed from a line that prints 9000, its year "2031-32" > Find > the figure.
+      Said: the digits, the currency, the kind and the year, and beneath, the document's name and "C". Only the text as printed is left out (`as_printed`). The figure's own page, a press away, has the mark.
+      Should: that the amount, or the year, wasn't found in the words cited for it and is what a member entered (s9p9w3), among what `recordMarks` says.
+      Cause: `candidate` of src/find.ts leaves `as_printed` out and tells nothing in its place; `recordMarks` of `ui/find` src/records-said.ts has nothing to go by.
+      To mind: a part more in `shown` is told to an AI that searches as well, which item 1315 has to settle as it did for the three reads of a figure; until then it reads the digits with no word.
+
+nqabjj78k  flaw  moneyMoved  (open)
+  from: report by vm:17040 2027-01-01T12:11:05.341Z
+      Weight 3. Read in the code of claude/sm-b28-event (1e71d6e80), not run; main is the same of an event withdrawn.
+      
+      What tells the packages above that money moved (`moneyMoved`, `factsChangedAfter`) goes by the figures alone. Where two events are joined or parted, or the event that dates a figure is withdrawn or brought back, no figure moves, and nothing is told. So a detector's result, and the amount that a project's objective comes to, stand as they were until some figure next moves: two sources of one payment that named two events, now one, go on being counted apart there, and a day taken back goes on counting.
+      
+      What a page works out at the moment it is asked is right: a sum, a trail, a figure's own page.
+      
+      Should: what is kept and rests on a figure's event is worked out anew once that event was joined, parted, withdrawn or brought back.
+      
+      To do: the figures that name such an event count as changed then, by substrate/time's own feed of events; to whom it is told follows each reader's sight, as now.
+##### substrate/money-sums
+nwwkcj1y7  requirement  dk2vmd  Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits  (open)
+  change cbgxrb72h: Harvest map §6 item 1395: where what was worked out is listed, whose a total from a money trail is, and what a choice between sources says of a figure that wasn't found, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses.
+    body now:
+      Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses. Beside each money figure it says what of it, or of the figure it was read from, wasn't found in the words cited. Such a figure can be chosen all the same.
+  cited at: packages/substrate/money-sums/CLAUDE.md (package), packages/substrate/money-sums/contract.ts (WaitsOn), packages/substrate/money-sums/src/contract-money.ts (dateOf), packages/substrate/money-sums/src/sums.ts ((file)), packages/substrate/money-sums/test/workers/states.cases.ts (Cases.one payment read twice is never added twice: undetermined until a member says one or two, once where the amounts are equal, waiting where they differ, and by what is chosen for one answer alone)
+##### substrate/contracts
+nrkkjfmbe  requirement  dk2vmd  Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits  (open)
+  change cbgxrb72h: Harvest map §6 item 1395: where what was worked out is listed, whose a total from a money trail is, and what a choice between sources says of a figure that wasn't found, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses.
+    body now:
+      Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses. Beside each money figure it says what of it, or of the figure it was read from, wasn't found in the words cited. Such a figure can be chosen all the same.
+  cited at: packages/substrate/contracts/contract.ts (MoneyWaitsOn), packages/substrate/contracts/test/workers/reads.cases.ts (Cases.what is chosen for one answer goes to the money reader as it was given, and what it says of the sums comes back whole)

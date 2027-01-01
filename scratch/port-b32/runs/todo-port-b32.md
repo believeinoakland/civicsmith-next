@@ -102,3 +102,8 @@
 - 22:03 1415's LIST THROUGH, none failed, no needless run. PR 1489 open; bg.sh 1489 lands it. Then: Arch, Port #50.
 - 22:04 TIME-PAPER READ BLIND (governs: time-paper-read.md); to Arch, its yes asked for leaving ntp0jstd3 + ngmcxzp3d 2nd half. 3 PORT NOTICES raised (breach-effects cureOf; success-records successRecords; determinations readDetermination), the last two due before the SCREEN. NORMS-PAPER drawn, BLIND READER going. PR 1489 in ci. BUILDER 2 of time (nd1payden, sequence, eventsUndone?) after builder 1 is back.
 - 22:10 NORMS-PAPER READ (norms-paper-read.md governs). BUILDER of norms: claude/sm-b32-norms, tree /home/user/sm-b32-norms, on sm-b31-after. Joined into sm-b32-known later; its last commit needs time's eventsUndone (builder 2). ARCH's yes: time flaws 1+2, nc33tqa2x (postponed) if under 150 lines.
+- 22:10 1415 MERGED: PR 1489, 8ce8ea1bdc. Arch and Port #50 told. Needless in this session: none.
+- 22:10 ARCH: item 1418 = 1400's first half + B1. Withdrawn vote told by law and norm-binding too, in B1 (norms builder told); obligations + duty's page B2. Key for norm-forms comes from Arch.
+- 22:11 MONEY-PAPER drawn; BLIND READER going (money-paper-read.md). It wants eventsMoved in time (builder 2's hand, if the reading upholds it).
+- 22:14 1415 folded (c5aaxs46r, PR 1490). norm-forms = v51cs6 (28 of 53 keys). Builder told.
+- 22:18 MONEY-PAPER READ; BUILDER of money going: claude/sm-b32-money, tree /home/user/sm-b32-money. factSeenSince + readFact's flaw -> B2 (Arch told, may overrule). eventsUndone, eventsMoved in build-2.md. Builder 1 of 1400: four commits, pushed 7b2d6aa0e3, its account still to come.
