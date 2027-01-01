@@ -117,7 +117,12 @@ function underFlag(
     left.add(kept);
     return null;
   }
-  const settles = told.map(({ name, seen, event }) => ({ name, source: seen === "not_asked" ? event.source : null }));
+  // Time says who is told of a move and not who sees the event, so that is judged of a look too; who is told of an act on
+  // a question sees the question.
+  const settles = told.map(({ name, seen, event: { source, cause } }) => ({
+    name,
+    source: seen === "not_asked" || cause !== "source_status" ? source : null,
+  }));
   const stands = {
     moved: [...moved.values()],
     last,

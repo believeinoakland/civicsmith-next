@@ -3,23 +3,45 @@
 import assert from "node:assert/strict";
 import { parseId } from "@civicsmith/kernel-grammar";
 import { agedFlags, onProject } from "@civicsmith/kernel-record";
-import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
+import {
+  addParticipant,
+  askForDate,
+  attest,
+  chooseGoverning,
+  correctParticipant,
+  holdEvent,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { entity } from "@civicsmith/world/substrate-entities";
 import * as C from "../../contract.ts";
 import { bare, change, paper } from "./support.ts";
 import { joiningOf, world } from "./world.ts";
 
 const day = (on: string) => ({ value: on, precision: "day", zone: "America/Halifax" });
 
-/** A paper says that the event was on another day, and a member has it govern; the cascade is then replayed. */
-async function says(w: World, event: string, on: string, document: string): Promise<void> {
+/** A meeting on 20 December 2026 by a testimony, which every member sees, selected in the first project. */
+async function selected(w: World): Promise<string> {
+  const { id: event } = await w.done("ann", holdEvent, {
+    ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
+    attestation: { testimony: { basis: "The clerk said so.", date: day("2026-12-20") } },
+  } as never);
+  await change(w, [event]);
+  await replayed(w);
+  return event;
+}
+/** Attests the event with a paper that gives it a day, and answers the attestation. */
+async function attested(w: World, event: string, on: string, document: string): Promise<string> {
   const passage = { document, extent: paragraph(0) };
   const read = { passage, kind: "meeting", value: day(on), method: "typed" };
   const { id: datedFact } = await w.done("ann", askForDate, read as never);
   const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
-  const attestation = String(attestations.at(-1)?.id);
+  return String(attestations.at(-1)?.id);
+}
+/** A paper says that the event was on another day, and a member has it govern; the cascade is then replayed. */
+async function says(w: World, event: string, on: string, document: string): Promise<void> {
+  const attestation = await attested(w, event, on, document);
   await w.done("ann", chooseGoverning, { event, attestation, reason: "It was written later." });
   await replayed(w);
 }
@@ -27,6 +49,7 @@ async function replayed(w: World): Promise<void> {
   await w.settle();
   await w.pass(SECOND);
 }
+const nothing = { flags: [], next: null, withheld: false, sourceWithheld: false };
 const flags = async (w: World, who: Who) => C.journalFlags(joiningOf(w), await w.as(who), TIPS, null, 10);
 const look = async (w: World, who: Who, seen: string) => {
   const done = C.lookAtJournalFlag(joiningOf(w), await w.as(who), TIPS, "selection", bare("It holds."), seen);
@@ -53,13 +76,7 @@ export const Cases = casesObject({
   "a day that a hidden paper moved is told under a project's flag to whoever may see that paper, and so is a look at it":
     async (state, env) => {
       const w = world(state, env);
-      const { id: event } = await w.done("ann", holdEvent, {
-        ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
-        attestation: { testimony: { basis: "The clerk said so.", date: day("2026-12-20") } },
-      } as never);
-      await change(w, [event]);
-      await replayed(w);
-      const nothing = { flags: [], next: null, withheld: false, sourceWithheld: false };
+      const event = await selected(w);
       const hidden = await paper(w, "It was on 27 December 2026.", MINE);
       await says(w, event, "2026-12-27", hidden);
       const [first] = (await flags(w, "ann")).flags;
@@ -91,5 +108,29 @@ export const Cases = casesObject({
       await w.purge(hidden);
       assert.deepEqual(await looks(w, "ann"), toBo);
       assert.deepEqual(await ask(w, "bo", { purged: hidden }), [act]);
+    },
+
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+  "that somebody a hidden paper names was corrected is told under a project's flag to whoever may see that paper":
+    async (state, env) => {
+      const w = world(state, env);
+      const event = await selected(w);
+      const hidden = await paper(w, "Sam Ortiz came on 20 December 2026.", MINE);
+      const attestation = await attested(w, event, "2026-12-20", hidden);
+      const named = { event, entity: await entity(w, "person", "Sam Ortiz"), role: "present", attestation, vote: null };
+      const { id: participant } = await w.done("ann", addParticipant, named);
+      const other = await entity(w, "person", "Sam Ortega");
+      await w.done("ann", correctParticipant, { participant, entity: other, reason: "Another Sam." });
+      await replayed(w);
+
+      const [hers] = (await flags(w, "ann")).flags;
+      const corrected = hers?.moved.filter(({ cause }) => cause === "participant_corrected");
+      assert.deepEqual([hers?.on, corrected?.map(({ source }) => source)], ["selection", [event]]);
+      assert.deepEqual(await flags(w, "bo"), nothing);
+      assert.equal(await look(w, "bo", hers?.stamp ?? ""), "not_flagged_here");
+      assert.equal(await look(w, "ann", hers?.stamp ?? ""), "cleared");
+      assert.equal(stands(w), false);
+      assert.deepEqual([(await looks(w, "ann")).map(({ by }) => by), await looks(w, "bo")], [["ann"], []]);
     },
 });
