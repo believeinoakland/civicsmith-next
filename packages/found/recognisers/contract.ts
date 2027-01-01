@@ -1476,7 +1476,8 @@ export const matchersOf: (
  *  With "of" the number is a day only where a word or a mark that leads to one stands before it ("signed the 14 of
  *  December", "dated: 14 of December"), or where its line begins with it, and never after a thing's name ("Resolution 14 of
  *  December", "pages 12 to 14 of December"). Without "of" it is a day unless such a name stands before it in its own line
- *  ("Item 14 December"): a date after a comma or in the line beneath stays one. The matchers' `dates` go by it, and so does
+ *  ("Item 14 December"), or a letter or two or a year and a hyphen ("2026-14 December"): a date after a comma or in the
+ *  line beneath stays one, but after the numbers of several things, which a comma parts too ("Items 2, 3 May"). The matchers' `dates` go by it, and so does
  *  whoever reads the dates of a sentence. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const numberNamer: (words: LanguageWords) => (before: string, isOf: boolean) => boolean = numberNamerImpl;

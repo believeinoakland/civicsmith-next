@@ -502,9 +502,12 @@ function datesOf(view: View, language: LanguageWords, spend: Spend): Matchers["d
       const end = (m.index ?? 0) + length;
       out.push({ start: s, end, words: text.slice(s, end), date });
     };
+    /** Where a month stands that a day and a year follow. */
+    const whole = new Set<number>();
     for (const re of [monthFirst, dayThenMonth])
       for (const m of flat.matchAll(re)) {
         const g = m.groups ?? {};
+        const monthAt = m.index + m[0].indexOf(g.month ?? "", re === dayThenMonth ? m[0].search(/\d/) : 0);
         const month = monthOf(g.month ?? "");
         const day = Number(g.day);
         if (month === null || day < 1 || day > 31) continue;
@@ -513,19 +516,22 @@ function datesOf(view: View, language: LanguageWords, spend: Spend): Matchers["d
         const year = tail ? undefined : g.year;
         // A number before a month's name is its day only where the text says so, by an ending, a joining word or a year.
         if (re === dayThenMonth && !year && !g.ordinal && !g.joiner) continue;
+        // Nor is it where the month has a day and a year of its own: "Resolution 12 of May 3, 2026".
+        if (re === monthFirst && year) whole.add(monthAt);
+        if (re === dayThenMonth && !year && whole.has(monthAt)) continue;
         // The number of a thing is no day: the month and its year are left, and the day isn't told.
         if (re === dayThenMonth && year && !g.ordinal && !/\S\s+\S/.test(g.joiner ?? "")) {
           const at = (m.index ?? 0) + m[0].search(/\d/);
           spend(NAMED_BEFORE);
           if (isOfThing(text.slice(Math.max(0, at - NAMED_BEFORE), at), g.joiner !== undefined)) {
-            add(m, null, m[0].length, m[0].indexOf(g.month ?? "", m[0].search(/\d/)));
+            add(m, null, m[0].length, monthAt - m.index);
             continue;
           }
         }
         // With no year, a second day after the first is not known to be one.
         const length = g.until && !year ? m[0].length - (tail.length + g.until.length) : m[0].length - tail.length;
-        const whole = m[0].slice(0, length).replace(new RegExp(`${joins}$`, "i"), "").length;
-        add(m, year && !g.until ? dateText(Number(year), month, day) : null, whole);
+        const read = m[0].slice(0, length).replace(new RegExp(`${joins}$`, "i"), "").length;
+        add(m, year && !g.until ? dateText(Number(year), month, day) : null, read);
       }
     for (const m of flat.matchAll(short)) {
       const g = m.groups ?? {};

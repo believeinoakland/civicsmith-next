@@ -195,7 +195,7 @@ const DATES: readonly {
   },
   {
     group: "y4",
-    form: `(?<d4>${DAY})(?:st|nd|rd|th)? (?:of )?(?<n4>${MONTH}),? (?<y4>\\d{4})${NO_HOURS}${END}`,
+    form: `(?<d4>${DAY})(?:st|nd|rd|th)? (?:(?:day )?of )?(?<n4>${MONTH}),? (?<y4>\\d{4})${NO_HOURS}${END}`,
     read: ({ n4, d4, y4 }) => [`${y4}-${monthOf(n4 as string)}-${two(d4 as string)}`],
   },
   {
@@ -223,8 +223,9 @@ const DATES: readonly {
     read: ({ n7, d7 }) => [`--${monthOf(n7 as string)}-${two(d7 as string)}`],
   },
   {
+    // None where the month has a day and a year of its own: "page 2 May 3, 2026".
     group: "d8",
-    form: `(?<d8>${DAY})(?:st|nd|rd|th)? (?:of )?(?<n8>${MONTH})(?!\\p{L})`,
+    form: `(?<d8>${DAY})(?:st|nd|rd|th)? (?:(?:day )?of )?(?<n8>${MONTH})(?!\\p{L})(?!\\.? ${DAY}(?:st|nd|rd|th)?,? \\d{4}${NO_HOURS}${END})`,
     read: ({ n8, d8 }) => [`--${monthOf(n8 as string)}-${two(d8 as string)}`],
   },
   // A fiscal or a school year, as `2023-24`.
@@ -271,7 +272,7 @@ const isOfThing = (() => {
 const BARE_DAY = new RegExp(`^${DAY} (?<of>of )?(?=${MONTH})`, "u");
 /** Where a line begins with such a number: `plain` makes one line of a text, and a name that heads a page is no name of
  *  the number beneath it. */
-const DAY_BELOW = new RegExp(`\\s*[\\r\\n]\\s*(?=${DAY}\\s{1,2}(?:of\\s{1,2})?${MONTH})`, "giu");
+const DAY_BELOW = new RegExp(`(?=${DAY}\\s{1,2}(?:of\\s{1,2})?${MONTH})(?<=[\\r\\n][^\\S\\r\\n]*)`, "giu");
 const LINE = "\u2424";
 
 /** The dates a text gives. `every`: a thing's number before a month is read as its day too, for whoever looks for what may

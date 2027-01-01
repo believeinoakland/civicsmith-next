@@ -174,15 +174,37 @@ const claimAt = (facts: Evidence, at: string | null): string | null => {
 const isComment = (fault: Fault): boolean => "of" in fault && /^comments\[\d+\]/.test(fault.of.at ?? "");
 const isClaim = (fault: Fault): boolean => "of" in fault && /^chain\[\d+\]\.claim$/.test(fault.of.at ?? "");
 
+/** Whether a piece that doesn't stand in the rule is none that the draft says is open: then it was set beside what was
+ *  done, which is changed on the page of the act. */
+function isSetBeside(view: CaseView, fault: Fault): boolean {
+  const words = "of" in fault ? fault.of.words : null;
+  const about = "about" in fault ? fault.about : null;
+  const rules = valueIn(view.readings.draft)?.parts.rules.words;
+  if (words === null || about === null || rules == null) return false;
+  return !rules.some(
+    ({ rule, open }) =>
+      !("unseen" in rule) &&
+      String(rule.determination) === String(about.determination) &&
+      String(rule.norm) === String(about.norm) &&
+      rule.portion === about.portion &&
+      open?.words.includes(words) === true,
+  );
+}
 /** Which words a fault is of, and what is done about them: a word that is in nothing cited for it, or a piece that doesn't
  *  stand in the rule. What is said is the same whether or not the team holds a paper that has the word, so that it tells
  *  nobody of one they may not see. `null` where the check names none. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function whichWords(fault: Fault): { readonly is: "word" | "piece"; readonly says: Phrase } | null {
+function whichWords(view: CaseView, fault: Fault): { readonly is: "word" | "piece"; readonly says: Phrase } | null {
   if ("of" in fault)
     return fault.check !== "rule_words_differ" || fault.of.words === null
       ? null
-      : { is: "piece", says: { key: "screen.case.open-not-in-rule", values: { words: fault.of.words } } };
+      : {
+          is: "piece",
+          says: {
+            key: isSetBeside(view, fault) ? "screen.case.piece-not-in-rule" : "screen.case.open-not-in-rule",
+            values: { words: fault.of.words },
+          },
+        };
   if (fault.said === undefined) return null;
   const key =
     fault.outcome !== null
@@ -216,7 +238,7 @@ export function faultRow(
   // The act of one that names it itself is said by that (`aboutSaid`).
   const isAbout = "about" in fault && fault.about !== null;
   const judged = isAbout ? null : judgedPlace(view, fault, itsFacts, prepared === undefined && "told" in fault);
-  const which = whichWords(fault);
+  const which = whichWords(view, fault);
   const where = line(isPlaced && which?.is !== "piece" ? place : null, judged, stated);
   return row({
     key: `fault-${nth}`,

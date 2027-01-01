@@ -35,6 +35,9 @@ export const OUTCOME_SCREEN_WORDS = {
   "screen.case.open-not-in-rule": {
     en: "“{words}” doesn't stand in the rule's words as this case gives them. Copy it from there, or take it out.",
   },
+  "screen.case.piece-not-in-rule": {
+    en: "“{words}” doesn't stand in the rule's words as this case gives them. It was set beside what was done: change it on the page of the act, in Matter.",
+  },
   "screen.case.open-not-told": {
     en: "This case doesn't give the rule's whole words yet, so it can't be told here whether these stand in them. The checks tell it before anybody signs.",
   },

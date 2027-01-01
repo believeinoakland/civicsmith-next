@@ -5,6 +5,7 @@ import type { numberNamer as NumberNamer } from "../../contract.ts";
 
 const W = "A-Za-z0-9\\u00c0-\\u024f";
 const DASHES = "\\-\\u2010-\\u2014";
+const HYPHEN = "[\\-\\u2010\\u2011]";
 /** How much of what stands before a number is looked at. */
 const BEFORE = 80;
 
@@ -24,9 +25,16 @@ export const numberNamer: typeof NumberNamer = ({ words }: LanguageWords) => {
   const counted = `(?<![${W}])${any("paged_words")}\\s{1,3}${number}\\s{1,2}${any("date_joiners")}\\s{1,2}`;
   const mark = `(?:[A-Za-z]{1,4}[.${DASHES}])?`;
   const ofThing = new RegExp(`(?:${named}\\s{0,3}${mark}(?:${number}${joined}){0,16}|${counted})$`, "i");
+  // After a name of several things a comma leaves it open whether another number of theirs follows or a day: "Items 2, 3 May 2026".
+  const several = `${named}(?<=s\\.?)[^\\S\\n\\r]{1,3}(?:${number},[^\\S\\n\\r]{1,2}){1,16}`;
+  // A letter or two, or a year, and a hyphen make one code with the number after it, "R-14" or "2026-14", but where a year
+  // ends the day from which a stretch runs: "1 April 2026-14 May 2026".
+  const month = any("months", "month_abbreviations");
+  const begun = `${month}\\.?(?:\\s{1,2}\\d{1,2}${any("ordinal_suffixes")}?)?,?\\s{1,2}`;
+  const code = `(?<![${W}.,/${DASHES}])(?:[A-Za-z]{1,2}|(?<!${begun})\\d{4})${HYPHEN}`;
   // A name that ends its own line heads a page, and the date stands in the next.
   const inLine = new RegExp(
-    `(?:${named}[^\\S\\n\\r]{0,3}${mark}(?:(?:${number}${joined}){0,16}${number}${close})?|${counted})$`,
+    `(?:${named}[^\\S\\n\\r]{0,3}${mark}(?:(?:${number}${joined}){0,16}${number}${close})?|${several}|${code}|${counted})$`,
     "i",
   );
   const lead = any("day_lead_words", "articles", "weekdays", "conjunctions", "range_words");
