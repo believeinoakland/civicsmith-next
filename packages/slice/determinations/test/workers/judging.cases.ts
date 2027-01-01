@@ -578,15 +578,18 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { of, its, edition, found } = await begun(w);
     const id = await determined(w, { ...of, norms: [{ ...its }] });
-    await found.publish({ of: edition.case });
-    // One newly named must be at the newest; the one kept need not.
-    assert.equal(codeOf(await looked(w, id)), "accepted");
+    const newest = await found.publish({ of: edition.case });
+    // One newly named must be at the newest; the one kept need not, and is from the look on at the newest itself.
     assert.equal(codeOf(await looked(w, id, of.findings)), "accepted");
+    assert.equal(codeOf(await looked(w, id)), "accepted");
+    assert.equal(codeOf(await looked(w, id, of.findings)), "edition_not_standing");
     assert.deepEqual((await seenBy(w, id)).stirred, []);
     const other = await finding(w, "Was the tenant told?");
     const anew = { from: "published", ...(await other.publish()), finding: other.question } as const;
     const withdrawal = { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." } as const;
     await entered(w, edition, withdrawal, null);
+    assert.equal((await held(w, id)).standing.is, "live");
+    await entered(w, newest, withdrawal, null);
     assert.equal((await held(w, id)).standing.is, "undetermined");
     assert.equal(codeOf(await looked(w, id)), "edition_not_standing");
     assert.equal(codeOf(await looked(w, id, [])), "findings_missing");

@@ -1351,6 +1351,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/docket-documents": {
     starting: ["SoldTextsRegistered"],
     between_packages: ["GoesAs"],
+    shape: ["ContactsLooked"],
   },
   "slice/docket-inbox": {
     starting: ["RegistrationRefused"],

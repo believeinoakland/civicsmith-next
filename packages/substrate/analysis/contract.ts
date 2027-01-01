@@ -114,7 +114,7 @@ import type {
   Page,
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
-import type { ContactInText, Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { ContactInText, FigureReader, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { BindingUndetermined, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
@@ -211,14 +211,13 @@ export const ANALYSIS_READINGS: OwnerReadings = readings.ANALYSIS_READINGS;
  *  below are filled. */
 export type Analysis = Branded<object, "Analysis">;
 
-/** What analysis is given at startup: its store handle; its holds on ops, the dimension registry, the record and the
- *  scheduler; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
- *  binds, and policies; what a line by which one body is part of another is seen by, which the composition root binds to
- *  `lineSeenBy` of `substrate/organisations`; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
- *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
- *  reader; what tells which words are kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
- *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
- *  */
+/** What analysis is given at startup: its store handle, its holds and the handles it asks; what a line by which one body
+ *  is part of another is seen by, which the composition root binds to `lineSeenBy` of `substrate/organisations`; the
+ *  reader of a caller's position in a project, which alone says who has joined one; the fence, which says whether what was
+ *  made in a project may be shown to a caller; what tells which words are kept inside the team; what tells whether a
+ *  passage has the figure cited from it, as money is given it; and the spreadsheet worker, or `null`. What names a
+ *  project as its focus is answered, listed, counted and used as an input only for a caller to whom the fence holds that
+ *  project open. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export type AnalysisStart = {
   readonly store: PackageStore;
@@ -241,6 +240,7 @@ export type AnalysisStart = {
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
   readonly keptFrom: KeptReader;
+  readonly figures: FigureReader;
   readonly sheets: SheetEngine | null;
   readonly clock: Clock;
 };
@@ -249,11 +249,8 @@ export type AnalysisStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what analysis is given; registers with `kernel/dimension` how a calculation is cited and graded (on the
- *  capture scale, with no relationship kind of its own) and what it answers to a search under its own sight: the fields
- *  it declares there; the words of the question, the terms and the method note; the entities its target and its money
- *  inputs name; the documents its own passages, its tables, its workbook and its money inputs rest on; its period, for
- *  the days asked; and which calculations cite a passage in their own right, one look going through at most 1,000
- *  calculations the call may see and saying so where it was cut; registers with `kernel/record` the calculation's id
+ *  capture scale, with no relationship kind of its own) and what it answers to a search under its own sight, one look
+ *  going through at most 1,000 calculations and saying so where it was cut; registers with `kernel/record` the calculation's id
  *  kind as a row kind, resolved under the call's context, so a leg citing one resolves only for who may see it whole. Its
  *  records are rows, which never pass the record's gate, so its own write sites keep that no input or threshold names a
  *  hypothesis. It registers two consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each
@@ -647,14 +644,21 @@ export type RecomputeStatus = "unchecked" | "agrees" | "differs" | "stale";
 /** What a calculation names as measured evidence of an occurrence of an obligation. */
 export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey };
 
-/** A calculation as held: its id, engine and kind (`null` for a workbook, whose formulas say what it computes); its
- *  question, terms and period; its inputs; its recipe (`null` for a workbook) or its captured workbook (`null` for a
- *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
- *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
- *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
- *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
- *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
- *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
+/** Whether the passage cited for a figure that a member typed in has its number and, only where one was given with it,
+ *  its period, as `FigureInText` of `substrate/money` says it: asked once, as the figure is entered, and kept; `null` for
+ *  one entered before that was asked. Nothing is refused for it. What is `false` is that member's word. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type TypedInText = { readonly amount: boolean | null; readonly period?: boolean | null };
+
+/** A calculation as held: its kind and recipe are `null` for a workbook, whose value is undetermined, a third-party
+ *  engine's; what it is evidence of is told to who may see the obligation and what set the occurrence running (one named
+ *  before that was kept, to nobody); `passagesUndetermined` are those it cites that the record could not place as it was
+ *  made; and its focus is told to who may see that project.
+ *
+ *  `inText` tells of each figure typed into it, by its input's name, as `threshold`, or by the id of a workbook's standing
+ *  tie; absent where there is none. `countsUnfound`, which a list doesn't tell, says that a figure that its result counts,
+ *  itself or by one beneath it, a money fact's too, wasn't found as entered: the result is then no fact that the record shows.
  *
  *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
@@ -693,6 +697,8 @@ export type Calculation = {
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly inText?: { readonly [name: string]: TypedInText };
+  readonly countsUnfound?: true;
   readonly membersOnly?: true;
 };
 
@@ -1208,9 +1214,8 @@ export const standingMark: (analysis: Analysis, calculation: CalculationId, besi
 
 // ---- workbooks ----
 
-/** A tie from a rectangle of a workbook's input cells to a source: a range of a declared table, or a cited figure; with
- *  its id, the passage cited where the record could not place it in its document (else none), who made it, when, and
- *  its withdrawal (who, when, why), or `null`. */
+/** A tie from a rectangle of a workbook's input cells to a source: a range of a declared table, or a cited figure, which
+ *  alone has `inText`. `passagesUndetermined` has the passage cited where the record could not place it. */
 // canon:ttgdfy — Binding, of a workbook
 // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
 export type WorkbookBinding = {
@@ -1221,14 +1226,14 @@ export type WorkbookBinding = {
     | { readonly table: TableKey; readonly range: string }
     | { readonly figure: AsJson<Figure>; readonly cites: CitedPassage };
   readonly passagesUndetermined: readonly PassageUndetermined[];
+  readonly inText?: TypedInText;
   readonly by: Actor;
   readonly at: Instant;
   readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
 };
 
 /** Each bound cell compared with its source as `found/calc`'s `sameCell` does, numbers by exact decimal value and text
- *  exactly: the binding, the counts that agree and differ, and the first differing cells. A binding that differs is
- *  held and shown as differing, never corrected or refused. */
+ *  exactly; `differing` has the first that differ. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 export type BindingComparison = {
   readonly binding: string;
@@ -1339,9 +1344,8 @@ export type SecondCheck = {
   readonly at: Instant;
 };
 
-/** A workbook as read: its calculation; its captured file; its bindings and their comparisons; its recomputes, latest
- *  last; the place among them, counted from 0, of the one kept with its acceptance (`null` until it is accepted); its
- *  lint findings; its method notes; its second checks; and its grade facts (each bound input its capture grade capped
+/** A workbook as read: its recomputes, latest last, with the place among them, counted from 0, of the one kept with its
+ *  acceptance (`atAcceptance`; `null` until it is accepted); and its grade facts (each bound input its capture grade capped
  *  by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's value,
  *  whatever the recompute found; and, where a formula could not be read or it can't be told which cells one reads, the
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a

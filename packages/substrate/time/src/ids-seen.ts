@@ -1,12 +1,12 @@
 // Which ids an event goes by for a call, and since when. A package above keeps acts by the id that an event then had (what
-// met a duty, say), so once two were joined it must know of which of these acts the call may hear: whoever sees nothing
-// of one of the two hears of nothing that was kept by its id while it was an event of its own.
+// met a duty, say), so it must know of which of these acts the call may hear: of those alone that were done once the event
+// had a paper that the call sees, or saw. One added later opens none done before, and a joining neither.
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EventId } from "../contract.ts";
 import { idsRead } from "./cascade.ts";
-import { attestationsSeen, documentsOnce, standing, withdrawnSeen } from "./events.ts";
+import { documentsOnce, seenOrGoneOf, standing } from "./events.ts";
 import { text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CHANGE, EVENT, PIECE } from "./tables.ts";
@@ -31,6 +31,13 @@ const latest = (all: readonly Instant[]): Instant | null =>
 /** The earliest of some, where `null` comes before any instant. */
 const earliest = (all: readonly (Instant | null)[]): Instant | null =>
   all.reduce((first, at) => (first === null || at === null ? null : Date.parse(at) < Date.parse(first) ? at : first));
+
+const secondOf = (at: unknown): number => Math.floor(Date.parse(text(at)) / 1000);
+
+/** Since when an attestation counts for its own event: for always (`null`), where that came to be by it or in the same
+ *  second; or the moment before its second, since an act is kept to the second, and one of that second counts as done with it. */
+const ownMoment = (attested: unknown, held: unknown): Instant | null =>
+  secondOf(attested) <= secondOf(held) ? null : (new Date(secondOf(attested) * 1000 - 1).toISOString() as Instant);
 
 /** How each of these events was absorbed, by its id; the one that stands has none. */
 function joiningsOf(state: TimeState, ids: readonly EventId[]): ReadonlyMap<string, Joined> {
@@ -62,21 +69,38 @@ function joiningsOf(state: TimeState, ids: readonly EventId[]): ReadonlyMap<stri
   );
 }
 
-/** The ids that an event goes by, the one that stands first; none where the call may not see it. An attestation that the
- *  call sees is of one of these: the one that had it before any joining; or, where it was split from one and came back by
- *  another joining, the one that it came by. One whose file gave way counts still where the call sees another by the same
- *  documents, read anew: that is added later, and whoever had what was kept would lose it by the joining alone.
- *  By it, all that is kept by that id is the call's, and what is kept by another from when the two became one. One added
- *  after something was joined into its event was made of both, so by it nothing counts that was kept before that: else
- *  whoever sees only the joined one could attest the event themselves and read what was kept of the other. */
+/** The ids that an event goes by, the one that stands first; none where the call never saw it. An attestation that the
+ *  call sees, or saw before it was withdrawn or its document went, is of one of these: the one that had it before any
+ *  joining; or, where it was split from one and came back by another joining, the one that it came by.
+ *  By it, all that was kept by that id since it was added is the call's, and what is kept by another from when the two
+ *  became one. One added after something was joined into its event was made of both, so by it nothing counts that was kept
+ *  before that: else whoever sees only the joined one could attest the event themselves and read what was kept of the
+ *  other. So with an event that nothing was joined into: whoever attests it openly would open what was kept of a paper
+ *  that others can't see. Of an event whose first paper was split from it, nothing kept before the next one counts. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): readonly IdSeen[] {
   const stands = standing(state, value);
-  const seen = stands === null ? [] : attestationsSeen(state, ctx, stands);
-  if (stands === null || seen.length === 0) return [];
+  if (stands === null) return [];
+  const all = state.rows(sql`SELECT id, seq, made_at FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`);
+  // What was withdrawn of the event gives the call what was kept still, and so does one that is gone: nobody is late for
+  // that.
+  const held = all
+    .filter(({ id }) => seenOrGoneOf(state, ctx, text(id), []))
+    .map(({ id, seq, made_at }) => ({
+      ...{ id: text(id), seq: Number(seq), at: made_at },
+      documents: documentsOnce(state, text(id)) as readonly Id<string>[],
+    }));
+  if (held.length === 0) return [];
   const ids = idsRead(state, stands);
-  if (ids.length === 1) return [{ id: stands, joined: {}, since: null, by: [] }];
+  const came = new Map(
+    state
+      .rows(sql`SELECT id, made_at FROM ${EVENT} WHERE id IN (SELECT value FROM json_each(${canonicalJson(ids)}))`)
+      .map((row) => [text(row.id), row.made_at] as const),
+  );
+  const isOnly = ids.length === 1 && all.length === 1;
+  if (isOnly && held.every(({ at }) => ownMoment(at, came.get(stands)) === null))
+    return [{ id: stands, joined: {}, since: null, by: [] }];
   const joinings = joiningsOf(state, ids);
   const ways = new Map<string, readonly string[]>(
     ids.map((id) => {
@@ -92,18 +116,6 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
     const before = [...from.filter((id) => !to.includes(id)), ...to.filter((id) => !from.includes(id))];
     return latest(before.flatMap((id) => joinings.get(id)?.at ?? []));
   };
-  const documentsOf = (row: Readonly<Record<string, unknown>>) =>
-    documentsOnce(state, text(row.id)) as readonly Id<string>[];
-  // What was withdrawn of the event gives the call what was kept by that id still: nobody is late for a withdrawal.
-  const counted = [...seen, ...withdrawnSeen(state, ctx, stands)];
-  const own = new Set(counted.map((one) => text(one.id)));
-  const papers = new Set(
-    counted.filter((one) => one.form === "dated_fact").map((one) => canonicalJson(documentsOf(one))),
-  );
-  const held = state
-    .rows(sql`SELECT id, seq FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`)
-    .map((row) => ({ id: text(row.id), seq: Number(row.seq), documents: documentsOf(row) }))
-    .filter(({ id, documents }) => own.has(id) || papers.has(canonicalJson(documents)));
   const listed = new Set(
     state
       .rows(
@@ -121,10 +133,15 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
       at = from[0] as EventId;
     }
   };
-  const by = held.map(({ id, seq, documents }) => {
+  const by = held.map(({ id, seq, at, documents }) => {
     const owner = ownerOf(id);
     const before = [...joinings].filter(([one, { last }]) => one !== owner && wayOf(one).includes(owner) && last < seq);
-    return { owner, base: latest(before.map(([, { at }]) => at)), documents };
+    const own = ownMoment(at, came.get(owner));
+    return {
+      owner,
+      base: latest([...before.map(([, joined]) => joined.at), ...(own === null ? [] : [own])]),
+      documents,
+    };
   });
   return ids.map((id) => {
     const each = by.map(({ owner, base, documents }) => ({

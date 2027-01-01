@@ -13,6 +13,7 @@ import { type Did, orNothing, PLAN_MOVES, type PlanMove, type State } from "./st
 import {
   ACT,
   CLOSING,
+  DAY_READ,
   JUDGMENT,
   LAYOUT,
   MARK,
@@ -145,7 +146,8 @@ export type ToHeld =
   | { readonly is: "audience"; readonly described: WordsAt }
   | { readonly is: "undetermined"; readonly why: WordsAt };
 /** A date an option hangs on. The words inside a dependency's basis stand by themselves (`why`), and `basis` holds none
- *  in their place. `dayMissing`: the passage its basis cites was found, as that was written, not to give its day. */
+ *  in their place. `dayMissing`: the passage its basis cites was found not to give its day, as that was
+ *  written or, in an option's latest version, at a round since (`DAY_READ`). */
 export type DateHeld = {
   readonly date: string;
   readonly says: WordsAt;
@@ -419,13 +421,28 @@ export class PlanRows {
               version: Number(row.version),
               written: String(row.written),
               act: String(row.act),
-              states: parsed(row.states),
+              states: this.#statesNow(row),
               decided: orNothing(row.decided),
               started: orNothing(row.started),
               origin: parsed(row.origin),
             }) as unknown as OptionHeld,
         ),
     );
+  }
+  /** What an option's latest version states, each date with what was last found of its day. */
+  #statesNow({ option, version, states }: Row): StatesHeld {
+    const held = parsed<StatesHeld>(states);
+    const since = new Map(
+      this.state
+        .rows(
+          sql`SELECT date, missing FROM ${DAY_READ} WHERE option = ${String(option)} AND version = ${Number(version)}`,
+        )
+        .map(({ date, missing }) => [String(date), Number(missing) === 1]),
+    );
+    const dates = held.dates.map(({ dayMissing, ...date }) =>
+      (since.get(date.date) ?? dayMissing === true) ? { ...date, dayMissing: true as const } : date,
+    );
+    return { ...held, dates };
   }
   option(id: string): OptionHeld | null {
     return this.options.find(({ option }) => option === id) ?? null;

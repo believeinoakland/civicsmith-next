@@ -18,6 +18,7 @@ import { askHeld, askLaws, type Looking } from "./choosing.ts";
 import type { creditGiven } from "./credit.ts";
 import { pressureAround } from "./hold-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
+import { askOutside } from "./outgoing.ts";
 import {
   type Bundle,
   bundled,
@@ -59,6 +60,7 @@ export type Around = {
     { readonly labels: Labels; readonly [question: `question:${string}`]: Answer<"readQuestion"> }
   >;
   readonly [document: `document:${string}`]: Answer<"heldDocument">;
+  readonly [part: `outside:${number}`]: Answer<"calledOutside">;
   readonly [action: `action:${string}`]: Answer<"readAction">;
   readonly [piece: `piece:${string}`]: Answer<"readContent">;
 };
@@ -111,6 +113,15 @@ function packetAround({ action, holds }: Packet, opened: string | null): Asks {
   const filledFrom = brief !== null && "blanks" in brief ? brief.blanks.flatMap(sourcesOf) : [];
   const judged = matters.flatMap((one) => ("determination" in one ? [one] : []));
   const pieces = norms.find(({ norm }) => norm === opened)?.pieces ?? [];
+  const documents = [
+    ...exhibits.map(({ piece }) => String(piece.document)),
+    ...norms.flatMap((one) => one.pieces.map(({ document }) => String(document))),
+    ...pressure.flatMap((one) =>
+      "held" in one && "document" in one.held && one.held.document !== null ? [String(one.held.document)] : [],
+    ),
+    ...filledFrom.filter(isDocument),
+  ];
+  const happened = [...chronology.whatTheyDid, ...chronology.whatWeDid];
   return {
     ...around({
       determinations: [
@@ -129,20 +140,11 @@ function packetAround({ action, holds }: Packet, opened: string | null): Asks {
         ...judged.flatMap((one) => one.norms),
         ...theories.flatMap((one) => one.norms),
       ],
-      documents: [
-        ...exhibits.map(({ piece }) => piece.document),
-        ...norms.flatMap((one) => one.pieces.map(({ document }) => document)),
-        ...pressure.flatMap((one) =>
-          "held" in one && "document" in one.held && one.held.document !== null ? [one.held.document] : [],
-        ),
-        ...filledFrom.filter(isDocument),
-      ],
+      documents,
       actions: [action, ...pressure.map((one) => ("entry" in one ? one.action : null))].filter((id) => id !== null),
-      entities: [
-        ...[...chronology.whatTheyDid, ...chronology.whatWeDid].flatMap(({ concerns }) => concerns.map(String)),
-        ...filledFrom,
-      ].filter(isEntity),
+      entities: [...happened.flatMap(({ concerns }) => concerns.map(String)), ...filledFrom].filter(isEntity),
     }),
+    ...askOutside([...documents, ...happened.flatMap(({ cites }) => cites.map(({ document }) => String(document)))]),
     ...Object.fromEntries(
       pieces.map((one) => [
         pieceKey(one),

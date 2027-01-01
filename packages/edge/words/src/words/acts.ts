@@ -671,10 +671,6 @@ export const ACTS = {
   ],
   flag_second_look: ["Ask for a second look", "The whole team sees the mark."],
   follow_subject: ["Follow", "Civicsmith looks at it regularly from now on, under your name in the record."],
-  give_cover: [
-    "Give this cover name",
-    "The member has it from now on, and is told. They and your administrators see it beside their handle, and nobody else does unless it is published. It can't be changed afterward.",
-  ],
   give_reading: ["Add a copy you captured", "It counts as the newest copy of what is followed."],
   link_watch: ["Say that this plan needs the watch", "You are asked whether to keep the watch when the plan ends."],
   mark_watched: ["Watch", "You are told when it changes. Only you see that you watch it."],
@@ -1723,6 +1719,10 @@ export const WARNED_ACTS = {
   declare_expertise: [
     "Declare this expertise",
     "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",
+  ],
+  give_cover: [
+    "Give this cover name",
+    "The member has it from now on, and is told. They and your administrators see it beside their handle, and nobody else does unless it is published. It can't be changed afterward.",
   ],
   disclose_tie: [
     "Tell this project about your tie",

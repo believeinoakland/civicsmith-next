@@ -38,12 +38,15 @@ type Met = Codes<
   | At<Filings.OutgoingFile, "format">
   | At<Filings.OutgoingFile, "statements.as">
   | At<Filings.Approval, "gone">
+  | Extract<At<Filings.Approval, "stamp.author.level">, "cover">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
 const UNMET = {
   "civicsmith-outgoing/1": "format",
+  // Whose approval it is stands by whether the answer has the cover name.
+  cover: "shape",
 } as const satisfies Unworded<Met>;
 
 export const filings = vocabulary<Met, typeof UNMET>()({

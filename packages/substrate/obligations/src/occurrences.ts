@@ -60,7 +60,7 @@ import type {
 import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
-import { matchRows, type Occurring, rowsFor } from "./event-keys.ts";
+import { asStands, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -331,12 +331,13 @@ export function limitsOfEvent(state: ObligationsState, { attestations, statusBy 
 
 /** Those limits of an event (`own`), and beside them those of every other attestation of it that the record still holds the
  *  documents of: what was withdrawn of it is limited as it was, and whoever could see that reads the event otherwise than
- *  whoever sees only what stands. Read with a sight of the whole record. */
+ *  whoever sees only what stands. Read with a sight of the whole record; or with none (`null`), and then those of what is
+ *  gone count too, since whoever saw that hears still of what was matched by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function limitsOnce(state: ObligationsState, whole: CallContext, id: string, own: LimitedTo): LimitedTo {
+export function limitsOnce(state: ObligationsState, whole: CallContext | null, id: string, own: LimitedTo): LimitedTo {
   const held = eventAttestedOnce(state.time, id as Id<string>).filter((on) =>
-    on.every((one) => state.sees(whole, one)),
+    on.every((one) => whole === null || state.sees(whole, one)),
   );
   const known = new Set(own.map((one) => canonical(one)));
   const others = held.flat().flatMap((one) => limitedTo(state.time, one));
@@ -580,8 +581,8 @@ function paymentDate(
   return { when: latest?.when ?? null, from, isDayUnfound: isUnfound, isLastFound };
 }
 
-/** What a match names, but for an exception, which every sight sees. */
-type Named = Pick<Match, "event" | "payment">;
+/** What a match names, but for an exception, which every sight sees; with when it was made, where that is known. */
+type Named = Pick<Match, "event" | "payment"> & { readonly at?: string };
 
 /** The date a match meets its occurrence on: its event's, or its payment's, whose facts may be read by another sight
  *  (`by`) than what dates them. */
@@ -592,10 +593,16 @@ export function matchDate(state: ObligationsState, ctx: CallContext, match: Name
   return isWithdrawn(state, ctx, match.event) ? WITHDRAWN : UNDATED;
 }
 
-/** Whether the call may see what a match names: its event, or every money fact it pays with. An event of which what the
- *  call saw was withdrawn counts, so that the match stands until a member puts it right. */
+/** Whether the call may see what a match names: its event, by a paper that it had when the match was made, or every money
+ *  fact it pays with. An event of which what the call saw was withdrawn counts, so that the match stands until a member
+ *  puts it right. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function matchSeen(state: ObligationsState, ctx: CallContext, match: Named): boolean {
-  if (match.event !== null) return eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event);
+  if (match.event !== null)
+    return (
+      (eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event)) &&
+      wasSeen(state, ctx, match.event, match.at ?? null)
+    );
   if (match.payment !== null) return match.payment.every((fact) => factOf(state.money, ctx, fact).ok);
   return true;
 }
@@ -982,8 +989,8 @@ export function deriveOccurrence(
       state: comesTo,
       reason: comesTo === "undetermined" ? reason : null,
       met: comesTo === "met" || comesTo === "met_late" ? dates.met : null,
-      match,
-      ...(takenBack === null ? {} : { matchTakenBack: takenBack }),
+      match: match === null ? null : asStands(state, ctx, match),
+      ...(takenBack === null ? {} : { matchTakenBack: { ...takenBack, match: asStands(state, ctx, takenBack.match) } }),
       // canon:m3nb22 — A count is a disclosure
       evidence: evidence.map(({ stalings: _, ...one }) => one),
       derivation,

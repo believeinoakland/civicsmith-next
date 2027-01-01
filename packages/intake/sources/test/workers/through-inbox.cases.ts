@@ -18,7 +18,8 @@ export const Cases = casesObject({
     const { filed } = await w.done("bo", pullItem, { item: receipt, stated: STATED, reason: "worth reading" });
     const by = await w.sourceBy(receipt);
     const { arrivals } = await w.sourcesOf("bo", filed.document);
-    assert.deepEqual(arrivals, [{ arrived: at(w.clock.now()), own: true, gave: "person", source: by }]);
+    const seen = { document: filed.document, arrived: at(w.clock.now()), own: true, source: by };
+    assert.deepEqual(arrivals, [{ ...seen, gave: "person", office: null, wrote: null }]);
     const { pseudonym } = await w.itemOf("bo", receipt);
     assert.equal((await w.done("ann", source, { source: by })).pseudonym, pseudonym);
     const held = await w.bring("ann", "a list");

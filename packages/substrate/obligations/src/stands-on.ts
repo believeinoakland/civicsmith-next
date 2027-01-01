@@ -167,14 +167,11 @@ export function standsOnRead(
               : [];
       take(counted.map(({ calculation }) => calculation));
     }
+    // Of what was matched before an event had a paper, or was one with another, whoever sees that alone is told nothing.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    for (const one of match === null ? over : [match])
+      for (const ways of readBy(state, ctx, of, one))
+        if (!ways.some((way) => way.every((id) => on.has(id)))) take(ways[0] ?? []);
   }
-  // Of what was matched to an event before it was one with another, whoever sees that other alone is told nothing.
-  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  const match = occurrence?.match ?? null;
-  const ways =
-    occurrence === null || match === null
-      ? null
-      : readBy(state, ctx, { obligation, trigger: occurrence.trigger, resting }, match);
-  if (ways !== null && !ways.some((way) => way.every((one) => on.has(one)))) take(ways[0] ?? []);
   return { on: [...on].sort() as Id<string>[], sourceInForce };
 }
