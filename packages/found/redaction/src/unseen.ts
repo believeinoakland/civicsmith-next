@@ -25,7 +25,21 @@ import { unseenInPdf } from "./pdf/unseen.ts";
 import { pause } from "./reading.ts";
 import { bytesOf, formatOf } from "./redact.ts";
 import { HELD_MOST, Refused, Room, unreadable } from "./refusal.ts";
-import { type Element, type Markup, scan, textOf, valueOf } from "./xml.ts";
+import {
+  besideCells,
+  besideSlide,
+  choiceOf,
+  hasFaintCells,
+  hiddenCells,
+  isCut,
+  isWhite,
+  OWN_SHAPE,
+  runKey,
+  type Slides,
+  shapeCalled,
+  slidesOf,
+} from "./unseen-office.ts";
+import { type Element, type Markup, scan, textIn, textOf, valueOf } from "./xml.ts";
 
 type Look<T> = (text: string) => readonly T[];
 
@@ -129,6 +143,9 @@ export async function findUnseen<T>(
 
 /** What may hide something by a rule, which no element says of itself. */
 const RULED = /<style\b|<link\b[^>]*\bstylesheet\b/i;
+/** A style on an element itself by which its words may not show, though it isn't hidden. */
+const FAINT =
+  /\bstyle\s*=\s*(?:"[^"]*|'[^']*)(?:\bopacity\s*:|\bclip(?:-path)?\s*:|font-size\s*:\s*0|text-indent\s*:\s*-|\b(?:left|top)\s*:\s*-|(?<!-)color\s*:\s*(?:#f{3}(?:f{3})?\b|white|transparent))|<font\b[^>]*\bcolor\s*=\s*["']?(?:#?f{6}|white)\b/i;
 
 function inPage<T>(bytes: Uint8Array, charset: string | null, list: Listing<T>): void {
   const page = decodeText(bytes as ByteInput, { declared: charset, kind: "html" });
@@ -147,6 +164,7 @@ function inPage<T>(bytes: Uint8Array, charset: string | null, list: Listing<T>):
     if (words.trim() !== "") list.add({ what: "hidden_words", words: words.replace(/\s+/g, " ") });
   }
   if (RULED.test(m.source)) list.cantTell("style_sheet");
+  if (FAINT.test(m.source)) list.cantTell("faint");
 }
 
 function describes<T>(m: Markup, e: Element, by: string, list: Listing<T>): void {
@@ -186,12 +204,13 @@ async function inOffice<T>(
     cursor = read.next;
   } while (cursor !== null);
 
+  const words = format === "xlsx" || format === "ods" ? await inWorkbook(bytes, list) : new Map<string, string>();
   const notShown = new Set<string>();
   let beside: StructureCursor | null = null;
   do {
     const read = await opened.structurePiece(beside);
     if (!read.ok) throw unreadable(read.code === "over-limit" ? "too_large" : "damaged");
-    for (const one of read.lists.envelope) besideText(one, list, { sheets, slides, notShown });
+    for (const one of read.lists.envelope) besideText(one, list, { sheets, slides, notShown, words });
     for (const link of read.lists.links) {
       const leads = "url" in link ? link.url : link.partition === "undetermined" ? link.target : null;
       if (leads !== null && (namesSomebody(leads) || list.looks(leads)))
@@ -204,7 +223,6 @@ async function inOffice<T>(
     beside = read.next;
   } while (beside !== null);
   await pause(yieldNow);
-  if (format === "xlsx" || format === "ods") await inWorkbook(bytes, list);
   await inParts(bytes, format, list);
 }
 
@@ -217,11 +235,13 @@ const slideOf = (at: Extent): string => ("slide" in at ? String(at.slide) : at.r
 type Gathered = {
   readonly sheets: ReadonlyMap<string, string>;
   readonly slides: ReadonlyMap<string, string>;
+  /** What the hidden rows and columns say, by `runKey`. */
+  readonly words: ReadonlyMap<string, string>;
   /** The slides that were told as hidden. */
   readonly notShown: Set<string>;
 };
 
-function besideText<T>(one: EnvelopeRead, list: Listing<T>, { sheets, slides, notShown }: Gathered): void {
+function besideText<T>(one: EnvelopeRead, list: Listing<T>, { sheets, slides, notShown, words }: Gathered): void {
   const at = one.place ?? one.at;
   switch (one.item) {
     case "hidden-part": {
@@ -230,7 +250,8 @@ function besideText<T>(one: EnvelopeRead, list: Listing<T>, { sheets, slides, no
         return list.add({ what: "hidden_sheet", called: hidden.sheet, words: sheets.get(hidden.sheet) ?? null });
       const { first, last, sheet } = hidden;
       const what = hidden.what === "rows" ? "hidden_rows" : "hidden_columns";
-      return list.add({ what, called: sheet, many: last - first + 1, first });
+      const own = words.get(runKey({ sheet, what: hidden.what, first })) ?? null;
+      return list.add({ what, called: sheet, many: last - first + 1, first, words: own });
     }
     case "hidden-slide":
       if (at !== null) notShown.add(slideOf(at));
@@ -253,9 +274,13 @@ const ON_COMPUTER = /(?:^|[^a-z])[a-z]:[\\/]|\\\\[^\\\s]+\\|file:\/\//i;
 /** What a program names by itself. */
 const OWN_NAME = /^_/;
 
-async function inWorkbook<T>(bytes: Uint8Array, list: Listing<T>): Promise<void> {
+/** Lists what the cells of a workbook keep, and answers what those say that stand in hidden rows and columns. */
+async function inWorkbook<T>(bytes: Uint8Array, list: Listing<T>): Promise<ReadonlyMap<string, string>> {
   const book = await readWorkbook(bytes);
-  if (!book.ok) return list.cantTell("part");
+  if (!book.ok) {
+    list.cantTell("part");
+    return new Map();
+  }
   for (const { sheet, cell, formula } of book.formulas)
     if (ON_COMPUTER.test(formula))
       list.add({
@@ -264,17 +289,19 @@ async function inWorkbook<T>(bytes: Uint8Array, list: Listing<T>): Promise<void>
         words: formula,
       });
   list.names("defined_names", new Set(book.names.flatMap(({ name }) => (OWN_NAME.test(name) ? [] : [name]))));
+  return hiddenCells(book);
 }
 
 /** Parts that hold a sheet's own cells, in which no name stands that isn't read above. */
-const CELLS = /^xl\/(?:worksheets\/|sharedStrings|calcChain|styles)/i;
+const CELLS = /^xl\/(?:worksheets\/|sharedStrings|calcChain)/i;
+const SHEET = /^xl\/worksheets\/[^/]+\.xml$/i;
 
 async function inParts<T>(bytes: Uint8Array, format: OfficeFormat, list: Listing<T>): Promise<void> {
   const parts = new Parts(bytes, new Room(HELD_MOST));
   const isOpen = format.startsWith("od");
   const names: { readonly [K in NamesOf]?: Set<string> } = {
     ...{ bookmarks: new Set(), styles: new Set(), tables: new Set() },
-    ...{ connections: new Set(), tags: new Set(), controls: new Set(), fonts: new Set() },
+    ...{ connections: new Set(), tags: new Set(), controls: new Set(), shapes: new Set(), fonts: new Set() },
   };
   const name = (of: NamesOf, called: string | null): void => {
     if (called !== null && called.trim() !== "" && !OWN_NAME.test(called)) names[of]?.add(called.trim());
@@ -282,7 +309,14 @@ async function inParts<T>(bytes: Uint8Array, format: OfficeFormat, list: Listing
   // What a pivot table keeps stands in two parts: the words in one, by whose order the rows of the other name them.
   const kept: string[] = [];
   let rows = 0;
+  const choices = new Set<string>();
+  const slides = format === "pptx" ? await slidesOf(parts) : null;
   for (const part of parts.names()) {
+    if (SHEET.test(part)) {
+      const beside = await besideCells(parts, part);
+      for (const one of beside.choices) choices.add(one);
+      if (beside.hasScenarios) list.cantTell("part");
+    }
     if (CELLS.test(part)) continue;
     await parts.read(part, (m) => {
       if (/^xl\/pivotCache\//i.test(part)) {
@@ -303,11 +337,40 @@ async function inParts<T>(bytes: Uint8Array, format: OfficeFormat, list: Listing
           });
         return;
       }
-      for (const e of m.elements) named(m, e, part, isOpen, name);
+      // Words kept to be put into a text, which its pages don't show.
+      if (/^word\/glossary\/document\.xml$/i.test(part)) {
+        const words = [...m.elements].flatMap((e) => (e.local === "p" ? [textIn(m, e)] : [])).join("\n");
+        if (words.trim() !== "") list.add({ what: "hidden_words", words });
+      }
+      if (/^xl\/styles\.xml$/i.test(part) && hasFaintCells(m)) list.cantTell("faint");
+      const isOnSlide = slides !== null && /^ppt\/slides\//i.test(part);
+      for (const e of m.elements) {
+        named(m, e, part, isOpen, name);
+        const shape = shapeCalled(m, e, part, isOpen);
+        if (shape !== null && (!OWN_SHAPE.test(shape.trim()) || list.looks(shape))) name("shapes", shape);
+        const choice = choiceOf(m, e);
+        if (choice !== null) choices.add(choice);
+        if (isCut(m, e)) list.cantTell("pictures");
+        if (isWhite(m, e, part)) list.cantTell("faint");
+        if (isOnSlide) aside(m, e, part, slides, list);
+      }
     });
   }
+  if (choices.size > 0) list.add({ what: "choices", many: choices.size, words: [...choices].join("\n") });
   if (rows > 0) list.add({ what: "stored_rows", many: rows, words: kept.join("\n") });
   for (const [of, its] of Object.entries(names)) list.names(of as NamesOf, its);
+}
+
+/** Lists a shape that stands beside its slide whole. */
+function aside<T>(m: Markup, e: Element, part: string, slides: Slides, list: Listing<T>): void {
+  const words = besideSlide(m, e, slides);
+  if (words === null) return;
+  const slide = slides.numbers.get(part);
+  list.add({
+    what: "hidden_shape",
+    at: slide === undefined ? null : { kind: "slide-shape", ref: `slide ${slide}`, slide },
+    words,
+  });
 }
 
 /** The names that one element gives a thing, which a reader of its page isn't shown. */

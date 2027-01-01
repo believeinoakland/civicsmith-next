@@ -149,9 +149,14 @@ export class Sight {
   private readonly letters: Letter[] = [];
   private readonly paints: Paint[] = [];
   private readonly pictures: Rect[] = [];
-  /** Of each picture, its box, what it is painted within, and how many paintings there were once it was painted, `null`
-   *  where it paints nothing. */
-  private readonly painted: { readonly box: Rect; readonly clip: Clip; readonly after: number | null }[] = [];
+  /** Of each picture, its box, what it is painted within, how many paintings there were once it was painted, `null` where
+   *  it paints nothing, and whether nothing but those may hide any of it: no mask, layer or mixing. */
+  private readonly painted: {
+    readonly box: Rect;
+    readonly clip: Clip;
+    readonly after: number | null;
+    readonly isPlain: boolean;
+  }[] = [];
   private readonly room = new Room(PAGE_MOST);
   private readonly blanks = new WeakMap<Font, (code: number, letters: string | null) => boolean>();
   private readonly layers: Shows[] = [];
@@ -324,15 +329,13 @@ export class Sight {
     const box = boundsOf(cornersOf(m, [0, 0, 1, 1]));
     if (shown === "no") {
       this.room.take(WEIGHT);
-      this.painted.push({ box, clip: look.clip, after: null });
+      this.painted.push({ box, clip: look.clip, after: null, isPlain: true });
       return;
     }
     this.pictures.push(box);
-    const isWhole =
-      g.get(d.ImageMask) !== true &&
-      g.get(d.IM) !== true &&
-      ["SMask", "Mask"].every((k) => g.get(d[k]) === null) &&
-      !g.number(d.SMaskInData);
+    const isStencil = g.get(d.ImageMask) === true || g.get(d.IM) === true;
+    const isUnmasked = ["SMask", "Mask"].every((k) => g.get(d[k]) === null) && !g.number(d.SMaskInData);
+    const isWhole = !isStencil && isUnmasked;
     const det = m[0] * m[3] - m[1] * m[2];
     const holds = ([x, y]: Point): boolean => {
       const [dx, dy] = [x - m[4], y - m[5]];
@@ -342,7 +345,11 @@ export class Sight {
     const before = this.paints.length;
     this.paint(look, box, isWhole && shown === "yes" && Math.abs(det) > 1e-9 ? holds : null, null, look.fillAlpha);
     const after = this.paints.length > before ? this.paints.length : null;
-    this.painted.push({ box, clip: look.clip, after });
+    // A stencil is painted in the ink of letters, which may be as pale as what lies beneath it.
+    const isInked = !isStencil || (look.fill !== null && contrast(look.fill, WHITE) * look.fillAlpha >= DARK);
+    const isPlain =
+      shown === "yes" && isUnmasked && isInked && !look.isLost && !look.isMasked && !look.isMixed && look.veil >= FAINT;
+    this.painted.push({ box, clip: look.clip, after, isPlain });
   }
 
   /** The shapes one operator paints, and clips by; answers what the content is seen by after. `scale` is how long a unit
@@ -527,6 +534,7 @@ export class Sight {
       isOpen = last !== null;
       if (isOpen) words += one.says ?? "\ufffd";
     }
+    if (steps + this.painted.length * this.paints.length > STEPS_MOST) throw unreadable("too_large");
     const pictures = this.painted.map((one) => this.isPictureSeen(one));
     return {
       words: words.replace(/\s+/g, " ").trim(),
@@ -538,9 +546,10 @@ export class Sight {
   }
 
   /** Whether all of a picture shows: surely only where nothing hides any of it. */
-  private isPictureSeen({ box, clip, after }: Sight["painted"][number]): Shows {
+  private isPictureSeen({ box, clip, after, isPlain }: Sight["painted"][number]): Shows {
     if (after === null || !meet(box, clip.outer)) return "no";
     const [x0, y0, x1, y1] = box;
+    if (x1 - x0 < SPECK && y1 - y0 < SPECK) return "no";
     const middle: Point = [(x0 + x1) / 2, (y0 + y1) / 2];
     const points: readonly Point[] = [
       middle,
@@ -556,7 +565,7 @@ export class Sight {
     const isPast = [clip.outer, sheet].some(
       (r) => x0 < r[0] - THICK || y0 < r[1] - THICK || x1 > r[2] + THICK || y1 > r[3] + THICK,
     );
-    return over.length > 0 || isPast || clip.inner === null ? "unsure" : "yes";
+    return !isPlain || over.length > 0 || isPast || clip.inner === null ? "unsure" : "yes";
   }
 
   private isSeen(one: Letter): Shows {

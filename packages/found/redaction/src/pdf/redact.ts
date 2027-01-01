@@ -262,7 +262,10 @@ export async function sightOf(
     const looks = g.dict(d.AP)?.N;
     const s = isStream(g.get(looks)) ? g.get(looks) : g.get(g.dict(looks)?.[g.name(d.AS) ?? ""]);
     const drawn = isStream(s) ? await g.plain(s) : null;
-    if (!drawn || !isStream(s)) continue;
+    if (!drawn || !isStream(s)) {
+      if (isStream(s)) walk.partial = true;
+      continue;
+    }
     // What it draws is fitted from its own box to its place on the page.
     const own = (g.numbers(s.dict.Matrix) ?? SAME) as unknown as Matrix;
     const [x0, y0, x1, y1] = ordered(g.numbers(d.Rect)!);

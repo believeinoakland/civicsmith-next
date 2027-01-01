@@ -618,9 +618,12 @@ function noteAcross(
       }
       if (more.size === 0) continue;
       addTimes(times, more);
-      const alone = new Set(within.flatMap((one) => [...passages.standing(one).stops.keys()]));
+      const alone = within.map((one) => passages.standing(one).stops);
       const stood = passages.standing(said(i, i + many));
-      const stops = new Map([...stood.stops].filter(([key]) => !alone.has(key)));
+      // What those beside each other say already was noted there; but not where it was let stand, and may not here.
+      const isNoted = (key: string, mayStay: boolean): boolean =>
+        alone.some((stops) => stops.has(key) && (mayStay || !stops.get(key)!.mayStay));
+      const stops = new Map([...stood.stops].filter(([key, { mayStay }]) => !isNoted(key, mayStay)));
       for (const { cell } of cells.slice(i, i + many)) {
         const at = `${letters(cell.column)}${cell.row}`;
         still.note({ kind: "sheet-cell", ref: `csv!${at}`, sheet: "csv", cell: at }, { ...stood, stops });
