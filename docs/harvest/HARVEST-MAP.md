@@ -2221,6 +2221,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1359** [Of a sentence that differs between two editions an AI says in one line what a reader would now do or believe otherwise, or nothing](rulings/1359.md). 1 January 2027, a session, under Bob's delegation
 - **1360** [Luna and Haiku are asked the new questions on tables and on two editions, once each](rulings/1360.md). 1 January 2027, Bob
 - **1361** [Five mends of our own words and forms, after Luna and Haiku were asked](rulings/1361.md). 1 January 2027, a session, under Bob's delegation
+- **1362** [Our own faults are mended before an AI is asked, a second round follows once Opus passes, and every area is to come as close to 100% as can be](rulings/1362.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
