@@ -1,19 +1,26 @@
-// What a citation of a document is judged against: the facts of its container, whether a place lies in it, its chain, and
-// the chain of each picture's words.
+// What a citation of a document is judged against: the facts of its container, whether a place lies in it, whether the
+// names in one are its own, its chain, and the chain of each picture's words.
 import { formatRows } from "@civicsmith/found-formats";
 import {
   checkExtentBounds,
+  type DocPartExtent,
   type DocumentFacts,
   type Extent,
   type ExtentBounds,
+  type ExtentOutside,
   type Rect,
+  readExtent,
 } from "@civicsmith/found-passages";
 import { arrivalsOf } from "@civicsmith/intake-capture";
+import { HIDDEN_FIELDS } from "@civicsmith/intake-withholding";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { accountOf, pageAt, pagesIn, says, wordsRead } from "./held.ts";
+import { accountOf, lastUnit, pageAt, pagesIn, says, spotOf, wordsRead } from "./held.ts";
+import { readAt } from "./missing.ts";
 import { pageOf } from "./places.ts";
 import { type Body, State } from "./state.ts";
+import { BESIDE, MISSED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** What is known of the document a text is of, but for the pictures on its pages, which their accounts have. A text that
@@ -84,4 +91,66 @@ export const citedFacts: typeof C.citedFacts = (text, document) => {
     chain: accountOf(state, body).chain,
     pictures: [...wordsRead(state, body).values()].map(({ unit, chain }) => ({ place: unit.place, chain })),
   });
+};
+
+// ---- the names in a place ----
+
+/** What a reader adds to a name: which of several alike it is, and which run of its piece. */
+const ADDED = /(?: #\d+)?(?:, part \d+)?$/u;
+/** Whether an element's name is one that the readers give, which holds no words of anybody's: its part's own, or one of
+ *  theirs with a number. */
+function isGiven(place: DocPartExtent, element: string): boolean {
+  if (element === place.part.trim()) return true;
+  const read = readExtent({ ...place, element, ref: element });
+  return read.ok && read.extent.ref === element;
+}
+/** Where an item beside a text, or one that wasn't read, says that it stands. */
+const PLACES = JSON.stringify(["place", "from", "to", "after", "at"]);
+/** Whether anything told beside a text stands at an element of a part. Readers keep the white space around a name. */
+function standsBeside(state: State, body: Body, { part, element }: DocPartExtent): boolean {
+  const [beside, missed] = [BESIDE[body.side], MISSED[body.side]];
+  const trimmed = element.trim();
+  return (
+    state.rows(
+      sql`SELECT 1 FROM ${beside}, json_each(${PLACES}) AS field WHERE body = ${body.body} AND item ->> ('$.' || field.value || '.part') = ${part} AND item ->> ('$.' || field.value || '.element') IN (${element}, ${trimmed}) LIMIT 1`,
+    ).length > 0 ||
+    state.rows(
+      sql`SELECT 1 FROM ${missed} WHERE body = ${body.body} AND said ->> '$.at.part' = ${part} AND said ->> '$.at.element' IN (${element}, ${trimmed}) LIMIT 1`,
+    ).length > 0
+  );
+}
+/** Whether an element may be one of its document: it is named so, something stands there, or the reading can't tell. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+// canon:8ghvb1 — Undetermined is a first-class answer
+function mayHave(state: State, body: Body, { parts }: DocumentFacts, sent: DocPartExtent): boolean {
+  const own = parts?.find((one) => one.trim() === sent.part.trim());
+  const place = own === undefined ? sent : { ...sent, part: own };
+  const element = place.element.trim();
+  const names = [element, element.replace(ADDED, "")].filter((name) => name !== "");
+  // A part that no list of the document's has may be anybody's word, and its name then tells nothing.
+  if (own !== undefined && names.some((name) => isGiven(place, name))) return true;
+  const isRead = (name: string): boolean =>
+    lastUnit(state, body, { by: "spot", is: spotOf({ ...place, element: name }) }) !== undefined;
+  if (names.some((name) => isRead(name) || isRead(`${name}, part 1`))) return true;
+  return standsBeside(state, body, place) || readAt(state, body, place, false) !== "whole";
+}
+
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export const nameOutside: typeof C.nameOutside = (text, document, place) => {
+  if (place.kind !== "doc-part" && place.kind !== "envelope") return null;
+  const state = State.of(text);
+  const known = textKnown(state, document);
+  if (!known.ok || known.value.side === "waiting") return null;
+  const body = known.value;
+  const facts = factsKept(state, body);
+  const outside = (field: string, value: string): ExtentOutside => ({
+    ...{ ok: false, code: "extent_outside", field, value, figure: null },
+  });
+  // No reader of a PDF names a part of one, so any name is its sender's own.
+  if (facts.container === "pdf") return outside("part", place.part);
+  if (place.kind === "doc-part") return mayHave(state, body, facts, place) ? null : outside("element", place.element);
+  if (place.name === null || says(state, body, "structureEnd") === null) return null;
+  // No reader names an item, and a property of the file is named by its format.
+  const isNamed = place.item === "core-property" && HIDDEN_FIELDS.includes(place.name.trim());
+  return isNamed ? null : outside("name", place.name);
 };

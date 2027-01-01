@@ -95,3 +95,9 @@ export const registerRestingReader: typeof C.registerRestingReader = (withholdin
   state.resting.set(owner, reader);
   return accept(true);
 };
+
+export const registerPlaceJudge: typeof C.registerPlaceJudge = (withholding, judge) => {
+  const state = State.of(withholding);
+  if (state.places !== null) throw new TypeError("withholding: what judges the places in a document is registered");
+  state.places = judge;
+};
