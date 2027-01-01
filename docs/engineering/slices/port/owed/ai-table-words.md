@@ -14,7 +14,9 @@ Cut out of the material of §24 and §26 of `ai-exchange-design.md` by one who m
 2. **A line under "can't"** is shown to the member as the AI's words, and nothing is worked out.
 3. **Which column was taken is told with what it holds,** by the program: the heading and the span ("by “publicdate”, from 2013 to 2020"). Where the table has another column of days, or of numbers, that the recipe doesn't use in that place, it is named with its span beside it. That was the cause of all four misses of the second round.
 4. **Sent back once, since the program can prove it:** a column to group by of which nearly every cell differs, so that no group comes out. "can't" filled and a recipe beside it. A flat list under "any".
+   For the first, **in words that no AI was sent yet:** "You gave "group": "‹C›". Nearly every cell of column ‹C› is different, so grouping by it puts no rows together. Give the column whose equal cells belong together, or "none". If the question does ask for each cell of ‹C› by itself, give the same answer again." Given again, it stands.
 5. **Plain, and not sent back:** null or [[]] for no "or"; a field left out whose value can only be "none" or null.
+   **What came out isn't shown to the AI** (it was, by item [1330](../../../../harvest/rulings/1330.md), in the form that marked rows): the second round was asked without it.
 6. **Two "read" conditions on one column** are kept apart, each with its own words. "most": 1 beside "first" or "last" gives all that share the day. "names" with its own column under "group" is the same as without.
 7. **Rows that only add up others** are found by the rule of the builders' paper, not by the test's. **Names to read** are only those in rows that the other conditions leave open.
 8. **Cells shown:** of a column of words 12, of others 6, spread over its different cells by a fixed rule and never the first ones.
