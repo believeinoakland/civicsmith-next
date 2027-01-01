@@ -410,6 +410,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "CombineFaultCode",
       "ConflictCode",
       "ContactPlace",
+      "DetailPlace",
       "LanguageWordsCode",
       "PersonHeading",
       "ProfileFaultCode",

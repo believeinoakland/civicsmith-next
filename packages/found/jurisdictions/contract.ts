@@ -11,6 +11,7 @@ import {
   headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
+import { detailFinder as detailFinderImpl } from "./src/details.ts";
 import { telephoneHeadings as telephoneHeadingsImpl } from "./src/heading-lines.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
@@ -991,6 +992,23 @@ export type ContactFinder = {
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactFinder: (view: View, of?: "name") => ContactFinder = contactFinderImpl;
+
+/** A stretch of a text that may tell where somebody lives or how they are reached. */
+export type DetailPlace = {
+  readonly is: ContactPlace["is"] | "email";
+  readonly from: number;
+  readonly to: number;
+};
+
+/** Takes a view, and returns what finds, in a text that is to leave the team, all that `contactFinder` finds and each
+ *  e-mail address, in order and apart; `of` is that one's, and with "name" a file's ending is no part of an address. The
+ *  sign may be written as an address of the web writes it, "jane%40mail.example"; one written out, "jane at mail.example",
+ *  isn't found. An e-mail address is passed over where the view names it as an office's or an organization's: one it gives
+ *  (`pointers`, `legal_organisations`), and any at the host of their pages, of `mixed_hosts` or of `systems`, or beneath
+ *  it. Nothing else counts as known, whatever documents say, so that the answer is the same whoever asks. Whoever keeps
+ *  words from a source goes by `contactFinder`, which finds none. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const detailFinder: (view: View, of?: "name") => (text: string) => readonly DetailPlace[] = detailFinderImpl;
 
 /** What stands in a text in place of a telephone number that was left out of it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
