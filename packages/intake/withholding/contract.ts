@@ -1135,10 +1135,11 @@ export type QuotedGone = {
 /** Takes a store handle of any scope, everything that a kept text quotes and that was removed for good, and whether that
  *  is known to be all, and says what becomes of the text. Every package whose text quotes several things asks here and
  *  judges nothing by itself. It is `destroyed`, by which act, where one of them went on a ground that no litigation hold
- *  stops, or proved unlawful to hold since. Else it `follows` one of them, as `askHoldOf` of `kernel/store` takes it: one
- *  that is locked before any other, and else the first that went. Where none is known to be locked, and of any it can't
- *  be told how it went, or whether it is all, it follows nothing, and the asker has it follow an id of its own, so that
- *  it is locked while a hold stands. With nothing given and all known nothing went, which the asker tells by itself.
+ *  stops, or proved unlawful to hold since. Else it `follows` one of them, as `askHoldOf` of `kernel/store` takes it: the
+ *  first that is locked; where all are told and none is, the first that isn't known to have gone for good while a hold
+ *  stood, and where all are, the first. Where none is known to be locked, and of any it can't be told how it went, or
+ *  whether it is all, it follows nothing, and the asker has it follow an id of its own, so that it is locked while a hold
+ *  stands. With nothing given and all known nothing went, which the asker tells by itself.
  *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:8ghvb1 — Undetermined is a first-class answer

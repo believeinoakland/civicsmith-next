@@ -29,14 +29,15 @@ function wentOf(state: State, { draft, pins: kept, opens, evidencePins, at }: Ke
   if (pins === null) return null;
   const { project } = draft;
   const { feeds } = pins.heads;
-  const stated = new Set([
-    ...pins.materials.flatMap(({ material, behind }) => [material, ...behind]),
-    ...pins.out,
-    ...pins.givenAlone,
-  ]);
+  const stated = new Set([...pins.materials.map(({ material }) => material), ...pins.out, ...pins.givenAlone]);
+  // What only stands behind one that it states, as the original of a redacted copy, it doesn't state: that this went voids
+  // it, and tells nothing of how its own words are to go.
+  const behind = new Set(pins.materials.flatMap((one) => one.behind));
+  let isBehindGone = false;
   const things: QuotedGone[] = [];
   readOn(state, "documents_gone", project, feeds.documents_gone, ({ document, ground, by, at }) => {
     if (stated.has(document)) things.push({ of: document, at, act: { ground, by }, isWhole: true });
+    else isBehindGone ||= behind.has(document);
   });
   readOn(state, "observations", project, feeds.observations, (one) => {
     if (one.did === "expunged" && stated.has(one.observation))
@@ -49,7 +50,8 @@ function wentOf(state: State, { draft, pins: kept, opens, evidencePins, at }: Ke
   const { isGone, isUntold, isOfSlot } = goneOf(state, { draft, opens, evidencePins, pins: rest, at });
   // Where nothing is known to have gone, and whether anything did can't be told, neither can the way.
   // canon:8ghvb1 — Undetermined is a first-class answer
-  if (!isGone) return isUntold && things.length === 0 ? null : { things, isAll: !isUntold };
+  if (!isGone)
+    return isUntold && things.length === 0 && !isBehindGone ? null : { things, isAll: !isUntold && !isBehindGone };
   // No feed tells on what ground these went; of what the project alone holds its own tombstones tell.
   const before = things.length;
   const add = (of: string, when: Instant) =>
@@ -76,7 +78,10 @@ function wentOf(state: State, { draft, pins: kept, opens, evidencePins, at }: Ke
   const { isAll, words } = wordsGone(state, { opens, at }, project, pins);
   const isFound = things.length + words.length > before;
   // Of what a slot tells of nothing says what it was, whatever else is known.
-  return { things: [...things, ...words], isAll: isAll && isSure && isFound && !isUntold && !isOfSlot };
+  return {
+    things: [...things, ...words],
+    isAll: isAll && isSure && isFound && !isUntold && !isOfSlot && !isBehindGone,
+  };
 }
 
 /** What a member wrote in the project that the case gives and that was removed: why something was acknowledged, a reader's

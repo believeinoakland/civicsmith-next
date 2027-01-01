@@ -1,7 +1,7 @@
 // What becomes of a kept text that quotes things which were removed for good: the one place that judges it, for a letter,
-// a prepared case and the evidence of a review copy. Each asker says what went; whatever nobody can tell ends at the last
-// line, where nothing is followed and the text is kept locked.
-import { type HeldRemoval, type PackageStore, removedWhileHeld } from "@civicsmith/kernel-store";
+// a prepared case and the evidence of a review copy. Each asker says what went, and `kernel/store` how each went while a
+// hold stood. It is destroyed only where that is known; whatever nobody can tell ends in the text being kept locked.
+import { type HeldRemoval, type PackageStore, removedWhileHeld, wentWhileHeld } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 
 /** How many removals are read at a time. */
@@ -14,32 +14,34 @@ function* removals(store: PackageStore): Generator<HeldRemoval> {
     after = next;
   }
 }
-/** Whether a removal was of the thing itself, as it went or since. `kernel/store` names first what went as a whole, and
- *  after it what that only hangs on: a note about a document that is locked says nothing of how the document went. */
-const isOfItself = ({ about, at }: HeldRemoval, thing: C.QuotedGone): boolean =>
-  about[0] === thing.of && Date.parse(at) >= Date.parse(thing.at);
-/** Whether it was the very act by which a part of the thing went: any other may be of another part. */
-const isItsAct = ({ about, at }: HeldRemoval, thing: C.QuotedGone): boolean =>
-  about.includes(thing.of) && Date.parse(at) === Date.parse(thing.at);
+/** Who removed a part of something as unlawful to hold, `null` where it isn't known to have gone so: by the very act by
+ *  which it went, since any other may be of another part. */
+function unlawfulPart(store: PackageStore, { of, at }: C.QuotedGone): HeldRemoval["by"] | null {
+  for (const { isLocked, ground, about, at: when, by } of removals(store))
+    if (!isLocked && ground === "unlawful_to_hold" && about.includes(of) && Date.parse(when) === Date.parse(at))
+      return by;
+  return null;
+}
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const wayOfText: typeof C.wayOfText = (store, quoted, isAll) => {
-  const gone = [...quoted].sort((one, other) => Date.parse(one.at) - Date.parse(other.at));
-  for (const one of gone)
-    if (one.act !== null && one.act.ground.ground !== "confidential") return { destroyed: one.act, follows: one };
-  const locked = new Set<C.QuotedGone>();
-  if (gone.length > 0)
-    for (const removal of removals(store))
-      for (const one of gone)
-        if (removal.isLocked) {
-          if (one.act !== null && isOfItself(removal, one)) locked.add(one);
-        } else if (removal.ground === "unlawful_to_hold" && (one.isWhole ? isOfItself : isItsAct)(removal, one))
-          return { destroyed: { ground: { ground: "unlawful_to_hold" }, by: removal.by }, follows: one };
-  const kept = gone.find((one) => locked.has(one));
-  if (kept !== undefined) return { destroyed: null, follows: kept };
-  // None is known to be locked. All may have gone for good, and then the first tells: one that went before the hold began
-  // went before any that its owner alone knew, and of it nothing is told, so that the text is locked.
-  const isTold = isAll && gone.every(({ act }) => act !== null);
-  return { destroyed: null, follows: isTold ? (gone[0] ?? null) : null };
+  const gone = [...quoted]
+    .sort((one, other) => Date.parse(one.at) - Date.parse(other.at))
+    .map((thing) => ({ thing, went: wentWhileHeld(store, thing.of) }));
+  for (const { thing } of gone)
+    if (thing.act !== null && thing.act.ground.ground !== "confidential")
+      return { destroyed: thing.act, follows: thing };
+  for (const { thing, went } of gone) {
+    // What was destroyed by its id before the thing itself went was something else that hung on it.
+    const isSince = went.unlawful !== null && Date.parse(went.unlawful.at) >= Date.parse(thing.at);
+    const by = thing.isWhole ? (isSince ? went.unlawful.by : null) : unlawfulPart(store, thing);
+    if (by !== null) return { destroyed: { ground: { ground: "unlawful_to_hold" }, by }, follows: thing };
+  }
+  const first = (is: (one: (typeof gone)[number]) => boolean) => gone.find(is)?.thing ?? null;
+  const locked = first(({ thing, went }) => thing.act !== null && went.isLocked === true);
+  if (locked !== null) return { destroyed: null, follows: locked };
+  if (!isAll || gone.some(({ thing }) => thing.act === null)) return { destroyed: null, follows: null };
+  // By one that isn't known to have gone for good while a hold stood the text is locked; by any other it goes for good.
+  return { destroyed: null, follows: first(({ went }) => went.isLocked !== false) ?? first(() => true) };
 };

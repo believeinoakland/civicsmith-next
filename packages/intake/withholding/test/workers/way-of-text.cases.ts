@@ -1,8 +1,8 @@
 // What becomes of a kept text that quotes several things, each removed in its own way while a litigation hold stands.
 import assert from "node:assert/strict";
-import { type LockJudged, registerLocks, removedWhileHeld } from "@civicsmith/kernel-store";
+import { destroyLocked, type LockJudged, registerLocks, removedWhileHeld, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expungeDocument, type QuotedGone, removePassage, wayOfText } from "../../contract.ts";
+import { expungeDocument, type QuotedGone, removePassage, WITHHOLDING_PACKAGE, wayOfText } from "../../contract.ts";
 import { actor, DAY, START, value, world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -46,6 +46,18 @@ export const Cases = casesObject({
       assert.equal(way([whole(second), part(before)]), null);
       assert.equal(way([whole(second), part(before), whole(lease)], false), lease);
       assert.equal(way([whole(lease), part(at)]), "unlawful_to_hold");
-      assert.equal(way([whole(lease), whole(memo)]), "unlawful_to_hold");
+      // A removal that only names a thing says nothing of how that went, though it was unlawful to hold.
+      assert.equal(way([whole(memo), whole(lease)]), lease);
+      assert.equal(way([whole(memo)]), memo);
+      // One gone for good under the hold carries nothing away with it of one that nothing is known of.
+      assert.equal(way([whole(memo), whole(second)]), second);
+      const producedBy = { component: WITHHOLDING_PACKAGE.name, version: "0.1.0" };
+      value(
+        transact(store, { producedBy, actor: actor("ann") }, (tx) => {
+          destroyLocked(tx, lease, { ground: "unlawful_to_hold" }, actor("ann"));
+          return { ok: true, value: true } as const;
+        }),
+      );
+      assert.equal(way([whole(memo), whole(lease)]), "unlawful_to_hold");
     },
 });

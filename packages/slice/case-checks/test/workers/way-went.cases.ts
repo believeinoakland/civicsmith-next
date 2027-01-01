@@ -1,6 +1,7 @@
 // The way that a text goes which quotes two documents, once both were removed as confidential under a litigation hold: one
 // for good, since its owner alone knew it, and one into a locked copy; and that of one which gives words of its project's own.
 import assert from "node:assert/strict";
+import { captureAddress, filesInArchive } from "@civicsmith/intake-gathering";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { registerLocks } from "@civicsmith/kernel-store";
@@ -9,11 +10,12 @@ import { type ActId, declareBar, drawOn, expungeStanceWords, setStance } from "@
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { capture, gatheringOf } from "@civicsmith/world/intake-capture";
+import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { accepted, opened } from "@civicsmith/world/slice-inquiry";
 import { joiningOf } from "@civicsmith/world-stances";
 import { whatWent } from "../../contract.ts";
-import { composed, drafted, finding, pause } from "./support.ts";
+import { composed, drafted, finding, pause, tarred } from "./support.ts";
 import { checksOf, slotsOf, world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -121,5 +123,42 @@ export const Cases = casesObject({
       // Another version than the case states is nothing to its text.
       await without("second", "unlawful_to_hold");
       assert.deepEqual(whatWent(checksOf(w), of), untold);
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "it isn't destroyed with an archive that only stands behind the file it quotes, though that was unlawful to hold":
+    async (state, env) => {
+      const w = world(state, env);
+      const address = "https://port.example.gov/files.tar";
+      const body = tarred({ "cover.txt": "The Board's papers on piers." });
+      pagesOf(w).set(address, { type: "application/x-tar", body });
+      const ended = await w.done("ann", captureAddress, {
+        ...{ address, page: "as_served", archiveSave: "declined", signIn: null },
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+      });
+      await w.settle();
+      const archive = ended.outcome === "captured" ? ended.document : assert.fail("not captured");
+      const { entries } = value(filesInArchive(gatheringOf(w), archive as Id<string>, null, 10));
+      const [cover = assert.fail("no file")] = entries.items.map((one) =>
+        "document" in one.state ? String(one.state.document) : assert.fail("not cut"),
+      );
+      const draft = await drafted(w, [await finding(w, [cover])], [cover]);
+      await pause();
+      await w.pass(SECOND);
+      const { asked, pins, evidencePins } = await composed(w, draft);
+      const of = { draft: asked.draft, pins, evidencePins, opens: asked.opens, at: asked.at };
+      value(registerLocks(w.store, async () => "locked"));
+      const removes = async (document: string) => {
+        await pause();
+        await w.pass(SECOND);
+        const ground = { ground: "unlawful_to_hold" } as const;
+        await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      };
+      await removes(archive);
+      assert.deepEqual(whatWent(checksOf(w), of), { is: "removed", follows: null, ground: null });
+      await removes(cover);
+      assert.equal(whatWent(checksOf(w), of)?.is, "destroyed");
     },
 });
