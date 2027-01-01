@@ -13,7 +13,9 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
+  answers,
   either as anyOf,
+  destroying,
   flag,
   from,
   ground,
@@ -27,6 +29,7 @@ import {
   pressure,
   reasonGiven,
   shape,
+  shortIds,
   text,
   wording,
 } from "./values.ts";
@@ -115,7 +118,15 @@ export const PARSE = {
     after: orNull(text),
     limit: number,
   }),
-  placeHold: parser<ArgsOf<typeof C.placeHold>>({ on: heldOn, why: reasonGiven, from: orNull(from) }),
+  placeHold: parser<ArgsOf<typeof C.placeHold>>({
+    ...{ on: heldOn, why: reasonGiven, from: orNull(from) },
+    ...{ dispute: reasonGiven, tell: listOf(text) },
+  }),
+  tellOfHold: parser<ArgsOf<typeof C.tellOfHold>>({ hold: text, dispute: orNull(reasonGiven), tell: listOf(text) }),
+  holdDispute: parser<ArgsOf<typeof C.holdDispute>>({ hold: text }),
+  askedToKeep: parser<ArgsOf<typeof C.askedToKeep>>({}),
+  sayItBears: parser<ArgsOf<typeof C.sayItBears>>({ of: shortIds, holds: answers }),
+  destroyLockedCopy: parser<ArgsOf<typeof C.destroyLockedCopy>>({ of: text, ground: destroying, reason: text }),
   beforeReleasing: parser<ArgsOf<typeof C.beforeReleasing>>({ hold: text }),
   releaseLitigationHold: parser<ArgsOf<typeof C.releaseLitigationHold>>({ hold: text, why: reasonGiven }),
   sayNoHoldNeeded: parser<ArgsOf<typeof C.sayNoHoldNeeded>>({ from, why: reasonGiven }),
@@ -164,7 +175,32 @@ export const expungeFromHolds: typeof C.expungeFromHolds = act(
   { neverUndone: true, asksPassword: true },
 );
 
+export const tellOfHold: typeof C.tellOfHold = act("tell_of_hold", PARSE.tellOfHold, "reversible");
+export const sayItBears: typeof C.sayItBears = act("say_it_bears", PARSE.sayItBears, "reversible");
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const destroyLockedCopy: typeof C.destroyLockedCopy = act(
+  "destroy_locked_copy",
+  PARSE.destroyLockedCopy,
+  "terminal",
+  { neverUndone: true, asksPassword: true },
+);
+
 // ---- the looks ----
+
+/** A read for a member's own session alone: no AI is told whom a dispute concerns. */
+const own = <A, T extends JsonValue, K extends string>(name: string, parse: Parser<A>): Op<A, T, K, LookNature> =>
+  must(
+    declareOp<A, "one", T, K, LookNature>({
+      ...base,
+      name,
+      classes: ["interface"],
+      nature: "look",
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
+export const holdDispute: typeof C.holdDispute = own("hold_dispute", PARSE.holdDispute);
+export const askedToKeep: typeof C.askedToKeep = own("asked_to_keep", PARSE.askedToKeep);
 
 const { either, flag: yesNo, orNull: or, record, text: said, whole } = shapes;
 /** What every page of a read takes beside what it is of. */

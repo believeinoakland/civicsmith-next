@@ -10,9 +10,9 @@
 // A removal under a hold is read once (rule: how a removal under a hold is told): the feed's position and the rows of
 // `removed` land together, and it is told from then on. What is expunged reads `null` and changes no state.
 
-/** What a deed is. The first three are a hold's; the next three, of pressure recorded here; the last, of a legal threat
+/** What a deed is. The first four are a hold's; the next three, of pressure recorded here; the last, of a legal threat
  *  wherever it came. */
-export type Did = "placed" | "released" | "notice" | "recorded" | "marked" | "asked" | "not_needed";
+export type Did = "placed" | "released" | "notice" | "told" | "recorded" | "marked" | "asked" | "not_needed";
 
 /** How a legal threat stands. */
 export type Threat = "nobody_said" | "stands" | "released" | "not_needed";

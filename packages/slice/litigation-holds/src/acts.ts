@@ -15,6 +15,7 @@ import { add, deed, runIn, type State, sessionRefused } from "./state.ts";
 import { CLEARING, HOLD } from "./tables.ts";
 import { concerning, dayPast, heldBy, worded } from "./texts.ts";
 import { threatReads } from "./threats.ts";
+import { disputeGiven, namesGiven, tells } from "./told.ts";
 import { accept, must, refuse } from "./values.ts";
 
 /** What of the four things was named, for a member who may do this with it, or the code by which it isn't there. */
@@ -63,7 +64,7 @@ const promptedBy = (from: Origin | null) => {
   if ("filing" in from) return { from_is: "filing", from_id: from.filing, from_in: from.case };
   return { from_is: "pressure", from_id: from.pressure, from_in: null };
 };
-const heldNow = (state: State, hold: string): HeldHold =>
+export const heldNow = (state: State, hold: string): HeldHold =>
   holdsHeld(state, { hold })[0] ?? must({ ok: false, code: "hold_not_found" }, "a hold just written");
 
 export async function placeRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.placeHold>) {
@@ -78,6 +79,10 @@ export async function placeRun(state: State, ctx: CallContext, args: ArgsOf<type
       return refuse("pressure_unknown", concerning(idOf(args.from)));
     const why = worded(args.why, "why");
     if (!why.ok) return why;
+    const dispute = disputeGiven(args.dispute);
+    if (!dispute.ok) return dispute;
+    const named = namesGiven(state, args.tell);
+    if (!named.ok) return named;
     const year = new Date(state.given.clock.now()).getUTCFullYear();
     const hold: C.LitigationHoldId = must(allocateId(tx, HOLD_ID, year, null), "a hold's id");
     const origin = from?.origin ?? null;
@@ -88,7 +93,8 @@ export async function placeRun(state: State, ctx: CallContext, args: ArgsOf<type
       ...promptedBy(origin),
       from_document: origin !== null && "filing" in origin ? restsOn(state, origin.filing) : null,
     });
-    deed(state, tx, ctx.caller, hold, "placed", {}, { why: why.value });
+    const act = deed(state, tx, ctx.caller, hold, "placed", {}, { why: why.value, dispute: dispute.value });
+    tells(state, tx, hold, act, named.value);
     return accept({ hold: holdShown(state, ctx, heldNow(state, hold)) });
   });
 }
@@ -99,7 +105,7 @@ const restsOn = (state: State, filing: string): string | null => {
 };
 
 /** A hold that a member may act on and that stands, or why it isn't one. */
-function standing(state: State, ctx: CallContext, id: string) {
+export function standing(state: State, ctx: CallContext, id: string) {
   const none = sessionRefused(ctx);
   if (none !== null) return refuse(none);
   const hold = holdFor(state, ctx, id, "act");
