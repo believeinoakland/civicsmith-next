@@ -82,4 +82,5 @@
 - guides BUILT 570606e8dc, 0 needless; NEEDS: joint + 1418 on main, main in, a READER (b22-guides/left.md To run; ui/shell leading.test.ts in ci), then landing, id ne0ck4bea; nbmr4bwz5 closes with subjects-1
 - tables A SOUND b019d9e045, suites green, 0 needless: LAND AFTER Port's joint (not before: spares its ci): open22.sh tables, bg.sh <pr>. For Arch: 'names' in groups of another column goes back as a firm fault, F1 doesn't say so beforehand (a new word to an AI)
 - gate F1 BUILT 68c11a7c72, 0 needless; NEEDS main in, a READER, suites (left.md), landing with ns711nf6g
+- 1422 = the handover
 - PORT B #22 STOPS HERE: no worker runs, no lander runs. Arch #40 hadn't written: #23 sends runs/for-arch40.md (point 8 replaces 1-3 and 5), and the needless count of 3
