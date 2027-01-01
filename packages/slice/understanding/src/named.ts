@@ -11,7 +11,7 @@ import { entitySeen } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { tellingTo } from "./free-words.ts";
 import { runIn, type State } from "./state.ts";
-import { KEPT, LOOKED } from "./tables.ts";
+import { ACT, KEPT, LOOKED, OFFERED_PROPOSAL, PROPOSAL } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 
 /** To whom a thing was limited when it was named: `null`, that everybody could see it; sets of projects, any one of
@@ -24,6 +24,8 @@ export type Named = {
   readonly record: string;
   readonly address: string | null;
   readonly limited: Limited;
+  /** When it was named, of what is kept. */
+  readonly at?: Instant;
 };
 /** What an act or a proposal names a thing as: the two joined; something else it is about; what it was worked out from;
  *  what a judgment weighs; what a leg weighed rests on; what a finding decided on rested on; and, with the number of
@@ -121,18 +123,21 @@ export class Look {
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   sees(named: Named): boolean {
     if (named.limited === "purged") return false;
-    const key = `${named.record}\n${JSON.stringify(named.limited)}`;
+    const key = `${named.record}\n${JSON.stringify(named.limited)}\n${named.at ?? ""}`;
     const known = this.#seen.get(key);
     if (known !== undefined) return known;
     const seen = this.#judged(named);
     this.#seen.set(key, seen);
     return seen;
   }
-  #judged({ held, record: id, limited }: Named): boolean {
-    const { entities, record, whole } = this.state.given;
+  #judged({ held, record: id, limited, at }: Named): boolean {
+    const { entities, record, whole, knewEvent } = this.state.given;
     // The registry never loses an entity; one that only purged documents named is seen by nobody, as its owner says.
     if (held === "entity") return entitySeen(entities, this.ctx, id);
     const named = id as Id<string>;
+    // An event joined to another is seen by what that one's papers say, and was named by an id that not everybody knew.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    if (at !== undefined && id.startsWith("EVT-") && !knewEvent(this.ctx, named, at)) return false;
     if (heldAndVisible(record, this.ctx, named).ok) return true;
     if (held === "row") return !heldAndVisible(record, whole(), named).ok && this.#passes(limited);
     if (bundleHeld(record, named) || isPurged(this.state, id)) return false;
@@ -262,10 +267,15 @@ export const namedIn = (row: Row): NamedAs & { readonly owner: string; readonly 
   record: String(row.record),
   address: textOrNull(row.address),
   limited: JSON.parse(String(row.limited)) as Limited,
+  ...(row.at === null ? {} : { at: String(row.at) as Instant }),
 });
-/** What an act or a proposal names, by its places. */
+/** What an act or a proposal names, by its places, each with when that was. */
 export const namedBy = (state: State, from: TableDeclaration, owner: string) =>
-  state.rows(sql`SELECT * FROM ${from} WHERE owner = ${owner} ORDER BY place`).map(namedIn);
+  state
+    .rows(
+      sql`SELECT *, (SELECT at FROM ${ACT} WHERE act = owner UNION ALL SELECT at FROM ${PROPOSAL} WHERE proposal = owner UNION ALL SELECT at FROM ${OFFERED_PROPOSAL} WHERE proposal = owner) AS at FROM ${from} WHERE owner = ${owner} ORDER BY place`,
+    )
+    .map(namedIn);
 
 /** The things of a hypothesis or a proposal as it is read: the two joined, and what else it is about. */
 export function mattersOf(things: readonly NamedAs[]): {

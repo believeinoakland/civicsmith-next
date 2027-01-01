@@ -221,7 +221,9 @@ export type DemandKindReader = () => readonly string[];
  *  questions it opens; the handles of the packages it reads, the four that notice something among them, and entities',
  *  which alone says who may see one; authority's readers, of which `hidden` alone says whether a project is hidden now;
  *  the root's reader of how whatever the record names stands with whoever sees none of some projects (`standsOutside`
- *  of `kernel/passages`), and that of every project, by which it is told to whom a row is limited; the kinds of lawful
+ *  of `kernel/passages`), and that of every project, by which it is told to whom a row is limited; whether a call
+ *  knew an event by an id of it, before that was joined to another or by then (`knownBy` of `substrate/time`), without
+ *  which what names the one would be told to whoever sees the other; the kinds of lawful
  *  demand; the team's jurisdiction, in whose zone the days a search asks are read; the clock and the randomness; and the
  *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, by which a row
  *  held no more is told from a hidden one, and under which nothing is written and nothing read is shown. What the
@@ -254,6 +256,7 @@ export type UnderstandingStart = {
   readonly activeMember: ActiveMemberReader;
   readonly stands: OutsideReader;
   readonly everyProject: EveryProjectReader;
+  readonly knewEvent: (ctx: CallContext, event: Id<string>, at: Instant) => boolean;
   readonly demandKinds: DemandKindReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly clock: Clock;
