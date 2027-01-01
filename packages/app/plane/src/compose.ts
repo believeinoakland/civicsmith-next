@@ -55,6 +55,7 @@ import {
   waitingFile,
 } from "@civicsmith/intake-inbox";
 import {
+  daysFound,
   INTERPRETATION_PACKAGE,
   laterAmong,
   READING_WORK,
@@ -2937,7 +2938,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         (ctx, project, ask) => officeActsWorkStands(officeActs, ctx, project, ask),
       ),
       wordsForgetters: () => wordsForgetters(bound.work),
-      paperDays: (ctx, papers) => daysStated(time, ctx, papers),
+      paperDays: (ctx, papers) => daysStated(time, ctx, papers, daysFound(interpreting, ctx, papers)),
     }),
   );
   assistantMade = assistant;
