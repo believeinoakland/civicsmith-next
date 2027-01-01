@@ -120,6 +120,7 @@ import {
   eventKinds as eventKindsImpl,
   eventListed as eventListedImpl,
   eventMovesGone as eventMovesGoneImpl,
+  eventMovesOn as eventMovesOnImpl,
   eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
   eventPutOffFrom as eventPutOffFromImpl,
@@ -1513,9 +1514,9 @@ export type ChangesSeen<Handle, Change> = (
  *  scope by a replay is asked by `at` of its `CascadeSetOff`; `TimeStart` has to give the clock that the record was made
  *  with.
  *
- *  Kept with each cascade are the documents this turns on, by id, which of the days they gave were the same, and whether
- *  one put the event off or canceled it, with no day and no word. No deletion, expunging or purge removes that, and a
- *  copy of a team's record brings it along. A cascade set off before time kept this is `withheld` from everybody. */
+ *  Kept with each cascade, with no day and no word, are the documents this turns on, by id, which of their days were
+ *  the same, and whether one put the event off or canceled it. No removal takes that away, and a copy of the record
+ *  brings it along. A cascade set off before this was kept is `withheld` from everybody. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventMovesSeen: ChangesSeen<
   Time,
@@ -1546,13 +1547,18 @@ export const eventRelationsChangedAfter: (
 /** Who may be told of these (`ChangesSeen`): whoever sees both events and what the relation rests on. */
 export const eventRelationChangesSeen: ChangesSeen<Time, EventRelationPosition> = eventRelationChangesSeenImpl;
 
-/** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
- *  or purged by which the date stood, and those that stay whose file it was read in gave way. None where an act set it off, or where several at that instant weren't set
- *  off by the same. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
+/** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those removed by
+ *  which the date stood, and those that stay whose file gave way. None where an act did, or where several at that
+ *  instant weren't set off by the same. For counting all that goes with one as one change. Internal: no sight. */
 export const eventMovesGone: (
   time: Time,
   changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
 ) => readonly (readonly DocumentId[])[] = eventMovesGoneImpl;
+/** The same way, the documents that `eventMovesSeen` judges each by. For a removal alone. */
+export const eventMovesOn: (
+  time: Time,
+  changes: Parameters<typeof eventMovesSeen>[2],
+) => readonly (readonly DocumentId[])[] = eventMovesOnImpl;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
  *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read

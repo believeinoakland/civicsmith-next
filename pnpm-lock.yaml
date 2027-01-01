@@ -12043,6 +12043,9 @@ importers:
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
     devDependencies:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
@@ -12155,9 +12158,6 @@ importers:
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
-      '@civicsmith/substrate-time':
-        specifier: workspace:*
-        version: link:../../substrate/time
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse

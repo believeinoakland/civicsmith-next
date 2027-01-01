@@ -2,6 +2,7 @@
 // since can be read for nobody, so a disclosure is held against all that the edition pins and all that is known of each
 // conflict; and where it may be of more than one, nothing is taken to be disclosed for it.
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { COVERED_MARK } from "@civicsmith/slice-case-facts";
 import type { passagesNow, Side, SideNamed } from "@civicsmith/slice-contradiction";
 import type { PublishedEdition } from "@civicsmith/slice-publication";
 
@@ -186,6 +187,30 @@ export const isOfLaw = (
   );
 };
 
+/** What says whether an edition may have stated a side by other words than its own, since something is covered in the side's
+ *  document or nothing of that is given: of a passage of a covered copy, those that the copy leaves, marked where
+ *  something is gone; and of an amount or a rule there, and of anything in a list that isn't given, a sentence that says
+ *  why its words aren't. What is the own words of a side of one of these conflicts is never taken for such a sentence. */
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+function statedOtherwise(
+  { materials }: Edition,
+  conflicts: readonly Conflict[],
+): (one: Known, says: string) => boolean {
+  const placesIn = (kinds: readonly ("passage" | "amount" | "rule_document")[], as: string) =>
+    materials.flatMap(({ document, travels }) =>
+      travels.as === as ? kinds.map((kind) => within(kind, document)) : [],
+    );
+  const marked = new Set(placesIn(["passage"], "covered_copy"));
+  const wordless = new Set([
+    ...placesIn(["amount", "rule_document"], "covered_copy"),
+    ...placesIn(["passage", "amount", "rule_document"], "private_list"),
+  ]);
+  const own = new Set(conflicts.flatMap(({ ways }) => ways.flatMap(({ held, other }) => [held.words, other?.words])));
+  return (one, says) =>
+    !own.has(says) && one.in.some((place) => wordless.has(place) || (marked.has(place) && says.includes(COVERED_MARK)));
+}
+
 /** Takes an edition, the sides a finding of it holds, one of its disclosures and every conflict that may bear on them,
  *  and returns those the disclosure may be of; and in `whole` those that it states with the words of both sides. */
 export function meaningOf(
@@ -195,11 +220,13 @@ export function meaningOf(
   conflicts: readonly Conflict[],
   named: Names = AS_CITED,
 ): { readonly may: readonly string[]; readonly whole: readonly string[] } {
+  const isOtherwise = statedOtherwise(edition, conflicts);
   const carried = stated.sides.flatMap((side) => {
     if ("notCarried" in side) return [];
     const cited = citedAt(edition, side, named);
     const fits = (one: Known) =>
-      (one.words ?? side.says) === side.says && (cited === null || cited.some((reach) => meets(reach, one)));
+      ((one.words ?? side.says) === side.says || isOtherwise(one, side.says)) &&
+      (cited === null || cited.some((reach) => meets(reach, one)));
     return [{ says: side.says, fits }];
   });
   const [may, whole] = [new Set<string>(), new Set<string>()];
@@ -214,7 +241,7 @@ export function meaningOf(
         if (!fits(way.held) || !(isRead || its.some((one) => meets(one, way.held)))) continue;
         if (other !== undefined && way.other !== null && !other.fits(way.other)) continue;
         may.add(candidate);
-        if (other !== undefined && way.held.words !== null && (way.other?.words ?? null) !== null) whole.add(candidate);
+        if (way.held.words === says && other !== undefined && way.other?.words === other.says) whole.add(candidate);
       }
   }
   return { may: [...may], whole: [...whole] };

@@ -11,7 +11,7 @@ import type { Asked } from "../places.ts";
 import { bytesOf, concat, decodeAs, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
-import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
+import { bothStood, type Copy, type LeftOuts, type Passages, StillShown, type Stood } from "../words.ts";
 import { expand, textOf as saidAt, scan } from "../xml.ts";
 import {
   type Area,
@@ -345,7 +345,7 @@ export async function redactPdf(
     // A page's own words are let go once it is known what to look for of them.
     for (const [at, shown] of walk.words) {
       if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
-      passages.add(at, shown.text);
+      passages.add(at, shown.text, true, at === cut.whole);
       if (shown.text.trim()) worded.add(at);
     }
     walk.words.clear();
@@ -363,6 +363,7 @@ export async function redactPdf(
   if (walk.cutDescriptions) leftOut.add("text_descriptions");
   await removeFields(g, fields, passages, leftOut);
   const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
+  for (const n of await fontsNaming(g, walk, passages, rest)) named.add(n);
   const fonts = await cutFonts(g, walk.fonts, leftOut, recoded, named);
   for (const n of fonts.spent) walk.spent.add(n);
   for (const n of fonts.painted) walk.painted.add(n);
@@ -400,8 +401,39 @@ export async function redactPdf(
   // The proof reads the copy by itself, and needs the room.
   g.release();
   await rest();
-  const { shownAt, unread } = await provePdf(copy, original, cuts, walk, passages, rest);
-  return { bytes: copy, stillShown: shownOr(shownAt, allow), unread, followed: followed.sort((a, b) => a - b) };
+  const { still, unread } = await provePdf(copy, original, cuts, walk, passages, rest);
+  return { bytes: copy, stillShown: still.settled(allow), unread, followed: followed.sort((a, b) => a - b) };
+}
+
+/** The fonts whose program repeats a name that was taken out, as one made of somebody's hand says whose it is: they are
+ *  written anew as if a letter had gone from them, which leaves out what a program says of itself. */
+async function fontsNaming(
+  g: Graph,
+  walk: Walk,
+  passages: Passages,
+  rest: () => Promise<void>,
+): Promise<readonly number[]> {
+  const out: number[] = [];
+  const told = new Map<number, boolean>();
+  for (const key of walk.fonts.keys()) {
+    if (typeof key !== "number") continue;
+    const d = g.dict(ref(key));
+    const inner = g.dict(g.array(d?.DescendantFonts)?.[0]) ?? d;
+    const descriptor = g.dict(inner?.FontDescriptor);
+    for (const k of ["FontFile", "FontFile2", "FontFile3"]) {
+      const program = g.get(descriptor?.[k]);
+      if (!isStream(program)) continue;
+      const n = refOf(descriptor![k]) ?? -1;
+      let tells = told.get(n);
+      if (tells === undefined) {
+        await rest();
+        const plain = await g.plain(program);
+        told.set(n, (tells = plain !== null && passages.inNamesOf(plain)));
+      }
+      if (tells) out.push(key);
+    }
+  }
+  return out;
 }
 
 // One sign alone is a bullet or an arrow; two together, or one that touches a letter, are of a word that cannot be
@@ -632,9 +664,10 @@ async function dropAnnotations(
       await walkContent(drawn, plain, s.dict.Resources, SAME, [], shown);
     }
     walk.takeOut(drawn);
-    for (const { place: at } of hit) {
+    for (const { place: at, rect: area } of hit) {
       walk.found.add(at);
-      for (const words of [...said, ...shown.text.split("\n")]) if (words.trim()) passages.add(at, words);
+      for (const words of [...said, ...shown.text.split("\n")])
+        if (words.trim()) passages.add(at, words, true, area === EVERYWHERE);
       if (drawn.partial || drawn.pictures > 0 || UNKNOWN_WORD.test(shown.text)) passages.unread(at);
     }
   }
@@ -713,9 +746,6 @@ function savedBefore(bytes: Uint8Array): boolean {
 
 // ---- what no page shows ----
 
-/** Strings that are the format's own words. */
-const TECHNICAL = new Set(["FontFamily"]);
-
 const isPicture = (g: Graph, s: Stream): boolean => g.name(s.dict.Subtype) === "Image";
 /** A picture with nothing in it beside its points, but for what its own coding says that repeats nothing removed. */
 async function barePicture(g: Graph, s: Stream, passages: Passages, leftOut: LeftOuts): Promise<Stream> {
@@ -767,9 +797,8 @@ async function cleanStreams(
   const pages = new Set<number>();
   for (const page of g.pages) {
     const plain = await contentOf(g, page);
-    const left = plain && (await scrubbed(plain, passages, names));
+    const left = plain && (await scrubbed(plain, passages, names, leftOut));
     if (left) {
-      leftOut.add("hidden_words");
       const content = await g.addStream(copyOf({}), left);
       setPage(g, page, (d) => {
         d.Contents = ref(content);
@@ -794,16 +823,16 @@ async function cleanStreams(
         break;
       case "content": {
         const plain = await g.plain(s);
-        const left = plain && (await scrubbed(plain, passages, names));
-        if (left) leftOut.add("hidden_words");
+        const left = plain && (await scrubbed(plain, passages, names, leftOut));
         hold(n, s, left ? await compressed(s.dict, left) : await g.bare(s));
         break;
       }
       case "font":
       case "profile": {
-        // What one says of itself isn't looked through; what only stands in its place is, or can't be known for one.
+        // What one says of itself is looked through for names alone; what only stands in its place for all.
         const plain = await g.plain(s);
         if (!plain || (!isAsNamed(plain, use) && (await tellsIn(plain, passages)))) throw unproven("still_hidden");
+        if (passages.inNamesOf(plain)) throw unproven(use === "font" ? "font_tells" : "still_hidden");
         hold(n, s, await g.bare(s));
         break;
       }
@@ -841,14 +870,21 @@ async function provePdf(
   made: Walk,
   passages: Passages,
   rest: () => Promise<void>,
-): Promise<{ readonly shownAt: Extent[]; readonly unread: Extent[] }> {
+): Promise<{ readonly still: StillShown; readonly unread: Extent[] }> {
   const g = await Graph.open(copy).catch(() => {
     throw unproven("copy_differs");
   });
   if (g.pages.length !== original.pages || savedBefore(copy)) throw unproven("copy_differs");
+  // Nothing that a file says of itself is in a copy, whatever it says.
+  if (g.info !== null || SAYS_OF_ITSELF.some((k) => g.dict(ref(g.root))?.[k] !== undefined))
+    throw unproven("still_hidden");
   // What the walks below add to it isn't the copy's.
   const held = g.objects.numbers();
+  // Pages that show what was removed by something else than words.
   const shownAt = new Set<number>();
+  // What of it the words of a page show, as this walk and the reader each give them.
+  const said = new Map<number, Stood>();
+  const noted = (i: number, stood: Stood): void => void said.set(i, bothStood(said.get(i), stood));
   const unread: number[] = [];
   // Walked again with the same areas, nothing is left in any; what it would cut refuses the copy.
   const walk = new Walk(g, null);
@@ -859,10 +895,10 @@ async function provePdf(
     const { text: words } = await walkPage(walk, g, page, []);
     // What a page of the copy may show unread is not known to hold nothing of them.
     if (walk.partial) throw unproven("page_unread");
-    if (passages.inShown(words)) shownAt.add(i);
+    noted(i, passages.standing(words));
     if (walk.pictures > before || UNKNOWN_WORD.test(words)) unread.push(i);
     for (const a of annotationsOf(g, page))
-      if ((await wordsOf(g, g.dict(a) ?? {}, SEEN)).some((said) => passages.isIn(said))) shownAt.add(i);
+      for (const one of await wordsOf(g, g.dict(a) ?? {}, SEEN)) noted(i, passages.standing(one, true));
     const cut = cuts.get(i);
     if (!cut) continue;
     if (cut.whole !== null) {
@@ -895,9 +931,14 @@ async function provePdf(
   if (walk.inGlyphs.some((said) => passages.isIn(said))) throw unproven("still_hidden");
   await rest();
   await proveHidden(g, held, walk, passages, rest);
-  await proveReading(g, copy, original, cuts, shownAt, passages);
-  return { shownAt: [...shownAt].sort((a, b) => a - b).map(place), unread: unread.map(place) };
+  await proveReading(g, copy, original, cuts, noted, passages);
+  const still = new StillShown(passages);
+  for (const i of g.pages.keys()) still.note(place(i), said.get(i), shownAt.has(i));
+  return { still, unread: unread.map(place) };
 }
+
+/** What a file's catalog says of the file by, and never where something on a page is. */
+const SAYS_OF_ITSELF = ["Metadata", "Outlines", "Dests", "PieceInfo"];
 
 // On each line that was set anew stands what was set there and nothing else, each letter where it was put.
 async function proveLines(g: Graph, page: number, content: Uint8Array, areas: readonly Area[]): Promise<void> {
@@ -967,7 +1008,7 @@ async function proveHidden(
       read.set(n, within);
       if (!isStream(g.get(v))) check(g.get(v), key, within);
     } else if (v.t === "str") {
-      if (!TECHNICAL.has(key) && passages.inHidden(saidIn(v, key), true, ownUnder(key)) && !shown.has(textOf(v) ?? ""))
+      if (passages.inHidden(saidIn(v, key), true, ownUnder(key)) && !shown.has(textOf(v) ?? ""))
         throw unproven("still_hidden");
       if (key === "DA" && withFonts(v, (one) => (names.tells(one) ? "" : one)) !== v) throw unproven("still_hidden");
     } else if (v.t === "name") {
@@ -981,7 +1022,6 @@ async function proveHidden(
       }
   };
   for (const n of held) check(g.objects.get(n) ?? null, "", "");
-  if (g.info) check(dict(g.info), "", "");
 
   for (const page of g.pages) {
     const plain = await contentOf(g, page);
@@ -1002,6 +1042,7 @@ async function proveHidden(
     }
     const plain = await g.plain(s);
     const own = by?.startsWith("FontFile") ? "font" : s.dict.N === undefined ? null : "profile";
+    if (own && plain && passages.inNamesOf(plain)) throw unproven(own === "font" ? "font_tells" : "still_hidden");
     // Nothing stands after a stream's own end.
     if (!plain || (await g.bare(s)) !== s) throw unproven("still_hidden");
     if (isShown && (await tellsPacked(plain, passages))) throw unproven("still_hidden");
@@ -1036,19 +1077,22 @@ const ENDS: ReadonlySet<string> = new Set(["limit.pdf.work_bytes", "limit.pdf.ob
 export const isCutShort = ({ notes }: PdfReading): boolean =>
   notes.some((note) => note.textLost || (note.code === "over-bound" && ENDS.has(note.key)));
 
+/** Takes what of all that was removed the words of a page show. */
+type Noted = (page: number, stood: Stood) => void;
+
 // Every page not marked says what it said, to any reader of Civicsmith's.
 async function proveText(
   copy: Uint8Array,
   original: Original,
   cuts: ReadonlyMap<number, PageCut>,
-  shownAt: Set<number>,
+  noted: Noted,
   passages: Passages,
 ): Promise<void> {
   const read = await readPdf(copy);
   // What a reading didn't come to proves nothing.
   if (!read.ok || isCutShort(read)) throw unproven("copy_differs");
   read.text.pages.forEach((p, i) => {
-    if (passages.inShown(p.text)) shownAt.add(i);
+    noted(i, passages.standing(p.text));
   });
   const now = await digestsOf(read);
   if (now.some((said, i) => !cuts.has(i) && said !== original.said[i])) throw unproven("copy_differs");
@@ -1061,11 +1105,11 @@ async function proveReading(
   copy: Uint8Array,
   original: Original,
   cuts: ReadonlyMap<number, PageCut>,
-  shownAt: Set<number>,
+  noted: Noted,
   passages: Passages,
 ): Promise<void> {
   g.release();
-  await proveText(copy, original, cuts, shownAt, passages);
+  await proveText(copy, original, cuts, noted, passages);
   const asks: { readonly page: number; readonly area: Area }[] = [];
   for (const [i, cut] of cuts) for (const area of emptyIn(cut.areas)) asks.push({ page: i, area });
   if (!asks.length) return;

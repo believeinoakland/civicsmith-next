@@ -261,25 +261,40 @@ export const basisSaid = (told: DueTold): View =>
         : "screen.due-date.set-by-dependency",
   );
 
+/** The same of a day that may not have been found in the words cited for it. Then it is told as nobody's, one that a rule
+ *  counts from such a day too. That it has to come before something else makes it nobody's, and stays. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+const whoseSaid = (told: DueTold, isUnfound: boolean): View | null =>
+  isUnfound && told.basisKind !== "dependency" ? null : basisSaid(told);
+
 /** What was noted while an extended date was counted: of the date it extends, then of the extension. */
 const extendedNotes = ({ notes, extension }: Trace): Trace["notes"] =>
   extension === undefined || "undetermined" in extension ? notes : [...notes, ...extension.notes];
 
 /** How it was worked out, whichever way it was; `cited` is the passage that states a stated day, and `doubt` what is said
- *  where that passage wasn't found to give it, so that whose day it is never stands without this. */
-export function workedOut(told: DueTold, cited: ViewPart = null, doubt: ViewPart = null): View {
-  const basis = basisSaid(told);
+ *  where a passage wasn't found to give a day that it goes by, or where this can't be told. Where it was found not to
+ *  (`isUnfound`), that alone is said, and not whose day it is. */
+export function workedOut(
+  told: DueTold,
+  {
+    cited = null,
+    doubt = null,
+    isUnfound = false,
+  }: { readonly cited?: ViewPart; readonly doubt?: ViewPart; readonly isUnfound?: boolean } = {},
+): View {
+  const basis = whoseSaid(told, isUnfound);
   const doubted = doubt === null ? null : layout("note", doubt);
   if ("nothingOwed" in told)
     return together(basis, doubted, layout("note", said(codeWord("calendar", told.nothingOwed))));
   if ("undetermined" in told)
     return together(
-      paragraph(basis),
+      basis === null ? null : paragraph(basis),
       doubted,
       undetermined(becauseOf(told.why)),
       ...(told.also ?? []).map((why) => undetermined(becauseOf(why))),
     );
-  if ("refused" in told) return together(paragraph(basis), doubted, undetermined(said("screen.due-date.not-read")));
+  if ("refused" in told)
+    return together(basis === null ? null : paragraph(basis), doubted, undetermined(said("screen.due-date.not-read")));
   const due = together(strong(said("screen.due-date.falls-due")), gapless, dueSaid(told.due, notesOf(told)), doubted);
   if (told.basisKind === "dependency")
     return list(
@@ -306,7 +321,10 @@ export function workedOut(told: DueTold, cited: ViewPart = null, doubt: ViewPart
     );
   const { trace, extension, observed = [] } = told;
   return together(
-    list([basis, ...ruleSteps(trace), due], { numbered: true }),
+    list(
+      [basis, ...ruleSteps(trace), due].filter((one) => one !== null),
+      { numbered: true },
+    ),
     extension === undefined
       ? null
       : layout("note", said("screen.due-date.extended-due"), gapless, dueSaid(extension.due, extendedNotes(trace))),

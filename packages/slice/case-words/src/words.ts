@@ -640,6 +640,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Highlighted: a record not shown here disagrees with what this case says of when this event was, or whether it took place. The record and who holds it are not named.",
   "contradiction.not_carried":
     "The other side is in the team's record, and this case does not carry it. Nothing more is said of it.",
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  "contradiction.not_in_text":
+    "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
   // canon:g2hjvc — The disclosure reaches one level, and says so
   "contradiction.one_level":
     "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
@@ -731,6 +734,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.place_area": "the area from {x0}, {y0} to {x1}, {y1} in the page's own units",
   "label.place_run": "run {number}, counting the first as 0",
   "label.place_cell": "cell {cell} of sheet {sheet}",
+  "label.place_cell_alone": "cell {cell}",
+  "label.place_cells_alone": "cells {range}",
   "label.place_range": "cells {range} of sheet {sheet}",
   "label.place_slide": "slide {number}",
   "label.place_shape": "shape {number}, counting the first as 0",

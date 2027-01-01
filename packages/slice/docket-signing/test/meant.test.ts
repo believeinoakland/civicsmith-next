@@ -12,7 +12,12 @@ const legs = [1, 2].map((n) => {
   return { target: { kind: "content", document, address }, passages: [{ address, quoted: SAYS }] };
 });
 const finding = { key: "lease", inquiry: "INQ-1", version: "first", claim: "It was not put to a vote.", legs };
-const materials = [1, 2, 9].map((n) => ({ document: `DOC-${n}`, sha256: `file-${n}`, sealed: false }));
+const materials = [1, 2, 9].map((n) => ({
+  document: `DOC-${n}`,
+  sha256: `file-${n}`,
+  sealed: false,
+  travels: { as: "whole" },
+}));
 const edition = { project: "PROJ-1", chain: [finding], materials } as unknown as Edition;
 
 const known = (n: number, words: string) => ({ key: sideKey(passage(n)), in: placesOf(passage(n), []), words });

@@ -196,6 +196,7 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
     copy?.signedIn ? said("screen.docket.told-signed-in") : null,
     copy?.supplied ? said("screen.docket.told-supplied") : null,
     copy == null || copy.cleaned === null ? null : said(codeWord("public-docket", copy.cleaned)),
+    copy?.cleaned === "cleaned_copy" ? said("screen.case.cleaned-without") : null,
     copy?.publicBy == null
       ? null
       : sentences(

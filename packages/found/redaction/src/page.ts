@@ -1,6 +1,6 @@
 // What of a web page its copy holds: the words it shows, and of its markup what is known to say how they are shown. Its
 // scripts, templates and comments, the attributes and descriptions made for programs, and the files it carries in
-// addresses of its own are left out whole, whatever they say; what is kept is searched as what it says decoded.
+// addresses of its own are left out whole, whatever they say, and so is its title; what is kept is searched as what it says decoded.
 
 import { asShown } from "./entities.ts";
 import { Refused, unproven } from "./refusal.ts";
@@ -259,8 +259,10 @@ function unkept(m: Markup, passages: Passages, put: Put): void {
       else if (kept !== style) put(open, close, kept);
     } else if (code[e.index] === 1) {
       if (source.slice(open, close).trim() !== "") put(open, close, "", local === "script" ? "script" : "program");
-    } else if (local === "title" && inside && says(passages, asShown(source.slice(open, close))))
+    } else if (local === "title" && inside && source.slice(open, close).trim() !== "") {
+      // What a page or a drawing in it is called stands nowhere on it, as a file's own properties don't.
       put(open, close, "", "words");
+    }
     const other = !ELEMENTS.has(local) && says(passages, name) ? "x-x" : name;
     if (other !== name) put(e.from + 1, e.from + 1 + name.length, other, "words");
     if (to > close && (other !== name || source.slice(close, to).toLowerCase() !== `</${local}>`))

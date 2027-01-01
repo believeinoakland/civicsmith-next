@@ -28,7 +28,7 @@ export const redaction = vocabulary<Met>()({
   active_content: "Scripts and other active parts",
   signatures: "Signatures",
   thumbnails: "Small previews",
-  text_descriptions: "Descriptions of pictures",
+  text_descriptions: "Descriptions for people who can't see the page",
   drawings: "Drawings",
   notes: "Notes",
   links: "Links",

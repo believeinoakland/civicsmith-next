@@ -1227,6 +1227,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.self-attested": { en: "Self-attested only" },
   "screen.published.self-attested-by": { en: "Relied on all the same by" },
+  "screen.published.side-amount-entered": {
+    en: "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
+  },
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
@@ -1418,6 +1421,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.place-run": { en: "run {number}, counting the first as 0" },
   "screen.published.place-cell": { en: "cell {cell} of sheet {sheet}" },
   "screen.published.place-range": { en: "cells {range} of sheet {sheet}" },
+  "screen.published.place-cell_alone": { en: "cell {cell}" },
+  "screen.published.place-cells_alone": { en: "cells {range}" },
   "screen.published.place-slide": { en: "slide {number}" },
   "screen.published.place-shape": { en: "shape {number}, counting the first as 0" },
   "screen.published.place-paragraph": { en: "paragraph {number}, counting the first as 1" },

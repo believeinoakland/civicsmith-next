@@ -15,11 +15,12 @@ import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusa
 import { sayings } from "./said.ts";
 import {
   addTimes,
+  bothStood,
   type Copy,
   type LeftOuts,
   MARK,
-  type Passages,
-  shownOr,
+  Passages,
+  StillShown,
   type Times,
   withoutStretches,
 } from "./words.ts";
@@ -128,7 +129,16 @@ export async function redactText(
     format === "html"
       ? await room.within((own) => unseenIn(written, passages, again, options, own))
       : new Set<number>();
-  const shownAt = again.pieces.filter((p, i) => unseen.has(i) || passages.inShown(says(p.text))).map((p) => p.place);
+  const still = new StillShown(passages);
+  let before: string | null = null;
+  again.pieces.forEach(({ text: now, place }, i) => {
+    const shown = says(now);
+    const joined = Passages.across(before, shown);
+    const stood = passages.standing(shown, unseen.has(i));
+    const isUntold = unseen.has(i) && !passages.isIn(shown);
+    still.note(place, joined === null ? stood : bothStood(stood, passages.standing(joined)), isUntold);
+    before = shown;
+  });
   if (format === "html") proveHtml(written, passages, again);
   else {
     const inPlaces = placed(passages, again, says);
@@ -140,7 +150,7 @@ export async function redactText(
     if (passages.isPast(inPlaces, all)) throw unproven("still_hidden");
   }
   if (again.holdsFiles) throw unproven("part_unread");
-  return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
+  return { bytes: copy, stillShown: still.settled(options.allow), unread: [] };
 }
 
 // The pieces that an extent may name, by their number: a paragraph's are found at once, since a long text may be asked
@@ -412,7 +422,13 @@ async function unseenIn(
 // How often the passages of a reading show what was removed.
 function placed(passages: Passages, again: Reading, says: (s: string) => string): Times {
   const times: Times = new Map();
-  for (const p of again.pieces) addTimes(times, passages.timesIn(says(p.text)));
+  let before: string | null = null;
+  for (const p of again.pieces) {
+    const now = says(p.text);
+    addTimes(times, passages.timesIn(now));
+    addTimes(times, passages.timesAcross(before, now));
+    before = now;
+  }
   return times;
 }
 
@@ -526,22 +542,29 @@ async function redactRows(
   if (!again.ok || again.dialect?.delimiter !== read.dialect?.delimiter) throw unproven("copy_differs");
   const now = cellsAt(again);
   if (now.size !== at.size) throw unproven("copy_differs");
-  const shownAt: Extent[] = [];
+  const still = new StillShown(passages);
   const inCells: Times = new Map();
+  let before: { readonly row: number; readonly says: string } | null = null;
   for (const f of fields) {
     const says = now.get(`${f.row}:${f.column}`) ?? "";
     if (says !== (left.get(f) ?? f.says)) throw unproven("copy_differs");
+    const beside: string | null = before?.row === f.row ? before.says : null;
+    before = { row: f.row, says };
     addTimes(inCells, passages.timesIn(says));
-    if (passages.inShown(says)) {
-      const cell = `${letters(f.column)}${f.row}`;
-      shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
-    }
+    addTimes(inCells, passages.timesAcross(beside, says));
+    const joined = Passages.across(beside, says);
+    const stood = passages.standing(says);
+    const cell = `${letters(f.column)}${f.row}`;
+    still.note(
+      { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell },
+      joined === null ? stood : bothStood(stood, passages.standing(joined)),
+    );
   }
   // One that stands in the whole more often than in its cells runs over two, or is written in another way.
   provePlain(decode(copy, "delimited", null).text, passages, inCells);
   const { holdsFiles } = await readPieces(copy, "delimited", null, options.yieldNow, new Room(TEXTS_MOST), () => {});
   if (holdsFiles) throw unproven("part_unread");
-  return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
+  return { bytes: copy, stillShown: still.settled(options.allow), unread: [] };
 }
 
 const letters = (n: number): string =>

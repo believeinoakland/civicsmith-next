@@ -18,7 +18,7 @@ import { BASIS_NAME } from "./declare.ts";
 import { isOwedTo, standsForAll } from "./duties.ts";
 import { type Earns, earnsOf, Look, stronger } from "./earns.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
-import { compare, isNone, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
+import { compare, isNone, isUndoneTo, limitOf, type Now, namedBy, nowOf, type OccurrenceNow, reaches } from "./now.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { readsAs } from "./walk.ts";
@@ -129,7 +129,8 @@ export const citableStill: typeof C.citableStill = (reading, _tx, ctx, question,
   const role = carried?.carried.role ?? (before as Judged).role;
   const held = carried?.carried ?? (before as Judged).held;
   const known = before?.stood ?? carried?.carried.stood ?? null;
-  const now = nowOf(state, target);
+  const limitedTo = question !== null ? question.limitedTo : (before?.on.limitedTo ?? null);
+  const now = nowOf(state, target, limitedTo);
   const refused = refusalNow(state, ctx, {
     target,
     held,
@@ -138,7 +139,7 @@ export const citableStill: typeof C.citableStill = (reading, _tx, ctx, question,
     startedBy: known?.startedBy ?? null,
     limited: (carried ?? (before as Judged)).limited,
     question: question?.id ?? null,
-    limitedTo: question !== null ? question.limitedTo : (before?.on.limitedTo ?? null),
+    limitedTo,
   });
   if (refused !== null) return refused as Refusal<C.LegUncitable>;
   const stood: LegStood = {
@@ -237,6 +238,8 @@ function refusalNow(state: State, ctx: CallContext, asked: Asked): Refusal<Judgm
   };
   const why = notCitable(asked);
   if (why !== null) return told(why);
+  // One that others derive still is cited anew by nobody to whom it is undone.
+  if (held === null && isUndoneTo(state, ctx, target, asked.now)) return told("connection_underived");
   // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
   if (target.kind === "inquiry" && asked.question !== null) {
     const { question } = asked;

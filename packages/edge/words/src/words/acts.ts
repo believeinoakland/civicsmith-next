@@ -1744,7 +1744,7 @@ export const WARNED_ACTS = {
   ],
   expunge_document: [
     "Remove for good",
-    "The document, its files, its text and its history are removed. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
+    "The document, its files, its text and its history are removed. An approved copy of it with parts covered is a document of its own, and stays until it is removed too. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
   ],
   open_my_part: [
     "Open my part of this copy",

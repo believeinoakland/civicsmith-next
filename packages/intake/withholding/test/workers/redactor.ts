@@ -15,8 +15,9 @@ export const nameIn = (words: string, reason = "It names a private person."): Re
 };
 type Refused = Extract<Awaited<ReturnType<Redactor>>, { readonly ok: false }>;
 export function redactorOf() {
-  const next: { refuses: Omit<Refused, "ok"> | null } = { refuses: null };
-  const redactor: Redactor = async (original, read, removals) => {
+  const next: { refuses: Omit<Refused, "ok"> | null; stays: readonly string[] } = { refuses: null, stays: [] };
+  const redactor: Redactor = async (original, read, removals, stays) => {
+    next.stays = stays;
     if (next.refuses !== null) return { ok: false, ...next.refuses };
     let text = new TextDecoder().decode((await read(0, original.bytes)) ?? new Uint8Array());
     for (const { place } of removals)

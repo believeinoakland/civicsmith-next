@@ -12,6 +12,7 @@
 //   whether a calculation went stale since, for a call       `staleTold` (`now.ts`), asked in that call's own sight
 //   whether a duty moved or is none since, for a call        `dutyTold` (`duties.ts`), the same
 //   whether there is a duty still, for all alike             `dutyRead` (`duties.ts`), asked by who may read the finding
+//   whether a connection derives still, for all alike        `nowOf` (`now.ts`), the same; and for a call `isUndoneTo`
 //   what a leg on it earns                                   `earnsOf` (`earns.ts`)
 //   whether a leg may rest there                             `judge.ts`, by `refusalNow`
 //   the facts the grading method is given of a leg           `readLeg` (`legs.ts`)
@@ -51,7 +52,8 @@
 //   none, or told                   a later move of its kind                             yes, as another move
 //   That a calculation went stale is told to each from the day on which it did for them, where that is after
 //   the leg cited it: it is worked out for the call, and `compared` has only when that was (`known`). So is that a duty
-//   stands otherwise, or is none; `compared` has besides how it stood where that was so to all its readers.
+//   stands otherwise, or is none; `compared` has besides how it stood where that was so to all its readers. A connection
+//   undone to some of them alone is told to each of those, by a move of its own that `compared` never has.
 import { type Instant, instantAt, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {

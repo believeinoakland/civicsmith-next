@@ -105,6 +105,7 @@ import { idText, isObject, json, memberReason, memberText, text, textOrNull, who
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
+import { countsUnfound } from "./unfound.ts";
 import { keepRecompute, workedOut } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -889,7 +890,9 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
     for (const { id } of ask.occurrence === null ? [] : rows) {
       const row = calculationRow(state, ctx, text(id));
       if (row === null || ask.occurrence === null) continue;
-      const meets = meetsRule(row, ask.rule);
+      const judged = meetsRule(row, ask.rule);
+      // By a figure that its source doesn't have, nobody is told to have met the duty, nor to be overdue beside it.
+      const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id));
       const isDoubted = meets !== false && stale.length > 0 && stale.every((by) => by === "limit");
