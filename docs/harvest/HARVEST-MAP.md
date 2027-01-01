@@ -2258,6 +2258,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1395** [Nobody is late by a day that isn't in its paper, what went with a withdrawn event is said where a member looks for it, and a figure is tied to its event afterward](rulings/1395.md). 1 January 2027, a session, under Bob's delegation
 - **1401** [No more walks for now: the interface to AI models and the open notices come first, for a clean build](rulings/1401.md). 1 January 2027, Bob
 - **1402** [Addresses, phone numbers and email addresses that an investigation needs are kept in the record, and published only where they are public already and material to the case](rulings/1402.md). 1 January 2027, Bob
+- **1403** [A member may not call a person or an office corrupt, a liar, a crook or the like in a conclusion, a bias statement in force, or words that leave the team](rulings/1403.md). 1 January 2027, Bob
+- **1404** [Three steps in the guides say what the page shows](rulings/1404.md). 1 January 2027, Bob
+- **1405** [A letter and a lawyer's packet don't count as published: they may give a person's home address, phone number or email address](rulings/1405.md). 1 January 2027, Bob
+- **1408** [Whoever lands a change names the packages that it asks something of, and only those get a notice](rulings/1408.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 

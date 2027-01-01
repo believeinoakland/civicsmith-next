@@ -124,6 +124,20 @@ export async function history(db, key) {
     FROM history h JOIN change c ON c.id = h.change WHERE h.key = ? ORDER BY c.seq, h.n`, key);
 }
 
+// One change: what it did, and for each entry whom it gave notices and whom it looked at and asked nothing. `notices` is
+// null for a change that doesn't say; `owes` is what one that isn't applied says.
+export async function change(db, id) {
+  const c = await one(db, "SELECT id, at, by, role, authority, reason, source, state, ops, approved_at, backs_out FROM change WHERE id = ?", id);
+  if (!c) throw new CanonError(`no change ${id}`);
+  const { notices: kept = null, owes = null } = JSON.parse(c.ops);
+  const did = await all(db, "SELECT h.op, h.target, h.key, e.title FROM history h LEFT JOIN entry e ON e.key = h.key WHERE h.change = ? ORDER BY h.n", id);
+  const keys = Object.entries(kept ?? {}).flatMap(([k, n]) => [k, ...n.named.map((x) => x.package), ...n.looked_at]);
+  const titled = new Map((await all(db, "SELECT key, title FROM entry WHERE key IN (SELECT value FROM json_each(?))", JSON.stringify(keys))).map((e) => [e.key, e]));
+  const name = (k) => (titled.has(k) ? nameOf(titled.get(k)) : k);
+  return { ...c, ops: undefined, did, owes: did.length ? undefined : owes, notices: kept && Object.entries(kept).map(([key, n]) => ({ key, title: titled.get(key)?.title ?? "",
+    named: n.named.map((x) => ({ ...x, name: name(x.package) })), looked_at: n.looked_at.map((p) => ({ package: p, name: name(p) })) })) };
+}
+
 // The entries recorded as coming from an old id or passage (harvest map §6 item 185): every word given must
 // appear in the source's document and locator, so "strength.md R40" finds R40 of that module only.
 export async function fromOld(db, text, limit = 20) {
@@ -406,22 +420,23 @@ function statementsFor(db, m) {
 const appliedCount = async (db) =>
   (await one(db, "SELECT COUNT(*) AS n FROM change WHERE state IN ('applied', 'backed_out')")).n;
 
-async function commit(db, muts, change, { approve = false, base, extra = [] }) {
+async function commit(db, muts, change, { approve = false, base, notices: { told, kept }, extra = [] }) {
+  const ops = Object.keys(kept).length ? JSON.stringify({ ...JSON.parse(change.ops), notices: kept }) : change.ops;
   const stmts = [
     // Refuses the whole batch if another change was applied since this one was planned.
     db.prepare(`INSERT INTO guard (ok) SELECT CASE WHEN (SELECT COUNT(*) FROM change WHERE state IN ('applied', 'backed_out')) = ? THEN 1 ELSE 0 END`).bind(base),
     db.prepare("DELETE FROM guard"),
   ];
   if (approve) {
-    stmts.push(db.prepare("UPDATE change SET state = 'applied', authority = 'bob', approved_at = ? WHERE id = ? AND state = 'pending'").bind(now(), change.id));
+    stmts.push(db.prepare("UPDATE change SET state = 'applied', authority = 'bob', approved_at = ?, ops = ? WHERE id = ? AND state = 'pending'").bind(now(), ops, change.id));
   } else {
     stmts.push(db.prepare(`INSERT INTO change (id, at, by, role, authority, reason, source, state, ops, backs_out)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?)`).bind(change.id, now(), change.by, change.role, change.authority,
-      change.reason, change.source || "", change.ops, change.backs_out || null));
+      change.reason, change.source || "", ops, change.backs_out || null));
   }
   // The notices this change raises go in with it, so a change is never applied without them.
   const at = now();
-  for (const n of await raised(db, muts)) stmts.push(noticeUpsert(db, { ...n, kind: "requirement" }, change.id, at));
+  for (const n of told) stmts.push(noticeUpsert(db, { ...n, kind: "requirement" }, change.id, at));
   muts.forEach((m, n) => {
     stmts.push(...statementsFor(db, m));
     stmts.push(db.prepare("INSERT INTO history (change, n, key, target, op, before, after) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -449,7 +464,9 @@ export async function fold(db, req, who) {
     const base = await appliedCount(db);
     const { muts, guarded, refs } = await plan(db, req);
     const change = { id: newId("c"), by: who.by, role: who.role, authority: "delegated", reason: req.reason,
-      source: req.source || "", ops: JSON.stringify(req) };
+      source: req.source || "", ops: JSON.stringify({ ...req, notices: undefined }) };
+    const touched = await concerned(db, muts), asked = await askedBy(db, req, muts, refs);
+    await refuseUnsaid(db, req, muts, touched, asked);
     if (guarded) {
       // Bob reads each change to an existing entry on its own; each carries its own reason (note).
       const bare = req.ops.map((o, i) => ({ o, i })).filter(({ o }) => ["edit", "move", "retire", "unlink", "prop", "unsource"].includes(o.op) && !String(o.note || "").trim());
@@ -459,7 +476,7 @@ export async function fold(db, req, who) {
       return { pending: change.id, note: "this change touches a branch guarded by Bob; it waits for his approval in the viewer" };
     }
     try {
-      await commit(db, muts, change, { base });
+      await commit(db, muts, change, { base, notices: telling(touched, asked) });
       return { applied: change.id, keys: refs, added: muts.filter((m) => m.op === "add").map((m) => ({ key: m.key, title: m.after.title })) };
     } catch (e) {
       if (!(e instanceof CanonError && e.details?.retry) || attempt === 2) throw e;
@@ -503,7 +520,8 @@ export async function backOut(db, req, who) {
   });
   const base = await appliedCount(db);
   const change = { id: newId("c"), by: who.by, role: who.role, authority: "delegated", reason: req.reason, ops: JSON.stringify({ backout: c.id }), backs_out: c.id };
-  await commit(db, muts, change, { base, extra: [db.prepare("UPDATE change SET state = 'backed_out' WHERE id = ?").bind(c.id)] });
+  const notices = telling(await concerned(db, muts), await askedByUndoing(db, c));
+  await commit(db, muts, change, { base, notices, extra: [db.prepare("UPDATE change SET state = 'backed_out' WHERE id = ?").bind(c.id)] });
   return { applied: change.id, backed_out: c.id };
 }
 
@@ -520,8 +538,9 @@ export async function approve(db, id) {
   }
   try {
     const base = await appliedCount(db);
-    const { muts } = await plan(db, req);
-    await commit(db, muts, c, { approve: true, base });
+    const { muts, refs } = await plan(db, req);
+    const notices = telling(await concerned(db, muts), await askedBy(db, req, muts, refs));
+    await commit(db, muts, c, { approve: true, base, notices });
   } catch (e) {
     // A second approval racing the first (a double click): report the first's result, not its conflict.
     const now2 = await one(db, "SELECT state, authority FROM change WHERE id = ?", id);
@@ -638,20 +657,22 @@ async function livePackages(db) {
     UNION SELECT DISTINCT package FROM uses`)).map((r) => r.package));
 }
 
-// The packages a change gives notices to, with the subject of each: for each entry it adds, changes in
-// substance, retires or restores, the packages that cite it or implement it or a group above it; for each
-// implements link added or removed, its package. Only packages with code (livePackages) get them.
-async function raised(db, muts) {
+// What a change touches that a package may have to answer, and whom: for each entry it adds, changes in substance,
+// retires or restores, the packages that cite it or implement it or a group above it; for each implements link added
+// or removed, under the entry it points to, its package. A Map from the entry's key to a Map from each package to the
+// key it implements, or null where it only cites. Only packages with code (livePackages) are in it.
+async function concerned(db, muts) {
   const live = await livePackages(db);
-  if (!live.size) return [];
-  const local = new Map();
+  const local = new Map(), out = new Map();
   for (const m of muts) if (m.target === "entry") local.set(m.key, m.after);
-  const out = new Map();
-  const give = (pkg, subject) => { if (live.has(pkg)) out.set(`${pkg} ${subject}`, { package: pkg, subject }); };
+  const on = (subject) => out.get(subject) ?? out.set(subject, new Map()).get(subject);
+  const give = (pkg, subject, through) => { if (live.has(pkg)) on(subject).set(pkg, on(subject).get(pkg) ?? through); };
   for (const m of muts) {
     const r = m.after || m.before;
-    if (m.target === "link" && r.rel === "implements") give(r.src, r.dst);
+    if (m.target === "link" && r.rel === "implements") { on(r.dst); give(r.src, r.dst, r.dst); }
     if (m.target !== "entry" || (m.before && !SUBSTANCE.some((f) => m.before[f] !== m.after[f]))) continue;
+    on(m.key);
+    if (!live.size) continue;
     const chain = [m.key];
     for (const start of new Set([m.after.parent, m.before?.parent])) {
       for (let k = start, n = 0; k && n < 64; n++) {
@@ -659,11 +680,80 @@ async function raised(db, muts) {
         k = local.has(k) ? local.get(k).parent : (await getEntry(db, k))?.parent;
       }
     }
-    const rows = await all(db, `SELECT src AS package FROM link WHERE rel = 'implements' AND dst IN (${chain.map(() => "?").join(",")})
-      UNION SELECT package FROM citation WHERE key = ? AND package IS NOT NULL`, ...chain, m.key);
-    for (const p of rows) give(p.package, m.key);
+    const rows = await all(db, `SELECT src AS package, dst AS through FROM link WHERE rel = 'implements' AND dst IN (${chain.map(() => "?").join(",")})
+      UNION SELECT package, NULL FROM citation WHERE key = ? AND package IS NOT NULL`, ...chain, m.key);
+    for (const p of rows) give(p.package, m.key, p.through);
   }
-  return [...out.values()];
+  return out;
+}
+
+const nameOf = (e) => e.title.match(/^`([^`]+)`/)?.[1] ?? e.key;
+
+// Who a fold says still owes something (its `owes`): a Map from an entry's key to { named: [{ package, asks }] }.
+async function askedBy(db, { owes = {} }, muts, refs) {
+  if (!owes || typeof owes !== "object" || Array.isArray(owes)) throw new CanonError('"owes" gives, for each entry\'s key, a list of { "package", "asks" }');
+  const touched = new Set(muts.flatMap((m) => (m.target === "link" ? [m.key, (m.after || m.before).dst] : [m.key])));
+  const pkgs = new Map();
+  for (const e of [...await packages(db), ...muts.filter((m) => m.target === "entry" && m.after.kind === "package").map((m) => m.after)]) pkgs.set(e.key, e.key).set(nameOf(e), e.key);
+  const out = new Map();
+  for (const [key, list] of Object.entries(owes)) {
+    const subject = resolve({ refs }, key), named = [];
+    if (!touched.has(subject)) throw new CanonError(`owes: this fold doesn't change ${key}`);
+    if (!Array.isArray(list)) throw new CanonError(`owes, ${key}: give a list of { "package", "asks" }, or [] where no package owes anything`);
+    for (const one of list) {
+      const pkg = pkgs.get(resolve({ refs }, one?.package)), asks = String(one?.asks ?? "").trim();
+      if (!pkg) throw new CanonError(`owes, ${key}: no current package ${one?.package}`);
+      if (!asks) throw new CanonError(`owes, ${key}: say in a sentence what it asks of ${one.package} ("asks")`);
+      if (named.some((n) => n.package === pkg)) throw new CanonError(`owes, ${key}: ${one.package} is named twice`);
+      named.push({ package: pkg, asks });
+    }
+    out.set(subject, { named });
+  }
+  return out;
+}
+
+// Who owes something once a change is undone: the packages it named, and those that had taken or closed its notice.
+// An entry for which the change named nobody and said nothing, as before folds had `owes`, is left out.
+async function askedByUndoing(db, c) {
+  const acted = await all(db, `SELECT DISTINCT package, subject FROM notice WHERE kind = 'requirement' AND state != 'open'
+    AND EXISTS (SELECT 1 FROM json_each(notice.sources) WHERE value = ?)`, c.id);
+  return new Map(Object.entries(JSON.parse(c.ops).notices ?? {}).map(([subject, was]) => {
+    const named = was.named.map((n) => ({ package: n.package, asks: `Change ${c.id} is undone. It had asked: ${n.asks}` }));
+    for (const a of acted) if (a.subject === subject && !named.some((n) => n.package === a.package)) named.push({ package: a.package, asks: `Change ${c.id}, of which this package had a notice, is undone.` });
+    return [subject, { named, looked_at: was.looked_at.filter((p) => !named.some((n) => n.package === p)) }];
+  }));
+}
+
+// The notices a change raises (`told`), and what is kept of it with the change (`kept`): for each entry the packages named,
+// and those it concerns that were looked at and asked nothing. Where nothing was said of an entry, all it concerns are told.
+function telling(touched, asked) {
+  const told = [], kept = {};
+  for (const subject of new Set([...touched.keys(), ...asked.keys()])) {
+    const all = [...(touched.get(subject)?.keys() ?? [])], said = asked.get(subject);
+    if (!said) { told.push(...all.map((p) => ({ package: p, subject }))); continue; }
+    told.push(...said.named.map((n) => ({ package: n.package, subject, detail: n.asks })));
+    kept[subject] = { named: said.named, looked_at: said.looked_at ?? all.filter((p) => !said.named.some((n) => n.package === p)) };
+  }
+  return { told, kept };
+}
+
+// Refuses a fold that leaves out of `owes` an entry it changes, listing for each such entry the packages to look at.
+const PLACES_SHOWN = 3;
+async function refuseUnsaid(db, req, muts, touched, asked) {
+  const unsaid = [...touched.keys()].filter((k) => !asked.has(k));
+  if (!unsaid.length) return;
+  const sites = await all(db, "SELECT key, package, path, line FROM citation WHERE key IN (SELECT value FROM json_each(?)) ORDER BY path, line", JSON.stringify(unsaid));
+  const names = new Map((await packages(db)).map((e) => [e.key, nameOf(e)])), details = {};
+  for (const key of unsaid) {
+    const added = muts.findIndex((m) => m.op === "add" && m.key === key), ref = req.ops[added]?.ref;
+    const entry = added < 0 ? await getEntry(db, key) : muts[added].after;
+    details[`${added < 0 ? key : ref ? `@${ref}` : `op ${added + 1} (give it a ref)`} ${entry.title}`] = [...touched.get(key)].map(([pkg, through]) => {
+      const at = sites.filter((s) => s.key === key && s.package === pkg);
+      const cites = at.length ? [`cites it in ${at.length}: ${at.slice(0, PLACES_SHOWN).map((s) => `${s.path}:${s.line}`).join(", ")}${at.length > PLACES_SHOWN ? ", ..." : ""}`] : [];
+      return `${names.get(pkg) ?? pkg} ${[...(through ? [`implements ${through === key ? "it" : through}`] : []), ...cites].join("; ")}`;
+    }).sort();
+  }
+  throw new CanonError('nothing was applied: the fold\'s "owes" must say, for each entry it changes, who still owes something. Look at the places below, then give each entry, under its key or @ref, a list of { "package", "asks": one sentence }, or [] where no package owes anything', details);
 }
 
 // Raises a notice, or adds the source to the open notice on the same package and subject.
@@ -869,7 +959,7 @@ export async function doneNotices(db, { ids, by }) {
 // changed in substance after `departed_at` (when the branch left main), a requirement notice on the citing
 // package, its sources the changes since then. Only packages with code get them, one open notice per
 // package and subject; a change a notice on the same package and subject already lists is skipped, so a rerun
-// raises nothing new. Contract notices are the command's, which reads who must act (`cli/stated.mjs`).
+// raises nothing new, and so is one whose author looked at the package and asked nothing of it. Contract notices are the command's, which reads who must act (`cli/stated.mjs`).
 export async function merged(db, { source, departed_at: departed, cited = [] }) {
   if (!source || !String(source).trim()) throw new CanonError("name the merge (source)");
   if (!departed || Number.isNaN(Date.parse(departed))) throw new CanonError("give the time the branch left main (departed_at)");
@@ -883,7 +973,8 @@ export async function merged(db, { source, departed_at: departed, cited = [] }) 
     if (!live.has(c.package) || !(await isPackage(c.package))) continue;
     const rows = await all(db, `SELECT h.change, h.before, h.after FROM history h JOIN change c ON c.id = h.change
       WHERE h.key = ? AND h.target = 'entry' AND c.state IN ('applied', 'backed_out') AND COALESCE(c.approved_at, c.at) > ?
-      ORDER BY c.seq, h.n`, c.key, since);
+      AND NOT EXISTS (SELECT 1 FROM json_each(c.ops, '$.notices."' || h.key || '".looked_at') WHERE value = ?)
+      ORDER BY c.seq, h.n`, c.key, since, c.package);
     const done = await listed(c.package, c.key);
     const changes = [...new Set(rows.filter((r) => {
       const b = r.before ? JSON.parse(r.before) : null, a = r.after ? JSON.parse(r.after) : null;

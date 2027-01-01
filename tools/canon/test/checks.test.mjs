@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { asksOfCode, coverage, dependencies, lostOf, noticeAsks, owed, standing, unclaimed, upward } from "../cli/checks.mjs";
+import { owing } from "./owes.mjs";
 
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
 const held = (files) => ({ list: () => Object.keys(files).sort(), read: (p) => files[p] });
@@ -87,12 +88,14 @@ const requirement = (before, after, when = "2026-01-01T00:00:00Z") => ({ kind: "
 
 test("a notice asks nothing of the code only where a title, a reason or a place is all that changed", () => {
   assert.equal(noticeAsks(requirement(entry(), entry({ why: "x", title: "u", parent: "q" }))), false);
+  assert.equal(noticeAsks({ ...requirement(entry(), entry({ why: "x" })), detail: "Newly cited by merge abc; the entry changed." }), false);
   for (const n of [
     requirement(entry(), entry({ body: "c", why: "x" })),
     requirement(entry(), entry({ standing: "provisional" })),
     requirement(entry(), entry({ status: "retired" })),
     requirement(null, entry()),
     requirement(entry(), entry()),
+    { ...requirement(entry(), entry({ why: "x" })), detail: "Show the reason." },
     { kind: "contract", at: "2026-01-01T00:00:00Z" },
     { kind: "flaw", at: "2026-01-01T00:00:00Z" },
   ]) assert.equal(noticeAsks(n), true);
@@ -120,7 +123,7 @@ function repository(t) {
   const commit = (files, when) => { write(files); git("add", "-A"); execFileSync("git", ["commit", "-qm", "c", "--date", when], { cwd: root, env }); return git("rev-parse", "HEAD"); };
   const file = (name, value) => { const p = join(outside, name); writeFileSync(p, typeof value === "string" ? value : JSON.stringify(value)); return p; };
   git("init", "-q", "-b", "main");
-  const { a, b, r } = JSON.parse(run("fold", file("seed.json", { reason: "seed", ops: [
+  const { a, b, r } = JSON.parse(run("fold", file("seed.json", owing({ reason: "seed", ops: [
     { op: "add", ref: "p", kind: "group", title: "Packages" },
     { op: "add", kind: "property", title: "tier", ref: "tier" },
     { op: "add", ref: "a", parent: "@p", kind: "package", title: "`found/signatures`: signing" },
@@ -132,7 +135,7 @@ function repository(t) {
     { op: "add", ref: "n", parent: "@p", kind: "package", title: "`slice/nowhere`: not built yet" },
     { op: "prop", key: "@n", name: "tier", value: "slices" },
     { op: "link", src: "@b", rel: "implements", dst: "@r" },
-  ] })).out).keys;
+  ] }))).out).keys;
   const list = "# x\n\n<!-- canon:keys -->\n<!-- /canon:keys -->\n";
   const base = commit({
     "packages/found/signatures/package.json": manifest("@civicsmith/found-signatures"),
