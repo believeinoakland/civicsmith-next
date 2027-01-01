@@ -60,7 +60,7 @@ import type {
 import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
-import { asStands, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
+import { allIdsOf, asStands, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -272,7 +272,8 @@ export async function triggersOf(
         break;
       }
       for (const event of read.value.items)
-        if (event.kind === t.eventKind && isPlacedIn(event, from, to) && namesEntity(event, ids)) take(event);
+        if (event.kind === t.eventKind && isPlacedIn(event, from, to) && namesEntity(event, ids))
+          take({ ...event, aliases: allIdsOf(state, ctx, event) });
       if (read.value.next === null) break;
       after = read.value.next;
     }

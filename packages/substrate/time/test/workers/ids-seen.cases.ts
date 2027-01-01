@@ -102,29 +102,28 @@ export const Cases = casesObject({
         };
         return wrote(w, holdEventFound, given, admin);
       };
-      const [one, two] = [await held(docs[0]), await held(docs[1])];
+      const one = await held(docs[0]);
       const seen = (n: number) => {
         const ctx = { ...bo, sight: { ...bo.sight, projects: [otherProject(n)] } } as CallContext;
         return Object.fromEntries(eventIdsSeen(w.time, ctx, one.id).map(({ id, since, by }) => [id, { since, by }]));
       };
       at(1);
-      await wrote(w, mergeEvents, { keep: one.id, absorb: two.id, reason: "One vote." }, admin);
+      const second = await wrote(w, askForDate, asRead(docs[1]), admin);
+      const given = { event: one.id, attestation: { datedFact: second.id, passage: null } };
+      const attestations = [(await wrote(w, attest, given, admin)).attestations.at(-1)?.id ?? ""];
       at(2);
-      const attestations = [two.attestations[0]?.id ?? ""];
       const { split } = await wrote(w, splitEvent, { event: one.id, attestations, reason: "They are two." }, admin);
       at(3);
       await wrote(w, mergeEvents, { keep: one.id, absorb: split.id, reason: "One after all." }, admin);
       at(4);
-      const [first, last] = [minute(1), minute(3)];
+      const last = minute(3);
       const by = (doc: string, since: string | null) => ({ since, by: [{ since, documents: [doc] }] });
       assert.deepEqual(seen(2), {
         [one.id]: by(docs[1], last),
-        [two.id]: by(docs[1], last),
         [split.id]: by(docs[1], null),
       });
       const own = {
         [one.id]: by(docs[0], null),
-        [two.id]: by(docs[0], first),
         [split.id]: by(docs[0], last),
       };
       assert.deepEqual(seen(1), own);
@@ -134,7 +133,7 @@ export const Cases = casesObject({
       const more = await wrote(w, askForDate, asRead(docs[0]), admin);
       await wrote(w, attest, { event: one.id, attestation: { datedFact: more.id, passage: null } }, admin);
       const sinces = (of: Readonly<Record<string, { readonly since: string | null }>>) =>
-        [one.id, two.id, split.id].map((id) => of[id]?.since);
-      assert.deepEqual(sinces(seen(1)), [null, first, last]);
+        [one.id, split.id].map((id) => of[id]?.since);
+      assert.deepEqual(sinces(seen(1)), [null, last]);
     },
 });

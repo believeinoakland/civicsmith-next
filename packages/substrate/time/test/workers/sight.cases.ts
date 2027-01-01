@@ -381,9 +381,10 @@ export const Cases = casesObject({
     await wrote(w, mergeEvents, { keep: keep.id, absorb: absorb.id, reason: "One meeting." });
     assert.deepEqual(await read(keep.id), ["canceled", null], "the kept event's own stand");
     assert.deepEqual(await read(keep.id, w.ctx.bo), ["scheduled", pier]);
+    const third = await wrote(w, attest, { event: keep.id, attestation: testimony("I heard.") });
     const { split } = await wrote(w, splitEvent, {
       event: keep.id,
-      attestations: [absorb.attestations[0]?.id],
+      attestations: [third.attestations.at(-1)?.id],
       reason: "Two meetings.",
     });
     assert.deepEqual(

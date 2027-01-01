@@ -59,13 +59,15 @@ export function notOwnOf(state: TimeState, tx: Transaction, event: EventId, by: 
 }
 
 /** A joining that may be undone: the event absorbed, the one it was joined to (`into`), and the one that stands for it
- *  now; what of the attestations there are its own and stayed (`own`); what was added since to what the two then were,
- *  and by no other joining (`since`), the relations with the end that lies there; and who joined them, when and why. */
+ *  now; what of the attestations there are its own and stayed (`own`), and what was the other's then (`other`); what was
+ *  added since to what the two then were, and by no other joining (`since`), the relations with the end that lies there;
+ *  and who joined them, when and why. */
 export type Joining = {
   readonly absorbed: EventId;
   readonly into: EventId;
   readonly stands: EventId;
   readonly own: readonly string[];
+  readonly other: readonly string[];
   readonly since: {
     readonly attestations: readonly string[];
     readonly relations: readonly { readonly id: string; readonly end: "from" | "to" }[];
@@ -135,6 +137,7 @@ export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId)
     into,
     stands,
     own: of("own"),
+    other: of("other"),
     since: { attestations: of("since"), relations },
     log,
   };

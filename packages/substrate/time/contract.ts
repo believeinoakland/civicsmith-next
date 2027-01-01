@@ -632,7 +632,8 @@ export type EventRelation = {
  *  participants; what it concerns; the larger event it is within, as the call may see it (held with the event, where it
  *  sees that event and the attestation stating it, else by a `within` relation through an attestation it may see; where
  *  what the call sees would have an event lie within itself, the statement attested last counts for nothing); its
- *  attestations; and the old identifiers of acts that are its aliases.
+ *  attestations; and its `aliases`, the old ids of acts and of events joined into it: an op names those events
+ *  alone that the call saw.
  *  `putOff` says that it was put off and its new day is not known, as the call may see it, so that nothing is timed from
  *  the day it holds: its status is `postponed`; or `rescheduled` while its when is not settled to be another day than the
  *  one it held when it was put off. A date its status's attestation states is its when only once that attestation
@@ -829,8 +830,8 @@ export const addParticipant: Op<
   "authored"
 > = acts.addParticipant;
 
-/** Takes a participant, the entity it now resolves to and a reason, and corrects it forward; what depended on it is
- *  noticed through the cascade, and what the cascade could not reach is answered. */
+/** Corrects a participant forward to the entity it now resolves to; what depended on it is noticed through the cascade,
+ *  and what the cascade could not reach is answered. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const correctParticipant: Op<
   { readonly participant: string; readonly entity: string; readonly reason: string },
@@ -839,9 +840,9 @@ export const correctParticipant: Op<
   "authored"
 > = acts.correctParticipant;
 
-/** Takes a participant who took no part and a reason, and withdraws them: they stay, marked with who, when and why
- *  (`eventPutRight`), and count for nothing. What depended on it is noticed as of a correction, and a source's later row
- *  that names them there as before doesn't bring them back. Taken back by `addParticipant`. */
+/** Withdraws a participant who took no part: they stay, marked with who, when and why (`eventPutRight`), and count for
+ *  nothing. What depended on it is noticed as of a correction, and a source's later row that names them there as before
+ *  doesn't bring them back. Taken back by `addParticipant`. */
 export const withdrawParticipant: Op<
   { readonly participant: string; readonly reason: string },
   { readonly participant: Participant; readonly cascade: CascadeReach },
@@ -849,12 +850,12 @@ export const withdrawParticipant: Op<
   "authored"
 > = acts.withdrawParticipant;
 
-/** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
- *  transaction; the absorbed id becomes an alias. What each attestation states of either event stays stated by it. Where
- *  the two state otherwise, the kept event's kind, status, where, when and larger event stand for whoever sees them
- *  stated, and the absorbed one's for whoever sees only those; neither lies within the other any more, nor, as `Event`
- *  has it, within itself. Where the kept event's date moves, or the absorbed one's, whose id gives the kept
- *  one's now, or either is read with somebody more, the cascade is set off (`CascadeReach`). `partEvents` undoes it. */
+/** Merges `absorb` into `keep`, rebuilding the when in the same transaction; the absorbed id becomes an alias. What
+ *  each attestation states of either event stays stated by it. Where the two state otherwise, the kept event's kind,
+ *  status, where, when and larger event stand for whoever sees them stated, and the absorbed one's for whoever sees
+ *  only those; neither lies within the other any more, nor, as `Event` has it, within itself. Where the kept event's
+ *  date moves, or the absorbed one's, whose id gives the kept one's now, or either is read with somebody more, the
+ *  cascade is set off (`CascadeReach`). `partEvents` undoes it. */
 export const mergeEvents: Op<
   { readonly keep: string; readonly absorb: string; readonly reason: string },
   { readonly event: Event; readonly cascade: CascadeReach },
@@ -867,11 +868,11 @@ export const mergeEvents: Op<
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NotJoined = "events_not_joined";
 
-/** Takes an event that was joined into another by mistake, what was added since that is its own (`theirs`: of the ids
- *  that `eventPutRight` gives in `since`) and a reason, and parts the two. Each has again what it had as they were joined,
- *  under its own id: what the call may not see goes along, and isn't told of; a relation that the joining withdrew stands
- *  as it was recorded. What was added since and isn't named stays with the kept one. Either answers `null` where the call
- *  sees nothing of it now. Whatever rests on either is flagged, though neither's date moved. */
+/** Parts an event that was joined into another by mistake, with what was added since that is its own (`theirs`: of the
+ *  ids that `eventPutRight` gives in `since`). Each has again what it had as they were joined, under its own id: what
+ *  the call may not see goes along, and isn't told of; a relation that the joining withdrew stands as it was recorded.
+ *  What was added since and isn't named stays with the kept one. Either answers `null` where the call sees nothing of
+ *  it now. Whatever rests on either is flagged, though neither's date moved. */
 export const partEvents: Op<
   { readonly event: string; readonly theirs: readonly string[]; readonly reason: string },
   { readonly kept: Event | null; readonly parted: Event | null; readonly cascade: CascadeReach },
@@ -909,12 +910,14 @@ export type EventPutRight = {
 export const eventPutRight: Op<{ readonly event: string }, EventPutRight, ArgumentsMalformed | EventUnknown, "look"> =
   acts.eventPutRight;
 
-/** Takes an event, the attestations that move to a new event and a reason, and splits it, rebuilding both whens in
- *  the same transaction. Where the kept event's date moves, or somebody is read in it no more, the cascade is set off. */
+/** All that the call sees of one of two events that were joined: `partEvents` parts them, and keeps the id of each. */
+export type EventsJoined = "events_joined";
+/** Splits the attestations named off to a new event, rebuilding both whens in the same transaction. Where the kept
+ *  event's date moves, or somebody is read in it no more, the cascade is set off. */
 export const splitEvent: Op<
   { readonly event: string; readonly attestations: readonly string[]; readonly reason: string },
   { readonly kept: Event; readonly split: Event; readonly cascade: CascadeReach },
-  Amending | PartUnknown | SplitEmpty | WhenStale,
+  Amending | PartUnknown | SplitEmpty | EventsJoined | WhenStale,
   "authored"
 > = acts.splitEvent;
 
@@ -1257,23 +1260,22 @@ export const eventPutOffFrom: (
 
 // ---- reads for the packages above ----
 
-/** Takes an event's id from outside, and answers the event, or refuses. */
+/** The event that an id from outside names, with all its aliases. */
 export const eventOf: (
   time: Time,
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = reads.eventOf;
 
-/** Takes an event as a read gave it, and answers the when it gives to what is dated by it. It gives none (`null`) while
- *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
- *  it dated then has no date until a member says otherwise, and another event never stands in for it. */
+/** The when that an event, as a read gave it, gives to what is dated by it: none (`null`) while it is put off and its
+ *  new day not known, and once canceled, since it didn't happen on the day it holds; what it dated then has no date
+ *  until a member says otherwise, and another event never stands in for it. */
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = events.dateGiven;
 
-/** Takes an event's id, and answers the ids that the event goes by: its own first, then
- *  each joined into it, with when it came to be one with each other (`joined`, by that one's id). What was kept by an id
- *  before `since` is of an event that the call didn't see then (`null`: all of it is the call's); `by` says it of each
- *  attestation by its documents, for whoever sees these alone. None for one it never saw. Internal: an id with a `since`
- *  is named to nobody. */
+/** The ids that an event goes by: its own first, then each joined into it, with when it came to be one with each other
+ *  (`joined`, by that one's id). What was kept by an id before `since` is of an event that the call didn't see then
+ *  (`null`: all of it is the call's); `by` says it of each attestation by its documents, for whoever sees these alone.
+ *  None for one it never saw. Internal: an id with a `since` is named to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIdsSeen: (
   time: Time,

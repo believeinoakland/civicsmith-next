@@ -94,6 +94,8 @@ type Owned = Pick<
     | "eventPutRight"
     | "eventsFor"
     | "holdEvent"
+    | "mergeEvents"
+    | "partEvents"
     | "readEvent"
     | "relateEvents"
     | "relationsOfEvents"
@@ -338,6 +340,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   linkJudgment: opRef("link_judgment"),
   linkUse: opRef("link_use_of_power"),
   matchOccurrence: opRef("match_occurrence"),
+  mergeEvents: opRef("merge_events"),
   moneyOf: opRef("money_of"),
   myObservations: opRef("my_observations"),
   namesOfObligations: opRef("names_of_obligations"),
@@ -353,6 +356,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
+  partEvents: opRef("part_events"),
   personFactsOf: opRef("person_facts_of"),
   personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),

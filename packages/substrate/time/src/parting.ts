@@ -8,6 +8,7 @@ import { idsOfEvent, setOff } from "./cascade.ts";
 import { parsePart } from "./declare.ts";
 import { inTransaction, logChange } from "./event-acts.ts";
 import { documentsOnce, eventIdOf, eventView, isMember, putOffWithout, rebuildWhen } from "./events.ts";
+import { asTold } from "./ids-seen.ts";
 import { partLinks } from "./links.ts";
 import { dateHeld, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { readersAmong } from "./moves-seen.ts";
@@ -65,7 +66,7 @@ export async function partEventsRun(
 /** An event as the call sees it, or `null` where it sees nothing of it any more. */
 function viewOf(state: TimeState, ctx: CallContext, event: EventId): Event | null {
   const view = eventView(state, ctx, event, true);
-  return typeof view === "string" ? null : view;
+  return typeof view === "string" ? null : asTold(state, ctx, view);
 }
 
 /** What goes to the absorbed event: its attestations, those of them that were named for it (`named`), and the relations
