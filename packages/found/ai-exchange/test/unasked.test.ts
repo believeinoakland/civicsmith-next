@@ -32,8 +32,10 @@ const BARE: Job = {
 /** What came of these replies, and what the job was handed of them. */
 function after(replies: readonly (JsonValue | string)[], job?: Job) {
   const handed: [string, JsonValue][] = [];
-  const unasked: Job["unasked"] = (name, value) => {
-    handed.push([name, value]);
+  const around: string[] = [];
+  const unasked: Job["unasked"] = (name, value, _, isAround) => {
+    if (isAround) around.push(name);
+    else handed.push([name, value]);
     return [GOES_BACK.get(name) ?? []].flat();
   };
   const own = job ?? { ...BARE, unasked };
@@ -46,7 +48,7 @@ function after(replies: readonly (JsonValue | string)[], job?: Job) {
   }
   const outcome = outcomeOf(own, state);
   assert.ok(outcome !== null);
-  return { handed, said, state, ended: outcome.ended, lacking: outcome.lacking, elements: outcome.elements };
+  return { handed, around, said, state, ended: outcome.ended, lacking: outcome.lacking, elements: outcome.elements };
 }
 const GAVE = (words: string) => `You gave '${words}', and this can only have one of the answers named below.`;
 
@@ -79,13 +81,14 @@ test("a remark on a choice goes back where the job says so, and the same answer 
   assert.deepEqual(after([{ take: "count.", ...rest }]).handed, []);
 });
 
-test("the outermost field is handed over once, and not one that holds the answers, nor another answer said again", () => {
+test("the outermost field is handed over once, one that holds the answers as such, and not another answer said again", () => {
   const within = { take: "count", of: "none", most: "none", hue: "blue", cap: { hue: 1 } };
-  const { handed, ended, elements } = after([{ recipe: within }, { of: "none", most: "none", take: "last" }]);
+  const { handed, around, ended, elements } = after([{ recipe: within }, { of: "none", most: "none", take: "last" }]);
   assert.deepEqual(handed, [
     ["hue", "blue"],
     ["cap", { hue: 1 }],
   ]);
+  assert.deepEqual(around, ["recipe"]);
   assert.deepEqual([ended, elements[0]?.value], ["met", "count"]);
 });
 

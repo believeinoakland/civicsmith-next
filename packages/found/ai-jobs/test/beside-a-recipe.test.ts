@@ -32,6 +32,7 @@ test("a field that is no part of a recipe goes back at the part it may change, w
     [{}, "limit", 2, ["most", "sort", "order"]],
     [{}, "limit", MORE, ["result", "group"]],
     [{ group: "A" }, "limit", MORE, ["result"]],
+    [{ group: "A", result: { test: "more than", value: "40" } }, "limit", MORE, []],
     [{}, "distinct", true, ["take", "of"]],
     [{ of: "A" }, "distinct", true, ["take"]],
     [{}, "distinct", false, []],
@@ -54,6 +55,25 @@ test("a field that is no part of a recipe goes back at the part it may change, w
     [{ sort: "C", order: "up" }, "order", "from smallest to largest", []],
     [{ sort: "C", order: "down" }, "order", "largest first", []],
     [{ sort: "C", order: "down" }, "order", "as asked", []],
+    // The way of the order, told at the column: nothing where it is the one given.
+    [{ sort: "C", order: "down" }, "sort", "largest first", []],
+    [{ sort: "C", order: "up" }, "sort", "from largest to smallest", ["sort"]],
+    [{ sort: "C", order: "down" }, "sort", "largest first, then by Who", ["sort"]],
+    [{}, "sort", "latest first", ["sort", "order"]],
+    [{}, "sort", "only the latest is asked for", []],
+    [{ sort: "result", order: "up" }, "sort", "largest first", ["sort"]],
+    [{ group: "A" }, "group", "by Who", []],
+    // What only says again what was chosen.
+    [{}, "take", "every row", []],
+    [{}, "take", "every row but the last", ["take", "of"]],
+    [{ take: "count" }, "take", "the number of rows", []],
+    [{ take: "names", of: "A" }, "take", "each name once", []],
+    [{ take: "sum", of: "C" }, "take", "total of Paid", []],
+    [{ take: "sum", of: "C" }, "take", "total without the fees of Paid", ["take"]],
+    // A remark by its name, on one part.
+    [{}, "group_note", "one for each", []],
+    [{}, "group_note", ELM, ["always"]],
+    [{ take: "last", of: "C" }, "take", "the row with the latest day", []],
     [{ take: "count" }, "take", "each name once", ["take", "of"]],
     [{ take: "sum", of: "C" }, "take", "of Paid", []],
     [{ take: "sum", of: "C" }, "take", "Paid, without the fees", ["take"]],
@@ -90,6 +110,13 @@ test("no recipe is carried out as if nothing had stood beside it, and put right 
   assert.deepEqual([kept.came, kept.notCarried], [null, "at_fault"]);
 
   const { result: _, ...summed }: Given = { ...LIST, take: "sum", of: "C" };
+  // A name that turns round the answers within it isn't a wrapping, as "recipe" is.
+  const { always: ___, ...others } = LIST;
+  const turned = driven({ ...others, not: { always: [ELM] } }, { always: [{ ...ELM, test: "is not" }] });
+  assert.ok(turned.sent[1]?.said.includes(GAVE(`"not": ${JSON.stringify({ always: [ELM] })}`)));
+  assert.deepEqual(turned.result.came, { is: "rows", isWhole: true, rows: ["q-1", "q-2", "q-3"] });
+  assert.equal(driven({ ...others, conditions: { always: [ELM] } }).sent.length, 1);
+
   const limited = driven({ ...summed, limit: MORE }, { result: MORE, group: "A" });
   assert.equal(limited.sent.length, 2);
   assert.deepEqual(limited.result.came, {

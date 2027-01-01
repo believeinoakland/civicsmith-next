@@ -216,10 +216,11 @@ export type Job = {
    *  this function it is dropped, and counted as `field_dropped` or `spelling`.
    *  `name` and `value`: a field that no element of the job has the name of, the outermost alone, with "…" for a value nested too
    *  deep; or an element's own id with the words that stood behind its choice, as "each name once" in "count (each name once)".
-   *  `given` is as for `leftOut`. Those that go back are told of it with its name, as `not_offered`, and nothing is filled in for
-   *  them. What is given for several of them is taken together. Given again without it, an answer stands. Where the message asked for none of them, the first that it asked for goes
-   *  back. It isn't asked of a reply without a usable answer, nor of one to a `Later`. */
-  readonly unasked?: (name: string, value: JsonValue, given: Values) => readonly string[];
+   *  `given` is as for `leftOut`. `isAround`: answers of the reply were taken out of this field, so that it may be no more than a
+   *  wrapping, as "recipe", or turn them round, as "not". Those that go back are told of it with its name, as `not_offered`, and
+   *  nothing is filled in for them. What is given for several of them is taken together. Given again without it, an answer stands.
+   *  Where the message asked for none of them, the first that it asked for goes back. It isn't asked of a reply without a usable answer, nor of one to a `Later`. */
+  readonly unasked?: (name: string, value: JsonValue, given: Values, isAround: boolean) => readonly string[];
   /** A sentence's own words by its number, or `null` where there is none of that number. It is asked of any text at all. */
   readonly cite: (at: string) => string | null;
   /** Puts right in an answer, to an element of the job or of its `later`, what the source itself settles, and says by which

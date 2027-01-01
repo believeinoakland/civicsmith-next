@@ -17,13 +17,29 @@ const MEANS: ReadonlyMap<string, string> = new Map(
 const WITH: { readonly [part: string]: readonly string[] } = {
   ...{ any: ["always"], take: ["of"], result: ["group"], sort: ["order"], order: ["sort"], most: ["sort", "order"] },
 };
+/** Names by which a field turns round the answers that stand within it. */
+const TURNS = /^(?:not|neither|nor|exclude|excluding|excluded|except|unless|without)$/;
 /** Names of what may stand beside a whole recipe and is none of it. */
 const ASIDE = /^(?:summary|description|thinking|confidence|title|question|answer|table|id)$/;
 /** The first such word of a remark on an order. */
 const WAY = /(?<up>smallest|lowest|earliest|oldest|ascending)|largest|biggest|highest|latest|newest|descending/i;
+/** Words that say the way of an order and nothing else, as "from largest to smallest". */
+const WAY_ALONE = new RegExp(`^(?:(?:${WAY.source.replace("?<up>", "?:")}|from|to|first|at|top) ?)+$`, "i");
+/** The words that only say again what was chosen, as an AI is told of it: "list (every row)". */
+const AGAIN: ReadonlyMap<JsonValue | undefined, RegExp> = new Map([
+  ["sum", /^(?:(?:total|numbers|added|up|all|rows|kept) ?)+$/],
+  ["count", /^(?:(?:how|many|number|total|all|rows|kept|there|are) ?)+$/],
+  ["first", /^(?:(?:row|with|earliest|oldest|day|in) ?)+$/],
+  ["last", /^(?:(?:row|with|latest|newest|day|in) ?)+$/],
+  ["list", /^(?:(?:every|each|all|rows?|kept|as|it|stands|they|stand) ?)+$/],
+  ["names", /^(?:(?:every|each|all|different|distinct|unique|names?|words?|once|in) ?)+$/],
+]);
 
 const isNothing = (value: JsonValue): boolean =>
   isNone(value) || (typeof value === "object" && value !== null && Object.keys(value).length === 0);
+/** A value as two are compared: a number given in figures is held as text. */
+const written = (value: JsonValue): string =>
+  JSON.stringify(value, (_, one: JsonValue) => (typeof one === "number" ? String(one) : one));
 /** Words as a heading is compared with them, without those that only say that a column is meant. */
 const named = (words: string): string =>
   inLine(words)
@@ -36,7 +52,7 @@ const named = (words: string): string =>
 // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
 export const unaskedOf =
   (parts: readonly string[], headings: ReadonlyMap<string, string>) =>
-  (name: string, value: JsonValue, given: Values): readonly string[] => {
+  (name: string, value: JsonValue, given: Values, isAround = false): readonly string[] => {
     const isEmpty = (part: string): boolean => isNothing(given.get(part) ?? null);
     // With a line on what no column tells, nothing is worked out.
     if (!isEmpty("can't")) return [];
@@ -46,17 +62,38 @@ export const unaskedOf =
       return [...new Set([...some, ...more])];
     };
     if (parts.includes(name)) {
-      const [chosen, words] = [given.get(name), String(value)];
-      if (chosen === "none" || chosen === "result") return [];
-      if (name === "order") {
-        const way = WAY.exec(words);
-        return way === null || (way.groups?.up === undefined) === (chosen === "down") ? [] : back(name);
-      }
+      const [chosen, words] = [given.get(name), named(String(value))];
+      const way = name === "order" || name === "sort" ? WAY.exec(words) : null;
+      const isOtherWay = way !== null && given.get("order") !== (way.groups?.up === undefined ? "down" : "up");
+      const isWayAlone = way !== null && WAY_ALONE.test(words);
+      if (chosen === "none" || chosen === "result") return isOtherWay && isWayAlone ? back(name) : [];
+      if (name === "order") return isOtherWay ? back(name) : [];
+      if (isWayAlone) return isOtherWay ? back(name) : [];
+      const again = name === "take" ? AGAIN.get(chosen) : undefined;
+      if (again?.test(words) === true) return [];
       const letter = String(name === "take" ? given.get("of") : chosen);
       const heading = headings.get(letter);
-      return heading !== undefined && [named(letter), named(heading)].includes(named(words)) ? [] : back(name);
+      if (heading === undefined) return back(name);
+      const names = [letter, heading].map(named);
+      if (name !== "take") {
+        const own = words.replace(/^(?:(?:grouped|sorted) )?(?:by|per|for each) /, "");
+        return names.includes(words) || names.includes(own) ? [] : back(name);
+      }
+      // "sum (total of Paid)": the same again, and the column's own name.
+      const isAgain = names.some((one) => words.endsWith(` ${one}`) && again?.test(words.slice(0, -one.length - 1)));
+      return names.includes(words) || isAgain ? [] : back(name);
     }
     const own = name.toLowerCase().replace(/[\s_-]+/g, "");
+    if (isAround) {
+      if (!TURNS.test(own)) return [];
+      const within = isFields(value) ? parts.filter((part) => Object.hasOwn(value, part)) : [];
+      return back(...(within.length > 0 ? within : ["always"]));
+    }
+    /** Whether it is a remark on one part by its name, as "group_note". */
+    const isOfPart = (part: string): boolean =>
+      (own.startsWith(part) && isRemark(own.slice(part.length))) ||
+      (own.endsWith(part) && isRemark(own.slice(0, -part.length)));
+    if (typeof value === "string" && parts.some(isOfPart)) return [];
     if (isNothing(value) || isRemark(own) || (ASIDE.test(own) && !isFields(value))) return [];
     const part = own === "limit" ? (isFields(value) ? "result" : "most") : MEANS.get(own);
     if (part === undefined) {
@@ -64,5 +101,5 @@ export const unaskedOf =
       return back(...(missing.length > 0 ? missing : ["always"]));
     }
     // A name that tells its part says nothing with `false`, or with what that part has too.
-    return value === false || JSON.stringify(value) === JSON.stringify(given.get(part)) ? [] : back(part);
+    return value === false || written(value) === written(given.get(part) ?? null) ? [] : back(part);
   };

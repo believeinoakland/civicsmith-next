@@ -318,15 +318,15 @@ function markUnasked(
   const [first] = items.keys();
   const elements = new Set(job.elements.map(({ id }) => bare(id)));
   const remarks = [...items].flatMap(([name, { remark }]) =>
-    remark === undefined ? [] : [{ name, value: remark.words, said: remark.said }],
+    remark === undefined ? [] : [{ name, value: remark.words, said: remark.said, holds: false }],
   );
   const back = new Map<string, Finding[]>();
   let many = 0;
   // An AI that is asked about one answer may repeat the others, which stand.
   const fields = strays.filter(({ name }) => !elements.has(bare(name))).map((one) => ({ ...one, said: null }));
-  for (const { name, value: whole, said } of [...remarks, ...fields]) {
+  for (const { name, value: whole, said, holds } of [...remarks, ...fields]) {
     const value = isTooDeep(whole) ? "…" : whole;
-    const of = job.unasked(name, value, given);
+    const of = job.unasked(name, value, given, holds);
     if (of.length === 0) continue;
     const named = of.filter((id) => items.has(id));
     const asked = named.length > 0 ? named : first === undefined ? [] : [first];

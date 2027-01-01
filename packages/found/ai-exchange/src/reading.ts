@@ -42,8 +42,8 @@ export type ReadItem = {
   readonly remark?: Remark;
 };
 type Remark = { readonly words: string; readonly said: string };
-/** A field that no element has the name of. */
-export type Stray = { readonly name: string; readonly value: JsonValue };
+/** A field that no element has the name of, and whether answers were taken out of it. */
+export type Stray = { readonly name: string; readonly value: JsonValue; readonly holds: boolean };
 type Fields = { readonly [name: string]: JsonValue };
 export const isFields = (value: JsonValue | undefined): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -333,7 +333,7 @@ function partsOf(parts: Extract<Shape, { is: "parts" }>["parts"], given: JsonVal
 
 type Item = { readonly id: string; readonly shape: Shape };
 /** A field that nobody asked for, within which answers may stand. */
-type Around = Stray & { readonly within: Around | null; holds: boolean };
+type Around = Omit<Stray, "holds"> & { readonly within: Around | null; holds: boolean };
 
 /** The answers of a reply by their elements, and what it says beside them. */
 class Reply {
@@ -343,7 +343,7 @@ class Reply {
   /** What stands under an element's name further in than its answer, or under a name that holds its own, as "P1 corrected". */
   private readonly further = new Map<string, JsonValue[]>();
   readonly spelled = new Set<string>();
-  /** The outermost of the fields that hold no answer. */
+  /** The fields around the answers, and the outermost of those that hold none. */
   readonly strays: Stray[] = [];
   readonly beside = { [LEFT_OPEN]: new Map<string, string>(), [KEPT]: new Map<string, string>() };
   private readonly items: readonly Item[];
@@ -470,7 +470,7 @@ class Reply {
     }
     for (const { name, value, within, holds } of fields) {
       count(this.repairs, holds ? "unwrapped" : "field_dropped");
-      if (!holds && within?.holds !== false) this.strays.push({ name, value });
+      if (within?.holds !== false) this.strays.push({ name, value, holds });
     }
   }
   /** Takes the one element's answer that came without its id. */
