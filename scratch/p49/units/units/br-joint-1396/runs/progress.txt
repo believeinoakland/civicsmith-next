@@ -25,3 +25,6 @@
 18:03:40 group 10 begins: 1 packages
 18:04:06 group 10 passed
 18:04:06 group 11 begins: 2 packages
+18:17:51 group 11 FAILED: /tmp/claude-0/s/275176971560/scratchpad/p19/units/br-joint-1396/runs/g11.180406.txt
+18:26:26 rest begins: case-judging, case-checker, group 11
+18:31:47 rest passed: the list has ended

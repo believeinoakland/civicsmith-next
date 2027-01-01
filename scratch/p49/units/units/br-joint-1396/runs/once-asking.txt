@@ -1,0 +1,20 @@
+(node:24600) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts once test/asking.test.ts
+
+✔ what was only asked bears out what a sentence says that the team asked or looked for (251.14911ms)
+✔ and nothing that the sentence states, whoever it names and whatever it asks beside (49.882857ms)
+✔ what a member wrote beside a question still bears out what the team says, and a question alone shows no fact (6.885834ms)
+✔ what a search asked bears out that it was looked for or not found, and never that it isn't so (10.06365ms)
+✔ nor does it bear out more in the statement on what was searched (17.052271ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1385.586614
+ran and passed: packages/slice/case-judging/test/asking.test.ts

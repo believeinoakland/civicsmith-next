@@ -57,3 +57,13 @@ ran and passed: packages/slice/filings/test/stands.test.ts
 ran and passed: packages/slice/filings/test/sentences.test.ts
 ran and passed: packages/slice/filings/test/templates.test.ts
 ran and passed: packages/slice/filings/test/texts.test.ts
+ran and passed: packages/slice/filings/test/told-otherwise.test.ts
+ran and passed: packages/slice/filings/test/withdrawn-alike.test.ts
+ran and passed: packages/slice/filings/test/stating.test.ts
+FAILED: 208 tasks in 0.1 minutes
+  207 had passed before (0 from the shared cache, 207 from this machine's)
+  1 ran, 0 failed
+  50 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/slice-filings#test
+  the whole output: .turbo/check-1798826659156.log
+ ELIFECYCLE  Command failed with exit code 1.

@@ -144,6 +144,9 @@ Only what is known; nothing was read anew for this list.
 - `e7r034`: ui/matter says "withheld" where an event was withdrawn (in `ncxmcpcwh`).
 - `s9p9w3`, `7tkt9r`, `x4f8n3`, `m8t6ry`, `qd3qzv`, and every other entry of both parts: none.
 
+### The one list of tests, and runs that needn't have been
+91 packages in 11 groups, on one head; `ui/shell`, `dist/bundler` and `e2e/journeys` are left to `ci`, and so is the pass of `slice/case-checks` as a suite, whose 65 files each passed here. The list found one fault of 1396 itself, mended: "We asked whether 90,000 permits were given" was told as not borne out, since "given" ended what was asked. Needless runs: 16 before the list (14 for 1396, two for 1397), and two in it: a case that timed out under the load of other work on the machine, and a case run again before all that it expects was traced.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01RAN5ep3udKTw28hwoMqqHM
