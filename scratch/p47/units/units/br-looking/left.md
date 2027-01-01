@@ -15,4 +15,14 @@ Not run since a later change: nothing but ui/home (`src/acts.ts`, the label) aft
 **Migration:** `listed` of slice/ai-accounts gets a second step, `left_by`.
 **Types** green: every ui package, edge/words, app/plane, slice/ai-accounts, ai-use, find, standing, assistant, substrate/analysis-proposals. After the last change: ui/shell, ui/home, ui/feed, app/plane, edge/words.
 **Suites due at the landing:** those of the packages changed, ui/shell's among them.
-**Open:** question.md.
+**Open:** nothing of question.md: settled by Arch #43 and built as its option 2.
+
+## After the reading (read-1.md)
+**Runs of the reader** (`once`): slice/find around (changed), substrate/analysis-proposals asked-for (new), app/plane asked-self (new), ui/feed whose (changed).
+**Changed since its last run, and not run again:** slice/ai-accounts src/acts.ts (one line, after its `left` case); substrate/analysis-proposals src/proposals.ts and state.ts, after `unswitched`. Both are due at the landing.
+**No case goes through the whole program** for option 2: that `compose.ts` gives `askerOf` to both places (three lines) is checked by types and by reading.
+**Further packages:** app/plane (assisting.ts, asked-runs.ts, compose.ts, a comment in tools.ts), ui/feed `askerOf`, four sentences of a calculation in edge/words. slice/assistant needed no change: it asks `mayHandOver`.
+**The small lines in Port B's packages are each needed:** ui/home item.ts (else the others read "nobody's yet" no more, and nothing in its place), ui/home acts.ts and ui/shell asked-work.ts (else whoever has it reads "Take this on"), ui/ai attention.ts (else the new kind isn't drawn, and the switch doesn't compile).
+
+## After the second reading (read-2.md)
+**Changed and NOT run:** app/plane test/asked-self.test.ts (one expectation) and ui/feed test/workers/whose.cases.ts (an expunging added), both passed by `once` before that change. Types and biome green. They wait for the reading of the new commit, or for the landing's list, where both packages are due anyway.

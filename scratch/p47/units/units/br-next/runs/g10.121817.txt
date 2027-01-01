@@ -72,3 +72,11 @@ ran and passed: packages/slice/success-records/test/undone.test.ts
 ran and passed: packages/slice/success-records/test/why-out.test.ts
 ran and passed: packages/slice/success-records/test/withdrawn-holds.test.ts
 ran and passed: packages/slice/success-records/test/withdrawn-since.test.ts
+FAILED: 180 tasks in 20.4 minutes
+  167 had passed before (0 from the shared cache, 167 from this machine's)
+  13 ran, 0 failed
+  slowest: @civicsmith/slice-escalation#test 674 s, @civicsmith/slice-breach-effects#test 391 s, @civicsmith/slice-determinations#test 244 s, @civicsmith/slice-action-dates#test 215 s, @civicsmith/slice-action-keeping#test 192 s, @civicsmith/slice-case-signing#test:beside 172 s, @civicsmith/slice-case-signing#test:publishing 135 s, @civicsmith/slice-success-records#test:whole 111 s
+  132 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/slice-success-records#test
+  the whole output: .turbo/check-1798805908020.log
+ ELIFECYCLE  Command failed with exit code 1.

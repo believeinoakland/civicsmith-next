@@ -13,7 +13,7 @@ Joined: br-outcome-says, br-case-public, br-docket-says, br-goes-out, br-letter-
 ## A letter and a counsel packet state a breach only with what put it right
 7. Civicsmith's statement that a rule wasn't followed says beside it every cure that stands and that the whole project sees: that the office undid the act, by which document of its own; or its whole statement of the later act. It still says that the rule was not followed. *A second statement makes the paragraph long.*
 8. While the event behind a cure is withdrawn and no other stands, the statement isn't given, and the page says why and what to do. So too where no cure that stands may be told outside, and the action's page names the paper. A case does otherwise there: it states the breach and tells the owner (`c4q48b`). *A letter waits for a member's act.*
-9. A cure that not all the project sees changes no word, no refusal and no list. Whoever sees it is told before they approve. *A letter can go out by a writer who can't know that the office put it right.* A letter already sent isn't touched.
+9. A cure that not all the project sees changes no word, no refusal and no list. Whoever sees it is told before they approve, where the statement names no other cure. *A letter can go out by a writer who can't know that the office put it right.* A letter already sent isn't touched.
 
 ## Which office, which edition, which finding
 10. **Whose act it was is told from another office of the name** wherever an act is set out or chosen: in Matter, for a case, for an action, for a packet; that this is still being read is said too. In public the office's published numbers stand beside its name. *Where an office has no published number, two of one name still read alike in public, and nothing there says so; the owners alone see them apart, as they choose the act.*
@@ -77,6 +77,7 @@ Lines as on claude/br-rest-after.
 Nobody. Each changed contract's users are changed here, and the types of every package are green. Contracts: docs/engineering/slices/port/owed/br-case-public.md names those of its half; besides, `LateDisclosureCode`, `OutcomeOver`, `RuleMoved` (slice/case-checks, slice/case-check-forms); `MayPublish.unread` (slice/docket), `CarriedCopyTold.unread` (slice/docket-signing); `DeterminationsChanged.causes` (slice/determinations); `thingCalled` (slice/case-facts).
 
 ## What the code does NOT do
+- On an act's page in Matter the document isn't given along to the office's timeline. For that one clause `ncxmcpcwh` stays open; the rest of it is met.
 - No notice goes to anybody by itself as an event is withdrawn: the docket's page and the To-do tell it from then on.
 - An action that others attached to an escalation and that rests on a determination made since is listed there still, as an action, and nothing says what it rests on.
 - The words of the signed text changed (10), and its version didn't, since version 1 is open until the first case is signed in it (items 360, 575). An edition that a development build signed, and that names an office with a published number, is refused now: the page isn't what its facts write (`case_page_differs`).

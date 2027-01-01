@@ -42,3 +42,11 @@
 - 12:21 OLD-CASES B: two sure failures (edge/words) mended; 1396's head 59800b3a81 (read by Port #47); ny1y39v5v raised. STARTED 1397: the split's writer, on claude/br-split-filings from that head. 1396 now waits for 1394 and 1395.
 - 12:30 br-looking (unit 8) WRITTEN 308a9b3a72 (8 notices; 1 avoidable). STARTED its reader. It lands with Port B's unit 7 and br-save-once.
 - 12:31 ARCH: vq7txc settled: with the switch off a member MAY start the assistant on a calculation they asked for (built by br-looking's reader as its last piece; then another reader). WALK agreed after 1394's list: two walkers, on br-next's head (its suites passed; not on 1396's, which haven't run): the case's screens, letters and cures, docket, withdrawn event; form of units/walk-case.
+- 12:38 Arch's reading of 1396: description point 9 and a comment put right; flaw on slice/filings OutgoingFile (office without its published number in a letter, w3) raised, for 1397.
+- 12:38 Five comments for Arch (n6fsv9y61 nskpy6zgc nnvftvyn6 n2hhqjfbn nscvdhk33): a worker mends them on br-rest-after; ncxmcpcwh stays open. Tell Arch the head.
+- 12:42 br-looking READ 1, 08f5a09595 (nothing of weight 1, 2; the switch built); STARTED reader 2 for that commit. CONTEXT 39%: land 1394, then hand over; the walk (units/walk-3/task.md) is #48's.
+- 12:43 Five comments mended: 1396's head b6804f9ba9 (comments only). br-split-filings takes it in at its end (filings' comments moved).
+- 12:46 br-looking FINAL d164e66d28 (last commit read by Port #47; asked-self and whose run in its landing's list). Lands with unit 7 and br-save-once.
+- 12:48 1394's list: group 10 FAILED by ONE old case (success-records choosing.cases.ts: whyOut names the newer determination to an owner who sees it; the code is right), mended in the test. The list goes on.
+- 12:51 HANDOVER DRAFTED claude/port47-handover 8e8331a8d2 (marks STATE-1394 HANDOFF.md:37, STATE-1397 :66). 02ab76bf25 read by a small reader.
+- 12:52 02ab76bf25 read: right. 1397 BUILT 361654655e (closes ng7d9h8cg, nwrncrcn1; 1 avoidable; owners-told.test.ts not run: first once main is in; entry.md sent to Arch). STARTED its reader, the last worker. OPEN for Arch: the statement in a case (stateRule) and on a determination's page names the office by name alone.

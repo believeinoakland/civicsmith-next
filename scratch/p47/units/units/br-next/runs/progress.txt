@@ -17,3 +17,7 @@
 12:00:34 group 9 begins: 8 packages
 12:18:17 group 9 passed
 12:18:17 group 10 begins: 9 packages
+12:48:02 group 10 FAILED: /tmp/claude-0/s/614275567912/scratchpad/p19/units/br-next/runs/g10.121817.txt
+12:51:08 group 10 begins: 9 packages
+12:52:01 group 10 passed
+12:52:01 group 11 begins: 17 packages
