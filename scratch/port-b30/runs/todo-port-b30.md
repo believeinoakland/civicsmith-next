@@ -22,3 +22,9 @@
 - 16:00 9a BUILDER 1 DONE b8e9cdd55c (sm-b30-job); its READER going. Driver keeps to 28 papers/64,000 characters. Notice nwqfmwbyp bears on tables.
 - 16:05 1398: old cases searched (none fails), b30-read-c and Port's a3307d65b3 joined into sm-b29-rest; wide types running (S/types1398.log). suites.txt: 66. The next: Port's landing on main -> merge main -> list in 3 parts. My 5e9f43a2e0 wants a reader. Port #49 not there yet: name it the head.
 - 16:08 9a BUILDER 2 DONE 4bab133522 (sm-b30-search); READER going. NEXT: joint branch claude/sm-b30-ai = told (when (4)-(6) stand) + job + search; then the DRIVER (second landing) on it: run-states split, driver, searched (answer-check, words, ui/ai), second look, paper days, proof. Port #49 isn't there: 1396+1397 wait for it, and so 1398's list and everything after.
+- 15:53 PORT #49 = session_01RAN5ep3udKTw28hwoMqqHM runs groups 3-11 of 1396+1397, tells when merged. OWED to it: a line when 5e9f43a2e0 is read. 1398 head 34a7afe551: types 231/0, biome, keys, dry run green.
+- 15:56 9a JOB READ: sound with d0d3af9855 (I read it).
+- 15:58 UNIT 9 (2),(3) READER going (sm-b30-read-told on 8d7846de53).
+- 15:57 ITEM 1412: 1406+1407 land for tests alone as soon as built and read; then Arch asks 69 questions through the product. Nothing beyond what the trial needs; four gaps said as not built. OWED TO ARCH with the driver: which call the trial sender has to make. (b30-drive/build.md has it.)
+- 16:02 SEARCH READ: sound with 68d132d9ff. 5e9f43a2e0 read, true; Port #49 told. 1398 wholly read.
+- 16:05 JOINT claude/sm-b30-ai = 1398 (34a7afe551) + job + search; told is joined when its builder returns; then THE DRIVER by b30-drive/build.md in that tree.

@@ -13,6 +13,13 @@ Nothing changes for a run of today: no caller gives the new argument, no order h
    - One tally for a question: the first search that looks in passages gives it, the others go without. It is the same for all, since only words are asked.
    - **Where everything in scope goes into the message, one search is made for its tally alone.** Else nothing would tell of a page that is a picture, or of a paper still being read, and the answer would say that all was read. *Tradeoff:* one look more.
    - A paper refused on the way (read anew meanwhile) isn't taken for whole: the nearest pages are searched instead.
+   - **A question is bounded:** 25 of its things are searched by themselves (the first of each kind in turn), with at most 40 searches and 50 readings of pages in all, 91 of 100 looks with the listing. What wasn't searched stands in `unsearched`, and `isCut` is then true. An ordinary question has some 7 things and makes some 12 searches. Where everything in scope is tried first and doesn't fit one message, those readings come on top (at most some 35), and the run's own bound may then be met.
+   - **A refused search doesn't refuse the question,** nor does a bound met on the way: the step ends with what it has. Only where every search was refused is the question refused, with the first code.
+   - **A paper is told as without text only by the codes that say so** (`NO_TEXT`, held against `readText` in test/searching-types.ts). After any other refusal not everything went in, and the nearest pages are searched.
+   - **Every part of a page goes in:** the later runs of a long page and the words of its pictures were taken for the page's first part and dropped, also where all was told as read.
+   - **A word that was cut, and that no other word stands beside, keeps its pages and is told as cut.** Before, its pages were lost and it was told as searched.
+   - **"decision 2051" is no day in December:** only a month's own name or its short form is one.
+   - `isMoreBeside` says that papers read whole hold text beside their own (a slide's notes, a comment) that didn't go in; `tally.membersOnly` is passed on.
    - A quotation is searched by its first 40 words. A longer one went over the longest query, and the whole question was refused. *Tradeoff:* none seen; `says` stays whole.
 
 ## For the folds

@@ -7,7 +7,9 @@ Commits, each whole, pushed:
 3. The driver, one message: as/jobs.ts, record-looks.ts, exchange.ts, driverLooks, the gate, the column `work.job`, the words kind `exchange`. Findings 2, 3, 4, 6, 7.
 4. The second look: other words, one more message on new pages.
 5. The lines under the answer: edge/words, ui/ai conversation.ts (paper-read.md §6, "After both").
-6. A paper's own day: told where exactly one stands that was found in the text. Then (Arch, 15:28 UTC): is such a day read by program alone, without an AI? If so the driver has it drawn for the papers it hands over, 28 at most; else the answer says "No day is known for N of these papers" where the question has words such as "latest", "now" or "last". Say its size before you build the first of the two, if it is over 120 lines.
+6. (Out, by Arch #45, item 1412: papers' own days come after the trial; the driver gives `day: null`.)
 7. The proof: from `startRun` to `runProgress` and `answerTaken`, replies by hand: the cases of paper.md §9 and paper-read.md §6.
 `JOBS_OFFERED` stays empty: no team reaches the new way, and every run of today stays as it is to the letter. No AI is asked anything. Nobody opens claude/arch44-answering, tools/answering-trial, or the held-back questions.
 Full at 380,000 tokens: stop at a whole commit, left.md says what is next. Scratch folder: $S/p19/b30-drive (pr.md, ids.txt, left.md).
+
+**Item 1412 (Arch #45, 15:57 UTC; Bob agrees):** this lands for tests alone, and then Arch has the drawn questions asked through the product's own modules. So NOTHING is built beyond what that trial needs. Four gaps come after it, each said in pr.md as not built: requests that aren't questions, follow-ups, the line on another amount, papers' own days. pr.md also says, for Arch, which call the trial's sender has to make to put a question through the product's own modules (what it starts, with what, and where the answer and its `searched` come out), by the code as built; you don't open the trial's own tools, and ask no AI.
