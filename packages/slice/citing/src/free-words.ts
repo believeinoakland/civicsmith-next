@@ -2,13 +2,21 @@
 // that the AI's run had read is expunged.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, askHoldOf, expunge, type Row, sql, type Transaction, tombstonesFor } from "@civicsmith/kernel-store";
 import {
+  type Actor,
+  askHoldOf,
+  expunge,
+  type Row,
+  sql,
+  type Transaction,
+  tombstonesFor,
+} from "@civicsmith/kernel-store";
+import {
+  askedToForget,
   freeWordsOf,
   type LeftWordsTaker,
   proposalsTold,
   type Uptake,
-  askedToForget,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";

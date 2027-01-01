@@ -204,7 +204,7 @@ import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Registers } from "@civicsmith/slice-registers";
 import type { Renditions } from "@civicsmith/slice-renditions";
-import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
+import type { Composed, DemandKindReader, DraftWhole, ReviewCopies, WayWent } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
@@ -624,25 +624,15 @@ export type CaseMoved = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | null) => CaseMoved = whatMovedImpl;
 
-/** What of a prepared case was removed for good since it was prepared: each document, observation, question, imported
- *  edition and register's file that it states or quotes, by its id, with the ground and the member of the removal where
- *  that is told (`by`); and `words`, whether something else was that its own project alone holds, as an owner's or a
- *  reader's words, of which a tombstone in the project's store tells on what ground. */
-export type WentOfCase = {
-  readonly things: readonly {
-    readonly of: Id<string>;
-    readonly by: { readonly ground: ExpungeGround; readonly member: Actor } | null;
-  }[];
-  readonly words: boolean;
-};
-/** Takes the handle and a prepared case, and returns at once what of it was removed for good, `null` where what it was
- *  checked over can't be read. It needs no text, so it tells of a case whose text is locked too: what is removed
- *  because a document was goes the way that the document went. Internal: it applies no sight. */
+/** Takes the handle and a prepared case, and returns at once how what it states or quotes went that was removed for good
+ *  since, each document, observation, question, imported edition and register's file, and what its own project alone
+ *  holds: the way that its text goes (`WayWent`), `null` where what it was checked over can't be read. It needs no text,
+ *  so it tells of a case whose text is locked too. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const whatWent: (
   checking: Checking,
   of: Pick<CaseKept, "draft" | "pins" | "opens" | "evidencePins" | "at">,
-) => WentOfCase | null = whatWentImpl;
+) => WayWent | null = whatWentImpl;
 
 /** Takes the handle, the context of the member who prepares or prepared a case, in their session, the case and how far
  *  it was dealt with before, and answers at once, waiting for nothing: every fault of the checks that the last look

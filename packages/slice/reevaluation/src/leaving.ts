@@ -72,14 +72,7 @@ export async function removeLeaving(state: State, before: Instant): Promise<bool
     const asking = { over: EVERYTHING, ground: on.ground, follows: String(id) as Id<string> };
     const done = await askHoldOf(state.given.store, asking, (hold) =>
       state.transact(null, (tx) => {
-        const removed = removeNotes(
-          state,
-          tx,
-          notesOn(state, String(id)),
-          on,
-          by_actor as Actor,
-          hold,
-        );
+        const removed = removeNotes(state, tx, notesOn(state, String(id)), on, by_actor as Actor, hold);
         if (!removed.ok) return removed;
         runIn(tx, sql`DELETE FROM ${LEAVING} WHERE id = ${id as string}`);
         return accept(true);

@@ -20,12 +20,12 @@ import {
   tombstonesFor,
 } from "@civicsmith/kernel-store";
 import {
+  askedToForget,
   freeWordsOf,
   type LeftWordsTaker,
   proposalsTold,
   type SetAside,
   type Uptake,
-  askedToForget,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";

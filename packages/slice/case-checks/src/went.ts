@@ -1,18 +1,26 @@
-// Which things that a prepared case states or quotes were removed for good since, and on what ground, so that its text goes
-// the way that each went. Whether it is void by that `moved.ts` tells.
-import type { Id } from "@civicsmith/kernel-grammar";
+// Which things that a prepared case, or the evidence of a draft's copy, states or quotes were removed for good since, and
+// how, so that its text goes the way that they went. Whether a case is void by that `moved.ts` tells.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Actor, type ExpungeGround, removedWhileHeld, tombstones } from "@civicsmith/kernel-store";
+import type { WayWent } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import { readOn } from "./feeds.ts";
 import { goneSince } from "./moved.ts";
 import { pinsOf } from "./pins.ts";
 import { State } from "./state.ts";
 
-type Went = C.WentOfCase["things"][number];
+type By = { readonly ground: ExpungeGround; readonly by: Actor };
+/** What went, each thing by its id, with its act where that is told; and whether something else did that its own project
+ *  alone holds, as an owner's or a reader's words. */
+type Went = {
+  readonly things: readonly { readonly of: Id<string>; readonly by: By | null }[];
+  readonly words: boolean;
+};
+type Kept = Parameters<typeof C.whatWent>[1];
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const whatWent: typeof C.whatWent = (checking, { draft, pins: kept, opens, evidencePins, at }) => {
-  const state = State.of(checking);
+function wentOf(state: State, { draft, pins: kept, opens, evidencePins, at }: Kept): Went | null {
   const pins = pinsOf(kept);
   if (pins === null) return null;
   const { project } = draft;
@@ -22,14 +30,13 @@ export const whatWent: typeof C.whatWent = (checking, { draft, pins: kept, opens
     ...pins.out,
     ...pins.givenAlone,
   ]);
-  const things: Went[] = [];
-  const add = (of: string, by: Went["by"]) => void things.push({ of: of as Id<string>, by });
+  const things: Went["things"][number][] = [];
+  const add = (of: string, by: By | null) => void things.push({ of: of as Id<string>, by });
   readOn(state, "documents_gone", project, feeds.documents_gone, ({ document, ground, by }) => {
-    if (stated.has(document)) add(document, { ground, member: by });
+    if (stated.has(document)) add(document, { ground, by });
   });
   readOn(state, "observations", project, feeds.observations, (one) => {
-    if (one.did === "expunged" && stated.has(one.observation))
-      add(one.observation, { ground: one.ground, member: one.by });
+    if (one.did === "expunged" && stated.has(one.observation)) add(one.observation, { ground: one.ground, by: one.by });
   });
   // All else that it gives the words of: rows of a file that went go with that.
   const gone = new Set<string>(things.map(({ of }) => of));
@@ -50,4 +57,53 @@ export const whatWent: typeof C.whatWent = (checking, { draft, pins: kept, opens
     for (const one of rows) if (row === null ? one.register === register : one.row === row) add(one.material, null);
   });
   return { things, words: things.length === before };
-};
+}
+
+/** How many removals are read at a time. */
+const READ = 500;
+/** By whose act, and on what ground, something of it was destroyed: as its own feed tells; or as `kernel/store` tells of
+ *  what went out of sight first, and then, its locked copy too, as unlawful to hold; or, of the words that the project
+ *  alone holds, as a tombstone of its own tells. `null` where nothing tells so. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function destroyedOf(state: State, project: string, at: Instant, { things, words }: Went): By | null {
+  const own = things.find(({ by }) => by !== null && by.ground.ground !== "confidential")?.by;
+  if (own != null) return own;
+  const store = state.store(project);
+  const ids = new Set<string>([...things.map(({ of }) => of), ...(words ? [project] : [])]);
+  const isSince = (one: { readonly at: string }): boolean => Date.parse(one.at) >= Date.parse(at);
+  for (let after = 0; ids.size > 0; ) {
+    const { removed, next } = removedWhileHeld(store, after, READ);
+    const one = removed.find(
+      (each) => each.ground === "unlawful_to_hold" && isSince(each) && each.about.some((id) => ids.has(id)),
+    );
+    if (one !== undefined) return { ground: { ground: "unlawful_to_hold" }, by: one.by };
+    if (removed.length === 0) break;
+    after = next;
+  }
+  for (let after = 0; words; ) {
+    const page = tombstones(store, after, READ);
+    const one = page.tombstones.find((each) => each.ground.ground !== "confidential" && isSince(each));
+    if (one !== undefined) return { ground: one.ground, by: one.by };
+    if (page.tombstones.length === 0) break;
+    after = page.next;
+  }
+  return null;
+}
+
+/** The way that a prepared case, or the evidence of a draft's copy, is to go: for good where anything of it was
+ *  destroyed, and else as the first that was removed. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function wayOf(state: State, of: Kept): WayWent | null {
+  const went = wentOf(state, of);
+  if (went === null) return null;
+  const { things, words } = went;
+  if (things.length === 0 && !words) return { is: "stands" };
+  const project = of.draft.project as Id<string>;
+  const destroyed = destroyedOf(state, project, of.at, went);
+  if (destroyed !== null) return { is: "destroyed", ...destroyed };
+  // Of words that the project alone holds the store knows by the project's id how they went.
+  const first = things.find(({ by }) => by !== null) ?? things[0];
+  return { is: "removed", follows: first?.of ?? project, ground: first?.by?.ground.ground ?? null };
+}
+export const whatWent: typeof C.whatWent = (checking, of) => wayOf(State.of(checking), of);

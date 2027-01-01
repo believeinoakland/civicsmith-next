@@ -1,17 +1,8 @@
 // How a prepared case comes to be void, written once and for good, and what becomes of its text, which no read gives from
 // that instant.
 import { instantAt } from "@civicsmith/kernel-grammar";
-import {
-  type Actor,
-  askHoldOf,
-  destroyLocked,
-  isLocked,
-  removedWhileHeld,
-  sql,
-  type Transaction,
-  tombstones,
-} from "@civicsmith/kernel-store";
-import { type CaseMoved, type WentOfCase, whatWent } from "@civicsmith/slice-case-checks";
+import { type Actor, askHoldOf, destroyLocked, isLocked, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type CaseMoved, whatWent } from "@civicsmith/slice-case-checks";
 import { type Ended, type Held, stateOf } from "./held.ts";
 import { nextAct, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, ENDED } from "./tables.ts";
@@ -64,38 +55,6 @@ export function clearText(state: State, tx: Transaction, held: Held, moved: Case
   return true;
 }
 
-type Gone = NonNullable<WentOfCase["things"][number]["by"]>;
-/** How many removals are read at a time. */
-const READ = 500;
-/** By whose act, and on what ground, something that the text quotes was destroyed: as its own feed tells; or as
- *  `kernel/store` tells of what went out of sight first, and then, its locked copy too, as unlawful to hold; or, of the
- *  words that the project alone holds, as a tombstone of its own tells. `null` where nothing tells so. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-function destroyedOf(state: State, { draft: { project }, at }: Held, { things, words }: WentOfCase): Gone | null {
-  const own = things.find(({ by }) => by !== null && by.ground.ground !== "confidential")?.by;
-  if (own != null) return own;
-  const store = state.store(project);
-  const ids = new Set<string>([...things.map(({ of }) => of), ...(words ? [project] : [])]);
-  const isSince = (one: { readonly at: string }): boolean => Date.parse(one.at) >= Date.parse(at);
-  for (let after = 0; ids.size > 0; ) {
-    const { removed, next } = removedWhileHeld(store, after, READ);
-    const one = removed.find(
-      (each) => each.ground === "unlawful_to_hold" && isSince(each) && each.about.some((id) => ids.has(id)),
-    );
-    if (one !== undefined) return { ground: { ground: "unlawful_to_hold" }, member: one.by };
-    if (removed.length === 0) break;
-    after = next;
-  }
-  for (let after = 0; words; ) {
-    const page = tombstones(store, after, READ);
-    const one = page.tombstones.find((each) => each.ground.ground !== "confidential" && isSince(each));
-    if (one !== undefined) return { ground: one.ground, member: one.by };
-    if (page.tombstones.length === 0) break;
-    after = page.next;
-  }
-  return null;
-}
 /** Has the text of a void case go as what it quotes went: for good where any of that was destroyed, and else, while a
  *  hold stands in the team, into a locked copy. Of one locked already the row by which the consumer goes over it stays as long
  *  as any copy does, so that one that gives the words of something destroyed since goes too. Where nothing it quotes was
@@ -107,7 +66,6 @@ export async function goAsWent(state: State, held: Held): Promise<void> {
   const { project } = draft;
   const store = state.store(project);
   const went = whatWent(state.given.checking, held);
-  const destroyed = went === null ? null : destroyedOf(state, held, went);
   const drop = (also: (tx: Transaction) => void = () => undefined) =>
     void state.transact(null, project, (tx) => {
       also(tx);
@@ -115,15 +73,13 @@ export async function goAsWent(state: State, held: Held): Promise<void> {
       return accept(true);
     });
   if (text === null) {
-    if (destroyed !== null) return drop((tx) => destroyLocked(tx, preparation, destroyed.ground, destroyed.member));
+    if (went?.is === "destroyed") return drop((tx) => destroyLocked(tx, preparation, went.ground, went.by));
     return isLocked(store, null) ? undefined : drop();
   }
-  if (destroyed !== null) return drop();
-  if (went === null || !hasGone(went)) return state.isHeldBack(project, held.as.case) ? undefined : drop();
-  // Of words that the project alone holds the store knows by the project's id how they went.
-  const first = went.things.find(({ by }) => by !== null) ?? went.things[0];
-  const ground = first?.by?.ground.ground;
-  const asking = { over: { form: "whole" }, follows: first?.of ?? project, ...(ground && { ground }) } as const;
+  if (went?.is === "destroyed") return drop();
+  if (went === null || went.is === "stands") return state.isHeldBack(project, held.as.case) ? undefined : drop();
+  const { follows, ground } = went;
+  const asking = { over: { form: "whole" }, follows, ...(ground && { ground }) } as const;
   await askHoldOf(store, asking, () =>
     state.transact(null, project, (tx) => {
       runIn(tx, sql`DELETE FROM ${CASE_TEXT} WHERE project = ${project} AND preparation = ${preparation}`);
@@ -132,7 +88,6 @@ export async function goAsWent(state: State, held: Held): Promise<void> {
   );
   if (!isLocked(store, null)) drop();
 }
-const hasGone = ({ things, words }: WentOfCase): boolean => things.length > 0 || words;
 
 /** Once a hold on the project was released: clears the text of a void case that no hold covers any more; but has the
  *  consumer look at its next firing at one that quotes something removed, which goes as that went. */
@@ -144,7 +99,7 @@ export function clearReleased(state: State, held: Held): void {
   let isLeft = true;
   try {
     const went = whatWent(state.given.checking, held);
-    isLeft = went !== null && hasGone(went);
+    isLeft = went !== null && went.is !== "stands";
   } catch {}
   state.transact(null, project, (tx) => {
     if (!isLeft) clearText(state, tx, held, null);

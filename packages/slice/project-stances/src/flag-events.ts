@@ -108,22 +108,33 @@ function movesReplayed(state: State, project: Id<string>, bundle: Id<string>): R
   return moves;
 }
 
+/** `flagLookSeen`, which goes by it; or, of a look on a conclusion (`isOnAny`), which settles causes that no replay brought
+ *  too, whether the call may be told of what a replay did, and `withheld` where it settled others alone. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export const flagLookSeen: typeof C.flagLookSeen = (stances, ctx, project, bundle, settled) => {
+export function lookSeen(
+  stances: C.ProjectStances,
+  ctx: CallContext,
+  project: Id<string>,
+  bundle: Id<string>,
+  settled: readonly string[],
+  isOnAny: boolean,
+): C.FlagLookSeen {
   const state = State.of(stances);
   const moves = movesReplayed(state, project, bundle);
   const eyes = eyesOf(state, ctx, project);
   const seen = settled.map((name): C.FlagLookSeen => {
     const move = moves.get(name);
     // One that no replay brought was set off in the project itself, over what is the project's own.
-    if (move === undefined) return "seen";
+    if (move === undefined) return isOnAny ? "withheld" : "seen";
     const told = moveTold(state, ctx, move);
     if (told === "withheld" || told === "nobody") return told;
     const source = eyes.ok ? questionSeen(state, eyes.value, move.source) : "withheld";
     return source === "untold" ? "nobody" : source === "seen" || source === "gone" ? "seen" : "withheld";
   });
   return seen.includes("seen") ? "seen" : seen.includes("withheld") ? "withheld" : "nobody";
-};
+}
+export const flagLookSeen: typeof C.flagLookSeen = (stances, ctx, project, bundle, settled) =>
+  lookSeen(stances, ctx, project, bundle, settled, false);
 
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const flagLookPurged: typeof C.flagLookPurged = (stances, project, bundle, settled, purged) => {

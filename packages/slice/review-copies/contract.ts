@@ -265,7 +265,10 @@ export type RegistrationRefused = "registration_refused";
  *
  *  The consumer, `review-copies`, removes evidence drawn into a copy once it may no longer be shown, and marks it once
  *  a finding it states has moved. When a document was removed from the record, or what may be told of who gave one
- *  changed, it asks `DraftComposer.stands` of each copy held and clears what no longer stands. When a question changed
+ *  changed, it asks `DraftComposer.stands` of each copy held and clears what no longer stands; where something that it
+ *  was drawn from was removed for good, the way that this went (`DraftComposer.went`): for good, or, while a
+ *  litigation hold stands, into a locked copy, which goes within a day once anything else that it was drawn from was
+ *  destroyed. When a question changed
  *  (`slice/inquiry`'s `questionsChangedAfter`) after the evidence stating its finding began to be composed, it notes
  *  that finding on the copy (`Drawn.moved`), where all who read the copy may be told so (`DraftComposer.moved`), and
  *  changes nothing else. Where `stands` fails to tell, the copy keeps that
@@ -1153,6 +1156,19 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
 /** What changed of a question, as the feed of `slice/inquiry` tells it (`questionsChangedAfter`). */
 export type QuestionMoved = Pick<QuestionChanged, "question" | "what" | "at">;
 
+/** How what something states or quotes went that was removed for good since it was made. Nothing did, and it `stands`; or
+ *  something was `destroyed`, by which act; or else all that was `removed` went as confidential, or is told on no
+ *  ground: then `follows` is the id by which `kernel/store` knows how the first of it went. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type WayWent =
+  | { readonly is: "stands" }
+  | { readonly is: "destroyed"; readonly ground: ExpungeGround; readonly by: Actor }
+  | {
+      readonly is: "removed";
+      readonly follows: Id<string>;
+      readonly ground: ExpungeGround["ground"] | null;
+    };
+
 /** What `slice/case-checks` gives.
  *  - `compose` takes a member's context and a draft, and returns what a publication of it would state and refuse, by
  *    the checks a preparation runs and in their own codes, all of them and not the first alone. It writes nothing.
@@ -1165,6 +1181,8 @@ export type QuestionMoved = Pick<QuestionChanged, "question" | "what" | "at">;
  *    is not among, or of a source who withdrew; and no words it quotes covered since, read otherwise since, or found
  *    since to have been read only in part. It asks no caller and waits for nothing, since a reader with no account
  *    is answered by it. `false` where it cannot tell.
+ *  - `went` takes the same, and answers how what the copy was drawn from went that was removed for good since it was
+ *    composed (`WayWent`), so that the evidence goes the same way. It asks no caller. `null` where it cannot tell.
  *  - `sees` takes a context, a project and cites, and answers for each whether that caller may see what it names,
  *    `false` for one that names nothing. Questions, levels, exclusions and the edition before are judged by
  *    `slice/case-drafts` and never asked.
@@ -1193,6 +1211,7 @@ export type QuestionMoved = Pick<QuestionChanged, "question" | "what" | "at">;
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type DraftComposer = {
+  readonly went: (rests: JsonValue) => WayWent | null;
   readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];

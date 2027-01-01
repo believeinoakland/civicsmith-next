@@ -21,7 +21,7 @@ import { type LookId, readLook } from "@civicsmith/slice-looks";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type { BasisHeld } from "@civicsmith/slice-question-reading";
-import type { Composed, CopyEvidence } from "@civicsmith/slice-review-copies";
+import type { Composed, CopyEvidence, WayWent } from "@civicsmith/slice-review-copies";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
 import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
@@ -41,6 +41,7 @@ import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
 import { tellsUnfree, textsMark, unfreeAmong } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
+import { wayOf } from "./went.ts";
 
 type Is = (cite: DraftCite) => boolean;
 /** Each answer by itself: one that throws can't be told, and is no. */
@@ -144,6 +145,13 @@ export function standsStill(state: State, rests: JsonValue): boolean {
     return false;
   const { lapsed, untold } = stillOf(state, null, on, evidencePins);
   return lapsed.length === 0 && !untold;
+}
+/** How what a copy was drawn from went, `null` where that can't be told. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function copyWent(state: State, rests: JsonValue): WayWent | null {
+  if (!isObject(rests)) return null;
+  const { on, pins, evidencePins, opens, at } = rests as unknown as Rests;
+  return wayOf(state, { draft: on, pins, evidencePins, opens, at });
 }
 
 // ---- what of a person nobody looked for ----

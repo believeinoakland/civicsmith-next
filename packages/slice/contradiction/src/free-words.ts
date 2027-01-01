@@ -3,11 +3,11 @@
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { askHoldOf, type Row, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import {
+  askedToForget,
   freeWordsOf,
   type MadeBy,
   proposalsTold,
   type SetAside,
-  askedToForget,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";

@@ -281,15 +281,9 @@ export const forgetProposedWords =
   async ({ by: proposer, from }, on) => {
     let went = false;
     const judge = () => accept(cutsOfRun(state, proposer, from));
-    const done = await removeAsking<never>(
-      state,
-      null,
-      { ...on, isWholeTeam: true },
-      judge,
-      (_tx, _over, cuts) => {
-        went = cuts.length > 0;
-      },
-    );
+    const done = await removeAsking<never>(state, null, { ...on, isWholeTeam: true }, judge, (_tx, _over, cuts) => {
+      went = cuts.length > 0;
+    });
     return done.ok ? accept(went) : done;
   };
 
