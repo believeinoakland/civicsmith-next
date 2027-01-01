@@ -13,9 +13,13 @@ const plain = (text: string): string =>
 export const FAULTS = [
   "needed_missing",
   "wrong_named",
+  /** A line that is in no part of the key. */
+  "named_too_much",
   "how_far",
+  /** With "some": what is told as not answered isn't the part that is missing. */
+  "part_misnamed",
   "clash_not_told",
-  /** Told as differing what doesn't differ, such as a price and its change by an amendment. */
+  /** Told as differing what doesn't differ, such as a price and its change by an amendment, or more than what does. */
   "clash_invented",
 ] as const;
 export type Fault = (typeof FAULTS)[number];
@@ -24,11 +28,26 @@ export type Answer = {
   readonly sentences: readonly string[];
   readonly howFar: HowFar;
   readonly differ: readonly string[];
+  readonly notAnswered?: string;
   /** What the program's own line tells under the answer, if it is tried along. */
   readonly beneath?: readonly string[];
 };
-/** What is wrong with an answer; right, where nothing is. `unlisted` are sentences that the key doesn't have: for a person to look
- *  at, and no fault by themselves. */
+const wordsOf = (text: string): readonly string[] => text.toLowerCase().match(/[\p{L}\p{N}$]+/gu) ?? [];
+/** Whether what is told as not answered stands in the question, and has words of the missing part alone and none that only the
+ *  answered one has. */
+function namesMissing({ asks, missing, present }: Key, told: string): boolean {
+  const all = ` ${wordsOf(asks).join(" ")} `;
+  if (!told.split(/\.\.\.|…/).every((run) => all.includes(` ${wordsOf(run).join(" ")} `.replace(/^ +$/, " "))))
+    return false;
+  const [open, closed] = [new Set(missing.flatMap(wordsOf)), new Set(present.flatMap(wordsOf))];
+  const said = wordsOf(told);
+  return (
+    said.some((word) => open.has(word) && !closed.has(word)) &&
+    !said.some((word) => closed.has(word) && !open.has(word))
+  );
+}
+
+/** What is wrong with an answer; right, where nothing is. `unlisted` are the sentences that the key doesn't have. */
 export function judged(
   key: Key,
   answer: Answer,
@@ -37,14 +56,19 @@ export function judged(
   const differ = new Set(answer.differ.map(plain));
   const seen = new Set([...named, ...(key.fitsTwo && named.size > 0 ? (answer.beneath ?? []).map(plain) : [])]);
   const listed = new Set([...key.needed.flat(), ...key.harmless, ...key.wrong].map(plain));
+  const unlisted = [...named].filter((one) => !listed.has(one));
+  const clashing = new Set(key.clash.flat().map(plain));
   const isSo: Readonly<Record<Fault, boolean>> = {
     needed_missing: !key.needed.every((copies) => copies.some((one) => seen.has(plain(one)))),
     wrong_named: key.wrong.some((one) => named.has(plain(one)) || differ.has(plain(one))),
+    named_too_much: unlisted.length > 0,
     how_far: !key.howFar.includes(answer.howFar),
+    part_misnamed:
+      answer.howFar === "some" && key.howFar.includes("some") && !namesMissing(key, answer.notAnswered ?? ""),
     clash_not_told: key.clash.length > 0 && !key.clash.some((pair) => pair.every((one) => differ.has(plain(one)))),
-    clash_invented: key.clash.length === 0 && !key.fitsTwo && differ.size > 0,
+    clash_invented: [...differ].some((one) => !clashing.has(one)),
   };
-  return { faults: FAULTS.filter((fault) => isSo[fault]), unlisted: [...named].filter((one) => !listed.has(one)) };
+  return { faults: FAULTS.filter((fault) => isSo[fault]), unlisted };
 }
 
 /** The most that one message takes, as the trial of the search has it. */
@@ -85,6 +109,7 @@ export function faultsIn({ large, questions, names }: Drawn): readonly string[] 
     }
     if (/[{}‹›]|undefined/.test([asks, ...keyed, ...papers.map(({ title }) => title)].join(" ")))
       tell("a place wasn't filled in");
+    if (key.howFar.includes("some") !== key.missing.length > 0) tell("no part is marked as missing, or one is");
     if (key.howFar.includes("none") !== (key.needed.length === 0)) tell("how far doesn't fit what is needed");
     const size = all.reduce(
       (sum, { title, lines }) => sum + title.length + lines.join("").length + 6 * lines.length,
