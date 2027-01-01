@@ -82,3 +82,4 @@
 - 20:51 ARCH: all folds of 1482 in; its worker closes the 23 and it writes then. I stop once the builder of (a)-(d) is back; #32 begins when Bob has said who starts it.
 - 20:56 (a)-(d) BUILT, head of claude/sm-b31-after 4b82672a85, READ BY NOBODY. To weigh for the reader: asShown, nextAt (as/papers-own.ts); resultWithout turning next_shown into around; thirty papers give thirty names; line breaks stay the first paper's. For Arch's sender: differ is a list of sets, copies have text, rests one entry for each paper and page, the same words may come twice. Needless: none failed; two files ran again after later commits changed their code.
 - #31 HAS STOPPED. No worker runs. #32 begins by Bob's word, by way of Arch: prompt runs/PROMPT-PORT-B32.md.
+- 21:27 ARCH IS #46 now (session_01RAN5ekqh5XyNHgGZfuovAf). The 23 notices of 1482 are closed (1485 merged): #32 raises the two that waited at once. Bob asked me in chat for #32's prompt and has it.
