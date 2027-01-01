@@ -73,8 +73,13 @@ test("of a figure read from another it is said that the other wasn't found, neve
     return DOUBTS.map(shown({ memory: moneyTrail.memory, draw }, "MSR-1", {}).says);
   };
   assert.deepEqual(said(), [0, 0, 1, 1]);
-  const unread = { period: null, fiscal: { label: "2026-27", body: null }, undetermined: { why: "year_unstated", years: [] } } as const;
-  assert.deepEqual(said({ period: unread }), [0, 0, 1, 1]);
+  const unread = {
+    period: null,
+    fiscal: { label: "2026-27", body: null },
+    undetermined: { why: "year_unstated", years: [] },
+  } as const;
+  // The cell, in whose place the table puts why the period can't be told, and then what opens beneath (`foundOrNot`).
+  assert.deepEqual(said({ period: unread }), [0, 0, 1, 2]);
 
   const label: FactLabel = {
     ...{ figure: "£90,000", currency: "GBP", kind: "payment", phase: "actual", stage: "paid", period },
