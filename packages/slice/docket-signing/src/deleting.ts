@@ -6,7 +6,6 @@ import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { askHold } from "@civicsmith/kernel-store";
 import { type CaseDocument, capturesOf, documentsOfRule, listsOf } from "@civicsmith/slice-case-document";
 import { docketEntryAt } from "@civicsmith/slice-public-docket";
 import { caseFileOf, editionAsSigned, type FilePlace, placesCarrying } from "@civicsmith/slice-publication";
@@ -159,12 +158,7 @@ function isGoing(from: Going["from"], file: Sha256Hex, at: FilePlace): boolean {
  *  who else holds the material is found where the caller may see the document that says so. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-function toldOf(
-  state: State,
-  ctx: CallContext,
-  composed: Composed,
-  underHold: boolean | null,
-): Omit<C.DeletionTold, "seen"> {
+function toldOf(state: State, ctx: CallContext, composed: Composed): Omit<C.DeletionTold, "seen"> {
   const { document, from } = going(state, composed);
   const taken = takenFrom(state, composed.entry);
   const isSeen = (one: Id<string>): boolean => heldAndVisible(state.given.record, ctx, one).ok;
@@ -191,18 +185,11 @@ function toldOf(
       .map(([file, { at, cause }]) => ({ file, at: [...at].sort(byFirst).map(([, one]) => one), cause }))
       .sort((a, b) => (a.file < b.file ? -1 : 1)) as unknown as C.DeletionTold["stays"],
     held: [...holders].sort() as readonly InformationId[],
-    underHold,
     elsewhere: true,
     host: true,
   };
 }
 const byFirst = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => (a < b ? -1 : 1);
-
-/** Whether a litigation hold stands in the team. The act waits for none, and the published record tells whoever placed
- *  any. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const holdStands = (state: State): Promise<boolean | null> =>
-  askHold(state.given.store, { form: "whole" }, ({ stands }) => stands);
 
 /** The mark of what was told of one deletion, under the package's own secret, so that nobody makes one up. */
 const seenOf = (state: State, { asked, entry }: Composed, told: Omit<C.DeletionTold, "seen">): C.DeletionSeen =>
@@ -219,11 +206,10 @@ export async function beforeDeletionRun(
   type Refused = Told<C.PrepareRefused | NotAnOwner>;
   const gathered = await gather(state, ctx, ctx.caller, asked);
   if (!gathered.ok) return gathered as Refused;
-  const underHold = await holdStands(state);
   const composed = compose(state, ctx, ctx.caller, gathered.value, null);
   if (isToGatherAgain(composed)) throw new TypeError("docket-signing: a deletion brings nothing to be weighed");
   if (!composed.ok) return composed as Refused;
-  const told = toldOf(state, ctx, composed.value, underHold);
+  const told = toldOf(state, ctx, composed.value);
   return accept({ ...told, seen: seenOf(state, composed.value, told) });
 }
 
@@ -234,8 +220,7 @@ export async function deleteRun(
   ctx: CallContext,
   { seen, ...signed }: C.Signed<C.DeletionAsked> & { readonly seen: string },
 ) {
-  const underHold = await holdStands(state);
   const also: AlsoJudged = (composed) =>
-    seenOf(state, composed, toldOf(state, ctx, composed, underHold)) === seen ? null : refuse("deletion_moved");
+    seenOf(state, composed, toldOf(state, ctx, composed)) === seen ? null : refuse("deletion_moved");
   return placeAtOnce(state, ctx, signed, also);
 }
