@@ -142,6 +142,6 @@ export const plan: Screen<Reads, Memory> = {
     return isList(address) ? [its] : [its, { words: said("screen.plan.list-title"), to: `/app/action-plan/${at}` }];
   },
   memory: BEGINS,
-  asks: (address, memory) => asks(address, memory),
+  asks: (address, memory, _me, _beside, now) => asks(address, memory, now),
   draw,
 };

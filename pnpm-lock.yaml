@@ -19233,6 +19233,9 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

@@ -352,9 +352,12 @@ export type OpenReads = {
   readonly persons?: Answer<"personsNamed">;
 } & TellingReads;
 /** What is asked while a form is open, and no more than it needs yet. */
-export function askOpen({ open, naming }: { readonly open: Open | null; readonly naming: Naming }): object {
+export function askOpen(
+  { open, naming }: { readonly open: Open | null; readonly naming: Naming },
+  now: () => number,
+): object {
   if (open === null) return {};
-  if (isTelling(open)) return askTelling(open);
+  if (isTelling(open)) return askTelling(open, now);
   const lays = laysOf(open);
   return {
     ...(lays !== null &&
