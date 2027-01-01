@@ -917,12 +917,14 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
   return (ctx, ask): Outcome<EvidenceRead, ForeignCode> => {
     state.serve();
     const keys = ask.occurrence === null ? null : keysOf(state, ctx, ask);
+    const event = ask.occurrence === null ? undefined : (ask.trigger.ref as Id<string>);
     const named = (key: string | null, by: Id<string> | null): readonly Row[] =>
       state
         .rows(
           sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${key} IS NULL OR e.occurrence = ${key}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
         )
-        .filter((row) => by === null || knownBy(state.time, ctx, by, text(row.made_at) as Instant).length > 0);
+        // By the event that the duty waits on for the call: what measured another before the two were joined is none of it.
+        .filter((row) => by === null || knownBy(state.time, ctx, by, text(row.made_at) as Instant, event).length > 0);
     // One may be named under two of the keys.
     const rows = [
       ...new Map(
