@@ -60,5 +60,6 @@ The product goes on telling the approved rules. The changes come to Bob together
 
 1. Bob reads this page. What he changes is changed, and it is folded.
 2. The two packages are built, and the Assistant takes them in. Until the rules are final no team is offered these jobs in the new way.
+   For another account there is a third condition, beside final rules and a test under them (the session's, 31 December 2026): `slice/ai-catalog` and `dist/ai-scorer` score its replies, with the check that a member's answer passes. The image that asks an AI hasn't that check, and gives such replies back unscored.
 3. Evidence for and against, and tables, follow once a run shows that their misses are met.
 4. The jobs that are most like these come next, each tried before it is built on.
