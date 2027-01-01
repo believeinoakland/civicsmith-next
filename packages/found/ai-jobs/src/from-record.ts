@@ -265,7 +265,8 @@ export function answerFromRecord(
     const [only = 0] = places;
     const isOne = places.size === 1 && !hasTwo(inLine(sentences[only]?.text ?? ""));
     const differ = [...new Set([...(input.before?.differ ?? []), ...(isOne ? [] : places)])].sort((a, b) => a - b);
-    // With "some" the count may be just what is missing, or something else may be: nothing surely tells, so that what is left open stands.
+    // By the words told, this count alone makes no "some"; an AI may take it for what is missing all the same. Nothing surely tells it
+    // from another thing, so that what is left open stands.
     const isCounted =
       (answers === "all" || answers === "some") &&
       flaws.length === 0 &&
