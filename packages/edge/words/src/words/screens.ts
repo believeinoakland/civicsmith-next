@@ -3559,6 +3559,13 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.remove-says": {
     en: "This is for what your team must not hold at all. To stop using a copy, or to cover parts of it, use the choices above.",
   },
+  "screen.document.remove-letter-of": { en: "A letter of the action" },
+  "screen.document.remove-letters": {
+    en: "These letters hold words of it. The passage goes from each with the document, and one that isn't sent can't be sent as it is.",
+  },
+  "screen.document.remove-letters-unseen": {
+    en: "A letter that you can't see may quote it too, and loses the passage alike.",
+  },
   "screen.document.removed": { en: "The document was removed for good." },
   "screen.document.removed-cut-from": { en: "These were taken out of it and are still held:" },
   "screen.document.removed-still-held": {

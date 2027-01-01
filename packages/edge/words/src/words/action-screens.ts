@@ -886,6 +886,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.blank-norms": { en: "The rules it is held to" },
   "screen.send.blank-period": { en: "The period the records are from" },
+  "screen.send.blank-quoted": { en: "A quotation that went with its document" },
   "screen.send.blank-records": { en: "The records asked for" },
   "screen.send.blank-reference": { en: "What it is about, such as a request's number or an agenda item" },
   "screen.send.blank-remedy": { en: "What would put it right" },
@@ -904,7 +905,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.blanks-says": {
     en: "Nothing is made up. What your team's record can't tell stays blank until you write it in.",
   },
-  "screen.send.borne": { en: "What it cites bears it out." },
+  "screen.send.borne": {
+    en: "The figures, days, names and quotations in this sentence were looked for in what it cites, and none is missing. Whether what it cites says the rest is for you to read.",
+  },
   "screen.send.borne-out": { en: "Another party's copy shows the same" },
   "screen.send.borne-out-untold": { en: "because it isn't known whether another party's copy shows the same" },
   "screen.send.cannot-approve": { en: "This can't be approved yet:" },
@@ -947,18 +950,26 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.credit-needed": { en: "Choose how the letter names you first." },
   "screen.send.credited": { en: "Named in the letter:" },
   "screen.send.drafted-record": { en: "Put together from your team's record, with no AI" },
+  "screen.send.edition-moved": {
+    en: "It was cited at edition {was}. Edition {now} was the newest that says the same, so edition {now} is cited.",
+  },
   "screen.send.exhibits": { en: "What it rests on, and what is accepted there" },
   "screen.send.exhibits-none": { en: "No document is named by what this rests on." },
   "screen.send.exhibits-says": {
     en: "Each document has a grade, A to C, for how easily somebody else can check your copy. A low grade never stops a letter. It shows where to expect a challenge.",
   },
   "screen.send.file": { en: "The file to send" },
+  "screen.send.file-again": {
+    en: "Something this letter rests on has changed since this approval, so its file isn't offered. It is offered again once the letter is approved once more.",
+  },
   "screen.send.file-gone": { en: "Words of this file were removed for good." },
   "screen.send.file-says": {
     en: "Copy it or save it, and send it yourself in the way they take it. The stamp at its foot lets anybody check that the words are the ones approved.",
     protected: true,
   },
-  "screen.send.file-withheld": { en: "This file holds something you can't see, so it isn't shown to you." },
+  "screen.send.file-withheld": {
+    en: "This file isn't shown to you, because of something that you can't see. Somebody else on your team may be able to open it.",
+  },
   "screen.send.finding-accepted": { en: "Another team's finding, which your team accepted:" },
   "screen.send.finding-held": { en: "A finding of your team's, not published yet, checked on" },
   "screen.send.finding-published": { en: "A finding your team published (case {case}, edition {edition})" },
@@ -1038,6 +1049,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.leave": { en: "Leave it as it was" },
   "screen.send.leave-means": { en: "Closes this. What was kept already stays as it is." },
   "screen.send.letters": { en: "Letters of this action" },
+  "screen.send.look-again": {
+    en: "Look at this letter again before you send it. Something it rests on has changed since you approved it. Approve it once more, or write a next version.",
+  },
   "screen.send.looked-needed": { en: "Say what was looked at first." },
   "screen.send.looked-part": { en: "A part of the version was looked at" },
   "screen.send.looked-whole": { en: "The whole version was looked at" },
@@ -1088,6 +1102,15 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.put-in": { en: "Offer this version" },
   "screen.send.put-on": { en: "Put this on the sentence" },
   "screen.send.put-on-means": { en: "Holds it for the next version. Nothing is recorded until you keep that." },
+  "screen.send.quoted-gone": {
+    en: "A quotation stood in this letter from a document that was removed for good, and went with it. Its place is marked in the words above. A version that wasn't sent can't be approved or sent with that place in it, so write the next one without it.",
+  },
+  "screen.send.quoted-needed": {
+    en: "Change the letter first, and take out the place where a quotation went with its document.",
+  },
+  "screen.send.quoted-take-out": {
+    en: "stands in the words where a quotation went with its document. Take it out, with the quotation marks around it.",
+  },
   "screen.send.reads-blanks": {
     en: "Where “[UNFILLED: ...]” stands, the template has a blank, for what each letter says there.",
   },
@@ -1126,6 +1149,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.say-of-it-means": {
     en: "Opens a form in which you say what the sentence rests on and how it is meant.",
   },
+  "screen.send.seems": { en: "This reads as a statement of fact." },
+  "screen.send.seems-instead": { en: "State it as one and cite what shows it, or reword it. This stops nothing." },
+  "screen.send.seems-states": { en: "It gives a figure, a day or a quotation." },
   "screen.send.sends-nothing": {
     en: "Civicsmith sends nothing. You prepare the letter here, send it yourself in the way they take it, and record that you did.",
     protected: true,
@@ -1145,7 +1171,7 @@ export const ACTION_SCREEN_WORDS = {
   },
   "screen.send.sentences": { en: "Sentence by sentence" },
   "screen.send.sentences-says": {
-    en: "Each sentence is set beside what it cites. One stops the letter where it says something other than what it cites, or says in your team's own words whether a rule was followed, or that somebody lied, is guilty or the like.",
+    en: "Each sentence is set beside what it cites. What the record contradicts stops the letter, and so do your team's own words on whether a rule was followed, or that somebody lied, is guilty or the like. A figure, day, name or quotation that is in nothing a sentence cites stops nothing: where you are asked about one as you approve, you change the sentence or say why it stays.",
   },
   "screen.send.show-it": { en: "Show it" },
   "screen.send.show-it-means": {
@@ -1181,6 +1207,19 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.stated-as-help": {
     en: "Leave this as it is unless the sentence is no statement of fact. Whatever it cites, it is still held to that.",
   },
+  "screen.send.stated-as-view": {
+    en: "An opinion in English that doesn't say itself that it is one begins “In our view: ” from the next version on. In another language the sentence has to say so itself.",
+  },
+  "screen.send.stayed": { en: "Sentences that stayed though something in them is in nothing they cite" },
+  "screen.send.stayed-why": { en: "Why it stayed:" },
+  "screen.send.stays": { en: "Before you approve: something in these sentences is in nothing they cite" },
+  "screen.send.stays-lacks": { en: "In nothing it cites:" },
+  "screen.send.stays-needed": { en: "Say why each of these sentences stays first, or change the letter." },
+  "screen.send.stays-said": { en: "You said before why it stays:" },
+  "screen.send.stays-say": {
+    en: "Say of each why it stays as it is, in your own words, or change the letter. What you say is kept on this page for your team, and isn't in the file you send.",
+  },
+  "screen.send.stays-why": { en: "Why it stays as it is" },
   "screen.send.still-reading": { en: "What your team's record says is still being read. Try again in a moment." },
   "screen.send.support": { en: "How well it is supported" },
   "screen.send.take-out": { en: "Stop offering this version" },
@@ -1212,11 +1251,15 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.the-letter": { en: "The letter" },
   "screen.send.title": { en: "Start and send" },
   "screen.send.unchecked": { en: "It can't be checked for you, since something it cites is" },
+  "screen.send.uncited": {
+    en: "Some sentences are taken to state a fact and cite nothing. Read each once more before you approve.",
+  },
   "screen.send.unfilled": { en: "[UNFILLED: {name}]" },
   "screen.send.unresolved": { en: "Nobody has said yet what becomes of this." },
   "screen.send.unsupported": {
     en: "It is taken to state a fact, and cites nothing that shows it. What a question asks, or is still open, shows nothing that happened. If it comes from a calculation, open that: it says where a figure it rests on wasn't found in the words cited for it.",
   },
+  "screen.send.unsupported-holds": { en: "For one, it gives this:" },
   "screen.send.venue-untold": { en: "because it can't be told what is accepted where this goes" },
   "screen.send.version-gone": { en: "This version isn't offered any more." },
   "screen.send.version-n": { en: "Version {version}" },
