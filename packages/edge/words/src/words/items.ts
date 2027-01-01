@@ -1004,6 +1004,10 @@ export const ITEMS = {
       late_disclosure: "Edition {edition} would have to disclose something it doesn't. The docket has to say so.",
       late_unsure:
         "Edition {edition} would have to disclose something it doesn't. The docket may say so already, and it can't be told whether what it discloses is this.",
+      outcome_over:
+        "Edition {edition} says in public: “{says}” Your team doesn't stand by that any more. Say so on the docket, publish a next edition, or withdraw this one.",
+      outcome_undetermined:
+        "Edition {edition} says in public: “{says}” Your team's record leaves that undetermined now. Say so on the docket, publish a next edition, or withdraw this one.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       listing_unsure:
         "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",

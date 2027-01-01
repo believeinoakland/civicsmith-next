@@ -81,9 +81,10 @@ export const lateDisclosuresOf =
         if (one === null) found.push(null);
         else {
           const { carried, is, says, why, determination, since } = one;
-          found.push(
-            late(is === "act" ? "act_withdrawn" : "outcome_over", { is, says, why, determination }, since, [carried]),
-          );
+          const code = is === "act" ? "act_withdrawn" : "outcome_over";
+          const told = late(code, { is, says, why, determination }, since, [carried]);
+          const reads = why === "undetermined" ? "undetermined" : "over";
+          found.push(says === null ? told : { ...told, stated: { says, reads } });
         }
       }
     }

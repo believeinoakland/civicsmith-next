@@ -81,9 +81,17 @@ export const Cases = casesObject({
         code: "outcome_over",
         values: { is: "undone", says, why: "link_ended", determination },
         since,
+        stated: { says, reads: "over" },
       },
     ];
     assert.deepEqual(await owed(), { late, untold: [] });
+    // Of how an act stood to a rule too, and by what the record leaves it at.
+    const carried = `${determination} NORM-one - - not_followed 1`;
+    const broken = "The Board didn't follow this rule.";
+    slots.over = [{ ...over, carried, is: "breach", says: broken, why: "undetermined" }];
+    const [rule, ...others] = (await owed()).late;
+    assert.deepEqual([rule?.key, rule?.values["is"], others], [`outcome_over ${carried}`, "breach", []]);
+    assert.deepEqual(rule?.stated, { says: broken, reads: "undetermined" });
     // One that couldn't be looked for keeps the other from nobody.
     slots.over = [null, over];
     assert.deepEqual(await owed(), { late, untold: ["other_disclosures"] });

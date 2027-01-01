@@ -1,7 +1,8 @@
-// Which outcomes that a published edition states the team stands by no longer, and why; and which acts that it states had
-// their event withdrawn since, as recorded by mistake, which goes by what the whole project sees (`withdrawn.ts`). Nothing of it is kept: it is worked
-// out as it is asked, by what the whole record holds but for what would tell the call of something withheld from it, and
-// told only of an outcome that the call sees: for any other, and for one of which it can't be told now, `null` stands.
+// Which outcomes that a published edition states the team stands by no longer, and why: what came of an act, here; how an
+// act stood to a rule (`rules-over.ts`); and which acts that it states had their event withdrawn since, as recorded by
+// mistake, which goes by what the whole project sees (`withdrawn.ts`). Nothing of it is kept: it is worked out as it is
+// asked, by what the whole record holds but for what would tell the call of something withheld from it, and told only of
+// an outcome that the call sees: for any other, and for one of which it can't be told now, `null` stands.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
@@ -14,6 +15,7 @@ import { readsProject, Showing } from "./eyes.ts";
 import { heldSeen, heldWhole } from "./once.ts";
 import { type Carried, evidenceOf, outcomeSeen, outcomesGathered, publishedAs, type Subject } from "./outcomes.ts";
 import { type Gathered, ownSight } from "./own-acts.ts";
+import { isOf, type Norm, readsSince, rulesOver } from "./rules-over.ts";
 import type { State } from "./state.ts";
 import { ownActRefused, replacedBy, successHeld } from "./successes.ts";
 import { actIs, cureGone, eventOfAct, mayTellGone, mayTellWithdrawn } from "./withdrawn.ts";
@@ -21,18 +23,10 @@ import { writtenIn } from "./words.ts";
 
 /** What ended an outcome, and since when, `null` where the record keeps no instant of it. */
 type Ended = Pick<OutcomeOver, "why"> & { readonly since: Instant | null };
-type Norm = { readonly norm: string | null; readonly portion: string | null };
 
-const isOf = (one: Norm, { norm, portion }: Norm): boolean => one.norm === norm && one.portion === portion;
-/** Since when a norm of a determination reads as it does: when the last outcome it had went, or else since it was made. */
-function readsSince(held: DeterminationHeld | null, of: Norm): Instant | null {
-  if (held === null) return null;
-  const had = held.norms.find((one) => isOf(one, of))?.had ?? [];
-  return had.reduce((last, { until }) => (compareInstants(until, last) > 0 ? until : last), held.at);
-}
 const isUnsettled = (held: DeterminationHeld | null): boolean => held === null || held.standing.is === "undetermined";
-/** Whether how a norm of a determination reads is known now. While it isn't nothing is known to be over, and an item of the
- *  determination's own tells of it. */
+/** Whether how a norm of a determination reads is known now. While it isn't, no cure and no harm is known to be over; that
+ *  the rule's own outcome is undetermined is told of that (`rulesOver`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function isKnown(held: DeterminationHeld | null, of: Norm): boolean {
   const reads = held?.norms.find((one) => isOf(one, of))?.reads ?? "undetermined";
@@ -173,8 +167,9 @@ export const outcomesOver =
     const reads = readsProject(state, ctx, project);
     if (reads === null) return null;
     const acts = actsOver(state, ctx, project, as);
-    if (acts === null) return null;
-    const overs = acts.map((one) => one && { ...one, since: one.since ?? edition.value.publishedAt });
+    const rules = rulesOver(state, ctx, project, as);
+    if (acts === null || rules === null) return null;
+    const overs = [...acts, ...rules].map((one) => one && { ...one, since: one.since ?? edition.value.publishedAt });
     const outcomes = stated.flatMap((one): readonly (OutcomeOver | null)[] => {
       const showing = new Showing(state, ctx, project, reads);
       // Whether one that the call doesn't see is over or isn't, it is answered alike, and of the others no less is told.

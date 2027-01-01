@@ -205,16 +205,18 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
 };
 
-/** Whether an outcome came to be another only since a paper can't be read, was limited or is gone. What a worked-out norm
- *  lost was noted as lost at the very instant at which the outcome went, and isn't any more once the paper counts again; of
- *  one that has no list now nothing of the kind is noted, and the papers themselves are asked. */
+/** Whether an outcome came to be another only by a paper that can't be read, was limited or is gone: what made it another
+ *  still waits for one that is unread, or is held by one that went. Of a norm that has no list now no such thing is worked
+ *  out, and the papers that it rested on are asked. */
 function fellByPaper(state: State, working: Working, { had, documents }: ReturnType<typeof eachHad>[number]): boolean {
   if ("none" in working) {
     const { project } = working.pair;
     return working.none === "words_unread" || documents.some((one) => !countsHere(state, null, project, one));
   }
-  const isLost = working.rows.removed.some(({ holds, at }) => holds && at === had.until);
-  return isLost || had.by.some(({ question }) => (working.parts.get(question)?.unread.length ?? 0) > 0);
+  return [...had.by.map(({ question }) => question), ACT_DAYS, RULE].some((key) => {
+    const part = working.parts.get(key);
+    return part !== undefined && (part.held || part.unread.length > 0);
+  });
 }
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 // canon:8ghvb1 — Undetermined is a first-class answer

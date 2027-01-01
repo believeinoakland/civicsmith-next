@@ -73,6 +73,8 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "contradiction_unsure",
     "late_disclosure",
     "late_unsure",
+    "outcome_over",
+    "outcome_undetermined",
     "listing_chosen",
     "listing_unsure",
     "listing_unsure_more",
@@ -165,6 +167,14 @@ const toOwners = (project: Id<string>): Addressed => [{ to: "owners", project }]
 // ---- what the docket owes ----
 
 type Values = ItemWords<string>["values"];
+/** Something else that the docket has to say, and of an outcome that the edition states which it is, in its words. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+function lateWords({ edition, late }: Extract<C.Owed, { owes: "late" }>): ItemWords<C.DocketOwesCode> {
+  const { stated, code } = late;
+  const values: Values = { ...late.values, edition, late: code };
+  if (stated === undefined) return { code: "late_disclosure", values };
+  return { code: `outcome_${stated.reads}`, values: { ...values, says: shortened(stated.says) } };
+}
 function owedWords(owed: C.Owed, due: Due | undefined): ItemWords<C.DocketOwesCode> {
   switch (owed.owes) {
     case "numbers":
@@ -177,11 +187,8 @@ function owedWords(owed: C.Owed, due: Due | undefined): ItemWords<C.DocketOwesCo
       return { code: owed.mayBeDisclosed ? "contradiction_unsure" : "contradiction_found", values };
     }
     case "late": {
-      const { edition, late } = owed;
-      return {
-        code: owed.mayBeDisclosed ? "late_unsure" : "late_disclosure",
-        values: { ...late.values, edition, late: late.code },
-      };
+      const { code, values } = lateWords(owed);
+      return { code: owed.mayBeDisclosed ? "late_unsure" : code, values };
     }
     case "filing": {
       const { withdrawn, bars } = owed;
@@ -209,7 +216,9 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
   const items = beside.owed.map((owed): Item => {
     const door = act(owed.owes === "numbers" ? settleCaseNumbers : placeEntry, { kind: "case", id: of.case });
     const words = owedWords(owed, undefined);
-    return ofCase(of, { ...base, key: `${of.case}:${nameOf(owed)}`, words, at: owed.since, door: [door] });
+    // Where the docket may say it already, that comes first, and then what it is.
+    const detail = owed.owes === "late" ? lateWords(owed) : words;
+    return ofCase(of, { ...base, key: `${of.case}:${nameOf(owed)}`, words, detail, at: owed.since, door: [door] });
   });
   for (const one of due) {
     const owed = filingOwed(of.case, one);
