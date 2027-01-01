@@ -25,6 +25,10 @@ export const Cases = casesObject({
     );
     assert.match(figure?.faults[0]?.said ?? "", /90,000/);
     assert.deepEqual(none?.faults, [{ code: "sentence_unsupported", said: null }]);
-    assert.deepEqual(opinion?.faults, []);
+    // What an opinion gives is told too; whether a letter's page says so is the letter's to judge.
+    assert.deepEqual(
+      opinion?.faults.map(({ code }) => code),
+      ["sentence_fact_not_cited"],
+    );
   },
 });
