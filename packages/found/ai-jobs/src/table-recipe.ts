@@ -15,17 +15,18 @@ import {
 } from "@civicsmith/found-ai-exchange";
 import type { Came, Handed, Made, RecipePart, TableRecipe, TableRow, Take } from "../contract.ts";
 import { asWritten } from "./as-written.ts";
-import { daysOf, outOf, type Recipe, readyOf, sameOf } from "./carried-out.ts";
+import { daysOf, outOf, type Recipe, readyOf } from "./carried-out.ts";
 import { columnsSaid } from "./columns.ts";
 import { LONGEST_WORDS, limitOf, mostOf, notOffered, placedLimit, type Read } from "./conditions.ts";
 import { aiWords, Findings } from "./found.ts";
+import { groupProofs } from "./group-proof.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
 import { areAllRead, inMessages, jobOfNames, mostAboutNames, nameAt, namesKept, namesToRead } from "./names-to-read.ts";
 import { type Answer, answersOf, besideOf, haveEnded, TEXT_IN_PARTS } from "./parts.ts";
 import { sentencesOf } from "./sentences.ts";
 import { tableOf } from "./table.ts";
 
-const VERSION = "3";
+const VERSION = "4";
 
 /** What an AI is told that a recipe is made of. */
 const PAGE = [
@@ -72,9 +73,6 @@ const NO_NUMBERS = (column: string): string =>
   `You gave "take": "sum" and "of": "${column}". The program reads no cell of column ${column} as a number, so nothing in it can be added up. Give another column.`;
 const NO_DAYS = (column: string, take: string): string =>
   `You gave "take": "${take}" and "of": "${column}". The program reads no cell of column ${column} as a day, so no row is the first or the last by it. Give another column.`;
-/** Of so many cells all have to differ for that, and of `MANY` nine in ten. */
-const FEW = 4;
-const MANY = 20;
 
 /** The line on what no column tells, or `"none"` where the table can answer. */
 function cantOf(given: JsonValue): Read<string> {
@@ -193,26 +191,12 @@ export function tableRecipe(
     ...columns.map(({ letter, line }) => [letter, line] as const),
   ]);
 
-  /** The columns of which nearly every cell differs. */
-  const unlike = new Set(
-    columns.flatMap(({ letter, filled }) => {
-      const many = new Map<string, number>();
-      for (const cell of filled) many.set(sameOf(cell), (many.get(sameOf(cell)) ?? 0) + 1);
-      const once = [...many.values()].filter((one) => one === 1).length;
-      const isSo = filled.length >= MANY ? 10 * once >= 9 * filled.length : once === filled.length;
-      return filled.length >= FEW && isSo ? [letter] : [];
-    }),
-  );
-  /** How many rows the conditions keep, where all of these have the same cell in a column, and else `null`. It isn't told where
-   *  names have to be read first. */
-  function keptInOneGroup(values: Values, column: string): number | null {
+  const proofOf = groupProofs(ready);
+  /** The conditions of a recipe, where both lists of them can be read. */
+  function conditionsIn(values: Values): Pick<Recipe, "always" | "any"> | null {
     const [always, any] = [conditions.always(values.get("always") ?? null), conditions.any(values.get("any") ?? null)];
     if (!values.has("always") || !values.has("any") || always.value === null || any.value === null) return null;
-    if ([...always.value, ...any.value.flat()].some(({ test }) => test === "read")) return null;
-    const keeper = conditions.keeper(always.value, any.value);
-    const kept = ready.rows.filter((row) => keeper(row).keeps === true);
-    const cells = new Set(kept.map(({ id }) => sameOf(table.cellOf(id, column))));
-    return kept.length > 1 && cells.size === 1 ? kept.length : null;
+    return { always: always.value, any: any.value };
   }
 
   // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
@@ -262,9 +246,10 @@ export function tableRecipe(
       if (group !== undefined && group !== "none" && group !== of) clash("group", "take", "take");
       if (sort !== undefined && letters.includes(sort) && sort !== of) clash("sort", "take", "take");
     } else if (group !== undefined && group !== "none") {
-      const many = unlike.has(group) ? null : keptInOneGroup(values, group);
-      if (unlike.has(group)) proven("group", group, TOO_MANY_GROUPS(group));
-      else if (many !== null) proven("group", group, ONE_GROUP(group, many));
+      // Where names have to be read first, that it makes one group can't be told here.
+      const proof = proofOf(group, conditionsIn(values));
+      if (proof?.is === "few_together") proven("group", group, TOO_MANY_GROUPS(group));
+      else if (proof?.is === "one_group") proven("group", group, ONE_GROUP(group, proof.rows));
     }
     return found;
   };
@@ -274,13 +259,13 @@ export function tableRecipe(
     const [take, order] = [oneOf(TAKES, values.get("take")), oneOf(ORDERS, values.get("order"))];
     const [group, of, sort] = [textOf(values, "group"), textOf(values, "of"), textOf(values, "sort")];
     if (!IDS.every((id) => values.has(id)) || isGiven(values.get("can't"))) return null;
-    const [always, any] = [conditions.always(values.get("always") ?? null), conditions.any(values.get("any") ?? null)];
+    const kept = conditionsIn(values);
     const [limit, most] = [limitOf(values.get("result") ?? null), mostOf(values.get("most") ?? null)];
     if (take === null || order === null || group === undefined || of === undefined || sort === undefined) return null;
-    if (always.value === null || any.value === null || limit.value === null || most.value === null) return null;
+    if (kept === null || limit.value === null || most.value === null) return null;
     const isOne = isOneFigure(take, group);
     return {
-      ...{ always: always.value, any: any.value, take, of, limit: limit.value },
+      ...{ ...kept, take, of, limit: limit.value },
       group: take === "names" && group === of ? "none" : group,
       ...(isOne ? { sort: "none", order: "none" } : { sort, order }),
       most: isOne || isIdle(values) ? "none" : most.value,
