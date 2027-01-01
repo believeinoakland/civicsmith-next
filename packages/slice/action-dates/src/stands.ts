@@ -34,16 +34,23 @@ export function goneOf(state: State, ctx: CallContext, event: string | null): re
   const held = event === null ? null : eventOf(state.given.time, ctx, event);
   return held?.ok ? held.value.removed : [];
 }
+/** Whether the passage that a basis cites gives its day, as its text is read now, whoever may see it; `null` where that
+ *  can't be told, and for a basis that cites none. */
+export function givenIn(state: State, basis: C.ClockBasis): boolean | null {
+  if (!("cites" in basis)) return null;
+  const at = basis.basis === "rule" ? basis.anchor.at : basis.date;
+  const date = typeof at === "string" ? ({ value: at, precision: "second", zone: "UTC" } as const) : at;
+  return state.days?.(state.given.whole(), basis.cites, date) ?? null;
+}
 /** The contract's `isDateUnfound`. Every reader goes by one finding of a passage; an event's day, and so what is found of
- *  it, is by the papers that the call sees. */
+ *  it, is by the papers that the call sees. `was`: whether the passage was found not to give it as the date was stated,
+ *  which holds where it can't be told now. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis): boolean {
+export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis, was = false): boolean {
   if ("cites" in basis) {
-    const at = basis.basis === "rule" ? basis.anchor.at : basis.date;
-    const date = typeof at === "string" ? ({ value: at, precision: "second", zone: "UTC" } as const) : at;
-    const given = state.days?.(state.given.whole(), basis.cites, date) ?? null;
-    // What nobody can look up any more is held against nobody.
-    return given === false || (given === null && !bundleHeld(state.given.record, basis.cites.document));
+    const given = givenIn(state, basis);
+    // What the text says now goes first. What nobody can look up any more is held against nobody.
+    return given === false || (given === null && (was || !bundleHeld(state.given.record, basis.cites.document)));
   }
   const { event } = namedIn(basis);
   const held = event === null ? null : eventOf(state.given.time, ctx, event);

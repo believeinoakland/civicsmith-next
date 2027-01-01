@@ -93,7 +93,7 @@ export const Cases = casesObject({
     );
 
     // Read anew, the text may give it, or take it away again.
-    gives.set(missing, null);
+    gives.set(missing, true);
     await w.pass(8 * DAY);
     const item = (await told(w)).get(first.clock);
     assert.ok(item !== undefined);

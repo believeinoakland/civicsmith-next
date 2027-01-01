@@ -37,10 +37,12 @@
 // has ended none is told; reopened, one that passed meanwhile is told, once.
 //
 // Rule: a day that isn't in the words cited for it. Whether the passage that a date cites gives its day, or any paper the
-// day of the event it goes by, is asked at each read and kept nowhere. Where it is found that none does, or the
+// day of the event it goes by, is asked at each read; and that a cited passage didn't give it as the date was stated is
+// kept with the date. Where it is found that none does, or the
 // record holds the paper that the date cites no more, so that nobody can look, the day stays, as a member entered it, and
 // is marked; and nobody is told that it passed. That holds too of a day that the paper gave while it was held. Where that
-// can't be told of a paper still held, nothing changes.
+// can't be told now of a paper still held, as while a scan holds the file, a date goes by what was kept; where nothing was,
+// nothing changes.
 //
 // Rule: a date whose law ended. It is owed no more once that law's last day in force has passed, where the first day it may
 // fall on comes after that; `ended` says which norm, which portion where that alone ended, and what day. What fell due by
@@ -454,10 +456,12 @@ export const judgeClockBasis: (
 
 /** Takes the handle, the call's context and a basis, and answers at once whether its day was found missing from the words
  *  cited for it, or the paper that it cites is gone (rule: a day that isn't in the words cited for it): `false` too where
- *  that can't be told of a paper still held, and of a basis that cites nothing and goes by no event. A passage is judged
- *  whether or not the call may see it, which the caller asks first. */
+ *  that can't be told of a paper still held, and of a basis that cites nothing and goes by no event. `was`: whether
+ *  the package above keeps that the passage was found not to give it, which holds where that can't be told now. A passage is
+ *  judged whether or not the call may see it, which the caller asks first. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export const isDateUnfound: (dates: ActionDates, ctx: CallContext, basis: ClockBasis) => boolean = isDateUnfoundImpl;
+export const isDateUnfound: (dates: ActionDates, ctx: CallContext, basis: ClockBasis, was?: boolean) => boolean =
+  isDateUnfoundImpl;
 
 /** Takes an action, an entry of its correspondence or `null`, and a dated entry, and puts it on the action's clock
  *  as the member's statement. A day is taken as law's only where a rule of the profiles gives it, or where the

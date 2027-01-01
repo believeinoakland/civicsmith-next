@@ -17,6 +17,7 @@ import { CLOCK_ID } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { SLOTS } from "./held.ts";
 import { datesProposed } from "./proposed.ts";
+import { givenIn } from "./stands.ts";
 import { actRefused, keep, runIn, type State } from "./state.ts";
 import { CLOCK, DEED, FEED, WORDS } from "./tables.ts";
 import { accept, type Field, inField, must, refuse } from "./values.ts";
@@ -163,6 +164,7 @@ export function stateIn(
       ...{ clock, action: id, project, act, entry, basis: JSON.stringify(kept) },
       ...{ said: names.said, document: names.document, event: names.event, owed_by: states.owedBy, law: states.law },
       ...{ proposed: from ?? (states.proposed === null ? null : "rule"), takes_up: states.proposed, step },
+      day_missing: givenIn(state, basis) === false ? 1 : null,
     }),
     "a date's row",
   );

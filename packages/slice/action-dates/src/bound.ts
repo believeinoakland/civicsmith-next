@@ -13,7 +13,8 @@ import { accept, refuse } from "./values.ts";
 
 export const judgeClockBasis: typeof C.judgeClockBasis = (dates, ctx, basis) =>
   judgeBasis(new Eyes(State.of(dates), ctx), basis);
-export const isDateUnfound: typeof C.isDateUnfound = (dates, ctx, basis) => isUnfound(State.of(dates), ctx, basis);
+export const isDateUnfound: typeof C.isDateUnfound = (dates, ctx, basis, was) =>
+  isUnfound(State.of(dates), ctx, basis, was);
 export const actionWhole: typeof C.actionWhole = (dates, ctx, id) => page.actionWhole(State.of(dates), ctx, id);
 export const clockOf: typeof C.clockOf = (dates, ctx, id) => page.clockOf(State.of(dates), ctx, id);
 export const courseOf: typeof C.courseOf = (dates, ctx, action) => page.courseOf(State.of(dates), ctx, action);

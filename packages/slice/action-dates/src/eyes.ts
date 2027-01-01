@@ -96,8 +96,8 @@ export class Eyes {
     return id !== null && (!this.sees(id) || this.#tells(at, id));
   }
   /** Whether the day of a date was found missing from the words cited for it (`isUnfound`). */
-  unfound({ clock, basis }: HeldClock): boolean {
-    return this.#once(`unfound ${clock}`, () => isUnfound(this.state, this.ctx, basis));
+  unfound({ clock, basis, dayMissing }: HeldClock): boolean {
+    return this.#once(`unfound ${clock}`, () => isUnfound(this.state, this.ctx, basis, dayMissing));
   }
   /** What a member wrote of a date, `null` once it is expunged or where the call may not read it. */
   written(at: On, slot: Slot): { readonly written: Written; readonly hidden: boolean } {
