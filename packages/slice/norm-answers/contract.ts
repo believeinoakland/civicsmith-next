@@ -1079,6 +1079,20 @@ export const normsHeld: (
   of: readonly ActAndNorm[],
   within: CallContext | null,
 ) => readonly (NormHeld | null)[] = above.normsHeld;
+/** Takes an act and a norm, an outcome that was stated of it, with the part of the norm it spoke of, and a call as
+ *  `normsHeld` does; and returns how the norm came to read so no more: since when, and whether by something that counts no
+ *  more or reads otherwise (`moved`), as its `list` was corrected or taken away, or only since a `paper` can't be read, was
+ *  limited or is gone. A member's act here by which it went is always `moved`. `null` while it reads so, where it never
+ *  did, and until the change was noted: at once by an act here, and at the next firing by one beneath. Internal: it
+ *  applies no sight. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const outcomeFell: (
+  answers: NormAnswers,
+  of: ActAndNorm,
+  stated: { readonly outcome: OutcomeKind; readonly part: ListPart | null },
+  within: CallContext | null,
+) => { readonly since: Instant; readonly by: "moved" | "paper" | "list" } | null = above.outcomeFell;
 /** Takes an act and a norm, an outcome and a time, and returns whether the call had been told by then that the norm reads
  *  so, or all of how it read: by what it may see of the documents that this turned on as they were noted before that time.
  *  What counts since changes nothing. It is for an act whose event was withdrawn, of which `normsRead` tells nothing. */

@@ -9,7 +9,7 @@ import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allCount, isGone, ownSight, tellsProject } from "./counts.ts";
+import { allCount, countsHere, isGone, ownSight, tellsProject } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { isKeptFrom } from "./kept.ts";
 import { knowsOf } from "./known.ts";
@@ -32,12 +32,12 @@ import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { ACT_DAYS, outcomeOf, partOf, RULE, type Working, workingOf } from "./outcome.ts";
-import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
+import { bearingOnAny, documentsHad, eachHad, normShown } from "./reading.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { lackingOuts } from "./statement.ts";
-import { HAD } from "./tables.ts";
+import { CHANGED, HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { tiesUntold } from "./unread.ts";
 import { accept, orNullText, readAs, refuse } from "./values.ts";
@@ -203,6 +203,42 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     };
   };
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
+};
+
+/** Whether an outcome came to be another only since a paper can't be read, was limited or is gone. What a worked-out norm
+ *  lost was noted as lost at the very instant at which the outcome went, and isn't any more once the paper counts again; of
+ *  one that has no list now nothing of the kind is noted, and the papers themselves are asked. */
+function fellByPaper(state: State, working: Working, { had, documents }: ReturnType<typeof eachHad>[number]): boolean {
+  if ("none" in working) {
+    const { project } = working.pair;
+    return working.none === "words_unread" || documents.some((one) => !countsHere(state, null, project, one));
+  }
+  const isLost = working.rows.removed.some(({ holds, at }) => holds && at === had.until);
+  return isLost || had.by.some(({ question }) => (working.parts.get(question)?.unread.length ?? 0) > 0);
+}
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) => {
+  const state = State.of(handle).during(within);
+  if (!isPairHeld(state, of)) return null;
+  const pair = pairFrom(state, of);
+  const isStated = (one: Read): boolean => one.outcome === stated.outcome && samePart(one.part, stated.part);
+  const working = workingOf(state, within, pair);
+  if (isStated({ outcome: outcomeOf(working), part: partOf(working) })) return null;
+  if (eachNotedOf(state, pair).some(isStated)) return null;
+  const spelled = new Set(spellingsOf(state, pair));
+  const [last, ...others] = eachHad(state, pair).filter(
+    ({ had, pairs }) => isStated(had) && pairs.every((one) => spelled.has(one)),
+  );
+  if (last === undefined) return null;
+  const fell = others.reduce((newest, one) => (one.had.until > newest.had.until ? one : newest), last);
+  const since = fell.had.until;
+  const byMember = state.row(
+    sql`SELECT 1 AS one FROM ${CHANGED} WHERE pair = ${fell.pairs[0]} AND at = ${since} AND did = 'restated' AND had = ${stated.outcome} AND by_actor IS NOT NULL LIMIT 1`,
+  );
+  if (byMember !== null) return { since, by: "moved" };
+  if (fellByPaper(state, working, fell)) return { since, by: "paper" };
+  return { since, by: fell.had.moved === "list" ? "list" : "moved" };
 };
 
 /** What of a norm that has a list nobody laid or left out, and what a removal holds. */
