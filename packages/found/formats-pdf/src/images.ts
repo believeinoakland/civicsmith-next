@@ -3,7 +3,16 @@
 // the unit square through the matrix (ISO 32000-1 §8.9.4), so its rectangle is that square's box. The list is whole or
 // absent with the reason: a list missing a page would read as that page having no images.
 
-import type { ImagesUnread, Marker, PdfDictMap, PdfDocument, PdfImage, PdfStream, Rect } from "../contract.ts";
+import type {
+  ImagesUnread,
+  Marker,
+  PdfDictMap,
+  PdfDocument,
+  PdfImage,
+  PdfStream,
+  PicturePlaced,
+  Rect,
+} from "../contract.ts";
 import { getBound, IMAGES_MAX, SAVED_WEIGHT } from "./bounds.ts";
 import { TOKENIZE_COST, type Token, tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
@@ -13,6 +22,7 @@ import {
   clipRect,
   decodeContentStreams,
   FORM_DEPTH_LIMIT,
+  inheritedBox,
   matrixOf,
   pageResources,
   rectArea,
@@ -29,11 +39,13 @@ const IMAGE_FILE_MIME: Readonly<Record<string, "image/jpeg" | "image/jp2">> = {
   JPXDecode: "image/jp2",
 };
 
-/** A placement and what is behind it: the image XObject's stream (null inline) and the matrix it is painted through. */
+/** A placement and what is behind it: the image XObject's stream (null inline), the matrix it is painted through, and the
+ *  rectangle it is clipped to, null where the clip is no upright rectangle or wasn't followed. */
 export interface Placement {
   readonly image: PdfImage;
   readonly stream: PdfStream | null;
   readonly ctm: readonly number[];
+  readonly clip: Rect | null;
 }
 
 // To a thousandth of a point, so float noise does not give one placement two addresses; -0 is 0.
@@ -48,6 +60,33 @@ function unitSquareRect(ctm: readonly number[]): Rect {
   const xs = [e, a + e, c + e, a + c + e];
   const ys = [f, b + f, d + f, b + d + f];
   return [r3(Math.min(...xs)), r3(Math.min(...ys)), r3(Math.max(...xs)), r3(Math.max(...ys))];
+}
+
+const EVERYWHERE: Rect = [-Infinity, -Infinity, Infinity, Infinity];
+/** How far, in points, an edge may lean from end to end and still be taken for upright: nothing of a letter's size. */
+const LEAN_MAX = 0.5;
+
+/** A rectangle through `ctm` that stays one, upright or turned by quarters; null for one that leans or is skewed. */
+function boxThrough(ctm: readonly number[], [left, bottom, right, top]: Rect): Rect | null {
+  const [a, b, c, d, e, f] = ctm as [number, number, number, number, number, number];
+  const [w, h] = [right - left, top - bottom];
+  const isUpright = Math.abs(b * w) + Math.abs(c * h) <= LEAN_MAX;
+  if (!isUpright && !(Math.abs(a * w) + Math.abs(d * h) <= LEAN_MAX)) return null;
+  const xs = [left * a + bottom * c + e, right * a + top * c + e];
+  const ys = [left * b + bottom * d + f, right * b + top * d + f];
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/** Where the one picture of a page stands, and what of it is seen inside its clip and the page's visible box; null of a
+ *  page that paints none or several, of one that leans, and where nobody can tell what of it is seen. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function pictureOn(page: number, [one, other]: readonly Placement[], box: Rect | null): PicturePlaced | null {
+  if (one === undefined || other !== undefined || one.clip === null || box === null) return null;
+  const whole = boxThrough(one.ctm, [0, 0, 1, 1]);
+  if (whole === null) return null;
+  const [left, bottom, right, top] = clipRect(clipRect(whole, one.clip), box);
+  const seen: Rect = [r3(left), r3(bottom), r3(right), r3(top)];
+  return rectArea(seen) > 0 ? { page, matrix: one.ctm.map(r3), seen } : null;
 }
 
 /** A stream's filter names, names only. */
@@ -169,14 +208,20 @@ async function placementsOrThrow(
     content: Uint8Array,
     resources: PdfDictMap | null,
     ctm0: readonly number[],
+    clip0: Rect | null,
     depth: number,
     chain: readonly number[],
   ): Promise<void> => {
     doc.objs.spendStream(content.length * TOKENIZE_COST);
     const xobjects = resources ? doc.dictOf(resources.XObject) : null;
     let ctm = ctm0;
-    const saved: (readonly number[])[] = [];
+    let clip = clip0;
+    // The path being made, as far as a clip may be taken from it: one rectangle, none yet, or null for any other.
+    let path: Rect | "none" | null = "none";
+    let isClipping = false;
+    const saved: { readonly ctm: readonly number[]; readonly clip: Rect | null }[] = [];
     const operands: Token[] = [];
+    const numbers = (count: number): number[] => operands.flatMap((o) => (o.t === "num" ? [o.v] : [])).slice(-count);
     for (const tk of tokenize(content, true)) {
       if (sl && ++sl.n >= SLICE_UNITS) await sl.go();
       if (tk.t !== "op") {
@@ -189,17 +234,51 @@ async function placementsOrThrow(
         case "q":
           expanded += SAVED_WEIGHT;
           if (expanded > pageBound) throw new Unwalkable({ code: "page-over-bound", page: pageIdx });
-          saved.push(ctm);
+          saved.push({ ctm, clip });
           break;
         case "Q":
           if (saved.length > 0) expanded -= SAVED_WEIGHT;
-          ctm = saved.pop() ?? ctm;
+          ({ ctm, clip } = saved.pop() ?? { ctm, clip });
           break;
         case "cm": {
-          const nums = operands.flatMap((o) => (o.t === "num" ? [o.v] : [])).slice(-6);
+          const nums = numbers(6);
           if (nums.length === 6) ctm = matMul(nums, ctm);
           break;
         }
+        case "re": {
+          const [x = 0, y = 0, w = 0, h] = numbers(4);
+          path = path === "none" && h !== undefined ? boxThrough(ctm, [x, y, x + w, y + h]) : null;
+          break;
+        }
+        case "m":
+        case "l":
+        case "c":
+        case "v":
+        case "y":
+          path = null;
+          break;
+        case "W":
+        case "W*":
+          isClipping = true;
+          break;
+        case "n":
+        case "S":
+        case "s":
+        case "f":
+        case "F":
+        case "f*":
+        case "B":
+        case "B*":
+        case "b":
+        case "b*":
+          if (isClipping) clip = clip === null || path === null || path === "none" ? null : clipRect(clip, path);
+          path = "none";
+          isClipping = false;
+          break;
+        // Letters shown in these modes are a clip.
+        case "Tr":
+          if ((numbers(1)[0] ?? 0) >= 4) clip = null;
+          break;
         case "Do": {
           let name: string | null = null;
           for (let i = operands.length - 1; i >= 0; i--) {
@@ -232,6 +311,7 @@ async function placementsOrThrow(
               },
               stream: st,
               ctm,
+              clip,
             });
           } else if (sub === "Form") {
             const key = isRef(ref) ? ref.n : null;
@@ -255,7 +335,11 @@ async function placementsOrThrow(
             // A walk of a form holds none of what was written before it.
             operands.length = 0;
             const within = key !== null ? [...chain, key] : chain;
-            await walk(data, entered.resources ?? resources, matMul(m, ctm), depth + 1, within);
+            const inner = matMul(m, ctm);
+            const bounds = inheritedBox(doc, st.dict, "BBox");
+            const box = bounds && boxThrough(inner, bounds);
+            const shown = clip === null || box === null ? null : clipRect(clip, box);
+            await walk(data, entered.resources ?? resources, inner, shown, depth + 1, within);
             scope.leave(entered.held);
           }
           break;
@@ -284,6 +368,7 @@ async function placementsOrThrow(
             },
             stream: null,
             ctm,
+            clip,
           });
           break;
         }
@@ -297,7 +382,7 @@ async function placementsOrThrow(
   const own = pageResources(doc, pageMap);
   const scope = new Scope(doc, pageMap, own, ["XObject"]);
   try {
-    await walk(top.data, own, [1, 0, 0, 1, 0, 0], 0, []);
+    await walk(top.data, own, [1, 0, 0, 1, 0, 0], EVERYWHERE, 0, []);
   } catch (e) {
     if (e instanceof Unwalkable) return { placements: null, why: e.why };
     throw e;
@@ -325,10 +410,23 @@ export interface ImagesListed {
   readonly why: ImagesUnread | null;
 }
 
+/** A page's visible box; null, too, where the bound on the work ends the search for it. */
+function boxOf(doc: PdfDoc, page: number): Rect | null {
+  try {
+    const pageMap = doc.pageDict(page);
+    return pageMap ? visibleBox(doc, pageMap) : null;
+  } catch (e) {
+    if (e !== WORK_SPENT) throw e;
+    return null;
+  }
+}
+
 /** Lists the images of pages one after another, no more together than one reading lists. An encrypted document's are not
  *  looked for, nor is any of its pages named: a reading of one has no page to mark. */
 export class ImageList implements ImagesListed {
   readonly images: PdfImage[] = [];
+  /** Where the one picture of a page stands, of each page that has one and where it can be told. */
+  readonly placed = new Map<number, PicturePlaced>();
   readonly unlisted = new Set<number>();
   why: ImagesUnread | null = null;
   private readonly doc: PdfDoc;
@@ -347,8 +445,11 @@ export class ImageList implements ImagesListed {
     this.before = { listed: this.images.length, why: this.why, left: this.budget.left };
     const got = await placementsOf(this.doc, idx, this.sl, this.budget);
     if (ends && got.why?.code === "images-over-bound") return false;
-    if (got.placements) for (const p of got.placements) this.images.push(p.image);
-    else {
+    if (got.placements) {
+      for (const p of got.placements) this.images.push(p.image);
+      const its = pictureOn(idx, got.placements, boxOf(this.doc, idx));
+      if (its !== null) this.placed.set(idx, its);
+    } else {
       this.unlisted.add(idx);
       this.why ??= got.why;
     }
@@ -361,6 +462,7 @@ export class ImageList implements ImagesListed {
     this.why = this.before.why;
     this.budget.left = this.before.left;
     this.unlisted.delete(idx);
+    this.placed.delete(idx);
   }
 }
 
@@ -439,16 +541,6 @@ export function markImages(
     ];
     added = true;
   }
-  // None, too, where the bound on the work ends the search for it.
-  const boxOf = (page: number): Rect | null => {
-    try {
-      const pageMap = doc.pageDict(page);
-      return pageMap ? visibleBox(doc, pageMap) : null;
-    } catch (e) {
-      if (e !== WORK_SPENT) throw e;
-      return null;
-    }
-  };
   const byPage = new Map<number, PdfImage[]>();
   for (const im of images) {
     const list = byPage.get(im.page);
@@ -462,7 +554,7 @@ export function markImages(
     if (marks.some((m) => m.reason === "no-text-layer")) continue;
     const glyphs = glyphCount(pg.text) + marks.reduce((n, m) => n + (Number.isFinite(m.count) ? m.count : 0), 0);
     if (glyphs >= IMAGE_CONTENT_TEXT_GLYPHS) continue;
-    const box = boxOf(pg.page);
+    const box = boxOf(doc, pg.page);
     const share =
       box && rectArea(box) > 0
         ? Math.round((unionArea(painted.map((im) => clipRect(im.rect, box))) / rectArea(box)) * 10000) / 10000
@@ -485,7 +577,7 @@ export function markImages(
   for (const pg of pages) {
     const painted = byPage.get(pg.page) ?? [];
     if (!painted.length) continue;
-    const box = boxOf(pg.page);
+    const box = boxOf(doc, pg.page);
     const boxArea = box ? rectArea(box) : 0;
     const marks: Marker[] = [];
     for (const im of painted) {

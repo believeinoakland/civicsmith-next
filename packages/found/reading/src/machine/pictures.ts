@@ -18,6 +18,7 @@ import type {
   TranscriberAnswer,
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
+import { linesOnPage } from "../rules/line-places.ts";
 import { ocrText } from "../rules/ocr.ts";
 import { ocrProducer, refusedAs } from "../rules/picture.ts";
 import { answeredBy, pageRecord } from "../rules/provenance.ts";
@@ -83,17 +84,23 @@ export function roomFor(held: readonly OpenPicture[]): Room {
 }
 
 /** A picture to be read, as the state keeps it. The rectangles of one document's pictures are kept while there is room,
- *  which they take; past it they are stated as not listed. */
+ *  which they take; past it they are stated as not listed, and where a page's one picture stands isn't kept. Beside text
+ *  of the page's own it isn't either: a rectangle around lines of the picture would show that text, and not tell it. */
 export const openPicture = (
   page: LadderPage,
   regions: readonly Rect[] | null,
   room: Room,
-): Pick<OpenPicture, "page" | "text" | "undetermined" | "regions"> => ({
-  page: page.page,
-  text: pageNumber(page.text),
-  undetermined: fewMarks(page.undetermined),
-  regions: regions !== null && fits(room, regions) ? regions : null,
-});
+): Pick<OpenPicture, "page" | "text" | "undetermined" | "regions" | "placed"> => {
+  const isKept = regions !== null && fits(room, regions);
+  const { picture } = page;
+  return {
+    page: page.page,
+    text: pageNumber(page.text),
+    undetermined: fewMarks(page.undetermined),
+    regions: isKept ? regions : null,
+    placed: isKept && picture && glyphs(page.text) === 0 ? [picture.matrix, picture.seen] : null,
+  };
+};
 
 /** Pictures in the order the OCR worker is asked for them: those told to be first in their order, then as they are. */
 export function inAskOrder({ told }: Pick<Reading, "told">, pictures: readonly OpenPicture[]): readonly OpenPicture[] {
@@ -289,7 +296,8 @@ export async function takeOcr(
   const read: ReadPicture = {
     page: picture.page,
     text,
-    lines,
+    // Where some of what was read isn't told, a rectangle around the lines that are may show it.
+    lines: unreadWords > 0 || gap ? lines : linesOnPage(lines, answer.image, picture.placed),
     discarded: unreadWords,
     gap,
     legibility,

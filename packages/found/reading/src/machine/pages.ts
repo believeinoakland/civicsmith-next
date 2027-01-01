@@ -445,11 +445,13 @@ export async function takePages(
   if (encrypted) return onwards(besideOf(withFacts, range, at.from), at.from, null, true);
   // The pages from the first asked for, as far as they follow one another: any other is asked for in its turn.
   const pages: LadderPage[] = [];
+  const pictures = new Map(range.picturesPlaced?.map((picture) => [picture.page, picture]));
   for (const [nth, { page, text, undetermined }] of range.text.pages.entries()) {
     const due = at.from + pages.length;
     const lines = range.text.lines?.[nth] ?? null;
+    const picture = pictures.get(page);
     if (page === due && due < Math.min(total, at.from + at.count))
-      pages.push({ page, text, ...(lines !== null && { lines }), undetermined });
+      pages.push({ page, text, ...(lines !== null && { lines }), ...(picture && { picture }), undetermined });
   }
   const known = besideOf(withFacts, range, at.from + pages.length);
   if (pages.length === 0)

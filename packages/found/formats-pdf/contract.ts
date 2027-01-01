@@ -783,13 +783,25 @@ export interface PageRange {
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 export type LinesPlaced = readonly (Rect | null)[] | null;
 
+/** Where the one picture that a page paints stands, for whoever brings a place on it into the page's space: `matrix`, which
+ *  takes the unit square to the page, the picture's upper left corner at (0, 1); and `seen`, the rectangle of the page in
+ *  which it shows, inside its clip and the page's crop box. Its edges stay upright or are turned by quarters. Told of no
+ *  page that paints several pictures, or one that leans or is clipped to another shape. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export interface PicturePlaced {
+  readonly page: number;
+  readonly matrix: readonly number[];
+  readonly seen: Rect;
+}
+
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers, with
  *  where the lines of each of these pages stand (`lines`, in the order of `pages`),
  *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
  *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges
  *  are the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
  *  null in every other, the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
- *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and
+ *  those of every other page), where the one picture of a page stands, of each page of which it can be told
+ *  (`picturesPlaced`, left out for none), who made the document's text layer as the whole reading's `text.producer` states it, and
  *  its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here, and `links` is empty
  *  because none was looked for. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
@@ -812,6 +824,7 @@ export interface PdfRangeReading {
   readonly images: readonly PdfImage[] | null;
   readonly imagesWhy?: ImagesUnread;
   readonly imagesListed?: readonly PdfImage[];
+  readonly picturesPlaced?: readonly PicturePlaced[];
   readonly producer: Producer;
   readonly textGlyphs: number;
   readonly wordsTotal: number;

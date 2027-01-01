@@ -434,6 +434,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     active,
     ...statedImages(listed),
     ...(listed.why === null || encrypted ? {} : { imagesListed: listed.images }),
+    ...(listed.placed.size === 0 ? {} : { picturesPlaced: [...listed.placed.values()] }),
     producer: state.level.producer,
     textGlyphs: glyphs,
     wordsTotal: words,

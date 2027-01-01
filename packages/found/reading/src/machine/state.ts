@@ -41,6 +41,7 @@ import type {
   StructureRead,
   Tier,
 } from "../../contract.ts";
+import type { PlacedAt } from "../rules/line-places.ts";
 import { givesOwnText } from "../rules/tiers.ts";
 
 // ---- what the state holds ----
@@ -80,9 +81,11 @@ export type Way =
 
 /** A picture still to be read: its page's own text, which is at most a page number, with the producers and parts of
  *  that text, the page's marks and its pictures; and who this reading asked for the page before, and answered, as places
- *  in the state's list. `standing` says the page has a held reading, which stands where this one fails. */
-export interface OpenPicture extends Omit<LadderPage, "lines"> {
+ *  in the state's list; and where its one picture stands, where that is known and the page has no text of its own.
+ *  `standing` says the page has a held reading, which stands where this one fails. */
+export interface OpenPicture extends Omit<LadderPage, "lines" | "picture"> {
   readonly regions: readonly Rect[] | null;
+  readonly placed: PlacedAt | null;
   readonly by: readonly number[];
   readonly ways: readonly number[];
   readonly tried: readonly number[];
@@ -416,6 +419,7 @@ const pictureTable = table<OpenPicture>({
   text: true,
   undetermined: true,
   regions: true,
+  placed: true,
   by: true,
   ways: true,
   tried: true,

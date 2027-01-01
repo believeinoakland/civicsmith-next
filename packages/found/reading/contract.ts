@@ -40,6 +40,7 @@ import type {
   Note,
   PdfRangeReading,
   PdfUnreadable,
+  PicturePlaced,
   Producer,
   UnreadPart,
 } from "@civicsmith/found-formats-pdf";
@@ -486,7 +487,9 @@ export interface PdfWorkerAnswer {
 }
 
 /** One line of a page or a picture: its text, its confidence, and its rectangle. One that an OCR engine read has the
- *  rectangle of the image it was read from; one of a PDF page's own text that which it stands in, and no confidence. */
+ *  rectangle of the image it was read from, and once it has landed that which it stands in on a PDF's page (`space` is
+ *  `user`), where this can be told of each line of the page; one of a PDF page's own text that which it stands in, and no
+ *  confidence. */
 export interface OcrLine {
   readonly text: string;
   readonly confidence: Confidence;
@@ -494,13 +497,21 @@ export interface OcrLine {
 }
 
 /** The OCR worker's reading of a page, in the shape its contract gives: its build and engine, the page's lines, the
- *  words it found and rated as read, and the strongest letter its reading supports with where that was measured. */
+ *  words it found and rated as read, and the strongest letter its reading supports with where that was measured; and the
+ *  image the lines' rectangles are in, its size and how far clockwise it was turned by the page's `/Rotate` (`null` for a
+ *  picture) and beyond that. Without the image, no line's place on the page is known. */
 export interface OcrWorkerAnswer {
   readonly ok: true;
   readonly build: string | null;
   readonly engine: { readonly name: string; readonly version: string };
   readonly page: number;
   readonly lines: readonly OcrLine[];
+  readonly image?: {
+    readonly width: number;
+    readonly height: number;
+    readonly rotateDeg: number | null;
+    readonly turnedDeg: number;
+  };
   readonly legibility: { readonly words: number; readonly read: number } | null;
   readonly cap: CapLetter;
   readonly measuredBy: string;
@@ -791,12 +802,13 @@ export interface FinishedReading {
 
 // ---- the rules, each on its own ----
 
-/** A page in hand: its text, where its lines stand, as the PDF reader gives it (`LinesPlaced`), and what its reader could
- *  not decode. */
+/** A page in hand: its text, where its lines stand, as the PDF reader gives it (`LinesPlaced`), where its one picture
+ *  does, and what its reader could not decode. */
 export interface LadderPage {
   readonly page: number;
   readonly text: string;
   readonly lines?: LinesPlaced;
+  readonly picture?: PicturePlaced;
   readonly undetermined: readonly Marker[];
 }
 
