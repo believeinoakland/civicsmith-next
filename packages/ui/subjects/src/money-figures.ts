@@ -56,6 +56,7 @@ import {
 import { settle, standingBrief, standingSaid, standingsSaid } from "./money-standing.ts";
 import {
   actKey,
+  mayAllBeOne,
   oneOrTwo,
   periodBrief,
   type Stands,
@@ -600,18 +601,24 @@ const entityLabel = ({ names }: Row, id: string): View => {
 };
 
 const NEVER_DIFFER: ReadonlySet<ReconcileDimension> = new Set(["kind", "phase", "stage", "currency"]);
+/** A period as `reconcile` shows one that is a single day. */
+const A_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Whether two figures can never be recorded as one amount, by what `substrate/money` always holds apart: another kind,
- *  phase, stage or currency, or another way of counting where both state theirs. */
+ *  phase, stage or currency, another day where the period of each is one, or another way of counting where both state
+ *  theirs. Of longer periods only `substrate/money` can tell whether they may be one. */
 const neverOne = (told: Reconciled): boolean =>
   told.consistent === false &&
   told.differs.some(
     ({ dimension, a, b }) =>
-      NEVER_DIFFER.has(dimension) || (dimension === "basis" && a !== "undetermined" && b !== "undetermined"),
+      NEVER_DIFFER.has(dimension) ||
+      (dimension === "period" && A_DAY.test(a) && A_DAY.test(b)) ||
+      (dimension === "basis" && a !== "undetermined" && b !== "undetermined"),
   );
 
-/** How two that are set side by side stand as states of a figure: which is the earlier, or why this isn't told; and the
- *  ways to say whether they are one amount. Both are offered wherever nobody has said, also where a period or a side tells
- *  the two apart, for a member may know better. Of two that can never be one nothing is asked, since nothing is open. */
+/** How two that are set side by side stand as states of a figure: which is the earlier, or why this isn't told; and
+ *  the ways to say whether they are one amount. Both are offered wherever nobody has said, also where a longer period
+ *  or a side tells the two apart, for a member may know better. Of two that can never be one nothing is asked, since
+ *  nothing is open. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 function relatedOn(pair: readonly [string, string], two: readonly Reading<Known>[], told: Reconciled): View {
@@ -778,7 +785,12 @@ export function figuresOn(
         acts: (picked) => [
           each(picked, "include"),
           each(picked, "exclude"),
-          ...(picked.length < 2 || picked.length > TAKEN_MOST ? [] : oneOrTwo("picked", picked)),
+          ...(picked.length < 2 || picked.length > TAKEN_MOST
+            ? []
+            : oneOrTwo("picked", picked, {
+                one: mayAllBeOne(all.flatMap(({ fact }) => (picked.includes(fact.id) ? [fact] : []))),
+                two: true,
+              })),
           picked.length === 2
             ? press({
                 key: "compare",

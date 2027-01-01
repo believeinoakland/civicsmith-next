@@ -87,7 +87,7 @@ function isAsked(state: State, { kept, eyes }: Seen<DeterminationKept>, asked: A
   if (asked.project !== null && asked.project !== project) return false;
   if (!asked.superseded && supersededBy(state, determination) !== null) return false;
   if (asked.office !== null && officeNow(state, asked.office) !== officeNow(state, office)) return false;
-  const [sought, judged] = [eventNow(state, asked.event ?? event), eventNow(state, event)];
+  const [sought, judged] = [eventTold(eyes, asked.event ?? event), eventTold(eyes, event)];
   if (asked.event !== null && (sought !== judged || !eyes.sees(judged))) return false;
   const named = norms.filter(({ norm }) => (asked.norm ?? norm) === norm && eyes.sees(norm));
   if (asked.norm !== null && named.length === 0) return false;

@@ -743,7 +743,10 @@ export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknow
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
-  if (row.withdrawn_at !== null && !(state.countsWithdrawn && typeof row.withdrawn_at === "string")) return false;
+  if (row.withdrawn_at !== null) {
+    if (!state.countsWithdrawn || typeof row.withdrawn_at !== "string") return false;
+    if (state.stillWithdrawn.has(String(row.attestation ?? row.id))) return false;
+  }
   const named = documentsNamed(row);
   if (named === null) return true;
   return named.every((one) => one !== null && state.sees(ctx, one)) && !isOutdated(state, row);
@@ -812,7 +815,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: 
 export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
   const targets = state
     .rows(
-      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
+      sql`SELECT c.target, c.attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.target));
@@ -952,18 +955,27 @@ export function linkedEvents(
 /** A larger event an event is said to lie within: by a `within` relation or held with it, and the number of the
  *  attestation saying so. */
 type Larger = { readonly larger: EventId; readonly related: boolean; readonly by: number };
+/** Whether a `within` relation counts, by its `link`, the event it is of (`link_of`), its `link_made` and its `link_withdrawn`. */
+export type LinkCounts = (row: Readonly<Record<string, unknown>>) => boolean;
+const linkStands: LinkCounts = ({ link_withdrawn }) => link_withdrawn === null;
 
 /** Every larger event an event is said to lie within by an attestation the call may see, in the order in which they are
  *  read: those held with it, the first stated first, where the call sees that larger event too; then those of the
  *  standing `within` relations, the latest first, but for an event that the call sees no more since it was withdrawn. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function largerSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null): readonly Larger[] {
+function largerSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  tx: Transaction | null,
+  counts: LinkCounts,
+): readonly Larger[] {
   return rowsIn(
     state,
     tx,
-    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = w.event THEN a.withdrawn_at END AS withdrawn_at FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, 0, -r.seq, a.seq, a.form, a.passage, f.document, a.made_at, a.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY held DESC, place`,
+    sql`SELECT w.larger, w.attestation, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = w.event THEN a.withdrawn_at END AS withdrawn_at, w.event AS link_of, NULL AS link, NULL AS link_made, NULL AS link_withdrawn FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, r.attestation, 0, -r.seq, a.seq, a.form, a.passage, f.document, a.made_at, a.withdrawn_at, r.from_event, r.id, r.made_at, r.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' ORDER BY held DESC, place`,
   )
-    .filter((row) => attestationSeen(state, ctx, row))
+    .filter((row) => (Number(row.held) === 1 || counts(row)) && attestationSeen(state, ctx, row))
     .filter(
       ({ held, larger }) =>
         seenStanding(state, ctx, larger, tx) !== null ||
@@ -991,11 +1003,12 @@ function upwardFrom(
   ctx: CallContext,
   from: EventId,
   tx: Transaction | null,
+  counts = linkStands,
 ): ReadonlyMap<EventId, readonly Larger[]> {
   const stated = new Map<EventId, readonly Larger[]>();
   const met = new Set([from]);
   for (const id of met) {
-    const own = largerSeen(state, ctx, id, tx);
+    const own = largerSeen(state, ctx, id, tx, counts);
     stated.set(id, own);
     for (const { larger } of own) met.add(larger);
   }
@@ -1024,10 +1037,10 @@ export function withinLoops(
 }
 
 /** The larger event an event is within, as the call may see it: the first of what it reads (`largerSeen`) that stands;
- *  `null` where none does. */
+ *  `null` where none does. Given which relations count, as it was by these. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function withinSeen(state: TimeState, ctx: CallContext, id: EventId): EventId | null {
-  return upwardFrom(state, ctx, id, null).get(id)?.[0]?.larger ?? null;
+export function withinSeen(state: TimeState, ctx: CallContext, id: EventId, counts = linkStands): EventId | null {
+  return upwardFrom(state, ctx, id, null, counts).get(id)?.[0]?.larger ?? null;
 }
 
 /** The standing events said to be within an event through an attestation the call may see: those that read it as the one

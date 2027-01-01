@@ -2,7 +2,7 @@
 // there afterward, and bringing it back; and what stands beside a rule or a duty that goes by it. From given answers.
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Match } from "@civicsmith/substrate-obligations";
+import type { Match, ObligationId } from "@civicsmith/substrate-obligations";
 import type { Attestation, CascadeReach, Event, EventId, EventPutRight, Participant } from "@civicsmith/substrate-time";
 import { keysIn, type Reading } from "@civicsmith/ui-shell";
 import { metBy } from "../src/due-met.ts";
@@ -43,11 +43,20 @@ const putRight = (some: Partial<EventPutRight> = {}) =>
 const WITHDRAWN = { by: ANN, at: AT, reason: "It never took place.", was: SIGNING };
 const CASCADE: CascadeReach = { flagged: [], named: [], unreached: [{ fact: SIGNING.id, why: "other_scope" }] };
 
-const page = (memory: Partial<Memory>, right: Reading<unknown>, own: Event = SIGNING) =>
+const LOST = {
+  ...{ obligation: "DUT-3" as ObligationId, act: "Post the minutes", occurrence: "OCC-9" as Match["occurrence"] },
+  overdue: true,
+};
+const page = (
+  memory: Partial<Memory>,
+  right: Reading<unknown>,
+  own: Event = SIGNING,
+  goes: Reading<readonly (typeof LOST)[]> = { is: "read", value: [] },
+) =>
   shown(
     timeline,
     own.id,
-    { own: named(own), right, [`about-${own.id}`]: named({ items: [own], more: false, next: null }) },
+    { own: named(own), right, goes, [`about-${own.id}`]: named({ items: [own], more: false, next: null }) },
     memory,
   );
 const gone = (right: Reading<unknown>, memory: Partial<Memory> = {}) =>
@@ -73,6 +82,28 @@ test("the form tells whose word is withdrawn and how many, and a register's row 
   const row = page({ form: "withdraw" }, putRight({ recorded }), event(ROW));
   assert.deepEqual([row.of(OPS.withdrawEvent).length, row.says("screen.timeline.withdraw-register")], [0, 1]);
   assert.ok(row.text.includes('"register-became"'));
+});
+
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("the form lists the duties that lose what the event set off, and which are overdue, before the button comes", () => {
+  const told = (goes: Reading<readonly (typeof LOST)[]>) => {
+    const open = page({ form: "withdraw" }, putRight(), SIGNING, goes);
+    const says = ["withdraw-duties", "withdraw-overdue", "withdraw-asks"].map((one) =>
+      open.says(`screen.timeline.${one}`),
+    );
+    return [...says, open.of(OPS.withdrawEvent).length];
+  };
+  const other = { ...LOST, obligation: "DUT-4" as ObligationId, overdue: false };
+  assert.deepEqual(told({ is: "read", value: [LOST, other] }), [1, 1, 1, 1]);
+  assert.deepEqual(told({ is: "read", value: [other] }), [1, 0, 0, 1]);
+  assert.deepEqual(told({ is: "read", value: [] }), [0, 0, 0, 1]);
+  assert.deepEqual(told({ is: "waiting" }), [0, 0, 0, 0]);
+  assert.deepEqual(told({ is: "unreached" }), [0, 0, 0, 1]);
+  const { text } = page({ form: "withdraw" }, putRight(), SIGNING, { is: "read", value: [LOST] });
+  for (const one of ["Post the minutes", "/app/due-date/DUT-3/OCC-9"]) assert.ok(text.includes(one), one);
+  assert.ok(!("goes" in asksOf(timeline, SIGNING.id)));
+  assert.ok("goes" in asksOf(timeline, SIGNING.id, { form: "withdraw" }));
 });
 
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

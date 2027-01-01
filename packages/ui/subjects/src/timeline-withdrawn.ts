@@ -5,9 +5,11 @@
 import type { EventPutRight } from "@civicsmith/substrate-time";
 import {
   act,
+  called,
   facts,
   form,
   heading,
+  itemClass,
   layout,
   link,
   loading,
@@ -24,7 +26,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { atTimes, gapless, inLine, type Names, note, timelineOf, today } from "./parts.ts";
+import { atTimes, dueDateOf, gapless, inLine, type Names, note, timelineOf, today } from "./parts.ts";
 import { becameOf, eventSaid, recorded, type TimelineView } from "./timeline-page.ts";
 
 /** What was withdrawn of an event, as the member could see it. */
@@ -56,6 +58,34 @@ function whose(recordedBy: EventPutRight["recorded"]): ViewPart {
   ]);
 }
 
+/** The duties that lose what the event set off, as far as the member sees them, each leading to that; nothing where there
+ *  are none, since the page says nowhere that something may rest on it that they can't see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+// canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+const going = ({ readings }: TimelineView): ViewPart =>
+  state(atTimes(readings.goes) ?? { is: "waiting" }, (all) =>
+    all.length === 0
+      ? null
+      : together(
+          note("screen.timeline.withdraw-duties"),
+          layout(
+            "sheet",
+            ...all.map(({ obligation, act: requires, occurrence, overdue }) =>
+              row({
+                key: occurrence,
+                mark: withIcon("clock"),
+                words: link(dueDateOf(obligation, occurrence), called(requires)),
+                ...(overdue && { beneath: said("screen.timeline.withdraw-overdue") }),
+              }),
+            ),
+          ),
+          all.some(({ overdue }) => overdue)
+            ? layout("note", itemClass("noticed"), gapless, said("screen.timeline.withdraw-asks"))
+            : null,
+        ),
+  );
+
 /** The form that withdraws the event, once the member has read what that does, whose word it is and who reads their
  *  reason. Of one that a public register names there is none, but the way to say what became of it. */
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
@@ -86,16 +116,20 @@ export function withdrawing(view: TimelineView): ViewPart {
             together(
               whose(given.recorded),
               given.joined.length === 0 ? null : note("screen.timeline.withdraw-joined"),
-              layout(
-                "acts",
-                act(OPS.withdrawEvent, {
-                  key: id,
-                  tone: "primary",
-                  args: ({ reason }) => ({ event: id, reason }),
-                  then: ({ written: { cascade } }) =>
-                    remember({ ...recorded(memory), form: "", unmarked: cascade.unreached.length > 0 }),
-                }),
-              ),
+              going(view),
+              // The button comes once the duties were read, or couldn't be.
+              (readings.goes?.is ?? "waiting") === "waiting"
+                ? null
+                : layout(
+                    "acts",
+                    act(OPS.withdrawEvent, {
+                      key: id,
+                      tone: "primary",
+                      args: ({ reason }) => ({ event: id, reason }),
+                      then: ({ written: { cascade } }) =>
+                        remember({ ...recorded(memory), form: "", unmarked: cascade.unreached.length > 0 }),
+                    }),
+                  ),
             ),
           ),
         ),

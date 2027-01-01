@@ -17,6 +17,7 @@
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-inbox": "workspace:*",
+    "@civicsmith/intake-interpretation": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/intake-safe-views": "workspace:*",

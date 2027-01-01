@@ -251,7 +251,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   linkObjective: opRef("link_objective"),
   limitedDocuments: opRef("limited_documents"),
   listCases: opRef("list_cases"),
-  linesOf: opRef("lines_of"),
+  linesOf: opRef("lines_of_entity"),
   lookedAtFlag: opRef("looked_at_flag"),
   memberFacts: opRef("member_facts"),
   membersByHandle: opRef("members_by_handle"),

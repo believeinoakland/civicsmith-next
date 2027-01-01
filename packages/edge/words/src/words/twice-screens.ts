@@ -13,7 +13,7 @@ export const TWICE_SCREEN_WORDS = {
   "screen.due-date.case": { en: "The case it arises in" },
   "screen.money.in-question": { en: "Go to the project's questions" },
   "screen.money.in-question-says": {
-    en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who knows budgets, and you can keep your reading as a hunch.",
+    en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who is familiar with budgets, and you can keep your reading as a hunch.",
   },
   "screen.money.own-copy": { en: "Get the office's own copy" },
   "screen.money.own-copy-says": {
@@ -55,10 +55,17 @@ export const TWICE_SCREEN_WORDS = {
   "screen.timeline.who-twice": {
     en: "Another source says so too. That one stays until it is put right as well.",
   },
+  "screen.timeline.withdraw-asks": {
+    en: "An overdue duty is a question to look into. It does not say that anyone broke a rule. The duty's own page says what about it is in doubt.",
+  },
   "screen.timeline.withdraw-count": { en: "{member}: {count}" },
+  "screen.timeline.withdraw-duties": {
+    en: "These duties are counted from this event. What it set off for each of them goes with it, and so does what was recorded of that, until the event is brought back:",
+  },
   "screen.timeline.withdraw-joined": {
     en: "Another event was joined into this one, and is withdrawn with it.",
   },
+  "screen.timeline.withdraw-overdue": { en: "It is overdue, or was last recorded so." },
   "screen.timeline.withdraw-register": {
     en: "This event comes from a public register that your team follows, so it can't be withdrawn here. If something became of it, say so.",
   },

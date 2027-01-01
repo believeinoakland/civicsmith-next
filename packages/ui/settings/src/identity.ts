@@ -80,7 +80,9 @@ function given({ typed, ticked }: Given): Omit<TeamDescription, "seenBy"> {
 // canon:xdg7jf — The team says who it is and why
 // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
 function saying({ memory, remember }: Identity, held: TeamDescription | null): View {
-  const seenBy = memory.seenBy ?? held?.seenBy ?? null;
+  // canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+  // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+  const seenBy = memory.seenBy ?? held?.seenBy ?? "members";
   return form(
     field({
       name: "kinds",
@@ -129,7 +131,7 @@ function saying({ memory, remember }: Identity, held: TeamDescription | null): V
       },
       choices: "plain",
       atOnce: {
-        stands: seenBy ?? "",
+        stands: seenBy,
         choose: (value) => remember({ seenBy: value === "public" ? "public" : "members" }),
       },
     }),
@@ -144,8 +146,6 @@ function saying({ memory, remember }: Identity, held: TeamDescription | null): V
         // Nothing said is nothing for anybody to see.
         if (says.kinds.length === 0 && says.ownKind === null && says.focus.length === 0 && says.purpose === null)
           return { description: null };
-        // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-        if (seenBy === null) return { missing: "screen.identity.seen-by-needed" };
         return { description: { ...says, seenBy, warned: seenBy === "public" } };
       },
     }),

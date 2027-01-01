@@ -233,6 +233,7 @@ type Owned = Pick<
     | "occurrencesOf"
     | "readObligation"
     | "reviseObligation"
+    | "startedByEvent"
     | "usesOfPower"
     | "withdrawObligation"
   > &
@@ -426,6 +427,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
+  startedByEvent: opRef("occurrences_started_by_event"),
   stateNoneOfAct: opRef("state_none_of_office_act"),
   stateOfAct: opRef("state_of_office_act"),
   stateStanding: opRef("state_money_standing"),

@@ -13,8 +13,10 @@ import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
@@ -2653,7 +2655,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.theme-place": { en: "Place a passage in a theme" },
   "screen.question.themes": { en: "Themes its passages are in" },
   "screen.question.themes-cut": {
-    en: "There may be more themes than these: only the first {count} documents cited are looked up, and of each only so many connections.",
+    en: "There may be more themes than these: only the first {count} documents cited are looked up, for each only its first {count} themes, and of a long theme only a part.",
   },
   "screen.question.themes-newest": {
     en: "These are the newest themes. To place it in another, open the document and look for the theme there.",
@@ -3316,7 +3318,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-grades": {
     en: "The grade on a name says how the match was made: A by an identifier the source itself uses, down to D, a member's word. It says nothing about how far to trust the document.",
   },
-  "screen.document.names-in-part": { en: "Names could not be looked for in all of it" },
+  "screen.document.names-in-part": { en: "names could not be looked for in all of it" },
   "screen.document.names-means": {
     en: "Whom and what your team follows that this document names, and how each was matched.",
   },
@@ -3324,7 +3326,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-none-in-parts": {
     en: "Names were looked for in parts of it only, and none was matched to somebody or something your team follows.",
   },
-  "screen.document.names-not-looked": { en: "Names could not be looked for in it" },
+  "screen.document.names-not-looked": { en: "names could not be looked for in it" },
   "screen.document.names-not-there": { en: "Write the name as it stands in the passage you chose." },
   "screen.document.names-unasked": { en: "Nobody has had names looked for in it yet." },
   "screen.document.names-waiting": { en: "Names are being looked for in it." },
@@ -4581,7 +4583,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.identity.save": { en: "Save who your team is" },
   "screen.identity.says": { en: "Optional. It shapes how members are welcomed, and limits nothing." },
   "screen.identity.seen-by": { en: "Who sees this" },
-  "screen.identity.seen-by-needed": { en: "Choose first who sees this." },
   "screen.identity.something-else": { en: "Something else" },
   "screen.identity.title": { en: "Who your team is" },
   "screen.identity.warning": {
@@ -14390,8 +14391,10 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
+    | keyof typeof PAPER_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof QUESTION_SCREEN_WORDS
     | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
@@ -14411,8 +14414,10 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
+  typeof PAPER_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof QUESTION_SCREEN_WORDS &
   typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
@@ -14428,8 +14433,10 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
+  ...PAPER_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...QUESTION_SCREEN_WORDS,
   ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,

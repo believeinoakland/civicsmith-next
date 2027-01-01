@@ -23,6 +23,7 @@ import { seenHeld } from "./held.ts";
 import { matchRun } from "./matching.ts";
 import { setAgainstRun } from "./money.ts";
 import { HUB_BOUND, neighboursOf, rederiveOf } from "./neighbours.ts";
+import { startedByEventRun } from "./occurrence-at.ts";
 import { arisingRun, occurrencesRun } from "./occurrence-reads.ts";
 import { accept, refuse } from "./outcome.ts";
 import { linkRun, powersRun, usesRun } from "./powers.ts";
@@ -108,6 +109,7 @@ export function startObligations(
     provide(D.matchOccurrence, matchRun),
     provide(D.transitionsOf, transitionsRun),
     provide(D.arisingIn, arisingRun),
+    provide(D.startedByEvent, startedByEventRun),
     provide(D.setAgainst, setAgainstRun),
     provide(D.powersOf, powersRun),
     provide(D.usesOfPower, usesRun),

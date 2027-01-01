@@ -839,7 +839,8 @@ export type SubstantiveAnnotation = "substantive_annotation";
 /** The source, an event, was moved in time: when the record places it changed. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export type DateMoved = "date_moved";
-/** A participant of the source, an event, was resolved again to a different entity. */
+/** Who took part in the source, an event, is told otherwise: a participant was resolved again to a different entity, or
+ *  withdrawn as somebody who took no part, or came or went as two events were joined or parted. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export type ParticipantCorrected = "participant_corrected";
 /** Something recorded of the source, an event or a participant of one, was withdrawn as recorded by mistake, or was brought
