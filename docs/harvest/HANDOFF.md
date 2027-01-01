@@ -32,8 +32,7 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 
 ### 1. Item 1392: Port B lands it
 
-<!-- STATE-1392 -->
-**Port B #27 lands it, in one with its own half:** the head is 12f2b20162 on claude/sm-b27-old-rest, with our six branches (claude/br-1392), claude/br-file-names (`nc0e1h7t1`) and the cure in it. Nothing more comes in. Its one list of suites runs in Port B's container; it opens the pull request, with our `units/br-1392/body.md` in the text. What fails in a package of ours we mend by its cause, on Port B's word. `v0sc9r`'s new title is folded already.
+**Port B #27 lands it, in one with its own half:** the head is e829451b89 on claude/sm-b26-joint (one mended test file over 12f2b20162), with our six branches (claude/br-1392), claude/br-file-names (`nc0e1h7t1`) and the cure in it. Nothing more comes in. Its one list of suites was running in Port B's container at 10:25 UTC, with one failure so far, an old case, mended; it opens the pull request, with our `units/br-1392/body.md` in the text. What fails in a package of ours we mend by its cause, on Port B's word. `v0sc9r`'s new title is folded already.
 
 **After the merge:** Arch folds, and closes the notices by its own list, which holds all 27 of ours (`units/br-1392/ids.txt`, "close whole"). Look that they are closed; what isn't, we close.
 
@@ -45,17 +44,16 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 
 ### 2. Item 1394: ours, joined on claude/br-next, and its list is run here
 
-<!-- STATE-1394 -->
-**The head is df7a52afed,** on 12f2b20162, with `main` 2379d2d676 in it. All units are in: br-case-links, br-cure-why, br-handed-day, br-owners-told, br-signed, br-judging, br-hold-follows, br-doubt, br-name-free, and Port B's claude/sm-b27-typed-told, -unpaid and -removed. No suite has run on it. **We run its ONE list, in Port's own container, once 1392 is on `main` and `main` is taken in,** and we open the pull request and land it; Port B runs nothing of it.
+**The head is d3f02b3039,** on 1392's e829451b89. All units are in: br-case-links, br-cure-why, br-handed-day, br-owners-told, br-signed, br-judging, br-hold-follows, br-doubt, br-name-free, Port B's claude/sm-b27-typed-told, -unpaid and -removed, and three mends that Arch asked for. No suite has run on it. **We run its ONE list, in Port's own container, once 1392 is on `main` and `main` is taken in,** and we open the pull request and land it; Port B runs nothing of it.
 
-**What is read:** every unit, to its last reading; the join at 51f0f83f1c (`read-join.md`: nothing weighs). **What isn't yet, by what this page's writer could see:** the last three commits, 26b720400e (`movedSince`) and Arch's three mends, 02ae3a986c and df7a52afed: somebody new reads them as code. **Older cases:** searched, and no sure failure found (`old-cases-1.md`, `old-cases-3.md`), but for `slice/filings`, `ui/action`, `slice/case-document`, `slice/case-judging` and `tool/case-checker`, and for whoever uses `wentWhileHeld`, `wayOfText`, `originTold` and `contactsInName`: that search runs on claude/br-next-old2, and its end stands in `runs/todo-p46.md`.
+**What is read:** everything, the joiner's own lines and the last commits among it (`read-join.md`, `read-last.md`). **Older cases:** searched against the whole join, entries of lists taken by number too, and no sure failure found (`old-cases-1.md` to `-3.md`, `read-last.md`).
 
 **Then, in this order** (the files are in `units/br-next/`):
 1. 1392 on `main`, and `main` taken in, once. Types of the whole repository, `runs/parse.mjs`, biome, key lists. `canon merged --dry-run` ran at df7a52afed, and no contract notice would be raised: again only where a contract has changed since.
 2. The list by `suites.md`, lowest first, `slice/filings` and `ui/action` last. Ask the record once: nearly everything above `kernel/store`, `kernel/work`, `kernel/passages` and `found/jurisdictions` is due. `dist/ai-list`, `dist/bundler` and `ui/shell` are left to `ci`. What passed by `once`: `join-lines.md` and each unit's `left.md`. In `slice/filings` read `sentences.cases.ts` and `figure-unfound.cases.ts` first, changed and not run (`units/br-doubt/left.md`).
 3. The pull request, as item 1394, with `body.md`; `runs/merge26.sh` **without ids**; one line to Arch with the count of avoidable runs, and one to Port B with the screens (`ui/matter` `handed.ts` and `carrying.ts` among them).
 
-**Arch's fold is drafted** on claude/arch43-scratch, `scratch/arch43/f1394/`, at 36bc297035. Tell Arch what changed since. It closes 30 notices, by its `close.txt`: the 29 of our `ids.txt`, and `nafw5bzyr`, whose other parts come with 1392 (`body.md` still has it among those that stay open). **`njstsv6a8` stays open** for its last line (Arch). What is met in part: `open.md` there.
+**Arch's fold is drafted** on claude/arch43-scratch, `scratch/arch43/f1394/`, at 36bc297035; Arch knows what came to df7a52afed. Since then d3f02b3039 changed `movedSince` in slice/success-records and one sentence of slice/case-checks' contract: tell it. It closes 30 notices, by its `close.txt`: the 29 of our `ids.txt`, and `nafw5bzyr`, whose other parts come with 1392 (`body.md` still has it among those that stay open). **`njstsv6a8` stays open** for its last line (Arch). What is met in part: `open.md` there.
 
 **Question `qrw2wda6x`** (a home address in a file's name or a web address) stands in the viewer; its first option is built, and nothing waits for it. Arch puts a sentence of it right at the landing.
 
@@ -66,11 +64,11 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 Of what was ours to follow up, by weight: `neb56w8ns` is in unit 6; `njz8zvetm` (its second report) and `n5m1n1cf0` in unit 2; `njstsv6a8`'s last line, the project's link to its acts, in Port B's unit 5, as part of `n4v5zecds`.
 
 **What that page leaves out, or has as waiting:**
-1. **claude/br-save-once** (`nm2620ms1`: a save of a draft composes the case twice): built, 8cbd98bb75, on br-doubt's head, and read by nobody but its writer (`units/br-save-once/left.md`). The save's own answer brings the check, so an owner's save composes the case once; what that saves isn't measured. `ui/shell`'s contract has 1 byte left there. It is to be read, and lands after 1394. It changes `ui/shell`, which makes nearly every screen's suite due, so by Arch it lands with units 7 and 8; it is read before.
+1. **claude/br-save-once** (`nm2620ms1`: a save of a draft composes the case twice): built and read once, c77c874056, on br-doubt's head (`units/br-save-once/left.md`). The save's own answer brings the check, so an owner's save composes the case once; what that saves isn't measured. `ui/shell`'s contract has 4 bytes left there. It lands after 1394. It changes `ui/shell`, which makes nearly every screen's suite due, so by Arch it lands with units 7 and 8.
 2. **claude/sm-b27-twice,** 90bee407a6 (joining and parting events on the screens), is what Port B brings: it isn't in 1394, waits for `nb2r7sehn`, and lands with its unit 3.
 3. **`nak7qjn3r`, what is left of it:** what a case itself tells an owner who withdrew an event. Which papers count for a case then is Arch's to settle; ask it before unit 4. 1394 mends the look at a hidden paper, `movedSince`, which was its second report.
 4. **A walk of what 1392 and 1394 change,** nearly every screen of a case: ask Arch when; only on a head whose suites have passed.
-5. **No notice has it:** an owner who can't see an outcome of their edition keeps a To-do that no act ends (weight 2; `units/br-owners-told/left.md`).
+5. **Raised today on `slice/docket-signing` `Owed`** (weight 2): an owner who can't see an outcome of their edition keeps a To-do that no act of theirs ends.
 6. **The gap in `kernel/store`** (`n8ntse084`, `n1yfy6w9a`) waits with court orders (items 727, 731).
 
 ### 4. The second walk's look a day later
