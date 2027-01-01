@@ -187,7 +187,7 @@ function isLacking(state: State, of: Id<"CASE">, entry: number): boolean {
 
 /** An entry as it would be public now. `brings` is the document whose copy it states, as `EntryFacts` has it, and
  *  `carries` the file that goes with it; `printed` is what is said of anyone's home in that, for a document of the
- *  team's own. */
+ *  team's own; and `unread` what of it no machine could look through. */
 export type Composed = {
   readonly asked: C.EntryAsked;
   readonly project: Id<string>;
@@ -197,6 +197,7 @@ export type Composed = {
   readonly sha256: Sha256Hex;
   readonly brings: Id<string> | null;
   readonly carries: Published["file"];
+  readonly unread: Published["unread"];
   readonly printed: HomeDetailsPrinted | null;
   readonly answers: Answered | null;
   readonly told: Pick<
@@ -567,14 +568,16 @@ export function entryRefused(
 
 /** What of an entry's words no member says of anybody: that they broke or followed a rule, are corrupt, lied or the like,
  *  in quotation marks too, since no document's text is at hand here. The first of its texts that says so is told of. A
+ *  line on where a document came from is judged as a member typed it (`typed`), and not one that is an address alone. A
  *  deletion's reason isn't judged: nothing holds up taking away what is unlawful to hold, and it may say so. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-function wordsAccuse(state: State, body: EntryBody): Told<C.WordsAccuse> | null {
+function wordsAccuse(state: State, body: EntryBody, typed: string | null): Told<C.WordsAccuse> | null {
   if (body.kind === "document_deletion" || body.kind === "copy_deletion") return null;
   for (const [where, words] of wordsIn(body)) {
-    if (where !== "says" && where !== "reason" && where !== "summary") continue;
+    const isOwnLine = where === "origin" && words === typed && !(beginsWithAddress(words) && !/\s/u.test(words));
+    if (where !== "says" && where !== "reason" && where !== "summary" && !isOwnLine) continue;
     const found = accusingUnlessGiven(words, state.given.jurisdiction(), () => []) ?? [];
     if (found.length > 0)
       return refuseWith("words_accuse", [
@@ -631,7 +634,8 @@ export function compose(
   if (!made.ok) return made;
   const { shown } = made.value;
   const said = withSize(made.value.said, shown?.file ?? null, signed?.told ?? null);
-  const accusing = wordsAccuse(state, said.body);
+  const own = "filing" in asked ? (filing?.states ?? null) : asked.place === "disclosure" ? asked.document : null;
+  const accusing = wordsAccuse(state, said.body, own?.origin ?? null);
   if (accusing !== null) return accusing;
   const { entry: number, previous } = next.value;
   const today = state.given.today();
@@ -658,8 +662,6 @@ export function compose(
     }
     return entryRefused({ ...foreseen, code }, entry, document);
   }
-  const states = filing?.states ?? null;
-  const own = asked.place === "disclosure" ? asked.document : states;
   return accept({
     asked,
     project,
@@ -669,6 +671,7 @@ export function compose(
     sha256: sha256(text),
     brings: document,
     carries: shown?.file ?? null,
+    unread: shown?.unread ?? null,
     printed: own !== null && "printed" in own ? own.printed : null,
     answers,
     told: {
@@ -727,13 +730,13 @@ async function personsIn(state: State, ctx: CallContext, body: EntryBody) {
 }
 /** What is told of the copy an entry carries. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-function copyTold({ carries, entry, printed, brings }: Composed): C.CarriedCopyTold | null {
+function copyTold({ carries, entry, printed, brings, unread }: Composed): C.CarriedCopyTold | null {
   if (carries === null) return null;
   const copy = "captured" in entry.body ? (entry.body.captured?.copy ?? null) : null;
   const isOwnFile = copy === null || (copy.as === "cleaned_copy" && copy.nothingToClean);
   const { signedIn, supplied, publicBy } = carries;
   const holds = brings === null || copy?.as !== "cleaned_copy" ? null : { document: brings, copy: copy.copy };
-  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, holds, publicBy, printed };
+  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, holds, publicBy, printed, unread };
 }
 /** Whether an entry may lead to the original of a copy it carries, and isn't meant to: the very address at which a member
  *  said that anybody can get that, it gives on purpose, and any other may be a link that wasn't open to anybody. A

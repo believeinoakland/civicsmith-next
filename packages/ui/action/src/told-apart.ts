@@ -65,7 +65,12 @@ export const askDeterminedApart = (project: string | null, now: () => number): A
     (found) => officesOf(found).map((office) => askChosen(office, now)),
   );
 /** Says it of the office that one of them judges. */
-export const determinedApart = (reading: Reading<DeterminedApart> | undefined, office: string): View | null =>
-  reading?.is === "read"
-    ? apartOffered(reading.value.each[officesOf(reading.value.given).indexOf(office)])
-    : apartOffered(reading);
+export function determinedApart(
+  reading: Reading<DeterminedApart | undefined> | undefined,
+  office: string,
+): View | null {
+  if (reading?.is !== "read") return apartOffered(reading);
+  return reading.value === undefined
+    ? null
+    : apartOffered(reading.value.each[officesOf(reading.value.given).indexOf(office)]);
+}

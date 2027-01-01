@@ -216,6 +216,7 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
           called("address" in copy.publicBy.where ? copy.publicBy.where.address : copy.publicBy.where.office),
         ),
     copy == null || copy.printed === null ? null : printedSaid(copy.printed),
+    copy?.unread == null ? null : said(`screen.docket.contacts-unread-${copy.unread}`),
     its.pointsToOriginal ? said("screen.docket.told-original") : null,
     its.otherForms.length === 0 ? null : said("screen.docket.told-other-forms"),
     ...its.otherForms.map((one) => line(identifier(one.material), editions(one.editions))),

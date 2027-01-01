@@ -25,8 +25,8 @@
 // being placed on that docket stops, to be signed again; but what a stopped call left of an act that never waits, or
 // of any entry that is public already, is finished first, by the next such act or by `docket-placing`.
 //
-// Rule: words that accuse. What the team writes for an entry, in a disclosure, an outcome, the summary of a reaction or a
-// reason, stands in public for good, and never says that somebody broke or followed a rule, nor calls a person or an
+// Rule: words that accuse. What the team writes for an entry, in a disclosure, an outcome, the summary of a reaction, a
+// reason, or a line on where a document came from that is more than an address, stands in public for good, and never says that somebody broke or followed a rule, nor calls a person or an
 // office corrupt, a liar or the like: it says what happened. It is judged by `accusingUnlessGiven` of
 // `found/rule-questions`, as the entry is prepared and each time it is composed again until it is public, and refused
 // (`WordsAccuse`); in quotation marks too, since no document's text is at hand here to tell whether it has the words: the
@@ -682,7 +682,9 @@ export type PrepareRefused =
  *    of the owner's own the owner who signs; `null` where the record shows that it was public, or nobody said so;
  *  - `printed`: what is said of anyone's home in it, and beside a member's word that anybody can get it too, for a document
  *    of the team's own; `null` for a response and a
- *    statement, of which the filing says it (`HomeDetails`). */
+ *    statement, of which the filing says it (`HomeDetails`);
+ *  - `unread`: what of it no machine could look through for a home address or a telephone number, `all` or a `part`, as
+ *    a scan: whoever signs looks there; `null` for none, and of what isn't looked through (`MayPublish`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -694,6 +696,7 @@ export type CarriedCopyTold = {
   readonly holds: { readonly document: Id<string>; readonly copy: Sha256Hex } | null;
   readonly publicBy: PublicBySaid | null;
   readonly printed: HomeDetailsPrinted | null;
+  readonly unread: "all" | "part" | null;
 };
 
 /** A stretch of an entry's words that reads as a telephone number or a street address: which of the two, in which of
