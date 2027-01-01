@@ -739,3 +739,14 @@ By item [1376](../../../../harvest/rulings/1376.md): the 24 table questions of t
 **Decided by the session,** item [1378](../../../../harvest/rulings/1378.md): no second asking. The signs are the proofs and the other day.
 
 **The records:** `3214b2db216ec88761ddb08833e8d8a55cec4c975d1ca9b7b625657e6fc7d08a`.
+
+## 32. The 300 fresh questions are drawn (1 January 2027)
+
+150 on tables (120 ordinary, 30 with a heading that misleads; 25 that no column can answer) and 150 on two editions, in the format of the gate's paper. **No AI has been asked any of them.** In the store: `bde3f668995dbfe65416fd8690f8bd0e6780af9d7258ecedffe3944d79b6674f`, with the program that draws them, its proofs and what it doubts (`FAULTS.md`).
+
+**What is left before an AI is asked:** the gate's own `check` (its pieces G2 to G4); then somebody who didn't write them answers a sample blind and mends what is ours; then Opus; then, with Bob's yes and the cost, Luna and Haiku.
+
+**What to mind**
+1. **They aren't 300 separate questions.** The tables come from 25 registers with six questions each, and the editions use some 180 invented rules again with other figures. No misleading answer in 300 would therefore show less than item [1119](../../../../harvest/rulings/1119.md)'s 1 in 100 asks. Either the set is spread wider before it is asked, or Bob is told so with the result.
+2. **The lines need a reader.** The lists by which a line counts as telling a change are wide.
+3. **Not in the set:** a sentence split into two, two changes in one sentence, lines of totals, a question with two fair answers, and a right recipe that can't be carried out.
