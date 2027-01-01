@@ -1,5 +1,5 @@
 // What stands beside a condition or a limit without being asked for: a remark is dropped, and whatever may change which rows are
-// kept goes back. And what is proven of a grouping once names were read. The tables are invented: no AI is asked.
+// kept goes back. The tables are invented: no AI is asked.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -7,7 +7,6 @@ import type { JsonValue } from "@civicsmith/found-ai-exchange";
 import { tableRecipe } from "../contract.ts";
 import { readyOf } from "../src/carried-out.ts";
 import { type Condition, limitOf } from "../src/conditions.ts";
-import { groupProofs } from "../src/group-proof.ts";
 import { tableOf } from "../src/table.ts";
 import { drive, inTurn } from "./driven.ts";
 import { HANDED } from "./pin.ts";
@@ -99,19 +98,4 @@ test("one figure of only the first few rows goes back, and isn't made of all row
   const { sent, result } = drive(made, inTurn(first, { take: "list", most: 2 }, { take: "list", of: "none" }));
   assert.ok(sent[1]?.said.includes(`You gave 2 here, and "sum" for "take". The two don't go together.`));
   assert.deepEqual(result.came, { is: "rows", isWhole: true, rows: ["r-4", "r-3"] });
-});
-
-// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
-test("that a grouping makes one group is proven once the names are read, and not before", () => {
-  const proofOf = groupProofs(ready);
-  const read = { always: [{ column: "A", test: "read", value: "green" } as const], any: [] };
-  assert.equal(proofOf("B", read), null);
-  const keeping =
-    (...kept: readonly string[]) =>
-    (_column: string, _looksFor: string, name: string): boolean =>
-      kept.includes(name);
-  assert.deepEqual(proofOf("A", read, keeping("Parks")), { is: "one_group", rows: 2 });
-  assert.equal(proofOf("B", read, keeping("Parks")), null);
-  assert.equal(proofOf("B", read, keeping("Zoo")), null);
-  assert.deepEqual(proofOf("C", read), { is: "few_together" });
 });

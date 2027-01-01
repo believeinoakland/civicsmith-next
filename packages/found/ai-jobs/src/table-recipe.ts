@@ -19,12 +19,13 @@ import { daysOf, outOf, type Recipe, readyOf } from "./carried-out.ts";
 import { columnsSaid } from "./columns.ts";
 import { LONGEST_WORDS, limitOf, mostOf, notOffered, placedLimit, type Read } from "./conditions.ts";
 import { aiWords, Findings } from "./found.ts";
-import { groupProofs } from "./group-proof.ts";
+import { groupingOf, groupProofs, unlikeIn } from "./group-proof.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
 import { areAllRead, inMessages, jobOfNames, mostAboutNames, nameAt, namesKept, namesToRead } from "./names-to-read.ts";
 import { type Answer, answersOf, besideOf, haveEnded, TEXT_IN_PARTS } from "./parts.ts";
 import { sentencesOf } from "./sentences.ts";
 import { tableOf } from "./table.ts";
+import { unaskedOf } from "./unasked.ts";
 
 const VERSION = "4";
 
@@ -195,7 +196,8 @@ export function tableRecipe(
     ...columns.map(({ letter, line }) => [letter, line] as const),
   ]);
 
-  const proofOf = groupProofs(ready);
+  const unlike = unlikeIn(ready);
+  const proofOf = groupProofs(ready, unlike);
   /** The conditions of a recipe, where both lists of them can be read. */
   function conditionsIn(values: Values): Pick<Recipe, "always" | "any"> | null {
     const [always, any] = [conditions.always(values.get("always") ?? null), conditions.any(values.get("any") ?? null)];
@@ -254,7 +256,7 @@ export function tableRecipe(
       if (group !== undefined && group !== "none" && group !== of) clash("group", "take", "take");
       if (sort !== undefined && letters.includes(sort) && sort !== of) clash("sort", "take", "take");
     } else if (group !== undefined && group !== "none") {
-      // Where names have to be read first, that it makes one group can't be told here.
+      // Where names have to be read first, that it makes one group can't be told here, and the result tells it.
       const proof = proofOf(group, conditionsIn(values));
       if (proof?.is === "few_together") proven("group", group, TOO_MANY_GROUPS(group));
       else if (proof?.is === "one_group") proven("group", group, ONE_GROUP(group, proof.rows));
@@ -286,6 +288,7 @@ export function tableRecipe(
     asks: () => said,
     cite: (at) => cited.get(at) ?? null,
     leftOut,
+    unasked: unaskedOf(IDS, new Map(table.columns.map(({ letter, heading }) => [letter, heading]))),
     mend: (_, value) => ({ value, repairs: [] }),
     check,
     later: null,
@@ -423,6 +426,10 @@ export function tableRecipe(
                 .filter(({ id }) => made.has(id))
                 .map(({ id }) => ({ row: callerOf(id), cell: writtenAt(id, column) })),
             })),
+      grouping:
+        out === null || worked === null || recipe === null || recipe.take === "list" || recipe.take === "names"
+          ? null
+          : groupingOf(ready, unlike, recipe.group, worked.keeps),
     };
   }
   return {

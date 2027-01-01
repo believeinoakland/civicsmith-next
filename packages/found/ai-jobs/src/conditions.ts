@@ -67,8 +67,9 @@ const testOf = (said: string): Test | null => {
 
 type Fields = { readonly [name: string]: JsonValue };
 const isList = (value: JsonValue): value is readonly JsonValue[] => Array.isArray(value);
-const isFields = (value: JsonValue): value is Fields => typeof value === "object" && value !== null && !isList(value);
-const isNone = (value: JsonValue): boolean =>
+export const isFields = (value: JsonValue): value is Fields =>
+  typeof value === "object" && value !== null && !isList(value);
+export const isNone = (value: JsonValue): boolean =>
   value === null || (typeof value === "string" && /^(?:|none|null)$/i.test(value.trim()));
 /** What an AI gave, as it is told it again, or the beginning of what is long. */
 function written(given: JsonValue): string {
@@ -84,11 +85,13 @@ const read = <Value extends JsonValue>(value: Value, ...repairs: readonly FormRe
 /** The names by which a field says of itself that it is a remark or a reason. One named "description" or "meaning" isn't among
  *  them: it may say what to look for. */
 const REMARK = /^(?:why|because|reasons?|reasoning|rationale|explanations?|notes?|remarks?|comments?)$/;
+/** `own`: a field's name in small letters, without spaces. */
+export const isRemark = (own: string): boolean => REMARK.test(own);
 /** Whether a field that nobody asked for changes nothing: one without a value, a remark in words, or a "not" that says "false". */
 function changesNothing(name: string, value: JsonValue): boolean {
   const own = name.toLowerCase().replace(/[\s_-]+/g, "");
   if (own === "not") return value === false || (typeof value === "string" && value.trim().toLowerCase() === "false");
-  return value === null || (REMARK.test(own) && typeof value === "string");
+  return value === null || (isRemark(own) && typeof value === "string");
 }
 /** The fields of a condition or a limit by their names, each given once. What changes nothing beside them is dropped. Any other
  *  field with a value may turn them round, as "not": "true" does, or be one of them misspelled: then there are none. */

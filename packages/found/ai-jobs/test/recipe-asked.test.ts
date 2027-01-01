@@ -96,7 +96,7 @@ test("the message to the letter, with its version and its pin, and all that a me
       ...{ take: nothing, limit: nothing, sort: nothing, order: nothing, most: nothing },
     },
     ...{ came: { is: "names", isWhole: true, names }, notCarried: null, apart: ["names_once", "order_by_letters"] },
-    ...{ twice: [], passed: [], sums: ["k-5"], read: [], absent: [], alike: [], cut: null, days: [] },
+    ...{ twice: [], passed: [], sums: ["k-5"], read: [], absent: [], alike: [], cut: null, days: [], grouping: null },
   });
 });
 
