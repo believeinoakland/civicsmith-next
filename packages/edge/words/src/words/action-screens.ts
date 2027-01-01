@@ -906,6 +906,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.cannot-approve": { en: "This can't be approved yet:" },
   "screen.send.cannot-prepare": { en: "No letter can be prepared yet:" },
   "screen.send.change": { en: "Change the letter" },
+  "screen.send.change-kept": {
+    en: "What you write here doesn't show in the words above until it is kept.",
+  },
   "screen.send.change-means": {
     en: "Opens its words and its blanks. Nothing changes until you keep the next version.",
   },
@@ -1080,10 +1083,10 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.put-on": { en: "Put this on the sentence" },
   "screen.send.put-on-means": { en: "Holds it for the next version. Nothing is recorded until you keep that." },
   "screen.send.reads-blanks": {
-    en: "What stands in brackets is a blank. It is filled in as a letter is prepared.",
+    en: "Where “[UNFILLED: ...]” stands, the template has a blank, for what each letter says there.",
   },
   "screen.send.reads-filled": {
-    en: "Marked words were filled in where the letter has a blank. What stands in brackets is still a blank.",
+    en: "Marked words were filled in where the letter has a blank. Where “[UNFILLED: ...]” stands, a blank is still open.",
   },
   "screen.send.recorded-by": { en: "recorded by {member}" },
   "screen.send.resolved-anew": { en: "Something else was pointed out since. Look at it again." },
@@ -1122,7 +1125,7 @@ export const ACTION_SCREEN_WORDS = {
     protected: true,
   },
   "screen.send.sent": { en: "Record that you sent it" },
-  "screen.send.sent-add": { en: "Add it to your team's record" },
+  "screen.send.sent-add": { en: "Add it to your team's record, in another tab" },
   "screen.send.sent-by-approver": { en: "Only a member who approved this version can record that they sent it." },
   "screen.send.sent-document": {
     en: "Add what you sent to your team's record first, exactly as it went, and choose it here.",
