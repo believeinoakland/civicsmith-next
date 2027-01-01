@@ -29,7 +29,7 @@ import { type Kept, keptTables } from "./watch.ts";
 
 /** The commits in which something was locked. */
 const LOCKED = "store__locked";
-/** The ids a commit's removal was of as a whole: what it was asked over, or a member's own thing, and what it follows. */
+/** The ids a commit's removal was of as a whole: what it was asked over, a member's own thing, or what it follows. */
 const IDS = "store__locked_ids";
 /** One row for each row copied. */
 const ROWS = "store__locked_rows";
@@ -112,7 +112,8 @@ export function askedOf(
 ): Asked {
   const bundle = over.form === "bundle" ? [over.bundle] : [];
   // A member's own thing may hang on a document that stays, which it then says nothing of.
-  const ids = new Set([...(own === null ? bundle : [own.thing]), ...(follows === null ? [] : [follows])]);
+  // What follows a document's removal is of that document alone: the bundle its rows stand under stays.
+  const ids = new Set<string>(follows !== null ? [follows] : own === null ? bundle : [own.thing]);
   const isHeld = judged !== "no_hold";
   const isFree = isHeld && (follows === null ? judged === "free" : wentForGood(state, follows));
   // Whoever is answered that a hold covers it, or that this can't be told, removes nothing as given in confidence.
