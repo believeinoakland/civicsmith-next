@@ -42,6 +42,7 @@ import { ownOn } from "./timeline-own.ts";
 import {
   aloneIn,
   askEventsOf,
+  askGoes,
   type DatedRead,
   eventSaid,
   eventsOn,
@@ -216,6 +217,7 @@ export const timeline: Screen<Reads, Memory> = {
             ...(withdrawn === null ? [] : entitiesOf(withdrawn.was)),
           ],
         })),
+        ...(form === "withdraw" && { goes: askGoes(alone, now) }),
       }),
       ...(things.some(isEvent) &&
         isLined && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),

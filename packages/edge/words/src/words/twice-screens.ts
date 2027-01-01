@@ -56,9 +56,13 @@ export const TWICE_SCREEN_WORDS = {
     en: "Another source says so too. That one stays until it is put right as well.",
   },
   "screen.timeline.withdraw-count": { en: "{member}: {count}" },
+  "screen.timeline.withdraw-duties": {
+    en: "These duties are counted from this event. What it set off for each of them goes with it, and so does what was recorded of that, until the event is brought back:",
+  },
   "screen.timeline.withdraw-joined": {
     en: "Another event was joined into this one, and is withdrawn with it.",
   },
+  "screen.timeline.withdraw-overdue": { en: "It is overdue, or was last recorded so." },
   "screen.timeline.withdraw-register": {
     en: "This event comes from a public register that your team follows, so it can't be withdrawn here. If something became of it, say so.",
   },

@@ -18,6 +18,9 @@ What rests on a withdrawn event stays, and reads its day as not known. What each
 - `slice/question-reading` `FlagEvent`, `isFlagEventTold`, `slice/project-stances` `FlagEventSeen`, `slice/projects` `flagsOn` -> none: a withdrawn event is told of as time says, like a moved day.
 - `slice/reevaluation` `Cause`, `CauseCode` -> none: one cause more, whose words are here.
 - `substrate/contracts` `DebtService` -> none: an amount whose first event was withdrawn has no day, by a reason that is there, as `substrate/money-sums` answers it here.
+- `substrate/obligations` `startedByEvent` -> none: new, asked by `ui/subjects` before an event is withdrawn.
+- `substrate/obligations` `startedBy` -> none: the comment alone, in fewer words with no duty changed.
+- `substrate/time` `eventIdsSeen` -> none: what was withdrawn of an event still gives the call what was kept by that event's id, as `substrate/obligations` needs it.
 - `substrate/calendar` `StageUndetermined`, `LateStageCount` -> none: one reason more, whose words are here.
 - `edge/words` `words` -> none: the words of two acts, a refusal, a cause under the record's flag and one of a finding, a reason of a duty and one of a stage.
 - `substrate/time` `*` -> none: of every other item the comment alone, in fewer words with no duty changed, or the cause that `CascadeReach` tells of besides.

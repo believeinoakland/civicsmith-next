@@ -43,8 +43,12 @@ import {
   pager,
   placeSaid,
   type Turned,
+  thisMinute,
   UNTOLD,
 } from "./parts.ts";
+
+/** Asks what an event set off of each duty. */
+export const askGoes = (event: string, now: () => number) => look(OPS.startedByEvent, { event, asOf: thisMinute(now) });
 
 /** What the address names: the things a timeline is read over, with the flow one of them is followed through; or a flow
  *  of steps by itself. */
@@ -220,6 +224,8 @@ export type Reads = {
   readonly own?: Named<Event>;
   /** What members put right of that event, or withdrew of it, with the names of whom it names. */
   readonly right?: Named<EventPutRight>;
+  /** What it set off of each duty, asked for before it is withdrawn. */
+  readonly goes?: ReturnType<typeof askGoes> extends Ask<infer T> ? T : never;
   /** The progressions declared, whatever kind each follows. */
   readonly progressions?: Page<ProgressionNamed>;
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;

@@ -103,6 +103,14 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       limit: limit(500),
     }),
   },
+  occurrences_started_by_event: {
+    purpose:
+      "Read which obligations an event set running, as far as you may see them, with what each requires, and whether what it started is overdue.",
+    args: record("The event and the instant.", {
+      event: text("The event's id."),
+      asOf: text("The instant they are read as of, as YYYY-MM-DDTHH:MM:SSZ."),
+    }),
+  },
   obligations_arising_in: {
     purpose:
       "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a document from which something of the event that a day is counted from was removed, and when, and `matchRemoved` one from which something of what met a duty was: say so.",
