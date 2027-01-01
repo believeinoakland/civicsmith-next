@@ -1,7 +1,8 @@
 // The keys by which one occurrence is known, where an event sets it off that others were joined into: a key is made of the
 // event's id, so what was matched to the occurrence of an event is kept by the id that the event then had. Here is which
-// of it counts for a call now that the events are one, and under which key a call's own match is kept. Another event's id
-// stays in here: no answer, refusal or record names one.
+// of it counts for a call now that the events are one, and under which key a call's own match is kept; and whether a call
+// knew an event by a paper that it had as something was matched. Another event's id stays in here: no answer, refusal or
+// record names one.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
@@ -10,7 +11,7 @@ import { eventIdsSeen, limitedTo } from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { MATCH } from "./tables.ts";
 
@@ -49,11 +50,25 @@ export function matchRows(state: ObligationsState, of: Occurring, asOf: string):
 
 /** Whether something was made after an instant for sure. Ours are written to the second and those of events more finely,
  *  so they are compared as times and never as text: one of the same second counts as made before. */
-const isSince = (row: Row, at: string): boolean => Date.parse(text(row.made_at)) > Date.parse(at);
+const isSince = (made: unknown, at: string): boolean => Date.parse(text(made)) > Date.parse(at);
 
-/** Of these rows, those that the call may hear of, and which of them an act on a later one corrected. What was matched to
- *  the occurrence of an event of which the call sees nothing is left out as though it weren't there, but for what was
- *  matched since the two became one. A match corrected the earlier ones of its own event; and of another, where the two
+/** Whether the call sees, or saw, a paper that an event had when something was matched to it, or to a duty that it set off;
+ *  of a match whose time isn't given, always. One added later opens none made before, and a joining neither. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function wasSeen(state: ObligationsState, ctx: CallContext, event: string, made: string | null): boolean {
+  if (made === null) return true;
+  const one = eventIdsSeen(state.time, ctx, event as never).find(({ id }) => id === event);
+  return one !== undefined && (one.since === null || isSince(made, one.since));
+}
+
+/** A match as answered: with the id that its event stands under, and no other's. */
+export const asStands = (state: ObligationsState, ctx: CallContext, match: Match): Match =>
+  match.event === null ? match : { ...match, event: eventIdsSeen(state.time, ctx, match.event)[0]?.id ?? match.event };
+
+/** Of these rows, those that the call may hear of, and which of them an act on a later one corrected. What was matched
+ *  before the event that sets it off had a paper that the call sees, or saw, or before that one was joined into it, is
+ *  left out as though it weren't there. A match corrected the earlier ones of its own event; and of another, where the two
  *  were one by then. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
@@ -63,35 +78,33 @@ export function rowsFor(
   of: Occurring,
   rows: readonly Row[],
 ): { readonly rows: readonly Row[]; readonly corrects: Corrects } {
-  if (rows.length === 0 || joinedInto(of).length === 0) return { rows, corrects: () => true };
+  if (rows.length === 0 || of.trigger.kind !== "event") return { rows, corrects: () => true };
   const ids = new Map<string, ReturnType<typeof eventIdsSeen>[number]>(
     eventIdsSeen(state.time, ctx, of.trigger.ref as never).map((one) => [keyOf(of, one.id), one]),
   );
   return {
     rows: rows.filter((row) => {
       const by = ids.get(keptUnder(row));
-      return by !== undefined && (by.since === null || isSince(row, by.since));
+      return by !== undefined && (by.since === null || isSince(row.made_at, by.since));
     }),
     corrects: (later, earlier) => {
       const [own, other] = [keptUnder(later), ids.get(keptUnder(earlier))];
       const at = other === undefined ? undefined : ids.get(own)?.joined[other.id];
-      return own === keptUnder(earlier) || (at !== undefined && isSince(later, at));
+      return own === keptUnder(earlier) || (at !== undefined && isSince(later.made_at, at));
     },
   };
 }
 
-/** What must be seen, beside the event that sets it off, to be told of a match of the occurrence that the call reads: the
- *  documents of each attestation by which it does, any one of which is enough, those limited the least first. None
- *  (`null`) where whoever sees the event reads the match: nothing was joined into it, or the match was made after all
- *  that was. */
+/** What must be seen, beside the event that sets it off and the one matched, to be told of a match of the occurrence that
+ *  the call reads: of each of the two, the documents of each attestation by which the call does, any one of which is
+ *  enough, those held still and limited the least first. None for an event of one paper, which whoever sees it sees. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function readBy(
   state: ObligationsState,
   ctx: CallContext,
   of: Occurring,
   { version, by, reason, at }: Match,
-): readonly (readonly Id<string>[])[] | null {
-  if (joinedInto(of).length === 0) return null;
+): readonly (readonly (readonly Id<string>[])[])[] {
   const row = rowsFor(state, ctx, of, matchRows(state, of, at)).rows.find(
     (one) =>
       one.taken_back === null &&
@@ -100,14 +113,18 @@ export function readBy(
       one.reason === reason &&
       Number(one.version) === version,
   );
-  const ids = eventIdsSeen(state.time, ctx, of.trigger.ref as never);
-  const under = row && ids.find(({ id }) => keyOf(of, id) === keptUnder(row));
-  if (row === undefined || under === undefined) return null;
-  if (Object.values(under.joined).every((joined) => isSince(row, joined))) return null;
+  if (row === undefined) return [];
+  const gone = (documents: readonly Id<string>[]) => documents.filter((one) => !state.sees(ctx, one)).length;
   const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
-  return under.by
-    .flatMap(({ since, documents }) => (since === null || isSince(row, since) ? [documents] : []))
-    .toSorted((a, b) => limits(a) - limits(b));
+  const ways = (event: string, isIt: (id: string) => boolean) =>
+    (eventIdsSeen(state.time, ctx, event as never).find(({ id }) => isIt(id))?.by ?? [])
+      .flatMap(({ since, documents }) => (since === null || isSince(row.made_at, since) ? [documents] : []))
+      .toSorted((a, b) => gone(a) - gone(b) || limits(a) - limits(b));
+  const met = textOrNull(row.event);
+  return [
+    ...(of.trigger.kind === "event" ? [ways(of.trigger.ref, (id) => keyOf(of, id) === keptUnder(row))] : []),
+    ...(met === null ? [] : [ways(met, (id) => id === met)]),
+  ];
 }
 
 /** The keys by which the call knows an occurrence: that of the event that stands, and of each joined into it of which it
@@ -118,9 +135,12 @@ export const keysKnown = (state: ObligationsState, ctx: CallContext, of: Occurri
     ? [keyOf(of)]
     : [keyOf(of), ...ownIds(state, ctx, of.trigger.ref).map((one) => keyOf(of, one))];
 
-/** The ids of an event, by which all that was kept is the call's, the one that stands first where it is among them. */
+/** The ids of an event, by each of which the call knew it before it was one with another, the one that stands first where
+ *  it is among them. */
 export const ownIds = (state: ObligationsState, ctx: CallContext, event: string): readonly string[] =>
-  eventIdsSeen(state.time, ctx, event as never).flatMap(({ id, since }) => (since === null ? [id] : []));
+  eventIdsSeen(state.time, ctx, event as never).flatMap(({ id, since, joined }) =>
+    since === null || Object.values(joined).every((at) => isSince(at, since)) ? [id] : [],
+  );
 
 /** The key that a match of the call's is written under: that of an event of which it sees something itself, so that it
  *  has its match still once the two are parted again. */
