@@ -14123,6 +14123,13 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.handed-by": { en: "Given by:" },
   "screen.matter.handed-on": { en: "on" },
+  "screen.matter.handed-before": {
+    en: "This counts for nothing: the paper's own day is later than the day said here. It can count once the right day is said, or the paper is brought to the question again with its own day pointed at rightly.",
+  },
+  "screen.matter.handed-own-day": { en: "The paper's own day:" },
+  "screen.matter.handed-after": {
+    en: "This counts for nothing: the day said here is later than the one on which this copy came in. It can count once the right day is said.",
+  },
   "screen.matter.handed-said": { en: "Said by" },
   "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
   "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },

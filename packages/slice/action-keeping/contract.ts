@@ -766,7 +766,7 @@ export type ThanksFor =
 /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what
  *  a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it
  *  rests on; the statements it carries, in the order a member gave them; what everything prepared from it discloses; for a kind that thanks, what for, and `null` too where
- *  that turns on what is withheld from the call, a norm that may read `not_followed` among it, or on a cure whose event was withdrawn for it (`event_withdrawn` of `CureShown`); what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
+ *  that turns on what is withheld from the call, a norm that may read `not_followed` among it, or on a cure of which nothing tells now whether it was one, as where its event was withdrawn or its document is gone (`because` of `CureShown`); what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
  *  action it follows and those that follow it; the step it was started for; the plan and option it came from; its
  *  promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */
 // canon:xh9rrm — Action
