@@ -47,3 +47,4 @@ Commit: 51f0f83f1c. figure-untold.test.ts passed by `once`, first run. figure-en
 
 **Passed by `once` since their last change:** case-document figure-untold; success-records look-not-told (second run; the first failed, since a rejected version leaves a success untold, which was my set-up's fault), outcomes-over; case-checks outcome-over, figure-entered; ui/case outcome-over.
 **`canon merged --dry-run`,** once, on df7a52afed: "The merge would raise no contract notice."
+**Merge 11: claude/sm-b26-joint e829451b89** (2cbfc3f712): one test file of tool/team-copy, no conflict. Types of the whole repository green on it. The dry run wasn't repeated: no contract and no page changed since df7a52afed.

@@ -8,7 +8,7 @@
 7. slice/renditions, slice/public-docket, slice/docket-documents, slice/docket, slice/docket-signing, slice/public-read
 8. slice/case-facts, slice/case-words, slice/case-document, slice/case-judging, slice/case-check-forms, slice/review-copies, slice/case-checks, slice/case-preparation, slice/case-signing, slice/success-records, tool/case-checker
 9. edge/words, ui/published, ui/home, ui/interface, ui/document, ui/question, ui/subjects, ui/case, ui/matter; other ui/* by the record
-10. app/plane
+10. app/plane, tool/team-copy
 11. last: slice/filings, ui/action
 br-name-free changed the contract of found/jurisdictions too. Nearly everything above it, kernel/store, kernel/work and kernel/passages is due by their contracts: ask the record once.
 Left to ci alone: dist/ai-list, dist/bundler, ui/shell and the others of worker.md's list.

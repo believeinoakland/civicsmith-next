@@ -68,3 +68,5 @@
 - 10:54 br-save-once WRITTEN 8cbd98bb75 (nm2620ms1; 1 avoidable; ui/shell contract 99,999; UNREAD: #47 has it read). Running: joiner, reader of the last commits.
 - 10:58 1392's HEAD IS NOW sm-b26-joint e829451b89 (one test file over 12f2b20162): take into br-next. One failure in its list (team-copy putting-back counted lines by position). Port B may change slice/action-dates.
 - 11:02 JOIN DONE df7a52afed: types of the whole repository green, dry run: no notice; 9 avoidable runs; 29 ids. Joiner takes e829451b89 in now. LEFT before the list: reader of the last three commits (br-next-old2) + counts by position; 1392 on main.
+- 11:04 ARCH: br-save-once lands with units 7 and 8; to be read before.
+- 11:07 br-next 2cbfc3f712 (e829451b89 in; types green). STARTED reader of br-save-once. Running: it, reader of the last commits. THEN: merge br-next-old2's head into br-next, fill the marks, hand over.
