@@ -6,7 +6,7 @@ import type { MoneyFact } from "@civicsmith/substrate-money";
 import type { Line } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
 import { dayOf, eventTold } from "./render-ftm.ts";
-import { amountOf, factTold, isPaid, periodOf, sideOf, standingOf, whoOf } from "./render-money.ts";
+import { amountOf, factTold, inTextOf, isPaid, periodOf, sideOf, standingOf, whoOf } from "./render-money.ts";
 import {
   agreed,
   type Gathered,
@@ -280,6 +280,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   standing_why: "string",
   standing_words: "string",
   standing_passage: "string",
+  amount_in_text: "string",
+  period_in_text: "string",
   kind: "string",
   phase: "string",
   stage: "string",
@@ -306,6 +308,7 @@ function moneyRow(source: Source, fact: MoneyFact): Json {
   const { figure } = fact;
   const { standing, why, words, passage } = standingOf(source, fact);
   const { on, from: start, to } = periodOf(fact);
+  const found = inTextOf(fact);
   const range = figure.precision === "range" ? figure : null;
   const nameOf = (id: string | null) => (id === null ? null : (source.entity(id)?.label ?? null));
   return held({
@@ -319,6 +322,8 @@ function moneyRow(source: Source, fact: MoneyFact): Json {
     standing_why: why,
     standing_words: words,
     standing_passage: passage === null ? null : JSON.stringify(passage),
+    amount_in_text: found?.amount ?? null,
+    period_in_text: found?.period ?? null,
     kind: fact.kind,
     phase: fact.phase,
     stage: fact.stage,

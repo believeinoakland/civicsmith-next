@@ -137,9 +137,11 @@ function takeResolved(turn: Turn, entity: Parameters<typeof strongestByDocument>
   for (const { target } of cited) takeDocument(turn, String(target));
 }
 
-/** What two amounts for one payment share, `null` for one that does not name both a payer and a payee. */
+/** What two amounts for one payment share, `null` for one that does not name both a payer and a payee, and for one that
+ *  the words cited for it weren't found to have, since by it two sources would be set against each other. */
 // canon:8qveea — Six rules bring two assertions together to be compared
-function alikeOf({ payer, payee, kind, phase, stage }: MoneyFact): string | null {
+function alikeOf({ payer, payee, kind, phase, stage, inText }: MoneyFact): string | null {
+  if (inText?.amount === false) return null;
   if (!payer.stated || !payee.stated || payer.entity === null || payee.entity === null) return null;
   return JSON.stringify([payer.entity, payee.entity, kind, phase, stage]);
 }
