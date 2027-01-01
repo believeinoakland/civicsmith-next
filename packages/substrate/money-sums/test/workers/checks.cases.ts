@@ -469,6 +469,11 @@ export const Cases = casesObject({
           level: "meaning",
           found: null,
         },
+        compared: {
+          first: { value: "3400000", sign: "+", precision: "exact", currency: "USD" },
+          against: { value: "2600000", sign: "+", precision: "exact", currency: "USD" },
+          relation: "higher",
+        },
       };
       assert.deepEqual(checks[0], told("committed_against_paid", [pay, signed, changed], noticed));
       assert.deepEqual(checks[1] !== undefined && "noticed" in checks[1] ? checks[1].noticed?.facts : null, [

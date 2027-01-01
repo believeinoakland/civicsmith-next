@@ -23,13 +23,13 @@ import type { Line, RemovedForGood } from "@civicsmith/substrate-organisations";
 import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
-import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Law, Looking, Source, Whom } from "./choosing.ts";
 import type { RulesRead } from "./due-rules.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
+import type { GraphRead } from "./person-graph.ts";
 
 /** The places of the page where a passage is chosen, and those where somebody or something is. */
 export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty";
@@ -122,7 +122,7 @@ export type More = {
   readonly count: Page<ConcernedDocument> & Removed;
   readonly naming: Naming;
   readonly events: Named<Page<Event> & Removed>;
-  readonly graph: Named<Walked>;
+  readonly graph: GraphRead;
   readonly who?: Named<Who>;
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: Named<IdentityCluster>;

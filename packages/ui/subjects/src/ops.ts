@@ -147,6 +147,7 @@ type Owned = Pick<
     | "createSet"
     | "factLabelsOf"
     | "factsFromPassage"
+    | "factsRemoved"
     | "fundTypeOf"
     | "moneyOf"
     | "openMoneyProposals"
@@ -292,6 +293,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   expungeOfPerson: opRef("expunge_people_item"),
   factLabelsOf: opRef("money_fact_labels"),
   factsFromPassage: opRef("money_facts_from_passage"),
+  factsRemoved: opRef("money_facts_removed"),
   factsDue: opRef("facts_due"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
