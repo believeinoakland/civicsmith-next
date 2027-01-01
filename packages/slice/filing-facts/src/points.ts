@@ -21,9 +21,10 @@ import {
   actionWhole,
   citedNow,
   claimOf,
+  determinationFor,
   determinationRead,
-  determinationWhole,
   importedKey,
+  isActKept,
   restsOf,
 } from "./rests.ts";
 import { actionSeen, Eyes } from "./sight.ts";
@@ -211,7 +212,12 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
   const { state, ctx } = eyes;
-  if (held.value.withheld && eyes.keeps(determinationRead(state, ctx, id), determinationWhole(state, id)))
+  // Once the papers went by which the call knew the act, what the whole record reads of it may go by another that the call
+  // can't see, so the two are held together as far as the call's own goes.
+  if (
+    held.value.withheld &&
+    (isActKept(eyes, id) || eyes.keeps(determinationRead(state, ctx, id), determinationFor(eyes, id)))
+  )
     eyes.withheld = true;
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];

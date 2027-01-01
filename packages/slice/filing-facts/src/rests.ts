@@ -4,9 +4,12 @@ import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { type ActionHeld, actionOf, entryOf } from "@civicsmith/slice-action";
 import {
+  type ActToCall,
   type DeterminationHeld,
   type DeterminationId,
+  determinationJudged,
   determinationOf,
+  determinationSight,
   type FindingAsked,
   findingStands,
   type RestsOnHeld,
@@ -60,10 +63,25 @@ export function determinationWhole(facts: C.FilingFacts | State, id: string): De
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isActWithdrawn: typeof C.isActWithdrawn = (sight, id) =>
   determinationRead(Eyes.of(sight).state, sight.ctx, id)?.act.withdrawn === true;
-/** A determination by which something is judged for a call: as it is, but the call's own read of it once its act was
- *  withdrawn for it. */
-export const determinationFor: typeof C.determinationFor = (sight, id) =>
-  determinationRead(Eyes.of(sight).state, isActWithdrawn(sight, id) ? sight.ctx : null, id);
+/** A determination by which something is judged for a call: as it is, but for an act that nothing which the call sees attests
+ *  any more, or ever did. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function determinationFor(...[sight, id]: Parameters<typeof C.determinationFor>): DeterminationHeld | null {
+  const { state, ctx } = Eyes.of(sight);
+  return state.once(ctx, `determination judged ${id}`, () => determinationJudged(state.given.determinations, ctx, id));
+}
+/** What became of a determination's act for a call; of one that it may not see, as of an act that it never knew. */
+export function actToReader(sight: C.Sight, id: string): ActToCall {
+  const { state, ctx } = Eyes.of(sight);
+  return determinationSight(state.given.determinations, ctx, id)?.act ?? "unknown";
+}
+/** Whether how a determination's act stood is withheld from a call always, whatever attests that now: it never knew the
+ *  event, or what it saw of it was withdrawn. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isActKept(sight: C.Sight, id: string): boolean {
+  const act = actToReader(sight, id);
+  return act === "unknown" || typeof act === "object";
+}
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
   restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));
 

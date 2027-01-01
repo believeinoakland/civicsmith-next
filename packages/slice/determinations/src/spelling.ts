@@ -3,6 +3,7 @@
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { thingsSeen } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import { type EventId, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
@@ -70,6 +71,17 @@ export const knewEvent = (
   event: string,
   at: Instant | null,
 ): boolean => knownBy(state.given.time, ctx, event as Id<string>, at).length > 0;
+/** The same, by a paper that it sees still, or by what rests on none. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function seesStill(
+  { state: { given }, ctx }: { readonly state: State; readonly ctx: CallContext },
+  event: string,
+  at: Instant,
+): boolean {
+  return knownBy(given.time, ctx, event as Id<string>, at).some((papers) =>
+    thingsSeen(given.stances, ctx, papers).every((one) => one === "seen"),
+  );
+}
 /** Whether anything of an event that a call is found to see is still held for it, or was withdrawn as that one's own: what was
  *  withdrawn of another, which this one was joined to since, is nothing of it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -86,7 +98,7 @@ export const isActWithdrawn = (state: State, ctx: CallContext, event: string): b
   withdrawnAt(state, ctx, event) !== null;
 /** When the last of what the call could see of it was withdrawn, or `null`. */
 export const withdrawnAt = ({ given }: State, ctx: CallContext, event: string): Instant | null =>
-  ctx.class === "scheduler"
+  ctx === given.whole()
     ? null
     : (eventWithdrawn(given.time, ctx, event)
         .map(({ at }) => at)

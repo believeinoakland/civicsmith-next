@@ -22,8 +22,10 @@ import { FILLED_MAX } from "./declare.ts";
 import { kindIn } from "./profile.ts";
 import {
   actionWhole,
+  actToReader,
   claimOf,
   claimsImported,
+  determinationFor,
   determinationRead,
   determinationsUnder,
   determinationWhole,
@@ -256,7 +258,15 @@ class Filling {
     const { time, whole } = this.state.given;
     return this.judged((held) => {
       const { act } = held;
-      if (act.event === null) return "not_recorded";
+      // Who never knew that act is told that it is withheld, also once nothing attests it; and who knew it by papers that are
+      // gone, that no day is recorded, whether or not a paper that they can't see gives one.
+      // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+      const became = actToReader(this.eyes, held.determination);
+      if (became === "unknown") {
+        this.eyes.withheld = true;
+        return "withheld";
+      }
+      if (act.event === null || became === "gone") return "not_recorded";
       // The call may not be told which event that is, though it knows the event, as of a determination made since that one
       // was withdrawn for it: then this is withheld, as from who never saw the event.
       if (determinationRead(this.state, this.eyes.ctx, held.determination)?.act.event === null) {
@@ -282,7 +292,7 @@ class Filling {
       if (why !== null) return why;
       // Which rules are named turns on how they read, which isn't told once the act was withdrawn for the call.
       if (isActWithdrawn(this.eyes, id)) return "undetermined";
-      return determinationWhole(this.state, id)?.standing.is === "live" ? null : "undetermined";
+      return determinationFor(this.eyes, id)?.standing.is === "live" ? null : "undetermined";
     });
     const whys = judged.flatMap((why) => why ?? []);
     if (whys.length > 0) return joined(whys);

@@ -11,7 +11,15 @@ import { EFFECTS, type EffectOf } from "./effects.ts";
 import { type ActorRefused, actorRefused, type Eyes, mayAct, type Seen } from "./eyes.ts";
 import { endFall } from "./falls.ts";
 import { tell } from "./feed.ts";
-import { type DeterminationKept, type DeterminationStated, keepRests, keepStood, type Pinned } from "./kept.ts";
+import {
+  type DeterminationKept,
+  type DeterminationStated,
+  determinationKept,
+  keepRests,
+  keepStood,
+  type Pinned,
+} from "./kept.ts";
+import { isToldToAll } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { ACT, DETERMINATION, JUDGED, RESTATED } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
@@ -83,9 +91,11 @@ function keepAct(
   if (on !== null) keepTexts(tx, act, on, texts);
   return act;
 }
-/** Ends what the consumer noted of one: its fall, and each outcome that moved. */
-function endNotes(state: State, tx: Transaction, determination: string): void {
-  endFall(state, tx, determination);
+/** Ends what the consumer noted of one: its fall, and each outcome that moved. Where not all of the project are told that
+ *  another took its place (`hasFall`), its fall goes on, and is shown to none who are. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function endNotes(state: State, tx: Transaction, determination: string, hasFall = false): void {
+  if (!hasFall) endFall(state, tx, determination);
   runIn(tx, sql`DELETE FROM ${RESTATED} WHERE determination = ${determination}`);
 }
 /** What every act on a determination does once it is written, by `EFFECTS`: the feed; and a look ends the note of a
@@ -181,7 +191,8 @@ export function makeDetermination(
   keepStood(tx, act, determination, made.stood(new Set(says.names.map(([thing]) => thing))));
   const { ofEarlier } = EFFECTS[did];
   if (inPlaceOf !== null && ofEarlier !== null) {
-    endNotes(state, tx, inPlaceOf.determination);
+    const later = determinationKept(state, determination);
+    endNotes(state, tx, inPlaceOf.determination, later !== null && !isToldToAll(state, later));
     tell(state, tx, inPlaceOf, ofEarlier);
   }
   settle(state, tx, did, { determination, project: stated.project }, undefined, cause === null ? [] : [act]);

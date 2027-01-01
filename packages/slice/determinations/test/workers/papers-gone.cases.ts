@@ -43,6 +43,8 @@ export const Cases = casesObject({
     await hiddenHolds(w, act.event, "2026-03-03");
     const told = async () => (await seenBy(w, determination, "bo")).causesSaid.length;
     assert.equal(await told(), 1);
+    // What he might be told by then is what was noted before the paper went.
+    await w.pass(SECOND);
     await goes(w, paper);
     assert.equal(await told(), 1);
   },

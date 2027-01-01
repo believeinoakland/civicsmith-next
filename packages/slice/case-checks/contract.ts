@@ -1173,7 +1173,7 @@ export type DeterminationsForCases = {
     ctx: CallContext,
     project: Id<string>,
     as: EditionRef,
-  ) => Promise<readonly (OutcomeOver | null)[] | null>;
+  ) => Promise<readonly (OutcomeOver | OutcomeStands | null)[] | null>;
   readonly movedAfter: (
     project: Id<string>,
     of: RulesAsked & {
@@ -1236,6 +1236,12 @@ export type OutcomeOver = {
     | "not_told";
   readonly since: Instant;
 };
+/** One that the edition states and that the team's record bears out now, by what the call is told: `carried`, `is`, `says` and
+ *  `determination` as `OutcomeOver` has them, by which what was told of it before is known to be so no more. Where it isn't
+ *  known, as while a paper can't be read, or something of it is withheld from the call, nothing is answered of it. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type OutcomeStands = Pick<OutcomeOver, "carried" | "is" | "says" | "determination"> & { readonly stands: true };
 /** What determinations give is already registered. */
 export type DeterminationsRegistered = "determinations_registered";
 /** Takes the handle and what `slice/success-records` gives, registers it, and hands `couldBring` on to
