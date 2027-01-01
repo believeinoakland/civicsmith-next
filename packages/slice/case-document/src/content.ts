@@ -615,6 +615,8 @@ const editionLines = (say: Say, edition: CitedEdition): readonly string[] => [
   say("label.its_strength", { strength: strengthWords(say, edition.strength) }),
 ];
 
+/** What the reader of a file of one table, as a CSV file is, calls its sheet, which the file itself has no name for. */
+const NO_SHEET = "csv";
 /** The place an extent addresses, from the fields its address is made of and a checker looks in, each counted as a
  *  reader counts. Its label, which another wrote, stands beside this and never in its place. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
@@ -631,9 +633,18 @@ function placeWords(say: Say, extent: Extent): string {
       case "pdf-page":
         return [page(extent.page), ...area(extent.rect), ...run(extent.run)];
       case "sheet-cell":
-        return [say("label.place_cell", { cell: extent.cell, sheet: extent.sheet })];
+        return [
+          extent.sheet === NO_SHEET
+            ? say("label.place_cell_alone", { cell: extent.cell })
+            : say("label.place_cell", { cell: extent.cell, sheet: extent.sheet }),
+        ];
       case "sheet-range":
-        return [say("label.place_range", { range: extent.range, sheet: extent.sheet }), ...run(extent.run)];
+        return [
+          extent.sheet === NO_SHEET
+            ? say("label.place_cells_alone", { range: extent.range })
+            : say("label.place_range", { range: extent.range, sheet: extent.sheet }),
+          ...run(extent.run),
+        ];
       case "slide-shape":
         return [
           say("label.place_slide", { number: extent.slide }),

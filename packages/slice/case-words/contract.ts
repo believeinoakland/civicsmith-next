@@ -279,6 +279,8 @@ export type FixedLabel =
   | "person_facts"
   | "place_area"
   | "place_cell"
+  | "place_cell_alone"
+  | "place_cells_alone"
   | "place_document"
   | "place_element"
   | "place_image"

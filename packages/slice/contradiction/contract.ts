@@ -354,9 +354,9 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
 
 /** A side as a member meets it: the side; its words exactly as held, an amount whose print is not given by its digits,
  *  after `~` where its source calls it approximate; `null` with why where they cannot be given, and whether more stands
- *  there than was read or is given, or may (`readInPart`), so that none is said to be empty or to agree; the document it
- *  is in and what that is called, `null` for what is in none; the date the document states of itself, and what that is of;
- *  its kind; how settled its source says that it is (`standing`), with the source's own words and their passage, `null`
+ *  there than was read or is given, or may (`readInPart`), so none is said to be empty or to agree; the document it
+ *  is in and its title, `null` for what is in none; the date the document states of itself, and what that is of;
+ *  its kind; how settled its source says it is (`standing`), with the source's own words and their passage, `null`
  *  where that is the table's row an amount is from, and both `null` where a document's words are kept inside the team and
  *  the call is no member's; and of a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
  *  the project is named only here, to a call that may read its thinking.
@@ -367,8 +367,8 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
  *  is known to have, or the call may not see the passage that says it; `standingRemoved` is as `MoneyFact` has it, and
  *  left out of a `ToDisclose`.
  *
- *  `notInText`: the passage cited for an amount was found not to have it (`MoneyFact.inText`): `words` are its
- *  recorder's, never told as the source's. */
+ *  `notInText`: the passage cited for an amount was found not to have it (`MoneyFact.inText`): `words` are the
+ *  recorder's, not the source's. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
@@ -1350,8 +1350,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  words is told that they were expunged and by whom, and why where the member named those words; of a response, the
  *  other projects only that it was. What a side says goes with the side. A project's asking or response is removed only by
  *  a member taking part in it, who need see no more of the candidate than `conflictResponses` answers them, whether or not
- *  the conflict still stands. All other words need both sides seen; those of a judgment of no conflict are named by its
- *  id. Under a litigation hold the confidential ground waits; of one project's own words alone that is a hold on the
+ *  the conflict still stands. All other words need both sides seen; of a judgment of no conflict, by its id. Under a litigation hold the confidential ground waits; of one project's own words alone that is a hold on the
  *  project, else any in the team. It asks for the password. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1418,7 +1417,8 @@ export const tensionsOn: (
 
 /** One conflict that a case resting on a finding must disclose, as whoever publishes may be told it: how it stands;
  *  the side the finding holds, which is its claim, the project's own conclusion or what a leg names, or the amount read
- *  from that passage where it was found not to have it (`notInText`), with which leg, or `null` for the first two; and the other side, how a member explained it and the question it was taken up as, or that
+ *  from that passage where it doesn't have it (`notInText`), with which leg, or `null` for the first two; and the other
+ *  side, how a member explained it and the question it was taken up as, or that
  *  the other side is one they may not see, and then nothing more. `otherLimited`: they see the other side and not every
  *  member may, so that the case states it as a record not shown, with nothing of what it is or whose. */
 // canon:kz6rn4 — The disclosure is stated and attributed
@@ -1442,7 +1442,7 @@ export type ToDisclose = {
  *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
  *  `false` where any of this page could not be read: it is read again then, and no case is signed until it is. `removed`
  *  is what went of these conflicts, or, on the first page, of one that a leg's passage is found to be in no more: for
- *  whoever prepares, and never in a case. */
+ *  whoever prepares, never in a case. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type Disclosures = ContradictionPage<ToDisclose> & {
   readonly whole: boolean;
