@@ -5,6 +5,7 @@ import test from "node:test";
 import type { Occurrences } from "@civicsmith/substrate-obligations";
 import { keysIn } from "@civicsmith/ui-shell";
 import { dueDate } from "../src/due-date.ts";
+import type { Names } from "../src/parts.ts";
 import { type Withdrawn, withdrawnBehind } from "../src/timeline-withdrawn.ts";
 import { shown } from "./shown.ts";
 
@@ -28,7 +29,11 @@ test("a date that went with a withdrawn event says so by an old link, and stands
     adoption: { by: "ana", at: "2026-10-05T10:00:00.000Z", clause: "paragraph 4", inText: true },
   };
   const none = { occurrences: [], undated: [], outside: [], notOwed: [], unread: [], removed: [] };
-  const names = { entity: () => "unseen", document: () => "unseen", event: () => "unseen" };
+  const names: Names = {
+    entity: () => ({ label: "Selectboard", kind: "body" }),
+    document: () => "unseen",
+    event: () => "unseen",
+  };
   const page = (within: string | null, withdrawn: object = { withdrawn: [went("OCC-8"), went("OCC-9")] }) => {
     const draw = (view: Parameters<typeof dueDate.draw>[0]) =>
       dueDate.draw({ ...view, address: { ...view.address, within } });
