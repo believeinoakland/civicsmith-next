@@ -39,6 +39,8 @@ export const counselPackets = vocabulary<Met | Told>()({
   not_live: "The determination doesn't stand now.",
   not_stated: "Civicsmith states no outcome of this rule.",
   withheld: "Something it rests on is withheld from you.",
+  cure_withdrawn:
+    "What was linked as putting this right goes by an event that was withdrawn as recorded by mistake. So Civicsmith states nothing of it here until a member brings that event back, or ends the link on the page of the act, in Matter.",
   not_publishable:
     "What may be told outside your team doesn't show an outcome by itself: a document it rests on is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
   privileged: "Between a lawyer and a client. Ask the lawyer before you share this with anybody outside.",

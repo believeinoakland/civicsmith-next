@@ -100,7 +100,7 @@ function refused(view: TextView, action: Action, text: Text, { code, sentences, 
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function otherwiseTold(view: TextView): View | null {
   const rules = judgingOf(view)?.otherwise ?? [];
-  return rulesOtherwise(rules, "screen.send.rule-otherwise", "screen.send.rule-otherwise-says");
+  return rulesOtherwise(rules, "screen.send");
 }
 
 /** What the member said a records request asks for, to be read against the letter: a template describes no records, and

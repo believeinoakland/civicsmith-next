@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { CURE_SCREEN_WORDS } from "./cure-screens.ts";
 import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
@@ -14404,6 +14405,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof DOCKET_TOLD_SCREEN_WORDS
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
+    | keyof typeof CURE_SCREEN_WORDS
     | keyof typeof SAID_SO_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
     | keyof typeof LOW_SCREEN_WORDS
@@ -14433,6 +14435,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof DOCKET_TOLD_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
+  typeof CURE_SCREEN_WORDS &
   typeof SAID_SO_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
@@ -14458,6 +14461,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...DOCKET_TOLD_SCREEN_WORDS,
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
+  ...CURE_SCREEN_WORDS,
   ...SAID_SO_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
   ...LOW_SCREEN_WORDS,

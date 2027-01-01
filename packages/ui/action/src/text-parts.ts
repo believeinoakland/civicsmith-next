@@ -52,26 +52,37 @@ import {
   type TextView,
 } from "./text-seen.ts";
 
-/** The rules that a letter or a packet speaks of, of which something that the reader may see tells otherwise, under what is
- *  said of that and above what is to be known of it; nothing for none. */
+/** The rules that a letter or a packet speaks of, of which something that the reader may see tells otherwise, and those of
+ *  which it tells that the act was put right, each under what is said of that and above what is to be known of it; nothing
+ *  for none. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const rulesOtherwise = (
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export function rulesOtherwise(
   rules: Answer<"beforeApproving">["otherwise"],
-  title: Phrase,
-  says: Phrase,
-): View | null =>
-  rules.length === 0
-    ? null
-    : layout(
-        "box",
-        strong(said(title)),
-        list(
-          rules.map(({ norm, citedAs }) =>
-            thing({ kind: "norm", id: String(norm), name: called(citedAs), card: [called(citedAs)] }),
+  screen: "screen.send" | "screen.brief-counsel",
+): View | null {
+  const told = (of: typeof rules, title: Phrase, says: Phrase): View | null =>
+    of.length === 0
+      ? null
+      : layout(
+          "box",
+          strong(said(title)),
+          list(
+            of.map(({ norm, citedAs }) =>
+              thing({ kind: "norm", id: String(norm), name: called(citedAs), card: [called(citedAs)] }),
+            ),
           ),
-        ),
-        small(said(says)),
+          small(said(says)),
+        );
+  const otherwise = rules.filter(({ putRight }) => !putRight);
+  const cured = rules.filter(({ putRight }) => putRight);
+  return rules.length === 0
+    ? null
+    : together(
+        told(otherwise, `${screen}.rule-otherwise`, `${screen}.rule-otherwise-says`),
+        told(cured, `${screen}.rule-put-right`, `${screen}.rule-put-right-says`),
       );
+}
 
 type Seen = Pick<TextView, "readings" | "memory">;
 /** What was read of the things a text or a packet names, as far as its blanks and exhibits are named here. */
