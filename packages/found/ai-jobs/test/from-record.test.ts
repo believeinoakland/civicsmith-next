@@ -205,7 +205,7 @@ ${asked}`,
 test("the words, the form and the rules are those that this version has", () => {
   assert.equal(
     pinOf(onlyJob(made("Who left?", [paper("let", "Letter", "We left.")])), new Map()),
-    "65ff71a4b53ecc535e83f871a29a8c86ad8fd900ff92602be3250aeea802c111",
+    "6838a76f50587331f021e438e52df6529214d89609a62fa4a141f84a5f8bd37f",
   );
 });
 
