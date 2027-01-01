@@ -1,7 +1,7 @@
 // Who sees a plan and acts on it, and what of the things it names a call sees. Every way in, an op, an item, a reader or
 // a slot, comes through `doorOf`, and whatever is shown of another package's is asked of the door's `Eyes`.
 import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, type EntryShown, entryOf } from "@civicsmith/slice-action";
@@ -17,6 +17,7 @@ import { type EscalationListed, escalationsOf } from "@civicsmith/slice-escalati
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
 import { changeSeen, type Transition } from "@civicsmith/substrate-obligations";
+import { eventListed, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type ActHeld, type MarkHeld, type MatterHeld, type Named, type PlanRows, rowsOf } from "./rows.ts";
 import { State } from "./state.ts";
@@ -218,6 +219,21 @@ export class Eyes {
     const { record } = this.state.given;
     return this.#seen("document", id, () => heldAndVisible(record, this.ctx, id as Id<string>)) !== null;
   }
+  /** Whether the call knew an event by the id that something kept then names it by, before it was joined to any other or by
+   *  then: asked beside whether it sees the event, which it does of one joined to another by what that one's papers say. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  knew(event: string, at: Instant): boolean {
+    return this.once(`knew ${event} ${at}`, () => {
+      const { time } = this.state.given;
+      const id = event as Id<string>;
+      const isAlone = eventListed(time, this.ctx, id)?.aliases.some((one) => one.startsWith("EVT-")) === false;
+      return isAlone || knownBy(time, this.ctx, id, at).length > 0;
+    });
+  }
+  /** Whether the call sees a thing by the id that something kept then names it by. */
+  sawThen(named: Named, rows: PlanRows, at: Instant): boolean {
+    return this.sees(named, rows) && (named.kind !== "event" || this.knew(named.id, at));
+  }
   /** Whether the call sees a matter of a plan it sees: by what the matter is about now. */
   seesMatter({ about }: Pick<MatterHeld, "about">): boolean {
     return this.seesAbout(about);
@@ -275,10 +291,11 @@ export const mattersSeen = (rows: PlanRows, eyes: Eyes): readonly MatterHeld[] =
   rows.matters.filter((matter) => eyes.seesMatter(matter));
 
 /** Whether a call is given a mark (the contract's rule "how a mark stands"): it sees the reply, which stands, and all
- *  that the change turned on. A mark whose reply was taken back is gone for everybody. */
+ *  that the change turned on, an event by the id it had then. A mark whose reply was taken back is gone for everybody. */
 export function seesMark(rows: PlanRows, eyes: Eyes, mark: MarkHeld): boolean {
   const reply = eyes.entry(mark.reply);
-  return reply?.stands === true && mark.turnedOn.every((named) => eyes.sees(named, rows));
+  const { at } = rows.act(mark.act);
+  return reply?.stands === true && mark.turnedOn.every((named) => eyes.sawThen(named, rows, at));
 }
 /** The marks that stand, as the call is given them, and the only ones an act of the caller's settles. Routes stand only
  *  of the latest reply that has any, among those the call is given, a settled one too. */

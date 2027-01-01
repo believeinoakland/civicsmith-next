@@ -39,7 +39,7 @@ export const MONEY_SCREEN_WORDS = {
     en: "Follows, step by step, what the record says authorized the event this figure is tied to.",
   },
   "screen.money.authority-no-event": {
-    en: "This figure is tied to no event, so there is nothing to follow. Read it in again and name the event.",
+    en: "This figure is tied to no event that you can see, so there is nothing to follow. Tie it to its event first.",
   },
   "screen.money.authority-none": {
     en: "Your team's record holds nothing that authorized this. That is what was found, and doesn't mean that nobody authorized it.",
@@ -205,7 +205,7 @@ export const MONEY_SCREEN_WORDS = {
   "screen.money.moved": { en: "The event in which it moved" },
   "screen.money.moved-help": { en: "It gives the figure its day. You can leave this out." },
   "screen.money.moved-helps": {
-    en: "A passage that dates it would help, such as an entry in the accounts or a report. Record the event on the Timeline, then read the figure in again and name that event.",
+    en: "A passage that dates it would help, such as an entry in the accounts or a report. Record the event on the Timeline, then tie this figure to it here.",
   },
   "screen.money.moved-more": { en: "There are more events than are listed here." },
   "screen.money.moved-none": { en: "No event is recorded for them yet." },
@@ -384,7 +384,7 @@ export const MONEY_SCREEN_WORDS = {
     en: "Committed on this contract, but no award of it that you can see goes with it, so it isn't counted here:",
   },
   "screen.money.untied-to-count": {
-    en: "To count one, the award that it comes from has to be on the contract's timeline. Read the figure in again, choose that award as the event it comes from, and withdraw the first.",
+    en: "To count one, the award that it comes from has to be on the contract's timeline. Then open the figure and tie it to that award.",
   },
   "screen.money.vouched": { en: "Vouched for by {members}" },
   "screen.money.wait-choose": { en: "Which of these counts?" },

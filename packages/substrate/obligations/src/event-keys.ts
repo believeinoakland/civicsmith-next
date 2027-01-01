@@ -3,11 +3,19 @@
 // of it counts for a call now that the events are one, and under which key a call's own match is kept; and whether a call
 // knew an event by a paper that it had as something was matched. Another event's id stays in here: no answer, refusal or
 // record names one.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { type EventId, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
+import {
+  type Event,
+  eventIdsSeen,
+  eventKnownAs,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+  limitedTo,
+} from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
@@ -25,6 +33,12 @@ export type Occurring = {
 /** The ids of the events joined into the one that sets it off, whoever sees something of them. */
 const joinedInto = ({ trigger, resting }: Occurring): readonly string[] =>
   trigger.kind === "event" ? (resting?.aliases ?? []).filter((one) => one.startsWith("EVT-")) : [];
+
+/** What an event that an op answered went by: its old acts, and every event joined into it, where the answer names only
+ *  those that the call knew. */
+export const allIdsOf = (state: ObligationsState, ctx: CallContext, { id, aliases }: Event): readonly string[] => [
+  ...new Set([...aliases, ...eventIdsSeen(state.time, ctx, id).flatMap((one) => (one.id === id ? [] : [one.id]))]),
+];
 
 const keyOf = ({ obligation, trigger }: Occurring, ref: string = trigger.ref): OccurrenceKey =>
   occurrenceKeyOf(obligation as ObligationId, trigger.kind, ref);
@@ -101,6 +115,38 @@ export function rowsFor(
   };
 }
 
+/** Of several ways to see one thing, each the documents it takes, those held still and limited the least first. */
+export function openFirst(
+  state: ObligationsState,
+  ctx: CallContext,
+  ways: readonly (readonly Id<string>[])[],
+): readonly (readonly Id<string>[])[] {
+  const gone = (documents: readonly Id<string>[]) => documents.filter((one) => !state.sees(ctx, one)).length;
+  const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
+  return ways.toSorted((a, b) => gone(a) - gone(b) || limits(a) - limits(b));
+}
+
+/** By which documents the call knew an event as something was kept by that id of it, the most open first: any one of these
+ *  ways is enough. Who knew none of the ids that something was kept by is answered another that they knew (`eventKnownAs`),
+ *  so of each id that is answered as this one the ways are asked too: of three events joined one after another these may be
+ *  others. None where no other was joined into it, also of one of which the call sees only what was withdrawn. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function waysKnown(
+  state: ObligationsState,
+  ctx: CallContext,
+  event: string,
+  at: Instant | null,
+): readonly (readonly (readonly Id<string>[])[])[] {
+  const read = eventOf(state.time, ctx, event);
+  if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return [];
+  const ids = eventIdsSeen(state.time, ctx, event as Id<string>);
+  if (!ids.some(({ joined }) => Object.keys(joined).length > 0)) return [];
+  const others = ids.filter(({ id }) => id !== event && eventKnownAs(state.time, ctx, id) === event);
+  return [event as Id<string>, ...others.map(({ id }) => id)]
+    .map((id) => openFirst(state, ctx, knownBy(state.time, ctx, id, at)))
+    .filter((ways) => ways.length > 0);
+}
+
 /** What must be seen, beside the event that sets it off and the one matched, to be told of a match of the occurrence that
  *  the call reads: of each of the two, the documents of each attestation by which the call does, any one of which is
  *  enough, those held still and limited the least first. None for an event of one paper, which whoever sees it sees. */
@@ -120,12 +166,14 @@ export function readBy(
       Number(one.version) === version,
   );
   if (row === undefined) return [];
-  const gone = (documents: readonly Id<string>[]) => documents.filter((one) => !state.sees(ctx, one)).length;
-  const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
   const ways = (event: string, isIt: (id: string) => boolean) =>
-    (eventIdsSeen(state.time, ctx, event as never).find(({ id }) => isIt(id))?.by ?? [])
-      .flatMap(({ since, documents }) => (since === null || isSince(row.made_at, since) ? [documents] : []))
-      .toSorted((a, b) => gone(a) - gone(b) || limits(a) - limits(b));
+    openFirst(
+      state,
+      ctx,
+      (eventIdsSeen(state.time, ctx, event as never).find(({ id }) => isIt(id))?.by ?? []).flatMap(
+        ({ since, documents }) => (since === null || isSince(row.made_at, since) ? [documents] : []),
+      ),
+    );
   const met = textOrNull(row.event);
   return [
     ...(of.trigger.kind === "event" ? [ways(of.trigger.ref, (id) => keyOf(of, id) === keptUnder(row))] : []),
@@ -153,11 +201,4 @@ export const ownIds = (state: ObligationsState, ctx: CallContext, event: string)
 export function keyWritten(state: ObligationsState, ctx: CallContext, of: Occurring): OccurrenceKey {
   const [own] = joinedInto(of).length === 0 ? [] : ownIds(state, ctx, of.trigger.ref);
   return keyOf(of, own);
-}
-
-/** The id that a match of the call's names its event by: the one given, or, where the call saw nothing of that before
- *  another was joined into it, that other's, so that it has its match still once the two are parted again. */
-export function eventWritten(state: ObligationsState, ctx: CallContext, event: string): EventId {
-  const own = ownIds(state, ctx, event);
-  return (own.includes(event) ? event : (own[0] ?? event)) as EventId;
 }

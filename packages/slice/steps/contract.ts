@@ -78,7 +78,7 @@ import type {
   WorkHold,
   WorkKind,
 } from "@civicsmith/kernel-work";
-import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
+import type { Contents, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type {
   DemandKindReader,
   Inquiries,
@@ -217,6 +217,7 @@ export type StepsStart = {
   readonly items: ItemHold;
   readonly inquiries: Inquiries;
   readonly looks: Looks;
+  readonly contents: Contents;
   readonly entities: Entities;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
@@ -705,10 +706,13 @@ export type ProductShown = {
 export type LookEarly = "look_early";
 /** The level is not one of the four. */
 export type LevelUnknown = "level_unknown";
-/** What was looked for is not a subject the log takes, or names something the call may not see. */
+/** What was looked for is not a subject the log takes, or names something the call may not see, or a place that its
+ *  document, as it is read now, doesn't have. */
 export type SubjectRefused = "subject_refused";
 /** Takes a step somebody has started; when the member looked, or `null` for now; at which level and for what; what came
- *  of it, what was found or `null`, and a note or `null`; and records the look as theirs, under the step. It is how a
+ *  of it, what was found or `null`, and a note or `null`; and records the look as theirs, under the step. A place that
+ *  the document found doesn't have, as it is read now, is refused (`ResultUnknown`); of one not read nothing can be told,
+ *  and it is taken. It is how a
  *  member says that they looked and it is not there. The log takes it a moment later: what the log would refuse is
  *  refused here. Nothing a member searches for or reads is recorded without this act. Weight: an observation. */
 // canon:e67qcz — Absence is recorded
@@ -927,8 +931,9 @@ export const removeStepCost: Op<
  *  more share the step and none is hidden. With a hidden one among them nobody is told. What was told is answered only
  *  while every project named in it still shares the step and none of them is hidden: when one stops sharing or is made
  *  hidden, it is withdrawn whole, messages and all, from everybody alike, and does not come back if that project shares
- *  the step again: its owners are told anew. What nobody can read again is cleared within a day, once no litigation hold
- *  stands. A hidden project that joins afterwards changes nothing of it. */
+ *  the step again: its owners are told anew. What nobody can read again is cleared within a day; under a litigation
+ *  hold a locked copy of it stays, and where the holds can't be read it waits. A hidden project that joins afterwards
+ *  changes nothing of it. */
 // canon:26b6nt — Owners of projects sharing a costed step are told the total and who shares, unless any sharing project is hidden
 // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
 export type SharedCost = {
@@ -1195,10 +1200,12 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  (`expungeWords`), and then show here no more. The history keeps why; where an owner's message is among what goes, which
  *  is no act on the step, it does not.
  *
- *  While a litigation hold covers the step, the confidential ground waits, and the other three go on. A step placed in
- *  a project is covered by a hold on that project; any other, while any hold stands, whatever project it was taken in; and
- *  so is why an AI proposed it, which no member made theirs, with why that was set aside: beneath words named it bars the
- *  act where the caller is told it, and else stays till no hold stands, shown to nobody, and nothing says so.
+ *  A litigation hold stops the confidential ground alone, and only where it covers the project the step is placed in,
+ *  which it does only where everybody who sees the step may see the hold too (`slice/litigation-holds`; rule: what is covered,
+ *  and what is locked), or the holds can't be read. Under any other, and for a step placed in none, the words are out
+ *  of sight at once and, as a rule, a locked copy stays, which the answer doesn't say. Why an AI proposed the step,
+ *  which no member made theirs, with why that was set aside, goes with the rest and is locked with it; beneath words
+ *  named, where the holds can't be read, it bars the act where the caller is told it.
  *  Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -1221,8 +1228,8 @@ export const expungeFromStep: Op<
  *  the ground and why, and removes its words for good: the work and why it was proposed, and the reason given for
  *  setting it aside. It leaves a tombstone, and an open one is open no more. Why is held to its bounds and not kept,
  *  since no read shows it and nobody could take it away again. A step it became keeps its own words, which go by
- *  `expungeFromStep`. A proposal is covered while any litigation hold stands: the confidential ground then waits, and
- *  the other three go on. Rung: terminal; it can never be undone. */
+ *  `expungeFromStep`. While a litigation hold stands a locked copy of them stays, which the answer doesn't say; where the
+ *  holds can't be read the confidential ground is refused, and the other three go on. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

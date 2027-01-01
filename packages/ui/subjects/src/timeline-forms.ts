@@ -28,7 +28,18 @@ import { chooseSource, chooseWhom, type Source } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, DATE, dateGiven, dayDoubt, ELSEWHERE, inLine, note, placeSaid, wentApart, zoneIn } from "./parts.ts";
-import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
+import { toldOfSource } from "./timeline-named.ts";
+import { nearSaid } from "./timeline-near.ts";
+import {
+  eventSaid,
+  type FormName,
+  isEvent,
+  knownAt,
+  knownIn,
+  recorded,
+  restsOn,
+  type TimelineView,
+} from "./timeline-page.ts";
 
 /** Every kind of event there is, for a field that offers them. */
 export const KINDS = {
@@ -302,9 +313,8 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
   const subjects = atTimes(readings.subjects);
   const several = things.length > 1;
   const labels = subjects?.is === "read" ? subjects.value : [];
-  const known = knownIn(view).all;
   const about = things.map((id): Choice => {
-    const event = known.get(id);
+    const event = knownAt(view, id);
     const label = labels.find((one) => one.id === id)?.label ?? null;
     return {
       value: id,
@@ -319,6 +329,7 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
     ),
     chooseStatus(memory),
     rests.fields,
+    memory.source.chosen === null ? null : nearSaid(atTimes(readings.near), memory.source.chosen.passage),
     field({ name: `where-${made}`, label: "screen.timeline.where", help: "screen.subject.date-empty", takes: "line" }),
     several
       ? field({ name: `about-${made}`, label: "screen.timeline.concerns", takes: { any: about } })
@@ -392,13 +403,21 @@ function whoTookPart(view: TimelineView): View {
       : null,
     event === "" || behind === undefined
       ? null
-      : state(behind, ({ given: { attestations }, names }) =>
-          menu(
-            recordOf,
-            "screen.timeline.which-source",
-            attestations.map((one) => ({ value: one.id, words: restsOn(one, names) })),
-            "screen.timeline.which-source-help",
-          ),
+      : // One under another, each with its words, so that what it says is read before it is taken for the one that says it.
+        // canon:vehp3e — Each participant cites the attestation that states it
+        state(behind, (read) =>
+          field({
+            name: recordOf,
+            label: "screen.timeline.which-source",
+            help: "screen.timeline.which-source-help",
+            takes: {
+              one: read.given.attestations.map((one) => ({
+                value: one.id,
+                words: together(restsOn(one, read.names), ...toldOfSource(read, one, memory.whom.chosen)),
+              })),
+            },
+            choices: "plain",
+          }),
         ),
     layout(
       "acts",

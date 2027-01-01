@@ -231,9 +231,11 @@ export type AnalysisStart = {
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
-  readonly lineSeenBy: (
-    line: Id<string>,
-  ) => { readonly documents: readonly Id<string>[]; readonly events: readonly Id<string>[] } | null;
+  readonly lineSeenBy: (line: Id<string>) => {
+    readonly documents: readonly Id<string>[];
+    readonly events: readonly Id<string>[];
+    readonly at: Instant | null;
+  } | null;
   readonly policies: Policies;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
@@ -657,7 +659,7 @@ export type TypedInText = { readonly amount: boolean | null; readonly period?: b
  *  made; and its focus is told to who may see that project.
  *
  *  `inText` tells of each figure typed into it, by its input's name, as `threshold`, or by the id of a workbook's standing
- *  tie; absent where there is none. `countsUnfound`, which a list doesn't tell, says that a figure that its result counts,
+ *  tie; absent where there is none. `countsUnfound` says that a figure that its result counts,
  *  itself or by one beneath it, a money fact's too, wasn't found as entered: the result is then no fact that the record shows.
  *
  *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
@@ -747,9 +749,10 @@ export type EvidenceRefused = "evidence_refused";
  *  whether money facts state one payment or two, which `sayWhetherSame` of `substrate/money` settles (rule: which
  *  figures a calculation counts). Nothing is computed until a member chooses. The detail tells, for each such thing, why
  *  under `reason` (`found/calc`'s `StatesWaitCode`, or `one_or_two_unsaid`) and then each of its figures, none leading:
- *  its `input`; the `money_fact`, for one; the `figure`, but for a table; its `period`, `null` where it can't be told;
- *  its `standing`; and its `source`, the document it was read from, where that is known. It names the first 100 figures,
- *  and then how many `more` there are. */
+ *  its `input`; the `money_fact`, for one; the `figure`, but for a table; what of it the words cited weren't found to
+ *  have (`not_in_text`), or those of the fact beneath (`not_in_text_beneath`): `amount`, `period`; its `period`, `null`
+ *  where it can't be told; its `standing`; and its `source`, the document it was read from, where that is known. It names
+ *  the first 100 figures, and then how many `more` there are. */
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
 export type FiguresWait = "figures_wait";
@@ -757,6 +760,26 @@ export type FiguresWait = "figures_wait";
  *  of a figure in one; or two money facts chosen are states of one figure that one input would count twice. The detail
  *  names each under `chosen`. */
 export type ChoiceUnknown = "choice_unknown";
+
+/** What working out a calculation is refused with, by whichever way it is asked. */
+type ComputeRefused =
+  | ArgumentsMalformed
+  | TextMalformed
+  | ContactInText
+  | VocabularyUnknown
+  | DateMalformed
+  | InputUnknown
+  | PassageUnknown
+  | DocumentNotInUse
+  | PassagesUnreadable
+  | RecipeRefused
+  | ThresholdRefused
+  | PopulationMissing
+  | RankingRefused
+  | FiguresWait
+  | ChoiceUnknown
+  | HypothesisCited
+  | HypothesesUnreadable;
 
 /** What `createCalculation` and `trialEvaluation` take as `unknown`. As `WorkbookGiven`, it only names what is taken:
  *  the act still judges what it is given. */
@@ -798,26 +821,7 @@ export const createCalculation: Op<
     readonly focus: string | null;
   },
   Calculation,
-  | ArgumentsMalformed
-  | TextMalformed
-  | ContactInText
-  | NotAMember
-  | VocabularyUnknown
-  | DateMalformed
-  | InputUnknown
-  | PassageUnknown
-  | DocumentNotInUse
-  | PassagesUnreadable
-  | RecipeRefused
-  | ThresholdRefused
-  | PopulationMissing
-  | RankingRefused
-  | FiguresWait
-  | ChoiceUnknown
-  | EvidenceRefused
-  | FocusRefused
-  | HypothesisCited
-  | HypothesesUnreadable,
+  ComputeRefused | NotAMember | EvidenceRefused | FocusRefused,
   "authored"
 > = core.createCalculation;
 
@@ -847,24 +851,7 @@ export const trialEvaluation: Op<
     readonly threshold: unknown;
   },
   Trial,
-  | ArgumentsMalformed
-  | TextMalformed
-  | ContactInText
-  | VocabularyUnknown
-  | DateMalformed
-  | InputUnknown
-  | PassageUnknown
-  | DocumentNotInUse
-  | PassagesUnreadable
-  | RecipeRefused
-  | ThresholdRefused
-  | PopulationMissing
-  | RankingRefused
-  | FiguresWait
-  | ChoiceUnknown
-  | HypothesisCited
-  | HypothesesUnreadable
-  | NotASession,
+  ComputeRefused | NotASession,
   "look"
 > = core.trialEvaluation;
 
@@ -934,14 +921,14 @@ export const readCalculation: Op<
 /** `removed`, on the first page, is what went of the whole list, as `Staled` has it. */
 export type CalculationPage = Page<Calculation> & Pick<Staled, "removed">;
 
-/** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
- *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
- *  position is one the read answered, and tells nothing of what was withheld. */
+/** Takes a project that the calculations name as their focus, or an input they name, or a list of inputs of which they
+ *  name any, or neither for every one, a position and a limit (at most 500), and answers a page of the calculations the
+ *  call may see whole, the newest first. A position is one the read answered, and tells nothing of what was withheld. */
 // canon:m3nb22 — A count is a disclosure
 export const calculationsOf: Op<
   {
     readonly focus: string | null;
-    readonly input: string | null;
+    readonly input: string | readonly string[] | null;
     readonly after: string | null;
     readonly limit: number;
   },
@@ -1591,29 +1578,7 @@ export const takeUpInAnalysis: <C extends string>(
 ) => Promise<
   Outcome<
     { readonly made: CalculationId | null },
-    | C
-    | ArgumentsMalformed
-    | NotAMember
-    | TextMalformed
-    | ContactInText
-    | VocabularyUnknown
-    | DateMalformed
-    | InputUnknown
-    | PassageUnknown
-    | DocumentNotInUse
-    | PassagesUnreadable
-    | RecipeRefused
-    | ThresholdRefused
-    | PopulationMissing
-    | RankingRefused
-    | FiguresWait
-    | ChoiceUnknown
-    | EvidenceRefused
-    | FocusRefused
-    | WorkbookUnknown
-    | FindingUnknown
-    | HypothesisCited
-    | HypothesesUnreadable,
+    C | ComputeRefused | NotAMember | EvidenceRefused | FocusRefused | WorkbookUnknown | FindingUnknown,
     OffendingItems
   >
 > = above.takeUpInAnalysis;

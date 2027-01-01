@@ -59,6 +59,7 @@ export const figuresRead = ({ readings: { figures } }: DocumentView): View =>
                           said(codeWord("money", label.kind)),
                           said(codeWord("money", label.stage ?? label.phase)),
                           label.inText?.amount === false ? said("screen.money.amount-not-found") : null,
+                          label.beneath?.amount === false ? said("screen.money.amount-not-found-beneath") : null,
                         ),
                       }),
                     ),

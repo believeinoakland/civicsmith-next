@@ -9,7 +9,14 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { countedThrough } from "@civicsmith/substrate-datasets";
 import { factsOutside, MONEY_FACT_ID } from "@civicsmith/substrate-money";
 import { dutiesOutside, OBLIGATION_ID } from "@civicsmith/substrate-obligations";
-import { EVENT_ID, eventAttestedOnce, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import {
+  EVENT_ID,
+  eventAttestedOnce,
+  knownBy,
+  type LimitedTo,
+  limitedTo,
+  seenOrGone,
+} from "@civicsmith/substrate-time";
 import { CALCULATION_ID } from "./declare.ts";
 import { behindCalculation } from "./documents.ts";
 import { goneBefore } from "./noted.ts";
@@ -155,7 +162,7 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
 
 /** Whether another package's row, which the call is answered no more, was read in letters whose file gave way and that the
  *  call sees, or in documents that are gone and that it could see, as that package answers it: a money fact by its source,
- *  an event by all that any one attestation of it rested on, and an obligation by what its versions name. Nothing is asked
+ *  an event by all that any one attestation rested on by which the call knew it, before any other was joined with it, and an obligation by what its versions name. Nothing is asked
  *  where no file ever gave way and no document went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -172,7 +179,7 @@ function readInLetters(state: AnalysisState, ctx: CallContext): (id: Id<string>)
       return fact(id) === "goes";
     }
     if (parseId(EVENT_ID, id).ok)
-      return eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.saw(ctx, one)));
+      return knownBy(state.time, ctx, id, null).some((on) => on.length > 0 && on.every((one) => state.saw(ctx, one)));
     if (!parseId(OBLIGATION_ID, id).ok) return false;
     duty ??= dutiesOutside(state.obligations, whole)(asked);
     return duty(id) === "goes";

@@ -1165,6 +1165,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-event-forms':
+        specifier: workspace:*
+        version: link:../../substrate/event-forms
       '@civicsmith/substrate-interest-checks':
         specifier: workspace:*
         version: link:../../substrate/interest-checks
@@ -12302,6 +12305,9 @@ importers:
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
     devDependencies:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
@@ -12396,9 +12402,6 @@ importers:
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
-      '@civicsmith/substrate-time':
-        specifier: workspace:*
-        version: link:../../substrate/time
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
@@ -16446,6 +16449,31 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/event-forms:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/interest-checks:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -17840,6 +17868,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
+      '@civicsmith/substrate-event-forms':
+        specifier: workspace:*
+        version: link:../event-forms
     devDependencies:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
@@ -19330,6 +19361,9 @@ importers:
       '@civicsmith/slice-counsel-packets':
         specifier: workspace:*
         version: link:../../slice/counsel-packets
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../slice/determinations
       '@civicsmith/slice-docket-inbox':
         specifier: workspace:*
         version: link:../../slice/docket-inbox
@@ -19390,6 +19424,9 @@ importers:
       '@civicsmith/slice-wizard-scripts':
         specifier: workspace:*
         version: link:../../slice/wizard-scripts
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../../substrate/analysis
       '@civicsmith/substrate-analysis-proposals':
         specifier: workspace:*
         version: link:../../substrate/analysis-proposals
@@ -19768,6 +19805,9 @@ importers:
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages

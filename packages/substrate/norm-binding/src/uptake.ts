@@ -57,7 +57,7 @@ export function takeUp(
   if (already !== null) return refuse(already);
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET adopted_as = ${made}, uptake = ${canonical(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))} WHERE id = ${taking.id}`,
+    sql`UPDATE ${PROPOSAL} SET adopted_as = ${made}, uptake = ${canonical(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake), ctx, [])} WHERE id = ${taking.id}`,
   );
   return accept(true);
 }

@@ -221,6 +221,7 @@ import {
   bindsWithout as bindsWithoutImpl,
   bodiesBound as bodiesBoundImpl,
   daysToAsk as daysToAskImpl,
+  factEvents as factEventsImpl,
   outsideAll as outsideAllImpl,
 } from "./src/binding.ts";
 import { bodiesAbove as bodiesAboveImpl } from "./src/bodies-above.ts";
@@ -998,6 +999,16 @@ export const bindingTurnsOn: (
   isBody: (body: EntityId) => boolean,
   above: readonly (BodyAbove & { readonly days: readonly string[] })[],
 ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
+
+/** Takes the handle and facts as `bindingTurnsOn` gives them, and answers at once the events that they name, by the ids
+ *  they were kept by, each with when its fact was recorded, for who asks `knownBy` of `substrate/time` who knew the event
+ *  then: an adoption's act and start, a reliance's decision, and of any other fact none. Internal: it applies no sight,
+ *  and no id of it is named to anybody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const factEvents: (
+  bindings: NormBindings,
+  facts: readonly Pick<BindingFact, "fact" | "is">[],
+) => readonly { readonly event: EventId; readonly at: Instant }[] = factEventsImpl;
 
 /** Takes the first and the last day that something may have been on, and what it turns on whether a norm binds the body; and
  *  answers the days, in order, on which `binds` is asked to tell whether it bound then: the two, and each between them on

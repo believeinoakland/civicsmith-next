@@ -32,7 +32,7 @@ const keeps = (state: PeopleState): KeepsNotes => ({
   record: state.record,
   tables: EXPUNGED,
   sees: (ctx, id) =>
-    state.sees(ctx, id) || lineSaw(state, ctx, lineSeenBy(state.organisations, id)) || eventSaw(state, ctx, id),
+    state.sees(ctx, id) || lineSaw(state, ctx, lineSeenBy(state.organisations, id)) || eventSaw(state, ctx, id, null),
 });
 
 const factRead = (row: Row): ReadThen => ({

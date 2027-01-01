@@ -24,6 +24,7 @@ import {
   firstOf,
   foundFor,
   holds,
+  isSameFrom,
   type Observed,
   observe,
   placedIn,
@@ -33,7 +34,8 @@ import {
   without,
 } from "./observed.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { basisForce, definition, everyInstance, settledStages, standsAs } from "./progressions.ts";
+import { standsAs } from "./placed.ts";
+import { basisForce, definition, everyInstance, settledStages } from "./progressions.ts";
 import { oneEach } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
@@ -110,29 +112,30 @@ const raisedStages = (state: CalendarState, progression: string, entity: string)
 
 /** Ends what was raised for an instance counted from an item, in the act that takes it out: each stage's rows get one
  *  more, without it, so that whoever is told of the stage is told no more of what was counted from it. An item that
- *  still stands where the stage is timed from ends nothing. */
+ *  still stands where the stage is timed from, by some of the placings `left`, stays there by these alone: so it ends for
+ *  whoever is told of none of them, and for nobody else. */
 export function endCounted(
   state: CalendarState,
   ctx: CallContext,
   def: Definition,
   entity: EntityId,
   item: Id<string>,
-  still: ReadonlySet<string>,
+  left: readonly Row[],
 ): (tx: Transaction) => void {
-  const standing = (id: Id<string>) => standsAs(state, ctx, id);
   // A stage the current version no longer has may have been raised under an earlier one.
-  const left = raisedStages(state, def.key, entity).flatMap((row): readonly Finding[] => {
+  const ended = raisedStages(state, def.key, entity).flatMap((row): readonly Finding[] => {
     const stage = text(row.stage);
     const last = foundFor(state, def.key, entity, stage).at(-1);
     const after = def.stages.find(({ key }) => key === stage)?.after ?? [];
-    if (last === undefined || after.some((key) => still.has(key))) return [];
-    const observed = without(last.observed, item, standing);
-    if (observed.anchors.length === last.observed.anchors.length) return [];
+    if (last === undefined) return [];
+    const own = left.filter((row) => after.includes(text(row.stage)));
+    const observed = without(last.observed, own, (id) => standsAs(state, ctx, id) === item);
+    if (isSameFrom(observed, last.observed)) return [];
     return [{ progression: def.key, entity, stage, observed }];
   });
   const day = today(state.now(), zoneGoverned(state) ?? "UTC") ?? state.now().slice(0, 10);
   return (tx) => {
-    for (const finding of left) hold(state, tx, day, finding);
+    for (const finding of ended) hold(state, tx, day, finding);
   };
 }
 
@@ -192,7 +195,7 @@ export function scanOnce(state: CalendarState, ctx: CallContext, day: string): v
       if (last !== undefined && last.anchors.length > 0)
         findings.push({ progression, entity, stage, observed: { ...last, anchors: [], scanned: false } });
     }
-    for (const stage of settledStages(state, team, def, entity))
+    for (const stage of settledStages(state, ctx, team, def, entity))
       settled.push({ progression, entity, stage, version: Number(def.version) });
   }
   must(

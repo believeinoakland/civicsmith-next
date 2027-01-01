@@ -78,7 +78,7 @@ export const passagesOf = ({ basis }: Pick<IdentityClaim, "basis">): readonly Ci
 /** What is said beneath a passage that a claim cites for somebody's name: that the name isn't in it, or that this can't be
  *  told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const nameDoubt = (inText: boolean | null | undefined): ViewPart =>
+export const nameDoubt = (inText: boolean | null | undefined): ViewPart =>
   inText === false
     ? said("screen.person.name-not-found")
     : inText === true

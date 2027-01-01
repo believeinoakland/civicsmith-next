@@ -152,6 +152,7 @@
     "@civicsmith/substrate-dataset-forms": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-event-forms": "workspace:*",
     "@civicsmith/substrate-interest-checks": "workspace:*",
     "@civicsmith/substrate-judgments": "workspace:*",
     "@civicsmith/substrate-law": "workspace:*",

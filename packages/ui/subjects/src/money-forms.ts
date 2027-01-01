@@ -112,7 +112,7 @@ const HOLDERS: readonly EntityKind[] = ["institution", "body", "office"];
 /** What may be looked for in each place. */
 export const kindsOf = (key: WhomKey): readonly EntityKind[] | null =>
   key === "body" ? HOLDERS : key === "contract" ? ["contract"] : null;
-const whomIn = ({ memory, remember, readings }: MoneyView, key: WhomKey, label: Phrase, help: Phrase): View =>
+export const whomIn = ({ memory, remember, readings }: MoneyView, key: WhomKey, label: Phrase, help: Phrase): View =>
   chooseWhom({
     key: `whom-${key}`,
     label,
@@ -263,7 +263,14 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     line("buys", "screen.money.buys", "screen.money.buys-help", true),
     line("quantity", "screen.money.quantity"),
     whomIn(view, "concern", "screen.money.concerns", "screen.money.concerns-help"),
-    isTied ? itsEvent(view, at(eventIn), hasMoved(stage)) : null,
+    isTied
+      ? itsEvent(view, at(eventIn), hasMoved(stage), {
+          of: eventsOf(memory),
+          help: hasMoved(stage) ? "screen.money.moved-help" : "screen.money.its-event-help",
+          none: "screen.money.events-none",
+          but: null,
+        })
+      : null,
     layout(
       "acts",
       act(OPS.recordFact, {
@@ -282,10 +289,20 @@ export function readFigure(view: MoneyView, zone: string | null, held: readonly 
     note(inTrail ? "screen.money.read-says" : "screen.money.read-opens"),
   );
 }
-/** The event it is tied to: one that the Timeline holds of what it is about, of who paid or of who was paid, each once. Where the money moved, it says when; where
- *  it was only committed, spent or billed, it says of what it is, and what authorized it is followed from there. */
-function itsEvent(view: MoneyView, name: string, moved: boolean): View {
-  const of = eventsOf(view.memory);
+/** The event it is tied to: one that the Timeline holds of whom is given (`of`), each once, but for one left out (`but`).
+ *  Where the money moved, it says when; where it was only committed, spent or billed, it says of what it is, and what
+ *  authorized it is followed from there. */
+export function itsEvent(
+  view: MoneyView,
+  name: string,
+  moved: boolean,
+  {
+    of,
+    help,
+    none,
+    but,
+  }: { readonly of: readonly string[]; readonly help: Phrase; readonly none: Phrase; readonly but: string | null },
+): View {
   const [first] = of;
   if (first === undefined) return note(moved ? "screen.money.moved-whom" : "screen.money.its-event-whom");
   const asked = of.map((id) => atTimes(view.readings[`events-${id}`]) ?? ({ is: "waiting" } as const));
@@ -298,24 +315,22 @@ function itsEvent(view: MoneyView, name: string, moved: boolean): View {
     asked.some(({ is }) => is === "refused" || is === "unreached"),
   ];
   const isCut = read.some(({ given }) => given.more);
+  if (but !== null) offered.delete(but as Event["id"]);
   const choices = [...offered.values()]
     .toSorted((one, other) => dayIn(one.event).localeCompare(dayIn(other.event)))
     .map((one) => ({ id: one.event.id as string, words: eventSaid(one) }));
   return together(
     choices.length === 0
       ? null
-      : menuApart(
-          name,
-          moved ? "screen.money.moved" : "screen.money.its-event",
-          choices,
-          moved ? "screen.money.moved-help" : "screen.money.its-event-help",
-          { alike: "screen.money.alike-events", at: (id) => timelineOf([id]) },
-        ),
+      : menuApart(name, moved ? "screen.money.moved" : "screen.money.its-event", choices, help, {
+          alike: "screen.money.alike-events",
+          at: (id) => timelineOf([id]),
+        }),
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     isWaiting ? note("screen.timeline.events-waiting") : null,
     isUnread ? note("screen.timeline.events-unread") : null,
     isCut ? note("screen.money.moved-more") : null,
-    offered.size > 0 || isWaiting || isUnread || isCut ? null : note("screen.money.events-none"),
+    offered.size > 0 || isWaiting || isUnread || isCut ? null : note(none),
     layout(
       "links",
       link(

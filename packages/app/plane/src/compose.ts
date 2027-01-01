@@ -872,6 +872,7 @@ import {
   registerHypothesisTest as eventsHypotheses,
   eventsOutside,
   eventsResting,
+  knownBy,
   ownDaysOf,
   registerDayReader,
   registerTimelineSource,
@@ -2052,6 +2053,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(STEPS_PACKAGE, STEPS_ITEMS),
       inquiries,
       looks,
+      contents,
       entities,
     }),
   );
@@ -2077,6 +2079,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       patterns,
       obligations,
       stands: (asked) => stands(asked),
+      knewEvent: (ctx, event, at) => knownBy(time, ctx, event, at).length > 0,
     }),
   );
   understandingMade = understanding;
@@ -2619,6 +2622,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       calendar,
       money,
       ties,
+      time,
       lifecycle: lifecycleReader(projects),
       stake: stakeReader(projects),
     }),

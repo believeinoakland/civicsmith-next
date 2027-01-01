@@ -14,6 +14,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { eventGrade, eventListed } from "@civicsmith/substrate-time";
 import { PACKAGE_NAME } from "./declare.ts";
+import { placingSeen } from "./placed.ts";
 import { text } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
 import { PLACEMENT } from "./tables.ts";
@@ -29,8 +30,8 @@ const POSITION = /^.+>.+:.+:.+$/;
 /** A placement states no period, so at any moment asked it is undetermined, never "always". */
 const UNDATED: Validity = { valid: { from: null, to: null } };
 
-/** Every placement of the node, or in an instance following it, that the call may see, each once. An event is given by
- *  the id it stands under, though it was placed as one since merged into it. */
+/** Every placement of the node, or in an instance following it, that the call is told of (`placingSeen`), each once. An
+ *  event is given by the id it stands under, though it was placed as one since merged into it. */
 // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function placementsOf(
@@ -45,11 +46,11 @@ function placementsOf(
   const placedAs = canonicalJson(standing?.id === node ? [node, ...standing.aliases] : [node]);
   const found = new Map<string, Relationship>();
   for (const row of state.rows(
-    sql`SELECT progression, stage, item, entity FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${placedAs})) OR entity = ${node}`,
+    sql`SELECT progression, stage, item, entity, made_at FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${placedAs})) OR entity = ${node}`,
   )) {
     const placed = text(row.item);
-    const event = eventIdOf(placed) === null ? null : eventListed(state.time, ctx, placed as Id<string>);
-    if (event === null && !(eventIdOf(placed) === null && state.sees(ctx, placed))) continue;
+    const { isTold, event } = placingSeen(state, ctx, row);
+    if (!isTold || (event === null && !(eventIdOf(placed) === null && state.sees(ctx, placed)))) continue;
     const item = event?.id ?? placed;
     const entity = text(row.entity);
     if (item !== node && entity !== node) continue;

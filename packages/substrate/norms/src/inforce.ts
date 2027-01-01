@@ -263,7 +263,7 @@ export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = f
   const undated = [stated, ...all].find((one) => "undated" in one);
   return accept(
     undated !== undefined && "undated" in undated
-      ? decided("undetermined", { eventUndated: undated.undated }, null)
+      ? decided("undetermined", { eventUndated: state.knownAs(ctx, undated.undated) }, null)
       : null,
   );
 };
@@ -389,7 +389,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   // Then each bound needed to decide must be read: the start from the period, or, where it states none, from the two
   // captures the version rests on.
   let answer: C.InForceAnswer | null = null;
-  if ("undated" in start) answer = decided("undetermined", { eventUndated: start.undated }, null);
+  if ("undated" in start) answer = decided("undetermined", { eventUndated: state.knownAs(ctx, start.undated) }, null);
   else if ("unstated" in start && captures === null)
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   else if ("days" in start && (start.days.latest === null || date < start.days.latest))
@@ -398,8 +398,9 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   const undatedEnd = ending.relations.find((one) => "undated" in one);
   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
-    answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
-  if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);
+    answer = decided("undetermined", { eventUndated: state.knownAs(ctx, undatedEnd.undated) }, null);
+  if (answer === null && "undated" in end)
+    answer = decided("undetermined", { eventUndated: state.knownAs(ctx, end.undated) }, null);
   const movedBy = (all: readonly RelationEnd[]) => all.find((one) => "first" in one && one.moves && isPast(one, date));
   const [moved, partMoved] = [movedBy(ending.relations), movedBy(ending.doubts)];
   if (answer === null && moved !== undefined) answer = decided("undetermined", { movedBy: moved.id as C.FactId }, null);
@@ -436,7 +437,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   if (changed !== undefined) return decided("undetermined", { partChanged: changed.id as C.FactId }, null);
   const undatedChange = ending.doubts.find((one) => "undated" in one);
   return undatedChange !== undefined && "undated" in undatedChange
-    ? decided("undetermined", { eventUndated: undatedChange.undated }, null)
+    ? decided("undetermined", { eventUndated: state.knownAs(ctx, undatedChange.undated) }, null)
     : answer;
 }
 
@@ -787,7 +788,7 @@ function* overridesOn(
         ? revisionsOf(state, ctx, by, asked, date).map((one) => (isUntold ? { ...one, ended: "undetermined" } : one))
         : [
             {
-              by: event,
+              by: state.knownAs(ctx, event),
               ended: stillEnded(
                 comeBy(isLeftOut(asked, event) ? null : eventDays(state, ctx, event), date),
                 () => ofEvents(state, ctx, [event]),

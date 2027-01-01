@@ -304,6 +304,9 @@ export const stateStanding: typeof C.stateStanding = authoredOp(
   OBSERVATION,
 );
 
+export const parseTieToEvent = parser<Args<typeof C.tieToEvent>>({ fact: "text", event: "text", tied: "boolean" });
+export const tieToEvent: typeof C.tieToEvent = authoredOp("tie_money_to_event", parseTieToEvent, REVERSIBLE);
+
 export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
   table: "text",
   binding: "text",
@@ -385,8 +388,6 @@ export const parseSetsOf = parser<Args<typeof C.setsOf>>({
   limit: "number",
 });
 export const setsOf: typeof C.setsOf = lookOp("money_sets_of", parseSetsOf);
-
-export const authorityChain: typeof C.authorityChain = lookOp("authority_chain", parseFactArgs);
 
 export const parseFollowFlow = parser<Args<typeof C.followFlow>>({
   from: "text",

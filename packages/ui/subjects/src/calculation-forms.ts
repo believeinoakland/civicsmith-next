@@ -282,11 +282,11 @@ export function aTable(view: CalculationView): View {
 
 // ---- working it out ----
 
-/** What it can be worked out from here: a table's rows, a trail's figures, what a calculation was worked out from, or a
+/** What it can be worked out from here: a table's rows, a trail's figures with the project they are for, what a calculation was worked out from, or a
  *  recipe that was proposed, which the member takes up with changes. */
 export type From =
   | { readonly table: Table }
-  | { readonly money: readonly string[] }
+  | { readonly money: readonly string[]; readonly focus: string | null }
   | { readonly again: Calculation }
   | { readonly proposed: ProposedRecipe };
 export type ProposedRecipe = Extract<Held["proposal"], { readonly recipe: unknown }>["recipe"];
@@ -472,7 +472,7 @@ export function askSuggested(of: Of): Ask<Reading<ResolutionSuggested> | null> |
     bundled<MoneySet, Partial<Told>>(look(OPS.readSet, { set: of.id, at: null }), ({ included }) =>
       included.length === 0
         ? {}
-        : { suggested: asked(inputsOf({ money: included.map(({ fact }) => fact) })) as Ask<never> },
+        : { suggested: asked(inputsOf({ money: included.map(({ fact }) => fact), focus: null })) as Ask<never> },
     ),
     ({ more }) => more.suggested ?? null,
   );
@@ -560,7 +560,8 @@ export function askedFor(view: CalculationView, from: From, given: Given): Asked
     threshold: again?.threshold ?? null,
     methodNote: typed("note") || null,
     evidenceOf: again?.evidenceOf ?? [],
-    focus: again?.focus ?? null,
+    // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+    focus: again?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null),
   };
 }
 /** What a trial takes of it: all but what is only written beside a result. */

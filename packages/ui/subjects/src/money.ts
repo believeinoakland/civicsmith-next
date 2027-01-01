@@ -58,6 +58,7 @@ import {
   type SetRead,
   type WhomKey,
 } from "./money-page.ts";
+import { tiedTo } from "./money-tying.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -81,7 +82,7 @@ import {
 } from "./parts.ts";
 import { askEventsOf, type EventsRead } from "./timeline-page.ts";
 
-const WHOM: readonly WhomKey[] = ["payer", "payee", "body", "concern", "holder", "contract", "of"];
+const WHOM: readonly WhomKey[] = ["payer", "payee", "body", "concern", "holder", "contract", "of", "event"];
 const TRAILS = 50;
 /** The most figures of a trail that are read: each is asked for by itself. */
 const IN_TRAIL = 100;
@@ -369,7 +370,9 @@ export const moneyTrail: Screen<Reads, Memory> = {
       beside,
     } = memory;
     const contract = form === "checks" ? (whom.contract.chosen?.id ?? null) : null;
-    const events = form === "read" && memory.phase === "actual" ? eventsOf(memory) : [];
+    const events = [
+      ...new Set([...(form === "read" && memory.phase === "actual" ? eventsOf(memory) : []), ...tiedTo(memory)]),
+    ];
     const readIn = form === "bring" ? (memory.broughtFrom.chosen?.passage.document ?? null) : null;
     const isOf = subject !== null && !isTrail(subject) && !isFigure(subject) && !isProject(subject);
     return {

@@ -15,6 +15,7 @@ import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
 import type * as conflicts from "@civicsmith/slice-contradiction-acts";
 import type * as packets from "@civicsmith/slice-counsel-packets";
+import type * as determinationsOf from "@civicsmith/slice-determinations";
 import type * as inbox from "@civicsmith/slice-docket-inbox";
 import type * as docketSigning from "@civicsmith/slice-docket-signing";
 import type * as find from "@civicsmith/slice-find";
@@ -35,6 +36,7 @@ import type * as stepsOf from "@civicsmith/slice-steps";
 import type * as sweeps from "@civicsmith/slice-sweeps";
 import type * as understanding from "@civicsmith/slice-understanding";
 import type * as scripts from "@civicsmith/slice-wizard-scripts";
+import type * as calculations from "@civicsmith/substrate-analysis";
 import type * as analysis from "@civicsmith/substrate-analysis-proposals";
 import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as entities from "@civicsmith/substrate-entities";
@@ -104,6 +106,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
   > &
   Pick<typeof bias, "openStatementProposals" | "readLens"> &
   Pick<typeof caseDrafts, "drafts"> &
+  Pick<typeof determinationsOf, "determinations"> &
   Pick<typeof docketSigning, "docketOwes"> &
   Pick<typeof find, "search"> &
   Pick<typeof importLens, "pairFinding" | "readRerun" | "reruns"> &
@@ -175,6 +178,7 @@ type Owned = Pick<typeof actionDates, "actions"> &
   Pick<typeof registers, "openRegisterProposals"> &
   Pick<typeof sweeps, "openStandingProposals"> &
   Pick<typeof scripts, "openScriptProposals"> &
+  Pick<typeof calculations, "calculationsOf"> &
   Pick<typeof analysis, "openAnalysisProposals"> &
   Pick<typeof money, "openMoneyProposals"> &
   Pick<typeof norms, "proposals"> &
@@ -206,6 +210,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   askToLeave: opRef("ask_to_leave"),
   aspirationWords: opRef("aspiration_words"),
   aspirations: opRef("aspirations"),
+  calculationsOf: opRef("calculations_of"),
   caseReadiness: opRef("case_readiness"),
   changeSelection: opRef("change_selection"),
   closeGoal: opRef("close_goal"),
@@ -222,6 +227,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareTheme: opRef("declare_theme"),
   declineStep: opRef("decline_step"),
   departFromAspiration: opRef("depart_from_aspiration"),
+  determinations: opRef("determinations"),
   directory: opRef("directory"),
   disclosedTies: opRef("disclosed_ties"),
   dismissedSuggestions: opRef("dismissed_suggestions"),

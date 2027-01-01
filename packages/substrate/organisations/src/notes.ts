@@ -36,7 +36,7 @@ const keeps = (state: OrgState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, event) => sawEvent(state, ctx, event),
+  sees: (ctx, event) => sawEvent(state, ctx, event, null),
 });
 
 /** What a line that went was read in, by its row, and when; nothing for one that cites no document. */
@@ -57,7 +57,7 @@ const aboutOf = (field: Noted): NotedField["about"] => (field === "links" ? "oth
 function boundsGone(state: OrgState, ctx: CallContext, row: Row, about: NotedField["about"]): readonly RemovedNote[] {
   const { documents, events } = seenBy(row);
   if (events.length === 0 || !documents.every((one) => state.sees(ctx, one))) return [];
-  if (!events.every((one) => sawEvent(state, ctx, one))) return [];
+  if (!events.every((one) => sawEvent(state, ctx, one, text(row.made_at) as Instant))) return [];
   return [...new Set(events)].flatMap((event) => eventsRemoved(state.time, ctx, { event }, about));
 }
 

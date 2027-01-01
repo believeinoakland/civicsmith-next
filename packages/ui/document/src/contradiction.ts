@@ -218,8 +218,8 @@ const askAmounts = (sides: readonly Side[]): readonly Ask<Labels>[] => {
   const ids = sides.flatMap(({ side }) => ("amount" in side ? [asText(side.amount)] : []));
   return ids.length === 0 ? [] : [look(OPS.factLabelsOf, { ids })];
 };
-/** That a side's amount wasn't found in the words cited for it, or that this could not be read: it stands here as the
- *  side's own words. */
+/** That a side's amount wasn't found in the words cited for it, or in those of the figure that it was read from, or that
+ *  this could not be read: it stands here as the side's own words. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 function amountUnfound({ readings: { amounts, unseenAmounts } }: TensionView, { side }: Side): View | null {
@@ -228,7 +228,8 @@ function amountUnfound({ readings: { amounts, unseenAmounts } }: TensionView, { 
   if (read === undefined || read.is === "waiting") return null;
   if (read.is !== "read") return undetermined(said("screen.money.not-found-unread"));
   const label = read.value.find(({ id }) => id === asText(side.amount))?.label;
-  return label?.inText?.amount === false ? said("screen.money.amount-not-found") : null;
+  if (label?.inText?.amount === false) return said("screen.money.amount-not-found");
+  return label?.beneath?.amount === false ? said("screen.money.amount-not-found-beneath") : null;
 }
 
 /** One side as it is written, with where it is from, its date, its kind and how settled it is said to be. */

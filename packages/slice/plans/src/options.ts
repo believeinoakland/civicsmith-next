@@ -205,8 +205,8 @@ function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { r
       const date = was?.date ?? sha256(`${act.act}\n${n}`).slice(0, 16);
       const its = { date, says: put(`date_${date}`, says, was?.says ?? null) };
       if (basis === null) {
-        const { basis: same, why, dayMissing } = was as DateHeld;
-        return { ...its, basis: same, why, ...(dayMissing === true && { dayMissing }) };
+        const { basis: same, why, dayMissing, stated } = was as DateHeld;
+        return { ...its, basis: same, why, ...(dayMissing === true && { dayMissing }), ...(stated && { stated }) };
       }
       const why = basis.why === null ? null : put(`why_${date}`, basis.why, was?.why ?? null);
       // An event keeps its own; of a passage it is asked once as the date is written, for where it can't be told later.
@@ -215,7 +215,9 @@ function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { r
       const isMissing =
         citedBy(basis.basis) !== null &&
         isDateUnfound(eyes.state.given.dates, eyes.ctx, basis.basis, isSame && was.dayMissing === true);
-      return { ...its, basis: basis.basis, why, ...(isMissing && { dayMissing: true }) };
+      // Whoever gives the basis again knows what it names, so the date goes by this act from now on, and stays theirs.
+      const again = was !== null && { stated: act.act };
+      return { ...its, basis: basis.basis, why, ...(isMissing && { dayMissing: true }), ...again };
     }),
   };
 }

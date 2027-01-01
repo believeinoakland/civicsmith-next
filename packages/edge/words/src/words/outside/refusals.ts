@@ -424,6 +424,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.element": "Name inside that part",
   // One of several figures that a member is to choose among.
   "refusal.fact.money_fact": "Money figure",
+  "refusal.fact.not_in_text": "Not in the words cited for it",
+  "refusal.fact.not_in_text_beneath": "Not in the words cited for the figure it was read from",
   "refusal.fact.figure": "Figure",
   "refusal.fact.period": "Period",
   "refusal.fact.standing": "What its source says of it",

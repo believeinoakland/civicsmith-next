@@ -51,7 +51,7 @@ const READ: Reading<FactAsked> = {
   is: "read",
   value: {
     given: {
-      ...{ fact: FACT, adjustments: [], standings: [], removed: [], mayBeOne: { facts: [], more: false } },
+      ...{ fact: FACT, adjustments: [], standings: [], ties: [], removed: [], mayBeOne: { facts: [], more: false } },
       states: { states: [], others: [], said: [], removed: [] },
     },
     names: namesFrom({}),

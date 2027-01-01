@@ -2,6 +2,7 @@
 // beside what goes by it, afterward. All of it goes by what the member sees, and the same words stand whether or not
 // something else attests the event, since nothing here may hint at a paper that they can't see.
 
+import type { Occurrences } from "@civicsmith/substrate-obligations";
 import type { EventPutRight } from "@civicsmith/substrate-time";
 import {
   act,
@@ -14,6 +15,7 @@ import {
   link,
   loading,
   moment,
+  type Phrase,
   press,
   row,
   said,
@@ -186,12 +188,16 @@ export function withdrawnPage(view: TimelineView): View | null {
 
 // ---- beside what goes by it ----
 
-/** The events that something goes by and the member sees no more, since they were withdrawn, each leading to its page. */
-export const withdrawnBehind = (all: readonly Withdrawn[]): View | null =>
+/** The events that something goes by and the member sees no more, since they were withdrawn, each leading to its page; or
+ *  those that had undone what it goes by (`says`). */
+export const withdrawnBehind = (
+  all: readonly Withdrawn[],
+  says: Phrase = "screen.standard.withdrawn-event",
+): View | null =>
   all.length === 0
     ? null
     : together(
-        note("screen.standard.withdrawn-event"),
+        note(says),
         layout(
           "sheet",
           ...all.map((one) =>
@@ -201,6 +207,33 @@ export const withdrawnBehind = (all: readonly Withdrawn[]): View | null =>
               words: link(timelineOf([one.was.id]), eventSaid({ event: one.was, names: null })),
               beneath: byWhom(one),
             }),
+          ),
+        ),
+      );
+
+/** What went of a duty's dates with events of which something was withdrawn, as far as the member could see it. */
+type WentDate = NonNullable<Occurrences["withdrawn"]>[number];
+const eventOn = ({ event, at }: WentDate): View =>
+  inLine(
+    link(timelineOf([event]), said("screen.explore.an-event")),
+    together(said("screen.due-date.withdrawn-on"), gapless, moment(at)),
+  );
+
+/** One date of a duty, opened by an old link, that went with its event: that page tells by whom, and why. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+export const wentDate = (one: WentDate): View => together(note("screen.due-date.withdrawn-date"), eventOn(one));
+
+/** Each event from which no date of a duty is counted any more, once, whatever other ids it was known by. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const wentDates = (all: readonly WentDate[]): View | null =>
+  all.length === 0
+    ? null
+    : together(
+        note("screen.due-date.withdrawn-events"),
+        layout(
+          "sheet",
+          ...[...new Map(all.map((one) => [one.event, one])).values()].map((one) =>
+            row({ key: one.event, mark: withIcon("timeline"), words: eventOn(one) }),
           ),
         ),
       );

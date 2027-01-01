@@ -26,7 +26,8 @@ import {
 } from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
 import { plain } from "./dates.ts";
-import { basisForce, excused, isOpen, later, latestOf, normSeen, stageDue, standsAs } from "./progressions.ts";
+import { isOpenPlacing, type Placed, placedBy, standsAs, wasPlaced } from "./placed.ts";
+import { basisForce, excused, later, latestOf, normSeen, stageDue } from "./progressions.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { type DayRead, daysRead } from "./sights.ts";
 import { type CalendarState, runIn } from "./state.ts";
@@ -53,7 +54,11 @@ type ShownBy = readonly { readonly id: AttestationId | Id<string>; readonly limi
  *  `read` is when a scan first read it so; it goes along wherever the event is held again unchanged. `substrate/time`
  *  answers no day that was read in a file its document has no more, so a day whose `read` is before that file gave way
  *  was read in it, and one after was read in the copy. One held before `read` was says nothing of it, and was read
- *  before any file gave way. */
+ *  before any file gave way.
+ *  `placed`, here and of what else was found, is there where the event was one that others had been joined into: by which
+ *  placing it stood where it did. It is found once for each, in the order placed, and each counts for whoever is told of
+ *  that one, whatever was joined or taken out since (`wasPlaced`): so nobody reads it where only a placing that they
+ *  aren't told of has it. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type Anchor = {
   readonly item: Id<string>;
@@ -68,7 +73,7 @@ export type Anchor = {
   readonly norm?: Id<string>;
   readonly offs: EventOffs | null;
   readonly gone?: number;
-};
+} & Placed;
 
 /** Whether a reader sees, or could see before its document was purged, what those limits were kept for. */
 type Sees = (id: AttestationId | Id<string>, to: LimitedTo) => boolean;
@@ -80,17 +85,22 @@ export const wasOff = ({ offs }: Pick<Anchor, "offs">, sees: Sees): boolean => o
 
 /** What stands in a stage or after it: whether the whole team saw it; and else what shows it to whoever sees one of them,
  *  the document itself or an event's attestations, those withdrawn among them, with who could see each. */
-type Held = { readonly item: Id<string>; readonly open: boolean; readonly by: ShownBy };
+type Held = { readonly item: Id<string>; readonly open: boolean; readonly by: ShownBy } & Placed;
 
 /** An event placed where the stage is timed from, of which something was withdrawn: by what (`by`), and by what it stands
  *  (`still`), with who could see each. To whoever sees one of the first and none of the second it was withdrawn, and the
- *  stage is not overdue by what was placed after it, but only by one of those that stood before it (`before`). */
+ *  stage is not overdue by what was placed after it, but only by one of those that stood before it (`before`, each as
+ *  `foundAs` names it). */
 type Withdrawn = {
   readonly item: Id<string>;
   readonly by: ShownBy;
   readonly still: ShownBy;
-  readonly before: readonly Id<string>[];
-};
+  readonly before: readonly string[];
+} & Placed;
+
+/** What tells apart what was found in a stage: an item, and, of an event that others were joined into, which placing. */
+const foundAs = ({ item, placed }: Placed & { readonly item: Id<string> }): string =>
+  placed === undefined ? item : `${item} ${placed}`;
 
 /** What was found of a stage: its timing; what it may be timed from, in the order placed; what stands in it or after
  *  it, and whether the whole team saw that; what was withdrawn of what it may be timed from, if anything; whether an
@@ -196,9 +206,9 @@ function anchorsOf(
   return all.slice(0, all.findLastIndex(({ found }) => found?.length !== 0) + 1);
 }
 
-/** What is held of each event, in the order placed. */
+/** What is held of each event, in the order placed, by each of its placings where that was told apart. */
 const eachEvent = (anchors: readonly Anchor[]): readonly (readonly Anchor[])[] =>
-  [...new Set(anchors.map(({ item }) => item))].map((event) => anchors.filter(({ item }) => item === event));
+  [...new Set(anchors.map(foundAs))].map((event) => anchors.filter((one) => foundAs(one) === event));
 
 /** The event from which a stage is timed to a sight that sees everything, by the day that one reads. */
 export const firstOf = ({ anchors }: Observed): Anchor | undefined =>
@@ -240,7 +250,7 @@ const isSame = (one: Observed | null, other: Observed): boolean => {
 /** What was placed in an instance, in the order placed. */
 export const placedIn = (state: CalendarState, progression: string, entity: string): readonly Row[] =>
   state.rows(
-    sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${progression} AND entity = ${entity} ORDER BY seq`,
+    sql`SELECT seq, stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${progression} AND entity = ${entity} ORDER BY seq`,
   );
 
 /** What the scan finds of a stage of an instance in which the rows are placed, given what was found last (`null` where
@@ -255,41 +265,53 @@ export function observe(
   rows: readonly Row[],
   last: Observed | null,
 ): Observed | null {
-  const standing = (keys: readonly string[]): readonly Id<string>[] => [
-    ...new Set(
-      keys.flatMap((key) =>
-        rows.filter((row) => row.stage === key).flatMap((row) => standsAs(state, ctx, text(row.item)) ?? []),
-      ),
-    ),
-  ];
-  const inPlace = standing([stage.key, ...later(def.stages, stage.key)]).map((item) => ({
-    item,
-    open: isOpen(team, item),
+  /** What stands in some stages, in the order placed: each item once, but an event that others were joined into by each of
+   *  its placings, since each reader is asked of them later. */
+  const standing = (keys: readonly string[]) => {
+    const found = new Map<string, Placed & { readonly item: Id<string>; readonly row: Row }>();
+    for (const row of keys.flatMap((key) => rows.filter((one) => one.stage === key))) {
+      const item = standsAs(state, ctx, text(row.item));
+      if (item === null) continue;
+      const one = { item, ...placedBy(state, ctx, item, row) };
+      if (!found.has(foundAs(one))) found.set(foundAs(one), { ...one, row });
+    }
+    return [...found.values()];
+  };
+  const isOpenBy = (row: Row): boolean => isOpenPlacing(state, ctx, team, row);
+  const inPlace = standing([stage.key, ...later(def.stages, stage.key)]).map(({ row, ...one }) => ({
+    ...one,
+    open: isOpenBy(row),
   }));
   const isExcused = excused(state, def.key, entity, stage.key);
   if (last === null && (stage.timing === null || isExcused || inPlace.some(({ open }) => open))) return null;
   const { timing } = stage;
   const from = standing(stage.after);
-  const dated = from.map((item) => (timing === null ? [] : anchorsOf(state, ctx, def, timing, item)));
+  const dated = from.map(({ row: _, ...one }) =>
+    timing === null ? [] : anchorsOf(state, ctx, def, timing, one.item).map((anchor) => ({ ...anchor, ...one })),
+  );
   const anchors = dated.flat();
   if (last === null && !anchors.some(({ passed }) => passed)) return null;
-  const withdrawn = from.flatMap((item, at): readonly Withdrawn[] => {
-    const by = shownTill(state, ctx, item);
+  const withdrawn = from.flatMap((one, at): readonly (Withdrawn & { readonly row: Row })[] => {
+    const by = shownTill(state, ctx, one.item);
     if (by.length === 0) return [];
-    const before = dated.slice(0, at).flatMap(([one]) => one?.item ?? []);
-    return [{ item, by, still: shownBy(state, ctx, item), before }];
+    const before = dated.slice(0, at).flatMap(([first]) => (first === undefined ? [] : foundAs(first)));
+    return [{ ...one, by, still: shownBy(state, ctx, one.item), before }];
   });
-  // One that every member saw, withdrawn whole from before all that the stage could be timed from, leaves nobody to read it
-  // overdue.
-  if (last === null && withdrawn.some((one) => one.before.length + one.still.length === 0 && !isLimited(one.by)))
-    return null;
+  // One that every member saw there, withdrawn whole from before all that the stage could be timed from, leaves nobody to
+  // read it overdue.
+  const isLost = ({ before, still, by, row }: (typeof withdrawn)[number]): boolean =>
+    before.length + still.length === 0 && !isLimited(by) && isOpenBy(row);
+  if (last === null && withdrawn.some(isLost)) return null;
   const held = inPlace.map((one) => ({
     ...one,
     by: one.open ? [] : [...shownBy(state, ctx, one.item), ...shownTill(state, ctx, one.item)],
   }));
   const found: Observed = {
-    ...{ timing, anchors, held, excused: isExcused, scanned: true },
-    ...(withdrawn.length === 0 ? {} : { withdrawn }),
+    timing,
+    anchors,
+    held,
+    ...{ excused: isExcused, scanned: true },
+    ...(withdrawn.length === 0 ? {} : { withdrawn: withdrawn.map(({ row: _, ...one }) => one) }),
   };
   return isSame(last, found) ? null : found;
 }
@@ -321,12 +343,20 @@ const cameDue = (before: Observed | null, one: Anchor): boolean =>
   (before === null ||
     before.anchors.some((was) => was.item === one.item && !was.passed && countedBy(was) === countedBy(one)));
 
-/** What is left of a stage once an item no longer stands where it was timed from. */
-export const without = (last: Observed, item: Id<string>, standing: (id: Id<string>) => string | null): Observed => ({
+/** What is left of a stage once placings of an item (`isIt`) were taken out of where it was timed from, given those of it
+ *  that stand there yet: by its placing, where it was one that others had been joined into; else, by its own id. */
+export const without = (last: Observed, left: readonly Row[], isIt: (id: Id<string>) => boolean): Observed => ({
   ...last,
-  anchors: last.anchors.filter((one) => standing(one.item) !== item),
+  anchors: last.anchors.filter(
+    ({ item, placed }) =>
+      !isIt(item) || left.some((row) => (placed === undefined ? row.item === item : Number(row.seq) === placed)),
+  ),
   scanned: false,
 });
+
+/** Whether a stage is timed from the same in two findings. */
+export const isSameFrom = (one: Observed, other: Observed): boolean =>
+  canonicalJson(one.anchors as unknown as JsonValue) === canonicalJson(other.anchors as unknown as JsonValue);
 
 /** One row of what was raised: its number, and what was found. */
 export type Found = { readonly position: number; readonly observed: Observed };
@@ -464,7 +494,7 @@ function readAs({ sees, event, day, passed, held, lost }: Sight, rows: readonly 
       passed(from.anchor) &&
       !observed.excused &&
       !observed.held.some(held) &&
-      !observed.withdrawn?.some((one) => !one.before.includes(from.anchor.item) && lost(one));
+      !observed.withdrawn?.some((one) => !one.before.includes(foundAs(from.anchor)) && lost(one));
     if (!isStill || !isOverdue) stands = null;
     if (!observed.scanned || !isOverdue || stands !== null) continue;
     stands = { position, ...from };
@@ -497,10 +527,22 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
     standing.set(id, as);
     return as;
   };
+  const stood = new Map<string, boolean>();
+  // What was found of an event by placings that the call isn't told of was never found for it.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const isThere = (one: Placed & { readonly item: Id<string> }): boolean => {
+    const key = canonicalJson([one.item, one.placed ?? null]);
+    const is = stood.get(key) ?? wasPlaced(state, ctx, one);
+    stood.set(key, is);
+    return is;
+  };
   // An event that no document held attests any more stands to nobody; to whoever could see the one that gave its day, what
   // was raised by it was raised all the same.
-  const event = ({ item: id, governing, limited }: Anchor): string | null =>
-    item(id) ?? (governing !== null && limited !== null && sees(governing, limited) ? id : null);
+  const event = (one: Anchor): string | null => {
+    const { item: id, governing, limited } = one;
+    if (!isThere(one)) return null;
+    return item(id) ?? (governing !== null && limited !== null && sees(governing, limited) ? id : null);
+  };
   // One raised before the attestation was held is read only while its event holds that day.
   const isStated = (one: Anchor): boolean => {
     if (one.governing === null) return one.when !== null && holds(state, ctx, one.item, one.when);
@@ -527,8 +569,8 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
     const own = same.reduce((most, one) => (seenOffs(one) > seenOffs(most) ? one : most), first);
     return isFound(own) ? own : undefined;
   };
-  const held = (one: Held): boolean => one.open || item(one.item) !== null || shown(one.by);
-  const lost = ({ by, still }: Withdrawn): boolean => shown(by) && !shown(still);
+  const held = (one: Held): boolean => one.open || (isThere(one) && (item(one.item) !== null || shown(one.by)));
+  const lost = (one: Withdrawn): boolean => isThere(one) && shown(one.by) && !shown(one.still);
   const own = readAs({ sees, event, day, passed, held, lost }, rows);
   // A position the call was given once stays good though it has since been shown what it could not see then: so each day
   // that it sees stated is read too, as by whoever sees nothing else that is limited.
@@ -541,7 +583,7 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
           const stated = of.filter((one) => isStated(one) && isFound(one));
           return stated[at] ?? stated.at(-1);
         },
-        lost: ({ by, still }) => !isLimited(by) && isLimited(still),
+        lost: (one) => isThere(one) && !isLimited(one.by) && isLimited(one.still),
       },
       rows,
     ),

@@ -202,7 +202,8 @@ function costsConsumer(state: StepsState): ConsumerSpec {
     const row = state.row(sql`SELECT min(cost_due) AS due FROM ${STEP} WHERE cost_due IS NOT NULL`);
     return row === null || row.due === null ? null : at(Number(row.due));
   };
-  // What the owners wrote is cleared here once it stands no longer, which waits while any litigation hold does.
+  // What the owners wrote is cleared here once it stands no longer: under a litigation hold into a locked copy; and it waits
+  // where the holds can't be read.
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   return consumer("steps-costs", dueAt, (ctx) =>
     askHold(state.given.store, { form: "whole" }, ({ stands }) =>
