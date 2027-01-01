@@ -34,6 +34,7 @@ import {
   section,
   state,
   strong,
+  tag,
   together,
   turnedAway,
   type View,
@@ -1366,6 +1367,50 @@ export function wentForGood({ readings: { document, wentForGood: went } }: Docum
   );
 }
 
+type Letters = Reads["letters"]["given"]["letters"];
+/** The actions that letters are of, each once, in the order they come: what is asked beside the letters. */
+export const actionsOf = (letters: Letters): readonly string[] => [
+  ...new Set(letters.map(({ action }) => String(action))),
+];
+/** The letters that lose words of it with the document, as far as the member sees them, before they remove it; and
+ *  always that there may be one that they can't see, so that nothing tells whether there is. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const lettersLosing = ({ readings }: DocumentView): View =>
+  together(
+    state(readings.letters, ({ given: { letters }, each }) => {
+      const named = new Map(
+        each.flatMap((one) =>
+          one.is === "read" ? [[String(one.value.action.action), one.value.action.name.words] as const] : [],
+        ),
+      );
+      return letters.length === 0
+        ? null
+        : together(
+            paragraph(said("screen.document.remove-letters")),
+            layout(
+              "sheet",
+              ...letters.map(({ text, action, sent, approved }) => {
+                const name = named.get(String(action)) ?? null;
+                return row({
+                  key: `letter-${text}`,
+                  words: link(
+                    screenAddress(["app", "start-and-send", ":subject"], { subject: String(action) }),
+                    name === null ? said("screen.document.remove-letter-of") : written(name),
+                  ),
+                  end: sent
+                    ? tag("screen.send.is-sent", { as: "good" })
+                    : approved
+                      ? tag("screen.send.is-approved", { as: "good" })
+                      : tag("screen.send.is-draft"),
+                });
+              }),
+            ),
+          );
+    }),
+    layout("small", said("screen.document.remove-letters-unseen")),
+  );
+
 function away({ document, state: stands }: HeldDocument, view: DocumentView): View {
   return together(
     stands !== "verified" || !view.offers(OPS.retireDocument)
@@ -1390,6 +1435,7 @@ function away({ document, state: stands }: HeldDocument, view: DocumentView): Vi
           "screen.document.remove",
           form(
             layout("note", said("screen.document.remove-says")),
+            lettersLosing(view),
             field({
               name: "ground",
               label: "screen.intake.ground",

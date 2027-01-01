@@ -18829,6 +18829,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../../slice/action-dates
       '@civicsmith/slice-ai-catalog':
         specifier: workspace:*
         version: link:../../slice/ai-catalog
@@ -18850,6 +18853,9 @@ importers:
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../../slice/contradiction-acts
+      '@civicsmith/slice-filings':
+        specifier: workspace:*
+        version: link:../../slice/filings
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find
