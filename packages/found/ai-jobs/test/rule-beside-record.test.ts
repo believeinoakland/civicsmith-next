@@ -95,7 +95,7 @@ Answer with one JSON object and nothing else, with exactly these fields:
   );
   assert.deepEqual(
     [job.version, pinOf(job, new Map([["R2", OPEN]]))],
-    ["2", "b4f1d8de803d033f51e48b74989190e2a63f374fe0e805e608ea0ae02320feeb"],
+    ["3", "b4f1d8de803d033f51e48b74989190e2a63f374fe0e805e608ea0ae02320feeb"],
   );
   // Where no business days are counted, the AI is told of none.
   const calendar = onlyJob(made({ holidays: null })).asks(null);

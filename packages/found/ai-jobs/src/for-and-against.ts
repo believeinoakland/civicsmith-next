@@ -42,7 +42,7 @@ import {
 } from "./parts.ts";
 import { type Sum, sumLine, sumsIn } from "./sums.ts";
 
-const VERSION = "1";
+const VERSION = "2";
 
 /** The claim, with what the question itself says of it. */
 const claimed = (claim: string, meaning: string): string =>
