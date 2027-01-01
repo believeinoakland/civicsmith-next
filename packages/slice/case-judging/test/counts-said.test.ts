@@ -21,6 +21,8 @@ test("a sentence's counts are told in figures and in words, and no date, span of
     ["Under section 4, 6 applicants were refused.", [["6", 6]]],
     ["Of children aged 5 to 7 in wards 2, 4 and 6, 3 were refused under sections 8 and 9.", [["3", 3]]],
     ["In ward 2 and 3 Black applicants were refused.", [["3", 3]]],
+    ["Women aged 40 and 3 aged 65 to 70 were refused.", [["3", 3]]],
+    ["The Black applicants refused number 4.", [["4", 4]]],
     ["The clerk wrote “4 Black applicants”.", []],
   ];
   assert.deepEqual(

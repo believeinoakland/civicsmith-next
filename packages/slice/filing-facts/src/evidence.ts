@@ -18,6 +18,7 @@ import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
 import { accountOfDetermination } from "./points.ts";
 import {
   accountOf,
+  accountsOf,
   citeSeen,
   claimsImported,
   determinationFor,
@@ -28,7 +29,7 @@ import {
 import { Eyes } from "./sight.ts";
 import { smallCounts } from "./small-counts.ts";
 import type { State } from "./state.ts";
-import { calculationTexts, occurrenceTexts } from "./worked-out.ts";
+import { calculationTexts, measuredBy, occurrenceTexts } from "./worked-out.ts";
 
 /** The part of a language's tag by which its lists are found. */
 export const primaryOf = (language: string): string => language.split("-")[0]?.toLowerCase() ?? "";
@@ -104,17 +105,20 @@ class Reading {
     return entity === null ? null : (this.entity(entity)?.label ?? null);
   }
 
-  /** Notes what each calculation tells on which a finding of the team's own rests, by itself or by a question beneath it: its
-   *  claim may say so whatever its legs are worth. What a published case states was judged before it went out. */
+  /** Notes what each calculation tells on which a finding of the team's own rests, by itself, as what measures a duty that it
+   *  rests on, or by a question beneath it: its claim may say so whatever its legs are worth, and whether or not it still
+   *  stands. What a published case states was judged before it went out. */
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
-  private smallBeneath(finding: Id<string>, version: string, seen: Set<string> = new Set()): void {
+  async smallBeneath(finding: Id<string>, version: string | null, seen: Set<string> = new Set()): Promise<void> {
     if (seen.has(finding)) return;
     seen.add(finding);
-    for (const { target } of accountOf(this.state, finding, version)?.legs ?? []) {
+    const accounts = accountsOf(this.state, finding).filter((one) => version === null || one.version === version);
+    for (const { target } of accounts.flatMap(({ legs }) => legs)) {
       if (target.kind === "calculation") this.smallIn(target.calculation);
-      if (target.kind !== "inquiry") continue;
-      const conclusion = this.question(target.inquiry)?.conclusion ?? null;
-      if (conclusion !== null) this.smallBeneath(target.inquiry, conclusion.version, seen);
+      if (target.kind === "occurrence") for (const one of await measuredBy(this.eyes, target)) this.smallIn(one);
+      // A leg doesn't say which account of the question it was drawn from, and the one that stands may be another.
+      if (target.kind === "inquiry" && this.question(target.inquiry) !== null)
+        await this.smallBeneath(target.inquiry, null, seen);
     }
   }
   /** Of one kept from the call something is withheld, whatever it tells, or its number would pass unread. */
@@ -133,7 +137,7 @@ class Reading {
   private async heldFinding({ finding, version }: Extract<RestsOnHeld, { from: "held" }>) {
     const account = accountOf(this.state, finding, version);
     if (account === null || !this.eyes.sees(finding)) return [];
-    this.smallBeneath(finding, version);
+    await this.smallBeneath(finding, version);
     const legs: Evidence[] = [];
     // A hunch is no evidence.
     for (const { target, role } of account.legs.filter((one) => !one.hunch)) {
@@ -181,21 +185,25 @@ class Reading {
   }
 
   /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it
-   *  found by each norm. What is still uncertain of it, the questions that it waits on among that, shows nothing. */
-  async determination(id: string): Promise<readonly Evidence[]> {
+   *  found by each norm. What is still uncertain of it, the questions that it waits on among that, shows nothing. Of one that
+   *  doesn't stand, `null`, and only the small numbers beneath it are noted. */
+  async determination(id: string, stands: boolean): Promise<readonly Evidence[] | null> {
     const { eyes, state } = this;
     const whole = determinationWhole(state, id);
     const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
-    if (account === null) return [];
+    // What else is kept of one that stands no more keeps nothing from the check, since it bears out nothing.
+    if (!stands) eyes.withheld = false;
+    if (account === null) return stands ? [] : null;
     for (const one of whole?.rests ?? [])
-      if (one.from === "held" && eyes.sees(one.finding)) this.smallBeneath(one.finding, one.version);
+      if (one.from === "held" && this.question(one.finding) !== null) await this.smallBeneath(one.finding, one.version);
     const { act, norms, cause } = account.held;
     // What was done may be a calculation, which a norm's words were set beside.
     const measured = norms.flatMap(({ rows }) =>
       rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [did.calculation] : [])),
     );
     for (const one of [...account.calculations, ...measured]) this.smallIn(one);
+    if (!stands) return null;
     // What put the breach right was linked by a member, and is of another act or another paper, which a sentence cites itself.
     const cured = account.cured.toSorted((one, other) => other.length - one.length);
     const ofAct = ({ point, says }: (typeof account.points)[number]): string => {
@@ -294,11 +302,14 @@ async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds>
   const read = async (): Promise<readonly Evidence[] | null> => {
     if ("finding" in cite) {
       const { rests, because } = findingStands(state.given.determinations, cite.finding);
-      return because.length > 0 ? null : reading.finding(rests);
+      if (because.length === 0) return reading.finding(rests);
+      // No reason that its approver gives lets a small number stand, and its falling doesn't either.
+      if (rests.from === "held") await reading.smallBeneath(rests.finding, rests.version);
+      return null;
     }
     if ("determination" in cite) {
-      if (determinationFor(own, cite.determination)?.standing.is !== "live") return null;
-      return reading.determination(cite.determination);
+      const stands = determinationFor(own, cite.determination)?.standing.is === "live";
+      return reading.determination(cite.determination, stands);
     }
     return reading.entry(cite.entry);
   };

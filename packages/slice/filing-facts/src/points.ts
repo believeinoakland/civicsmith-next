@@ -42,7 +42,8 @@ class Account {
   readonly reached: string[] = [];
   /** What its statements tell, at their end, of what put a breach right, once `statements` is read. */
   readonly cured: string[] = [];
-  /** The calculations from which an amount that it gives was worked out, once `consequences` is read. */
+  /** The calculations from which an amount of a harm was worked out, whether or not it is given, once `consequences` is
+   *  read. */
   readonly calculations: Id<"CALC">[] = [];
   constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
     this.eyes = eyes;
@@ -135,6 +136,9 @@ class Account {
       return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
     };
     if (parts.some(isKept)) this.eyes.withheld = true;
+    for (const { extent } of parts)
+      if (extent.state === "computed" && extent.from !== null && "calculation" in extent.from)
+        this.calculations.push(extent.from.calculation);
     const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
     return stand.flatMap((one) => this.consequence(one) ?? []);
   }
@@ -148,8 +152,6 @@ class Account {
       return this.point("uncertain", extent.why.words === null ? who : `${who}: ${extent.why.words}`);
     }
     if (extent.state === "computed" && isAmountUnfound(extent)) return this.point("consequence", who);
-    if (extent.state === "computed" && extent.from !== null && "calculation" in extent.from)
-      this.calculations.push(extent.from.calculation);
     const each = "each" in measure ? (measure.each.words ?? "") : measure.in === "money" ? measure.currency : "";
     const amount = extent.state === "assessed" ? ends(extent.least, extent.most) : figureIn(extent.value);
     const how = extent.state === "assessed" ? extent.how.words : null;

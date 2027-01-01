@@ -73,6 +73,17 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Borne | null {
   return !goesBy.ok || goesBy.value.ofActs ? null : calculationTold(held);
 }
 
+/** The calculations by which an occurrence of a duty is measured, as the call sees it. */
+export async function measuredBy(
+  eyes: Eyes,
+  { obligation, occurrence }: { readonly obligation: Id<"DUT">; readonly occurrence: string },
+): Promise<readonly Id<"CALC">[]> {
+  const { obligations, clock } = eyes.state.given;
+  const asOf = instantAt(clock.now(), "second");
+  const read = await occurrenceAt(obligations, eyes.ctx, { obligation, occurrence, asOf });
+  return read.ok ? read.value.occurrence.evidence.map(({ calculation }) => calculation as Id<"CALC">) : [];
+}
+
 /** What an occurrence of a duty says as it stands now: what was owed, by whom and to whom, what set it running, when it
  *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
  *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. A day that the passage

@@ -2377,8 +2377,8 @@ export const REFUSALS = {
     "Rewrite it. It can't be sent as it stands.",
   ],
   sentence_small_count: [
-    "A sentence says how many people of a race, a sex, an age or the like there were, and it is fewer than ten, counted in a list that isn't known to have been public.",
-    "Say “fewer than ten”, give a wider group, or count in a list that was public. A number that counts something else goes into a sentence of its own that cites what shows it. Each sentence is named here.",
+    "A sentence says how many people of a race, a sex, an age or the like there were, and it is fewer than ten, counted in a workbook, or in a list that isn't known to have been public.",
+    "Say “fewer than ten”, give a wider group, or count in a list that was public. Where a workbook counted in such a list, have Civicsmith count in the list itself, without the workbook. A number that counts something else goes into a sentence of its own that cites what shows it. Each sentence is named here.",
   ],
   sentence_unknown: [
     "The letter has no such sentence, or one is named twice.",

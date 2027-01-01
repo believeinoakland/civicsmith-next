@@ -45,7 +45,7 @@ type Told = {
   readonly currency?: string | undefined;
 };
 const countOf = ({ value = "", unit = "", currency }: Told): readonly number[] => {
-  const count = Number(value);
+  const count = Math.abs(Number(value));
   const isSmall = Number.isInteger(count) && count >= 1 && count <= 9;
   return isSmall && currency === undefined && !MEASURED.test(unit) ? [count] : [];
 };
@@ -99,9 +99,11 @@ function countsIn(
     if ("rows" in output) return grouped.has(step) ? [] : countOf({ value: String(output.rows) });
     return "value" in output && typeof output.value === "string" ? countOf(output as Told) : [];
   });
+  // People of whom the list doesn't say it, or not so that it can be read, are a group too.
+  const aside = by.size > 0 ? countOf({ value: String(calculation.results.apart.undetermined) }) : [];
   return by.has(recipe.output) && grouped.has(recipe.output)
-    ? [...steps, ...cellsOf(recipe, { inputs, settings })]
-    : steps;
+    ? [...steps, ...aside, ...cellsOf(recipe, { inputs, settings })]
+    : [...steps, ...aside];
 }
 /** What each group of an answer comes to. The record keeps of a table how many rows it has, so the recipe is run again
  *  over what it was computed over; no week, fiscal year or business day is placed there, and groups by one are none. */

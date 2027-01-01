@@ -20,7 +20,7 @@ import {
   workNamed,
 } from "@civicsmith/slice-import";
 import { editionsOf, findingAt, publishedEdition } from "@civicsmith/slice-publication";
-import { basesHeld } from "@civicsmith/slice-question-reading";
+import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
@@ -91,19 +91,21 @@ export function citeSeen(sight: C.Sight, { on, thing }: C.Cited): boolean {
   return seen && !eyes.tells(on.entry);
 }
 
-/** An account of one of the team's questions, by its version's name, `null` where it isn't held any more. */
-export function accountOf(facts: C.FilingFacts | State, question: Id<string>, version: string) {
+/** The accounts of one of the team's questions, each by its version's name; none where it isn't held any more. */
+export function accountsOf(facts: C.FilingFacts | State, question: Id<string>) {
   const { reading, whole } = State.of(facts).given;
-  let after: string | null = null;
-  for (;;) {
+  const all: BasisHeld[] = [];
+  for (let after: string | null = null; ; ) {
     const page = basesHeld(reading, whole(), question, after, 100);
-    if (!page.ok) return null;
-    const found = page.value.items.find((one) => one.version === version);
-    if (found !== undefined) return found;
-    if (page.value.next === null) return null;
+    if (!page.ok) return all;
+    all.push(...page.value.items.filter((one) => one.version !== null));
+    if (page.value.next === null) return all;
     after = page.value.next;
   }
 }
+/** One of them, `null` where it isn't held any more. */
+export const accountOf = (facts: C.FilingFacts | State, question: Id<string>, version: string) =>
+  accountsOf(facts, question).find((one) => one.version === version) ?? null;
 /** The document of an edition the team published, `null` where that isn't held. */
 export function documentPublished(state: State, at: Extract<RestsOnHeld, { from: "published" }>["at"]) {
   const held = publishedEdition(state.given.publication, at);
