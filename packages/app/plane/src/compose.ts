@@ -2897,7 +2897,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   kept(registerLocks(bound.store, lockJudge(litigation)));
   kept(registerLeftWordsTakers(litigation, () => leftWordsTakers(bound.work)));
-  kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(holds(LITIGATION_HOLDS_PACKAGE).store)));
+  kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(storeOf(LITIGATION_HOLDS_PACKAGE))));
   // The store expunges no published file, so of those their package tells.
   kept(registerRemovedUnderHold(litigation, "slice/publication", publishedRemoved(publication)));
 
