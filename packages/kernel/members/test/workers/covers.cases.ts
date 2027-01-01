@@ -73,8 +73,8 @@ export const Cases = casesObject({
     await old.member("ann");
     const candidate = { cover: coverOf("cover of bea") };
     const standing = await old.done("session:fay", endorseAdministrator, { candidate });
-    const early = takeCopy(kernelStore, state, old.store, BY);
-    assert.ok(!JSON.stringify(early.rows).includes("cover of"), "nor one from before somebody invited has joined");
+    const invited = old.rows(sql`SELECT cover FROM ${ADDITIONS}`);
+    assert.deepEqual(invited, [{ cover: null }], "nor is there one in the open before somebody invited has joined");
     const secret = standing.invitation?.secret;
     await old.done(undefined, enroll, { invitation: secret, handle: "bea", password: PASSWORD });
     const had = covers(old);
