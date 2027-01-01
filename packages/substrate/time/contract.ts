@@ -1014,7 +1014,9 @@ export const statementsOf: Op<
 
 /** The order of two things: computed from their dates each time and never stored; where the dates leave it
  *  undetermined, a standing `precedes` joining the two directly answers it as cited (two that disagree answer
- *  undetermined); never inferred through a chain. Where dates settle it, a `precedes` is shown beside them, agreeing
+ *  undetermined); never inferred through a chain. A day that the words cited were found not to give, unless another
+ *  document gives it, orders nothing, nor does that of an event put off or canceled (`dateGiven`): the dates leave it
+ *  undetermined then, and a `precedes` can be recorded. Where dates settle it, a `precedes` is shown beside them, agreeing
  *  or not. */
 // canon:vq861y — Sequence
 // canon:89d5wc — Sequence is never stored; it is computed from the events' dates each time
@@ -1178,6 +1180,17 @@ export const knownBy: (
   id: Id<string>,
   at: Instant | null,
 ) => readonly (readonly Id<string>[])[] = reads.knownBy;
+
+/** As `knownBy`, for the same attestations in the same order, each with the instant at which it was withdrawn (`null`
+ *  where it wasn't, or was brought back), told also once its paper is gone: not by whom, nor why. Internal: by it a package
+ *  judges until when the call knew the event, and shows it to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const knownByEach: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+) => readonly { readonly documents: readonly Id<string>[]; readonly withdrawn: Instant | null }[] = reads.knownByEach;
 
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
  *  joining, or is told of that; else the nearest to it by which it did; else the one that

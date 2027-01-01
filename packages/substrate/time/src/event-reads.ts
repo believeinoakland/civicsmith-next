@@ -33,6 +33,7 @@ import {
 import {
   attestationSeen,
   concernsSeen,
+  dayToOrder,
   entityHeld,
   eventIdOf,
   eventSeen,
@@ -474,9 +475,10 @@ export async function sequenceRun(
   if (!a.ok) return a;
   const b = eventFor(state, ctx, args.value.b);
   if (!b.ok) return b;
-  // Each when as the call may see it: a day only an attestation it may not see gives orders nothing.
+  // Each when as the call may see it: a day only an attestation it may not see gives orders nothing, nor does one that its
+  // words were found not to give, or on which the event didn't take place.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  const dated = order(a.value.when, b.value.when);
+  const dated = order(dayToOrder(state, ctx, a.value.id), dayToOrder(state, ctx, b.value.id));
   // Each "precedes" by what the call may see of the attestation it rests on, as every relation is read.
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const cited = state

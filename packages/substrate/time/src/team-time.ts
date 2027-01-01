@@ -1,7 +1,6 @@
 // Events and documents as the whole team sees them, whoever asks: what `teamTime` answers, each read as though time held
 // nothing but the attestations open to every member.
-import type { DateTime } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -18,6 +17,7 @@ import {
   deriveWhen,
   entityHeld,
   eventIdOf,
+  isUnfoundAmong,
   linkedEvents,
   seenStanding,
   standing,
@@ -57,16 +57,7 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: read
   const putOffFrom =
     status === null ? [] : daysPutOffFrom(open, ctx, event, dateGiven({ putOff, status, when: held }), zones);
   // As `isDayUnfound` of `src/handle.ts` judges an event that a call reads.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isGiven = (id: string): boolean => rows.has(id) && rows.get(id)?.in_text !== 0;
-  const asText = (one: DateTime): string => canonicalJson(plain(one) as unknown as JsonValue);
-  const isSame = (one: DateTime): boolean => when !== null && asText(one) === asText(when);
-  const isDayUnfound =
-    governing !== null &&
-    !isGiven(governing) &&
-    !dated.some(
-      (one) => one.form === "dated_fact" && isGiven(one.id) && rows.get(one.id)?.stale === null && isSame(one.when),
-    );
+  const isDayUnfound = isUnfoundAmong(seen, dated, { governing, when });
   let namesUnseen = false;
   const named = (ids: readonly string[]): readonly string[] => {
     const shown = ids.flatMap((one) => {

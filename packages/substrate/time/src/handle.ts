@@ -57,7 +57,7 @@ import {
   standing,
   withdrawnSeen,
 } from "./events.ts";
-import { idsSeenBy, knownThrough } from "./ids-seen.ts";
+import { idsSeenBy, type KnownThrough, knownThrough } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -172,14 +172,25 @@ export const eventMovesOn = (time: Time, changes: Parameters<typeof movesOn>[1])
   movesOn(TimeState.of(time).serve(), changes) as readonly (readonly DocumentId[])[];
 
 export const eventIdsSeen = (time: Time, ctx: CallContext, id: Id<string>) =>
-  idsSeenBy(TimeState.of(time).serve(), ctx, id);
+  idsSeenBy(TimeState.of(time).serve(), ctx, id).map((one) => ({
+    ...one,
+    by: one.by.map(({ since, documents }) => ({ since, documents })),
+  }));
 
 export const knownBy = (
   time: Time,
   ctx: CallContext,
   id: Id<string>,
   at: Instant | null,
-): readonly (readonly Id<string>[])[] => knownThrough(TimeState.of(time).serve(), ctx, id, at);
+): readonly (readonly Id<string>[])[] =>
+  knownThrough(TimeState.of(time).serve(), ctx, id, at).map((one) => one.documents);
+
+export const knownByEach = (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+): readonly KnownThrough[] => knownThrough(TimeState.of(time).serve(), ctx, id, at);
 
 export const eventKnownAs = (time: Time, ctx: CallContext, id: Id<string>): EventId =>
   knownAs(TimeState.of(time).serve(), ctx, id);
