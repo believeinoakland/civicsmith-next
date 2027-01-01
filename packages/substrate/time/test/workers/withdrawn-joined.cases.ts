@@ -13,6 +13,7 @@ import {
   mergeEvents,
   relateEvents,
   withdrawEvent,
+  withdrawEventRelation,
 } from "../../contract.ts";
 import { act, document, event, onPage, testimony, value, type World, world, wrote } from "./support.ts";
 
@@ -77,5 +78,38 @@ export const Cases = casesObject({
         ["seen", "withheld"],
         ["seen", "seen"],
       ]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what a withdrawn event lay within is told as it was then, whatever link somebody who still reads it made or withdrew since":
+    async (s) => {
+      const w = await world(s);
+      const { bo } = w.ctx;
+      const [hearing, session] = [await event(w, "hearing"), await event(w)];
+      const within = (from: string) => ({ from, to: session.id, kind: "within", attestation: testimony("It was so.") });
+      const withdrawn = async () => {
+        const { id } = await event(w);
+        await wrote(w, attest, { event: id, attestation: await hidden(w, "2026-12-03") });
+        return id;
+      };
+      const [linked, alone, joined] = [await withdrawn(), await withdrawn(), await withdrawn()];
+      const link = await wrote(w, relateEvents, within(linked));
+      const more = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+      const other = await wrote(w, holdEvent, { ...more, attestation: await hidden(w, "2026-12-07") });
+      await wrote(w, relateEvents, { ...within(other.id), to: hearing.id });
+      for (const id of [linked, alone, joined]) await wrote(w, withdrawEvent, { event: id, reason: "My mistake." }, bo);
+      const told = async () => {
+        const all = [linked, alone, joined].map(async (id) => {
+          const { withdrawn } = value(await act(w, eventPutRight, { event: id }, bo));
+          return withdrawn?.was.within;
+        });
+        return Promise.all(all);
+      };
+      assert.deepEqual(await told(), [session.id, null, null]);
+      w.clock.advance(1000);
+      await wrote(w, withdrawEventRelation, { relation: link.id, reason: "It was another." });
+      await wrote(w, relateEvents, within(alone));
+      await wrote(w, mergeEvents, { keep: joined, absorb: other.id, reason: "They are one." });
+      assert.deepEqual(await told(), [session.id, null, null]);
     },
 });
