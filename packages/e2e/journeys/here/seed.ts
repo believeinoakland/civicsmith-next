@@ -65,8 +65,14 @@ await ann.does("invite_to_project", { project, member: "ben" });
 await ben.does("join_project", { project });
 
 type State = { readonly text: string; readonly complete?: string };
-/** Hands a paper in for the project, and answers its document. */
-async function handed(by: Person, name: string, came: object, limitedTo: readonly string[] | null = null) {
+/** Hands a paper in for a project, and answers its document. */
+async function handed(
+  by: Person,
+  name: string,
+  came: object,
+  limitedTo: readonly string[] | null = null,
+  forProject = project,
+) {
   const bytes = new Uint8Array(readFileSync(join(PAPERS, name)));
   const { upload } = await by.does<{ upload: string }>("begin_upload", {
     sha256: createHash("sha256").update(bytes).digest("hex"),
@@ -77,7 +83,7 @@ async function handed(by: Person, name: string, came: object, limitedTo: readonl
     evidence: "document",
     letter: "B",
     weighing: { classification: "fact", criticality: "supporting" },
-    purpose: { question: null, project },
+    purpose: { question: null, project: forProject },
     limitedTo,
   });
   await by.does("put_upload_part", { upload, index: 0 }, bytes);
@@ -138,11 +144,18 @@ async function readBy(by: Person, name: string, document: string): Promise<void>
 for (const [name, document] of Object.entries(documents)) await readBy(ann, name, document);
 // The contract is a document of its own once it was cut from the archive that the clerk handed over.
 type Entry = { readonly name: string; readonly state: { readonly entry: string; readonly document?: string | null } };
-documents[CONTRACT_FILE.contract] = await until("the contract cut from its archive", async () => {
+const contractCut = async (): Promise<string | null> => {
   const asked = { document: documents[CONTRACT_FILE.archive], state: null, after: null, limit: 50 };
   const { entries } = await ann.does<{ entries: { items: readonly Entry[] } }>("archive_entries", asked);
   return entries.items.find(({ name }) => name === CONTRACT_FILE.contract)?.state.document ?? null;
-});
+};
+/** An archive is opened once the program is through with the papers that came before it, so it's given five minutes. */
+const inItsTurn = (times: number): Promise<string> =>
+  until("the contract cut from its archive", contractCut).catch((late: Error) => {
+    if (times === 1) throw late;
+    return inItsTurn(times - 1);
+  });
+documents[CONTRACT_FILE.contract] = await inItsTurn(5);
 await readBy(ann, CONTRACT_FILE.contract, documents[CONTRACT_FILE.contract] ?? "");
 const { on, things, act } = await recorded({ fay, ann, ben, stranger: someone() }, project, documents);
 await begun(
@@ -165,7 +178,12 @@ Object.assign(
   }),
 );
 // What Civicsmith now states of the signing: only the two questions that a certificate answers may stand open.
-console.log(JSON.stringify(await ann.does("read_norm_answers", { ...act, portion: null })));
+type Read = { readonly question: string; readonly reads: { readonly reads: string } | null };
+const { norm } = await ann.does<{
+  norm: { inForce: { answer: string }; binds: { answer: string }; reads: string; answers: readonly Read[] };
+}>("read_norm_answers", { ...act, portion: null });
+const each = norm.answers.map(({ question, reads }) => `${question}: ${reads?.reads}`);
+console.log(`the signing: ${norm.inForce.answer}, ${norm.binds.answer}, ${norm.reads}; ${each.join(", ")}`);
 writeFileSync(join(SEED, "subjects.json"), JSON.stringify(on, null, 2));
 writeFileSync(join(SEED, "documents.json"), JSON.stringify({ project, act, ...documents }, null, 2));
 await copy.stop();

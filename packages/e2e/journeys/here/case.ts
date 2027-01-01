@@ -7,7 +7,13 @@ import { done } from "./record.ts";
 
 /** The act that is held beside its rule, and the project in which it is. */
 export type Act = Readonly<Record<"project" | "event" | "office" | "norm", string>>;
-export type Hand = (by: Person, name: string, came: object, limitedTo: readonly string[] | null) => Promise<string>;
+export type Hand = (
+  by: Person,
+  name: string,
+  came: object,
+  limitedTo: readonly string[] | null,
+  project: string,
+) => Promise<string>;
 
 const given = (from: string) => ({ came: "given", from, where: null });
 const paragraph = (document: string, at: number) => ({
@@ -56,7 +62,7 @@ export async function ofTheCase(
   // ---- Gil's own project, and what he heard ----
 
   const own = await done(gil, "create_project", { name: "Harbour hearsay", sight: "hidden" }, (said) => said.project);
-  const heard = await hand(gil, "heard-at-the-harbour.docx", given("a hand of Dray and Sons"), [own]);
+  const heard = await hand(gil, "heard-at-the-harbour.docx", given("a hand of Dray and Sons"), [own], own);
   const passage = paragraph(heard, 1);
   const day = { value: "2026-09-16", precision: "day", zone: "America/Halifax" };
   const datedFact = await done(
@@ -76,7 +82,7 @@ export async function ofTheCase(
     ["letter-of-a-lawyer.docx", "a messenger", null],
     ["told-of-the-decking.docx", "a harbour hand", [project]],
   ] as const)
-    papers[name] = await hand(ben, name, given(from), limitedTo);
+    papers[name] = await hand(ben, name, given(from), limitedTo, project);
 
   // ---- Cleo's notes ----
 
