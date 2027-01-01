@@ -27,6 +27,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { datesRemoved as datesRemovedOf } from "./removed.ts";
 import {
   boundedList,
+  gradeRead,
   heldBound,
   idText,
   inTextOf,
@@ -109,7 +110,7 @@ const factOf = (row: Row, drawings: readonly Drawing[]): DatedFact => ({
   kind: text(row.kind) as DatedFactKind,
   value: { value: text(row.value), precision: text(row.precision) as DateTime["precision"], zone: text(row.zone) },
   method: text(row.earned_method ?? row.method),
-  grade: json<Grade>(row.earned ?? row.grade),
+  grade: gradeRead(row.earned ?? row.grade, { ...row, fact_author: row.author, fact_method: row.method }),
   inText: inTextOf(row),
   drawnFor: drawings.map((one) => one.for),
   ...uncheckedOf(row),
@@ -237,7 +238,7 @@ export async function recordDatedFactsRun(
   });
 }
 
-/** Holds a date as a member reads it in a document, drawn for the member who asks, its grade undetermined. */
+/** Holds a date as a member reads it in a document, drawn for the member who asks, with no letter (`gradeRead`). */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export async function askForDateRun(
@@ -328,8 +329,8 @@ export function holdFacts(
   });
 }
 
-/** Takes a held fact as a reading of its document gives it again: it is no longer stale, and where its grade is
- *  undetermined it takes the letter given, with how it was read, as does every attestation resting on it. */
+/** Takes a held fact as a reading of its document gives it again: it is no longer stale, and where it was given
+ *  no letter yet it takes the one given, with how it was read, as does every attestation resting on it. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 function readAgain(state: TimeState, tx: Transaction, ctx: CallContext, id: string, fact: Given): void {
   runIn(tx, sql`DELETE FROM ${STALE} WHERE fact = ${id}`);

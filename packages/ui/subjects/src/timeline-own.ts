@@ -26,7 +26,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseWhom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, doubtsOf, entityNamed, gapless, gradeOf, inLine, type Names, note } from "./parts.ts";
+import { atTimes, doubtsByDay, entityNamed, gapless, gradeByDay, gradeOf, inLine, type Names, note } from "./parts.ts";
 import { chooseStatus, evidence, opens } from "./timeline-forms.ts";
 import { linksAt, linksRead, linkTold } from "./timeline-links.ts";
 import { isTurnedRound, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
@@ -110,9 +110,9 @@ function partRow(view: TimelineView, { attestations, participants }: Event, name
     key: part.id,
     mark: withIcon("subject"),
     words: partSaid(names, part),
-    ...(source !== undefined && { end: gradeOf(source.grade) }),
+    ...(source !== undefined && { end: gradeByDay(source) }),
     beneath: [
-      source === undefined ? null : inLine(restsOn(source, names), ...doubtsOf(source)),
+      source === undefined ? null : inLine(restsOn(source, names), ...doubtsByDay(source)),
       // Each source states it for itself, so that putting one right leaves the other as it was.
       participants.some(({ id, entity, role }) => id !== part.id && entity === part.entity && role === part.role)
         ? said("screen.timeline.who-twice")
@@ -133,14 +133,14 @@ function partRow(view: TimelineView, { attestations, participants }: Event, name
 /** A link of this event, with its two grades apart, what it rests on, who recorded it and when. */
 // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
 function linkRow(view: TimelineView, names: Names, event: string, link: RelationRead): View {
-  const { id, assertion, ends, attestation, by, at } = link;
+  const { id, ends, attestation, by, at } = link;
   return row({
     key: id,
     mark: withIcon("connection"),
     words: linkTold(knownIn(view), names, link, event),
-    end: gradeOf(assertion),
+    end: gradeByDay(attestation),
     beneath: [
-      inLine(restsOn(attestation, names), ...doubtsOf(attestation)),
+      inLine(restsOn(attestation, names), ...doubtsByDay(attestation)),
       together(said("screen.timeline.link-ends"), gapless, gradeOf(ends.weaker)),
       together(said({ key: "screen.person.recorded-by", values: { member: by } }), gapless, moment(at)),
       act(OPS.withdrawEventRelation, {

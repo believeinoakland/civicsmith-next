@@ -1,6 +1,7 @@
 // The shapes read from outside (a passage, a document's id, a member's text, plain JSON) and the limits on what a
 // member writes. Pure: nothing here reads storage, the clock or the profiles.
 import { readExtent } from "@civicsmith/found-passages";
+import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { CitedPassage, Stale, Unchecked, UncheckedBound } from "@civicsmith/substrate-entities";
@@ -108,6 +109,33 @@ export const heldBound = (bound: UncheckedBound | null): string | null =>
 /** Whether a dated fact's passage gives its day, from a row that carries it, or `null`. */
 export const inTextOf = (row: { readonly in_text?: unknown }): boolean | null =>
   row.in_text === null || row.in_text === undefined ? null : Number(row.in_text) === 1;
+/** How a date was read that a member took up from a program's proposal, as its dated fact keeps it. */
+export const TAKEN_UP = "taken up from a proposal";
+
+/** Whether who wrote a row is a member: a machine's name (`class:scheduler`, a package's) holds a character that no
+ *  member's handle holds. */
+const isMemberName = (author: string): boolean => !/[:@/]/u.test(author);
+
+/** A dated fact's grade as it is read, or that of an attestation resting on one (`held`, its JSON): where no letter was
+ *  ever given it, a member's own reading whose passage gives the day is C, a single reading. It goes by the fact's own row
+ *  alone, never by whom it was drawn for, which is told only to who may see that. The row carries the fact's `in_text`,
+ *  `fact_author` and `fact_method`, each `null` where there is no fact. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:xndp3h — Strength is derived, never stated
+export function gradeRead(held: unknown, row: Readonly<Record<string, unknown>>): Grade {
+  const grade = json<Grade>(held);
+  if (grade.scale !== "capture" || grade.letter !== null) return grade;
+  const { in_text, fact_author, fact_method } = row;
+  if (in_text === undefined || fact_author === undefined || fact_method === undefined)
+    throw new TypeError("time: a grade was read without how its date was read");
+  return typeof fact_author === "string" &&
+    isMemberName(fact_author) &&
+    fact_method !== TAKEN_UP &&
+    inTextOf(row) === true
+    ? { scale: "capture", letter: "C" }
+    : grade;
+}
+
 /** The mark of what a later reading no longer gave, from a row that carries when it was marked, or `null`. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const staleOf = (row: { readonly stale?: unknown }): Stale =>

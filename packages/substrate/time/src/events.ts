@@ -23,6 +23,7 @@ import type {
   Participant,
   ParticipantId,
   PutOffRead,
+  RelationRead,
   Role,
   StatusBeforeOff,
   Where,
@@ -33,6 +34,7 @@ import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./
 import { must, refuse } from "./outcome.ts";
 import { eventRemoved } from "./removed.ts";
 import {
+  gradeRead,
   heldBound,
   idText,
   inTextOf,
@@ -116,7 +118,7 @@ export function attestationsSeen(
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
+    sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE a.event = ${id} ORDER BY a.seq`,
   ).filter((att) => attestationSeen(state, ctx, att));
 }
 
@@ -174,7 +176,7 @@ export function hypothesisFence(
 /** An attestation as given from outside, judged and ready to hold: its form, what it cites, the date it states (a
  *  source row's or a testimony's; a dated fact's is read from the fact), its directness and grade. */
 export type GivenAttestation = {
-  readonly form: "dated_fact" | "source_row" | "testimony";
+  readonly form: "dated_fact" | "passage" | "source_row" | "testimony";
   readonly datedFact: DatedFactId | null;
   readonly passage: CitedPassage | null;
   readonly system: string | null;
@@ -190,7 +192,8 @@ export type GivenAttestation = {
 export type AttestationRefused =
   "arguments_malformed" | "text_malformed" | "date_malformed" | "part_unknown" | "passage_unknown";
 
-/** A dated fact's document and grade, where it is held and the call may see that document. */
+/** A dated fact's document and the grade it was given, which is what an attestation keeps (`gradeRead` reads it), where it
+ *  is held and the call may see that document. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 function datedFactSeen(
   state: TimeState,
@@ -212,7 +215,8 @@ function datedFactSeen(
 /** Judges an attestation from outside: a dated fact a member cites, with the passage that states the happening (or
  *  `null`), or a member's testimony with its stated basis and the date it states (or `null`). Each may say whether it
  *  states the happening directly (the default) or reports it. A captured document attests only through a dated fact;
- *  a source's row attests only through `importSourceRows`. */
+ *  a source's row attests only through `importSourceRows`. A relation alone (`ofRelation`), which has no day, may rest on
+ *  the passage that states it: read once, and so C. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export function givenAttestation(
@@ -220,6 +224,7 @@ export function givenAttestation(
   ctx: CallContext,
   value: unknown,
   tx: Transaction | null = null,
+  ofRelation = false,
 ): GivenAttestation | AttestationRefused {
   if (!isObject(value)) return "arguments_malformed";
   const directness = value.directness ?? "direct";
@@ -243,6 +248,23 @@ export function givenAttestation(
       date: null,
       directness,
       grade: fact.grade,
+    };
+  }
+  if (ofRelation && "passage" in value) {
+    const at = passage(value.passage);
+    if (at === null || !keysAre(value, ["passage"], ["directness"])) return "arguments_malformed";
+    if (!state.captured(ctx, at.document)) return "passage_unknown";
+    return {
+      form: "passage",
+      datedFact: null,
+      passage: at,
+      system: null,
+      key: null,
+      testifier: null,
+      basis: null,
+      date: null,
+      directness,
+      grade: { scale: "capture", letter: "C" },
     };
   }
   if ("testimony" in value) {
@@ -271,7 +293,8 @@ export function givenAttestation(
 
 /** Holds an attestation of the event (or of a relation, with `event` `null`), returning its id; `unchecked` is
  *  the bound at which the record could not tell whether its passage lies in its document, or `null`. It attests an event
- *  of the kind the caller reads, and is numbered before what others state of that, which stands for whoever sees it. */
+ *  of the kind the caller reads, and is numbered before what others state of that, which stands for whoever sees it. It
+ *  keeps the document it was read from (`fact_from`), by which it is told who could see it once that is gone. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function holdAttestation(
   state: TimeState,
@@ -284,10 +307,11 @@ export function holdAttestation(
   const seq = nextSeq(tx, ATTESTATION);
   const id = must(allocateId(tx, ATTESTATION_ID, state.year(), null), "an attestation's id") as string as AttestationId;
   const [fact] = runIn(tx, sql`SELECT document FROM ${DATED_FACT} WHERE id = ${given.datedFact}`);
-  const at = state.readAt(textOrNull(fact?.document ?? null), given.passage?.document ?? null);
+  const from = textOrNull(fact?.document ?? given.passage?.document ?? null);
+  const at = state.readAt(from, given.passage?.document ?? null);
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${textOrNull(fact?.document ?? null)}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${at})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${from}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${at})`,
   );
   if (event !== null && given.passage !== null)
     runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${id}, ${given.passage.document})`);
@@ -538,7 +562,7 @@ function putOffFrom(
     sql`SELECT s.seq, s.value, s.put_off_from, s.attestation, a.form FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation WHERE s.event = ${event} AND s.part = 'status' ORDER BY s.seq DESC`,
   )) {
     const postponed = row.value === '"postponed"';
-    const everyCall = row.form !== "dated_fact";
+    const everyCall = isOpen(row.form);
     if (everyCall && !postponed) break;
     const kept = postponed ? putOffOf(textOrNull(row.put_off_from)) : NOTHING_KEPT;
     Object.assign(said, kept.said);
@@ -672,6 +696,26 @@ export function datedBy(state: TimeState, attestation: AttestationId, tx: Transa
 
 // ---- reading an event ----
 
+/** Whether an attestation of that form rests on no document, so that every member sees it: a testimony or a source's row,
+ *  and no other. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const isOpen = (form: unknown): boolean => form === "testimony" || form === "source_row";
+
+/** The documents that an attestation's row names, each once, by which alone it is told who may see it: `null` where its
+ *  form is open to every member (`isOpen`). Of a passage alone it is that passage's; of any other form, one that no code
+ *  here knows among them, its dated fact's and its passage's. One that is missing is `null`, which nobody sees, so a form
+ *  forgotten here hides what it states and opens nothing. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function documentsNamed(row: Readonly<Record<string, unknown>>): readonly (string | null)[] | null {
+  if (isOpen(row.form)) return null;
+  const stating = textOrNull(row.passage ?? null);
+  const passage = stating === null ? null : (json<CitedPassage>(stating).document as string);
+  if (row.form === "passage") return [passage];
+  const fact = textOrNull(row.fact_document ?? null);
+  return passage === null ? [fact] : [...new Set([fact, passage])];
+}
+
 /** Whether an attestation was made of a file that has given way since, its dated fact's document's or its passage's. One
  *  instant tells it of both, since no act rests on a dated fact read in a file that was gone by then. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -681,20 +725,18 @@ export const isOutdated = (state: TimeState, row: Readonly<Record<string, unknow
 /** The documents by which an attestation is so, each once. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknown>>): readonly string[] {
-  if (row.form !== "dated_fact") return [];
-  const documents = [row.fact_document ?? row.fact_from, row.passage && json<CitedPassage>(row.passage).document];
+  const documents = (documentsNamed(row) ?? []).map((one) => one ?? row.fact_from);
   return [...new Set(documents)].filter(
     (one): one is string => typeof one === "string" && state.wentBefore(one, row.made_at),
   );
 }
 
-/** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the
- *  fact's document and the passage's, and neither was read in a file that gave way. */
+/** What the call may see of an attestation: a testimony and a source's row always; any other where it sees each document
+ *  that it names (`documentsNamed`), and none was read in a file that gave way. */
 export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
-  if (row.form !== "dated_fact") return true;
-  if (row.fact_document === null || !state.sees(ctx, text(row.fact_document))) return false;
-  if (row.passage !== null && !state.sees(ctx, json<CitedPassage>(row.passage).document)) return false;
-  return !isOutdated(state, row);
+  const named = documentsNamed(row);
+  if (named === null) return true;
+  return named.every((one) => one !== null && state.sees(ctx, one)) && !isOutdated(state, row);
 }
 
 /** What the call may see of an event's place in time: its attestations the call sees, their ids, the one that governs
@@ -967,22 +1009,33 @@ export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId)
     .sort();
 }
 
-/** An attestation row as the contract's `Attestation`. */
-export function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
-  const by: AttestedBy =
-    row.form === "dated_fact"
-      ? {
-          datedFact: text(row.dated_fact) as DatedFactId,
-          passage: row.passage === null ? null : json<CitedPassage>(row.passage),
-        }
-      : row.form === "source_row"
-        ? { sourceRow: { system: text(row.system), key: text(row.source_key) } }
-        : { testimony: { author: text(row.testifier) as Actor, basis: text(row.basis) } };
+/** What an attestation of an event rests on. */
+function attestedBy(row: Readonly<Record<string, unknown>>): AttestedBy {
+  if (row.form === "dated_fact") {
+    const passage = row.passage === null ? null : json<CitedPassage>(row.passage);
+    return { datedFact: text(row.dated_fact) as DatedFactId, passage };
+  }
+  if (row.form === "source_row") return { sourceRow: { system: text(row.system), key: text(row.source_key) } };
+  return { testimony: { author: text(row.testifier) as Actor, basis: text(row.basis) } };
+}
+
+/** An attestation row as the contract's `Attestation`, with how its dated fact was read (`gradeRead`). */
+export const attestationOf = (
+  row: Readonly<Record<string, unknown>>,
+  governing: AttestationId | null,
+): Attestation => ({ ...attestedOf(row, governing), by: attestedBy(row) });
+
+/** The same of what a relation rests on, a passage alone among them, which gives no event its day. */
+export const relationAttestationOf = (row: Readonly<Record<string, unknown>>): RelationRead["attestation"] => ({
+  ...attestedOf(row, null),
+  by: row.form === "passage" ? { passage: json<CitedPassage>(row.passage) } : attestedBy(row),
+});
+
+function attestedOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Omit<Attestation, "by"> {
   return {
     id: text(row.id) as AttestationId,
-    by,
     directness: text(row.directness) as Attestation["directness"],
-    grade: json<Grade>(row.grade),
+    grade: gradeRead(row.grade, row),
     governs: row.id === governing,
     ...(row.form === "dated_fact" && { inText: inTextOf(row) }),
     ...uncheckedOf(row),
@@ -1140,7 +1193,7 @@ export function offReadBy(
 
 // ---- who could see what is kept ----
 
-/** The documents an attestation rests on, each `null` where its dated fact was purged; none for a testimony or a
+/** The documents an attestation rests on, one `null` where its dated fact was purged; none for a testimony or a
  *  source's row; and the id itself where no attestation has it. */
 export function documentsOf(state: TimeState, id: string, tx: Transaction | null = null): readonly (string | null)[] {
   const [row] = rowsIn(
@@ -1149,9 +1202,7 @@ export function documentsOf(state: TimeState, id: string, tx: Transaction | null
     sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
   );
   if (row === undefined) return [id];
-  if (row.form !== "dated_fact") return [];
-  const passage = row.passage === null ? [] : [json<CitedPassage>(row.passage).document as string];
-  return [...new Set([textOrNull(row.fact_document), ...passage])];
+  return documentsNamed(row) ?? [];
 }
 
 /** The documents an attestation rests on, as it was held: those a purge or an expunging has cleared since too; an
@@ -1163,7 +1214,7 @@ export function documentsOnce(state: TimeState, id: string, tx: Transaction | nu
     sql`SELECT form, fact_from, json_extract(passage, '$.document') AS passage_of FROM ${ATTESTATION} WHERE id = ${id}`,
   );
   if (row === undefined) return [id];
-  if (row.form !== "dated_fact") return [];
+  if (isOpen(row.form)) return [];
   return [...new Set([textOrNull(row.fact_from) ?? id, textOrNull(row.passage_of)])].filter((one) => one !== null);
 }
 

@@ -93,15 +93,15 @@ export async function mayCite(
 }
 
 /** Judges what an attestation cites, given from outside or named by the id of one held, which the act then rests on
- *  anew: its dated fact's document, where the call may see it, and the passage stating the happening.
+ *  anew: its dated fact's document, where the call may see it, and the passage stating the happening, or a relation.
  *  A caller who is no member, whose act is refused, has nothing judged. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<Judged> {
   const value = typeof given === "string" ? held(state, given) : given;
-  if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string")
-    return accept({ bounds: [], isOfNow: () => true });
+  if (!isMember(ctx) || !isObject(value)) return accept({ bounds: [], isOfNow: () => true });
+  const fact = typeof value.datedFact === "string" ? value.datedFact : null;
   const documents = state
-    .rows(sql`SELECT document FROM ${DATED_FACT} WHERE id = ${value.datedFact}`)
+    .rows(sql`SELECT document FROM ${DATED_FACT} WHERE id = ${fact}`)
     .map((row) => text(row.document))
     .filter((document) => state.sees(ctx, document));
   return mayCite(state, ctx, [passage(value.passage)], documents);

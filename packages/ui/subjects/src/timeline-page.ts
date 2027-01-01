@@ -395,11 +395,13 @@ export const chooseHappened = ({
     pager("done", turned, next, turn),
   );
 
-/** The documents an event's records rest on. */
-export const restsOnDocuments = ({ attestations }: Pick<Event, "attestations">): readonly string[] =>
-  attestations.flatMap(({ by }) => ("datedFact" in by && by.passage !== null ? [by.passage.document] : []));
-/** What a record behind an event rests on, in plain words, for a list to choose from. */
-export function restsOn({ by }: Event["attestations"][number], names: Names): View {
+/** What a record behind an event or a link rests on. */
+type Resting = Pick<RelationRead["attestation"], "by">;
+/** The documents that records behind an event or a link rest on. */
+export const restsOnDocuments = ({ attestations }: { readonly attestations: readonly Resting[] }): readonly string[] =>
+  attestations.flatMap(({ by }) => ("passage" in by && by.passage !== null ? [by.passage.document] : []));
+/** What a record behind an event or a link rests on, in plain words, for a list to choose from. */
+export function restsOn({ by }: Resting, names: Names): View {
   if ("sourceRow" in by) return said({ key: "screen.subject.from-system", values: { system: by.sourceRow.system } });
   if ("testimony" in by)
     return together(

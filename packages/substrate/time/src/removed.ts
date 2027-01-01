@@ -18,7 +18,7 @@ import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
 import { ROLES } from "./declare.ts";
-import { attestedOnce, kindSeen, standing } from "./events.ts";
+import { attestedOnce, isOpen, kindSeen, standing } from "./events.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CONCERN, DATED_FACT, EVENT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
@@ -28,7 +28,7 @@ const keepsOf = ({ store, record }: TimeState): KeepsNotes => ({ store, record, 
 /** What an attestation rests on: the documents it was read in, one a purge cleared before it was kept standing as the
  *  attestation itself, which nobody sees by that; none for a testimony or a source's row. */
 const readBy = (row: Row): ReadThen => ({
-  readIn: (row.form === "dated_fact"
+  readIn: (!isOpen(row.form)
     ? [
         ...new Set(
           [textOrNull(row.fact_from) ?? text(row.id), textOrNull(row.passage_of)].filter((one) => one !== null),
@@ -82,7 +82,7 @@ const told = (
 const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly ReadThen[] =>
   state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form = 'dated_fact' OR o.beside IS NOT NULL`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
     )
     .flatMap((row) => readBeside(state, ctx, row))
     .filter(({ readIn }) => readIn.length > 0);
@@ -105,7 +105,7 @@ const participantsRemoved = (
     "party",
     state
       .rows(
-        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, p.role FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${event} AND p.replaced_by IS NULL AND a.form = 'dated_fact'`,
+        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, p.role FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${event} AND p.replaced_by IS NULL AND a.form NOT IN ('testimony', 'source_row')`,
       )
       .filter(({ role }) => roles === null || roles.includes(text(role)))
       .map(readBy),
@@ -176,7 +176,7 @@ function concerningRead(
   const letters = canonicalJson([...gaveWay]);
   return state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, l.event, l.role FROM (SELECT event, attestation, NULL AS role FROM ${CONCERN} WHERE target = ${concerning} UNION SELECT event, attestation, role FROM ${PARTICIPANT} WHERE entity = ${concerning} AND replaced_by IS NULL) l JOIN ${EVENT} e ON e.id = l.event JOIN ${ATTESTATION} a ON a.id = l.attestation WHERE e.absorbed_into IS NULL AND a.form = 'dated_fact' AND (a.fact_from IN (SELECT value FROM json_each(${letters})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${letters})))`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, l.event, l.role FROM (SELECT event, attestation, NULL AS role FROM ${CONCERN} WHERE target = ${concerning} UNION SELECT event, attestation, role FROM ${PARTICIPANT} WHERE entity = ${concerning} AND replaced_by IS NULL) l JOIN ${EVENT} e ON e.id = l.event JOIN ${ATTESTATION} a ON a.id = l.attestation WHERE e.absorbed_into IS NULL AND a.form NOT IN ('testimony', 'source_row') AND (a.fact_from IN (SELECT value FROM json_each(${letters})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${letters})))`,
     )
     .filter(({ role }) => roles === null || roles.includes(textOrNull(role)))
     .filter((row) => kinds === null || kinds.includes(kindSeen(state, ctx, text(row.event) as EventId)))
