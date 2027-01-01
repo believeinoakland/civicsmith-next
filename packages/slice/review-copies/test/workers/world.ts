@@ -1006,6 +1006,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     stands: true,
     evidence: {},
     wait: null,
+    untold: new Set(),
     asked: [],
   };
   if (options.composer !== false) value(registerDraftComposer(reviewCopies, composerOf(composing)));

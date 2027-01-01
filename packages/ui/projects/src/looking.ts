@@ -2,6 +2,7 @@
 // objective is about: a line to
 // look by, and what it finds, each with the act that takes it.
 
+import { type Apart, alikeIn, apartIn, apartSaid, askWho, kindWord, type WhoTold } from "@civicsmith/ui-apart";
 import {
   type Ask,
   called,
@@ -20,28 +21,25 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { askKnown, type Known, knownSaid } from "./known.ts";
 import { type Answer, OPS } from "./ops.ts";
+import { line } from "./parts.ts";
 
 /** What is being looked for: for what, and by which words. */
 export type Looking = { readonly for: "question" | "selected" | "about" | "flow"; readonly words: string } | null;
-/** What was found; and, by their ids, what tells those apart that share a name with another of them. */
-export type Found = Answer<"search"> & { readonly known?: Readonly<Record<string, Reading<Known>>> };
+/** What was found; and, by their ids, who those are today that share a name with another of them. */
+export type Found = Answer<"search"> & { readonly who?: Readonly<Record<string, Reading<WhoTold>>> };
 type Lane = Found["lanes"][number];
 type Subject = Extract<Lane, { readonly of: "subjects" }>["hits"][number]["subject"];
 
-const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
-/** The subjects found that share a name with another found, by what they are called or by another name of theirs. */
+const subjectsIn = (lanes: readonly Lane[]): readonly Subject[] =>
+  lanes.flatMap((lane) => (lane.searched && lane.of === "subjects" ? lane.hits.map(({ subject }) => subject) : []));
+/** Who each of the subjects found is today that shares a name with another found, where that can be asked. */
 // canon:b2hfhj — There is one entity per person across every role and every source
-function alikeIn(lanes: readonly Lane[]): readonly string[] {
-  const all: readonly Subject[] = lanes.flatMap((lane) =>
-    lane.searched && lane.of === "subjects" ? lane.hits.map(({ subject }) => subject) : [],
-  );
-  const names = all.map(({ id, label, aliases }) => ({ id, names: new Set([label, ...aliases].map(folded)) }));
-  return names
-    .filter((one) => names.some((other) => other.id !== one.id && [...one.names].some((name) => other.names.has(name))))
-    .map(({ id }) => String(id));
-}
+const whoAsked = (lanes: readonly Lane[], now: () => number) =>
+  alikeIn(subjectsIn(lanes)).flatMap((one) => {
+    const ask = askWho(one, now);
+    return ask === null ? [] : [{ id: String(one.id), ask }];
+  });
 
 const LANES = {
   question: ["team"],
@@ -52,7 +50,7 @@ const LANES = {
 /** How many are asked for: among what the team wrote only its questions are offered, and others may come first. */
 const ASKED = 50;
 
-export const lookedFor = (looking: Looking): Ask<Found> | null =>
+export const lookedFor = (looking: Looking, now: () => number): Ask<Found> | null =>
   looking === null || looking.words === ""
     ? null
     : taken(
@@ -69,17 +67,17 @@ export const lookedFor = (looking: Looking): Ask<Found> | null =>
             after: null,
             limit: ASKED,
           }),
-          ({ lanes }) => alikeIn(lanes).map(askKnown),
+          ({ lanes }) => whoAsked(lanes, now).map(({ ask }) => ask),
         ),
-        ({ given, each: known }): Found => ({
+        ({ given, each: who }): Found => ({
           ...given,
-          known: Object.fromEntries(
-            alikeIn(given.lanes).map((id, nth) => [id, known[nth] ?? ({ is: "waiting" } as const)]),
+          who: Object.fromEntries(
+            whoAsked(given.lanes, now).map(({ id }, nth) => [id, who[nth] ?? ({ is: "waiting" } as const)]),
           ),
         }),
       );
 
-type Offered = { readonly id: string; readonly name: View; readonly kind: Phrase; readonly known?: Reading<Known> };
+type Offered = { readonly id: string; readonly name: View; readonly kind: View; readonly apart?: Apart };
 function offered(found: Found, lane: Lane): readonly Offered[] {
   if (!lane.searched) return [];
   switch (lane.of) {
@@ -90,27 +88,28 @@ function offered(found: Found, lane: Lane): readonly Offered[] {
         return {
           id: String(document),
           name: name === "" ? said("screen.intake.no-name") : called(name),
-          kind: "screen.find.kind-document",
+          kind: said("screen.find.kind-document"),
         };
       });
-    case "subjects":
-      return lane.hits.map(({ subject }) => {
-        const id = String(subject.id);
-        const known = found.known?.[id];
+    case "subjects": {
+      const apart = apartIn({ items: subjectsIn([lane]), ...(found.who !== undefined && { who: found.who }) });
+      return lane.hits.map(({ subject: { id, label, kind } }) => {
+        const tells = apart.get(id);
         return {
-          id,
-          name: called(subject.label),
-          kind: "screen.find.kind-subject",
-          ...(known !== undefined && { known }),
+          id: String(id),
+          name: called(label),
+          kind: tells === undefined ? said("screen.find.kind-subject") : kindWord(kind),
+          ...(tells !== undefined && { apart: tells }),
         };
       });
+    }
     case "team":
       return lane.hits
         .filter(({ type }) => type === "inquiry")
         .map(({ item, title }) => ({
           id: String(item),
           name: title === null ? said("screen.find.no-title") : called(title),
-          kind: "screen.find.kind-question",
+          kind: said("screen.find.kind-question"),
         }));
     case "records":
       return lane.hits
@@ -118,7 +117,11 @@ function offered(found: Found, lane: Lane): readonly Offered[] {
         .map(({ found: { record, shown } }) => {
           const name = shown.find(({ part }) => part === "name")?.value;
           const key = String(record).replace(/^progression:/, "");
-          return { id: key, name: called(typeof name === "string" ? name : key), kind: "screen.objective.a-flow" };
+          return {
+            id: key,
+            name: called(typeof name === "string" ? name : key),
+            kind: said("screen.objective.a-flow"),
+          };
         });
     default:
       return [];
@@ -166,11 +169,11 @@ export function choosing(given: {
               : together(
                   layout(
                     "sheet",
-                    ...all.map(({ id, name, kind, known }) =>
+                    ...all.map(({ id, name, kind, apart }) =>
                       row({
                         key: `${of}-${id}`,
                         words: strong(name),
-                        beneath: (known === undefined ? null : knownSaid(known)) ?? said(kind),
+                        beneath: line(kind, apart === undefined ? null : apartSaid(apart)),
                         end: already.includes(id) ? said("screen.project.there-already") : given.take(id),
                       }),
                     ),

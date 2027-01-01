@@ -55,6 +55,7 @@ import {
   reasonSlot,
   said,
   signaturesHeld,
+  stampKept,
   standsWhole,
   staysSlot,
   textHeld,
@@ -419,10 +420,7 @@ function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omi
   for (const { approval, version, print, stamp, fingerprint, kept } of approvalsHeld(state, text)) {
     if (version === sent) continue;
     if (stamp.sha256 !== null && !isFileWhole(state, { approval }))
-      runIn(
-        tx,
-        sql`UPDATE ${APPROVAL} SET stamp = ${JSON.stringify({ ...stamp, sha256: null })} WHERE act = ${approval}`,
-      );
+      runIn(tx, sql`UPDATE ${APPROVAL} SET stamp = ${stampKept({ ...stamp, sha256: null })} WHERE act = ${approval}`);
     if (!gone.has(version)) continue;
     const key = markKey(state, tx);
     const known = JSON.stringify(print.key === undefined ? keyedPrint(print, ...key) : print);

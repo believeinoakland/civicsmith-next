@@ -1,5 +1,6 @@
 // What Objective reads and remembers.
 
+import { askChosen, type Chosen } from "@civicsmith/ui-apart";
 import {
   type Address,
   type Ask,
@@ -11,7 +12,6 @@ import {
   said,
   type View,
 } from "@civicsmith/ui-shell";
-import { askKnown, type Known } from "./known.ts";
 import { type Looking, lookedFor } from "./looking.ts";
 import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -37,7 +37,7 @@ export type Reads = {
   /** Whom and what the objective, its condition and a change being written name. */
   readonly named: Beside<Answer<"readProject">, Labels>;
   /** What tells each of those the objective is about, or is to be, from another of the name. */
-  readonly known?: Beside<Answer<"readProject">, Known>;
+  readonly apart?: Beside<Answer<"readProject">, Chosen>;
   /** The flows that its condition asks for, by which their stages are named. */
   readonly flows: Beside<Answer<"readProject">, Answer<"readProgression">>;
   readonly aspirations: Beside<Answer<"aspirations">, Labels>;
@@ -122,12 +122,18 @@ const asksNoticed = (
   after: string | null,
 ) => look(OPS.noticedFindings, { project, states, after, limit: PAGE });
 
-/** The most of those it is about that are told so at once. */
+/** The most of those it is about that are told apart from another of the name at once. */
 const KNOWN = 20;
 
-export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
+export function asks(
+  address: Address,
+  memory: Memory,
+  _me: unknown,
+  _beside: unknown,
+  now: () => number,
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
-  const found = lookedFor(memory.looking);
+  const found = lookedFor(memory.looking, now);
   const work = look(OPS.readProject, { project });
   const needs = ({ condition }: Answer<"readProject">) =>
     (condition?.needs ?? []).flatMap((need) => (need.needs === "flow" ? [need] : []));
@@ -145,8 +151,8 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
         ...(memory.about ?? []),
       ]),
     ),
-    known: each(work, ({ objective }) =>
-      (memory.about ?? objective?.scope.about ?? []).slice(0, KNOWN).map((id) => askKnown(String(id))),
+    apart: each(work, ({ objective }) =>
+      (memory.about ?? objective?.scope.about ?? []).slice(0, KNOWN).map((id) => askChosen(String(id), now)),
     ),
     flows: each(work, (given) =>
       [...new Set(needs(given).map(({ progression }) => String(progression)))].map((key) =>

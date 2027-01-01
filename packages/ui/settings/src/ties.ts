@@ -4,6 +4,14 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { Capacity, Line, LineKind } from "@civicsmith/substrate-organisations";
 import {
+  askChosen,
+  type Chosen as ChosenRead,
+  chosenApart,
+  type Found,
+  labelSaid,
+  lookForWhom,
+} from "@civicsmith/ui-apart";
+import {
   type Ask,
   act,
   called,
@@ -36,20 +44,23 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { type AboutRead, apartAmong, askAbout, chosenNamed, labelAmong, offering } from "./about.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, done, line, pageAt, projectNamed, type Standings, space, type Turned, turning } from "./parts.ts";
 
 /** Something the record holds, chosen for a tie. */
 type Chosen = { readonly id: string; readonly name: string };
 type Reads = {
-  readonly ties: { readonly given: readonly Line[]; readonly each: readonly Reading<Answer<"labelsOf">>[] };
+  readonly ties: { readonly given: readonly Line[]; readonly each: readonly Reading<AboutRead>[] };
   readonly told: { readonly given: Answer<"tieDisclosuresOf">; readonly each: Standings };
   readonly matches: { readonly given: Answer<"tieMatches">; readonly each: Standings };
-  readonly found?: Answer<"subjectsNamed">;
+  readonly found?: Found;
+  /** What tells the one chosen for a tie from another of their name. */
+  readonly apart?: ChosenRead;
 };
 type Memory = {
   readonly kind: TieKind | null;
-  /** The words last searched for, and what was chosen of what they found. */
+  /** The words last searched for, empty where the press came with nothing typed, and what was chosen of what they found. */
   readonly words: string | null;
   readonly chosen: Chosen | null;
   /** How many were added on this visit: the fields of the next begin blank. */
@@ -60,8 +71,7 @@ type Memory = {
 };
 type Ties = ScreenView<Reads, Memory>;
 
-/** The most names asked for at once, the most found to choose from, and the most matches on a page. */
-const LABELS = 500;
+/** The most found to choose from, and the most matches on a page. */
 const FOUND = 25;
 const PAGE = 25;
 
@@ -112,28 +122,30 @@ const THEIR_ATTRIBUTIONS = {
   cover: "screen.members.tie-as-cover",
   name: "screen.members.tie-as-name",
 } as const satisfies Record<NonNullable<Line["attribution"]>, Phrase>;
-const attributionField = (name: string, label: Phrase): View =>
+/** The choice of it. Whoever may choose their cover reads there that it can be worked out whose it is, and the tie with it. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+const attributionField = ({ me }: Pick<Ties, "me">, name: string, label: Phrase): View =>
   field({
     name,
     label,
+    ...(me?.cover != null && { help: "screen.letter.cover-compared" as const }),
     takes: { one: Object.entries(ATTRIBUTIONS).map(([value, words]) => ({ value, words: said(words) })) },
     choices: "plain",
   });
 
-/** What is read of a member's ties: each, and the names of what they are to. */
+/** What is read of a member's ties: each, and of what they are to the names and what tells each apart. */
 export type TiesRead = Reads["ties"];
 /** What asks for the ties of a member, `null` for the one who asks. */
 // canon:ttfbje — A member's ties are seen by that member and by administrators
-export const tiesAsked = (member: string | null): Ask<TiesRead> =>
-  each(look(OPS.tiesOf, { member }), (all) =>
-    all.length === 0
-      ? []
-      : [look(OPS.labelsOf, { ids: [...new Set(all.map(({ to }) => to.entity))].slice(0, LABELS) })],
-  );
+export const tiesAsked = (member: string | null, now: () => number): Ask<TiesRead> =>
+  each(look(OPS.tiesOf, { member }), (all) => askAbout(tiedTo(all), now));
+const tiedTo = (all: readonly Line[]): readonly string[] => all.map(({ to }) => to.entity);
+/** What tells whom a tie is to from another of their name, as far as whoever reads it may see that. */
+const apartOf = (ties: Reading<TiesRead>, entity: string): View | null =>
+  ties.is === "read" ? apartAmong(tiedTo(ties.value.given), ties.value.each, entity) : null;
 
 const nameOf = (ties: Reading<TiesRead>, entity: string): View => {
-  const labels = ties.is === "read" ? ties.value.each.flatMap((one) => (one.is === "read" ? one.value : [])) : [];
-  const held = labels.find(({ id }) => id === entity);
+  const held = ties.is === "read" ? labelAmong(ties.value.each, entity) : undefined;
   const name = held?.label == null ? said("screen.ties.unnamed") : called(held.label);
   return thing({
     kind: "entity",
@@ -192,6 +204,7 @@ const tieRow = (ties: Reading<TiesRead>, tie: Line, theirs: boolean): RowParts =
   mark: withIcon(tie.kind === "related_to" ? "subject" : "group"),
   words: tieSaid(ties, tie, theirs),
   beneath: line(
+    apartOf(ties, tie.to.entity),
     together(said("screen.ties.declared"), space, moment(tie.at)),
     tie.attribution === null
       ? null
@@ -231,10 +244,13 @@ const listed = (ties: Reading<TiesRead>, theirs: boolean): View =>
               ...back.map((tie) =>
                 row({
                   ...tieRow(ties, tie, theirs),
-                  beneath: together(
-                    said({ key: "screen.ties.taken-back-by", values: { member: tie.withdrawn?.by ?? "" } }),
-                    space,
-                    tie.withdrawn === null ? null : moment(tie.withdrawn.at),
+                  beneath: line(
+                    apartOf(ties, tie.to.entity),
+                    together(
+                      said({ key: "screen.ties.taken-back-by", values: { member: tie.withdrawn?.by ?? "" } }),
+                      space,
+                      tie.withdrawn === null ? null : moment(tie.withdrawn.at),
+                    ),
                   ),
                   says: tie.withdrawn?.reason == null ? null : written(tie.withdrawn.reason),
                 }),
@@ -257,7 +273,8 @@ function whom({ memory, remember, readings }: Ties): View {
   if (chosen !== null)
     return layout(
       "box",
-      together(said("screen.ties.whom-chosen"), space, strong(called(chosen.name))),
+      together(said("screen.ties.whom-chosen"), space, strong(chosenNamed(chosen))),
+      chosenApart(readings.apart as Reading<ChosenRead> | undefined, labelSaid),
       press({
         label: "screen.ties.whom-other",
         means: "screen.ties.whom-other-means",
@@ -276,33 +293,17 @@ function whom({ memory, remember, readings }: Ties): View {
         label: "screen.ties.find",
         means: "screen.ties.find-means",
         icon: "search",
-        does: ({ typed }) => remember({ words: typed(name).trim() || null }),
+        does: ({ typed }) => remember({ words: typed(name).trim() }),
       }),
     ),
-    words === null
+    words === "" ? layout("note", said("screen.find.look-words-needed")) : null,
+    words === null || words === ""
       ? null
       : together(
-          state((readings.found ?? { is: "waiting" }) as Reading<Answer<"subjectsNamed">>, ({ items }) =>
-            items.length === 0
+          state((readings.found ?? { is: "waiting" }) as Reading<Found>, (found) =>
+            found.items.length === 0
               ? empty("screen.ties.none-found")
-              : field({
-                  name: "whom-found",
-                  label: "screen.ties.whom-which",
-                  takes: {
-                    one: items.map(({ id, label, kind }) => ({
-                      value: id,
-                      words: line(called(label), said(codeWord("entities", kind))),
-                    })),
-                  },
-                  choices: "plain",
-                  atOnce: {
-                    stands: "",
-                    choose: (id) => {
-                      const one = items.find((item) => item.id === id);
-                      if (one !== undefined) remember({ chosen: { id: one.id, name: one.label } });
-                    },
-                  },
-                }),
+              : offering(found, "whom-found", (chosen) => remember({ chosen })),
           ),
           naming({ memory, remember }),
         ),
@@ -377,7 +378,7 @@ function adding(view: Ties): View {
           takes: "line",
           ownWords: true,
         }),
-        attributionField(attribution, "screen.ties.disclosed"),
+        attributionField(view, attribution, "screen.ties.disclosed"),
         layout("note", said("screen.ties.disclosed-says")),
         act(OPS.declareTie, {
           label: "screen.ties.add-act",
@@ -433,7 +434,10 @@ function meeting(view: Ties): View | null {
                 key: `${project}-${tie}`,
                 mark: withIcon("noticed"),
                 words: line(projectNamed(project, standings), nameOf(view.readings.ties, entity)),
-                beneath: together(said("screen.ties.met-noticed"), space, moment(at)),
+                beneath: line(
+                  apartOf(view.readings.ties, entity),
+                  together(said("screen.ties.met-noticed"), space, moment(at)),
+                ),
                 says: isTold
                   ? said("screen.ties.told-already")
                   : fold(
@@ -442,7 +446,7 @@ function meeting(view: Ties): View | null {
                       layout(
                         "stack",
                         layout("note", said("screen.ties.tell-says")),
-                        attributionField(name, "screen.ties.tell-as"),
+                        attributionField(view, name, "screen.ties.tell-as"),
                         act(OPS.discloseTie, {
                           key: name,
                           args: ({ chosen }) => {
@@ -482,7 +486,11 @@ const disclosed = (view: Ties): View | null => {
               projectNamed(project, standings),
               held === undefined ? null : tieSaid(view.readings.ties, held),
             ),
-            beneath: line(said(ATTRIBUTIONS[attribution]), moment(at)),
+            beneath: line(
+              held === undefined ? null : apartOf(view.readings.ties, held.to.entity),
+              said(ATTRIBUTIONS[attribution]),
+              moment(at),
+            ),
           });
         }),
       ),
@@ -500,13 +508,14 @@ export const ties: Screen<Reads, Memory> = {
   title: "screen.ties.title",
   place: "settings",
   memory: { kind: null, words: null, chosen: null, added: 0, entered: 0, turned: [] },
-  asks: (_address, { words, turned }) => ({
-    ties: tiesAsked(null),
+  asks: (_address, { words, chosen, turned }, _me, _beside, now) => ({
+    ties: tiesAsked(null, now),
     told: each(look(OPS.tieDisclosuresOf, { member: null }), (all) => all.map(({ project }) => standingOf(project))),
     matches: each(look(OPS.tieMatches, { member: null, after: pageAt(turned), limit: PAGE }), ({ items }) =>
       items.map(({ project }) => standingOf(project)),
     ),
-    ...(words !== null && { found: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: FOUND }) }),
+    ...(chosen !== null && { apart: askChosen(chosen.id, now) }),
+    ...(words !== null && words !== "" && { found: lookForWhom(words, null, now, FOUND) }),
   }),
   draw: (view) =>
     together(

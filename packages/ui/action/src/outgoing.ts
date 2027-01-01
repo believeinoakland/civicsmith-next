@@ -148,7 +148,11 @@ export function printed(line: FaceLine, named: Named): Printed {
 
 /** Who approved something, as they chose to be credited. */
 export const creditSaid = (credit: Approval["stamp"]["author"]): Bit =>
-  "name" in credit ? { name: credit.name } : word(codeWord("basis", credit.level));
+  !("name" in credit)
+    ? word(codeWord("basis", credit.level))
+    : credit.name === null
+      ? word("screen.letter.cover-not-shown")
+      : { name: credit.name };
 
 /** What the stamp says: the team and what it has at stake; who wrote it and when; the bar of its project; and the digest
  *  by which anybody can check the bytes. */
@@ -207,12 +211,16 @@ export function topLine(words: string): string | null {
   return isHeading && line !== "" && line.length <= 120 ? line : null;
 }
 
+/** Whether the file would print a cover that isn't told here, as to anybody but whoever approved it. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const isCoverUntold = ({ stamp: { author } }: Pick<Approval, "stamp">): boolean =>
+  "name" in author && author.name === null;
 /** The file a member sends: whose it is, what is printed before the words, the words, the exhibits, and at the foot the
  *  exact text that the stamp is of, so that whoever gets it can check it. `null` where the approved file isn't there to
- *  be read. Of a records request the line it begins with stands above everything else too. */
+ *  be read, or would print a cover that isn't told here. Of a records request the line it begins with stands above everything else too. */
 export function fileText(approval: Approval, named: Named, isRequest = false): string | null {
   const { file, text } = approval;
-  if (file === null || text === null) return null;
+  if (file === null || text === null || isCoverUntold(approval)) return null;
   const first = isRequest ? topLine(file.words) : null;
   const parts: readonly (readonly string[])[] = [
     first === null ? [] : [first],

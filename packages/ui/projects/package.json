@@ -59,6 +59,7 @@
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
+    "@civicsmith/ui-apart": "workspace:*",
     "@civicsmith/ui-feed": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },

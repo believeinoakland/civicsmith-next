@@ -18199,6 +18199,34 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/apart:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../substrate/organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../substrate/people
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/assets:
     devDependencies:
       '@types/node':
@@ -18805,6 +18833,9 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
@@ -19011,6 +19042,9 @@ importers:
       '@civicsmith/substrate-people':
         specifier: workspace:*
         version: link:../../substrate/people
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
@@ -19353,6 +19387,9 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-feed':
         specifier: workspace:*
         version: link:../feed
@@ -19584,6 +19621,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../assets
@@ -19794,6 +19834,9 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

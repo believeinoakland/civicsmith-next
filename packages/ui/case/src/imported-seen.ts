@@ -140,7 +140,8 @@ export type Memory = Finding & {
 /** How many pages of the gaps are read at first, and how many more each time the member reads on. */
 export const PAGES = 6;
 export const NOTHING: Memory = {
-  ...{ looked: "", document: null, turned: {}, open: null, anew: null, sending: null, accepted: null, left: null },
+  ...{ looked: "", empty: false, document: null },
+  ...{ turned: {}, open: null, anew: null, sending: null, accepted: null, left: null },
   ...{ list: null, lens: null, under: null, project: null, question: null, removing: null, ground: null, done: {} },
   ...{ accepting: null, gapPages: PAGES, rests: null, laid: false },
 };
@@ -148,7 +149,7 @@ export type ImportedView = ScreenView<Reads, Memory>;
 /** What stands open is closed, once something was done here; and the fields of the form it was done by are empty again.
  *  What is typed in any other stays. */
 export const closed = (view: Pick<ImportedView, "memory">, form?: string): Partial<Memory> => ({
-  ...{ open: null, anew: null, sending: null, looked: "", document: null, removing: null, ground: null },
+  ...{ open: null, anew: null, sending: null, looked: "", empty: false, document: null, removing: null, ground: null },
   ...{ accepting: null, ...(form !== undefined && formDone(view, form)) },
 });
 

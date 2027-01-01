@@ -295,6 +295,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "person.already_public": "named because this is already public",
   "person.private_party": "a private party",
   "source.published_it": "they published it",
+  "source.gave_it": "it gave the document to the team",
   "source.consent": "named with their consent",
   "source.already_public": "already public: {citation}",
 

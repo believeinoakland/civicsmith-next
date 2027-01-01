@@ -7,8 +7,9 @@
 //
 //   the fact                                              its one place
 //   an act that bears on a draft's case                   `moved`
-//   the level a member chose, for one edition             `credit`, the newest row; its name and reason `credit_words`
-//   what a published edition showed of a credit           `credit_shown`, by the act that chose it; its name by that act
+//   the level a member chose, for one edition             `credit`, the newest row; its reason `credit_words`
+//   what a published edition showed of a credit           `credit_shown`, by the act that chose it
+//   the name a level shows                                the handle in the same row, or the roster's cover (`credit.ts`)
 //   whether a member may see a source, as they last chose `credit_sight`
 //   whose a contribution is, by its id                    `whose`
 //   that a member was asked, and what                     `credit_ask`
@@ -64,9 +65,17 @@ export const CREDIT = table("credit", ["project", "act"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, stood TEXT NOT NULL, kind TEXT NOT NULL, thing TEXT NOT NULL, member TEXT NOT NULL, level TEXT, gone INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
   sql`CREATE INDEX ${t}_of ON ${t} (project, draft, kind, thing, member, act)`,
 ]);
-export const CREDIT_WORDS = table("credit_words", ["project", "act"], (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, name TEXT, reason TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
-]);
+/** Until its second step it held the name that a level shows too, a cover among them, beside the handle that `credit` has
+ *  by the same act. Both tables leave the team in the open, so no name is kept: it is asked of the roster at each read. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const CREDIT_WORDS = table(
+  "credit_words",
+  ["project", "act"],
+  (t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, name TEXT, reason TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
+  ],
+  { migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} DROP COLUMN name`] }] },
+);
 /** `act` is the member's own act by which the level was chosen, in this edition or in one it was kept through; `gone`
  *  marks one whose words were expunged, which no later edition keeps. */
 export const CREDIT_SHOWN = table("credit_shown", ["project", "case_id", "edition", "kind", "thing", "member"], (t) => [

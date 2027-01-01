@@ -9,10 +9,14 @@ import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
+import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
+import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
+import { OUTCOME_SCREEN_WORDS } from "./outcome-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PEOPLE_SCREEN_WORDS } from "./people-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
@@ -14389,6 +14393,10 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
+    | keyof typeof GIVEN_SCREEN_WORDS
+    | keyof typeof OUTCOME_SCREEN_WORDS
+    | keyof typeof PEOPLE_SCREEN_WORDS
+    | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
@@ -14410,6 +14418,10 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
+  typeof GIVEN_SCREEN_WORDS &
+  typeof OUTCOME_SCREEN_WORDS &
+  typeof PEOPLE_SCREEN_WORDS &
+  typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
@@ -14427,6 +14439,10 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
+  ...GIVEN_SCREEN_WORDS,
+  ...OUTCOME_SCREEN_WORDS,
+  ...PEOPLE_SCREEN_WORDS,
+  ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,

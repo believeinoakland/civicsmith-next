@@ -197,7 +197,7 @@ export const Cases = casesObject({
     const sharing = { project: DUES, candidate, text: "So did we.", share: { cover: true, reach: "at the library" } };
     assert.deepEqual(await w.done("cy", C.respondToConflict, sharing), { given: true });
     const [latest, own] = await responses(w, TIPS, candidate, "bo");
-    assert.deepEqual([latest?.cover, latest?.reach, latest?.by], ["Heron", "at the library", null]);
+    assert.deepEqual([latest?.cover, latest?.reach, latest?.by], [{ name: "Heron" }, "at the library", null]);
     assert.equal(own?.by, "bo");
     assert.deepEqual(await w.told("bo"), [["unseen_conflicts", "responded"]]);
     assert.equal(

@@ -20,6 +20,7 @@ import {
   declareIdKind,
   type Heading,
   type Id,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
@@ -630,6 +631,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       organisations,
       jurisdiction: () => current,
       clock,
+      activeMember: () => true,
+      memberSince: () => "2000-01-01T00:00:00.000Z" as Instant,
       linkKey: "a key links' fingerprints are made under, of these cases",
     }),
   );

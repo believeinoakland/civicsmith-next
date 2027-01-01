@@ -81,7 +81,7 @@ export const Cases = casesObject({
       const second = at();
       assert.deepEqual(await told("fay"), [
         ["stepped_down", "bea", "only_administrator", null, second],
-        ["stepped_down", "ann", "only_administrator", null, first],
+        ["stepped_down", "ann", "stepped_down", null, first],
       ]);
       assert.deepEqual(await told("bea"), [["you_stepped_down", "bea", "you_stepped_down", null, second]]);
       await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("bea") } });

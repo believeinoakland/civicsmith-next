@@ -21,7 +21,7 @@ In that package's own pull request:
 2. Import each of its screens by name in `src/screens.ts`, and put them in `SCREENS`, under the package's name in a comment. One that somebody not signed in can open goes to `src/entry.ts` or `src/published.ts` instead, or, from another package, to a file of its own that `firstParts` of `src/start.ts` brings in at its address; its words go to `outside/` of `edge/words`. A member's screen has an address under `/app/`.
 3. Run this package's tests: they refuse two screens with one id, address, place or landmark, or that open one kind of thing.
 
-`ui/signing` holds no screen, so it has no place here. Nothing changes in `dist/bundler`: it bundles whatever this package imports.
+`ui/signing` and `ui/apart` hold no screen, so they have no place here. Nothing changes in `dist/bundler`: it bundles whatever this package imports.
 
 **A part of the frame** (`src/frame.ts`; `src/parts.ts` for one that serves members alone and is made by a package of screens) is `null` until a package offers it: whether this is a test Civicsmith, and another language's words. The assistant's panel is `ui/ai`'s and the wizard's guide `ui/wizards`', in `src/parts.ts`. Whoever builds one puts it there, with its op in `src/ops.ts` and the op's owner in the test.
 

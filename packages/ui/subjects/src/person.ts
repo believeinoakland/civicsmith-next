@@ -2,6 +2,7 @@
 
 import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
 import type { Entity } from "@civicsmith/substrate-entities";
+import { askApart, askWho, whoSaid, whoWent } from "@civicsmith/ui-apart";
 import {
   type Ask,
   called,
@@ -19,7 +20,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { askApart, lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { askRules } from "./due-rules.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
@@ -43,7 +44,7 @@ import {
   timelineOf,
   wentIn,
 } from "./parts.ts";
-import { askWho, countDocuments, namedIn, whoSaid, whoWent } from "./people-rows.ts";
+import { countDocuments, namedIn } from "./people-rows.ts";
 import { askDuties, dutiesOn } from "./person-duties.ts";
 import { askEvents, eventsOn } from "./person-events.ts";
 import { factsOn, removing } from "./person-facts.ts";

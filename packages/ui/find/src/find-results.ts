@@ -1,6 +1,7 @@
 // What a search found: each part of the record by itself, how the words were read, what was looked in and what was not.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import { type Apart, apartIn, apartSaid } from "@civicsmith/ui-apart";
 import {
   act,
   called,
@@ -122,20 +123,7 @@ function takenBack(observations: Found["observations"], id: string): View | null
       );
 }
 
-type Subject = Extract<Searched, { readonly of: "subjects" }>["hits"][number]["subject"];
-const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
-/** Whether two share a name, by what they are called or by another name of theirs. */
-const isOfOneName = (one: Subject, other: Subject): boolean => {
-  const names = new Set([other.label, ...other.aliases].map(folded));
-  return one.id !== other.id && [one.label, ...one.aliases].some((name) => names.has(folded(name)));
-};
-/** What the answer holds of somebody that tells them from another of their name: their numbers, and since when they are
- *  followed. */
-// canon:b2hfhj — There is one entity per person across every role and every source
-const toldApart = ({ identifiers, registered }: Subject): readonly View[] => [
-  ...(identifiers.length === 0 ? [] : [called(identifiers.map(({ value }) => value).join(", "))]),
-  together(said("screen.subject.added-on"), space, moment(registered)),
-];
+const apartBeside = (apart: Apart | undefined): View | null => (apart === undefined ? null : apartSaid(apart));
 
 /** What is found in a part, a row for each, in the order the answer has them. */
 export function hitsOf(answer: Found, lane: Searched, names: Called): readonly Hit[] {
@@ -250,7 +238,10 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
           },
         };
       });
-    case "subjects":
+    case "subjects": {
+      // A search tells no posts, so those of one name are told apart here by what it does.
+      // canon:b2hfhj — There is one entity per person across every role and every source
+      const apart = apartIn({ items: lane.hits.map(({ subject }) => subject) });
       return lane.hits.map(({ key, subject, by, undetermined: fields }) => ({
         thing: { id: subject.id },
         row: {
@@ -260,7 +251,7 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
           beneath: line(
             said(codeWord("entities", subject.kind)),
             by === subject.label ? null : said({ key: "screen.find.known-as", values: { name: by } }),
-            ...(lane.hits.some((other) => isOfOneName(subject, other.subject)) ? toldApart(subject) : []),
+            apartBeside(apart.get(subject.id)),
             untold(fields),
           ),
           end: followed(
@@ -272,6 +263,7 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
           ),
         },
       }));
+    }
     case "records":
       return lane.hits.map(({ key, found }) => {
         const id = asText(found.record);

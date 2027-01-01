@@ -480,23 +480,31 @@ export const TEAM_COPY = {
   "misfit.table_repeated": "The copy names this part of the record twice: {what}",
   "empty.never_leaves": "This will be empty, because it is never copied out: {what}",
   "empty.only_locked":
-    "This will be empty, because it is about your team's sources, or about who gave something, and leaves only locked, in a complete copy: {what}",
+    "This will be empty, because it is about your team's sources, about who gave something, or about which cover name is whose, and leaves only locked, in a complete copy: {what}",
   "empty.kept_closed":
-    "This is about your team's sources, or about who gave something. Whatever of it members locked comes back closed, and each of them opens what they may see: {what}",
+    "This is about your team's sources, about who gave something, or about which cover name is whose. Whatever of it members locked comes back closed, and each of them opens what they may see: {what}",
   "empty.in_part": "Only some of this will be there: {what}",
   "empty.unstated": "The copy does not say what became of this: {what}",
   "empty.withheld": "This will be empty, because the copy was made without it: {what}",
   "kind.complete":
-    "It is a complete copy. What it holds of your team's sources, and of the words that may name who gave something, is locked. It stays closed until the members who locked it open their parts.",
+    "It is a complete copy. What it holds of your team's sources, of the words that may name who gave something, and of which cover name is whose, is locked. It stays closed until the members who locked it open their parts.",
   "kind.reduced": "It is a reduced copy.",
   "lacks.sources": "Who your team's sources are and what is held of them is left out.",
   "lacks.sources_unlocked":
-    "Whatever is held of your team's sources, or may name who gave something, is left out where nobody who may see it chose a passphrase in time. This is said of every complete copy. Only the members it concerns are told whether anything was.",
+    "Whatever is held of your team's sources, may name who gave something, or says which cover name is whose, is left out where nobody who may see it chose a passphrase in time. This is said of every complete copy. Only the members it concerns are told whether anything was.",
   "lacks.giver_words": "Words that members may read and that may name who gave something are left out.",
   "lacks.waiting_files": "Files still waiting in the inbox are left out.",
   "lacks.earlier_parts": "The locked parts of an earlier copy that was put back are left out, opened or not.",
   "lacks.held_copies":
     "Where a locked copy of something removed stays for a litigation hold, it is left out. Until such a hold ends, keep every Civicsmith that it stood in, even once your team's record is in another. This is said of every copy, hold or none.",
+  "lacks.cover_names":
+    "Which cover name goes with whose handle is left out. An administrator gives each member one anew after a move. What was sent or published under a cover name goes along as it went out, so whoever compares it with who wrote it may still tell whose it is.",
+  "lacks.own_ties": "The ties members declared are left out. Each member declares theirs anew after a move.",
+  "lacks.people_contacts":
+    "Addresses and other contacts that documents state of people are left out. They are recorded anew after a move, from the same documents.",
+  "lacks.standing_questions": "Members' standing questions are left out. Each member sets theirs up anew after a move.",
+  "lacks.reminders": "Members' reminders are left out. Each member sets theirs anew after a move.",
+  "lacks.security_tools": "The security tools your team connected are left out. They are connected anew after a move.",
   "left_out.private_leads":
     "Leads that members have not shared with a project are left out. Each of these members is told in Civicsmith.",
   "left_out.unstated": "This copy was made before copies said what of members' writing they leave out.",

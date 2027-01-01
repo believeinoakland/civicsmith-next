@@ -33,8 +33,8 @@ const REBUILDING = [
   "substrate-time",
 ];
 
-/** What is entered again in the new copy, drawn anew there, or lost: its rows never leave, but for `givers`, which
- *  leaves only locked, so that this reduced copy has none of it. */
+/** What is entered again in the new copy, drawn anew there, or lost: its rows never leave, but for `givers` and
+ *  `covers`, which leave only locked, so that this reduced copy has none of them. */
 const NEVER_LEFT = [
   "corpus__kernel_provenance__givers",
   "head__kernel_credentials__attempt_key",
@@ -42,6 +42,7 @@ const NEVER_LEFT = [
   "head__kernel_credentials__passwords",
   "head__kernel_credentials__sessions",
   "head__kernel_members__claim",
+  "head__kernel_members__covers",
   "head__kernel_members__invitations",
   "meaning__slice_bias__position_key",
 ];

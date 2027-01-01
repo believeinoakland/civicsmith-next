@@ -138,7 +138,7 @@ const roster = (view: Members, all: readonly RosterEntry[], administrators: numb
       {
         heading: "screen.members.cover",
         means: "screen.members.cover-means",
-        cell: ({ cover }) => (cover === null ? null : called(cover)),
+        cell: ({ cover }) => (cover === null ? quiet(said("screen.members.cover-none")) : called(cover)),
       },
       { heading: "screen.members.may", cell: maySaid },
       { heading: "screen.members.expertise", cell: expertiseSaid },
@@ -590,7 +590,7 @@ export const members: Screen<Reads, Memory> = {
     past: [],
   },
   // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
-  asks: ({ subject }, { leaving, ties }, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+  asks: ({ subject }, { leaving, ties }, me, _beside, now): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const standings = (projects: readonly string[]) =>
       projects.map((project) => look(OPS.projectStanding, { project }));
     return {
@@ -602,7 +602,7 @@ export const members: Screen<Reads, Memory> = {
             identity: look(OPS.identitySettings, {}),
             ballots: look(OPS.administratorBallots, {}),
             linksUsed: look(OPS.administratorLinksUsed, { member: null }),
-            ...((subject ?? ties) !== null && { ties: tiesAsked(subject ?? ties) }),
+            ...((subject ?? ties) !== null && { ties: tiesAsked(subject ?? ties, now) }),
             ...(leaving !== null && {
               pauses: each(look(OPS.memberPauses, { member: leaving }), ({ items }) =>
                 standings([...new Set(items.flatMap(({ project }) => (project === null ? [] : [project])))]),
