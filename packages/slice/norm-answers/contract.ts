@@ -35,8 +35,8 @@
 // (`wholeRestriction` of `kernel/record`), or recorded under this one; no other does, one purged among them. A norm, an
 // event's attestation, and what puts a norm in force or makes it bind count by the documents they rest on, an event behind
 // these by all those by which it was known as what names it was recorded (or, where that instant isn't kept, before it was
-// joined to any other): so an event joined into it since, or a later paper, takes nothing away, unless the whole record
-// gives it a day that these don't, which is then not known here; but a policy that
+// joined to any other) and that attest it still: so an event joined into it since, or a later paper, takes nothing away,
+// unless the whole record gives it a day that these don't, which is then not known here; but a policy that
 // other projects keep to themselves (`restrictedTo` of `declareNorm`), and whatever names one, counts for nothing here,
 // though its paper is open to all. Where their
 // owners' answer for the whole record rests on something that doesn't count here, and what the rest says can't be told,

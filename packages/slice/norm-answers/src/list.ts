@@ -114,7 +114,9 @@ function lineCounts(state: State, within: CallContext | null, project: string, l
   const seenBy = lineSeenHeld(state, line);
   if (seenBy === null) return false;
   const { documents, events, at } = seenBy;
-  const ofEvents = events.flatMap((event) => eventPapers(state, within, project, event, () => at));
+  const ofEvents = events.flatMap((event) =>
+    eventPapers(state, within, project, event, () => (at === null ? [] : [at])),
+  );
   return allCount(state, within, project, [...documents, ...ofEvents]);
 }
 /** The documents that a line rests on, those of its events among them, of those that count in the project. */
@@ -257,7 +259,8 @@ export const eventDocuments = (state: State, event: string): readonly string[] =
   return [...new Set([...(read.ok ? documentsIn(read.value) : []), ...(cited.ok ? cited.value : [])])];
 };
 /** The documents by which an event counts in a project where it stands behind how a norm holds or binds: those by which it
- *  was known as what names it was recorded (`at`; `null` where that isn't kept, by which it goes before any joining alone).
+ *  was known as what names it was recorded (`at`, each instant where several do, of which one is enough; of none that is
+ *  kept, those before any joining), and by which it is known still: what was withdrawn or removed since says nothing more.
  *  So neither another event joined into it since nor a later paper takes away what the project had. But its owners go by the
  *  day that the whole record gives it: where those papers don't give that one, or don't all count, it is all of its papers,
  *  by which it doesn't count, or does, as any other thing. */
@@ -267,35 +270,34 @@ function eventPapers(
   within: CallContext | null,
   project: string,
   event: string,
-  at: () => Instant | null,
+  at: () => readonly Instant[],
 ): readonly string[] {
   const all = eventDocuments(state, event);
   // Where all of them count, and nothing is asked of which may go, those are enough.
   if (state.mayGo === null && areOf(state, within, project, all)) return all;
-  const known = knownAtHeld(state, event, at());
-  const isBy = known !== null && areOf(state, within, project, known) && isDayBy(state, event, new Set(known));
-  return isBy ? known : all;
+  const instants = at();
+  for (const one of instants.length === 0 ? [null] : instants) {
+    const known = knownAtHeld(state, event, one)?.filter((document) => all.includes(document)) ?? null;
+    if (known !== null && areOf(state, within, project, known) && isDayBy(state, event, new Set(known))) return known;
+  }
+  return all;
 }
-/** The last of some instants, by the time they name. */
-const lastOf = (all: readonly (Instant | null)[]): Instant | null =>
-  all.reduce((last, at) => (last === null || (at !== null && Date.parse(at) > Date.parse(last)) ? at : last), null);
-/** When an event was named by what is held of some norms: by its declaration, a relation, an adoption or an override, by the
- *  last of them where it was by several; `null` by none whose instant is known here. */
-function namedAt(state: State, norms: Iterable<string>, event: string): Instant | null {
+/** When an event was named by what is held of some norms: by a declaration, a relation, an adoption or an override, the last
+ *  first; none where it was by nothing whose instant is known here. */
+function namedAt(state: State, norms: Iterable<string>, event: string, also: readonly Instant[] = []) {
   const names = (part: unknown) => idsIn(part, "EVT").has(event);
-  return lastOf(
-    [...new Set(norms)].flatMap((one): readonly Instant[] => {
-      const norm = one as NormId;
-      const [held, relations] = [normHeld(state, norm), boundsHeld(state, norm)];
-      const overrides = overridesHeld(state, { norm, path: null, date: ANY_DAY });
-      return [
-        ...(held.ok && names([held.value.period, held.value.basis]) ? [held.value.at] : []),
-        ...(relations.ok ? relations.value : []).flatMap(({ effective, at }) => (names(effective) ? [at] : [])),
-        ...adoptionsHeld(state, norm).flatMap(({ act, from, at }) => (names([act, from]) ? [at] : [])),
-        ...(overrides.ok ? overrides.value : []).flatMap(({ override: { until, at } }) => (names(until) ? [at] : [])),
-      ];
-    }),
-  );
+  const each = [...new Set(norms)].flatMap((one): readonly Instant[] => {
+    const norm = one as NormId;
+    const [held, relations] = [normHeld(state, norm), boundsHeld(state, norm)];
+    const overrides = overridesHeld(state, { norm, path: null, date: ANY_DAY });
+    return [
+      ...(held.ok && names([held.value.period, held.value.basis]) ? [held.value.at] : []),
+      ...(relations.ok ? relations.value : []).flatMap(({ effective, at }) => (names(effective) ? [at] : [])),
+      ...adoptionsHeld(state, norm).flatMap(({ act, from, at }) => (names([act, from]) ? [at] : [])),
+      ...(overrides.ok ? overrides.value : []).flatMap(({ override: { until, at } }) => (names(until) ? [at] : [])),
+    ];
+  });
+  return [...new Set([...also, ...each])].sort((one, other) => Date.parse(other) - Date.parse(one));
 }
 type Rule = Pick<Pair, "project" | "norm" | "portion" | "office">;
 /** The same; and, with no portion, whether the act is judged by the whole of it (`asRule`), so that what was done to a part
@@ -308,7 +310,7 @@ function factsOf(
   state: State,
   project: string,
   norm: string,
-  papers: (event: string, at: () => Instant) => readonly string[],
+  papers: (event: string, at: () => readonly Instant[]) => readonly string[],
 ): ReadonlyMap<string, readonly string[]> {
   const { norms, whole } = state.given;
   const [relations, known] = [boundsHeld(state, norm as NormId), knownHeld(state, norm as NormId)];
@@ -316,7 +318,7 @@ function factsOf(
     ...(relations.ok ? relations.value : [])
       .filter(({ from, to }) => ![from, to].some((end) => isKeptFrom(state, project, end.norm)))
       .map(({ id, cites, effective, at }) => {
-        const day = effective !== null && "event" in effective ? papers(effective.event, () => at) : [];
+        const day = effective !== null && "event" in effective ? papers(effective.event, () => [at]) : [];
         return [id as string, [...documentsIn(cites), ...day]] as const;
       }),
     ...(known.ok ? known.value : []).map((one) => [one.id as string, documentsIn(one.source)] as const),
@@ -331,7 +333,7 @@ function answerCounts(
   answer: unknown,
 ): boolean {
   const facts = [...idsIn(answer, "NRF")];
-  const papers = (event: string, at: () => Instant | null) => eventPapers(state, within, project, event, at);
+  const papers = (event: string, at: () => readonly Instant[]) => eventPapers(state, within, project, event, at);
   const held = facts.length === 0 ? null : factsOf(state, project, norm, papers);
   const norms = [norm, ...idsIn(answer, "STD")];
   return (
@@ -796,9 +798,9 @@ export function boundOn(
     ...[...seen.values()].flatMap((by) => by?.events ?? []),
   ]);
   const atLines = (event: string) =>
-    [...seen.values()].flatMap((by) => (by?.events.some((one) => one === event) === true ? [by.at] : []));
+    [...seen.values()].flatMap((by) => (by?.events.some((one) => one === event) === true ? (by.at ?? []) : []));
   const papersOf = (event: string) =>
-    eventPapers(state, within, project, event, () => lastOf([namedAt(state, norms, event), ...atLines(event)]));
+    eventPapers(state, within, project, event, () => namedAt(state, norms, event, atLines(event)));
   const kept = keptOf(state, project, [
     ...norms,
     // Another edition of one, whose adoption is a sign that an earlier one ended, may have been adopted by such a norm too.

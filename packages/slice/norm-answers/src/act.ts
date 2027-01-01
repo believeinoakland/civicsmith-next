@@ -97,6 +97,8 @@ export function isDayBy(state: State, event: string, documents: ReadonlySet<stri
     const when = fact.stale === undefined ? canonicalJson(fact.value) : null;
     return rests.every((one) => documents.has(one)) ? [{ id, governs, when }] : [];
   });
+  // By none of these papers anything tells of it any more, whatever another one leaves undated.
+  if (own.length === 0) return false;
   const isOffThere = held.putOff || held.status === "canceled";
   if (isOff(state, held, new Set(own.map(({ id }) => id))) !== isOffThere) return false;
   if (own.some(({ governs }) => governs)) return true;
