@@ -83,8 +83,10 @@ export const answersOf = starter("slice-norm-answers", (w) => {
   );
 });
 
+/** The prepared cases as a test gives them. Where it doesn't say by which one a finding stands now, it is its own. */
+type HeldGiven = Omit<HeldCases, "now"> & Partial<Pick<HeldCases, "now">>;
 /** The prepared cases, which a test changes at any moment. */
-export const preparedOf = starter("the prepared cases", (): { held: HeldCases } => ({
+export const preparedOf = starter("the prepared cases", (): { held: HeldGiven } => ({
   held: {
     findings: () => ({ held: [], untold: false }),
     stands: () => null,
@@ -127,6 +129,11 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       held: {
         findings: (ctx, project, question) => prepared.held.findings(ctx, project, question),
         stands: (project, preparation) => prepared.held.stands(project, preparation),
+        now: (project, pinned) => {
+          if (prepared.held.now !== undefined) return prepared.held.now(project, pinned);
+          const stands = prepared.held.stands(project, pinned.preparation);
+          return stands === null ? null : { finding: pinned, stands };
+        },
         movedAfter: (project, after, limit) => prepared.held.movedAfter(project, after, limit),
       },
       contribute: authority.contribute,

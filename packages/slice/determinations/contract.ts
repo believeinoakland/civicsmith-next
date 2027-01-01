@@ -36,7 +36,8 @@
 // | Pinned as | It is now | It |
 // |---|---|---|
 // | held | held | stands |
-// | held | void | falls, `check_void`, for good: a new check is another prepared case |
+// | held | void, and the last one prepared for the same edition is held, can't be told or is published, with the finding in it | is from then on pinned in that one, and stands or falls by it |
+// | held | void otherwise: withdrawn, prepared again without the finding, or void again | falls, `check_void`, while that is so |
 // | held | undetermined, or no such prepared case | falls, `check_unread`, while that is so |
 // | held | published | is from then on published, at that edition, by itself, and keeps when it was checked |
 // | published | the newest, or a newer one is out | stands; a newer one stirs |
@@ -269,8 +270,9 @@ export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = bundles.DETERMINAT
 export type Determinations = Branded<object, "Determinations">;
 
 /** What determinations asks of `slice/case-preparation`, made by the root from its `heldFindings`,
- *  `heldStateOf` and `heldMovedAfter`. `findings` applies the call's sight; `untold` says whether another case
- *  has the finding whose state can't be told; the others apply none. `stands` answers `null` for no such case. */
+ *  `heldStateOf`, `heldNow` and `heldMovedAfter`. `findings` applies the call's sight; `untold` says whether another case
+ *  has the finding whose state can't be told; the others apply none. `stands` answers `null` for no such case, and `now`, by which
+ *  prepared case a finding stands now, for none with that finding. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export type HeldCases = {
@@ -280,6 +282,10 @@ export type HeldCases = {
     question: unknown,
   ) => { readonly held: readonly HeldFinding[]; readonly untold: boolean };
   readonly stands: (project: Id<string>, preparation: Id<string>) => HeldState | null;
+  readonly now: (
+    project: Id<string>,
+    pinned: HeldFinding,
+  ) => { readonly finding: HeldFinding; readonly stands: HeldState } | null;
   readonly movedAfter: (
     project: Id<string>,
     after: number | null,

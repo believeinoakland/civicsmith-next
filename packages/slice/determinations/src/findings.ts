@@ -125,15 +125,19 @@ const acceptance = (state: State, ref: ImportedFindingRef): NowOf["accepted"] =>
   return { inForce: read.inForce, since: read.since, moves: movedIn(movesOf(state.given.importing, ref.imported)) };
 };
 
-/** A pin as it is taken now: a held one that was published is from then on published, at that edition. */
+/** A pin as it is taken now: a held one whose case was prepared again is pinned in the newer one, and one that was
+ *  published is from then on published, at that edition. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 function current(state: State, pin: Pin): { readonly pin: Pin; readonly now: "held" | "void" | null } {
   if (pin.arm !== "held") return { pin, now: null };
-  const { preparation, finding, checkedAt } = pin.finding;
-  const stands = state.given.held.stands(idOf(pin.project), preparation);
-  if (stands === null || stands.is === "undetermined") return { pin, now: null };
-  if (stands.is !== "published") return { pin, now: stands.is };
+  const its = state.given.held.now(idOf(pin.project), pin.finding);
+  if (its === null) return { pin, now: null };
+  const { stands } = its;
+  if (stands.is === "undetermined") return { pin: { ...pin, finding: its.finding }, now: null };
+  if (stands.is !== "published") return { pin: { ...pin, finding: its.finding }, now: stands.is };
   const at = { case: stands.as.case, edition: stands.as.edition };
+  const { finding, checkedAt } = its.finding;
   return { pin: { arm: "published", at, finding, checkedAt, newest: at.edition }, now: null };
 }
 const namedBy = (pin: Pin): FindingNamed => {

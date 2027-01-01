@@ -173,6 +173,7 @@ import {
 import {
   heldFindings as heldFindingsImpl,
   heldMovedAfter as heldMovedAfterImpl,
+  heldNow as heldNowImpl,
   heldStateOf as heldStateOfImpl,
   preparationsResting as preparationsRestingImpl,
   preparationsWorkedAfter as preparationsWorkedAfterImpl,
@@ -929,6 +930,19 @@ export const heldFindings: (
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldStateOf: (preparing: Preparing, project: Id<string>, preparation: Id<string>) => HeldState | null =
   heldStateOfImpl;
+/** Takes the handle, a project and a finding of a held case as it was pinned, and returns by which prepared case it stands
+ *  now and how: by its own, unless that is void and the last one prepared for the same edition of the same case has the
+ *  finding too and isn't void; then by that one, with the version, the role and the check it has there. So a case that is
+ *  prepared again, or published from then, carries on what rested on it. One withdrawn, or that leaves the finding out,
+ *  reads void. `null` for no such prepared case, or none with that finding. As `heldStateOf`, it can be asked within any
+ *  transaction, writes nothing and applies no sight. Internal. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+export const heldNow: (
+  preparing: Preparing,
+  project: Id<string>,
+  pinned: Pick<HeldFinding, "preparation" | "finding">,
+) => { readonly finding: HeldFinding; readonly stands: HeldState } | null = heldNowImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
  *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
  *  member looks again, or moves to the edition. Internal: it applies no sight. */
