@@ -76,7 +76,7 @@ const keyOf = (cite: Cite): string => JSON.stringify(citeAsked(cite));
 
 /** What a member said of a sentence that stands, as the next version is given it: what they resolved goes on where it
  *  covers every reason there is now, and else they are to look again. */
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 export const saidOf = ({ as, cites, resolved }: Sentence): Said => ({
   as,
   cites: cites.map(citeAsked),
@@ -238,7 +238,7 @@ const isStated = (given: string | null): given is Said["as"] => (STATED as reado
 
 /** Saying more of a sentence: how it is stated, what it rests on, and what becomes of what was pointed out. */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
   const { memory, remember } = view;
   const now = memory.marks[one.words] ?? saidOf(one);
