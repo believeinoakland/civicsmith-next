@@ -1,4 +1,6 @@
-# What each thing read says once its event was withdrawn (head c3111bff87, after the first reader)
+# What each thing read says once its event was withdrawn
+**Since 9663af6591, in column (b):** to whoever was told before, a cure reads `event_withdrawn` and stands no more, and a harm's part reads `undetermined` with `event_withdrawn`; whether all was put right is `not_addressed` or `undetermined`. To whoever wasn't told before, both are as none, as the rows below have it. `mayTell`, and so escalations and plans, is unchanged.
+
 (b) = could see the event, sees nothing of it now (`eventWithdrawn` answers them). "Hidden" = a paper that (b) can't see still holds the event; "none" = nothing does.
 
 | Read | (a) never saw the event | (b) withdrew it, or saw only what was withdrawn: hidden and none alike | before the mend, (b): hidden / none | (c) sees it by another paper |
