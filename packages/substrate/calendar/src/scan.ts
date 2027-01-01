@@ -92,7 +92,8 @@ function hold(state: CalendarState, tx: Transaction, day: string, finding: Findi
   const { progression, entity, stage, observed } = finding;
   const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
   const first = observed.anchors.find((one) => !wasOff(one, () => true));
-  const overdue = first?.passed === true && first.norm === undefined && observed.held.length === 0 && !observed.excused;
+  const beside = observed.held.length + (observed.withdrawn?.length ?? 0);
+  const overdue = first?.passed === true && first.norm === undefined && beside === 0 && !observed.excused;
   const derivation =
     overdue && first.when !== null
       ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }

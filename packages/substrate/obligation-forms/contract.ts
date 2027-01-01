@@ -87,7 +87,8 @@ export type OccurrenceTrigger = {
  *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still, as last marked, while `current` is
  *  as the call reads it now. The scheduler's own call with every
  *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. A cause
- *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known: to
+ *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known, or
+ *  whether its payments count as they did, an event that told two apart having been withdrawn: to
  *  whom no other makes it stale it is current, and its own `meets` is `null`, that of the cause being what it said before.
  *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These are
  *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. Only an

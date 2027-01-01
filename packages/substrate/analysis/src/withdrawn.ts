@@ -1,13 +1,23 @@
 // Whether a calculation rests on an event of which what the call saw was withdrawn, so that it says nothing any more of
-// whether a duty was met (`occurrenceEvidence`).
+// whether a duty was met, and no duty is overdue for that (`occurrenceEvidence`).
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { countedThrough } from "@civicsmith/substrate-datasets";
+import { concernsWithdrawn, factOf } from "@civicsmith/substrate-money";
 import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { heldAs, heldOrNone } from "./held.ts";
 import { inputsHeld } from "./inputs.ts";
+import { moneyUnder } from "./limits.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { shaKey } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+
+/** A calculation and each that it takes as an input, itself or through another. */
+function andBeneath(state: AnalysisState, calculation: string): ReadonlySet<string> {
+  const all = new Set([calculation]);
+  // A set goes on over what is added to it as it is gone through.
+  for (const id of all) for (const { ref } of inputsHeld(state, id)) if ("calculation" in ref) all.add(ref.calculation);
+  return all;
+}
 
 /** Whether what the call saw was withdrawn of an event by which the norm that a calculation is measured by binds or stood,
  *  or that a table, a set or a draw it counts was made from, itself or through a calculation it takes as an input. */
@@ -17,18 +27,14 @@ export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calcula
   const take = (ids: readonly string[]): void => {
     for (const id of ids) under.add(id);
   };
-  const ofCalculation = (id: string): void => {
+  for (const id of andBeneath(state, calculation)) {
     for (const { ref } of inputsHeld(state, id)) {
-      if ("calculation" in ref) calculations.add(ref.calculation);
-      else if ("table" in ref) take([ref.table]);
+      if ("table" in ref) take([ref.table]);
       else if ("set" in ref) take([ref.set]);
       else if ("draw" in ref) take([ref.draw]);
     }
     take(heldOrNone<EvaluationRead>(state, heldAs.read(id))?.binding?.flat(2) ?? []);
-  };
-  const calculations = new Set([calculation]);
-  // A set goes on over what is added to it as it is gone through.
-  for (const id of calculations) ofCalculation(id);
+  }
   for (const id of under) {
     if (id.startsWith("EVT-") && eventWithdrawn(state.time, ctx, id).length > 0) return true;
     const key = shaKey(id);
@@ -38,3 +44,22 @@ export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calcula
   }
   return false;
 }
+
+/** Whether a payment that the figures of a calculation, or of one it takes as an input, are judged by concerns such an event,
+ *  by which alone two may have been told apart: that its figures read otherwise may be for that. `beside`, asked for every reader at once, one of which something
+ *  else stands counts too. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const countsByWithdrawn = (
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+  beside: boolean,
+): boolean =>
+  [...andBeneath(state, calculation)]
+    .flatMap((one) => [...moneyUnder(state, ctx, one)])
+    .some((id) => {
+      if (concernsWithdrawn(state.money, ctx, id)) return true;
+      const fact = beside ? factOf(state.money, ctx, id) : null;
+      const concerns = fact?.ok === true ? fact.value.concerns : [];
+      return concerns.some((one) => one.startsWith("EVT-") && eventWithdrawn(state.time, ctx, one, true).length > 0);
+    });

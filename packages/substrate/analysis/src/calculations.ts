@@ -106,7 +106,7 @@ import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
 import { countsUnfound } from "./unfound.ts";
-import { restsOnWithdrawn } from "./withdrawn.ts";
+import { countsByWithdrawn, restsOnWithdrawn } from "./withdrawn.ts";
 import { keepRecompute, workedOut } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -896,7 +896,9 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id));
-      const isDoubted = meets !== false && stale.length > 0 && stale.every((by) => by === "limit");
+      // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
+      const mayRest = (by: StaleBy) => by === "figures" && countsByWithdrawn(state, ctx, text(row.id), isOfAll(ctx));
+      const isDoubted = meets !== false && stale.length > 0 && stale.every((by) => by === "limit" || mayRest(by));
       // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
       // it rests on.
       const isWithdrawn =
@@ -1250,7 +1252,8 @@ const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling
  *  sight alone is told each, held to anybody or not, since a paper that only some see may undo one for these; and as `null`
  *  one that holds for everybody: with every project in sight and with none. Where that its figures are read otherwise is
  *  marked for several readings, each by itself, and these are all, one more `null` says so; and so apart from these where it
- *  is whether its target's norm stands (`isOfLimit`), which goes with what the calculation said of the duty (`meets`), but
+ *  is whether its target's norm stands (`isOfLimit`), or that its figures read otherwise where an event was withdrawn that
+ *  they may be counted by (`countsByWithdrawn`), which goes with what the calculation said of the duty (`meets`), but
  *  for one by which the duty's rule wasn't met: this counts for nothing, stale by whatever. */
 // canon:m3nb22 — A count is a disclosure
 function stalingsTold(
@@ -1267,7 +1270,10 @@ function stalingsTold(
     if (by === null || isWhole || holds(by)) told.set(by, lapsed === null);
   const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
   const said = meets === false ? undefined : { meets };
-  const limits = new Set(said === undefined ? [] : [...told.keys()].filter((by) => isOfLimit(state, by)));
+  const isJudged = [...told.keys()].some((by) => by?.startsWith(JUDGED) === true);
+  const isByWithdrawn = said !== undefined && isJudged && countsByWithdrawn(state, ctx, calculation, isWhole);
+  const isDoubt = (by: Cause["by"]) => isOfLimit(state, by) || (isByWithdrawn && by?.startsWith(JUDGED) === true);
+  const limits = new Set(said === undefined ? [] : [...told.keys()].filter(isDoubt));
   const stalings: NonNullable<MeasuredEvidence["stalings"]>[number][] = [...told].map(([by, stands]) => ({
     ...{ by: isForAll(by) ? null : by, stands },
     ...(limits.has(by) ? said : {}),

@@ -427,7 +427,7 @@ function seenAs(state: CalendarState, ctx: CallContext, item: string): Id<string
 }
 
 /** Whether an item is an event of which what the call saw was withdrawn. */
-export const isWithdrawn = (state: CalendarState, ctx: CallContext, item: string): boolean =>
+const isWithdrawn = (state: CalendarState, ctx: CallContext, item: string): boolean =>
   eventIdOf(item) !== null && eventWithdrawn(state.time, ctx, item).length > 0;
 
 /** The same id, and that of an event of which what the call saw was withdrawn, which was placed all the same: the stage

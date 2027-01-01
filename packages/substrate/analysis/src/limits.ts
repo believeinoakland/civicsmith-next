@@ -40,7 +40,7 @@ export const within = (ctx: CallContext, projects: readonly string[]): CallConte
 /** The money facts by which the figures of a calculation are judged, for one reader or another. An act that some reader
  *  sees, the whole record sees, so none is named to anybody that isn't here. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-const moneyUnder = (state: AnalysisState, whole: CallContext, calculation: string): ReadonlySet<MoneyFactId> =>
+export const moneyUnder = (state: AnalysisState, whole: CallContext, calculation: string): ReadonlySet<MoneyFactId> =>
   factsBeside(
     state,
     whole,

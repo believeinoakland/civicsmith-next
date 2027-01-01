@@ -945,10 +945,14 @@ export type EventWithdrawal = PutRightBy & { readonly attestation: AttestationId
 /** Takes an event by any id it goes by, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
  *  id, to say what became of it, its words to members alone. Whether a paper the call doesn't see still attests it isn't
- *  told, and no act rests on one. */
+ *  told, and no act rests on one. With `beside`, of one that it still sees too: to keep for each reader, shown to none. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const eventWithdrawn: (time: Time, ctx: CallContext, event: string) => readonly EventWithdrawal[] =
-  reads.eventWithdrawn;
+export const eventWithdrawn: (
+  time: Time,
+  ctx: CallContext,
+  event: string,
+  beside?: boolean,
+) => readonly EventWithdrawal[] = reads.eventWithdrawn;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
@@ -1292,8 +1296,8 @@ export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "wh
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = reads.eventDateHeld;
 
 /** Takes an event's id, and answers, of each attestation it holds, the documents it rests on, none for
- *  one that rests on none; those deleted, expunged or purged since among them, and of one withdrawn too. For telling of a change after they are gone.
- *  Internal: it applies no sight, and names no document to anybody. */
+ *  one that rests on none; those removed since among them, and of one withdrawn too. For telling of a change after they
+ *  are gone. Internal: it applies no sight, and names no document to anybody. */
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   reads.eventAttestedOnce;
 

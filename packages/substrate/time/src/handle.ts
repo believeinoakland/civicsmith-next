@@ -127,12 +127,13 @@ export const eventPutOffFrom = (
 export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
 
-/** What was withdrawn of an event that the call sees no more, as whoever could see it may read. */
+/** What was withdrawn of an event that the call sees no more, as whoever could see it may read; or, `beside`, of one that
+ *  it still sees too. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function eventWithdrawn(time: Time, ctx: CallContext, id: string): readonly EventWithdrawal[] {
+export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside = false): readonly EventWithdrawal[] {
   const state = TimeState.of(time).serve();
   const event = standing(state, id);
-  if (event === null || attestationsSeen(state, ctx, event).length > 0) return [];
+  if (event === null || (!beside && attestationsSeen(state, ctx, event).length > 0)) return [];
   return withdrawnSeen(state, ctx, event).map(withdrawalOf);
 }
 
