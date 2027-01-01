@@ -10,5 +10,9 @@ What rests on a withdrawn event stays, and reads its day as not known. What each
 - `substrate/time` `withdrawEvent`, `bringEventBack`, `eventWithdrawn`, `EventFromSource`, `EventWithdrawal` -> none: new.
 - `substrate/time` `TeamTime`, `teamTime` -> none: one answer more, which `substrate/calendar` asks.
 - `substrate/time` `eventAttestedOnce`, `seenOrGone`, `attestationSeen`, `eventMovesSeen` -> none: what they answer of something withdrawn, which nothing was before.
-- `edge/words` `words` -> none: the words of two acts, a refusal and a cause.
+- `substrate/money` `concernsWithdrawn` -> none: new, asked by `substrate/obligations` alone.
+- `substrate/money` `*` -> none: of four other items the comment alone, in fewer words with no duty changed.
+- `substrate/obligation-forms` `UndeterminedReason`, `Match` -> none: one reason more, whose words are here; `ui/subjects` names it in the same pull request.
+- `substrate/calendar` `StageUndetermined`, `LateStageCount` -> none: one reason more, whose words are here.
+- `edge/words` `words` -> none: the words of two acts, a refusal, a cause, a reason of a duty and one of a stage.
 - `substrate/time` `*` -> none: of every other item the comment alone, in fewer words with no duty changed, or the cause that `CascadeReach` tells of besides.

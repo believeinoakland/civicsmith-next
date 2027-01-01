@@ -388,8 +388,11 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it
  *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it, nor, its source having
  *  ended, that this was before it was due; the order of the
- *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
- *  calculation made for it doesn't say whether that was enough. */
+ *  match and the due date is not settled; a trigger or evidence source could not be read; it was due, and a
+ *  calculation made for it doesn't say whether that was enough; or it was due, and what the call saw was withdrawn
+ *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, or by which its
+ *  law, or what stood in that law's place, was in force or not. So no duty is called late since something behind it was
+ *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | ConditionUndetermined
@@ -400,6 +403,7 @@ export type UndeterminedReason =
   | "due_between_days"
   | "match_undated"
   | "match_unsure"
+  | "event_withdrawn"
   | "due_day_not_found"
   | "order_unsettled"
   | "source_unread"
@@ -425,7 +429,8 @@ export type DueRead = AsJson<DueDate>;
  *  here. Until then the occurrence stands as without the match, which is given beside it all the while: pending until it is
  *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, as where the
  *  day still to come was found not to be in the passage cited for it, it is
- *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back.
+ *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back. So it
+ *  is, and the match stands, where what the call saw of its event was withdrawn (`event_withdrawn`).
  *
  *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
  *  or collected: of a figure that was proposed or adopted, or of money encumbered, incurred or assessed, it can't be told.

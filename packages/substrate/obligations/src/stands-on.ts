@@ -58,7 +58,7 @@ export function standsOnRead(
   const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
     if (source.kind !== "norm" && source.kind !== "court") return;
     const behind = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
-    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)]);
+    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn]);
     take(portionsIn(state, ctx, behind.portions));
   };
   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
@@ -125,7 +125,12 @@ export function standsOnRead(
       dueFrom != null &&
       (source.kind === "norm" || source.kind === "court") &&
       mayReadEnded(state, ctx, source, dueFrom);
-    takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, sourceEnded !== undefined || isOpen);
+    const isUntold = occurrence.reason === "event_withdrawn";
+    takeAnswer(
+      derivation.sourceInForce,
+      setOffOn(trigger, due) ?? days,
+      sourceEnded !== undefined || isOpen || isUntold,
+    );
     if (trigger.kind === "source") take([trigger.ref]);
     take(triggerFrom(state, ctx, obligation, occurrence, { governing, triggerSource }));
     take(answerFrom(state, ctx, fields, derivation.sourceInForce));

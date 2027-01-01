@@ -46,6 +46,7 @@ import {
   isEndless,
   isWithin,
   limitsOfEvent,
+  limitsOnce,
   type MatchSight,
   type Measured,
   matchSeen,
@@ -149,7 +150,7 @@ function limitsOfMatches(
   const byEvent = (id: string): LimitedTo => {
     events.add(id);
     const event = eventOf(state.time, whole, id);
-    return event.ok ? limitsOfEvent(state, event.value) : [];
+    return limitsOnce(state, whole, id, event.ok ? limitsOfEvent(state, event.value) : []);
   };
   const limits = matches.flatMap((match): LimitedTo => {
     const facts = match.payment ?? [];
@@ -577,7 +578,7 @@ async function recordPart(
           // One whose source ended before that day came is undetermined by that, and not since the day passed.
           isDayUnfound:
             reached === "undetermined" &&
-            standing.reason === "due_day_not_found" &&
+            (standing.reason === "due_day_not_found" || standing.reason === "event_withdrawn") &&
             (comesAt(its.occurrence.due as unknown as DueDate) ?? 0) <= Date.parse(asOf),
         };
         const as = {

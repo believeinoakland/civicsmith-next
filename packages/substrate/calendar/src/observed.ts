@@ -16,6 +16,7 @@ import {
   type EventOffs,
   eventListed,
   eventOffs,
+  eventWithdrawn,
   isDayUnfound,
   type LimitedTo,
   limitedTo,
@@ -25,7 +26,17 @@ import {
 } from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
 import { plain } from "./dates.ts";
-import { basisForce, excused, later, latestOf, normSeen, stageDue, standsAs } from "./progressions.ts";
+import {
+  basisForce,
+  excused,
+  isOpen,
+  isWithdrawn,
+  later,
+  latestOf,
+  normSeen,
+  stageDue,
+  standsAs,
+} from "./progressions.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, RAISED } from "./tables.ts";
@@ -68,7 +79,7 @@ type Sees = (id: AttestationId | Id<string>, to: LimitedTo) => boolean;
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const wasOff = ({ offs }: Pick<Anchor, "offs">, sees: Sees): boolean => offs !== null && offReadBy(offs, sees);
 
-/** What stands in a stage or after it: whether the whole team saw it; and else what shows it to whoever sees one of them,
+/** What stands in a stage or after it, or was withdrawn of what it was timed from: whether the whole team saw it; and else what shows it to whoever sees one of them,
  *  the document itself or an event's attestations, with who could see each. */
 type Held = {
   readonly item: Id<string>;
@@ -145,10 +156,13 @@ function anchorOf(
   };
 }
 
-/** What shows an item that not every member sees: the document itself, or an event's attestations. */
+/** What shows an item that not every member sees: the document itself, or an event's attestations, those withdrawn where
+ *  no other stands. */
 function shownBy(state: CalendarState, ctx: CallContext, item: Id<string>): Held["by"] {
-  const ids: readonly (AttestationId | Id<string>)[] =
-    eventIdOf(item) === null ? [item] : (eventListed(state.time, ctx, item)?.attestations ?? []).map(({ id }) => id);
+  const attested = (): readonly AttestationId[] =>
+    eventListed(state.time, ctx, item)?.attestations.map(({ id }) => id) ??
+    eventWithdrawn(state.time, ctx, item).map(({ attestation }) => attestation);
+  const ids: readonly (AttestationId | Id<string>)[] = eventIdOf(item) === null ? [item] : attested();
   return ids.map((id) => ({ id, limited: limitedTo(state.time, id) }));
 }
 
@@ -186,17 +200,23 @@ export function observe(
       ),
     ),
   ];
-  const inPlace = standing([stage.key, ...later(def.stages, stage.key)]).map((item) => ({
-    item,
-    open: (eventIdOf(item) === null ? team.document(item) : team.event(item)) !== null,
-  }));
+  const inPlace = (items: readonly Id<string>[]) => items.map((item) => ({ item, open: isOpen(team, item) }));
+  const own = inPlace(standing([stage.key, ...later(def.stages, stage.key)]));
   const isExcused = excused(state, def.key, entity, stage.key);
-  if (last === null && (stage.timing === null || isExcused || inPlace.some(({ open }) => open))) return null;
+  const isHeld = (items: typeof own) => last === null && items.some(({ open }) => open);
+  if (last === null && (stage.timing === null || isExcused || isHeld(own))) return null;
   const { timing } = stage;
-  const anchors =
-    timing === null ? [] : standing(stage.after).flatMap((item) => anchorOf(state, ctx, def, timing, item) ?? []);
+  const from = standing(stage.after);
+  const dated = from.map((item) => (timing === null ? null : anchorOf(state, ctx, def, timing, item)));
+  const anchors = dated.flatMap((one) => one ?? []);
   if (last === null && !anchors.some(({ passed }) => passed)) return null;
-  const held = inPlace.map((one) => ({ ...one, by: one.open ? [] : shownBy(state, ctx, one.item) }));
+  // What the stage was timed from till it was withdrawn stands against its being overdue by what comes after that.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const at = dated.findIndex((one) => one !== null && !wasOff(one, () => true));
+  const gone = from.filter((item, one) => (at < 0 || one < at) && isWithdrawn(state, ctx, item));
+  const before = inPlace(gone.filter((item) => !own.some((one) => one.item === item)));
+  if (isHeld(before)) return null;
+  const held = [...own, ...before].map((one) => ({ ...one, by: one.open ? [] : shownBy(state, ctx, one.item) }));
   const found: Observed = { timing, anchors, held, excused: isExcused, scanned: true };
   return isSame(last, found) ? null : found;
 }

@@ -169,7 +169,8 @@ function bears(state: CalendarState, one: Case, asked: Judged, today: string): L
  *  before the day counted from. One item placed in two instances is one case. What was placed in the late stage belongs
  *  to the cases it names. Where it names no event at all, it belongs to the one item its instance holds in the stage
  *  presupposed, a case or not; where that holds several, or where the event it names is no case, to none, since what
- *  concerns another meeting says nothing of this one. */
+ *  concerns another meeting says nothing of this one. None is late in an instance in which something placed was withdrawn,
+ *  as the whole team saw it: that can't be told, until a member takes it out. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -189,10 +190,13 @@ function casesOf(
   const cases = new Map<string, Case | null>();
   let counted = 0;
   const instances = new Map<string, { readonly held: Set<string>; readonly later: string[] }>();
+  /** The instances in which something was placed of which what was open to the team was withdrawn. */
+  const withdrawn = new Set<string>();
   for (const row of rows) {
     const entity = text(row.entity);
     const instance = instances.get(entity) ?? { held: new Set<string>(), later: [] };
     instances.set(entity, instance);
+    if (eventIdOf(text(row.item)) !== null && team.withdrawn(text(row.item) as Id<string>)) withdrawn.add(entity);
     if (row.stage === asked.stage) {
       instance.later.push(text(row.item));
       continue;
@@ -214,6 +218,8 @@ function casesOf(
     }
     instance.held.add(id);
   }
+  /** The cases beside which something was withdrawn that may have been there in time. */
+  const beside = new Set([...instances].flatMap(([entity, { held }]) => (withdrawn.has(entity) ? [...held] : [])));
   for (const { held, later } of instances.values())
     for (const item of later) {
       const one = laterOf(state, team, item as Id<string>);
@@ -223,9 +229,12 @@ function casesOf(
       for (const id of alone ? held : named) cases.get(id)?.later.set(one.item, one);
     }
   return [...cases]
-    .flatMap(([id, one]) =>
-      one === null ? [] : [{ item: id as Id<string>, bears: bears(state, one, asked, now) } as const],
-    )
+    .flatMap(([id, one]): readonly LateStageCase[] => {
+      if (one === null) return [];
+      const how = bears(state, one, asked, now);
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      return [{ item: id as Id<string>, bears: how === "out" && beside.has(id) ? "undetermined" : how }];
+    })
     .sort((a, b) => (a.item < b.item ? -1 : 1));
 }
 

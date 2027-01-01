@@ -487,12 +487,20 @@ export const progressionOf: (calendar: Calendar, key: string) => Outcome<Definit
  *  day is not known (`Event.putOff` of `substrate/time`), so nothing is overdue for it; `calendar_undetermined`, the
  *  count on the calendar is undetermined; `basis_undetermined`, the definition's basis names a norm that the call
  *  may see, and whose force is undetermined; of one it may not see nothing is told, and the stage reads as with no norm
- *  named. Codes, whose words are bound at the edge. */
+ *  named; `item_withdrawn`, what the call saw was withdrawn (`eventWithdrawn` of `substrate/time`) of an event placed in it,
+ *  in a stage after it, or in one it follows before what it would now be timed from, so that it is never called overdue, or
+ *  missing, for that, until the event is taken out (`takeOutOfStage`) or brought back. Codes, whose words are bound at
+ *  the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type StageUndetermined =
-  "order_undetermined" | "anchor_undated" | "anchor_postponed" | "calendar_undetermined" | "basis_undetermined";
+  | "order_undetermined"
+  | "anchor_undated"
+  | "anchor_postponed"
+  | "calendar_undetermined"
+  | "basis_undetermined"
+  | "item_withdrawn";
 
 /** What a stage of an instance reads, derived on every read and never stored: the items that stand in it (the head's
  *  rule "an item in a stage"), an event or a document the call may not see left out as if it were not placed; whether
@@ -827,7 +835,7 @@ export type LateStageAsked = {
 };
 
 /** How many cases the scope holds (`of`), in how many of them the stage was met late (`holds`), and in how many that
- *  cannot be told. */
+ *  cannot be told, as where something the whole team saw placed beside it was withdrawn. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 export type LateStageCount = { readonly holds: number; readonly of: number; readonly undetermined: number };
 

@@ -24,6 +24,7 @@ import { attestedIn, isDayIn, type PortionAt } from "./behind.ts";
 import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
 import { actsOn, endedBy, endingNorms, endReader } from "./ended.ts";
 import { type Gone, goneSeen, inForceOn, periodOf, turnsOf } from "./held.ts";
+import { isWithdrawn } from "./occurrences.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { addDays, canonical, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -165,6 +166,8 @@ export function forceBehind(
   readonly documents: readonly string[];
   readonly norms: readonly string[];
   readonly events: readonly DatedBy[];
+  /** The events that it goes by of which what the call saw was withdrawn. */
+  readonly withdrawn: readonly string[];
   /** The portions it was asked of: whoever isn't told of one asks of the whole, or is told nothing (`portionsIn`). */
   readonly portions: readonly PortionAt[];
 } {
@@ -172,7 +175,7 @@ export function forceBehind(
   const beside: string[] = [];
   const events = new Set<string>();
   const listed = state.listedBy(ctx);
-  if (!("answer" in read)) return { documents, norms: beside, events: [], portions: [] };
+  if (!("answer" in read)) return { documents, norms: beside, events: [], withdrawn: [], portions: [] };
   const portions: PortionAt[] = [];
   const dates = daysAsked(days, () => turnsFor(state, ctx, source, obligor));
   const reads =
@@ -398,16 +401,20 @@ export function forceBehind(
     const known = knownThroughOf(state.norms, ctx, id);
     for (const one of known.ok ? known.value : []) if (one.withdrawn === null) documents.push(one.source.document);
   }
+  const named = idsIn(answers);
+  const withdrawn = named.filter((id) => id.startsWith("EVT-") && !events.has(id) && isWithdrawn(state, ctx, id));
   const dated = [...events].sort().flatMap((id) => {
     const event = eventOf(state.time, ctx, id);
+    if (!event.ok && isWithdrawn(state, ctx, id)) withdrawn.push(id);
     return event.ok ? [datedBy(event.value)] : [];
   });
   for (const { event, governing, putOffBy } of dated)
     for (const one of [governing, putOffBy]) if (one !== null) documents.push(...attestedIn(state, ctx, event, one));
   return {
     documents: [...new Set(documents)].sort(),
-    norms: [...new Set([...beside, ...idsIn(answers)])].sort(),
+    norms: [...new Set([...beside, ...named])].sort(),
     events: dated,
+    withdrawn: [...new Set(withdrawn)].sort(),
     portions,
   };
 }

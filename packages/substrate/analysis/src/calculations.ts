@@ -106,6 +106,7 @@ import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
 import { countsUnfound } from "./unfound.ts";
+import { restsOnWithdrawn } from "./withdrawn.ts";
 import { keepRecompute, workedOut } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -896,8 +897,12 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id));
       const isDoubted = meets !== false && stale.length > 0 && stale.every((by) => by === "limit");
-      // Nor does the pass have to come first where the portion that it was measured against was withdrawn.
-      const isWithdrawn = meets === true && withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0;
+      // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
+      // it rests on.
+      const isWithdrawn =
+        meets === true &&
+        (withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0 ||
+          restsOnWithdrawn(state, ctx, text(row.id)));
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,

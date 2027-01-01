@@ -9,7 +9,7 @@ import { passageStands, readBefore } from "@civicsmith/kernel-passages";
 import { bundleHeld, heldAndVisible, type MechanicalOperation, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
-import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, eventDateHeld, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
@@ -162,11 +162,15 @@ export class NormsState {
     return readBefore(this.given.record, document, at);
   }
 
-  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. With
-   *  no sight none is hidden, and one that nothing states any more has no when (`whenOf`). */
+  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it; or did, till
+   *  what the call saw of it was withdrawn, so that what names it stays, with a day that isn't known. No act rests anything
+   *  new on one by this (`eventSeen`). With no sight none is hidden, and one that nothing states any more has no when
+   *  (`whenOf`). */
+  // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seesEvent(ctx: Asker, event: unknown): boolean {
-    return ctx === NO_SIGHT || eventOf(this.given.time, ctx, event).ok;
+    if (ctx === NO_SIGHT || eventOf(this.given.time, ctx, event).ok) return true;
+    return typeof event === "string" && eventWithdrawn(this.given.time, ctx, event).length > 0;
   }
 
   /** The event's when as the call may read it: `null` where it is not answered to the call, where nothing states one,

@@ -21,7 +21,7 @@ import { documentsIn } from "./behind.ts";
 import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
 import { endingNorms } from "./ended.ts";
 import type { ForceRests } from "./force.ts";
-import { matchSeen } from "./occurrences.ts";
+import { limitsOnce, matchSeen } from "./occurrences.ts";
 import { idsIn, type Rests } from "./rests.ts";
 import { canonical, json } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -221,6 +221,7 @@ export function limitsBehind(
     const event = eventOf(state.time, whole, id);
     if (event.ok) for (const one of event.value.attestations) named.add(one.id);
   }
-  const limits = [...named].flatMap((id) => limitedTo(state.time, id as Id<string>));
+  const own = [...named].flatMap((id) => limitedTo(state.time, id as Id<string>));
+  const limits = [...own, ...[...events].flatMap((id) => limitsOnce(state, whole, id, []))];
   return [...new Map(limits.map((one) => [canonical(one), one])).values()];
 }

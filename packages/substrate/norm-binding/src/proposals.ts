@@ -335,7 +335,7 @@ function proposalJudged(
   if (isMachine && !areNamesOfThings(state, ctx, proposal)) return refuse("arguments_malformed");
   const names = named(proposal, parts.value);
   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
-  if (!names.events.every((one) => state.seesEvent(ctx, one))) return refuse("event_unknown");
+  if (!names.events.every((one) => state.isEvent(ctx, one))) return refuse("event_unknown");
   return accept({
     cites: names.passages,
     write: (undetermined) => {
