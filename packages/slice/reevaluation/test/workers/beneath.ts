@@ -1174,7 +1174,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     keyOf,
     verdicts,
     time,
-    dimensions,
+    dimensions: dimensionsReader(dimensions),
     catalog,
     scheduler,
     draw,
