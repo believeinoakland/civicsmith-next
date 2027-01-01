@@ -41,7 +41,7 @@ export const Cases = casesObject({
         destroyLocked(tx, document, { ground: "unlawful_to_hold" }, by);
         return { ok: true, value: true } as const;
       };
-      value(transact(w.holds(REEVALUATION_PACKAGE).store, made, destroys));
+      value(transact(w.aboveStore, made, destroys));
       assert.equal(locked(), 0);
     },
 });
