@@ -1177,7 +1177,7 @@ export type DeterminationsForCases = {
 };
 /** An outcome that a published edition states and that the team stands by no longer, or an act that it sets beside a rule
  *  (`act`) and whose event was withdrawn since, as recorded by mistake. `carried` is the act that carried it, the
- *  determination that the edition states, or, of how an act stood to a rule, what names that outcome of that edition and why;
+ *  determination that the edition states, or, of how an act stood to a rule, what names that outcome of that edition;
  *  `is`, which it is: what came of an act (`success`, `addressed`, `cure`, `undone`), or that a rule wasn't followed
  *  (`breach`), was `followed` or `asked_nothing`; `says`, the words in which the edition states it, `null` where the record
  *  holds them no more and of an act; `determination`, where it is read, `null` for a success; `since`, as of the
@@ -1189,8 +1189,11 @@ export type DeterminationsForCases = {
  *    (`order_untold`); nothing but the team's own acts shows it (`own_acts_alone`);
  *  - of how an act stood to a rule, by one rule, whichever way the edition has it: the evidence shows now that it was
  *    followed or asked nothing (`no_breach`), that it was broken (`breach_shown`), that it asked nothing where it was
- *    stated as followed, or the other way round (`reads_otherwise`); or the record leaves it `undetermined`, by what counts
- *    no more or a list that was corrected, and never only by a paper that can't be read, was limited or is gone;
+ *    stated as followed, or the other way round (`reads_otherwise`);
+ *  - of a rule, and of what came of an act where nothing shows any more that it holds or doesn't: a document that bears on it
+ *    was removed for good (`document_removed`), told to whoever could see that one; or the record leaves it `undetermined`, by
+ *    what counts no more or a list that was corrected, or by a removal of which the call can't be told. Never only by what
+ *    may come back by itself, as a paper that can't be read, or is limited or out of use;
  *  - of any: the event of the act, or the one that told whose the document is, was withdrawn (`event_withdrawn`),
  *    as all its project could see, or else this call, and whether or not a paper that not every owner sees still holds it;
  *    or it is withheld from the call (`not_told`).
@@ -1210,6 +1213,7 @@ export type OutcomeOver = {
     | "breach_shown"
     | "reads_otherwise"
     | "undetermined"
+    | "document_removed"
     | "later_act_otherwise"
     | "not_the_office"
     | "order_untold"

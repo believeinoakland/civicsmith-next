@@ -86,8 +86,8 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       await turned("noncompliant");
       assert.deepEqual(await told("bo"), [["followed", "breach_shown", says, its.id]]);
-      // An entry of the docket that said the one doesn't answer the other.
-      assert.notDeepEqual(await carried("bo"), undetermined);
+      // It is one outcome, of which the docket's last word is asked, and which way it reads now is told beside it.
+      assert.deepEqual(await carried("bo"), undetermined);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

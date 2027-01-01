@@ -170,6 +170,8 @@ export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "wh
   breach_shown: "The evidence shows now that the rule wasn't followed.",
   reads_otherwise: "The evidence shows something else now of that rule.",
   undetermined: "What your team's record holds leaves it undetermined now.",
+  document_removed:
+    "A document that bears on it was removed for good, and what your team's record holds leaves it undetermined now.",
   later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
   not_the_office: "The record doesn't tell any more that the document is the office's own.",
   order_untold: "The record doesn't tell any more that it came after the act.",

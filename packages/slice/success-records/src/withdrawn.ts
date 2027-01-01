@@ -51,6 +51,16 @@ export const inLine = (state: State, determination: string) =>
 /** The event of a determination's act. */
 export const eventOfAct = (state: State, determination: string): string | null =>
   inLine(state, determination)?.event ?? null;
+/** Whether nobody can be told of the event of a determination's act any more, though nothing of it was withdrawn: whatever
+ *  attested it was removed for good. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function isEventGone(state: State, determination: string): boolean {
+  const { time, whole } = state.given;
+  const event = eventOfAct(state, determination);
+  const read = event === null ? null : eventOf(time, whole(), event);
+  if (event === null || read?.ok !== false || read.code !== "event_unknown") return false;
+  return eventWithdrawn(time, whole(), event, true).length === 0;
+}
 /** How the event of a determination's act counts for a case of a project. */
 export const actIs = (state: State, project: Id<string>, determination: string): EventIs => {
   const event = eventOfAct(state, determination);

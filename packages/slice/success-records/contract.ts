@@ -158,11 +158,16 @@
 // | How it is now | Told (`OutcomeOver`) |
 // |---|---|
 // | the act's event was withdrawn | that alone, of the act |
+// | every paper that attested that event was removed for good, and the call sees the determination | that it is undetermined |
 // | the call doesn't see the determination or the one in its place, or something of how the rule reads there is withheld from it | that it can't be told, whether or not anything changed |
 // | a finding that the newest determination rests on fell, by something else than that it can't be read now | that it is undetermined |
 // | the rule reads otherwise on the part stated | which way |
-// | it reads undetermined there, or a corrected list asks about another part | that it is undetermined |
-// | the same, only by a paper that can't be read, was limited or is gone; or a finding that can only not be read | nothing |
+// | it reads undetermined there, and something that it waits for was lost with a paper removed for good | that a document which bears on it was removed, and neither which nor the ground |
+// | it reads undetermined there by anything else, or a corrected list asks about another part | that it is undetermined |
+// | the same, only by what may come back by itself: a paper that can't be read, or is limited or out of use; or a finding that can only not be read | nothing |
+//
+// So is a cure told whose later act reads undetermined, and an act undone, a harm put right or a success once every paper that
+// showed it was removed for good; to an owner from whom something of it is withheld, only as undetermined.
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
