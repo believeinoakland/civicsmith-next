@@ -21,6 +21,7 @@ import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
 import { zoneGoverned } from "./local-facts.ts";
 import {
   apart,
+  firstOf,
   foundFor,
   holds,
   type Observed,
@@ -29,7 +30,6 @@ import {
   sameWhen,
   type Told,
   toldOf,
-  wasOff,
   without,
 } from "./observed.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -91,8 +91,9 @@ type Finding = {
 function hold(state: CalendarState, tx: Transaction, day: string, finding: Finding): void {
   const { progression, entity, stage, observed } = finding;
   const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
-  const first = observed.anchors.find((one) => !wasOff(one, () => true));
-  const overdue = first?.passed === true && first.norm === undefined && observed.held.length === 0 && !observed.excused;
+  const first = firstOf(observed);
+  const beside = observed.held.length + (observed.withdrawn?.length ?? 0);
+  const overdue = first?.passed === true && first.norm === undefined && beside === 0 && !observed.excused;
   const derivation =
     overdue && first.when !== null
       ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }
@@ -102,6 +103,10 @@ function hold(state: CalendarState, tx: Transaction, day: string, finding: Findi
     sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation, observed) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${id}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}, ${canonicalJson(observed as unknown as JsonValue)})`,
   );
 }
+
+/** The stages of an instance of which a scan holds anything. */
+const raisedStages = (state: CalendarState, progression: string, entity: string): readonly Row[] =>
+  state.rows(sql`SELECT DISTINCT stage FROM ${RAISED} WHERE progression = ${progression} AND entity = ${entity}`);
 
 /** Ends what was raised for an instance counted from an item, in the act that takes it out: each stage's rows get one
  *  more, without it, so that whoever is told of the stage is told no more of what was counted from it. An item that
@@ -116,10 +121,7 @@ export function endCounted(
 ): (tx: Transaction) => void {
   const standing = (id: Id<string>) => standsAs(state, ctx, id);
   // A stage the current version no longer has may have been raised under an earlier one.
-  const stages = state.rows(
-    sql`SELECT DISTINCT stage FROM ${RAISED} WHERE progression = ${def.key} AND entity = ${entity}`,
-  );
-  const left = stages.flatMap((row): readonly Finding[] => {
+  const left = raisedStages(state, def.key, entity).flatMap((row): readonly Finding[] => {
     const stage = text(row.stage);
     const last = foundFor(state, def.key, entity, stage).at(-1);
     const after = def.stages.find(({ key }) => key === stage)?.after ?? [];
@@ -180,6 +182,15 @@ export function scanOnce(state: CalendarState, ctx: CallContext, day: string): v
       const observed = observe(state, ctx, team, def, entity, stage, placed, last);
       if (observed === null) continue;
       for (const one of apart(last, observed)) findings.push({ progression, entity, stage: stage.key, observed: one });
+    }
+    // A stage that the current version no longer has reads overdue to nobody, and ends once.
+    for (const row of raisedStages(state, progression, entity)) {
+      const stage = text(row.stage);
+      const last = def.stages.some(({ key }) => key === stage)
+        ? undefined
+        : foundFor(state, progression, entity, stage).at(-1)?.observed;
+      if (last !== undefined && last.anchors.length > 0)
+        findings.push({ progression, entity, stage, observed: { ...last, anchors: [], scanned: false } });
     }
     for (const stage of settledStages(state, team, def, entity))
       settled.push({ progression, entity, stage, version: Number(def.version) });

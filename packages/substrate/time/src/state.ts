@@ -60,6 +60,10 @@ export class TimeState {
   readonly entities: Entities;
   readonly #jurisdiction: JurisdictionReader;
   readonly #clock: Clock;
+  /** Whether attestations withdrawn as recorded by mistake count here as though they never were (`asBefore`). */
+  readonly countsWithdrawn: boolean;
+  /** Those among them that stay withdrawn all the same. */
+  readonly stillWithdrawn: ReadonlySet<string>;
   kinds: KindNames | null = null;
   /** Whether time has served a call: from then on no slot is filled. */
   served = false;
@@ -70,17 +74,21 @@ export class TimeState {
     days: null,
   };
 
-  constructor(given: {
-    readonly store: PackageStore;
-    readonly ops: PackageOps;
-    readonly dimension: DimensionHold;
-    readonly record: RecordHold;
-    readonly scheduler: SchedulerHold;
-    readonly work: WorkHold;
-    readonly entities: Entities;
-    readonly jurisdiction: JurisdictionReader;
-    readonly clock: Clock;
-  }) {
+  constructor(
+    given: {
+      readonly store: PackageStore;
+      readonly ops: PackageOps;
+      readonly dimension: DimensionHold;
+      readonly record: RecordHold;
+      readonly scheduler: SchedulerHold;
+      readonly work: WorkHold;
+      readonly entities: Entities;
+      readonly jurisdiction: JurisdictionReader;
+      readonly clock: Clock;
+    },
+    countsWithdrawn = false,
+    stillWithdrawn: ReadonlySet<string> = new Set(),
+  ) {
     this.store = given.store;
     this.ops = given.ops;
     this.dimension = given.dimension;
@@ -90,6 +98,14 @@ export class TimeState {
     this.entities = given.entities;
     this.#jurisdiction = given.jurisdiction;
     this.#clock = given.clock;
+    this.countsWithdrawn = countsWithdrawn;
+    this.stillWithdrawn = stillWithdrawn;
+  }
+
+  /** Time as it would read had nothing been withdrawn as recorded by mistake, each call under its own sight still. Only
+   *  for telling what was withdrawn and to whom, and never for what counts. The attestations given stay withdrawn. */
+  asBefore(but: ReadonlySet<string> = new Set()): TimeState {
+    return new TimeState({ ...this, jurisdiction: this.#jurisdiction, clock: this.#clock }, true, but);
   }
 
   static of(value: unknown): TimeState {

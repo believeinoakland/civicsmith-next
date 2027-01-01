@@ -158,9 +158,9 @@ export type Reads = {
   readonly removed: Naming<Answer<"questionHistory">>;
 };
 
-/** The themes that one document, or a passage of it, is in. */
+/** The themes that one document, or a passage of it, is placed in, proposed for, or went from. */
 export type InThemes = {
-  readonly given: Answer<"connectionsOf">;
+  readonly given: Answer<"themesOf">;
   readonly each: readonly Reading<Answer<"readTheme">>[];
 };
 
@@ -505,14 +505,6 @@ export const documentsCited = ({ basis }: Question): readonly string[] => [
     }),
   ),
 ];
-/** The themes that hold a document or a passage of it, by the connections it has. */
-export const themesAt = ({ items }: Answer<"connectionsOf">, document: string): readonly string[] => [
-  ...new Set(
-    items.flatMap(({ kind, from, to }) =>
-      kind === "theme_member" ? [String(from) === document ? String(to) : String(from)] : [],
-    ),
-  ),
-];
 
 type Asked = { readonly [Name in keyof Reads]?: Ask<Reads[Name]> };
 
@@ -691,10 +683,8 @@ function around(question: string, project: string | null, memory: Memory): Asked
         documentsCited(read)
           .slice(0, DOCUMENTS)
           .map((document) =>
-            each(look(OPS.connectionsOf, { of: document, after: null, limit: MANY }), (connections) =>
-              themesAt(connections, document)
-                .slice(0, DOCUMENTS)
-                .map((theme) => look(OPS.readTheme, { theme, limit: MANY })),
+            each(look(OPS.themesOf, { document }), ({ themes }) =>
+              themes.slice(0, DOCUMENTS).map((theme) => look(OPS.readTheme, { theme, limit: MANY })),
             ),
           ),
       ),

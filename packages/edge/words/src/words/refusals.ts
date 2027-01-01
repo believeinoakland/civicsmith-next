@@ -1446,6 +1446,11 @@ export const REFUSALS = {
     "Your team has no cover name for you.",
     "Ask an administrator to give you one, or choose another way to be credited.",
   ],
+  cover_held: ["This member has a cover name already.", "A cover name that is held can't be changed."],
+  cover_taken: [
+    "Somebody else has this cover name, had it, or is invited or proposed under it.",
+    "Choose another name.",
+  ],
   not_your_contribution: [
     "Only the member who wrote this, or gave their word for it, chooses how they are named for it.",
     "Ask them, or let the project do without it.",
@@ -1808,8 +1813,8 @@ export const REFUSALS = {
     "Prepare a new version, which takes what Civicsmith states now. If the action carries another statement than that, change the action first. If no case states that the rule was not followed, prepare the case, or take the statement off the action.",
   ],
   words_accuse: [
-    "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
-    "Say what happened, or place Civicsmith's own statement.",
+    "Your words say whether somebody followed a rule, or call somebody a liar, guilty or the like. Civicsmith alone states the first, from the evidence, and nobody states the second. A quotation may say it only where the passage you name as showing it has those words.",
+    "Say what happened and what shows it. Whether a rule was followed stands in Civicsmith's own statement.",
   ],
   handed_not_asked: [
     "This paper isn't here as what the keeper of the record wrote, or nobody has to say who gave it to your team.",
@@ -1832,7 +1837,7 @@ export const REFUSALS = {
     "Name the office, or the role of whoever gave it.",
   ],
   handed_day_refused: [
-    "That is no day, or it is later than the day on which this copy came in.",
+    "That is no day, or it is earlier than the paper's own day, or later than the day on which this copy came in.",
     "Give the day on which the office handed the paper over.",
   ],
   handed_changed: [
@@ -3631,6 +3636,10 @@ export const REFUSALS = {
   progression_unknown: ["There is no such course of stages, or no such version of it.", "Choose one from the list."],
   recurrence_unknown: ["There is no such repeating date that still stands.", "Reload the page."],
   rule_unknown: ["The places your team works in have no such rule for counting days.", "Choose one from the list."],
+  event_from_source: [
+    "This event comes from a public register that your team follows, so it can't be withdrawn here.",
+    "If something became of it, say so.",
+  ],
   events_not_joined: [
     "No event was joined here that you can part.",
     "Reload the page. It may have been parted already.",
@@ -4266,8 +4275,8 @@ const REASON_TEXT_MALFORMED = [
 export const OWNERS_REFUSALS = {
   "counsel-packets": {
     words_accuse: [
-      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
-      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write \"whether\". Words you quote must stand, in quotation marks, in a passage that a determination of this packet was made on. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own. If a quotation is still refused, leave it out, and name the document for the lawyer to read.",
+      "These words say whether somebody followed a rule, call somebody a liar, guilty or the like, or give themselves out as Civicsmith's. No member says that: the evidence shows what happened, and Civicsmith states whether a rule was followed.",
+      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted; not that the manager lied, but what was said, on which day, and what the record shows. In a theory for a lawyer, write \"whether\". Words you quote must stand, in quotation marks, in a passage that a determination of this packet was made on. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own. If a quotation is still refused, leave it out, and name the document for the lawyer to read.",
     ],
   },
   action: {
@@ -4286,8 +4295,8 @@ export const OWNERS_REFUSALS = {
   },
   filings: {
     words_accuse: [
-      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
-      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a letter you may quote a document that says it: in quotation marks, in a sentence that cites the reply, the finding or the determination it belongs to. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own.",
+      "These words say whether somebody followed a rule, call somebody a liar, guilty or the like, or give themselves out as Civicsmith's. No member says that: the evidence shows what happened, and Civicsmith states whether a rule was followed.",
+      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted; not that the manager lied, but what was said, on which day, and what the record shows. In a letter you may quote a document that says it: in quotation marks, in a sentence that cites the reply, the finding or the determination it belongs to. A document recorded as what your team sent, or a copy of it, can't be quoted: if it was recorded so by mistake, take that entry back and record the letter itself. Where a reply repeats your letter's words, quote more of the reply, with words of its own.",
     ],
   },
   projects: {
@@ -4415,6 +4424,10 @@ export const OWNERS_REFUSALS = {
     day_malformed: DOCKET_DAY_MALFORMED,
     entry_unknown: DOCKET_ENTRY_UNKNOWN,
     text_malformed: REASON_TEXT_MALFORMED,
+    words_accuse: [
+      "What is written for this entry says whether somebody followed a rule, or calls somebody a liar, guilty or the like. It would stand on the public docket for good.",
+      "Say what happened and what shows it. To take back something that said so, say that it was wrong, without repeating the words. Leave a quotation that says it to the document the entry carries. If the words stand in something filed, change them there.",
+    ],
   },
   entities: {
     text_malformed: REASON_TEXT_MALFORMED,

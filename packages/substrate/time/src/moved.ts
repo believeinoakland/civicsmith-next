@@ -19,9 +19,11 @@ import {
   documentsWent,
   isOpen,
   isOutdated,
+  keptWithout,
   putOffInZone,
   putOffOf,
   rebuildWhen,
+  withdrawnIn,
 } from "./events.ts";
 import { documentsHeld, NOBODY, type Readers, readersBy } from "./moves-seen.ts";
 import { holds, readersToJudge, type Shown, type Shows } from "./readers.ts";
@@ -46,23 +48,26 @@ export type DateHeld = {
 type Purged = ReadonlyMap<string, DateTime>;
 const NONE_PURGED: Purged = new Map();
 
-/** What the event's date rests on, as the transaction has it. */
-export function dateHeld(tx: Transaction, event: EventId): DateHeld {
+/** What the event's date rests on, as the transaction has it: nothing that was withdrawn from it by then, in what a status
+ *  that put it off keeps neither. */
+export function dateHeld(state: TimeState, tx: Transaction, event: EventId): DateHeld {
+  const withdrawn = withdrawnIn(state, event, tx);
   const statuses = runIn(
     tx,
     sql`SELECT value, attestation, put_off_from FROM ${STATED} WHERE event = ${event} AND part = 'status' ORDER BY seq DESC`,
   ).map((row) => ({
     by: text(row.attestation) as AttestationId,
     status: json<EventStatus>(row.value),
-    from: textOrNull(row.put_off_from),
+    from: keptWithout(textOrNull(row.put_off_from), withdrawn),
   }));
   const attested = runIn(
     tx,
-    sql`SELECT id, form FROM ${ATTESTATION} WHERE event = ${event} ORDER BY form IN ('testimony', 'source_row') DESC, seq`,
+    sql`SELECT id, form FROM ${ATTESTATION} WHERE event = ${event} AND withdrawn_at IS NULL ORDER BY form IN ('testimony', 'source_row') DESC, seq`,
   );
   const open = attested.findIndex(({ form }) => isOpen(form));
   const ids = attested.map(({ id }) => text(id) as AttestationId);
-  return { days: daysHeld(tx, event), statuses, attested: open === -1 ? ids : ids.slice(open, open + 1) };
+  const counting = statuses.filter(({ by }) => !withdrawn.has(by));
+  return { days: daysHeld(tx, event), statuses: counting, attested: open === -1 ? ids : ids.slice(open, open + 1) };
 }
 
 /** What an event's date rested on, with the day a source's row gave in one zone read in another, there and in what each
@@ -126,7 +131,9 @@ export function movedSince(
   now: DateHeld,
   purged: Purged = NONE_PURGED,
 ): Movement {
-  const documents = once((by: AttestationId) => documentsHeld(state, by, tx));
+  // Each of the two holds nothing that was withdrawn from its event by then (`dateHeld`), and is judged by that.
+  const asHeld = state.asBefore();
+  const documents = once((by: AttestationId) => documentsHeld(asHeld, by, tx));
   const { basis, ids } = basisOf(restedOf(was), restedOf(now), {
     then: (by) => (purged.has(by) ? documentsOnce(state, by, tx) : documents(by)),
     after: documents,
@@ -197,7 +204,7 @@ export function movedSince(
   if (!any.when && !any.given) return { any, told: any, readers: () => NOBODY };
   const sees = once((by: number) => {
     const id = ids[by];
-    return id !== undefined && attestationIdSeen(state, ctx, id, tx);
+    return id !== undefined && attestationIdSeen(asHeld, ctx, id, tx);
   });
   return { any, told: compared(sees), readers: () => readersBy(readBy(), basis) };
 }
@@ -244,10 +251,10 @@ export function telling<T>(
   also: (done: T) => readonly Moved[] = () => [],
 ): { readonly done: T; readonly cascade: CascadeReach } {
   settleFirst(state, tx, ctx, event);
-  const was = dateHeld(tx, event);
+  const was = dateHeld(state, tx, event);
   const done = act();
   const moved = [
-    ...movedEvent(idsOfEvent(tx, event), movedSince(state, tx, ctx, was, dateHeld(tx, event))),
+    ...movedEvent(idsOfEvent(tx, event), movedSince(state, tx, ctx, was, dateHeld(state, tx, event))),
     ...also(done),
   ];
   return { done, cascade: moved.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, moved) };
@@ -381,9 +388,9 @@ export function settlePurged(state: TimeState, tx: Transaction, ctx: CallContext
       return [...new Set(own.flatMap(({ id }) => documentsWent(state, id, tx)))].sort();
     };
   for (const event of new Set([...stale, ...stating])) {
-    const was = dateHeld(tx, event);
+    const was = dateHeld(state, tx, event);
     if (stale.has(event)) rebuildWhen(state, tx, event);
-    const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event), purged);
+    const movement = movedSince(state, tx, ctx, was, dateHeld(state, tx, event), purged);
     moved.push(...movedEvent(idsOfEvent(tx, event), movement, goneOf(event, was)));
   }
   if (moved.length > 0) setOff(state, tx, ctx, moved);

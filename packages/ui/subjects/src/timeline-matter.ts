@@ -55,6 +55,8 @@ import { comesAfter, flowShown } from "./timeline-steps.ts";
 const placedIn = (names: Names, id: string): View => {
   if (!isEvent(id)) return documentNamed(names, id);
   const event = names.event(id);
+  // Its page says more of one that was withdrawn, and of any other that the member can't see no more than this.
+  if (event === "unseen") return link(timelineOf([id]), said("screen.explore.an-event"));
   return typeof event === "string" ? said("screen.timeline.event-untold") : eventSaid({ event, names });
 };
 

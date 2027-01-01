@@ -1,13 +1,13 @@
 // How one contribution is credited in one edition: the one reading of it, by the table in `standing.ts`. It applies no
 // sight, and whose a contribution is goes to nobody but its own member.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CreditLevel } from "@civicsmith/slice-basis";
 import type { Credit } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { type CreditStands, creditStands } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
-import { CREDIT, CREDIT_ASK, CREDIT_SHOWN, CREDIT_WORDS, WHOSE } from "./tables.ts";
+import { CREDIT, CREDIT_ASK, CREDIT_SHOWN, WHOSE } from "./tables.ts";
 
 /** Which edition of which case a draft would be, or became, as a row keeps it: the first of a case has no id until the
  *  case is prepared. A choice made for another begins again. */
@@ -81,7 +81,17 @@ export type Standing = {
   readonly asked: Instant | null;
 };
 const orNull = (value: unknown) => (value === null || value === undefined ? null : String(value));
-const isNamed = (level: unknown): boolean => level === "cover" || level === "name";
+/** The name a level shows, chosen at an instant: the handle the record has, or the cover the roster had of the member then;
+ *  `null` for a level that names nobody, and `undefined` for a cover that isn't held here, as in a team's copy put back
+ *  without the covers. */
+// canon:31kwke — Attribution level
+// canon:c8qt8r — A cover is a distinguishing label, never a legal name
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+const nameAt = (state: State, member: Actor, level: unknown, at: Instant): string | null | undefined =>
+  level === "name" ? member : level === "cover" ? (state.given.cover(member, at) ?? undefined) : null;
+/** The same of the act a row tells of. */
+const nameIn = (state: State, member: Actor, row: Row | undefined): string | null | undefined =>
+  row === undefined ? null : nameAt(state, member, row.level, String(row.at) as Instant);
 
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:9xr2xx — Choose how I am named for my observation in a case
@@ -90,21 +100,22 @@ export function standingOf(state: State, draft: C.DraftHere, { kind, thing, memb
   const stood = stoodOf(stands);
   const [chose] = state.rows(
     project,
-    sql`SELECT c.act, c.level, c.gone, c.at, w.name FROM ${CREDIT} c LEFT JOIN ${CREDIT_WORDS} w ON w.project = c.project AND w.act = c.act WHERE c.project = ${project} AND c.draft = ${draft.draft} AND c.stood = ${stood} AND c.kind = ${kind} AND c.thing = ${thing} AND c.member = ${member} ORDER BY c.act DESC LIMIT 1`,
+    sql`SELECT act, level, gone, at FROM ${CREDIT} WHERE project = ${project} AND draft = ${draft.draft} AND stood = ${stood} AND kind = ${kind} AND thing = ${thing} AND member = ${member} ORDER BY act DESC LIMIT 1`,
   );
   const [shown] =
     stands.as === "new_case"
       ? []
       : state.rows(
           project,
-          sql`SELECT s.act, s.level, s.gone, s.at, s.edition, w.name FROM ${CREDIT_SHOWN} s LEFT JOIN ${CREDIT_WORDS} w ON w.project = s.project AND w.act = s.act WHERE s.project = ${project} AND s.case_id = ${stands.case} AND s.edition = ${stands.edition - 1} AND s.kind = ${kind} AND s.thing = ${thing} AND s.member = ${member}`,
+          sql`SELECT act, level, gone, at, edition FROM ${CREDIT_SHOWN} WHERE project = ${project} AND case_id = ${stands.case} AND edition = ${stands.edition - 1} AND kind = ${kind} AND thing = ${thing} AND member = ${member}`,
         );
   const asked = askOf(state, draft, { kind, thing, member }, "first");
-  // One whose words were expunged can be kept no more.
-  const isWhole = shown !== undefined && Number(shown.gone) === 0 && (shown.name !== null || !isNamed(shown.level));
+  // One whose words were expunged can be kept no more, nor one under a cover that isn't held here: of either its member is
+  // asked anew.
+  const isWhole = (row: Row) => Number(row.gone) === 0 && nameIn(state, member, row) !== undefined;
   const at = creditStands({
-    chose: chose === undefined ? null : Number(chose.gone) === 1 ? "gone" : "chosen",
-    shownBefore: isWhole && (kind === "observation" || kind === "attested"),
+    chose: chose === undefined ? null : isWhole(chose) ? "chosen" : "gone",
+    shownBefore: shown !== undefined && isWhole(shown) && (kind === "observation" || kind === "attested"),
     asked: asked !== null,
   });
   const row = at === "chosen" ? chose : at === "none" ? undefined : shown;
@@ -113,7 +124,7 @@ export function standingOf(state: State, draft: C.DraftHere, { kind, thing, memb
     act: row === undefined ? null : Number(row.act),
     newest: chose === undefined ? null : Number(chose.act),
     level: orNull(row?.level) as CreditLevel | null,
-    name: orNull(row?.name),
+    name: nameIn(state, member, row) ?? null,
     at: orNull(row?.at) as Instant | null,
     kept: at === "kept" || at === "kept_asked" ? Number(shown?.edition) : null,
     last: orNull(shown?.level) as CreditLevel | null,

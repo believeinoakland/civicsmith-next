@@ -25,7 +25,7 @@ import {
   statedOrder,
 } from "@civicsmith/substrate-time";
 import type { UndoneKept } from "./kept.ts";
-import { eventNow, type InLine, officeNow } from "./line.ts";
+import { eventNow, type InLine, isWithdrawn, officeNow } from "./line.ts";
 import type { State } from "./state.ts";
 import { NOWHERE } from "./went.ts";
 
@@ -64,15 +64,24 @@ function tellsOwn(state: State, ctx: CallContext, event: Event, document: string
 /** The first day of an event, as a window takes it; `null` where it gives none so exactly. */
 const firstDay = (when: When): string | null => when?.value.match(/^\d{4}-\d{2}-\d{2}(?=$|T)/)?.[0] ?? null;
 /** An event by which a document is told to be an office's own, as a call sees it; or `null`. The office's events are read
- *  from the day of the act on, since a document that shows it undone is dated after it. */
-export function ownBy(state: State, ctx: CallContext, document: string, act: InLine): EventId | null {
+ *  from the day of the act on, since a document that shows it undone is dated after it. Where the whole record is read
+ *  for another call (`asker`), one that was withdrawn for that call tells it nothing. */
+export function ownBy(
+  state: State,
+  ctx: CallContext,
+  document: string,
+  act: InLine,
+  asker: CallContext = ctx,
+): EventId | null {
   const { time } = state.given;
   const office = officeNow(state, act.office);
   for (const named of new Set([office, act.office]))
     for (let from = firstDay(eventDateHeld(time, act.event)); ; ) {
       const read = eventsConcerning(time, ctx, named, null, EVENTS_CONCERNING_MAX, { from, to: null });
       if (!read.ok) break;
-      const found = read.value.events.find((event) => tellsOwn(state, ctx, event, document, office));
+      const found = read.value.events.find(
+        (event) => tellsOwn(state, ctx, event, document, office) && !isWithdrawn(state, asker, event.id),
+      );
       if (found !== undefined) return found.id;
       const next = firstDay(read.value.events.at(-1)?.when ?? null);
       if (!read.value.truncated || next === null || next === from) break;
@@ -122,17 +131,21 @@ export const orderSeen = (state: State, ctx: CallContext, document: string, { ev
 
 // ---- both together ----
 
-/** Why an act isn't shown undone any more by what was linked, or `null` while it is. */
+/** Why an act isn't shown undone any more, to a call, by what was linked, or `null` while it is. */
 export function undoneNot(
   state: State,
+  ctx: CallContext,
   { undone, shownIn }: UndoneKept,
   act: InLine,
 ): "document_gone" | "not_the_office" | "order_untold" | null {
   if (!canBeRead(state, undone)) return "document_gone";
   const [whole, { document }] = [state.given.whole(), undone];
   const known = eventListed(state.given.time, whole, eventNow(state, shownIn));
-  const isOwn = known !== null && tellsOwn(state, whole, known, document, officeNow(state, act.office));
-  if (!isOwn && ownBy(state, whole, document, act) === null) return "not_the_office";
+  const isOwn =
+    known !== null &&
+    tellsOwn(state, whole, known, document, officeNow(state, act.office)) &&
+    !isWithdrawn(state, ctx, shownIn);
+  if (!isOwn && ownBy(state, whole, document, act, ctx) === null) return "not_the_office";
   return isDatedAfter(state, document, act) ? null : "order_untold";
 }
 /** The day that the document gives of itself, as it is written, or `null` where that can't be told now. */

@@ -31,7 +31,8 @@ import { must } from "./values.ts";
  *    part of that body too, and are told by `carried` of the same; an adoption bears on each other edition that the body
  *    adopted too, and is told by `editionOf` of that one with the body; that one is outside all of a body names no norm, and is
  *    told by `OUTSIDE_ALL` with the office.
- *  - `dates`: that an event was placed at another date, by the event.
+ *  - `dates`: that an event was placed at another date, by the event; and that something of it, or of one linked to it, was
+ *    withdrawn as recorded by mistake, or brought back, by `withdrawnOf` the event.
  *  - `questions`: that something under a finding moved, by the question.
  *  - `benchmarks`: a declaration that a norm is a benchmark for a body, by the same: nothing binds or ceases to by it.
  *  - `reversals`: that a relation by which an event reversed or amended another was recorded or withdrawn, by the one
@@ -86,6 +87,12 @@ export const known = (norm: string): string => `known ${norm}`;
 export const versionOf = (key: string): string => `version ${key}`;
 /** Any portion of a norm, as a determination names it where what is done to one bears on the whole. No feed tells of it. */
 export const partsOf = (norm: string): string => `parts ${norm}`;
+/** An event of which something was withdrawn or brought back, as `dates` names it. */
+export const WITHDRAWN = "withdrawn";
+const withdrawnOf = (event: string): string => `${WITHDRAWN} ${event}`;
+/** Events by every name that `dates` has for them. */
+export const datesOfEvents = (events: readonly string[]): ReadonlySet<string> =>
+  new Set(events.flatMap((one) => [one, withdrawnOf(one)]));
 /** A document that a change went with, as `norms` names it before the document's id. */
 export const REMOVED = "removed";
 /** An imposition, as `bindings` names it before the id of the law it is by. */
@@ -163,7 +170,8 @@ const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
   dates: (state, after, limit) => {
     const { record, whole } = state.given;
     const { cascades, next } = must(cascadesSetOff(record, whole(), "meaning", after as never, limit), "the cascades");
-    const about = ({ event }: (typeof cascades)[number]) => (event.cause === "date_moved" ? [event.source] : []);
+    const about = ({ event: { cause, source } }: (typeof cascades)[number]) =>
+      cause === "date_moved" ? [source] : cause === "event_withdrawn" ? [withdrawnOf(source)] : [];
     return { told: cascades.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   },
   reversals: (state, after, limit) => {

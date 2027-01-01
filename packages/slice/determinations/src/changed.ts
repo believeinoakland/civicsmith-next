@@ -28,6 +28,7 @@ import {
   partsOf,
   type Since,
   since,
+  WITHDRAWN,
 } from "./moves.ts";
 import { eventNow, isOffice, normKey, officeNow, sameNorm } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf } from "./standing.ts";
@@ -68,6 +69,8 @@ const sincesOf = (state: State, mark: Mark | typeof EVER): Sinces =>
 const keyIn = (thing: string): readonly [string, string | null] | null =>
   thing.startsWith("[") ? readAs<[string, string | null]>(thing) : null;
 const PARTS = partsOf("");
+/** Whether a thing of `dates` tells that something of an event was withdrawn, or brought back. */
+const isWithdrawal = (thing: string): boolean => thing.startsWith(`${WITHDRAWN} `);
 /** What a ground of a norm is changed by. An adoption or an imposition that went with a document is `gone` until the feed
  *  tells of it. */
 type Turning = { readonly find: (feeds: Sinces) => readonly Change[]; readonly has: (change: Change) => boolean };
@@ -128,7 +131,8 @@ function turning(
     incorporations: (thing) => leads.has(thing),
     bindings: (thing) => isLead(thing) || isFurther(thing),
     benchmarks: isLead,
-    dates: (thing) => events.has(thing),
+    // One withdrawn may be a vote that took back what enacted a rule, and is told over that one as over itself.
+    dates: (thing) => (isWithdrawal(thing) ? voted().has(lastOf(thing)) : events.has(thing)),
     reversals: (thing) => voted().has(thing),
     offices: () => true,
     bodies: (thing) => {
@@ -160,7 +164,10 @@ function turning(
           ...feeds.bindings.entries(facts),
         ].filter(({ position }) => isNews(feeds.bindings, late)(position)),
         benchmarks: feeds.benchmarks.entries(leads, isOurs),
-        dates: feeds.dates.entries(events),
+        dates: [
+          ...feeds.dates.entries(events),
+          ...feeds.dates.within(WITHDRAWN).filter(({ thing }) => voted().has(lastOf(thing))),
+        ],
         reversals: feeds.reversals.any ? feeds.reversals.entries(voted()) : [],
       };
       return FEEDS.flatMap((feed) => found[feed].map((one) => ({ ...one, feed })));
@@ -245,7 +252,10 @@ function heard(
         : eventMovesSeen(
             time,
             ctx,
-            dates.map(({ thing, at }) => ({ source: thing as Id<string>, at: at as Instant, cause: "date_moved" })),
+            dates.map(({ thing, at }) => ({
+              ...{ source: lastOf(thing) as Id<string>, at: at as Instant },
+              cause: isWithdrawal(thing) ? ("event_withdrawn" as const) : ("date_moved" as const),
+            })),
           ),
     ),
     ...seen(

@@ -34,7 +34,7 @@ import { bare } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { COVERED } from "./tables.ts";
-import { bit, written } from "./values.ts";
+import { bit, written, writtenOrNull } from "./values.ts";
 import { inUse, isRegisterFile, type NotUsable, type Usable } from "./viewer.ts";
 
 const COPY_BYTES = boundOf("document", "clean_bytes");
@@ -332,13 +332,14 @@ async function makeCover(
         shownAt: made.shownAt,
       },
     };
-  const { format, leftOut, unread } = made;
+  const { format, leftOut, unread, stillShown } = made;
   const copy = {
     format,
     covered: [...new Set(asked.map(({ what }) => what))].sort(),
     leftOut,
     unsought: made.unsought.flatMap((at) => asked[at] ?? []),
     unread,
+    stillShown,
     followed: made.followed.flatMap((at) => asked[at] ?? []),
   };
   if (toClean === null) return { ...copy, file: made.bytes };
@@ -471,7 +472,7 @@ async function coverOnce(
     if (!nameFile(state, tx, digest)) return;
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, followed, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(said.followed)}, ${written(letters.map((one) => ({ letters: one })))})`,
+      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, still_shown, followed, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${writtenOrNull(said.stillShown)}, ${written(said.followed)}, ${written(letters.map((one) => ({ letters: one })))})`,
     );
     keepText(tx, document, digest, text);
   });

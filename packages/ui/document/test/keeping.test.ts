@@ -211,7 +211,15 @@ test("a member says whom a passage names by the name as it stands there, where n
   const finds = { for: "named", words: "fenn", chosen: { id: "ENT-1", name: "Tobias Fenn" } };
   const readings = {
     names: yes({ given: [], each: [] }),
-    subjects: yes({ items: [{ id: "ENT-1", label: "Tobias Fenn" }], next: null }),
+    subjects: yes({
+      items: [
+        {
+          ...{ id: "ENT-1", kind: "person", label: "Tobias Fenn", aliases: [], identifiers: [] },
+          ...{ registered: AT, removed: [] },
+        },
+      ],
+      next: null,
+    }),
   };
   const { acts } = drawn(BROUGHT, { memory: { passage, finds }, readings });
   const { args } = acts.get("testify_resolution") ?? assert.fail("not offered");

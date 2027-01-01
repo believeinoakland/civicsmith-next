@@ -251,6 +251,6 @@ export const matter: Screen<Reads, Memory> = {
     others: null,
   },
   begins: keepingOpened,
-  asks: (address, memory) => asks(address, memory),
+  asks: (address, memory, _me, _beside, now) => asks(address, memory, now),
   draw,
 };

@@ -39,7 +39,6 @@ import {
   type QuestionView,
   restingHere,
   sidesOfConclusion,
-  themesAt,
 } from "./seen.ts";
 import { gradesOf, structureStated } from "./strength.ts";
 import { publishedAsk, saidOf, sinceEdition, stateOf, targetOf, toldOf } from "./targets.ts";
@@ -179,26 +178,23 @@ function themes(view: QuestionView, question: Naming<Question>): View | null {
         ][],
       );
       const isUnread = read.some(({ is }) => is === "refused" || is === "unreached");
-      // More documents may be cited than are looked up, and of one more connections held, or more in a theme, than come.
+      // A theme that a passage here is only proposed for, or went from, holds nothing the question cites.
+      const holding = [...all.values()].filter(({ members }) =>
+        members.some(({ target }) => documents.includes(target.document)),
+      );
+      // More documents may be cited than are looked up, and one may be in more themes, or a theme hold more, than come.
       const isCut =
         documents.length > DOCUMENTS ||
-        byDocument.some(
-          (one, at) =>
-            one.is === "read" &&
-            (one.value.given.next !== null ||
-              one.value.given.truncated ||
-              themesAt(one.value.given, documents[at] ?? "").length > DOCUMENTS),
-        ) ||
+        byDocument.some((one) => one.is === "read" && one.value.given.themes.length > DOCUMENTS) ||
         [...all.values()].some(({ truncated }) => truncated);
       // Of what went, only what was placed of the documents it cites is missing here.
-      const went = [
-        ...byDocument.flatMap((one) => (one.is === "read" ? one.value.given.removed : [])),
-        ...[...all.values()].flatMap(({ removed }) => removed),
-      ].filter(({ document }) => documents.includes(document));
+      const went = [...all.values()]
+        .flatMap(({ removed }) => removed)
+        .filter(({ document }) => documents.includes(document));
       return [
         wentFrom(view, question.given.question, went),
-        all.size > 0
-          ? layout("sheet", ...[...all.values()].map((one) => themeRow(one, view, question)))
+        holding.length > 0
+          ? layout("sheet", ...holding.map((one) => themeRow(one, view, question)))
           : isUnread || isCut || read.some(({ is }) => is === "waiting")
             ? null
             : empty("screen.question.themes-none"),

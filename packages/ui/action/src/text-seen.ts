@@ -27,8 +27,9 @@ import {
 } from "./action-seen.ts";
 import { askHeld, type Looking, type Passage } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { documentsNamed } from "./outgoing.ts";
+import { askOutside, documentsNamed, type Outside } from "./outgoing.ts";
 import { type Bundle, bundled, type Labels, maybe, valueOf } from "./parts.ts";
+import { type ApartReads, askApart } from "./told-apart.ts";
 
 export type Text = Answer<"readOutgoing">["text"];
 export type Sentence = Text["sentences"][number];
@@ -42,9 +43,11 @@ export type Before = Answer<"beforePreparing">;
 
 type Held = Answer<"heldDocument">;
 type Documents = { readonly [document: `document:${string}`]: Held };
+type CalledOut = { readonly [Part in keyof Outside]: Answer<"calledOutside"> };
 
 export type TextReads = {
-  readonly whole: Whole;
+  /** The action, and what tells each of its partners from another of its name, where there is more than one. */
+  readonly whole: Whole & Bundle<unknown, ApartReads>;
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
   readonly zone: Answer<"teamZone">;
@@ -70,14 +73,15 @@ type Given = Bundle<Before, Documents & { readonly labels?: Labels }>;
  *  keep it from being approved; and whether words that a member pasted hold it. */
 export type Shown = Bundle<
   Answer<"readOutgoing">,
-  Documents & {
-    readonly labels?: Labels;
-    readonly before?: Given;
-    readonly judging?: Answer<"beforeApproving">;
-    readonly compared?: Answer<"compareCopy">;
-    /** The work that members asked for about it. */
-    readonly askedWork: AskedRead;
-  }
+  Documents &
+    CalledOut & {
+      readonly labels?: Labels;
+      readonly before?: Given;
+      readonly judging?: Answer<"beforeApproving">;
+      readonly compared?: Answer<"compareCopy">;
+      /** The work that members asked for about it. */
+      readonly askedWork: AskedRead;
+    }
 >;
 
 /** What a member has said of a sentence and not kept yet. */
@@ -189,7 +193,6 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
       one.blanks,
       [
         ...one.exhibits.map(({ piece }) => String(piece.document)),
-        ...one.approvals.flatMap(documentsNamed),
         ...one.passageElsewhere.map(String),
         ...one.statements.flatMap(({ from }) => from.map(String)),
         ...one.signatories.flatMap(({ held }) =>
@@ -198,6 +201,10 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
       ],
       one.signatories.map(({ of }) => String(of)),
     ),
+    ...askOutside([
+      ...one.exhibits.map(({ piece }) => String(piece.document)),
+      ...one.approvals.flatMap(documentsNamed),
+    ]),
     ...(one.sent === null &&
       one.version === one.latest && {
         judging: refreshed(look(OPS.beforeApproving, { text })),
@@ -213,12 +220,22 @@ export const firstOf = ({ items }: Answer<"texts">): string | null =>
   (items.find(({ sent }) => sent === null) ?? items[0])?.text ?? null;
 
 /** What is read of an action whose text is prepared. */
-export function askTexts(action: string, memory: TextMemory): { readonly [K in keyof TextReads]: Ask<TextReads[K]> } {
+export function askTexts(
+  action: string,
+  memory: TextMemory,
+  now: () => number,
+): { readonly [K in keyof TextReads]: Ask<TextReads[K]> } {
   const { anew, template, looking, library } = memory;
   const purpose = purposeOf(memory);
   const held = askHeld(looking, "document", ["documents"]) ?? askHeld(looking, "cites", ["passages"]);
   return {
-    whole: bundled(refreshed(look(OPS.readAction, { action })), around),
+    whole: bundled(refreshed(look(OPS.readAction, { action })), (read) => {
+      const { partners } = read.action;
+      return {
+        ...around(read),
+        ...askApart(partners.length < 2 ? [] : partners.map(({ of }) => ({ id: String(of) })), now),
+      };
+    }),
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
     zone: look(OPS.teamZone, {}),

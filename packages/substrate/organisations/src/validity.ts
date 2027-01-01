@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { dateGiven, type Event, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import { asJson, isObject } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 
@@ -114,13 +114,18 @@ export function judgeValidity(
 }
 
 /** A held validity as a read answers it: each event bound with its "when" as the call reads it, or `null` where an
- *  event is not seen, since what rests on an unseen event is withheld whole. */
+ *  event is not seen, since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
+ *  one of which all that the call saw was withdrawn, bounds it still, by no day known. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function resolveValidity(state: OrgState, ctx: CallContext, held: HeldValidity): AsJson<Validity> | null {
   const side = (bound: HeldBound): Validity["valid"]["from"] | undefined => {
     if (bound === null || typeof bound === "string") return bound;
     const event = eventOf(state.time, ctx, bound.event);
-    if (!event.ok) return event.code === "when_stale" ? { event: bound.event, edge: bound.edge, at: null } : undefined;
+    if (!event.ok) {
+      const isHeld = event.code === "when_stale" || eventWithdrawn(state.time, ctx, bound.event).length > 0;
+      return isHeld ? { event: bound.event, edge: bound.edge, at: null } : undefined;
+    }
     return { event: bound.event, edge: bound.edge, at: whenOf(event.value) };
   };
   const from = side(held.valid.from);

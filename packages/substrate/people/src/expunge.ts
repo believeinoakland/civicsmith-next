@@ -106,7 +106,7 @@ function removingOf(
     const [row] = state.rows(
       sql`SELECT link, version, sight, made_at FROM ${SOURCE_LINK} WHERE source = ${pair.source} AND person = ${pair.person}`,
     );
-    if (row === undefined || !namesReader(row, ctx.caller)) return "source_unknown";
+    if (row === undefined || !namesReader(state, row, ctx.caller)) return "source_unknown";
     const key = { link: text(row.link) };
     const replaced = state.rows(
       sql`SELECT version, sight, made_at FROM ${SOURCE_LINK_REPLACED} WHERE link = ${key.link}`,

@@ -3,7 +3,7 @@
 // so it is named here before it is put, and the bound is judged both before and in the commit that writes the item.
 import type { WordsMalformed } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
-import { type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, type Outcome, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -28,7 +28,7 @@ import type {
 import { boundMet, boundTold, type Counting, countIn, countingOf, turnAway } from "./bounds.ts";
 import { INBOX_ID } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { utf8 } from "./platform.ts";
+import { textOf, utf8 } from "./platform.ts";
 import { digestOf, isWeak, makeSecret, pseudonymOf, SECRET_CHARACTERS_MIN } from "./secret.ts";
 import { joinAsOne, newSender, presentersOf } from "./senders.ts";
 import { InboxState, runIn } from "./state.ts";
@@ -119,6 +119,28 @@ export function newItem(
   return item;
 }
 
+/** What may stand between the parts of an id that somebody typed or copied: blanks, and a dash of any kind. */
+const APART = String.raw`[\s\p{Pd}\u2212]{0,3}`;
+const NAMED = new RegExp(String.raw`(?:\bINBX${APART}|\b)(\d{4})${APART}([a-z0-9]{16})(?![a-z0-9])`, "giu");
+/** The most ids kept of one item. A file of nothing else would hold more than one value may, or make every reading of them
+ *  long. */
+const NAMED_MOST = 200;
+/** The ids of items that a sender's words name, or the plain text they handed over, each once, the first of them; `null`
+ *  for none. Nothing tells here whether one is held. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+function namesIn(taken: Taken | null, words: string | null): string | null {
+  const isText = taken?.mediaType?.toLowerCase().startsWith("text/plain") === true;
+  const all = `${words ?? ""}\n${taken !== null && isText ? textOf(taken.bytes) : ""}`;
+  const ids = new Set<string>();
+  for (const [, year, core] of all.matchAll(NAMED)) {
+    const id = parseId(INBOX_ID, `INBX-${year}-${core?.toLowerCase()}`);
+    if (id.ok) ids.add(id.value);
+    if (ids.size === NAMED_MOST) break;
+  }
+  return ids.size === 0 ? null : [...ids].join(" ");
+}
+
+/** Keeps what an item's sender gave. */
 function keepContent(
   tx: Transaction,
   item: InboxId,
@@ -128,7 +150,7 @@ function keepContent(
 ): void {
   runIn(
     tx,
-    sql`INSERT INTO ${CONTENT} (item, capture, bytes, name, media_type, words, contact, waits) VALUES (${item}, ${taken?.capture ?? null}, ${taken?.bytes.length ?? null}, ${taken?.name ?? null}, ${taken?.mediaType ?? null}, ${words}, ${contact}, ${bit(taken !== null)})`,
+    sql`INSERT INTO ${CONTENT} (item, capture, bytes, name, media_type, words, contact, waits, names) VALUES (${item}, ${taken?.capture ?? null}, ${taken?.bytes.length ?? null}, ${taken?.name ?? null}, ${taken?.mediaType ?? null}, ${words}, ${contact}, ${bit(taken !== null)}, ${namesIn(taken, words)})`,
   );
 }
 

@@ -49,15 +49,19 @@ export function whyUnstated(
   stated: StatedInCase,
 ): RuleUnstated | null {
   if (!maySeeBehind(held, own, one, stated)) return null;
-  const { of, norm, rule, asked, holdBack, lacks } = one;
+  const { of, norm, rule, asked, wordsIn, holdBack, lacks } = one;
   const none = "none" in rule ? rule.none : null;
   if (none === "words_unread") return { is: "words_unread" };
-  if (rule.words === null && none !== "unread" && none !== "removed") return { is: "words_not_given" };
-  if (none === "removed" && lacks.reasonsGone.length > 0) return { is: "reason_gone", questions: lacks.reasonsGone };
   const cannotGo = [...new Set([...asked, ...holdBack])].sort().flatMap((document) => {
     const why = stated.whyNot(document, of);
     return why === null || why === "not_told" ? [] : [{ document, why }];
   });
+  // Words that are given nowhere because their own document can't go are told by that document, with why: what is left is
+  // those that are too long, or whose text is sold.
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  const isHeldBack = cannotGo.some(({ document }) => wordsIn.includes(document));
+  if (rule.words === null && !isHeldBack && none !== "unread" && none !== "removed") return { is: "words_not_given" };
+  if (none === "removed" && lacks.reasonsGone.length > 0) return { is: "reason_gone", questions: lacks.reasonsGone };
   // A sum of which the words that say what it is were expunged is held by that as a question is by a paper that went.
   const sums = norm.answers.flatMap(({ question, sums: all }) =>
     all.some(({ said }) => said?.gone === "expunged") && !lacks.held.some((its) => its.question === question)

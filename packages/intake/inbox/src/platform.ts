@@ -16,7 +16,8 @@ const platform = (): Platform => globalThis as unknown as Platform;
 
 export const utf8 = (text: string): Uint8Array => new (platform().TextEncoder)().encode(text);
 
-/** The text of bytes that `utf8` made, exactly, a mark of byte order at its beginning included. */
+/** The text of bytes that `utf8` made, exactly, a mark of byte order at its beginning included; of any others, what of
+ *  them reads as such. */
 export const textOf = (bytes: Uint8Array): string =>
   new (platform().TextDecoder)("utf-8", { ignoreBOM: true }).decode(bytes);
 

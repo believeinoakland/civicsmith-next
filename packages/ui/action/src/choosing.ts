@@ -3,6 +3,7 @@
 // it finds, each with the press that takes it. Nothing is ever chosen beforehand.
 
 import { codeWord } from "@civicsmith/edge-words";
+import { apartIn, apartSaid, lookForWhom, type Found as SubjectsFound } from "@civicsmith/ui-apart";
 import {
   type Ask,
   act,
@@ -63,7 +64,6 @@ type Placed = {
 /** A passage somebody chose: the document, the place in it, and what the page calls them. */
 export type Passage = Named & { readonly place: Placed };
 
-type Subjects = Answer<"subjectsNamed">;
 type Found = Answer<"search">;
 /** How many are asked for, and of them how many are shown. */
 const ASKED = 50;
@@ -123,7 +123,7 @@ function looking<T>(given: {
 const choose = (key: string, does: () => void): View =>
   press({ key, label: "screen.find.choose-it", means: "screen.find.choose-it-means", does });
 /** What was chosen, with the way to choose another. */
-export const chosenShown = (name: string, label: Phrase, shown: View, beneath: View | null, clear: () => void): View =>
+export const chosenShown = (name: string, label: Phrase, shown: View, beneath: ViewPart, clear: () => void): View =>
   layout(
     "stack",
     strong(said(label)),
@@ -145,10 +145,8 @@ export const chosenShown = (name: string, label: Phrase, shown: View, beneath: V
 
 // ---- somebody or something of the registry ----
 
-export const askSubjects = (looked: Looking, name: string): Ask<Subjects> | null =>
-  looked?.for !== name || looked.words === ""
-    ? null
-    : look(OPS.subjectsNamed, { words: looked.words, kinds: null, after: null, limit: ASKED });
+export const askSubjects = (looked: Looking, name: string, now: () => number): Ask<SubjectsFound> | null =>
+  looked?.for !== name || looked.words === "" ? null : lookForWhom(looked.words, null, now, ASKED);
 
 type Holder = { readonly given: Answer<"holderAt">; readonly each: readonly Reading<Labels>[] };
 /** Whoever an answer names as holding an office, or as having begun to. */
@@ -171,6 +169,8 @@ export type Office = {
   readonly stands: Reading<Answer<"officesAsHeld">> | undefined;
   readonly holder: Reading<Answer<"holderAt">> | undefined;
   readonly labels: Reading<Answer<"labelsOf">> | undefined;
+  /** Whether what stands beside it says already who holds it. */
+  readonly isHolderTold?: boolean;
 };
 type Begun = Extract<Answer<"holderAt">, { readonly begun: unknown }>["begun"][number];
 const DOUBTS = {
@@ -214,7 +214,7 @@ const begunToHold = (begun: readonly Begun[], labels: Office["labels"]): View =>
 /** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today, or
  *  who began to, by what is left where something of that went. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-export function officeStands(view: InLanguage, { stands, holder, labels }: Office): View {
+export function officeStands(view: InLanguage, { stands, holder, labels, isHolderTold = false }: Office): View {
   const one = valueOf(stands)?.[0];
   const holds = valueOf(holder);
   const told = line(
@@ -225,9 +225,9 @@ export function officeStands(view: InLanguage, { stands, holder, labels }: Offic
         : one.readAs !== null
           ? together(said("screen.places.office-really"), space, subjectNamed(labels, String(one.readAs)))
           : said(one.latest === null ? "screen.action.office-unconfirmed" : "screen.action.office-confirmed"),
-    isUnread(holder)
+    !isHolderTold && isUnread(holder)
       ? said("screen.action.holder-unread")
-      : holds === null
+      : isHolderTold || holds === null
         ? null
         : holds.holder !== null
           ? together(said("screen.action.held-by"), space, subjectNamed(labels, String(holds.holder)))
@@ -241,8 +241,10 @@ export function officeStands(view: InLanguage, { stands, holder, labels }: Offic
 }
 
 /** Choosing whom an action speaks to. Of what isn't of a fitting kind, who keeps it or answers for it can be asked. One
- *  that the record doesn't hold is entered there first, by its name alone. */
+ *  that the record doesn't hold is entered there first, by its name alone. Beside each that shares a name with another found
+ *  stands what tells it apart. */
 // canon:01a54q — An action is addressed to a role, never to a private individual
+// canon:b2hfhj — There is one entity per person across every role and every source
 export function choosingSubject(given: {
   readonly name: string;
   readonly label: Phrase;
@@ -252,7 +254,7 @@ export function choosingSubject(given: {
   readonly enters: readonly ("office" | "institution" | "body" | "movement" | "source")[];
   readonly looking: Looking;
   readonly look: (looking: Looking) => void;
-  readonly found: Reading<Subjects> | undefined;
+  readonly found: Reading<SubjectsFound> | undefined;
   readonly court: Reading<Answer<"courtNotice">>;
   readonly choose: (chosen: Named) => void;
   readonly keeps?: (about: Named) => void;
@@ -260,19 +262,22 @@ export function choosingSubject(given: {
   const { name, kinds, enters } = given;
   const kindIn = `new-kind-${name}`;
   const before = courtBefore(given.court, OPS.createEntity.name);
-  return looking<Subjects>({
+  return looking<SubjectsFound>({
     ...given,
-    shown: ({ items, next }) => {
+    shown: (found) => {
+      const { items, next } = found;
+      const alike = apartIn(found);
       const fits = items.filter(({ kind }) => kinds.includes(kind) || (given.keeps !== undefined && kind !== "person"));
       return {
         whole: next === null && fits.length <= MOST,
         rows: fits.slice(0, MOST).map((one) => {
           const named = { id: String(one.id), name: one.label };
           const { keeps } = given;
+          const apart = alike.get(one.id);
           return row({
             key: named.id,
             words: called(one.label),
-            beneath: said(codeWord("entities", one.kind)),
+            beneath: [said(codeWord("entities", one.kind)), apart === undefined ? null : apartSaid(apart)],
             end: kinds.includes(one.kind)
               ? choose(`${name}-${named.id}`, () => given.choose(named))
               : keeps === undefined
@@ -318,29 +323,32 @@ export function choosingSubject(given: {
 }
 
 /** The offices that keep something or answer for it, as the record says, or that it names none, by what is left where
- *  something of that went; none is chosen for the member. */
+ *  something of that went; none is chosen for the member. `apart` says what tells the thing, and the office in a place
+ *  among them, from another of that name. */
 export const officesSuggested = (
   view: InLanguage,
   about: Named,
   suggested: Reading<Answer<"suggestOffices">> | undefined,
   labels: Reading<Answer<"labelsOf">> | undefined,
   take: (office: Named) => void,
+  apart: { readonly about: View | null; readonly office: (nth: number) => View | null },
 ): View =>
   layout(
     "stack",
     small(said({ key: "screen.action.answers-for", values: { name: about.name } })),
+    apart.about === null ? null : small(apart.about),
     state(asked(suggested), ({ offices, removed }) =>
       together(
         offices.length === 0
           ? small(said("screen.action.answers-for-none"))
           : layout(
               "sheet",
-              ...offices.map(({ office, because }) => {
+              ...offices.map(({ office, because }, nth) => {
                 const name = valueOf(labels)?.find(({ id }) => String(id) === String(office))?.label ?? null;
                 return row({
                   key: String(office),
                   words: subjectNamed(labels, String(office)),
-                  beneath: said(codeWord("action", because)),
+                  beneath: [said(codeWord("action", because)), apart.office(nth)],
                   end: name === null ? null : choose(`suggested-${office}`, () => take({ id: String(office), name })),
                 });
               }),

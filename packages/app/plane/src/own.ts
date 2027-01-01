@@ -35,7 +35,7 @@ import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-wi
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
-import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
+import { MEMBERS_PACKAGE, MEMBERS_READINGS, type MembersRoot, membersRebuild } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
 import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
 import {
@@ -617,6 +617,7 @@ export const rebuildsOf = (made: {
   readonly scopes: EveryScopeStores;
   readonly everyProject: EveryProjectReader;
   readonly randomness: Randomness;
+  readonly members: MembersRoot;
   readonly time: Time;
   readonly organisations: Organisations;
   readonly people: People;
@@ -673,6 +674,7 @@ export const rebuildsOf = (made: {
   readonly signingCases: CaseSigning;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
+  membersRebuild(made.members),
   timeRebuild(made.time),
   organisationsRebuild(made.organisations),
   peopleRebuild(made.people),

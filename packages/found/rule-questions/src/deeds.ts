@@ -138,6 +138,7 @@ export function readDeed(q: RuleQuestion, given: AnswerGiven, reads: readonly Re
   for (const g of silence?.gave ?? []) {
     t.gave.set(g.by, g.why);
     t.sentences.set(g.by, g.sentences);
+    if (g.lacks !== undefined) t.lacks.set(g.by, g.lacks);
   }
   const quiet = [...(silence?.silent ?? []), ...(silence?.kept ?? [])];
 

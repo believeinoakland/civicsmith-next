@@ -47,6 +47,16 @@ export const CLOCK = table(
     migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN day_missing INTEGER`] }],
   },
 );
+/** What a later look of the consumer's found of the passage that a date cites, where that is another answer than is kept:
+ *  `missing` is 1 where it doesn't give the day, and 0 where it does after all. It goes before `day_missing` of `clock`. */
+export const DAY_READ = table(
+  "day_read",
+  (t) => [
+    sql`CREATE TABLE ${t} (clock TEXT PRIMARY KEY, action TEXT NOT NULL, missing INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_action ON ${t} (action)`,
+  ],
+  { mode: "mutable", key: ["clock"] },
+);
 /** What was done to a date, in the order done: that it was stated; that it was settled (`as_what`: `met`, with its day,
  *  `waived` or `open`), of which the last says how it is kept; that its passing was told, by nobody, with the latest day
  *  it had then; that words of it were expunged, or of a proposal, which is on no date. `wrote` is the slot of the
@@ -167,13 +177,13 @@ export const FEED = table(
   (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, action TEXT NOT NULL)`],
   { mode: "mutable", derivedFrom: ["deed"] },
 );
-/** The last place given in the feed, which a purge must not hand out again; what positions are sealed under; and what the
- *  profile said when it was last noted (`profile.ts`). */
+/** The last place given in the feed, which a purge must not hand out again; what positions are sealed under; what the
+ *  profile said when it was last noted (`profile.ts`); and when the consumer last looked at the open dates. */
 export const KEPT = kept("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   bundleColumn: null,
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[CLOCK, DEED, WORDS, TAKEN, UNDER_HOLD],
+  ...[CLOCK, DAY_READ, DEED, WORDS, TAKEN, UNDER_HOLD],
   ...[REMINDER, PROPOSAL, PROPOSED, FEED, KEPT],
 ]);

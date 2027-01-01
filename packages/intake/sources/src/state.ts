@@ -121,6 +121,14 @@ export class SourcesState {
     return this.rows(sql`SELECT at FROM ${BEGUN}`).filter((begun) => msOf(String(begun.at)) <= msOf(String(at))).length;
   }
 
+  /** Whether this Civicsmith held the record at an instant, and not one from which the team's copy was put back. */
+  // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+  hadHere(at: Instant): boolean {
+    if (this.isMoved()) return false;
+    const begun = Number(this.row(sql`SELECT count(*) AS n FROM ${BEGUN}`)?.n);
+    return begun <= 1 || this.heldBy(at) === begun;
+  }
+
   /** Has the alarm set for the work sources now owes. */
   async arm(): Promise<void> {
     await arm(this.given.scheduler);

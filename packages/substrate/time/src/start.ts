@@ -55,6 +55,7 @@ import { whenRebuild } from "./rebuild.ts";
 import { relationshipsRemoved } from "./removed.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { type KindNames, TimeState } from "./state.ts";
+import { bringEventBackRun, withdrawEventRun } from "./withdrawn.ts";
 
 type Run<T extends JsonValue, C extends string> = (
   state: TimeState,
@@ -77,9 +78,11 @@ export function startTime(
   const state = new TimeState(start);
   const held: object = state;
   const time = held as Time;
-  const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state, ctx, id));
+  // An event, or one who took part, that was withdrawn is held as before for whoever would see it: what rests on it is
+  // told of that, and every act that names an event asks time itself whether it counts.
+  const row = registerRowKind(state.record, D.EVENT_ID, (id, ctx) => eventSeen(state.asBefore(), ctx, id));
   if (!row.ok) return refuse("registration_refused", { kernel: "record", kernelCode: row.code });
-  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state, ctx, id));
+  const part = registerRowKind(state.record, D.PARTICIPANT_ID, (id, ctx) => participantSeen(state.asBefore(), ctx, id));
   if (!part.ok) return refuse("registration_refused", { kernel: "record", kernelCode: part.code });
   const registered = registerDimension(state.dimension, {
     recordTypes: RECORD_TYPES,
@@ -128,6 +131,8 @@ export function startTime(
     provide(D.mergeEvents, mergeEventsRun),
     provide(D.partEvents, partEventsRun),
     provide(D.eventPutRight, eventPutRightRun),
+    provide(D.withdrawEvent, withdrawEventRun),
+    provide(D.bringEventBack, bringEventBackRun),
     provide(D.splitEvent, splitEventRun),
     provide(D.relateEvents, relateEventsRun),
     provide(D.withdrawEventRelation, withdrawEventRelationRun),

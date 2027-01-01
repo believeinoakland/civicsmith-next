@@ -61,6 +61,8 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const kept = new Set<string>();
   const keptFrom = (norm: string, one: string) => `${one} for ${norm}`;
   const covers = new Map<string, string>();
+  /** The norms whose text is sold, by a test: a case gives no words of them, whatever may go. */
+  const sold = new Set<string>();
   /** Whom the case's owners tell of otherwise than by the record's name, and how, by a test. */
   const titles = new Map<string, string>();
   /** What the call that reads may not see, by a test. */
@@ -87,6 +89,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     ruleWords: (norm) => {
       const passages = value(normOf(normsOf(w), w.whole(), norm as never)).passages.map(({ passage }) => passage);
       if (passages.map((one) => mayGo(one.document as D, null)).includes(false)) return null;
+      if (sold.has(norm)) return null;
       const words = passages.flatMap((one) => {
         const read = passageText(textKeepingOf(w), w.whole(), one.document as D, one.extent as never);
         return read.ok ? read.value.parts.map((part) => part.text) : [];
@@ -205,6 +208,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     covers,
     titles,
     hidden,
+    sold,
     settle,
     materialOf,
     paper: paper.sha256,

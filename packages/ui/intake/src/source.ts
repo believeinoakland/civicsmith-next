@@ -12,7 +12,6 @@ import type {
   DetailRead,
   EvidenceRead,
   GenuineStated,
-  givenBy,
   Revealed,
   Revealing,
   readDetail,
@@ -23,8 +22,9 @@ import type {
   SourceEntry,
   SourceEvidence,
 } from "@civicsmith/intake-sources";
-import type { labelsOf, subjectsNamed } from "@civicsmith/substrate-entities";
+import type { labelsOf } from "@civicsmith/substrate-entities";
 import type { SourceLink, SourceLinkHeld } from "@civicsmith/substrate-people";
+import { apartIn, apartSaid, askChosen, type Chosen, chosenApart, type Found, lookForWhom } from "@civicsmith/ui-apart";
 import {
   type Arguments,
   type Ask,
@@ -70,6 +70,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { askNames, type Given, type GivenNamed, givenName } from "./given-names.ts";
 import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -84,23 +85,25 @@ import {
   turning,
 } from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
-import { clockTyped, instantOf, isDayAlone, lastInstantOf } from "./when.ts";
+import { clockTyped, dayOf, instantOf, isDayAlone, lastInstantOf } from "./when.ts";
 
 type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type DetailTold = AnswerOf<typeof readDetail>;
-type Given = AnswerOf<typeof givenBy>;
 type Reads = {
   readonly source: Source;
   readonly consents: CapturePage<ConsentEntry>;
   readonly given: Given;
+  readonly givenNamed: GivenNamed;
   /** What was given, and for each document among it (`documentsOf`) what was last said to show it genuine. */
   readonly genuine: { readonly given: Given; readonly each: readonly Reading<CapturePage<GenuineStated>>[] };
   readonly looks: CapturePage<DetailRead>;
-  readonly people: AnswerOf<typeof subjectsNamed>;
+  readonly people: Found;
   /** That it is said who the source is, as far as the member is named to read it; and what those persons are called whom
    *  they asked to be told. */
   readonly links: readonly SourceLinkHeld[];
   readonly called: AnswerOf<typeof labelsOf>;
+  /** The same, each with what tells them from another of their name. */
+  readonly apart: { readonly given: AnswerOf<typeof labelsOf>; readonly each: readonly Reading<Chosen>[] };
   readonly open: readonly Shown[];
   readonly parts: SourcePartStanding;
 };
@@ -130,6 +133,9 @@ type Memory = {
 type Told = ScreenView<Reads, Memory>;
 
 const PAGE = 25;
+/** When something was agreed to: a day given without a time is said as that day alone. */
+// canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
+const whenSaid = (given: string): View => (isDayAlone(given) ? day(dayOf(given)) : moment(given));
 const EVERYTHING = "everything" as const;
 const PSEUDONYM = "pseudonym";
 const space = called(" ");
@@ -636,7 +642,7 @@ function inDoubt(
     return paragraph(
       said("screen.source.was-in-doubt"),
       space,
-      day(given),
+      whenSaid(given),
       called(". "),
       said(codeWord("sources.consent-doubt.holds", settled.holds)),
       called(". "),
@@ -663,7 +669,7 @@ function inDoubt(
       space,
       said("screen.source.in-doubt-since"),
       space,
-      day(given),
+      whenSaid(given),
       called(". "),
       said("screen.source.in-doubt-until"),
     ),
@@ -710,7 +716,7 @@ function publishing(view: Told, about: Source, writes: boolean): View {
                     agreedTo(one, about),
                   ],
                   beneath: [
-                    isDayAlone(one.given) ? day(one.given) : moment(one.given),
+                    whenSaid(one.given),
                     one.bySecret
                       ? said("screen.source.by-secret")
                       : said({ key: "screen.source.recorded-by", values: { member: one.recordedBy } }),
@@ -875,19 +881,33 @@ const vouching = ({ source, known: said_ }: Source): View =>
  *  names with what shows it, once they ask, since that is written down. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
-function linkRow({ memory, readings, remember }: Told, { link: id, sight, by, at, reads }: SourceLinkHeld): View {
+function linkRow(
+  { memory, readings, remember }: Told,
+  { link: id, sight, cannotRead, by, at, reads }: SourceLinkHeld,
+): View {
   const who = memory.who[id];
   const label =
     readings.called?.is === "read"
       ? (readings.called.value.find((one) => one.id === who?.person)?.label ?? null)
       : null;
+  const nth =
+    readings.apart?.is === "read" ? readings.apart.value.given.findIndex((one) => one.id === who?.person) : -1;
+  const apart = readings.apart?.is === "read" ? chosenApart(readings.apart.value.each[nth]) : null;
   return row({
     key: id,
     mark: withIcon("subject"),
     words: strong(said("screen.source.person-said")),
     beneath: [said({ key: "screen.source.recorded-by", values: { member: by } }), moment(at)],
     says: [
-      paragraph(said({ key: "screen.source.readers-are", values: { members: sight.join(", ") } })),
+      paragraph(
+        said({
+          key: "screen.source.readers-are",
+          values: { members: sight.filter((member) => !cannotRead.includes(member)).join(", ") },
+        }),
+      ),
+      cannotRead.length === 0
+        ? null
+        : paragraph(said({ key: "screen.apart.readers-cannot", values: { members: cannotRead.join(", ") } })),
       who === undefined
         ? null
         : layout(
@@ -900,6 +920,7 @@ function linkRow({ memory, readings, remember }: Told, { link: id, sight, by, at
                 card: [said("screen.source.person-card")],
               }),
             ),
+            apart === null ? null : paragraph(apart),
             paragraph(said("screen.source.evidence-is"), space, written(who.evidence)),
           ),
       reads.length === 0
@@ -945,6 +966,8 @@ const saidToBe = (view: Told): View | null => {
 function person(view: Told, { source }: Source, writes: boolean): View | null {
   const { memory, readings, remember } = view;
   const people = readings.people?.is === "read" ? readings.people.value.items : [];
+  // canon:b2hfhj — There is one entity per person across every role and every source
+  const alike = apartIn(readings.people?.is === "read" ? readings.people.value : { items: [] });
   const stands = saidToBe(view);
   if (!writes) return stands === null ? null : section("screen.source.person", stands);
   return section(
@@ -961,10 +984,11 @@ function person(view: Told, { source }: Source, writes: boolean): View | null {
             means: "screen.source.look-up-means",
             icon: "search",
             tone: "primary",
-            does: ({ typed }) => remember({ sought: orNull(typed(of(view, "person-name"))) }),
+            does: ({ typed }) => remember({ sought: typed(of(view, "person-name")).trim() }),
           }),
         ),
-        memory.sought === null
+        memory.sought === "" ? layout("note", said("screen.find.look-words-needed")) : null,
+        memory.sought === null || memory.sought === ""
           ? null
           : state(
               readings.people,
@@ -974,7 +998,18 @@ function person(view: Told, { source }: Source, writes: boolean): View | null {
                   field({
                     name: of(view, "person"),
                     label: "screen.source.which-person",
-                    takes: { one: people.map(({ id, label }) => ({ value: id, words: called(label) })) },
+                    takes: {
+                      one: people.map(({ id, label }) => {
+                        const apart = alike.get(id);
+                        return {
+                          value: id,
+                          words: together(
+                            called(label),
+                            apart === undefined ? null : [called(" · "), apartSaid(apart)],
+                          ),
+                        };
+                      }),
+                    },
                     choices: "plain",
                   }),
                   field({
@@ -1056,12 +1091,14 @@ function gave(view: Told): View {
         together(
           layout(
             "sheet",
-            ...items.map(({ item, document, at }) =>
-              row({
+            ...items.map(({ item, document, at }) => {
+              const named = givenName(readings.givenNamed, { item, document });
+              return row({
                 key: `${item} ${document}`,
                 mark: withIcon("document"),
-                words: moment(at),
+                words: named ?? moment(at),
                 beneath: [
+                  named === null ? null : moment(at),
                   item === null
                     ? null
                     : thing({
@@ -1073,8 +1110,8 @@ function gave(view: Told): View {
                   document === null ? null : documentAt(document, "screen.inbox.its-document"),
                 ],
                 says: shownGenuine(view, document),
-              }),
-            ),
+              });
+            }),
           ),
           turning("given", memory.turnedGiven, next, (turnedGiven) => remember({ turnedGiven })),
         ),
@@ -1101,10 +1138,18 @@ function genuine(view: Told): View | null {
         name: name("document"),
         label: "screen.source.genuine-which",
         takes: {
-          one: documents.map(({ document, at }) => ({
-            value: document ?? "",
-            words: together(said("screen.source.came"), space, moment(at)),
-          })),
+          one: documents.map(({ item, document, at }) => {
+            const named = givenName(view.readings.givenNamed, { item, document });
+            return {
+              value: document ?? "",
+              words: together(
+                named === null ? null : [named, called(" · ")],
+                said("screen.source.came"),
+                space,
+                moment(at),
+              ),
+            };
+          }),
         },
         choices: "plain",
       }),
@@ -1210,7 +1255,7 @@ export const source: Screen<Reads, Memory> = {
     turnedGiven: [],
     turnedLooks: [],
   },
-  asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+  asks: ({ subject }, memory, _me, _beside, now): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const given = (source: string) => look(OPS.givenBy, { source, after: pageAt(memory.turnedGiven), limit: PAGE });
     const persons = [...new Set(Object.values(memory.who).flatMap((one) => (one === undefined ? [] : [one.person])))];
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
@@ -1221,15 +1266,19 @@ export const source: Screen<Reads, Memory> = {
             open: look(OPS.mayBeShown, { source: subject, audience: "team" }),
             consents: look(OPS.consents, { source: subject, after: pageAt(memory.turnedConsents), limit: PAGE }),
             given: given(subject),
+            givenNamed: each(given(subject), askNames),
             genuine: each(given(subject), (all) =>
               documentsOf(all).map((document) => look(OPS.shownGenuineStated, { document, after: null, limit: 1 })),
             ),
             parts: look(OPS.sourcePartStanding, {}),
             looks: look(OPS.detailReads, { source: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
             links: look(OPS.sourceLinksOf, { source: subject, person: null }),
-            ...(persons.length > 0 && { called: look(OPS.labelsOf, { ids: persons }) }),
-            ...(memory.sought !== null && {
-              people: look(OPS.subjectsNamed, { words: memory.sought, kinds: ["person"], after: null, limit: PAGE }),
+            ...(persons.length > 0 && {
+              called: look(OPS.labelsOf, { ids: persons }),
+              apart: each(look(OPS.labelsOf, { ids: persons }), (all) => all.map(({ id }) => askChosen(id, now))),
+            }),
+            ...(memory.sought && {
+              people: lookForWhom(memory.sought, ["person"], now, PAGE),
             }),
           };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };

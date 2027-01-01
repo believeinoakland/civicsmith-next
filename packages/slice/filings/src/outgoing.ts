@@ -262,6 +262,13 @@ export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): bo
   const now = new Set(piecesListed(whole, of).map(pieceKey));
   return file.rest.exhibits.some(({ piece }) => !now.has(pieceKey(piece)));
 }
+/** Who wrote it, as its stamp says it, to a call: an approval names its member by their handle, so their cover is told to
+ *  them alone, in their own session, and to anybody else that they went by theirs. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+function authorShown({ ctx }: Eyes, { by, stamp: { author } }: ApprovalHeld): C.Approval["stamp"]["author"] {
+  const isOwn = ctx.class === "interface" && ctx.caller === by;
+  return author.level === "cover" && !isOwn ? { level: "cover", name: null } : author;
+}
 /** An approval as a call reads it. */
 export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.Approval {
   const { state } = eyes;
@@ -282,7 +289,12 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
     ...{ approval, version: held.version, by, at, fingerprint: told ? held.fingerprint : null },
     ...fileShown(eyes, of, held),
     // The stamp's digest is of the whole file, what its lines print too.
-    stamp: { ...held.stamp, sha256: isSent || file?.text != null ? held.stamp.sha256 : null, matterStake },
+    stamp: {
+      ...held.stamp,
+      author: authorShown(eyes, held),
+      sha256: isSent || file?.text != null ? held.stamp.sha256 : null,
+      matterStake,
+    },
     replaced: held.state === "replaced",
     takenBack: ended === null || why === null ? null : { at: ended.at, why },
   };

@@ -21,7 +21,19 @@ import {
 } from "@civicsmith/ui-shell";
 import { chooseWhom, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { AT, after, atTimes, bundled, entityThing, inLine, named, note, placeZone, timelineOf } from "./parts.ts";
+import {
+  AT,
+  after,
+  atTimes,
+  bundled,
+  entitiesOf,
+  entityThing,
+  inLine,
+  named,
+  note,
+  placeZone,
+  timelineOf,
+} from "./parts.ts";
 import { recordingOn } from "./timeline-forms.ts";
 import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf, wentKey } from "./timeline-lanes.ts";
 import { askLinks } from "./timeline-links.ts";
@@ -30,6 +42,7 @@ import { ownOn } from "./timeline-own.ts";
 import {
   aloneIn,
   askEventsOf,
+  askGoes,
   type DatedRead,
   eventSaid,
   eventsOn,
@@ -47,6 +60,7 @@ import {
   type TimelineView,
 } from "./timeline-page.ts";
 import { opensFlow, writing } from "./timeline-steps.ts";
+import { withdrawnPage } from "./timeline-withdrawn.ts";
 
 /** The flows on a page of them, and the most documents looked in for dates, over all that the timeline is of. */
 const FLOWS = 25;
@@ -197,9 +211,13 @@ export const timeline: Screen<Reads, Memory> = {
           entities: one.participants.map(({ entity }) => entity),
           documents: restsOnDocuments(one),
         })),
-        right: named(look(OPS.eventPutRight, { event: alone }), ({ participants }) => ({
-          entities: participants.flatMap(({ was, now }) => [was.entity, ...(now === null ? [] : [now.entity])]),
+        right: named(look(OPS.eventPutRight, { event: alone }), ({ participants, withdrawn }) => ({
+          entities: [
+            ...participants.flatMap(({ was, now }) => [was.entity, ...(now === null ? [] : [now.entity])]),
+            ...(withdrawn === null ? [] : entitiesOf(withdrawn.was)),
+          ],
         })),
+        ...(form === "withdraw" && { goes: askGoes(alone, now) }),
       }),
       ...(things.some(isEvent) &&
         isLined && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),
@@ -269,10 +287,13 @@ export const timeline: Screen<Reads, Memory> = {
     const subjects = atTimes(readings.subjects);
     const absent = absentOf(view, things);
     if (absent.length === things.length)
-      return together(
-        heading("screen.timeline.purpose", "screen.timeline.title"),
-        note("screen.timeline.absent"),
-        choosing(view, []),
+      return (
+        withdrawnPage(view) ??
+        together(
+          heading("screen.timeline.purpose", "screen.timeline.title"),
+          note("screen.timeline.absent"),
+          choosing(view, []),
+        )
       );
     return together(
       heading("screen.timeline.purpose", "screen.timeline.title", aboutWhat(view, things)),

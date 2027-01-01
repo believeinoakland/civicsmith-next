@@ -60,8 +60,10 @@
 //
 // Rule: the text. It is kept while the case is held or undetermined. From the instant it is neither, or something it
 // quotes was expunged, no read gives it, and the consumer clears it for good. Under a litigation hold on the project or
-// the case it is kept until the hold is released, and still no read gives it, but what an expunging removes that goes
-// on under a hold goes (`registerPreparationHolds`). It leaves with no export.
+// the case it is kept until the hold is released, and still no read gives it. Where something it quotes was itself
+// removed, it goes the way that this went: destroyed where that was, and locked where that was locked, and then as
+// every locked copy goes, a day after the last hold, or once something else that it quotes is destroyed. It leaves with no
+// export.
 
 import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { AsData } from "@civicsmith/intake-file-safety";
@@ -173,6 +175,7 @@ import {
 import {
   heldFindings as heldFindingsImpl,
   heldMovedAfter as heldMovedAfterImpl,
+  heldNow as heldNowImpl,
   heldStateOf as heldStateOfImpl,
   preparationsResting as preparationsRestingImpl,
   preparationsWorkedAfter as preparationsWorkedAfterImpl,
@@ -258,7 +261,7 @@ export type RegistrationRefused = "registration_refused";
  *  `whatMoved` of `slice/case-checks` from how far each case was dealt with, and moves that mark only after the case is
  *  dealt with; one whose bearing isn't worked out keeps its mark. It closes a case whose edition is published and was
  *  not closed (`preparedWasPublished`), and has the outcomes told that are still to be (`tellOutcomes`). In the turn in
- *  which it clears a text it asks whether a litigation hold stands. It takes a bounded batch a firing, and wants no
+ *  which it clears a text it asks whether a litigation hold stands, and has one that quotes something removed go as that went. It takes a bounded batch a firing, and wants no
  *  wake while nothing has moved, but once a day for what no feed tells (`now` of `MoveTold`) while any case is held.
  *  Whether a case stands is judged at every read too, so none waits for it. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -279,7 +282,7 @@ export const startCasePreparation: (
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: every case that was
  *  held is void (`put_back`), unless its edition is published, since its text never left and what moved meanwhile can't
  *  be told; the feeds go on past the last position given; and new secrets are drawn, but for those by which digests are
- *  read, which came along. A determination that rested on one reads undetermined until it is prepared again and a
+ *  read, which came along. A determination that rested on one reads undetermined until it is prepared again (`heldNow`) or a
  *  member looks. The composition root registers it with the package that puts a copy back. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -300,8 +303,8 @@ export const registerPreparationHolds: (
 ) => Outcome<true, PreparationHoldsRegistered> = registerPreparationHoldsImpl;
 
 /** Takes the handle and a project, once a litigation hold on it or on a case of it was released, in any call and again
- *  if that was stopped, and clears for good every text kept there that no hold covers any more. Nothing is to be told
- *  when a hold is placed. */
+ *  if that was stopped, and clears for good every text kept there that no hold covers any more; but one that quotes
+ *  something removed the consumer has go as that went, at its next firing. Nothing is to be told when a hold is placed. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export const preparationHoldReleased: (preparing: Preparing, project: Id<string>) => void = preparationHoldReleasedImpl;
 
@@ -929,6 +932,19 @@ export const heldFindings: (
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldStateOf: (preparing: Preparing, project: Id<string>, preparation: Id<string>) => HeldState | null =
   heldStateOfImpl;
+/** Takes the handle, a project and a finding of a held case as it was pinned, and returns by which prepared case it stands
+ *  now and how: by its own, unless that is void and the last one prepared for the same edition of the same case has the
+ *  finding too and isn't void; then by that one, with the version, the role and the check it has there. So a case that is
+ *  prepared again, or published from then, carries on what rested on it. One withdrawn, or that leaves the finding out,
+ *  reads void. `null` for no such prepared case, or none with that finding. As `heldStateOf`, it can be asked within any
+ *  transaction, writes nothing and applies no sight. Internal. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+export const heldNow: (
+  preparing: Preparing,
+  project: Id<string>,
+  pinned: Pick<HeldFinding, "preparation" | "finding">,
+) => { readonly finding: HeldFinding; readonly stands: HeldState } | null = heldNowImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
  *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
  *  member looks again, or moves to the edition. Internal: it applies no sight. */

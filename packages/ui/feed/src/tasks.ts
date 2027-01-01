@@ -16,6 +16,7 @@ import {
   type ContentAuthority,
   type DeterminedPosition,
   type RaisedPosition,
+  receiptsOf,
   undeterminedRaised,
 } from "@civicsmith/kernel-provenance";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -349,8 +350,18 @@ function keepDetermined(state: State): number {
   return documents.length;
 }
 
+/** Whether an authority was raised by the receipt of what a member says they made or obtained in person, which is original
+ *  evidence and no capture of a document that somebody published: nobody is asked who issued it. What a member was handed
+ *  comes in by another route, as its giver's (`Uploaded`), and is asked about. */
+// canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+const isOwnRecord = (state: State, ctx: CallContext, { document, capture, at }: Raised): boolean =>
+  receiptsOf(state.given.provenance, ctx, capture).some(
+    (one) => one.document === document && one.at === at && one.route === "in_person",
+  );
+
 /** Makes a task of what was raised, or adds a line to the one that is open on the document. What was dealt with before
- *  is passed over, and so is a document that is gone, or whose authority a member has decided meanwhile. */
+ *  is passed over, and so is a document that is gone, or whose authority a member has decided meanwhile. What a member
+ *  made themselves asks nothing anew (`isOwnRecord`). */
 // canon:1f3vh2 — Queueing is idempotent on the document and the kind of task
 function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, citing: string | null): void {
   const { document, capture, at, project } = raised;
@@ -362,10 +373,12 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
   if (!isNew || !seesBundle(state, ctx, document)) return;
   const [authority] = authoritiesHeld(state.given.provenance, [{ document, capture }]);
   if (!authority || !awaits(state, document, capture, authority)) return;
+  const isOwn = isOwnRecord(state, ctx, raised);
   for (const held of authorityTasks(state, document)) {
     const { task } = held;
     const resolved = resolvedLast(state, held);
     if (resolved === null) {
+      if (isOwn) return;
       runIn(tx, sql`UPDATE ${TASK} SET capture = ${capture} WHERE task = ${task}`);
       write(state, tx, { task, subject: document }, { did: "raised_again" });
       return;
@@ -373,6 +386,7 @@ function deal(state: State, tx: Transaction, ctx: CallContext, raised: Raised, c
     // One that was resolved stays so, whatever provenance says of the document now; another is due.
     close(state, tx, task, "resolved", resolved.by, resolved.at);
   }
+  if (isOwn) return;
   const { to, how, project: by } = route(state, document, project, citing);
   const subject = { kind: "document", id: document } as const;
   const made = make(state, tx, {

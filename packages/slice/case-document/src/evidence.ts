@@ -47,7 +47,7 @@ import {
 } from "./content.ts";
 import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, listsOf, rowsOf } from "./facts.ts";
-import { partLine } from "./rules.ts";
+import { cameOfWords, partLine } from "./rules.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
   texts: all.filter((one) => one !== null),
@@ -253,6 +253,7 @@ function determinationTexts(
   chain: ReadonlyMap<string, ChainFinding>,
   one: CaseDetermination,
   leftOut: RulesLeftOut["named"],
+  came: readonly string[],
 ): Evidence {
   const { act, rests, norms, rules, cause, effect, by, at } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
@@ -278,7 +279,9 @@ function determinationTexts(
     ]),
     ...(rules ?? []).flatMap((rule) => ruleTexts(say, rule)),
     cause !== "not_established" ? cause.says : short ? say("determination.cause_not_established") : null,
-    effect ? effect.says : effect === null && short ? say("determination.effect_not_stated") : null,
+    effect ? effect.says : null,
+    ...came,
+    effect === null && short && came.length === 0 ? say("determination.effect_not_stated") : null,
     ...leftOut.flatMap(({ norm, title, citedAs, portion, part }) => [
       norm,
       title,
@@ -599,7 +602,8 @@ function reading(document: CaseDocument) {
       case "determination": {
         const determination = document.determinations[cite.item];
         const leftOut = document.leftOut?.rules.filter(({ at }) => at === cite.item) ?? [];
-        return determination === undefined ? null : determinationTexts(say, chain, determination, leftOut);
+        const came = cameOfWords(say, document, { determination: cite.item, norm: null });
+        return determination === undefined ? null : determinationTexts(say, chain, determination, leftOut, came);
       }
       case "outcome": {
         const outcome = document.outcomes[cite.item];

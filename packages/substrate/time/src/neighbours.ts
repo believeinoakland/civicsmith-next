@@ -114,7 +114,7 @@ export function neighboursOf(
   const add = (name: RelationshipKindName, made: Relationship) =>
     items.push({ order: orderOf.get(name) ?? 0, relationship: made });
   const participations = state.rows(
-    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact JOIN ${EVENT} e ON e.id = p.event WHERE p.replaced_by IS NULL AND e.absorbed_into IS NULL AND (p.entity = ${node} OR p.event = ${node})`,
+    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact JOIN ${EVENT} e ON e.id = p.event WHERE p.replaced_by IS NULL AND e.absorbed_into IS NULL AND (p.entity = ${node} OR p.event = ${node})`,
   );
   for (const row of participations) {
     const name = names.roles[text(row.role) as Role];
@@ -128,7 +128,7 @@ export function neighboursOf(
   const stated = new Set<string>();
   if (wanted(names.concerns))
     for (const row of state.rows(
-      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
+      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
     )) {
       const event = text(row.event);
       // A concern keeps the sight of the attestation stating it, as a participation does.
@@ -152,7 +152,7 @@ export function neighboursOf(
       );
     }
   for (const row of state.rows(
-    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
+    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
   )) {
     const name = names.relations[text(row.kind) as EventRelationKind];
     const cites = citesOf(state, ctx, row);

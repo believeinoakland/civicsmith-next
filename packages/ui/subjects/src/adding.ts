@@ -1,6 +1,7 @@
 // Entering somebody or something for the record to follow, for People.
 
 import type { Entity, EntityKind } from "@civicsmith/substrate-entities";
+import { apartIn, apartSaid, type Found } from "@civicsmith/ui-apart";
 import {
   act,
   type Choice,
@@ -17,7 +18,6 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { apartIn, apartSaid, type Found } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { entityNamed, entityThing, iconOf, kindWord, note } from "./parts.ts";
 

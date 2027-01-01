@@ -1,7 +1,8 @@
 // Whether a document may go now, and what then goes of it. What can only be waited for is worked out first
 // (`weighDocument`): which copy of it would go, and whether anything of a person was found in one of which nothing goes.
 // All else is judged in the turn in which it is asked (`mayGo`), by what bars it (`bars.ts`).
-import { arrivalsOf, arrivalsUntold, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import { arrivalsOf, arrivalsUntold, type InformationId } from "@civicsmith/intake-capture";
+import { addressTold } from "@civicsmith/intake-sources";
 import { instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type HeldFile, readBundle } from "@civicsmith/kernel-record";
@@ -19,6 +20,7 @@ import {
 import type * as C from "../contract.ts";
 import { documentBars } from "./bars.ts";
 import { captureTold } from "./capture.ts";
+import { printsOf } from "./contacts.ts";
 import { copyOf } from "./copies.ts";
 import { textsIn } from "./sold.ts";
 import { goesAsCarried, Known, State, Weighed } from "./state.ts";
@@ -54,12 +56,13 @@ export const weighDocument: typeof C.weighDocument = async (documents, ctx, aske
   // The secret is drawn here, so that judging it later writes nothing.
   if (states && (seals || (copy !== null && copyStated(copy) !== null && !isItself(copy))))
     originalSeal(state.given.renditions, ctx, document);
-  return new Weighed(document, copies, seals, since).handle();
+  const prints = await printsOf(state, ctx, [asked], new Map());
+  return new Weighed(document, copies, seals, since, prints).handle();
 };
 
 export const knownNow: typeof C.knownNow = (documents, weighed, asked) => {
-  const { copies } = Weighed.of(weighed);
-  return new Known(copies, textsIn(State.of(documents), copies, [asked])).handle();
+  const { copies, prints } = Weighed.of(weighed);
+  return new Known(copies, textsIn(State.of(documents), copies, [asked]), prints).handle();
 };
 
 // ---- judging ----
@@ -146,9 +149,9 @@ function goes(
   said: C.PublicBySaid | null,
 ): C.DocumentGoes | null {
   const state = State.of(documents);
-  const { capturing, renditions } = state.given;
+  const { renditions } = state.given;
   const file = captureOf(state, ctx, document);
-  const address = documentFacts(capturing, [document])[0]?.address ?? null;
+  const address = addressTold(state.given.sources, ctx, document);
   if (file === null || (stated === null && address === null)) return null;
   const carries = as !== "reaction";
   const carried = goesAsCarried(as) ? (copies.get(document) ?? null) : null;

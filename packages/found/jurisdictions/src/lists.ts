@@ -295,6 +295,7 @@ export const languageWordKinds = Object.freeze([
   "reference_words",
   "accusing_words",
   "followed_words",
+  "blaming_words",
   "person_fact_heading_words",
   "person_heading_words",
 ] as const);

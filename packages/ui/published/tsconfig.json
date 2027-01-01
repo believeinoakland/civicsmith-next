@@ -38,6 +38,9 @@
       "path": "../../slice/case-facts"
     },
     {
+      "path": "../../slice/case-words"
+    },
+    {
       "path": "../../slice/docket-inbox"
     },
     {

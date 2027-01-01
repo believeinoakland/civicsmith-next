@@ -37,6 +37,7 @@ const SAYS = [
   "annotated",
   "date_moved",
   "participant_corrected",
+  "event_withdrawn",
   "norm_superseded",
   "obligation_revised",
   "obligation_withdrawn",

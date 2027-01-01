@@ -190,7 +190,8 @@ export const Cases = casesObject({
       const letter = await w.read(w.letter());
       const post = await w.fetched("post", w.letter());
       const hidden = await w.read(w.letter());
-      const owed = (await w.file(w.states("response", { namesPrivatePerson: true }), w.on(letter))).filing;
+      const owed = (await w.file(w.states("response", { origin: "A letter", namesPrivatePerson: true }), w.on(letter)))
+        .filing;
       const record = w.states("reaction", { from, where: { on: "record_only" } });
       const chosen = (await w.file(record, w.on(post))).filing;
       const unseen = (await w.file(w.states("response"), w.on(hidden))).filing;

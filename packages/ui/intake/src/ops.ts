@@ -117,6 +117,7 @@ type Owned = Pick<
     | "inbox"
     | "inboxItem"
     | "knocksTurnedAway"
+    | "messagesNaming"
     | "pullItem"
     | "returnItem"
     | "setGatekeeper"
@@ -124,7 +125,7 @@ type Owned = Pick<
   Pick<typeof looks, "listLeads" | "readLead" | "recordLead" | "recordLeadLook" | "shareLead"> &
   Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
   Pick<typeof followReadings, "readFollowNow"> &
-  Pick<typeof entities, "labelsOf" | "subjectsNamed"> &
+  Pick<typeof entities, "labelsOf"> &
   Pick<typeof people, "linkSourceToPerson" | "readSourceLink" | "sourceLinksOf">;
 
 /** An op under each name its owner's contract has it by. */
@@ -164,6 +165,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldSuggestions: opRef("held_suggestions"),
   inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
+  messagesNaming: opRef("messages_naming"),
   knocksTurnedAway: opRef("knocks_turned_away"),
   labelsOf: opRef("labels_of"),
   linkSourceToPerson: opRef("link_source_to_person"),
@@ -224,7 +226,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   standingHolds: opRef("standing_holds"),
   stopAct: opRef("stop_act"),
   stopFollow: opRef("stop_follow"),
-  subjectsNamed: opRef("subjects_named"),
   sweepPassedOver: opRef("sweep_passed_over"),
   sweepRuns: opRef("sweep_runs"),
   sweeps: opRef("sweeps"),

@@ -122,7 +122,9 @@ export const EVENT = table(
  *  the document it was read from, its dated fact's or a passage's alone, which stays when a purge takes the fact (`null` where it did before that
  *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when; and whether what a purge or an
  *  expunging of what it rests on moved, or the going of a file it was read in, has been told (`gone_told`), from when it
- *  gives no day, so that a copy put back tells of what hasn't been and of nothing twice. */
+ *  gives no day, so that a copy put back tells of what hasn't been and of nothing twice. And, where it was withdrawn as recorded by
+ *  mistake, by whom, when and why, until it is brought back: whatever reads an attestation for `attestationSeen` reads
+ *  `withdrawn_at` too, and one read without it is seen by nobody. Never of one that a source's row or a relation has. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -160,6 +162,14 @@ export const ATTESTATION = table(
     .concat({
       step: 5,
       statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN gone_told INTEGER NOT NULL DEFAULT 0`],
+    })
+    .concat({
+      step: 6,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN withdrawn_by TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN withdrawn_at TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN withdrawn_reason TEXT`,
+      ],
     }),
 );
 

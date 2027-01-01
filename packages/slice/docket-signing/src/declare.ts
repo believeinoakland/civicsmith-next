@@ -56,6 +56,8 @@ const printed = orNull(
   ),
 );
 const publicBy = orNull(shaped({ member: text, where: whereToGet }));
+const ownDocument = { document: text, origin: orNull(text), printed };
+const looked = listOf(shaped({ words: text, why: text }));
 const drafted: Check = (value) => parseDraftMark(value).ok;
 /** The fields of each thing an owner signs, beside `place`, which names it. */
 const ASKED: Readonly<Record<C.EntryAsked["place"], Readonly<Record<string, Check>>>> = {
@@ -68,7 +70,7 @@ const ASKED: Readonly<Record<C.EntryAsked["place"], Readonly<Record<string, Chec
     edition: ordinal,
     says: text,
     drafted,
-    document: orNull(shaped({ document: text, origin: orNull(text), printed })),
+    document: orNull(anyOf(shaped(ownDocument), shaped({ ...ownDocument, looked }))),
     answers: orNull(anyOf(shaped({ finding: text, candidate: orNull(text) }), shaped({ late: text }))),
   },
   standing_granted: { case: text, edition: ordinal, holder: text, reason: text },

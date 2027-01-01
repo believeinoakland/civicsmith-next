@@ -62,7 +62,7 @@ export function itemSeen(inbox: Inbox, ctx: CallContext, item: Id<string>): bool
   return row !== null && new View(state, ctx).item(row);
 }
 
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function itemLetGo(inbox: Inbox, item: Id<string>): "cleared" | "expunged" | null {
   const state = InboxState.of(inbox);

@@ -252,7 +252,7 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 //   what else is read, and what one move is
 //     flagged: the open flags on the edition; the flag                 `importChangesAfter`
 //     source_moved, annotated, date_moved, participant_corrected,
-//       record_flagged: the events under the record's flag; the event  `questionsChangedAfter`, `flagged`
+//       event_withdrawn, record_flagged: the events under the record's flag; the event  `questionsChangedAfter`, `flagged`
 //     rests_on_weaker, weakened: the letters now, against those kept
 //       as the leg was cited or frozen; each fall, counted             whatever moved beneath
 //     found_wrong, _unseen: the marks on the side (`tensionsOn`),
@@ -323,6 +323,8 @@ export type Cause = {
         | "date_moved"
         /** A participant of such an event was resolved to somebody else. */
         | "participant_corrected"
+        /** What was recorded of such an event, or of one linked to it, was withdrawn as a mistake, or was brought back. */
+        | "event_withdrawn"
         /** Another law, policy or standard took the place of the one cited, as a correction of it does too. */
         | "norm_superseded"
         /** The obligation was revised since. */
@@ -351,7 +353,7 @@ export type Cause = {
    *  reads now: `set_aside`, `reopened`, `concluded_anew`, `out_of_use`, `gone`, `account_withdrawn`,
    *  `acceptance_ended`, `obligation_revised`, `obligation_withdrawn`,
    *  `occurrence_moved`, `underived`, and `rests_on_weaker` itself; and those that may move a grade read through the
-   *  thing: `source_moved`, `annotated`, `date_moved` and `participant_corrected`. They count whether or not the call
+   *  thing: `source_moved`, `annotated`, `date_moved`, `participant_corrected` and `event_withdrawn`. They count whether or not the call
    *  may see them, so that this is told to all alike. No other counts, since each leaves the leg as it was cited,
    *  frozen or computed, or tells of something else than a strength. */
   // canon:zj8j2j — The obligation is derived on read from facts about the target

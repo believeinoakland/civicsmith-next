@@ -145,9 +145,10 @@ const mustBeListed = (kind: FilingKind, who: Who | null): boolean => isOutside(k
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 const finderIn = (view: DocketView, at: string): Parameters<typeof findingDocument>[0] => {
   const { looked, documents, stating } = view.memory;
+  const words = looked?.at === at ? looked.words : null;
   return {
     readings: view.readings,
-    memory: { looked: looked?.at === at ? looked.words : "", document: documents[at] ?? null },
+    memory: { looked: words ?? "", empty: words === "", document: documents[at] ?? null },
     remember: (to) =>
       view.remember({
         ...{ looked: { at, words: to.looked }, documents: { ...documents, [at]: to.document } },
@@ -276,7 +277,7 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
       ? small(said("screen.docket-public.named-here"), called(" "), called(named.join(", ")))
       : null,
     onDay(view, preset, "received", kind === "response" ? "screen.docket.received" : "screen.docket.made-public"),
-    words(view, preset, "origin", "screen.docket.origin", "screen.docket.origin-help"),
+    words(view, preset, "origin", "screen.docket.origin-from", "screen.docket.origin-from-help"),
     pick(view, preset, "contests", { label: "screen.docket.contests", one: YES }),
     pick(view, preset, "private", {
       label: "screen.docket.names-private",
@@ -406,7 +407,7 @@ function ofOurs(view: DocketView, preset: Preset, kind: "outcome" | "disclosure"
     words(view, preset, "says", "screen.docket.says", "screen.docket.says-help"),
     hasDocument(view, preset)
       ? together(
-          words(view, preset, "origin", "screen.docket.origin", "screen.docket.origin-help"),
+          words(view, preset, "origin", "screen.docket.origin-from", "screen.docket.origin-from-help"),
           printedField(view, preset),
         )
       : null,

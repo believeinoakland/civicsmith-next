@@ -24,6 +24,7 @@ import { attestedIn, isDayIn, type PortionAt } from "./behind.ts";
 import { bindingBehind, type NormSource, type Owed } from "./displaced.ts";
 import { actsOn, endedBy, endingNorms, endReader } from "./ended.ts";
 import { type Gone, goneSeen, inForceOn, periodOf, turnsOf } from "./held.ts";
+import { isWithdrawn } from "./occurrences.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { addDays, canonical, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -79,9 +80,13 @@ const daysAsked = ({ earliest, latest }: Days, turns: () => readonly string[]): 
 const holdsBy = ({ answer }: InForceAnswer): Force["holds"] =>
   answer === "in_force" ? "yes" : answer === "undetermined" ? "unsure" : "no";
 
-/** What answers, for one obligation and one call, whether its source was in force on the days given; and, by `ended`,
- *  whether it had ended before a due date. */
-export type ForceReader = ((days: Days) => Force) & { readonly ended: ReturnType<typeof endReader> };
+/** What answers, for one obligation and one call, whether its source was in force on the days given; by `ended`, whether it
+ *  had ended before a due date; and, by `withdrawn`, whether the answer for the days isn't surely that it was in force, with
+ *  an event behind it of which what the call saw was withdrawn. */
+export type ForceReader = ((days: Days) => Force) & {
+  readonly ended: ReturnType<typeof endReader>;
+  readonly withdrawn: (days: Days) => boolean;
+};
 
 /** What answers, for one obligation and one call, whether its source was in force on the days given. Where they are
  *  several it holds or doesn't only as it does on each (`daysAsked`); where they differ, or one isn't known, it isn't
@@ -119,7 +124,39 @@ export function forceReader(state: ObligationsState, ctx: CallContext, { source,
     };
     return { read: untold ?? { source: one.source, answer }, holds: "unsure" };
   };
-  return Object.assign(over, { ended: endReader(state, ctx, source, on) });
+  const known = new Map<string, boolean>();
+  const turnsOfOther = new Map<string, readonly string[]>();
+  let ending: readonly NormId[] | null = null;
+  /** The days on which what `forceBehind` reads beside the answers themselves may turn: the source's (`turnsFor`), and those
+   *  of each norm that they name, or that says whether the source has ended, whose own overrides are asked by the day. */
+  const turnsBeside = (given: NormSource, reads: readonly InForceRead[]): ReadonlySet<string> => {
+    turns ??= turnsFor(state, ctx, given, obligor);
+    ending ??= endedBy(state, ctx, given.norm, new Map());
+    const named = reads.flatMap((read) => ("answer" in read ? (normsIn(read.answer.reason) as readonly NormId[]) : []));
+    const all = new Set(turns);
+    for (const norm of new Set([...ending, ...named])) {
+      const own = turnsOfOther.get(norm) ?? turnsOf(state, ctx, { norm, path: given.path });
+      turnsOfOther.set(norm, own);
+      for (const day of own) all.add(day);
+    }
+    return all;
+  };
+  // `forceBehind` goes by the answers on the days asked, which count here as they are since an adoption may begin to hold
+  // on any day; and by overrides, each asked on the same days, which begin or cease to displace on these alone.
+  const withdrawn = (days: Days): boolean => {
+    if (!isNorm(source)) return false;
+    const { read, holds } = over(days);
+    if (holds === "yes") return false;
+    const reads = daysAsked(days, () => turns ?? []).map(on);
+    const all = [...turnsBeside(source, reads)];
+    const at = (day: string | null) => (day === null ? null : all.filter((one) => one <= day).length);
+    const key = canonical([reads, at(days.earliest), at(days.latest)]);
+    const isBehind =
+      known.get(key) ?? forceBehind(state, ctx, { source, obligor }, read, days, true).withdrawn.length > 0;
+    known.set(key, isBehind);
+    return isBehind;
+  };
+  return Object.assign(over, { ended: endReader(state, ctx, source, on), withdrawn });
 }
 
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
@@ -165,6 +202,8 @@ export function forceBehind(
   readonly documents: readonly string[];
   readonly norms: readonly string[];
   readonly events: readonly DatedBy[];
+  /** The events that it goes by of which what the call saw was withdrawn. */
+  readonly withdrawn: readonly string[];
   /** The portions it was asked of: whoever isn't told of one asks of the whole, or is told nothing (`portionsIn`). */
   readonly portions: readonly PortionAt[];
 } {
@@ -172,7 +211,7 @@ export function forceBehind(
   const beside: string[] = [];
   const events = new Set<string>();
   const listed = state.listedBy(ctx);
-  if (!("answer" in read)) return { documents, norms: beside, events: [], portions: [] };
+  if (!("answer" in read)) return { documents, norms: beside, events: [], withdrawn: [], portions: [] };
   const portions: PortionAt[] = [];
   const dates = daysAsked(days, () => turnsFor(state, ctx, source, obligor));
   const reads =
@@ -398,16 +437,20 @@ export function forceBehind(
     const known = knownThroughOf(state.norms, ctx, id);
     for (const one of known.ok ? known.value : []) if (one.withdrawn === null) documents.push(one.source.document);
   }
+  const named = idsIn(answers);
+  const withdrawn = named.filter((id) => id.startsWith("EVT-") && !events.has(id) && isWithdrawn(state, ctx, id));
   const dated = [...events].sort().flatMap((id) => {
     const event = eventOf(state.time, ctx, id);
+    if (!event.ok && isWithdrawn(state, ctx, id)) withdrawn.push(id);
     return event.ok ? [datedBy(event.value)] : [];
   });
   for (const { event, governing, putOffBy } of dated)
     for (const one of [governing, putOffBy]) if (one !== null) documents.push(...attestedIn(state, ctx, event, one));
   return {
     documents: [...new Set(documents)].sort(),
-    norms: [...new Set([...beside, ...idsIn(answers)])].sort(),
+    norms: [...new Set([...beside, ...named])].sort(),
     events: dated,
+    withdrawn: [...new Set(withdrawn)].sort(),
     portions,
   };
 }

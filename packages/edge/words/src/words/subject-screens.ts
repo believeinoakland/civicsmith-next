@@ -67,8 +67,6 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.person.sector-record": { en: "Record what kind it is" },
   "screen.person.tie-yours": { en: "A tie of your own to them goes on Your ties" },
   "screen.subject.added-on": { en: "added" },
-  "screen.subject.posts-more": { en: "and more" },
-  "screen.subject.posts-recorded": { en: "posts recorded, of any time:" },
   "screen.subject.when-held": { en: "When this held:" },
   "screen.subject.who-waiting": { en: "who they are today is still being read" },
   "screen.proceeding.near": {

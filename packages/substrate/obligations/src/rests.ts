@@ -23,6 +23,7 @@ import {
   type Event,
   type EventId,
   eventOf,
+  eventWithdrawn,
   type LimitedTo,
   limitedTo,
 } from "@civicsmith/substrate-time";
@@ -54,6 +55,8 @@ import {
   eventRests,
   evidenceFor,
   governingMatch,
+  isWithdrawn,
+  limitsOnce,
   type MatchSight,
   matchDate,
   matchSeen,
@@ -176,6 +179,17 @@ export const datedBeside = ({ governing, putOffBy }: DatedBy): EventBeside => ({
   governing,
   status: putOffBy,
 });
+
+/** Whether the call sees an event with what it was read to date by, or could until that was withdrawn: what was told by it
+ *  stays told. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function datingSeen(state: ObligationsState, ctx: CallContext, one: DatedBy): boolean {
+  if (eventSeen(state, ctx, one.event, datedBeside(one))) return true;
+  const withdrawn = eventWithdrawn(state.time, ctx, one.event);
+  const isOne = (by: AttestationId | null) => by === null || withdrawn.some(({ attestation }) => attestation === by);
+  return withdrawn.length > 0 && isOne(one.governing) && isOne(one.putOffBy);
+}
 
 /** What a governing match rests on, marked where it can't be told whether that had happened. */
 export const matchRests = (match: Match | null, isUnsure = false): Rests["match"] =>
@@ -309,7 +323,7 @@ export function metSeen(
   return (
     by !== null &&
     (match === null || matchSeen(state, by, match)) &&
-    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one))) &&
+    dated.every((one) => datingSeen(state, ctx, one)) &&
     lines.every((one) => lineSeen(state, ctx, one))
   );
 }
@@ -355,7 +369,7 @@ function lateStands(
   if (counted?.calculation !== rests.evidence?.calculation) return false;
   if (match === null || came === "no") return rests.match === null || rests.match.isTakenBack === true;
   // One that may have met it leaves a state standing only where a calculation meets the duty.
-  if (came === "unsure") return rests.match === null && rests.evidence !== null;
+  if (came === "unsure" || came === "withdrawn") return rests.match === null && rests.evidence !== null;
   const isSame = match.exception === null && sameMatch(matchRests(match), rests.match);
   return isSame && canonical(matchDate(state, ctx, match).from) === canonical(rests.dated ?? []);
 }
@@ -466,7 +480,8 @@ export type Said = Pick<Rests, "match" | "evidence"> & {
   readonly lies: Lies["lies"] | undefined;
   readonly isCalledOff: boolean;
   readonly isBetween: boolean;
-  /** That it came to it by a day that the passage cited for it was found not to give, of what is so now alone. */
+  /** That it came to it by a day that the passage cited for it was found not to give, or since something behind its source
+   *  was withdrawn, of what is so now alone. */
   readonly isDayUnfound?: boolean;
 };
 const saidBy = (row: Record<string, unknown>): Said => {
@@ -695,7 +710,8 @@ function limitsBy(
   const by = under(then);
   const byEvent = (id: string): LimitedTo => {
     const event = eventOf(state.time, whole, id);
-    return event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : NOBODY;
+    if (!event.ok && !isWithdrawn(state, whole, id)) return NOBODY;
+    return limitsOnce(state, whole, id, event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : []);
   };
   const named = held.versions.flatMap(({ fields, at }): LimitedTo => {
     const gone = held.gone(at);
@@ -703,6 +719,8 @@ function limitsBy(
     return [...documents.flatMap((id) => (id === null ? NOBODY : under(gone)(id))), ...facts.flatMap(factUnder(gone))];
   });
   const trigger = json<OccurrenceTrigger>(row.trigger);
+  // Nobody is told of a change that an event set off of which nothing stands.
+  if (trigger.kind === "event" && !eventOf(state.time, whole, trigger.ref).ok) return SEEN_BY_NOBODY;
   const force = rests.force ?? null;
   const toSome = told === null ? [] : limitsTold(toldStill(state, told));
   if (force?.to === "others" || toSome === null) return SEEN_BY_NOBODY;

@@ -14,12 +14,14 @@ import {
   form,
   type Given,
   layout,
+  link,
   type Missing,
   moment,
   origin,
   type Phrase,
   row,
   said,
+  screenAddress,
   section,
   setAside,
   state,
@@ -45,7 +47,7 @@ import {
   whyField,
 } from "./acting.ts";
 import { type Answer, OPS, type Takes } from "./ops.ts";
-import { asked, byWhom, line, member, projectNamed, space, valueIn, valueOf } from "./parts.ts";
+import { AT, asked, byWhom, line, member, projectNamed, space, valueIn, valueOf } from "./parts.ts";
 import { knownIn, projectName, type Question, type QuestionView, stepsNamedIn } from "./seen.ts";
 import { type Known, toldOf } from "./targets.ts";
 
@@ -495,6 +497,32 @@ function asideSteps(view: QuestionView, question: Question): View | null {
     { rest: asideRest(view, read, "stepsAside", nextOf(all)) },
   );
 }
+/** Where the page is opened from no project: that an owner asks for a check from their project, with the way to each that
+ *  the member owns and that draws on the question; `null` where they are known to own none. */
+// canon:4yschd — The project owner asks for a check from someone with that expertise; it reaches them as a to-do
+function checkFrom({ readings: { drawings } }: QuestionView, question: string): View | null {
+  const read = valueIn(drawings);
+  if (asked(drawings).is === "waiting" || read?.each.some(({ is }) => is === "waiting")) return null;
+  const projects = (read?.each ?? []).map((one) => {
+    const told = valueIn(one);
+    return told?.of === "project" ? told.project : null;
+  });
+  const own = projects.flatMap((one) => (one?.position === "owner" ? [one] : []));
+  const isWhole = read !== null && read.given.next === null && !projects.includes(null);
+  if (own.length === 0 && isWhole) return null;
+  return layout(
+    "stack",
+    layout("small", said("screen.question.check-from-project")),
+    own.length === 0
+      ? null
+      : layout(
+          "links",
+          ...own.map(({ project, name }) =>
+            link(screenAddress(AT.question, { subject: question, within: project }), withIcon("project", called(name))),
+          ),
+        ),
+  );
+}
 /** The checks that owners of projects asked for, what was found, and asking for one. It gates nothing. */
 // canon:v1cqjq — A project owner may ask for a check by naming an expertise
 function checking(view: QuestionView, question: string): View {
@@ -550,6 +578,7 @@ function checking(view: QuestionView, question: string): View {
             ),
           ),
     ),
+    project === null && mayDo(view, OPS.askForCheck) ? checkFrom(view, question) : null,
     project === null || !isOwner || !mayDo(view, OPS.askForCheck)
       ? null
       : fold(

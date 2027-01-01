@@ -1,15 +1,21 @@
 // The sentences of Timeline, Proceeding and Money trail (`ui/subjects`) by which a member puts right who is said to have
-// taken part in an event, or a case entered twice, and finds the next steps of a figure they aren't sure of; and the one by
-// which How this date was worked out leads to the case of a duty. They are no package's code; `screens.ts` takes them in.
+// taken part in an event, an event recorded by mistake, or a case entered twice, and finds the next steps of a figure they
+// aren't sure of; and the one by which How this date was worked out leads to the case of a duty. They are no package's
+// code; `screens.ts` takes them in.
 //
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
 import type { ScreenWord } from "./outside/screens.ts";
 
+/** What is said wherever something goes by an event that was withdrawn for the reader, of a harm and a cure too. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const EVENT_WITHDRAWN =
+  "The event this goes by was withdrawn, as recorded by mistake. Its page says who withdrew it, when and why, and there you can bring it back.";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TWICE_SCREEN_WORDS = {
   "screen.due-date.case": { en: "The case it arises in" },
+  "screen.matter.event-withdrawn": { en: EVENT_WITHDRAWN },
   "screen.money.in-question": { en: "Go to the project's questions" },
   "screen.money.in-question-says": {
     en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who is familiar with budgets, and you can keep your reading as a hunch.",
@@ -35,6 +41,10 @@ export const TWICE_SCREEN_WORDS = {
   },
   "screen.proceeding.twice-which": { en: "The one that stays" },
   "screen.proceeding.withdrawn-by": { en: "Withdrawn as entered twice by {member} on" },
+  "screen.standard.withdrawn-event": {
+    en: "This rule goes by something that happened. What you could see of that was withdrawn, as recorded by mistake:",
+  },
+  "screen.timeline.by-mistake": { en: "It was recorded by mistake" },
   "screen.timeline.right": { en: "What was put right" },
   "screen.timeline.right-by": { en: "Put right by {member} on" },
   "screen.timeline.right-by-source": { en: "By this source:" },
@@ -50,4 +60,31 @@ export const TWICE_SCREEN_WORDS = {
   "screen.timeline.who-twice": {
     en: "Another source says so too. That one stays until it is put right as well.",
   },
+  "screen.timeline.withdraw-asks": {
+    en: "An overdue duty is a question to look into. It does not say that anyone broke a rule. The duty's own page says what about it is in doubt.",
+  },
+  "screen.timeline.withdraw-count": { en: "{member}: {count}" },
+  "screen.timeline.withdraw-duties": {
+    en: "These duties are counted from this event. What it set off for each of them goes with it, and so does what was recorded of that, until the event is brought back:",
+  },
+  "screen.timeline.withdraw-joined": {
+    en: "Another event was joined into this one, and is withdrawn with it.",
+  },
+  "screen.timeline.withdraw-overdue": { en: "It is overdue, or was last recorded so." },
+  "screen.timeline.withdraw-register": {
+    en: "This event comes from a public register that your team follows, so it can't be withdrawn here. If something became of it, say so.",
+  },
+  "screen.timeline.withdraw-says": {
+    en: "Use this where it never happened or was entered wrongly. If it was called off or moved, say what became of it instead. What you can see of it counts for nothing from then on, and what rests on it is marked to be looked at. Everybody who could see any of it reads your name and your reason, and any of them can bring it back.",
+    protected: true,
+  },
+  "screen.timeline.withdraw-whose": { en: "Recorded by, with how many sources each" },
+  "screen.timeline.withdrawn": {
+    en: "What you could see of this event was withdrawn, as recorded by mistake.",
+  },
+  "screen.timeline.withdrawn-by": { en: "Withdrawn by {member} on" },
+  "screen.timeline.withdrawn-some": {
+    en: "Some of what was recorded of this event was withdrawn, as a mistake.",
+  },
+  "screen.timeline.withdrawn-was": { en: "Before that it read:" },
 } as const satisfies Record<string, ScreenWord>;

@@ -107,7 +107,7 @@ export const Cases = casesObject({
 
   // canon:vh5cnx — A source's consent from outside enters the history only when a member records it
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   "a withdrawal ends only by being recorded, and a consent may be discarded, returned and cleared": async (
     state,
     env,

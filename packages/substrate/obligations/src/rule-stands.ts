@@ -115,7 +115,7 @@ export function ruleStandsRead(
   const behind = forceBehind(state, ctx, { source, obligor: body }, { source: "norm", answer }, days, true, ofOwn);
   const captures = versions.flatMap(({ basis }) => (basis !== null && "captures" in basis ? basis.captures : []));
   const on = [
-    ...[...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)],
+    ...[...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn],
     ...captures.map(({ document }) => document),
     ...portionsIn(state, ctx, behind.portions),
   ];

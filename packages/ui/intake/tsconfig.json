@@ -29,6 +29,9 @@
       "path": "../../intake/inbox"
     },
     {
+      "path": "../../intake/interpretation"
+    },
+    {
       "path": "../../intake/member-sign-ins"
     },
     {
@@ -78,6 +81,9 @@
     },
     {
       "path": "../../substrate/people"
+    },
+    {
+      "path": "../apart"
     },
     {
       "path": "../shell"

@@ -87,7 +87,8 @@ export function levelField(
   return field({
     name,
     label: given.label,
-    help: [given.help, ...(cover === null ? ["screen.case.credit-no-cover" as const] : [])],
+    // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+    help: [given.help, cover === null ? "screen.case.credit-no-cover" : "screen.letter.cover-compared"],
     takes: {
       one: LEVELS.filter((level) => level !== "cover" || cover !== null).map(
         (level): Choice => ({

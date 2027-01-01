@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
-import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { fixedWords } from "@civicsmith/slice-case-words";
 import {
   CASE_FORMAT,
@@ -17,6 +17,8 @@ import {
 import { byRules, told } from "./rules-support.ts";
 import { caseOf, extent, MINUTES, withFacts } from "./support.ts";
 
+const HARM = "HARM-2026-2k7m2p9qa3xtn6bw" as Id<"HARM">;
+const OTHER = "DETR-2026-3k7m2p9qa3xtn6bw" as Id<"DETR">;
 type Undone = Extract<CaseOutcome, { is: "undone" }>;
 const words = fixedWords(CASE_FORMAT);
 const read = (page: number, said: string): WordsRead<Sha256Hex> => ({
@@ -66,6 +68,73 @@ test("an act undone is read back whole, and told by its document of that day wit
   assert.equal(page.includes("A member recorded this on"), false);
   // Where one place shows both it is given once.
   assert.equal(writeCaseDocument(stating({ dated: SHOWS })).includes(words["outcome.undone_dated"]), false);
+});
+
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+test("at the act and at the finding against its office the undoing is said, and not that nothing is stated of it", () => {
+  const readable = (document: CaseDocument): string =>
+    writeCaseDocument(document)
+      .split("\n")
+      .filter((line) => !line.startsWith("{"))
+      .join("\n");
+  const SAID =
+    "What came of it: the office undid the act. Its own document of 2026-08-04, by the team's word, shows it (outcome 1).";
+  const page = readable(stating());
+  assert.equal(page.split(SAID).length - 1, 2);
+  for (const none of ["What came of it is not stated.", "Effect: not stated"]) assert.equal(page.includes(none), false);
+  // Of an edition that states none it says so, as before.
+  const before = readable(caseOf({ determinations: [byRules([told()])] }));
+  assert.ok(before.includes("What came of it is not stated.") && before.includes("Effect: not stated"));
+  // An undoing is of the whole act; harm addressed is of the one rule that was not followed.
+  const other = { determination: 0, norm: 1 };
+  const two = { determinations: [byRules([told(), told({ is: "followed" })])] };
+  const { shows: _, dated: __, ...carried } = UNDONE;
+  const addressed = { ...carried, is: "harm_addressed", consequence: HARM, how: null, breach: other } as const;
+  const page2 = readable(caseOf({ ...two, outcomes: [addressed] }));
+  assert.ok(page2.includes("Effect: not stated") && !page2.includes("What came of it is not stated."));
+  assert.equal(readable(caseOf({ ...two, outcomes: [{ ...UNDONE, breach: other }] })).split(SAID).length - 1, 2);
+  // Of two determinations whose act is told alike, the one without the outcome leads to it, and says nothing is missing of neither.
+  const twice = { determinations: [byRules([told()]), byRules([told()], { determination: OTHER })] };
+  const page3 = readable(caseOf({ ...twice, outcomes: [UNDONE] }));
+  const ALIKE =
+    "What came of an act told in the same words as this one, which may be another act, is stated in outcome 1.";
+  assert.equal(page3.split(SAID).length - 1, 2);
+  assert.ok(page3.includes(ALIKE) && !page3.includes("What came of it is not stated."));
+  assert.equal(page3.includes("Effect: not stated"), false);
+  // Two that the case tells apart are never alike: by their hours on one day, or since the one cured the other.
+  const at = (value: string) => ({ value, precision: "minute", zone: "America/Los_Angeles" }) as const;
+  const [first, second] = [byRules([told()]), byRules([told()], { determination: OTHER })];
+  const hours = [
+    { ...first, act: { ...first.act, when: at("2026-06-03T10:00") } },
+    { ...second, act: { ...second.act, when: at("2026-06-03T15:00") } },
+  ];
+  const page4 = readable(caseOf({ determinations: hours, outcomes: [UNDONE] }));
+  assert.ok(!page4.includes(ALIKE) && page4.includes("What came of it is not stated."));
+  const anew = [
+    { ...first, act: { ...first.act, when: null } },
+    { ...byRules([told({ is: "followed" })], { determination: OTHER }), act: { ...second.act, when: null } },
+  ];
+  const cure = { ...carried, is: "cure", curedBy: { determination: 1, norm: 0 } } as const;
+  const page5 = readable(caseOf({ determinations: anew, outcomes: [cure] }));
+  assert.ok(page5.includes("What came of it: another act of the office followed ") && !page5.includes(ALIKE));
+});
+
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+test("at the act a later act is told as the later one only where the dates the case gives show it", () => {
+  const { shows: _, dated: __, ...carried } = UNDONE;
+  const cure = { ...carried, is: "cure", curedBy: { determination: 1, norm: 0 } } as const;
+  const on = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+  const of = (later: string): string => {
+    const [first, second] = [byRules([told()]), byRules([told({ is: "followed" })], { determination: OTHER })];
+    const broke = { ...first, act: { ...first.act, when: on("2026-06-03") } };
+    const cured = { ...second, act: { ...second.act, what: "It put the new lease to a vote", when: on(later) } };
+    return writeCaseDocument(caseOf({ determinations: [broke, cured], outcomes: [cure] }));
+  };
+  const UNORDERED = "The dates this case gives do not show that it came after this one";
+  assert.ok(of("2026-07-08").includes("What came of it: another act of the office followed "));
+  assert.equal(of("2026-07-08").includes(UNORDERED), false);
+  assert.ok(of("2026-06-03").includes(UNORDERED));
 });
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

@@ -8,7 +8,7 @@ import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type { Match, MatchTakenBack, ObligationId } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
-import { keptUnder, keyWritten } from "./event-keys.ts";
+import { asStands, eventWritten, keptUnder, keyWritten } from "./event-keys.ts";
 import { hypothesisFence } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
@@ -99,7 +99,7 @@ export async function matchRun(
         seq,
         occurrence: governs?.row ? keptUnder(governs.row) : keyWritten(state, ctx, of),
         version: Number(held.row.version),
-        event: a.event,
+        event: a.event === null ? null : eventWritten(state, ctx, a.event),
         exception: a.exception,
         payment: a.payment === null ? null : JSON.stringify([...new Set(a.payment)]),
         reason,
@@ -110,8 +110,8 @@ export async function matchRun(
       "a match",
     );
     markDue(tx);
-    if (governs !== null) return accept({ match: governs.match, reason, by: ctx.caller, at });
-    return accept({
+    if (governs !== null) return accept({ match: asStands(state, ctx, governs.match), reason, by: ctx.caller, at });
+    const made: Match = {
       occurrence: occurrenceKeyOf(id as ObligationId, trigger.kind, trigger.ref),
       version: Number(held.row.version),
       event: a.event as EventId | null,
@@ -120,6 +120,7 @@ export async function matchRun(
       reason,
       by: ctx.caller,
       at,
-    });
+    };
+    return accept(asStands(state, ctx, made));
   });
 }

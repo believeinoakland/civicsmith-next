@@ -111,7 +111,7 @@ export const Cases = casesObject({
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:m3nb22 — A count is a disclosure
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   "a knock pulled for named projects is absent for everyone else, in every list": async (state, env) => {
     const w = await world(state, env);
     const first = await w.knocked("one", { secret: { own: SECRET } });

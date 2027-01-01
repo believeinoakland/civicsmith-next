@@ -1,5 +1,6 @@
 // What the plan screen reads and remembers, and what a plan names.
 
+import { askChosen, type Chosen as ChosenRead, type Found, lookForWhom } from "@civicsmith/ui-apart";
 import {
   type Ask,
   type AskedMemory,
@@ -72,12 +73,17 @@ export type Reads = {
   readonly askedThere?: Answer<"questions">;
   readonly determinations?: With<Listed>;
   /** What is looked for as an option is written. */
-  readonly subjects?: Answer<"subjectsNamed">;
+  readonly subjects?: Found;
+  /** What tells whom it would address from another of their name. */
+  readonly toApart?: ChosenRead;
   readonly laws?: Answer<"normsIn">;
   readonly passages?: Answer<"search">;
   readonly events?: Answer<"eventsFor">;
   /** What is looked for as a scenario is laid out: who owes something, what they owe, and when it falls due. */
-  readonly offices?: Answer<"subjectsNamed">;
+  readonly offices?: Found;
+  /** What tells each office that is likely meant, and the one that was chosen, from another of its name. */
+  readonly [near: `near:${string}`]: ChosenRead;
+  readonly owesApart?: ChosenRead;
   readonly duties?: Answer<"obligationsOf">;
   readonly times?: Answer<"occurrencesOf">;
 };
@@ -142,6 +148,8 @@ export type Laying = {
   readonly phases: readonly PhaseMade[];
   readonly choosing: number | null;
   readonly owes: Chosen | null;
+  /** The offices whose duties are likely meant, as the page knew them when that choice was opened. */
+  readonly near?: readonly Chosen[];
   readonly sought: Sought;
 };
 export type Sorted = "category" | "first-date" | "last-date" | "matter" | "disposition";
@@ -438,11 +446,12 @@ const askChoosing = (project: string | null, { choosing }: Memory) =>
       };
 
 /** What is looked for as an option is written, each only while its choice is open. */
-function askWriting(writing: Writing | null) {
+function askWriting(writing: Writing | null, now: () => number) {
   if (writing === null) return {};
   const { sought, dateFrom, whom, to } = writing;
   const words = sought?.words ?? "";
   return {
+    ...(to !== null && { toApart: askChosen(to.id, now) }),
     ...(dateFrom === "dependency" &&
       whom === "office" &&
       to !== null && {
@@ -452,7 +461,7 @@ function askWriting(writing: Writing | null) {
       }),
     ...(words !== "" &&
       sought?.for === "whom" && {
-        subjects: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: LISTED }),
+        subjects: lookForWhom(words, null, now, LISTED),
       }),
     ...(words !== "" &&
       sought?.for === "restores" && {
@@ -479,16 +488,21 @@ function askWriting(writing: Writing | null) {
  *  office only may do is no duty: nobody meets it or misses it. The times begun already are among them, since a phase may
  *  wait for an answer that is owed now: the days asked for are those on which something set the time running, up to a year
  *  ahead. */
-function askLaying(laying: Laying | null) {
+function askLaying(laying: Laying | null, now: () => number) {
   if (laying === null) return {};
-  const { sought, owes, phases, choosing, since } = laying;
+  const { sought, owes, phases, choosing, since, near = [] } = laying;
   const words = sought?.words ?? "";
   const duty = phases.find(({ nth }) => nth === choosing)?.duty ?? null;
   const today = since.slice(0, 10);
   const inAYear = `${Number(today.slice(0, 4)) + 1}${today.slice(4).replace("-02-29", "-02-28")}`;
   return {
-    ...(words !== "" && { offices: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: LISTED }) }),
+    ...(words !== "" && { offices: lookForWhom(words, null, now, LISTED) }),
+    ...(choosing !== null &&
+      duty === null &&
+      owes === null &&
+      Object.fromEntries(near.map(({ id }) => [`near:${id}`, askChosen(id, now)]))),
     ...(owes !== null && {
+      owesApart: askChosen(owes.id, now),
       duties: look(OPS.obligationsOf, {
         ...{ entity: owes.id, as: "obligor", modalities: ["duty", "prohibition"], at: today, withdrawn: false },
         ...{ after: null, limit: LISTED },
@@ -500,7 +514,11 @@ function askLaying(laying: Laying | null) {
   };
 }
 
-export const asks = (address: PlanView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+export const asks = (
+  address: PlanView["address"],
+  memory: Memory,
+  now: () => number,
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
   const id = address.subject;
   const about = id === null ? null : isProject(id) ? { project: id, about: null } : { project: null, about: id };
   return {
@@ -519,7 +537,7 @@ export const asks = (address: PlanView["address"], memory: Memory): { readonly [
     ...(id === null && { plan: withThings(look(OPS.readActionPlan, { plan: "" }), namedByPlan) }),
     ...(id !== null && !isList(address) && askPlan(id, memory)),
     ...(id !== null && !isList(address) && askChoosing(choosingIn({ address, memory }), memory)),
-    ...askWriting(memory.writing),
-    ...askLaying(memory.laying),
+    ...askWriting(memory.writing, now),
+    ...askLaying(memory.laying, now),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };

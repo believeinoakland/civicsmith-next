@@ -80,7 +80,7 @@ type Parting = Pick<Joining, "absorbed" | "into" | "stands" | "log"> & {
 function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Parting): CascadeReach {
   const { absorbed, stands, attestations, named, reason } = parting;
   settleFirst(state, tx, ctx, stands);
-  const was = dateHeld(tx, stands);
+  const was = dateHeld(state, tx, stands);
   const list = canonicalJson(attestations);
   runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = NULL WHERE id = ${absorbed}`);
   runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${absorbed} WHERE id IN (SELECT value FROM json_each(${list}))`);
@@ -118,9 +118,9 @@ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Part
   // changed for whoever could see none of what moved.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   const readers = readersAmong(attestations.map((id) => documentsOnce(state, id, tx)));
-  const partedMoved = movedEvent(partedBy, movedSince(state, tx, ctx, was, dateHeld(tx, absorbed)));
+  const partedMoved = movedEvent(partedBy, movedSince(state, tx, ctx, was, dateHeld(state, tx, absorbed)));
   return setOff(state, tx, ctx, [
-    ...movedEvent(keptBy, movedSince(state, tx, ctx, was, dateHeld(tx, stands))),
+    ...movedEvent(keptBy, movedSince(state, tx, ctx, was, dateHeld(state, tx, stands))),
     ...partedMoved.map((one) => ({ ...one, readers: { ...one.readers, among: readers.by } })),
     { event: stands, ids: [...keptBy, ...partedBy], cause: "participant_corrected", isTold: true, readers },
   ]);

@@ -86,6 +86,14 @@ function atItsSource({ source }: HeldDocument): View {
   );
 }
 
+/** That a look which the member may know of brought something else, and what came of it isn't known yet: how the source
+ *  stands is then said as it was before. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const stillSettling = ({ readings: { watches } }: DocumentView): View | null =>
+  watches.is === "read" && watches.value.items.some(({ last }) => last?.found.found === "waiting")
+    ? layout("note", said("screen.document.look-waiting"))
+    : null;
+
 type Watch = Reads["watches"]["items"][number];
 /** Whether a watch still stands: one a member stopped, or whose last day has passed, is asked for anew. */
 const stillStands = ({ running }: Watch): boolean =>
@@ -93,7 +101,7 @@ const stillStands = ({ running }: Watch): boolean =>
 
 /** Who watches the address, as far as the member sees, when it was last looked at, and having it looked at now. */
 // canon:a91wgz — Document
-const watchRow = (one: Watch, standings: Standings): RowParts => ({
+const watchRow = (one: Watch, { remember }: DocumentView, standings: Standings): RowParts => ({
   key: `watch-${one.watch}`,
   mark: withIcon("clock"),
   words:
@@ -106,9 +114,16 @@ const watchRow = (one: Watch, standings: Standings): RowParts => ({
     one.last === null
       ? said("screen.watched.never")
       : together(said("screen.watched.checked"), space, moment(one.last.at)),
+    // A look for a project that finds the same is told nowhere else on this page.
+    one.last?.found.found === "unchanged" ? said(codeWord("operations", "unchanged")) : null,
     one.last?.flagged === true ? withIcon("changed", said("screen.watched.flagged")) : null,
   ],
-  end: act(OPS.checkNow, { on: one.watch, tone: "quiet", args: () => ({ act: one.watch }) }),
+  end: act(OPS.checkNow, {
+    on: one.watch,
+    tone: "quiet",
+    args: () => ({ act: one.watch }),
+    then: () => remember({ lookedNow: true }),
+  }),
 });
 
 const SAVES: readonly ArchiveSaveChoice[] = ["team_setting", "ask", "declined"];
@@ -170,7 +185,7 @@ function watched(view: DocumentView, held: HeldDocument): View {
   return state(view.readings.watches, ({ items, standings }) =>
     together(
       items.length > 0
-        ? layout("sheet", ...items.map((one) => row(watchRow(one, standings))))
+        ? layout("sheet", ...items.map((one) => row(watchRow(one, view, standings))))
         : layout("note", said(unseen ? "screen.add.watched" : "screen.document.watched-by-none")),
       items.length > 0 && unseen ? layout("note", said("screen.add.watched")) : null,
       unseen || items.some((one) => one.project === project && stillStands(one)) ? null : watching(view, held),
@@ -187,7 +202,7 @@ export function versions(view: DocumentView, held: HeldDocument): View {
     held.address === null || held.addressCut || read === undefined
       ? layout("note", said(held.addressCut ? "screen.document.address-cut-says" : "screen.document.no-address"))
       : together(
-          layout("stack", identifier(held.address), atItsSource(held)),
+          layout("stack", identifier(held.address), atItsSource(held), stillSettling(view)),
           state(read, ({ items, next }: Versions) => {
             const own = items.find(({ document }) => document === held.document);
             return together(

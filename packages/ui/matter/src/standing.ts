@@ -18,6 +18,7 @@ import {
   said,
   section,
   strong,
+  thing,
   together,
   undetermined,
   type View,
@@ -182,7 +183,7 @@ export function howItStands({ judged: { standing, stirred } }: Known): View | nu
  *  it was and who took part. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
-  const { office, event, actors, shownBy: pieces, removed } = act;
+  const { office, event, actors, shownBy: pieces, removed, withdrawn } = act;
   const read = event === null ? null : things.read("event", String(event));
   // A document may give a day and settle none, as one that a machine alone read: a rule with a list then goes by no day.
   // While one rule goes by a day it isn't said of the act that it has none: what is missing stands at the other's questions.
@@ -205,7 +206,15 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
           "screen.matter.which-event",
           event === null
             ? gap("withheld")
-            : line(eventNamed(things, String(event), String(office)), read?.is === "read" ? whenIt(read.value) : null),
+            : withdrawn === true
+              ? sentences(
+                  thing({ kind: "event", id: String(event), name: said("screen.explore.an-event"), card: [] }),
+                  said("screen.matter.event-withdrawn"),
+                )
+              : line(
+                  eventNamed(things, String(event), String(office)),
+                  read?.is === "read" ? whenIt(read.value) : null,
+                ),
         ],
         ...(actors.length === 0
           ? []

@@ -93,6 +93,7 @@ import {
 } from "./inputs.ts";
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
 import { calculationTold, isRowsKept } from "./kept.ts";
+import { within } from "./limits.ts";
 import { notedBy } from "./noted.ts";
 import { readOtherwise, withdrawnBy } from "./otherwise.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -106,6 +107,7 @@ import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
 import { countsUnfound } from "./unfound.ts";
+import { countsByWithdrawn, restsOnWithdrawn } from "./withdrawn.ts";
 import { keepRecompute, workedOut } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -895,9 +897,15 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id));
-      const isDoubted = meets !== false && stale.length > 0 && stale.every((by) => by === "limit");
-      // Nor does the pass have to come first where the portion that it was measured against was withdrawn.
-      const isWithdrawn = meets === true && withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0;
+      // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
+      const isDoubted =
+        meets !== false && stale.length > 0 && stale.every((by) => by === "limit" || by === "withdrawn");
+      // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
+      // it rests on.
+      const isWithdrawn =
+        meets === true &&
+        (withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0 ||
+          restsOnWithdrawn(state, ctx, text(row.id)));
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
@@ -976,16 +984,30 @@ const isOfAll = (ctx: CallContext): boolean => ctx.class === "scheduler" && ctx.
 
 /** By what a cause that concerns a call makes a calculation stale to it now: its figures; whether its target's norm stands,
  *  and no figure; or anything else, as a supersession. */
-type StaleBy = "figures" | "limit" | "other";
+type MarkedBy = "figures" | "limit" | "other";
+/** The same, with its figures told apart where they may read otherwise since an event was withdrawn. */
+type StaleBy = MarkedBy | "withdrawn";
+
+/** Whether a cause is a mark that figures read otherwise, which they may since an event was withdrawn: as whoever it
+ *  concerns saw that event. So a mark of who never saw one stays what it was, and nothing tells them of the withdrawal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isByWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string, by: Cause["by"]): boolean {
+  if (by === null || !by.startsWith(JUDGED)) return false;
+  const [mark] = state.rows(sql`SELECT calculation FROM ${STALED} WHERE id = ${by.slice(JUDGED.length)}`);
+  const concerned = isOfAll(ctx) ? concernedBy(state, by) : null;
+  const reader = concerned === null ? ctx : within(ctx, concerned.set);
+  return countsByWithdrawn(state, reader, mark === undefined ? calculation : text(mark.calculation));
+}
 
 /** What the causes that concern the call come to for it now, each marked calculation read once: `null` of a mark that a
  *  calculation reads otherwise where it reads as made again, though the pass hasn't lifted it yet. A calculation that takes
  *  the marked one as an input is asked by the marked one. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
-function marksRead(state: AnalysisState, ctx: CallContext): (by: Cause["by"]) => StaleBy | null {
-  const known = new Map<string, StaleBy | null>();
-  const kind = (input: string): StaleBy => (input === THRESHOLD_NAME ? "limit" : "figures");
+function marksRead(state: AnalysisState, ctx: CallContext): (by: Cause["by"]) => MarkedBy | null {
+  const known = new Map<string, MarkedBy | null>();
+  const kind = (input: string): MarkedBy => (input === THRESHOLD_NAME ? "limit" : "figures");
   return (by) => {
     if (by === null || !by.startsWith(JUDGED)) return "other";
     const [mark] = state.rows(sql`SELECT calculation, input FROM ${STALED} WHERE id = ${by.slice(JUDGED.length)}`);
@@ -1012,9 +1034,10 @@ function marksRead(state: AnalysisState, ctx: CallContext): (by: Cause["by"]) =>
 // canon:8ghvb1 — Undetermined is a first-class answer
 function staleBy(state: AnalysisState, ctx: CallContext, calculation: string): readonly StaleBy[] {
   const readNow = marksRead(state, ctx);
-  return stalingsOf(state, calculation).flatMap(({ by, lapsed }) =>
-    lapsed === null && (by === null || causeSeen(state, ctx, by)) ? (readNow(by) ?? []) : [],
-  );
+  return stalingsOf(state, calculation).flatMap(({ by, lapsed }): StaleBy | readonly [] => {
+    const is = lapsed === null && (by === null || causeSeen(state, ctx, by)) ? readNow(by) : null;
+    return is === "figures" && isByWithdrawn(state, ctx, calculation, by) ? "withdrawn" : (is ?? []);
+  });
 }
 
 /** What asking a calculation anew comes to: the marks to make, the numbers of the stalings that stand no more, and how
@@ -1245,7 +1268,8 @@ const stalingsOf = (state: AnalysisState, calculation: string): readonly Staling
  *  sight alone is told each, held to anybody or not, since a paper that only some see may undo one for these; and as `null`
  *  one that holds for everybody: with every project in sight and with none. Where that its figures are read otherwise is
  *  marked for several readings, each by itself, and these are all, one more `null` says so; and so apart from these where it
- *  is whether its target's norm stands (`isOfLimit`), which goes with what the calculation said of the duty (`meets`), but
+ *  is whether its target's norm stands (`isOfLimit`), or that its figures read otherwise where an event was withdrawn that
+ *  they may be counted by for those whom the mark concerns (`isByWithdrawn`), which goes with what the calculation said of the duty (`meets`), but
  *  for one by which the duty's rule wasn't met: this counts for nothing, stale by whatever. */
 // canon:m3nb22 — A count is a disclosure
 function stalingsTold(
@@ -1262,7 +1286,8 @@ function stalingsTold(
     if (by === null || isWhole || holds(by)) told.set(by, lapsed === null);
   const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
   const said = meets === false ? undefined : { meets };
-  const limits = new Set(said === undefined ? [] : [...told.keys()].filter((by) => isOfLimit(state, by)));
+  const isDoubt = (by: Cause["by"]) => isOfLimit(state, by) || isByWithdrawn(state, ctx, calculation, by);
+  const limits = new Set(said === undefined ? [] : [...told.keys()].filter(isDoubt));
   const stalings: NonNullable<MeasuredEvidence["stalings"]>[number][] = [...told].map(([by, stands]) => ({
     ...{ by: isForAll(by) ? null : by, stands },
     ...(limits.has(by) ? said : {}),

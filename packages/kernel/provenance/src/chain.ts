@@ -139,7 +139,11 @@ const fetchHeld = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch)
 
 const sourceHeld = (source: StatedGiver | UnnamedSender): ReceivedSource =>
   source.source === "stated"
-    ? Object.freeze({ source: "stated", giver: source.giver })
+    ? Object.freeze({
+        source: "stated",
+        giver: source.giver,
+        ...(source.gave !== undefined && { gave: source.gave }),
+      })
     : Object.freeze({ source: "unnamed_sender", receipt: source.receipt });
 
 // canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
@@ -504,6 +508,9 @@ export const isCopyStated = ({ copy, takenAt, left }: CopyStated): boolean =>
   left.every(({ count }) => Number.isSafeInteger(count) && count > 0) &&
   new Set(left.map(({ what }) => what)).size === left.length &&
   (copy !== "as_sent" || left.length === 0);
+
+export const isOfficeName = (words: string): boolean =>
+  named(words) && [...words].length <= 200 && !/[\r\n\t\u2028\u2029]/u.test(words);
 
 /** Whether the giver stated, or the receipt given for an unnamed sender, is the handle of the member who brought the
  *  material in. */

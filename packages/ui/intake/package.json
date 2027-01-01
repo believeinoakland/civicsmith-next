@@ -17,6 +17,7 @@
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
     "@civicsmith/intake-inbox": "workspace:*",
+    "@civicsmith/intake-interpretation": "workspace:*",
     "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/intake-safe-views": "workspace:*",
@@ -34,6 +35,7 @@
     "@civicsmith/slice-sweeps": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-people": "workspace:*",
+    "@civicsmith/ui-apart": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },
   "devDependencies": {

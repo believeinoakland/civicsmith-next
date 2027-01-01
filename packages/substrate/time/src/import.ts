@@ -284,7 +284,7 @@ function bringParticipant(
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const isPresent = runIn(
     tx,
-    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AND p.role = ${role} AND p.vote IS ${vote} AND p.replaced_by IS NULL`,
+    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.event = ${own.event} AND (p.entity = ${entity} OR (p.stated = ${entity} AND p.attestation = ${own.attestation})) AND p.role = ${role} AND p.vote IS ${vote} AND p.replaced_by IS NULL`,
   ).some((row) => attestationSeen(open, ctx, row));
   if (!isPresent && !isOut)
     holdParticipant(state, tx, ctx, { event: own.event, entity, role, attestation: own.attestation, vote });
@@ -386,7 +386,7 @@ export async function importSourceRowsRun(
           was !== now;
         settleFirst(state, tx, ctx, event);
         const given = datedInOrder(state, tx, event);
-        let rested = dateHeld(tx, event);
+        let rested = dateHeld(state, tx, event);
         if (!gave.has(event)) gave.set(event, rested);
         readPlainly(tx, text(held.id), row);
         if (was !== now) {
@@ -408,7 +408,7 @@ export async function importSourceRowsRun(
         bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, dated);
         bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
         rebuildWhen(state, tx, event);
-        if (movedSince(state, tx, ctx, rested, dateHeld(tx, event)).told.when)
+        if (movedSince(state, tx, ctx, rested, dateHeld(state, tx, event)).told.when)
           eventOf.set(`${row.system}\u0000${row.key}`, { ...brought, now: { ...NOTHING_DONE, moved: true } });
         continue;
       }
@@ -447,7 +447,7 @@ export async function importSourceRowsRun(
       });
     }
     for (const [event, was] of gave) {
-      const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event));
+      const movement = movedSince(state, tx, ctx, was, dateHeld(state, tx, event));
       changed.push(...movedEvent(idsOfEvent(tx, event), movement));
       if (movement.told.when) moved.push(event);
       // A row that moved it and another that moved it back moved nothing together.

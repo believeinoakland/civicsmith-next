@@ -393,6 +393,12 @@ export const partEvents: typeof C.partEvents = authoredOp("part_events", parsePa
 export const parsePutRight = parser<Args<typeof C.eventPutRight>>({ event: "text" });
 export const eventPutRight: typeof C.eventPutRight = lookOp("event_put_right", parsePutRight, ["interface"]);
 
+export const parseWithdrawEvent = parser<Args<typeof C.withdrawEvent>>({ event: "text", reason: "text" });
+export const withdrawEvent: typeof C.withdrawEvent = authoredOp("withdraw_event", parseWithdrawEvent);
+
+export const parseBringBack = parser<Args<typeof C.bringEventBack>>({ event: "text" });
+export const bringEventBack: typeof C.bringEventBack = authoredOp("bring_event_back", parseBringBack);
+
 export const parseSplit = parser<Args<typeof C.splitEvent>>({ event: "text", attestations: "texts", reason: "text" });
 export const splitEvent: typeof C.splitEvent = authoredOp("split_event", parseSplit);
 

@@ -4,7 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { isCutBack } from "@civicsmith/kernel-provenance";
 import type { EvidenceRead, PublicAt, SourceEvidence } from "../contract.ts";
-import { originOf } from "./origin.ts";
+import { isNoPerson, originOf } from "./origin.ts";
 import type { SourcesState } from "./state.ts";
 import { isWebAddress, json, said } from "./values.ts";
 import { itemOf, seesHeld, View } from "./view.ts";
@@ -28,7 +28,7 @@ function isOnlyPublic(state: SourcesState, document: string): boolean {
   const { origins } = originOf(state, document);
   const { arrivals } = originOf(state, document, { untold: true });
   return (
-    arrivals.every(({ gave }) => gave === "no_one") &&
+    arrivals.every(({ gave }) => isNoPerson(gave)) &&
     [document, ...origins].some((one) =>
       arrivalsOf(state.given.capturing, one as Id<string>).some(
         ({ came, signedIn }) => came === "fetched" && signedIn === false,

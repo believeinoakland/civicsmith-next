@@ -3,6 +3,7 @@
 // is that of the signed text, letter for letter (the words `screen.published.*` that name it).
 
 import { codeWord } from "@civicsmith/edge-words";
+import { compare } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type {
   DocumentLaid,
@@ -17,6 +18,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   AgainstOfficePlace,
   CaseDetermination,
+  CaseOutcome,
   CaseRule,
   DeterminedOn,
   JudgedRef,
@@ -25,6 +27,7 @@ import type {
   OpenWords,
 } from "@civicsmith/slice-case-document";
 import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { cameOf, notCountedAs } from "@civicsmith/slice-case-words";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
 import {
   article,
@@ -52,24 +55,27 @@ import { type Cited, fileOf, findingCalled, materialOf, shown, theirWork } from 
 import type { Facts } from "./facts.ts";
 import { credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
-/** The rule a reader was brought to, and how often they were brought to one, by which a second press on the same way
+/** What a reader can be brought to: a rule, or an outcome by its place among those the case states. */
+export type Target = JudgedRef | { readonly outcome: number };
+/** What a reader was brought to, and how often they were brought to one, by which a second press on the same way
  *  brings them there again. */
-export type Shown = JudgedRef & { readonly times: number };
+export type Shown = Target & { readonly times: number };
 /** What the acts are drawn from: what the case states, or as much of it as a draft has; the lists corrected since; the
  *  documents destroyed alone, by their fingerprints; whether it is published, so that its files can be opened; and the
- *  rule a reader was brought to. `toRule` is what brings them to one; `named`, in print, where nothing can be pressed; or
+ *  rule or outcome a reader was brought to. `toRule` is what brings them to one; `named`, in print, where nothing can be pressed; or
  *  `null` where the page shows no act. */
 export type Stated = {
   readonly facts: Cited & {
     readonly determinations?: Facts["determinations"] | null;
     readonly leftOut?: LeftOutOfCase | null;
+    readonly outcomes?: Facts["outcomes"] | null;
   };
   readonly corrected: readonly ListCorrected[];
   readonly gone: ReadonlySet<string>;
   readonly published: boolean;
   readonly printing: boolean;
   readonly shown: Shown | null;
-  readonly toRule: ((at: JudgedRef) => void) | "named" | null;
+  readonly toRule: ((at: Target) => void) | "named" | null;
 };
 type Read = WordsRead<Sha256Hex>;
 /** What words of a document are drawn by. */
@@ -225,11 +231,15 @@ function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly
     ...day,
   ].filter((one) => one !== null);
 }
-/** That what was laid answered nothing, or counts after something else. */
-const countedAs = (read: QuestionRead | undefined, id: string): readonly View[] => [
-  ...(read?.gave.some(({ by }) => by === id) ? [said("screen.published.rule-gave_nothing")] : []),
-  ...(read?.outranked.includes(id) ? [said("screen.published.rule-outranked")] : []),
-];
+/** Why what was laid isn't counted, or that it counts after something else. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const countedAs = (read: Pick<QuestionRead, "gave" | "outranked"> | undefined, id: string): readonly View[] => {
+  const none = read?.gave.find(({ by }) => by === id);
+  return [
+    ...(none === undefined ? [] : [said(`screen.published.rule-not_counted-${notCountedAs[none.why]}`)]),
+    ...(read?.outranked.includes(id) ? [said("screen.published.rule-outranked")] : []),
+  ];
+};
 
 function laidShown(stated: Stated, asked: Asked, read: QuestionRead | undefined, one: Laid<Sha256Hex>): View {
   const { votes, day, sums } = one;
@@ -477,7 +487,12 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   const { facts, corrected } = stated;
   const { title, citedAs, portion, words, heldIn, inForce, binding, rows, before, open } = rule;
   const key = `rule-${at.determination}-${at.norm}`;
-  const isShown = stated.shown?.determination === at.determination && stated.shown.norm === at.norm;
+  const { shown: lastShown } = stated;
+  const isShown =
+    lastShown !== null &&
+    "norm" in lastShown &&
+    lastShown.determination === at.determination &&
+    lastShown.norm === at.norm;
   const head = row({
     key,
     words: strong(called(title)),
@@ -489,7 +504,7 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   // The statement is lit, and not the title above it, so that both are brought into view; under a new key each time, or
   // it would be brought there once alone.
   const says = row({
-    key: isShown ? `${key}-says-${stated.shown.times}` : `${key}-says`,
+    key: isShown ? `${key}-says-${lastShown.times}` : `${key}-says`,
     words: "none" in rule ? noneOf(rule) : saysOf(rule.says),
   });
   const told = "none" in rule ? null : rule;
@@ -593,10 +608,66 @@ function restsOn(facts: Cited, on: DeterminedOn): View {
 
 const notFollowed = (rule: CaseRule): boolean => !("none" in rule) && rule.worked.states.is === "not_followed";
 
-/** Why it happened and what came of it, each in a member's words, or that it isn't established or stated. Neither is
- *  told of an act that followed every rule it stands beside. */
+/** Whether the dates that the case gives show the act that cured to be the later one, as `cureStands` of
+ *  `slice/case-document` has it. */
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+export function isCuredAfter(
+  { determinations }: { readonly determinations?: Facts["determinations"] | null },
+  { breach, curedBy }: Extract<CaseOutcome, { readonly is: "cure" }>,
+): boolean {
+  const [first, later] = [breach, curedBy].map(({ determination }) => determinations?.[determination]?.act.when);
+  return first != null && later != null && compare(later, first) === "after";
+}
+
+/** What the case states that came of an act, or of a rule of it that was not followed, as the signed text says it there:
+ *  each outcome that is of it, an undoing with the words of the office's document and the way to it, and the way to where
+ *  the outcome stands. `null` where a draft has no outcomes drawn, so that nothing is said to be missing. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
-function causeAndEffect(facts: Cited, { rules = [], cause, effect = null }: CaseDetermination): readonly ViewPart[] {
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export function cameShown(
+  stated: Stated,
+  at: { readonly determination: number; readonly norm: number | null },
+): readonly View[] | null {
+  const { facts, toRule } = stated;
+  if (facts.outcomes == null) return null;
+  return cameOf(facts.outcomes, at, facts.determinations ?? []).map(({ place, outcome, isAlike }) => {
+    const { determination, norm } = outcome.breach;
+    const values = {
+      on: outcome.on,
+      cited_as: ruleAt(facts, outcome.breach)?.by.citedAs ?? said(codeWord("case-facts", "not_stated")),
+      outcome: { key: "screen.published.outcome", values: { item: place + 1 } } as const,
+    };
+    const isUnordered = outcome.is === "cure" && !isCuredAfter(facts, outcome);
+    const is = isAlike ? "alike" : isUnordered ? "cure_order_not_shown" : outcome.is;
+    return together(
+      said({ key: `screen.published.rule-came_of-${is}`, values: values as Filling }),
+      outcome.is === "undone" && !isAlike ? layout("small", readAlone(stated, outcome.shows)) : null,
+      toRule === null || toRule === "named"
+        ? null
+        : layout(
+            "acts",
+            press({
+              key: `outcome-${at.determination}-${at.norm ?? "act"}-${determination}-${norm}-${place}`,
+              label: "screen.published.outcome-see",
+              means: "screen.published.outcome-see-means",
+              tone: "quiet",
+              does: () => toRule({ outcome: place }),
+            }),
+          ),
+    );
+  });
+}
+
+/** Why it happened and what came of it, each in a member's words, or that it isn't established or stated, with each
+ *  outcome of the case that is of it. Neither is told of an act that followed every rule it stands beside. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+function causeAndEffect(
+  stated: Stated,
+  { rules = [], cause, effect = null }: CaseDetermination,
+  determination: number,
+): readonly ViewPart[] {
+  const { facts } = stated;
+  const came = cameShown(stated, { determination, norm: null });
   const isShort = rules.some(notFollowed);
   return [
     cause !== "not_established"
@@ -606,9 +677,10 @@ function causeAndEffect(facts: Cited, { rules = [], cause, effect = null }: Case
         : null,
     effect !== null
       ? paragraph(ending("screen.published.rule-effect", {}, "says", shown(facts, effect)))
-      : isShort
+      : isShort && came?.length === 0
         ? paragraph(said("screen.published.rule-effect_not_stated"))
         : null,
+    ...(came ?? []),
   ];
 }
 
@@ -683,7 +755,7 @@ function actShown(stated: Stated, one: CaseDetermination, determination: number)
       rules === undefined
         ? layout("note", said("screen.published.rule-not-drawn"))
         : together(...rules.map((rule, norm) => ruleShown(stated, rule, { determination, norm }))),
-      ...causeAndEffect(facts, one),
+      ...causeAndEffect(stated, one, determination),
       ...leftOutOfAct(facts, determination),
       layout("small", sentences(credited(by), said("screen.published.rule-set_by"), when(at))),
     ),
@@ -723,17 +795,15 @@ export const ruleCalled = (facts: Stated["facts"], at: JudgedRef): View => {
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
-export const againstIn = (
-  { facts, toRule }: Stated,
-  places: readonly AgainstOfficePlace[],
-  finding: string,
-): readonly View[] =>
+export const againstIn = (stated: Stated, places: readonly AgainstOfficePlace[], finding: string): readonly View[] =>
   places.flatMap(({ finding: of, at, as }, i) => {
+    const { facts, toRule } = stated;
     const one = facts.determinations?.[at.determination];
     const rule = one?.rules?.[at.norm];
     if (of !== finding || one === undefined || rule === undefined || "none" in rule) return [];
     const { act, cause, effect = null } = one;
     const { citedAs, portion, words, says } = rule;
+    const came = cameShown(stated, at);
     return [
       layout(
         "stack",
@@ -753,12 +823,12 @@ export const againstIn = (
             cause === "not_established"
               ? said("screen.published.against-cause_not_established")
               : ending("screen.published.against-cause", {}, "says", shown(facts, cause)),
-            ending(
-              "screen.published.against-effect",
-              {},
-              "says",
-              effect === null ? said(codeWord("case-facts", "not_stated")) : shown(facts, effect),
-            ),
+            effect === null
+              ? came?.length === 0
+                ? ending("screen.published.against-effect", {}, "says", said(codeWord("case-facts", "not_stated")))
+                : null
+              : ending("screen.published.against-effect", {}, "says", shown(facts, effect)),
+            ...(came ?? []),
           ].filter((part) => part !== null),
         ),
         toRule === null ? null : layout("small", ruleCalled(facts, at)),

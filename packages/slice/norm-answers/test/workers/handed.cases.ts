@@ -17,7 +17,7 @@ import {
   takeBackHanded,
 } from "../../contract.ts";
 import { begun, expunge, type Lays, laid, laying, type Of, questionOf, read, whyOf } from "./support.ts";
-import { answersOf, storeOf, unnamed, world } from "./world.ts";
+import { answersOf, blind, storeOf, unnamed, world } from "./world.ts";
 
 const CERTIFIED = "10 March 2026.\n\nI certify:\n\nNo vote was taken.";
 const FROM = "the Town Clerk's office";
@@ -120,6 +120,13 @@ export const Cases = casesObject({
       unnamed.set(w, (one) => one === document);
       assert.equal((await shown())?.closed, "source_unnamed");
       assert.equal(await w.refused("ann", sayHanded, say()), "handed_source_unnamed");
+      assert.equal(JSON.stringify(told()).includes("Clerk"), false);
+      // Bo may not see what it was made from: he is asked as of any paper, and nothing of it goes outside all the same.
+      blind.set(w, "bo");
+      const his = await shown("bo");
+      assert.deepEqual([his?.closed, his?.said?.on, his?.mayTakeBack.length], [null, ON, 1]);
+      await w.done("bo", takeBackHanded, named(of, document, String(his?.agreed?.act)));
+      await w.done("bo", agreeHanded, named(of, document, await word()));
       assert.equal(JSON.stringify(told()).includes("Clerk"), false);
 
       const { document: fetched } = await capture(

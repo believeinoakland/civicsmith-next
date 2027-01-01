@@ -1123,7 +1123,7 @@ export const factLabelsOf: Op<
   "look"
 > = declare.factLabelsOf;
 
-/** Takes the handle, the call's context and a fact's id from outside, and answers the fact, or refuses. A package that
+/** Takes a fact's id from outside, and answers the fact, or refuses. A package that
  *  works something out by the fact that must be the same whoever asks, as a digest, asks for the words it was read from
  *  with `all`: they are then given though they are kept from the call, `membersOnly` still says so, and that package
  *  gives them to no caller. Its grade is told as to the call all the same. */
@@ -1135,7 +1135,7 @@ export const factOf: (
   words?: "all",
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = handle.factOf;
 
-/** Takes the handle, the call's context and a fact's id, and answers the document the fact rests on in the end: its
+/** Takes a fact's id, and answers the document the fact rests on in the end: its
  *  passage's, that of the fact it rests on, or the one its table was read from; `null` where the table's binding names
  *  none, or the call may not see the fact. The one way to learn a table's document, which `FactSource` doesn't tell. */
 // canon:m6svhy — A money fact follows its source's visibility
@@ -1157,7 +1157,7 @@ export const documentUnder: (money: Money, ctx: CallContext, id: Id<string>) => 
 // canon:m6svhy — A money fact follows its source's visibility
 export const factsResting: (money: Money, whole: () => CallContext) => RestingReader = resting.factsResting;
 
-/** Takes the handle, the call's context and a fact, and answers all that is said of its standing whose passage the call
+/** Takes a fact, and answers all that is said of its standing whose passage the call
  *  may see, that which holds first (`FactStanding`) and then the rest in order; none for a fact it may not see. For a
  *  package that tells a caller whether the standing they read moved: with the whole record's context it learns what
  *  each reads, by the documents they see, and tells nobody of the others. */
@@ -1181,7 +1181,7 @@ export const factsOutside: (
 export const factsConcerning: (money: Money, targets: readonly Id<string>[]) => readonly MoneyFactId[] =
   resting.factsConcerning;
 
-/** Takes the handle, the call's context and what an answer rests on, and answers what the call is told went of it
+/** Takes what an answer rests on, and answers what the call is told went of it
  *  (`Removed`), as on a payment's parties: of the standing facts `concerning` any of the ids, which the call sees; of
  *  the facts that count `together`, as one payment's, withdrawn ones too, and of the events that date those left, but
  *  nothing unless the call sees every one, or did till it went; or of the standing facts that name a `party`. */
@@ -1195,6 +1195,15 @@ export const factsWent: (
     | { readonly together: readonly Id<string>[] }
     | { readonly party: EntityId },
 ) => readonly RemovedNote[] = together.factsWent;
+
+/** Each event of a fact withdrawn for the call, which `concerns` leaves out: when, and what it names before. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const concernsWithdrawn: (
+  money: Money,
+  ctx: CallContext,
+  fact: MoneyFactId,
+) => readonly { readonly event: EventId; readonly at: Instant; readonly before: readonly Id<string>[] }[] =
+  together.concernsWithdrawn;
 
 /** A position in the feed of facts recorded and withdrawn. Positions only increase, and those given to what is done
  *  follow the clock, so that a team's copy put back goes on past every position read before. */
@@ -1339,7 +1348,7 @@ export type StatesAnswered = {
   readonly unseen: boolean;
 };
 
-/** Takes the handle, the call's context and facts' ids, and answers the figure each states and which of them may be one
+/** Takes facts' ids, and answers the figure each states and which of them may be one
  *  payment, called without waiting. It is the one holder of whether two facts are one figure or two, and of the order
  *  of a figure's states; which of them counts is for whoever uses them to have chosen (`found/calc`'s `statesCounted`).
  *  A package that asks whether what it worked out still stands, which must be the same whoever asks, gives `all`:
@@ -1363,7 +1372,7 @@ export type FactsGiven = {
   readonly eventsRemoved: () => readonly RemovedNote[];
 } & Removed;
 
-/** Takes the handle, the call's context, and ids with a phase, a stage (each `null` for any) and a kind (any if absent),
+/** Takes ids with a phase, a stage (each `null` for any) and a kind (any if absent),
  *  and answers the standing facts of these that concern any of the ids. */
 export const standingFactsOn: (
   money: Money,
@@ -1376,13 +1385,13 @@ export const standingFactsOn: (
   },
 ) => FactsGiven = together.standingFactsOn;
 
-/** Takes the handle, the call's context and a contract, and answers the standing paid actual facts that members count
+/** Takes a contract, and answers the standing paid actual facts that members count
  *  toward it: those that the latest act on them in an attribution of it includes. */
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
 export const factsAttributed: (money: Money, ctx: CallContext, contract: EntityId) => FactsGiven =
   together.factsAttributed;
 
-/** Takes the handle, the call's context and facts' ids, and answers each set, in id order, whose latest acts include
+/** Takes facts' ids, and answers each set, in id order, whose latest acts include
  *  any of these, with those of them that it includes, as far as they stand and the call may see them. */
 export const setsIncluding: (
   money: Money,

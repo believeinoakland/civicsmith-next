@@ -940,6 +940,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "DocumentLive",
       "DocumentUnheld",
       "ExpungingUnauthored",
+      "GivenAs",
       "GiverNotCarried",
       "HomeHeld",
       "HomeUnresolved",
@@ -1275,7 +1276,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-words": {
     names: ["WordsFormat"],
-    quote: ["FixedLabel", "FixedWordKey", "SectionKey"],
+    quote: ["FixedLabel", "FixedWordKey", "NotCounted", "SectionKey"],
   },
   "slice/case-drafts": {
     starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
@@ -1350,6 +1351,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/docket-documents": {
     starting: ["SoldTextsRegistered"],
     between_packages: ["GoesAs"],
+    shape: ["ContactsLooked"],
   },
   "slice/docket-inbox": {
     starting: ["RegistrationRefused"],
@@ -1550,7 +1552,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach", "NoStatement"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach", "NoStatement", "Telling"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],

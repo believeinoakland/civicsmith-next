@@ -12,7 +12,15 @@ const SAID = {
   ...{ act: "act-1", by: "dev", at: AT, on: "2026-03-11" },
   from: { act: "act-1", words: "the Town Clerk's office", gone: null, drafted: null },
 };
-const NOTHING = { said: null, agreed: null, maySay: false, mayAgree: false, mayTakeBack: [], closed: null };
+const NOTHING = {
+  said: null,
+  agreed: null,
+  known: null,
+  maySay: false,
+  mayAgree: false,
+  mayTakeBack: [],
+  closed: null,
+};
 /** Matter on a determination whose question has this certificate. */
 const matterOf = (handed: object, memory: object = {}) =>
   drawn(matter, {
@@ -63,6 +71,20 @@ test("the first member says who gave the paper, the second agrees to that very w
   const own = matterOf({ ...NOTHING, said: SAID, maySay: true, mayTakeBack: ["act-1"] });
   assert.ok(!own.acts.includes("agree_handed") && own.says("screen.matter.say-handed-again"));
   assert.deepEqual(argsOf(own.view, "take_back_handed"), word);
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("where an office is said to have given the paper already, it is shown and the day alone is asked", () => {
+  const office = "the Town Clerk's office";
+  const made = { nth: 0, looking: null, place: "question STD-1 7.2 amount", of: PAIR, question: "amount" };
+  const open = { ...made, does: "handed", document: "INFO-2" };
+  const { view, says } = matterOf({ ...NOTHING, known: office, maySay: true }, { open });
+  assert.ok(says("screen.matter.handed-known") && !says("screen.matter.handed-from"));
+  assert.deepEqual(argsOf(view, "say_handed"), { missing: "screen.matter.handed-day-needed" });
+  assert.deepEqual(argsOf(view, "say_handed", { "handed-day-0": "2026-03-11" }), {
+    ...{ ...PAIR, document: "INFO-2", from: office, on: "2026-03-11" },
+  });
 });
 
 // canon:t624x6 — A team of one

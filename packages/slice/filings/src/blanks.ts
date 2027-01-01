@@ -14,7 +14,7 @@ import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
-import { EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import { EVENT_ID, eventDocuments, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actDayTold } from "./act-day.ts";
 import { whoseWords } from "./as-sent.ts";
@@ -55,6 +55,13 @@ const from = (value: string, ...things: readonly Id<string>[]): Part => ({
 /** A value with the documents by which what it was read from is known, which it names to nobody. */
 const through = (part: Part, documents: readonly Id<string>[]): Part =>
   isWhy(part) ? part : { ...part, through: [...new Set([...part.through, ...documents])] };
+
+/** Whether what a call could see of an event was withdrawn as recorded by mistake, and it sees nothing else of it. Nothing is
+ *  withheld from it then, and the day isn't known: it is told the same whether or not a paper that it may not see holds the
+ *  event still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isWithdrawn = ({ state, ctx }: Eyes, event: string): boolean =>
+  eventWithdrawn(state.given.time, ctx, event).length > 0;
 
 /** One value of several parts, each once. */
 function joined(parts: readonly Part[], by = "; "): Part {
@@ -114,6 +121,7 @@ class Filling {
   /** The same of an event, which is seen by the documents that state it. */
   private keptEvent(event: Id<string>): Why | null {
     const { time, whole } = this.state.given;
+    if (isWithdrawn(this.eyes, event)) return "undetermined";
     if (!eventOf(time, this.eyes.ctx, event).ok) {
       this.eyes.withheld = true;
       return "withheld";
@@ -158,7 +166,11 @@ class Filling {
       "the lines of an office",
     );
     const day = today(this.state);
-    const standing = lines.filter(({ valid }) => day === null || validAt(valid as never, day) !== "out");
+    const isOut = ({ valid }: (typeof lines)[number]) => day !== null && validAt(valid as never, day) === "out";
+    // One bounded by an event that was withdrawn for the call isn't known to have ended, by whatever paper holds that still.
+    const isUntold = ({ id }: (typeof lines)[number]) =>
+      (lineSeenBy(organisations, id)?.events ?? []).some((event) => isWithdrawn(this.eyes, event));
+    const standing = lines.filter((line) => !isOut(line) || isUntold(line));
     const bodies = new Set(standing.map((line) => line.to.entity));
     if (bodies.size > 1) return "undetermined";
     return joined(
@@ -336,7 +348,11 @@ class Filling {
     const course = (ctx: Eyes["ctx"]) => courseOf(dates, ctx, this.action.action);
     const mine = course(this.eyes.ctx);
     const seen = new Map((mine.ok ? mine.value.dates : []).map((one) => [one.clock, one] as const));
-    const open = must(course(whole()), "the dates of an action").dates.filter((one) => RUNNING.has(one.stands));
+    const isUntold = ({ stands, basis }: ClockHeld) =>
+      BY_ITS_DAY.has(stands) && idsWithin(basis, EVENT_ID).some((event) => isWithdrawn(this.eyes, event));
+    const open = must(course(whole()), "the dates of an action").dates.filter(
+      (one) => RUNNING.has(one.stands) || isUntold(one),
+    );
     return joined(
       open.map((one) => {
         if (seen.get(one.clock)?.due == null && one.due !== null) {
@@ -379,6 +395,8 @@ class Filling {
   }
 }
 const RUNNING: ReadonlySet<ClockHeld["stands"]> = new Set(["pending", "possibly_overdue", "overdue", "undetermined"]);
+/** How a date stands by its day alone that asks for nothing any more: with no day known it would be undetermined. */
+const BY_ITS_DAY: ReadonlySet<ClockHeld["stands"]> = new Set(["nothing_owed", "source_ended"]);
 
 /** The words of a piece, whole, or `null` where they aren't held. */
 export function wordsOfPiece(state: State, piece: PieceNamed, ctx: Eyes["ctx"]): string | null {

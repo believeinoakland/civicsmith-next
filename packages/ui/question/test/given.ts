@@ -9,17 +9,21 @@ export const yes = (value: unknown): Reading<never> => ({ is: "read", value: val
 export const UNREAD: Reading<never> = { is: "refused", refusal: { code: "failed" }, op: null };
 export const WAITING: Reading<never> = { is: "waiting" };
 
+/** A member as their session tells of them, who may contribute. */
+const MEMBER = { member: "mai", active: true, capabilities: ["contribute"] };
+
 type Given = {
   readonly memory?: Partial<Memory>;
   readonly readings?: Readonly<Record<string, Reading<never>>>;
   readonly within?: string | null;
+  readonly me?: object;
 };
 /** The screen as it stands with what is given, by the words it says and the acts it offers. */
-export function drawn({ memory, readings = {}, within = null }: Given) {
+export function drawn({ memory, readings = {}, within = null, me = MEMBER }: Given) {
   const view = question.draw({
     address: { subject: "INQ-1", within, secret: null },
     beside: null,
-    me: { member: "mai" },
+    me,
     // What a test doesn't give is still being asked for.
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...question.memory, ...memory },
@@ -39,7 +43,7 @@ export function drawn({ memory, readings = {}, within = null }: Given) {
     });
     return found;
   };
-  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key), options };
+  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key), options, text: JSON.stringify(view) };
 }
 
 export const leg = (key: string, over: object = {}) => ({

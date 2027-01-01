@@ -122,6 +122,8 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type {
+  ContactSaid,
+  ContactsLooked,
   DocketDocuments,
   DocumentBar,
   DocumentGoes,
@@ -317,7 +319,8 @@ export type FiledWhere =
 export type HomeDetails = "none" | "not_to_show";
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
- *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
+ *  it came from, as the public docket is to say it, or `null` for the address the document was captured at, and, of what
+ *  was sent by the docket's own form and is no reaction, for just that; whether it
  *  contests the edition; whether, as the member reads it, it names a private person; and where it goes. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
@@ -343,6 +346,10 @@ type FromOutside<From extends EntryFrom> = {
  *  - an outcome and a disclosure also say what their document prints of anyone's home (`HomeDetailsPrinted` of
  *    `slice/docket-documents`), or `null` where nobody has looked yet or there is no document.
  *
+ *  `looked`, of any but a reaction, is left out until a member says of something that a machine found in the document why
+ *  it is no person's home address or telephone number (`FilingShown`, `contacts`): each by its key, with why. What is
+ *  stated anew states these again, or takes them back.
+ *
  *  `drafted` marks words that began as a machine's draft. A reason never has one. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -360,10 +367,13 @@ export type FilingStated = {
       readonly kind: "response";
       readonly inPlaceOf: FilingId | null;
       readonly homeDetails: HomeDetails;
+      readonly looked?: readonly ContactSaid[];
     } & FromOutside<EntryFrom>)
-  | ({ readonly kind: "statement"; readonly homeDetails: HomeDetails } & FromOutside<
-      Extract<EntryFrom, { who: "subject" | "holder" }>
-    >)
+  | ({
+      readonly kind: "statement";
+      readonly homeDetails: HomeDetails;
+      readonly looked?: readonly ContactSaid[];
+    } & FromOutside<Extract<EntryFrom, { who: "subject" | "holder" }>>)
   | ({
       readonly kind: "reaction";
       readonly summary: { readonly words: string; readonly drafted: DraftMark | null } | null;
@@ -376,6 +386,7 @@ export type FilingStated = {
       readonly drafted: DraftMark | null;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
+      readonly looked?: readonly ContactSaid[];
     }
   | {
       readonly kind: "disclosure";
@@ -383,6 +394,7 @@ export type FilingStated = {
       readonly drafted: DraftMark | null;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
+      readonly looked?: readonly ContactSaid[];
     }
 );
 
@@ -465,8 +477,8 @@ export type ArrivalUnclear = "arrival_unclear";
  *  the one asked of was made from another; when it came into the record; when it reached the team, earlier for what came
  *  through the inbox, and `null` where that isn't known: of what was taken from the inbox before the team's copy was put
  *  back, or that a member has said no person gave; whether it came through the inbox; whether the caller brought it in;
- *  and whether a person gave it, no person did, as when it was fetched, or a member has still to say (`sourcesOf` of
- *  `intake/sources`). It tells of no source, and gives the arrival no other name. */
+ *  and whether a person gave it, no person did, as when it was fetched or an office gave it, or a member has still to say
+ *  (`sourcesOf` of `intake/sources`). It tells of no source, and gives the arrival no other name. */
 export type ArrivalShown = {
   readonly of: InformationId;
   readonly at: Instant;
@@ -744,7 +756,11 @@ export type FilingSeen = Branded<string, "FilingSeen">;
  *  outside, `null` for any other, and where a purge took the copy it was said on; the document it rests on, `null` for
  *  none and for one that a purge took; the item it was sent as, where its contact is; for one with a document, its
  *  capture's grade and archive copy, which of one captured from a public archive is the copy there; how it was found;
- *  who filed it and when; how it stands, and what keeps it from being placed; the look at its document that it
+ *  who filed it and when; how it stands, and what keeps it from being placed; `contacts`, what a machine found in its
+ *  document that reads as a street address or a telephone number, and why each is no person's (`ContactsLooked` of
+ *  `slice/docket-documents`), `null` where none is looked for, and in a list (`filings`, `filingsOwed`), which looks
+ *  through no document, so that its `bars` don't tell `contact_unsaid` or `contacts_not_looked` either: `readFiling`
+ *  and `mayPublish` do; the look at its document that it
  *  waits for (`LookAsked` of `slice/docket-documents`); the day its sender withdrew it, where a withdrawal
  *  stands, else `null`; `senderUntold` and `withdrawnOnce`, as `MayPublish` has them, `false` for anything but a
  *  response; whether the docket owes it; its mark of pressure; the case's project, by its id; and how it stood when
@@ -778,6 +794,7 @@ export type FilingShown = {
   readonly pressure: Pressure | null;
   readonly project: Id<string>;
   readonly seen: FilingSeen;
+  readonly contacts: ContactsLooked | null;
 } & LookAsked;
 
 /** No filing has that id, or it rests on a document the call may not see: both answer alike (rule: who sees a filing). */
@@ -973,7 +990,9 @@ export const markPressure: Op<
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
  *  one came and was withdrawn, which shows nothing of it at all; or a document an owner brings of their own, for a
  *  disclosure on that case's docket, with who that owner is, where it came from, `null` for the address it was captured
- *  at, and what it prints of anyone's home; an origin, or where anybody can get it, that can't be kept is not said. */
+ *  at, and what it prints of anyone's home; an origin, or where anybody can get it, that can't be kept is not said.
+ *  `looked`, left out where nothing is said, is what that owner says of things a machine found in it that read as a
+ *  street address or a telephone number: each by its words, and why it is no person's. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
@@ -983,7 +1002,11 @@ export type ToPublish =
       readonly by: Actor;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
+      readonly looked?: readonly ContactOwned[];
     };
+/** What an owner says of one such thing in a document of their own, which no filing holds to give it a key. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type ContactOwned = { readonly words: string; readonly why: string };
 
 /** What was weighed: what is to be published, as it stood then, and which copy of its document would go. It is held for
  *  one call and kept nowhere. Made only by `weigh`. */
@@ -1017,7 +1040,8 @@ export type PublishBar = { readonly bar: PlacingBar } | DocumentWhy;
  *    withdrew it. `false` says only that nothing held shows it, as in a team's copy put back;
  *  - `withdrawn`: for a response withdrawn, the day its entry gives, and `null` for all else.
  *
- *  Where it may not, everything that stands in the way, never only the first. */
+ *  Where it may not, everything that stands in the way, never only the first; and of an owner's own document
+ *  `contacts`, the words of each thing for which `contact_unsaid` bars it, left out where there is none. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -1032,7 +1056,11 @@ export type MayPublish =
       readonly withdrawnOnce: boolean;
       readonly withdrawn: EntryDay | null;
     }
-  | { readonly may: false; readonly why: readonly [PublishBar, ...PublishBar[]] };
+  | {
+      readonly may: false;
+      readonly why: readonly [PublishBar, ...PublishBar[]];
+      readonly contacts?: readonly string[];
+    };
 
 /** Takes a call's context and what was weighed, and answers whether it may be published at this instant: what a document
  *  has against it by `mayGo` of `slice/docket-documents`, and what a filing has itself. It waits for
@@ -1087,7 +1115,7 @@ export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Ou
 
 /** A filing that waits for an owner: its place in the order filed, which is shown to nobody; who it is from, by name,
  *  `null` where that was expunged or isn't told, and for a kind that has none; since when; whether the docket owes it, or
- *  a member only chose to have it public; and the rest as `FilingShown` has it. */
+ *  a member only chose to have it public; and the rest as `FilingShown` has it in a list. */
 export type FilingDue = {
   readonly position: DocketPosition;
   readonly filing: FilingId;

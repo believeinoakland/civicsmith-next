@@ -7,7 +7,8 @@
 //   that tells of what a condition of a leg tells, or     that cause: it says it, standing or closed
 //     that a question beneath reads weaker
 //   of a thing a leg still names, by its own kind         `source_moved`, `annotated`, `date_moved`,
-//                                                         `participant_corrected`; closed where that cause was
+//                                                         `participant_corrected`, `event_withdrawn`; closed where
+//                                                         that cause was
 //   none of these, as where a question beneath stands     `record_flagged`
 //     again as it did when it was cited
 //   the newest that somebody may be told of, where every  `record_flagged` again, since nothing else could clear it
@@ -27,6 +28,7 @@ const TELLS: Readonly<Record<FlagEvent["cause"], readonly C.CauseCode[]>> = {
   substantive_annotation: OF_A_QUESTION,
   date_moved: [],
   participant_corrected: [],
+  event_withdrawn: [],
 };
 /** The cause an event is by itself, where no condition tells of it and a leg still names what it happened to. */
 const ITSELF: Readonly<Partial<Record<FlagEvent["cause"], C.CauseCode>>> = {
@@ -34,6 +36,7 @@ const ITSELF: Readonly<Partial<Record<FlagEvent["cause"], C.CauseCode>>> = {
   substantive_annotation: "annotated",
   date_moved: "date_moved",
   participant_corrected: "participant_corrected",
+  event_withdrawn: "event_withdrawn",
 };
 /** What kind of event a cause tells of by itself; `null` for a cause that tells of none so. */
 export const eventTold = (code: C.CauseCode): FlagEvent["cause"] | null =>

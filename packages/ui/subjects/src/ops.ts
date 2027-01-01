@@ -57,7 +57,6 @@ type Owned = Pick<
   Pick<
     typeof organisations,
     | "expunge"
-    | "holderAt"
     | "linesOf"
     | "linesRemovedOf"
     | "officesAsHeld"
@@ -66,7 +65,6 @@ type Owned = Pick<
     | "sectorsOf"
     | "setSector"
     | "staffingAt"
-    | "structureAt"
     | "withdrawLine"
   > &
   Pick<
@@ -75,7 +73,6 @@ type Owned = Pick<
     | "claimsOfPerson"
     | "expungeOfPerson"
     | "identityOf"
-    | "personAt"
     | "personFactsOf"
     | "personFactsRemoved"
     | "recordPersonFact"
@@ -90,6 +87,7 @@ type Owned = Pick<
     | "addParticipant"
     | "askForDate"
     | "attest"
+    | "bringEventBack"
     | "correctParticipant"
     | "datedFactsFor"
     | "datesRemoved"
@@ -102,6 +100,7 @@ type Owned = Pick<
     | "sequence"
     | "setStatus"
     | "timeline"
+    | "withdrawEvent"
     | "withdrawEventRelation"
     | "withdrawParticipant"
   > &
@@ -231,6 +230,7 @@ type Owned = Pick<
     | "occurrencesOf"
     | "readObligation"
     | "reviseObligation"
+    | "startedByEvent"
     | "usesOfPower"
     | "withdrawObligation"
   > &
@@ -273,6 +273,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   attestFigure: opRef("attest_money_figure"),
   authorityChain: opRef("authority_chain"),
   bindWorkbookInput: opRef("bind_workbook_input"),
+  bringEventBack: opRef("bring_event_back"),
   calculationsOf: opRef("calculations_of"),
   checkCitations: opRef("check_citations"),
   claimIdentity: opRef("claim_identity"),
@@ -323,7 +324,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
   heldPlaces: opRef("held_places"),
-  holderAt: opRef("holder_at"),
   holdEvent: opRef("hold_event"),
   holdPortion: opRef("hold_norm_portion"),
   identifierSubject: opRef("register_number_subject"),
@@ -353,7 +353,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
-  personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
   personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),
@@ -423,12 +422,12 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setsOf: opRef("money_sets_of"),
   spotCheck: opRef("spot_check"),
   staffingAt: opRef("staffing_at"),
+  startedByEvent: opRef("occurrences_started_by_event"),
   stateNoneOfAct: opRef("state_none_of_office_act"),
   stateOfAct: opRef("state_of_office_act"),
   stateStanding: opRef("state_money_standing"),
   stepSources: opRef("step_sources"),
   stillStanding: opRef("still_standing"),
-  structureAt: opRef("structure_at"),
   subjectsNamed: opRef("subjects_named"),
   suggestResolution: opRef("suggest_resolution"),
   tablesHeld: opRef("tables_held"),
@@ -442,6 +441,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   whatCalculationTells: opRef("what_calculation_tells"),
   withdrawAlias: opRef("withdraw_alias"),
   withdrawBinding: opRef("withdraw_norm_binding"),
+  withdrawEvent: opRef("withdraw_event"),
   withdrawEventRelation: opRef("withdraw_event_relation"),
   withdrawIdentityClaim: opRef("withdraw_identity_claim"),
   withdrawLine: opRef("withdraw_line"),

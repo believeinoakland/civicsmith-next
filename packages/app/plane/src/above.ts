@@ -180,7 +180,8 @@ export const instanceNamer =
     return { kind, title: set?.ok ? set.value.content.title : null };
   };
 
-/** What stands one step above a thing: the questions with a live leg on it, and the projects with a bundle that cites it.
+/** What stands one step above a thing: the questions with a live leg on it, and the projects with a bundle that cites it;
+ *  and, in a member's call, the projects a document is limited to that the call sees.
  *  Whether any is out of the call's sight is told by looking at the whole record's own edges beside the call's. */
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export function aboveReader(
@@ -192,7 +193,7 @@ export function aboveReader(
     readonly named: NameReader;
   },
 ): AboveReader {
-  const { record, ops, projects, everyProject, whole, named } = reads;
+  const { record, ops, reviewing, projects, everyProject, whole, named } = reads;
   /** The projects that hold a bundle at all, found once for a call. */
   const holding = new WeakMap<CallContext, readonly Id<string>[]>();
   const withBundles = (ctx: CallContext): readonly Id<string>[] => {
@@ -210,6 +211,14 @@ export function aboveReader(
     return all.ok ? all.value.flatMap(({ from, edge }) => (edge.status === "severed" ? [] : [from])) : [];
   };
 
+  /** The projects that a document is limited to, as its page tells them to the same call (`HeldDocument.limitedTo`). That
+   *  there are others is not told here: they cite nothing, so they are no ancestors left out. */
+  const keptTo = (ctx: CallContext, id: Id<string>): readonly Id<string>[] => {
+    const held = heldAndVisible(record, ctx, id);
+    if (!held.ok || held.value.held !== "bundle" || held.value.type !== INFORMATION.name) return [];
+    return heldDocuments(reviewing, ctx, [id])[0]?.limitedTo ?? [];
+  };
+
   const resting = (ctx: CallContext, on: string, after: string | null) =>
     call(ops, ctx, restingOn, { on, after, limit: INQUIRY_PAGE_MAX });
 
@@ -218,12 +227,14 @@ export function aboveReader(
     const found = new Set<Id<string>>();
     let leftOut = false;
     // The scheduler's own context asks no op of a member's, and needs the projects alone.
-    if (ctx.class === "interface")
+    if (ctx.class === "interface") {
+      for (const project of keptTo(ctx, id)) found.add(project);
       // Refused, it is something no question can rest on.
       for (let page = await resting(ctx, id, null); page.ok; page = await resting(ctx, id, page.value.next)) {
         for (const { question, live } of page.value.items) if (live) found.add(question);
         if (page.value.next === null) break;
       }
+    }
     for (const from of citing(record, id)) {
       const held = heldAndVisible(record, whole(), from);
       const isQuestion = held.ok && held.value.held === "bundle" && normalizeObjectType(held.value.type) === "inquiry";

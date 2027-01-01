@@ -6,9 +6,19 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type EventId, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
-import { factRow, factSeen, factSight, factsNamingParty, factView, withdrawnOf } from "./facts.ts";
+import {
+  concernsOf,
+  concernsSeen,
+  factRow,
+  factSeen,
+  factSight,
+  factsNamingParty,
+  factView,
+  withdrawnOf,
+} from "./facts.ts";
 import { hypothesisFence } from "./judge.ts";
 import { accept } from "./outcome.ts";
 import { periodNow, rowNow, rowUndetermined } from "./period.ts";
@@ -135,6 +145,29 @@ function periodsNow(state: MoneyState, whole: () => CallContext): readonly Accou
   return held.map(
     (row) => periodNow(state, ctx, { period: json(row.period), start: null, end: null }, text(row.method)).period,
   );
+}
+
+/** Each event that a fact concerns of which what the call saw was withdrawn, and nothing else of it is seen; with when that
+ *  was done last, and what the fact concerns before it, as the call sees it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function concernsWithdrawn(
+  money: Money,
+  ctx: CallContext,
+  fact: MoneyFactId,
+): ReturnType<typeof C.concernsWithdrawn> {
+  const state = MoneyState.of(money).serve();
+  const all = concernsOf(state, fact);
+  const withdrawn = all.flatMap((id, order) => {
+    const marks = id.startsWith("EVT-") ? eventWithdrawn(state.time, ctx, id) : [];
+    const [last] = marks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    return last === undefined ? [] : [{ event: id as string as EventId, at: last.at, order }];
+  });
+  if (withdrawn.length === 0) return [];
+  const seen = new Set(concernsSeen(state, ctx, fact));
+  return withdrawn.map(({ event, at, order }) => ({
+    ...{ event, at, before: all.slice(0, order).filter((one) => seen.has(one)) },
+  }));
 }
 
 /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn or gone

@@ -238,7 +238,7 @@ const isSeen = (eyes: Eyes, { named }: PinnedNow): boolean => eyes.sees(isOurs(n
 function keptAnew(eyes: Eyes, one: PinnedNow): Judged<Rests, C.FindingRefused> {
   const pin = pinAnew(eyes.state, one.pin, isSeen(eyes, one));
   const fallen = findingFallen(eyes.state, pin);
-  if (fallen === null) return accept({ ...one.named, pin });
+  if (fallen === null) return accept({ ...findingNow(eyes.state, pin).named, pin });
   return isSeen(eyes, one) ? { ...fallen, items: [idOf(one.named.finding)] } : fallen;
 }
 /** Which of the findings pinned one that is asked for is, or `null` for one newly named: one the call may not see is

@@ -25,7 +25,7 @@ export type Readers = {
   readonly gone?: readonly string[];
 };
 /** Those as they are kept, with the cause where that is not a moved date. */
-type Kept = Readers & { readonly cause?: "participant_corrected" };
+type Kept = Readers & { readonly cause?: "participant_corrected" | "event_withdrawn" };
 
 export const NOBODY: Readers = { by: [], basis: null };
 
@@ -91,8 +91,8 @@ function askedOf(change: Change, all: readonly Kept[]): readonly Kept[] {
   return asked.length > 0 ? asked : all.filter(({ cause }) => cause === undefined);
 }
 
-/** Asked with the cause, it answers of that one alone. Where an act set off both over one source and no cause is given,
- *  which of the two is asked of can't be told, so each is told only to whoever both are told to: one whom a day moved
+/** Asked with the cause, it answers of that one alone. Where several were set off over one source at one instant and no
+ *  cause is given, which is asked of can't be told, so each is told only to whoever all are told to: one whom a day moved
  *  for by a paper that another may not see is never told to that other. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventMovesSeen(
@@ -118,9 +118,9 @@ export function eventMovesSeen(
   };
   return changes.map((change) => {
     const kept = askedOf(change, keptOf(state, change));
-    const byCause = [kept.filter(({ cause }) => cause === undefined), kept.filter(({ cause }) => cause !== undefined)];
-    const set = byCause.filter((some) => some.length > 0);
-    return set.length > 0 && set.every((some) => some.some(tells)) ? "seen" : "withheld";
+    const causes = [...new Set(kept.map(({ cause }) => cause))];
+    const isTold = causes.every((one) => kept.some((other) => other.cause === one && tells(other)));
+    return causes.length > 0 && isTold ? "seen" : "withheld";
   });
 }
 

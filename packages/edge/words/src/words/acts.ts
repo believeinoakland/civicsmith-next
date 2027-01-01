@@ -215,7 +215,7 @@ export const ACTS = {
   read_source_link: ["Show who it is", "You are shown who this source is said to be. It is recorded that you looked."],
   lock_my_part: [
     "Choose a passphrase for this copy",
-    "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
+    "It locks what you may see of your team's sources, and of who gave something, in the copy, and only it opens that again. An administrator's also locks which cover name is whose. Nobody can replace it if you lose it. Until choosing ends you can choose another instead.",
   ],
   record_answer: ["Record the source's answer", "What the source answered becomes part of the source's history."],
   record_consent: [
@@ -226,7 +226,10 @@ export const ACTS = {
     "Record what became known",
     "What was revealed about the source is recorded, for those who may read it.",
   ],
-  record_giver: ["Record who gave this", "The source is recorded as the giver of this document."],
+  record_giver: [
+    "Record who gave this",
+    "Who gave this document is recorded: a source, an office or nobody. A published case may print the office's name.",
+  ],
   record_shown_genuine: [
     "Record what shows it to be genuine",
     "A published case prints these words as you write them. Take care that they don't tell who the source is.",
@@ -1504,6 +1507,14 @@ export const ACTS = {
     "Part these two events",
     "Each has again what was its own when they were joined. What rests on either is marked for a new look.",
   ],
+  withdraw_event: [
+    "Withdraw this event",
+    "What you can see of it counts for nothing from then on. Any member who could see it can bring it back.",
+  ],
+  bring_event_back: [
+    "Bring it back",
+    "What was withdrawn of it counts again. What rests on it is marked for a new look.",
+  ],
   correct_participant: ["Correct who took part", "What was entered before is kept."],
   decide_question: ["Decide", "Your decision is recorded."],
   declare_progression: ["Say which stages this goes through", "Things can be placed in its stages."],
@@ -1709,6 +1720,10 @@ export const WARNED_ACTS = {
     "Declare this expertise",
     "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",
   ],
+  give_cover: [
+    "Give this cover name",
+    "The member has it from now on, and is told. They and your administrators see it beside their handle, and nobody else does unless it is published. It can't be changed afterward.",
+  ],
   disclose_tie: [
     "Tell this project about your tie",
     "Its members can read it from now on. What you told them can't be taken back.",
@@ -1874,11 +1889,11 @@ export const WARNED_ACTS = {
   ],
   begin_export: [
     "Take a copy of the record",
-    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
+    "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, words that may name who gave something, and which cover name is whose. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
   ],
   ask_for_complete_copy: [
     "Ask for a complete copy",
-    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, and so do words that may name who gave something, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
+    "You sign for one complete copy of your team's record. Who your sources are and what is held of them leaves too, and so do words that may name who gave something, and which cover name is whose, all of it locked with passphrases that only the members who may see it choose. What nobody chose a passphrase for in time stays out, and so do files still waiting in the inbox, the locked parts of an earlier copy, and leads their authors haven't shared. Whoever holds the hosting account can then take the copy. What has left can't be called back. What was removed for good isn't in it, and neither is a locked copy that may stay for a legal dispute.",
   ],
   delete_for_cause: [
     "Delete for cause",

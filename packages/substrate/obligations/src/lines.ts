@@ -13,8 +13,8 @@ import { type EventId, eventOf, type LimitedTo, limitedTo } from "@civicsmith/su
 import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
 import { attestedIn, isDayIn } from "./behind.ts";
 import { withSight } from "./force.ts";
-import { limitsOfEvent } from "./occurrences.ts";
-import { type DatedBy, datedBeside, datedBy, eventSeen } from "./rests.ts";
+import { isWithdrawn, limitsOfEvent, limitsOnce } from "./occurrences.ts";
+import { type DatedBy, datedBy, datingSeen } from "./rests.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** A line, and what dated each event that bounds it as it was read. */
@@ -137,7 +137,7 @@ export function linesPassed(
   const passed = above(office).filter(({ line }) => !found.some((one) => one.line === line));
   return passed.flatMap(({ line, dated }) => {
     const own = lineSeenBy(state.organisations, line as Id<string>)?.documents ?? [];
-    return dated.filter((one) => !isDayIn(state, ctx, one, own));
+    return dated.filter((one) => isWithdrawn(state, ctx, one.event) || !isDayIn(state, ctx, one, own));
   });
 }
 
@@ -149,7 +149,7 @@ export function lineSeen(state: ObligationsState, ctx: CallContext, { line, date
     by !== null &&
     !by.purged &&
     by.documents.every((one) => state.sees(ctx, one)) &&
-    dated.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)))
+    dated.every((one) => datingSeen(state, ctx, one))
   );
 }
 
@@ -171,6 +171,6 @@ export const limitsOfLine = (state: ObligationsState, whole: CallContext, { line
   ),
   ...dated.flatMap(({ event }) => {
     const read = eventOf(state.time, whole, event);
-    return read.ok ? limitsOfEvent(state, read.value) : [];
+    return limitsOnce(state, whole, event, read.ok ? limitsOfEvent(state, read.value) : []);
   }),
 ];

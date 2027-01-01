@@ -205,6 +205,7 @@ export function documents(view: CaseView, draft: Draft): View {
                     travels.as === "cleaned_copy" && !travels.nothingToClean
                       ? said("screen.case.cleaned-without")
                       : null,
+                    travels.as === "cleaned_copy" ? said("screen.case.cleaned-may-hold") : null,
                   ),
                   says: layout(
                     "stack",

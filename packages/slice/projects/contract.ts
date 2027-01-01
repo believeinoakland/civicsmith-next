@@ -580,7 +580,9 @@ export type Readiness = "absent" | "draft" | "internally_checked" | "externally_
 // canon:dcwvjr — A work product's readiness
 export type Evaluated = "passed" | "failed" | "not_yet_evaluated";
 /** One case of a project: the draft it is written in, or the case published, or both; the furthest step met; the two
- *  that rest on evaluations; and how many editions are published. */
+ *  that rest on evaluations; how many editions are published; and the numbers of those withdrawn since, left out where
+ *  none was: a case of which each was withdrawn is still `distributed`, and whoever shows it says that it is withdrawn. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:dcwvjr — A work product's readiness
 export type CaseReadiness = {
   readonly draft: CaseDraftId | null;
@@ -589,6 +591,7 @@ export type CaseReadiness = {
   readonly internal: Evaluated;
   readonly external: Evaluated;
   readonly editions: number;
+  readonly withdrawn?: readonly number[];
 };
 /** Takes a project, a position (or `null`) and a limit, and answers each of its cases by its own evidence, and the
  *  furthest any has come, `absent` where it has none. No case's step is another's, and no strength is given for one. A
@@ -1152,7 +1155,7 @@ export const readProject: Op<{ readonly project: string }, ProjectShown, Argumen
 export type FlagShown = { readonly on: "work" | "selection" | "milestones" | AccountId | StanceId } & FlagStands;
 /** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag whose every
  *  cause is withheld from the caller left out, and the page saying so (rule: one page of three packages). An act on a
- *  question, an event's moved date or a corrected participant of which the caller may not be told (`flagEventsSeen` of
+ *  question, an event's moved date, a corrected participant or a withdrawn event of which the caller may not be told (`flagEventsSeen` of
  *  `slice/project-stances`) is in no flag, and nothing says that one is left out. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const flagsOn: Op<

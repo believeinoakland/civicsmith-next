@@ -306,7 +306,7 @@ export const ITEMS = {
     name: "Choose a passphrase for a copy",
     says: {
       choose_passphrase:
-        "A complete copy of your team's record was asked for. What you may see of its sources, and the words you can read that may name who gave something, are sure to go along only under a passphrase that you choose before this is due. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
+        "A complete copy of your team's record was asked for. What you may see of its sources, and the words you can read that may name who gave something, are sure to go along only under a passphrase that you choose before this is due. An administrator's passphrase also locks which cover name is whose. Nobody can replace a lost one. A file still waiting in the inbox stays behind unless it is pulled first, and so does your part of an earlier copy if you haven't opened all of it here.",
     },
   },
   stayed_out_of_copy: {
@@ -395,6 +395,14 @@ export const ITEMS = {
       only_administrator: "You are now your team's only administrator.",
       vote_reason: "The reason the vote began with: {reason}",
       vote_reason_expunged: "The reason the vote began with was removed for good.",
+    },
+  },
+  cover_given: {
+    name: "You were given a cover name",
+    says: {
+      cover_given: "{by} gave you the cover name {cover}.",
+      cover_who_sees:
+        "Only you and your team's administrators see which cover name goes with your handle, unless it is published. You can choose that on your account.",
     },
   },
   place_held_now: {
@@ -792,7 +800,7 @@ export const ITEMS = {
     name: "A determination to look at again",
     says: {
       check_void:
-        "A determination rests on a finding whose check no longer holds. It reads undetermined until a member looks again.",
+        "A determination rests on a finding whose check no longer holds. It reads undetermined until its case is prepared again with that finding, or a member looks again.",
       check_unread:
         "A determination rests on a finding whose check can't be read right now. It reads undetermined while that is so.",
       source_moved:
@@ -802,7 +810,7 @@ export const ITEMS = {
       acceptance_unread:
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
-        "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
+        "A determination rests on a finding of a published case, and every edition that states the finding was withdrawn. It reads undetermined until an edition that stands states it, or a member looks again, or has it rest on another finding.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
     },

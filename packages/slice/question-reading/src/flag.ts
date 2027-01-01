@@ -94,9 +94,10 @@ const TOLD_BY_SOURCE: Readonly<Record<HeldFlagEvent["cause"], boolean>> = {
   substantive_annotation: true,
   date_moved: false,
   participant_corrected: false,
+  event_withdrawn: false,
 };
 /** Whether the call may not be told of an event though it sees what that happened to: an act on another question, where
- *  what that was on is withheld from it; or what time set off, as a day that moved or a participant corrected, by a
+ *  what that was on is withheld from it; or what time set off, as a day that moved, a participant corrected or an event withdrawn, by a
  *  paper that it may not see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isUntoldMove(

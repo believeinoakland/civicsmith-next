@@ -5,26 +5,37 @@ import {
   type DocumentUnknown,
   type InformationId,
   type PositionMalformed,
+  type WordsMalformed,
 } from "@civicsmith/intake-capture";
 import { makeSender, type SourceId } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { isOfficeName } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import type { ArrivalGiver, ArrivalUnknown, GiverStated, NotGiven, NotTheBringer, SourceUnknown } from "../contract.ts";
+import type {
+  ArrivalGiver,
+  ArrivalUnknown,
+  GiverStated,
+  HandedByMember,
+  NotGiven,
+  NotTheBringer,
+  Sources,
+  SourceUnknown,
+} from "../contract.ts";
 import { isKnown, rungOnAll } from "./history.ts";
-import { originOf } from "./origin.ts";
+import { type Behind, isMember, officeOf, originOf, receiptSays, saidPerson, sourceOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
-import { idOf, runIn, type SourcesState } from "./state.ts";
+import { idOf, runIn, SourcesState } from "./state.ts";
 import { GIVER } from "./tables.ts";
 import { tell } from "./telling.ts";
 import { bit, msOf, textOrNull } from "./values.ts";
-import { seesHeld, View } from "./view.ts";
+import { ownSession, seesHeld, View } from "./view.ts";
 
 type Stated = {
   readonly document: string;
   readonly arrived: string;
-  readonly giver: { readonly source: string } | "someone_new" | "no_one";
+  readonly giver: { readonly source: string } | { readonly office: string } | "someone_new" | "no_one";
   readonly reason: string;
 };
 
@@ -37,7 +48,7 @@ export function recordGiver(
   { document, arrived, giver, reason }: Stated,
 ): Outcome<
   { readonly document: InformationId; readonly arrived: Instant; readonly source: SourceId | null },
-  DocumentUnknown | ArrivalUnknown | NotGiven | NotTheBringer | SourceUnknown
+  DocumentUnknown | ArrivalUnknown | NotGiven | NotTheBringer | SourceUnknown | WordsMalformed | HandedByMember
 > {
   if (!seesHeld(state, ctx, document)) return refuse("document_unknown");
   const at = parseInstant(arrived);
@@ -54,19 +65,19 @@ export function recordGiver(
   if (broughtBy !== ctx.caller && broughtBy !== null && state.given.activeMember(broughtBy as Actor) !== false)
     return refuse("not_the_bringer");
   const view = new View(state, ctx);
-  if (typeof giver === "object" && !view.source(giver.source)) return refuse("source_unknown");
+  const stated = typeof giver === "object" && "source" in giver ? giver.source : null;
+  const office = typeof giver === "object" && "office" in giver ? giver.office.trim() : null;
+  if (stated !== null && !view.source(stated)) return refuse("source_unknown");
+  if (office !== null && !isOfficeName(office)) return refuse("words_malformed");
+  if (office !== null && isMember(state, office, broughtBy)) return refuse("handed_by_member");
 
   const source = state.write(ctx.caller, (tx) => {
     const given =
-      giver === "no_one"
-        ? null
-        : giver === "someone_new"
-          ? makeSender(state.given.inbox, tx)
-          : idOf<"SRC">(giver.source);
-    const before = typeof arrival.gave === "object" ? arrival.gave.by : null;
+      giver === "someone_new" ? makeSender(state.given.inbox, tx) : stated === null ? null : idOf<"SRC">(stated);
+    const before = sourceOf(arrival.gave);
     runIn(
       tx,
-      sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, by_member, at, reason) VALUES (${state.drawn()}, ${document}, ${arrival.arrival}, ${arrival.at}, ${broughtBy}, ${bit(arrival.throughInbox)}, ${given}, ${ctx.caller}, ${state.instant()}, ${reason})`,
+      sql`INSERT INTO ${GIVER} (statement, document, arrival, arrived, brought_by, pulled, source, office, by_member, at, reason) VALUES (${state.drawn()}, ${document}, ${arrival.arrival}, ${arrival.at}, ${broughtBy}, ${bit(arrival.throughInbox)}, ${given}, ${office}, ${ctx.caller}, ${state.instant()}, ${reason})`,
     );
     // A document that comes to stand on someone known, or ceases to, is better or less well sourced than it was.
     const known = [given, before].some((one) => one !== null && isKnown(rungOnAll(state, one)));
@@ -74,6 +85,41 @@ export function recordGiver(
     return given;
   });
   return accept({ document: idOf<"INFO">(document), arrived: arrival.at, source });
+}
+
+// canon:d5fzkw — Source and disclosure
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function giveOffice(
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+  { office, why }: { readonly office: string; readonly why: string },
+): void {
+  const state = SourcesState.of(sources);
+  if (!ownSession(state, ctx)) return;
+  const unsaid = originOf(state, document).arrivals.filter(
+    (one) => one.document === document && one.broughtBy === ctx.caller && one.gave === "unstated",
+  );
+  const [one, more] = unsaid;
+  // Of several, it can't be told which the office gave, and another may be that of a person whom it would leave out.
+  if (one === undefined || more !== undefined) return;
+  // What they said of a person isn't undone by what they say of an office elsewhere.
+  if (saidPerson(state, one)) return;
+  recordGiver(state, ctx, { document, arrived: one.at, giver: { office }, reason: why });
+}
+
+/** What the member who brought an arrival in wrote of it then. Who it is told to has seen the document's receipts. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+// canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+function writtenOf(state: SourcesState, arrival: Behind): ArrivalGiver["wrote"] {
+  const stated = receiptSays(state, arrival);
+  if (stated === null) return null;
+  const { source, custody, made, isHere } = stated;
+  if (!isHere) return "not_carried";
+  const from = source?.source === "stated" ? source.giver : null;
+  const gave = (source?.source === "stated" ? source.gave : null) ?? null;
+  // A knock's sender wrote nothing here, and its receipt's id is no word of anybody's.
+  return from === null && made === null ? null : { gave, from, custody: custody === from ? null : custody, made };
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -87,12 +133,20 @@ export function sourcesOf(
   const { origins, arrivals } = originOf(state, document);
   if (!origins.every((origin) => view.document(origin))) return accept({ arrivals: [], originUnseen: true });
   return accept({
-    arrivals: arrivals.map(({ at, broughtBy, gave }) => ({
-      arrived: at,
-      own: broughtBy === ctx.caller,
-      gave: typeof gave === "object" ? ("person" as const) : gave,
-      source: typeof gave === "object" ? view.sourceId(gave.by) : null,
-    })),
+    arrivals: arrivals.map((arrival) => {
+      const { document: of, at, broughtBy, gave } = arrival;
+      const source = sourceOf(gave);
+      const office = officeOf(gave);
+      return {
+        document: idOf<"INFO">(of),
+        arrived: at,
+        own: broughtBy === ctx.caller,
+        gave: typeof gave === "string" ? gave : source !== null ? "person" : "office",
+        source: source === null ? null : view.sourceId(source),
+        office,
+        wrote: writtenOf(state, arrival),
+      };
+    }),
     originUnseen: false,
   });
 }
@@ -116,6 +170,7 @@ export function giversStated(
       item: {
         arrived: String(row.arrived) as Instant,
         source: textOrNull<SourceId>(row.source),
+        office: textOrNull(row.office),
         by: String(row.by_member) as Actor,
         at: String(row.at) as Instant,
         reason: String(row.reason),

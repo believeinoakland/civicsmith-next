@@ -21,6 +21,8 @@ export type Composing = {
   ends?: "not_composed" | "composed_too_large" | "throws";
   /** What a composition waits for before it answers. */
   wait: Promise<void> | null;
+  /** The questions of which nobody may be told that they moved. */
+  readonly untold: Set<string>;
   /** Called as it is asked to compose, or what a member sees, with who asks. */
   asking?: (what: "compose" | "sees", by: string) => void;
   readonly asked: { readonly by: string; readonly draft: DraftWhole }[];
@@ -127,6 +129,7 @@ export const composerOf = (composing: Composing): DraftComposer => ({
     // An exclusion and the edition before are never asked of a composer, which could tell neither.
     return cites.map((cite) => cite.to !== "exclusion" && cite.to !== "previous_edition" && !isAmong(barred, cite));
   },
+  moved: (_project, _since, { question }) => !composing.untold.has(String(question)),
   // The record holds one of them by another name too.
   names: (people) =>
     people.flatMap(({ name, told }) => (told.is === "by_title" && name === "Tom Davis" ? [name, "Thomas Davis"] : [])),

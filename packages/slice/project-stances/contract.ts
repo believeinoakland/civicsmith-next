@@ -1206,7 +1206,7 @@ export type FlagStands = {
 };
 /** One event under the record's flag on something a project keeps: its name, opaque, by which a look settles it, and
  *  which another event never has; the event and when it came under the flag; and whether the call may be told of it. An
- *  act on a question, an event's moved date and a corrected participant are judged by the cascade set off
+ *  act on a question, an event's moved date, a corrected participant and a withdrawn event are judged by the cascade set off
  *  (`isFlagEventTold` of `slice/question-reading`): `seen`; `withheld`, of which the call is told neither that it moved
  *  nor when, nor that anything is withheld, and which keeps the flag for whoever sees it; or `nobody`, where no call can
  *  be told any more, which holds no flag back. Anything else is `not_asked`: whether its source may be named is the

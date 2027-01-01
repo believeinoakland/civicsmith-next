@@ -1,6 +1,6 @@
 // A document or an observation as a case may tell it: the one answer to what it is, by which fingerprint it is stated,
 // which file of it travels, and what of its source, its coverings and its confirmation is told.
-import { arrivalsOf, documentFacts, gradeOf } from "@civicsmith/intake-capture";
+import { arrivalsOf, gradeOf } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { heldDocument } from "@civicsmith/intake-review";
 import { citedFacts, readText } from "@civicsmith/intake-text";
@@ -255,9 +255,9 @@ function tell(
   if (seal !== null && !seal.ok) return { material, is: "unread", limitedUncited };
   const stated = seal === null ? own : seal.value.fingerprint;
 
-  const [facts] = isObservation(material) ? [null] : documentFacts(capturing, [material]);
   const around = servedAround(state, material);
-  const fromAddress = facts?.address != null;
+  const { address, cutFromServed } = source.called;
+  const fromAddress = address !== null;
   const grade = isObservation(material) ? null : gradeOf(capturing, ctx, material);
   const {
     stamps: _,
@@ -269,7 +269,7 @@ function tell(
     draft,
     {
       ...{ material, own, stated, sealed, source, fromAddress },
-      cutFromServed: !fromAddress && around.length > 0,
+      cutFromServed,
       container: containerOf(travels),
     },
     days,

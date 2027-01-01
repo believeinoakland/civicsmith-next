@@ -44,8 +44,8 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { kindSaid } from "./shown.ts";
-import { needsReview, prose } from "./text-parts.ts";
-import type { Text, TextView } from "./text-seen.ts";
+import { asItReads, needsReview, prose } from "./text-parts.ts";
+import type { Blank, Text, TextView } from "./text-seen.ts";
 
 type Read = Answer<"readTemplate">;
 type Version = Read["versions"][number];
@@ -59,10 +59,11 @@ const [LINE, LONG] = [500, 2_000];
 
 const whoSaid = (by: Version["by"]): View =>
   called(typeof by === "string" ? by : String((by as { named: string }).named));
-const proseOf = (words: Version["words"] | NonNullable<Version["notes"]>): View => {
+const marked = (words: Version["words"] | NonNullable<Version["notes"]>, shown: View): View =>
+  "profile" in words ? shown : asDrafted(words, shown);
+const proseOf = (words: NonNullable<Version["notes"]>): View => {
   const all = "profile" in words ? words.profile : words.words;
-  const shown = layout("passage", all === null ? expunged : together(...prose(all)));
-  return "profile" in words ? shown : asDrafted(words, shown);
+  return marked(words, layout("passage", all === null ? expunged : together(...prose(all))));
 };
 
 function reviewSaid({ by, asLawyer, found, looked, whole, says, recordedBy, at }: Review, nth: number): View {
@@ -89,15 +90,21 @@ function reviewSaid({ by, asLawyer, found, looked, whole, says, recordedBy, at }
   });
 }
 
-/** A version of a template whole: its words with its blanks, who wrote it, what it rests on, and its reviews. */
+/** A version of a template whole: its words with its blanks, who wrote it, what it rests on, and its reviews.
+ *  `blanks` are what the record gives for the letter that is begun from it, where one is. */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
-export function templateShown(versions: readonly Version[], version: number): View {
+export function templateShown(
+  versions: readonly Version[],
+  version: number,
+  blanks: readonly Blank[] | null = null,
+): View {
   const one = versions.find((some) => some.version === version);
   if (one === undefined) return small(said("screen.send.version-gone"));
   const { template, words, notes, by, from, contributors, reviews, at, sources, approvedBy } = one;
+  const all = "profile" in words ? words.profile : words.words;
   return layout(
     "stack",
-    proseOf(words),
+    all === null ? marked(words, layout("passage", expunged)) : asItReads(all, blanks, (body) => marked(words, body)),
     small(
       line(
         together(said("screen.send.written-by"), space, whoSaid(by)),
@@ -329,7 +336,7 @@ function versionAnew(view: TextView, { template }: Listed, latest: Version | und
     field({
       name: `anew-${of}`,
       label: "screen.send.template-words",
-      help: "screen.send.template-words-help",
+      help: ["screen.send.template-words-help", "screen.send.words-blanks"],
       takes: "lines",
       ownWords: true,
       starts: stood ?? "",

@@ -583,7 +583,7 @@ test("in a copy put back every page about a case, and a file held, says that som
       },
     },
   };
-  const lists = { matterStake: "stake_none", next: null };
+  const lists = { matterStake: "stake_none", next: null, editions: [] };
   const listed = {
     case: CASE,
     title: "The harbor lease",
@@ -1044,6 +1044,7 @@ test("a docket keeps reactions apart, and takes a response only where one can be
     title: "The harbor lease",
     matterStake: "stake_none",
     entries: [reaction],
+    editions: [],
     next: null,
     laterMissing: null,
   };

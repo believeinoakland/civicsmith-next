@@ -4,7 +4,7 @@
 // assembles it, and a member hands it over.
 //
 // It never says that there is a claim or that a protection applies, asserts nothing, lets no member say in their own
-// words whether anybody followed a rule, and is never published, sent from
+// words whether anybody followed a rule, nor call anybody a liar or the like, and is never published, sent from
 // here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed, the stamp, and Civicsmith's
 // own statement of whether a rule was followed are `slice/filings`', beneath, and are asked there; so is a briefing's
 // template, which is `slice/filing-templates`'. It lives in the meaning scope.
@@ -46,9 +46,9 @@
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
 // the team's own, what the action declares of its stake, what a blank of a template's
 // briefing gives in a member's words (the action's own, or what a finding claims), and a theory proposed, with why, are
-// refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one, or give
+// refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one, call them a liar or the like, or give
 // themselves out as Civicsmith's statement (`wordsAccusing` of `slice/filings`; in a language without a list of such words,
-// only the last is found). What stands behind "whether" says neither, and a theory is worded so: whether a rule was
+// only the last is found). What stands behind "whether" does neither, and a theory is worded so: whether a rule was
 // followed is for the lawyer to weigh. A quotation is judged as in a letter (`slice/filings`): it stands only where its
 // words do in a passage of a document that a determination of the packet was made on, or of a norm's own text that one
 // relies on, as the call may read it, and never in a member's own account, a letter that the team sent, or a copy of one:
@@ -520,8 +520,8 @@ export type PacketShown = {
     readonly withheld: boolean;
   } | null;
 };
-/** Words of a member's own, or of the action that the packet is for, say whether somebody followed a rule, or give
- *  themselves out as Civicsmith's statement (rule: words that accuse); facts name the field (`field`) and each such words in it (`forbidden_word`). They say what happened, or,
+/** Words of a member's own, or of the action that the packet is for, say whether somebody followed a rule, call somebody a liar or the
+ *  like, or give themselves out as Civicsmith's statement (rule: words that accuse); facts name the field (`field`) and each such words in it (`forbidden_word`). They say what happened, or,
  *  in a theory, what is to be weighed: "whether ...". */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to

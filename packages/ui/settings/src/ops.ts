@@ -49,7 +49,7 @@ type Owned = Pick<
   | "withdrawInvitation"
   | "withdrawWebsiteKey"
 > &
-  Pick<typeof kernelMembers, "hostingHolder" | "membership"> &
+  Pick<typeof kernelMembers, "giveCover" | "hostingHolder" | "membership"> &
   Pick<
     typeof credentials,
     | "administratorLinksUsed"
@@ -192,6 +192,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   entityDirectory: opRef("entity_directory"),
   exportLog: opRef("export_log"),
   fetchSignatures: opRef("fetch_signatures"),
+  giveCover: opRef("give_cover"),
   heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
   holdHypothesis: opRef("hold_hypothesis"),

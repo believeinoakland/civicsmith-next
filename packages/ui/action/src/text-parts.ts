@@ -5,6 +5,7 @@ import { codeWord, say } from "@civicsmith/edge-words";
 import {
   called,
   fold,
+  foundIn,
   gap,
   grade,
   layout,
@@ -26,8 +27,20 @@ import {
 import type { Action } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import type { Answer } from "./ops.ts";
-import { lineShown, printed } from "./outgoing.ts";
-import { joined, type Labels, line, maybe, note, small, space, subjectNamed, toCounsel, valueOf } from "./parts.ts";
+import { lineShown, type Outside, outsideNamed, outsideToCome, printed } from "./outgoing.ts";
+import {
+  isUnread,
+  joined,
+  type Labels,
+  line,
+  maybe,
+  note,
+  small,
+  space,
+  subjectNamed,
+  toCounsel,
+  valueOf,
+} from "./parts.ts";
 import {
   type Blank,
   beforeOf,
@@ -64,7 +77,7 @@ type Seen = Pick<TextView, "readings" | "memory">;
 /** What was read of the things a text or a packet names, as far as its blanks and exhibits are named here. */
 export type Around = {
   readonly [document: `document:${string}`]: Reading<Answer<"heldDocument">> | undefined;
-} & { readonly labels?: Reading<Labels | undefined> };
+} & Outside & { readonly labels?: Reading<Labels | undefined> };
 /** What is known by name of the things a text, or what the record gives for one, is made of. */
 const aroundOf = (view: Seen): Around =>
   ({
@@ -72,22 +85,22 @@ const aroundOf = (view: Seen): Around =>
     ...(view.memory.anew ? null : valueOf(shownText(view))?.more),
   }) as Around;
 export const documentHere = (view: Seen, id: string): View => documentNamed(id, aroundOf(view)[`document:${id}`]);
-/** What a document is called in the file that leaves the team, where no name is a link. */
+/** What a document is called in the file that leaves the team, where no name is a link; on the page, that it couldn't be
+ *  read. */
 export const documentWords =
   (view: Seen) =>
   (id: string): string => {
-    const held = valueOf(aroundOf(view)[`document:${id}`]);
-    return held?.name?.trim() || held?.address || held?.uncaptured || say({ key: "screen.document.a-document" });
+    const around = aroundOf(view);
+    const isUntold = isUnread(outsideToCome(around, id));
+    return (
+      outsideNamed(around, id) ?? say({ key: isUntold ? "screen.action.name-unread" : "screen.document.a-document" })
+    );
   };
-/** The first of some documents whose name is still to come, or can't be had just now, so that no file is given without it;
- *  `undefined` where none is. One that is refused for good is called a document. */
+/** What is still to come of what such a file calls these documents, or can't be had, so that none is given without it;
+ *  `undefined` where nothing is. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export const nameToCome = (view: Seen, documents: readonly string[]): Reading<unknown> | undefined => {
-  const around = aroundOf(view);
-  return documents
-    .map((id): Reading<unknown> => around[`document:${id}`] ?? { is: "waiting" })
-    .find(({ is }) => is === "waiting" || is === "unreached");
-};
+export const nameToCome = (view: Seen, documents: readonly string[]): Reading<unknown> | undefined =>
+  documents.length === 0 ? undefined : outsideToCome(aroundOf(view));
 
 /** Words of several paragraphs, as a letter has them. */
 export const prose = (words: string): readonly View[] => paragraphs(words).map((one) => paragraph(written(one)));
@@ -150,6 +163,54 @@ export const blankSaid = <N extends Blank["name"]>(name: N) =>
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 export const fillIn = (words: string, by: (name: string) => string | null | undefined): string =>
   words.replace(/\{\{(\w+)\}\}/g, (open, name: string) => by(name) ?? open);
+const BLANK = /(\{\{\w+\}\})/;
+/** Words with their blanks as they read: what filled one is marked, and one that nothing fills is named in brackets, or
+ *  says that its words are withheld or were removed. No blank stands there as it is written. A piece is a line's. */
+// canon:xqks2a — Start and send
+function lettered(words: string, blanks: readonly Blank[]): readonly (readonly View[])[] {
+  const lines: View[][] = [[]];
+  const add = (one: View): void => void lines.at(-1)?.push(one);
+  for (const part of words.split(BLANK)) {
+    const name = BLANK.test(part) ? (part.slice(2, -2) as Blank["name"]) : null;
+    const blank = blanks.find((one) => one.name === name);
+    if (name !== null && typeof blank?.value !== "string") {
+      add(blank === undefined || blank.value !== null ? unfilled(name) : openIn(blank));
+      continue;
+    }
+    for (const [nth, one] of (blank?.value ?? part).split("\n").entries()) {
+      if (nth > 0) lines.push([]);
+      // A line of nothing is no paragraph.
+      if (one !== "" && (one.trim() !== "" || lines.at(-1)?.length !== 0))
+        add(blank === undefined ? written(one) : foundIn(one, [{ from: 0, to: one.length }]));
+    }
+  }
+  return lines.filter((one) => one.length > 0);
+}
+const unfilled = (name: Blank["name"]): View =>
+  strong(said({ key: "screen.send.unfilled", values: { name: { key: blankSaid(name) } } }));
+const openIn = ({ name, why }: Extract<Blank, { readonly value: null }>): View =>
+  why === "withheld"
+    ? gap("withheld")
+    : why === "expunged" || why === "passage_removed"
+      ? strong(said(codeWord("filings", why)))
+      : unfilled(name);
+/** A letter, or a template's words, as they read, a paragraph for each line; with what its marks and brackets are, where
+ *  it has any. Of a template by itself no `blanks` are given. */
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+export function asItReads(words: string, blanks: readonly Blank[] | null, framed = (body: View): View => body): View {
+  const body = framed(layout("passage", ...lettered(words, blanks ?? []).map((one) => paragraph(...one))));
+  return !BLANK.test(words)
+    ? body
+    : together(body, small(said(blanks === null ? "screen.send.reads-blanks" : "screen.send.reads-filled")));
+}
+/** A sentence of a letter, whose blanks are filled but for those still open. */
+export const sentenceRead = (words: string, blanks: readonly Blank[]): View =>
+  together(
+    ...lettered(
+      words,
+      blanks.filter(({ value }) => value === null),
+    ).flat(),
+  );
 /** What a source of a blank is, by the kind its id tells. */
 const SOURCES: Readonly<Record<string, readonly [kind: string, word: Phrase]>> = {
   ACTN: ["action", "screen.find.kind-action"],

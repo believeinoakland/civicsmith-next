@@ -41,14 +41,15 @@ export const Cases = casesObject({
     assert.equal(await w.refused("cy", beforeDeletion, asked), "not_an_owner");
 
     const told = await w.done("bo", beforeDeletion, asked);
+    const stays = { rules: [], ownWords: "readable", titled: true };
     assert.deepEqual(told.document, {
       from: [
-        { edition: 1, material: fileOf(MINUTES), findings: [finding.question], ownWords: "readable" },
+        { edition: 1, material: fileOf(MINUTES), findings: [finding.question], ...stays },
         {
           edition: 2,
           material: fileOf(MINUTES),
           findings: [finding.question, second.question],
-          ownWords: "readable",
+          ...stays,
         },
       ],
       otherForms: [],

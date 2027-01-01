@@ -129,7 +129,7 @@ export const Cases = casesObject({
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   "what was returned, expunged, cleared or cut back here stays so when the next part is opened": async (state, env) => {
     const w = await world(state, env);
     const PAGE = "https://people.example.com/search?name=Rosa+Diaz";

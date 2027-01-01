@@ -1,6 +1,7 @@
 // The consumer. After each reply recorded it compares every plan the reply reaches and marks what changed (`marks.ts`); it
 // moves a reminder asked for here to the action's clock once the date stands there; and once a day it asks whether what
-// was promised in replies was kept. It finishes what an expunging left. It decides nothing.
+// was promised in replies was kept, and whether the passages that dates cite give their days. It finishes what an
+// expunging left. It decides nothing.
 //
 // Whatever it finds is written before the place it goes on from, or with it, so it may be stopped at any instant and run
 // twice. What it is to do is asked afresh each time, of the feeds beneath from the places kept here and of its own rows.
@@ -10,7 +11,7 @@
 // | noting how an option or a phase stands that was never compared: one taken up from a proposal, and all in a copy put back | at once | its row stands in `baseline` |
 // | a reply, plan by plan | at once | its place is passed; until then `EXAMINED` names the plans gone through |
 // | a date stated on an action, where a reminder is kept here of an option it was started from | at once | its place is passed |
-// | the round: every reminder still here of an option started, and the promises of every open plan under whose actions a reply holds a document | a day after the last one ended | `ENDED` |
+// | the round: every reminder still here of an option started, the promises of every open plan under whose actions a reply holds a document, and the days of every plan not closed of which an option's date cites a passage | a day after the last one ended | `ENDED` |
 // | an AI's words that an expunging left beside an option | at once; where a hold kept them, a day after | they are gone |
 import { compareInstants, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -21,14 +22,14 @@ import type * as C from "../contract.ts";
 import { supportsOf } from "./compared.ts";
 import { leftDue, takeLeft } from "./forgetting.ts";
 import { markPlan, type Ready } from "./marks.ts";
-import { moveReminders } from "./option-dates.ts";
+import { moveReminders, noteDays } from "./option-dates.ts";
 import { waitFor, wantedOf } from "./phases.ts";
 import { askPromises, asksPromises, notePromises } from "./promises.ts";
 import { plansReached } from "./reached.ts";
 import { rowsOf } from "./rows.ts";
 import { wholeDoor } from "./sight.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ACT, BASELINE, KEPT, LAYOUT, OPTION, PLAN, REMINDER, SCENARIO } from "./tables.ts";
+import { ACT, BASELINE, KEPT, LAYOUT, OPTION, OPTION_VERSION, PLAN, REMINDER, SCENARIO } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 /** How many plans one firing goes through, whatever for. */
@@ -176,13 +177,14 @@ function readDates(state: State): number {
 // ---- the daily round ----
 
 /** The plans a round goes to after a place: those with an option started that keep a reminder of one, or whose promises
- *  are to be asked. */
+ *  are to be asked; and those not closed with a date that cites a passage. */
 function* roundFrom(state: State, after: number): Generator<{ readonly plan: string; readonly n: number }> {
   for (const row of state.rows(
-    sql`SELECT p.n, p.plan, EXISTS (SELECT 1 FROM ${REMINDER} r JOIN ${OPTION} s ON s.option = r.option WHERE r.plan = p.plan AND s.started IS NOT NULL) AS reminds FROM ${PLAN} p WHERE p.n > ${after} AND EXISTS (SELECT 1 FROM ${OPTION} o WHERE o.plan = p.plan AND o.started IS NOT NULL) ORDER BY p.n`,
+    sql`SELECT p.n, p.plan, EXISTS (SELECT 1 FROM ${REMINDER} r JOIN ${OPTION} s ON s.option = r.option WHERE r.plan = p.plan AND s.started IS NOT NULL) AS reminds, a.did <> 'closed' AND EXISTS (SELECT 1 FROM ${OPTION} c JOIN ${OPTION_VERSION} v ON v.option = c.option AND v.version = c.version WHERE c.plan = p.plan AND instr(v.states, '"cites":') > 0) AS cites FROM ${PLAN} p JOIN ${ACT} a ON a.act = p.moved WHERE p.n > ${after} AND (cites OR EXISTS (SELECT 1 FROM ${OPTION} o WHERE o.plan = p.plan AND o.started IS NOT NULL)) ORDER BY p.n`,
   )) {
     const plan = String(row.plan);
-    if (Number(row.reminds) === 1 || asksPromises(state, plan)) yield { plan, n: Number(row.n) };
+    if (Number(row.cites) === 1 || Number(row.reminds) === 1 || asksPromises(state, plan))
+      yield { plan, n: Number(row.n) };
   }
 }
 /** When a round is due, or goes on: `null` while there is nothing to ask of any plan. */
@@ -208,6 +210,7 @@ async function goRound(state: State, most: number): Promise<number> {
     const asked = asksPromises(state, plan) ? await askPromises(state, plan) : null;
     write(state, (tx) => {
       moveReminders(tx, state, plan);
+      noteDays(tx, state, plan);
       if (asked !== null) notePromises(tx, state, plan, asked);
       keep(tx, ROUND, n);
     });
