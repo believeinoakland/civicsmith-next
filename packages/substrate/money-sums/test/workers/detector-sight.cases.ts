@@ -1,7 +1,7 @@
 // A detector's result is shown only to who sees what told its payments apart: the events, entities and lines that they
 // concern.
 import assert from "node:assert/strict";
-import { type EventId, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
+import { type EventId, holdEvent, mergeEvents, partEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { defineDetector, detectorResults, recordDetectorGate, summable } from "../../contract.ts";
 import {
@@ -89,11 +89,19 @@ export const Cases = casesObject({
       const own = await looked(w, summable, { facts, chosen: null });
       assert.deepEqual("waitsOn" in own && own.waitsOn.map(({ why }) => why), ["one_or_two_unsaid"]);
 
-      // Once those two events are one the payments may be, which she isn't told either.
+      // Once those two events are one the payments may be, which she isn't told either; and no more once they are parted.
       await wrote(w, mergeEvents, { keep: first, absorb: second, reason: "They are one." }, w.ctx.admin);
-      await fact(w, document(w), { kind: "gift" });
       await fireOnce(w);
       assert.deepEqual(await told(w.ctx.admin), [[payees.one, payees.one, payees.none].sort(), 1]);
       assert.deepEqual(await told(), [[payees.none], 0]);
+      await wrote(w, partEvents, { event: second, theirs: [], reason: "They were two." }, w.ctx.admin);
+      await fireOnce(w);
+      assert.deepEqual(
+        [await told(w.ctx.admin), await told()],
+        [
+          [every, 0],
+          [[payees.none], 0],
+        ],
+      );
     },
 });

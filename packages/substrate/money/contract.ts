@@ -1236,10 +1236,11 @@ export type FactChanged = {
 };
 
 /** Answers in order, after a position (`null` for the start) and at most 500 at once, each fact recorded, in whatever
- *  way it entered, each withdrawal, and each act by which one is tied to an event or parted from it; and `next`, where
- *  to read on: the position given where nothing followed. Not told: that a fact is gone, which only a purge of the
- *  whole store does; that a document it rests on was expunged or limited, which the record and `intake/capture` tell;
- *  nor that an event it concerns was joined, parted or withdrawn. Internal: it applies no sight. */
+ *  way it entered, each withdrawal, and each act by which one is tied to an event or parted from it, so that one fact
+ *  may come more than once; and `next`, where to read on: the position given where nothing followed. Not told: that a
+ *  fact is gone, which only a purge of the whole store does; that a document it rests on was expunged or limited, which
+ *  the record and `intake/capture` tell; nor that an event it concerns was joined, parted or withdrawn: `moneyMoved` is
+ *  another text then, and names none. Internal: it applies no sight. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const factsChangedAfter: (
   money: Money,
@@ -1417,8 +1418,9 @@ export const setsIncluding: (
 /** Takes a function that gives the scheduler's own context, by which a body's names are read, and answers a text that
  *  is another once anything has moved that a pattern over facts may turn on: a fact recorded, withdrawn, tied to an
  *  event or gone with an expunged document or a file; an act on a fact in a set; what was said of facts that may be one
- *  figure; or a fiscal year by which a held fact's period is placed. Two texts have no order. Read before a run and
- *  kept with it, it tells afterward whether another is due. */
+ *  figure; a fiscal year by which a held fact's period is placed; or an event joined, parted, split, withdrawn or
+ *  brought back, whether or not a fact concerns it. Two texts have no order. Read before a run and kept with it, it
+ *  tells afterward whether another is due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = together.moneyMoved;
 

@@ -89,7 +89,7 @@ function seenOf(state: SumsState, ctx: CallContext, rows: readonly Row[]): reado
 
 /** A page of what the detectors switched on for a project noticed, with how many of their evaluations were
  *  undetermined, counted apart: only from a version whose latest gate measured at most 20%, only where the call may see
- *  every fact read; every other result withheld and not counted. */
+ *  all that the result read (`seenOf`); every other result withheld and not counted. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export async function detectorResultsRun(
