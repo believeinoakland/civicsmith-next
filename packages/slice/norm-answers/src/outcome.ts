@@ -122,7 +122,7 @@ function answerOf(
     const laid = passages.flatMap((one) => (one.slot.document === document ? (one.shows ?? []) : []));
     const of = { laid, said: saidOf(state, rows, question.question, document) };
     const isKept = row.lays === "keeper" && takesFromBody(question);
-    const handed = isKept ? handedHad(state, rows, document) : null;
+    const handed = isKept ? handedHad(state, rows, held, document) : null;
     return [{ row, read: passageLaid(state, held, question, { laid: row.laid, slot, shows, of, handed }) }];
   });
   const of = (lays: LaidRow["lays"]) => read.flatMap((one) => (one.row.lays === lays ? [one.read] : []));

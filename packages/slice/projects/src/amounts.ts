@@ -74,8 +74,10 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
-/** Whether the words cited for a figure were found not to have its amount, or not its year or day. */
-const isNotFound = ({ inText }: MoneyFact, what: "amount" | "period"): boolean => inText?.[what] === false;
+/** Whether the words cited for a figure, or for the one that it was read from, were found not to have its amount, or not
+ *  its year or day. */
+const isNotFound = ({ inText, beneath }: MoneyFact, what: "amount" | "period"): boolean =>
+  (inText ?? beneath)?.[what] === false;
 const isUnfound = (fact: MoneyFact): boolean => isNotFound(fact, "amount") || isNotFound(fact, "period");
 /** Why a sum leaves a figure out by its period. */
 const BY_PERIOD: ReadonlySet<string> = new Set(["period_crosses_edge", "period_coarser", "period_outside"]);

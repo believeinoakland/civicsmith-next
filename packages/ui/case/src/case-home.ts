@@ -26,14 +26,13 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { type CaseView, documentsHeld, draftOf, type Looking, projectOf } from "./case-seen.ts";
+import { type CaseView, documentHere, draftOf, type Looking, projectOf } from "./case-seen.ts";
 import { movedSince } from "./case-writing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
   byAndWhen,
   contributes,
-  documentAmong,
   formDone,
   formOf,
   isIn,
@@ -508,7 +507,7 @@ export function lookingAt(view: CaseView, document: string, from: Looking["from"
   const read = asked(view.readings.home);
   return layout(
     "box",
-    small(said("screen.case.home-of"), space, documentAmong(documentsHeld(view), document)),
+    small(said("screen.case.home-of"), space, documentHere(view, document)),
     read.is === "refused"
       ? refusal({ refusal: read.refusal, op: read.op })
       : state(read, (shown) => lookedAt(view, looking, shown)),

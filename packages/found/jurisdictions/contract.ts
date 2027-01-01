@@ -19,6 +19,7 @@ import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.
 import { bodyLevel as bodyLevelImpl } from "./src/levels.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { contactsInName as contactsInNameImpl } from "./src/names.ts";
 import { personHeading as personHeadingImpl } from "./src/person-headings.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
 import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
@@ -876,8 +877,11 @@ export type ContactFinder = {
 /**
  * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
  * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
- * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that
- * is written as a telephone number is taken for one, and a few words that only look like a street are taken for one.
+ * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. Of a
+ * file's name or an address of the web (`of`), which is told whole or not at all, it finds that too where a town that
+ * the view holds has the street, by the list of its addresses, and there that number, or numbers to both sides of it.
+ * A number that is written as a telephone number is taken for one, and a few words that only look like a street are
+ * taken for one.
  * A number after a digit and ":", "/", "." or "," may be a house's, as in "Unit 4:12 Quay Street", so "at 10:30 Oak
  * Street" loses "30 Oak Street", and a ratio, a decimal or a section of a law its last digits before a street's name.
  * None is one that begins with 0 there ("10:05"), a time's minutes before "am" or "pm", the year of a date such as
@@ -986,7 +990,7 @@ export type ContactFinder = {
  * LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never throws.
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
+export const contactFinder: (view: View, of?: "name") => ContactFinder = contactFinderImpl;
 
 /** What stands in a text in place of a telephone number that was left out of it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -1009,6 +1013,17 @@ export type ContactCutter = {
  *  same text under the same view alike. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Takes a view, the name of a file, or an address of the web, and what looks for telephone numbers and street addresses in a text,
+ *  as `contactFinder(view, "name").in` does or a caller's own that passes over some; and returns what that look finds in the name
+ *  as it is written or, where it finds nothing, in its words: "Letter_1221-Oak-St.pdf", "1221OakStreet.pdf",
+ *  "412%20Elm%20Street" and, by the view's street words, "412elmst.pdf" are read as "1221 Oak St", "1221 Oak Street",
+ *  "412 Elm Street" and "412 elm st". What looks is given those words then, and a place it answers is one in them. It
+ *  is the one judge of whether a document's name may be told outside the team; whether the name itself was public, and
+ *  may be told whatever it holds (`isCalledOpenly` of `slice/renditions`), is asked by the caller. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const contactsInName: <T>(view: View, name: string, look: (text: string) => readonly T[]) => readonly T[] =
+  contactsInNameImpl;
 
 /** Takes the heading of a table's column, and returns what is put right before a cell of that column so that
  *  `contactFinder` and `contactCutter` read the heading as the words beside it: "– Home: " for "Home", so that they find

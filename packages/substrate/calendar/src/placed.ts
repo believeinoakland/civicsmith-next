@@ -13,7 +13,6 @@ import {
   eventWithdrawn,
   keptAt,
   knownBy,
-  limitedTo,
   type TeamTime,
 } from "@civicsmith/substrate-time";
 import { text } from "./shapes.ts";
@@ -80,9 +79,9 @@ export function isOpenPlacing(state: CalendarState, ctx: CallContext, team: Team
   const item = text(row.item) as Id<string>;
   if (!isOpen(team, item)) return false;
   if (eventIdOf(item) === null) return true;
-  return knownBy(state.time, ctx, item, text(row.made_at) as Instant).some((documents) =>
-    documents.every((document) => limitedTo(state.time, document).length === 0),
-  );
+  // By the sight of who is in no project, which a paper purged since is kept from as it was before.
+  const anybody = { ...ctx, sight: { ...ctx.sight, projects: [] } };
+  return knownBy(state.time, anybody, item, text(row.made_at) as Instant).length > 0;
 }
 
 /** As what an item is placed by the call, and when: an event by the id that the caller knows it by, so that they have

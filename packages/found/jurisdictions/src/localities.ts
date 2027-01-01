@@ -414,6 +414,31 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
   };
 }
 
+/** Whether a house number, with the second of a range, may stand on a street of a town that the view holds: the list of
+ *  that town's addresses has it there, or numbers to both sides of it, since no list is whole. It tells an address whose
+ *  street has no street word: "1423 Broadway". */
+export function addressesHeld(view: View): (house: string, street: string) => boolean {
+  const v = view as Raw;
+  const wordsOf = wordsRead(isObj(v?.address_form) ? v.address_form : null);
+  const key = (written: string): string => wordsOf(written).join(" ");
+  const towns = listOf(v?.localities)
+    .filter(isObj)
+    .map((given) => townOf(given, key));
+  return (house, street) => {
+    const numbers = (house.replace(/\s+\d\/\d$/, "").match(/\d[\d,]*/g) ?? []).map((one) =>
+      Number(one.replace(/,/g, "")),
+    );
+    const asked = key(street);
+    return towns.some((town) => {
+      const on = town.tableOn?.(asked) ?? town.numbersOn(asked);
+      if (on === null) return false;
+      const held = [...on.keys()].map((one) => Number.parseInt(one, 10));
+      const [least, most] = [Math.min(...held), Math.max(...held)];
+      return numbers.some((one) => one >= least && one <= most);
+    });
+  };
+}
+
 function townOf(given: Raw, key: (written: string) => string): Town {
   const streets = new Map<string, unknown[]>();
   for (const s of listOf(given.points?.streets)) streets.set(key(s.name), [...(streets.get(key(s.name)) ?? []), s.at]);

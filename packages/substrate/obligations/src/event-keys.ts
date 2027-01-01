@@ -107,6 +107,17 @@ export function rowsFor(
   };
 }
 
+/** Of several ways to see one thing, each the documents it takes, those held still and limited the least first. */
+export function openFirst(
+  state: ObligationsState,
+  ctx: CallContext,
+  ways: readonly (readonly Id<string>[])[],
+): readonly (readonly Id<string>[])[] {
+  const gone = (documents: readonly Id<string>[]) => documents.filter((one) => !state.sees(ctx, one)).length;
+  const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
+  return ways.toSorted((a, b) => gone(a) - gone(b) || limits(a) - limits(b));
+}
+
 /** What must be seen, beside the event that sets it off and the one matched, to be told of a match of the occurrence that
  *  the call reads: of each of the two, the documents of each attestation by which the call does, any one of which is
  *  enough, those held still and limited the least first. None for an event of one paper, which whoever sees it sees. */
@@ -126,12 +137,14 @@ export function readBy(
       Number(one.version) === version,
   );
   if (row === undefined) return [];
-  const gone = (documents: readonly Id<string>[]) => documents.filter((one) => !state.sees(ctx, one)).length;
-  const limits = (documents: readonly Id<string>[]) => documents.flatMap((one) => limitedTo(state.time, one)).length;
   const ways = (event: string, isIt: (id: string) => boolean) =>
-    (eventIdsSeen(state.time, ctx, event as never).find(({ id }) => isIt(id))?.by ?? [])
-      .flatMap(({ since, documents }) => (since === null || isSince(row.made_at, since) ? [documents] : []))
-      .toSorted((a, b) => gone(a) - gone(b) || limits(a) - limits(b));
+    openFirst(
+      state,
+      ctx,
+      (eventIdsSeen(state.time, ctx, event as never).find(({ id }) => isIt(id))?.by ?? []).flatMap(
+        ({ since, documents }) => (since === null || isSince(row.made_at, since) ? [documents] : []),
+      ),
+    );
   const met = textOrNull(row.event);
   return [
     ...(of.trigger.kind === "event" ? [ways(of.trigger.ref, (id) => keyOf(of, id) === keptUnder(row))] : []),

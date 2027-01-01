@@ -13,6 +13,7 @@ import type {
   Input,
   InputFigures,
   ResolutionSuggested,
+  TypedInText,
 } from "@civicsmith/substrate-analysis";
 import {
   type Ask,
@@ -45,7 +46,7 @@ import {
 import { periodSaid, STANDINGS, UNITS } from "./calculation-data.ts";
 import { at, line } from "./calculation-fields.ts";
 import { type CalculationView, inputSaid, type Period, type Tried } from "./calculation-page.ts";
-import { countedDoubt, doubtsOf, type FactLabels, LABELS_MOST } from "./money-page.ts";
+import { countedDoubt, type Doubted, doubtsOf, type FactLabels, LABELS_MOST } from "./money-page.ts";
 import { oneOrTwo, TAKEN_MOST } from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -437,30 +438,43 @@ type Among = {
   readonly period: string | null;
   readonly standing: string | null;
   readonly source: string | null;
+  /** What of it the words cited weren't found to have, or those of the figure it was read from. */
+  readonly lacks: Doubted;
 };
 type Waiting = { readonly reason: string; readonly among: readonly Among[] };
+/** What a refusal tells that the words cited for a figure weren't found to have, by the names it tells it under, each of
+ *  which may come twice. */
+const LACKS = { not_in_text: "inText", not_in_text_beneath: "beneath" } as const;
+const lackingIn = (lacks: readonly string[], name: keyof typeof LACKS): Among["lacks"] => {
+  const [amount, period] = ["amount", "period"].map((one) => (lacks.includes(`${name} ${one}`) ? false : null));
+  return amount === false || period === false
+    ? { [LACKS[name]]: { amount: amount ?? null, period: period ?? null } }
+    : {};
+};
 /** Reads them of the refusal: a reason begins each thing that is waited for, and an input each figure of it. */
 function waitingIn({ facts: told = [] }: RefusalCame): { readonly things: readonly Waiting[]; readonly more: number } {
-  const things: { reason: string; among: Record<string, string | null>[] }[] = [];
+  const things: { reason: string; among: { said: Record<string, string | null>; lacks: string[] }[] }[] = [];
   let more = 0;
   for (const { name, value, code } of told) {
     const word = code ?? (value === null || value === undefined ? null : String(value));
     if (name === "reason") things.push({ reason: word ?? "", among: [] });
     else if (name === "more") more = Number(value);
-    else if (name === "input") things.at(-1)?.among.push({ input: word });
-    else Object.assign(things.at(-1)?.among.at(-1) ?? {}, { [name]: word });
+    else if (name === "input") things.at(-1)?.among.push({ said: { input: word }, lacks: [] });
+    else if (name in LACKS) things.at(-1)?.among.at(-1)?.lacks.push(`${name} ${word}`);
+    else Object.assign(things.at(-1)?.among.at(-1)?.said ?? {}, { [name]: word });
   }
   return {
     more,
     things: things.map(({ reason, among }) => ({
       reason,
-      among: among.map((one) => ({
+      among: among.map(({ said: one, lacks }) => ({
         input: one["input"] ?? "",
         fact: one["money_fact"] ?? null,
         figure: one["figure"] ?? null,
         period: one["period"] ?? null,
         standing: one["standing"] ?? null,
         source: one["source"] ?? null,
+        lacks: { ...lackingIn(lacks, "not_in_text"), ...lackingIn(lacks, "not_in_text_beneath") },
       })),
     })),
   };
@@ -573,6 +587,7 @@ function differing(
             ),
           ),
           says: together(
+            ...doubtsOf(one.lacks),
             inLine(
               one.period === null
                 ? undetermined(said("screen.calculation.period-untold"))
@@ -919,6 +934,18 @@ export const figureSaid = (says: FigureSaid | null | undefined): ViewPart =>
         standingWord(says.standing.standing),
         "words" in says.standing ? written(says.standing.words) : null,
       );
+
+/** What is said of a figure typed in that the words cited for it weren't found to give, or its year or day, and how to go
+ *  on; or that it can't be told whether they do. Nothing of one they give. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const typedDoubts = ({ amount, period }: Partial<TypedInText> = {}): readonly ViewPart[] => [
+  amount === false ? said("screen.calculation.figure-not-found") : null,
+  period === false ? said("screen.money.year-not-found") : null,
+  amount === false || period === false ? said("screen.calculation.not-found-help") : null,
+  amount === null ? undetermined(said("screen.calculation.figure-untold")) : null,
+  period === null ? undetermined(said("screen.money.year-untold")) : null,
+];
 
 type CitedRef = Extract<Input["ref"], { readonly figure: unknown }>;
 /** The figures cited among some inputs, each by its place among them. */

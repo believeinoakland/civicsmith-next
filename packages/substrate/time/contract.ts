@@ -1151,7 +1151,8 @@ export const eventIdsSeen: (
 /** By which documents the call knew an event when something was kept by that id of it: for each attestation by which it
  *  did, those that the attestation rests on. It knew it before any joining, or by the instant given (`null`: before any
  *  joining alone). Where there is none, the call is told nothing of what was kept. It goes by what the call saw once, a
- *  paper withdrawn or gone among it, so whether the call sees the event now is asked beside it. Internal. */
+ *  paper withdrawn or gone among it, a purged one by whom it was limited to as time last kept that, so whether the call
+ *  sees the event now is asked beside it. Internal. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const knownBy: (

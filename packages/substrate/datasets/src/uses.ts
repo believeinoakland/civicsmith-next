@@ -62,6 +62,10 @@ export function coveredBy(
   return stood.some(({ holds }) => holds === "not_told") ? "not_told" : "no";
 }
 
+/** What tells that an act is a use of a power: any one of these, each the power with what its use is known by. */
+const tellingOf = (uses: readonly HeldUse[]): readonly (readonly string[])[] =>
+  uses.flatMap(({ power, known = [[]] }) => known.map((documents) => [power, ...documents]));
+
 /** Works out the table of the uses that the call sees. */
 export function composeUses(
   state: DatasetsState,
@@ -120,12 +124,17 @@ export function composeUses(
     stated.beside(event.value);
     // That it is a use of a power asked for is told by the number too: whoever sees one such power may be told of it,
     // where its own page tells them of the use.
-    stated.byAny(uses.flatMap(({ power, known = [[]] }) => known.map((documents) => [power, ...documents])));
+    stated.byAny(tellingOf(uses));
     if (event.value.status === "canceled") canceled += 1;
     else undated += 1;
   }
-  const beside = unlinkedOf(state, ctx, { office, powers, from, to }, held.value.uses);
-  if (beside === null || byEvent.size + beside.length > ACTS_MAX) return over("table_over", null, ACTS_MAX);
+  const told = unlinkedOf(state, ctx, { office, powers, from, to }, held.value.uses);
+  if (told === null || byEvent.size + told.beside.length > ACTS_MAX) return over("table_over", null, ACTS_MAX);
+  const { beside } = told;
+  // An act that is neither a row nor in the number would be missed by whoever sees it, so only whoever may be told that it
+  // uses such a power may see the table.
+  const leftOut = [...told.leftOut].flatMap(([id, uses]) => (byEvent.has(id) ? [] : [uses]));
+  for (const uses of leftOut) stated.byAny(tellingOf(uses));
   for (const { event, office: by } of beside) {
     stated.beside(event);
     stated.naming(event, idsOf(state, ctx, by), "subject");
@@ -170,7 +179,10 @@ export function composeUses(
     frozen: { of: "uses", classBy, undated, canceled, powers, office, from, to, unlinked: beside.length } as FrozenOf,
     acts: rows,
     places,
-    ...restedOn(state, ctx, stated, [...(powers ?? []), ...held.value.uses.map(({ power }) => power)]),
+    ...restedOn(state, ctx, stated, [
+      ...(powers ?? []),
+      ...[...held.value.uses, ...leftOut.flat()].map(({ power }) => power),
+    ]),
   });
 }
 
@@ -182,16 +194,23 @@ function dayAfter(day: string | null, by: number): string | null {
 }
 
 /** The dated acts of a kind that uses a power, by the office asked for or by those whose powers these are, that are
- *  linked to no power of its own that the call sees; `null` where they can't all be read. One that was only done to the
- *  office is none of its own; an office that was corrected to another is that one. The days are those of the act's own
- *  zone, as a use's are, so the events are read from a day before them to a day after. */
+ *  linked to none of the powers asked for, or, where every one is, to no power of its own that the call sees; with the
+ *  uses for which others are left out (`leftOut`); `null` where they can't all be read. Where powers are named, a use of
+ *  another that the call sees is in the number: left out, it would tell of that power to whoever sees the act alone. One
+ *  that was only done to the office is none of its own; an office that was corrected to another is that one. The days are
+ *  those of the act's own zone, as a use's are, so the events are read from a day before them to a day after. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:m3nb22 — A count is a disclosure
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 function unlinkedOf(
   state: DatasetsState,
   ctx: CallContext,
   { office, powers, from, to }: Omit<UsesAsked, "classBy">,
   uses: readonly HeldUse[],
-): readonly { readonly event: Event; readonly office: EntityId }[] | null {
+): {
+  readonly beside: readonly { readonly event: Event; readonly office: EntityId }[];
+  readonly leftOut: ReadonlyMap<string, readonly HeldUse[]>;
+} | null {
   const offices = new Set<EntityId>(uses.map((use) => use.office));
   if (office !== null) offices.add(office as EntityId);
   else
@@ -201,11 +220,13 @@ function unlinkedOf(
     }
   for (const one of [...offices]) for (const alike of officesReadAlike(state.organisations, one)) offices.add(alike);
   const found = new Map<string, { readonly event: Event; readonly office: EntityId }>();
-  const known = new Set<string>();
+  const known = new Map<string, HeldUse[]>();
+  const leftOut = new Map<string, readonly HeldUse[]>();
+  const ofThese = powers === null ? {} : { powers };
   for (const one of offices) {
-    const linked = heldUses(state.obligations, ctx, { office: one, from, to, limit: ACTS_MAX });
+    const linked = heldUses(state.obligations, ctx, { office: one, ...ofThese, from, to, limit: ACTS_MAX });
     if (!linked.ok || linked.value.more) return null;
-    for (const { event } of linked.value.uses) known.add(event);
+    for (const use of linked.value.uses) known.set(use.event, [...(known.get(use.event) ?? []), use]);
   }
   for (const one of offices) {
     const read = readThrough(
@@ -219,10 +240,13 @@ function unlinkedOf(
       if (dateGiven(event) === null || !mayLieIn(event, from, to)) continue;
       const roles = event.participants.filter(({ entity }) => ids.has(entity)).map(({ role }) => role);
       const isDoneTo = roles.includes("subject") && !roles.includes("decider");
-      if (!known.has(event.id) && !isDoneTo) found.set(event.id, { event, office: one });
+      if (isDoneTo) continue;
+      const linked = known.get(event.id);
+      if (linked === undefined) found.set(event.id, { event, office: one });
+      else leftOut.set(event.id, linked);
     }
   }
-  return [...found.values()];
+  return { beside: [...found.values()], leftOut };
 }
 
 /** Freezes the uses of powers the member sees into a table, read through obligations' `heldUses`. A machine never

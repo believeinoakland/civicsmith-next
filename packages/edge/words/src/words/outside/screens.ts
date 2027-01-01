@@ -632,7 +632,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.shell.sign-out": { en: "Sign out" },
   "screen.shell.signed-in-as": { en: "Signed in as {member}" },
   "screen.shell.signs": {
-    en: "Your key signs it, under your name. What it asserts is what is said above, and nothing more.",
+    en: "Your key signs it, and your team's record says that it was you. What it asserts is what is said above, and nothing more.",
     protected: true,
   },
   "screen.shell.sort-by": { en: "Sort by" },

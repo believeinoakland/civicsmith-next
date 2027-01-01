@@ -234,15 +234,20 @@ export function asking(state: State, held: DeterminationHeld, norm: NormShown, c
  *  turns on, and how the act compares; by which steps is no part of it. */
 const comesTo = ({ states }: { readonly states: object }): string =>
   canonicalJson({ ...states, restsOn: null, bothWays: null } as JsonValue);
+type HandedTo = Pick<NormShown["answers"][number]["laid"][number], "is" | "handed" | "documents">;
 /** The papers that members say an office handed to the team, and whose source the case doesn't name, by which nothing may be
  *  stated: by whom and on what day one was given would tell of whoever gave it. Of a statement, those that it goes by so;
- *  where there is none, those that it lacks for that. */
+ *  where there is none, those that it lacks for that, and not one of which their word counts for nothing by its day. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-function handedUnnamed({ answers }: NormShown, statement: Statement | null, can: CarriedInCase): readonly D[] {
+export function handedUnnamed(
+  { answers }: { readonly answers: readonly { readonly laid: readonly HandedTo[] }[] },
+  statement: Statement | null,
+  can: Pick<CarriedInCase, "listed">,
+): readonly D[] {
   const stands = answers
     .flatMap(({ laid }) => laid)
-    .filter(({ is, handed }) => is === "stands" && handed?.agreed != null);
+    .filter(({ is, handed }) => is === "stands" && handed?.agreed != null && handed.cannotBe === null);
   // Whoever may not see what the paper was made from is told nothing of it there, and learns it of the case alone.
   const lacking = stands.flatMap(({ documents, handed }) =>
     documents.flatMap(({ document }) =>

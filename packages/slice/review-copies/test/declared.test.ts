@@ -11,7 +11,14 @@ const { tables } = contract.REVIEW_COPIES_PACKAGE;
 test("no digest of a secret and no evidence drawn leaves, and all else has a reading", () => {
   const named = (isKept: boolean) =>
     tables.filter(({ exportClass }) => (exportClass === "never") === isKept).map(({ name }) => String(name));
-  assert.deepEqual(named(true).sort(), ["drawn", "drawn_finding", "drawn_words", "secret"]);
+  assert.deepEqual(named(true).sort(), [
+    "drawn",
+    "drawn_finding",
+    "drawn_words",
+    "locked_drawing",
+    "locked_rests",
+    "secret",
+  ]);
   assert.deepEqual(Object.keys(contract.REVIEW_COPIES_READINGS.tables).sort(), named(false).sort());
   // Each row is its project's, which a purge clears and a litigation hold is asked of.
   assert.ok(tables.every(({ purge, bundleColumn }) => purge === "clear" && String(bundleColumn) === "project"));

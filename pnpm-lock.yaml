@@ -6548,6 +6548,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-recognisers':
+        specifier: workspace:*
+        version: link:../../found/recognisers
       '@civicsmith/found-rule-questions':
         specifier: workspace:*
         version: link:../../found/rule-questions
@@ -8410,6 +8413,9 @@ importers:
 
   packages/slice/docket-documents:
     dependencies:
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
@@ -18287,6 +18293,9 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -18431,6 +18440,9 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
+      '@civicsmith/ui-published':
+        specifier: workspace:*
+        version: link:../published
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
@@ -19534,6 +19546,9 @@ importers:
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority

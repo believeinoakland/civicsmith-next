@@ -29,7 +29,7 @@ import {
 import { whyHere } from "./brought.ts";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
 import { askFigures, figuresRead } from "./figures.ts";
-import { cameFrom, matchedWith, removedForGood, thisCopy } from "./keeping.ts";
+import { cameFrom, matchedWith, removedForGood, thisCopy, wentForGood } from "./keeping.ts";
 import { withLines } from "./lines.ts";
 import { carriedLinks } from "./links.ts";
 import { lookedThrough } from "./looked.ts";
@@ -225,6 +225,7 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
     origins: look(OPS.originsDeclared, { document }),
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
+    wentForGood: settling(look(OPS.removalTold, { document })),
     watches: withProjects(
       settling(
         look(OPS.watches, {
@@ -376,6 +377,8 @@ export const document: Screen<Reads, Memory> = {
         layout("note", said("screen.document.none-named")),
       );
     if (view.memory.expunged !== null) return together(headed(view), removedForGood(view.memory.expunged));
+    const went = wentForGood(view);
+    if (went !== null) return together(headed(view), went);
     return together(
       headed(view),
       state(view.readings.document, ({ given: held }) =>

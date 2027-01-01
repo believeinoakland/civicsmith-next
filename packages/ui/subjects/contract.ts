@@ -95,8 +95,9 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  ties its cells to the record, has it worked out again and accepts it, whatever that finds; and spot-checks a count, by
  *  a random sample anybody can draw again and what members saw. `/app/calculation/table-<key>` is a table read in, with
  *  the samples drawn from its rows, `/app/calculation/draw-<key>` a sample, with each thing drawn and every visit to it,
- *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these,
- *  lists the tables held and every sample drawn, and shows what is proposed in analysis, for the member to take up, as it
+ *  and `/app/calculation/<id of a money trail>` works out a total of its figures and lists what was worked out from any
+ *  of them; `/app/calculation` begins any of these, lists what was worked out, the newest first, the tables held and
+ *  every sample drawn, and shows what is proposed in analysis, for the member to take up, as it
  *  is or changed, or to set aside, and at the foot what was set aside, for them to take up all the same. It opens what a
  *  view names as a `calculation`. The page of a table of what an office did says what it is of and what it leaves out and
  *  offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,

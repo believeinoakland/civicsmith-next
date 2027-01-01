@@ -425,23 +425,34 @@ export const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
 
 /** A figure as its source prints it, or in full where it doesn't say how that was. */
 export const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => figure.asRead ?? figureText(figure);
-type Doubted = Pick<FactLabel, "inText">;
-/** What is said at once of an amount that the words cited for it weren't found to give; nothing of any other, nor of one
- *  that cites no passage. */
+/** What is told of whether the words cited give a figure, or the figure that it was read from. */
+export type Doubted = Pick<FactLabel, "inText" | "beneath">;
+/** What is said at once of an amount that the words cited for it weren't found to give, or, of one read from another
+ *  figure, that those of the other weren't; nothing of any other. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export const amountDoubt = ({ inText }: Doubted): View | null =>
-  inText?.amount === false ? said("screen.money.amount-not-found") : null;
+export const amountDoubt = ({ inText, beneath }: Doubted): View | null =>
+  inText?.amount === false
+    ? said("screen.money.amount-not-found")
+    : beneath?.amount === false
+      ? said("screen.money.amount-not-found-beneath")
+      : null;
 /** The same of its year or day, where they name another. */
-export const yearDoubt = ({ inText }: Doubted): View | null =>
-  inText?.period === false ? said("screen.money.year-not-found") : null;
+export const yearDoubt = ({ inText, beneath }: Doubted): View | null =>
+  inText?.period === false
+    ? said("screen.money.year-not-found")
+    : beneath?.period === false
+      ? said("screen.money.year-not-found-beneath")
+      : null;
 /** Both, for a place that gives the amount with its period. */
 export const doubtsOf = (of: Doubted): readonly View[] =>
   [amountDoubt(of), yearDoubt(of)].filter((one) => one !== null);
-/** That a result counts amounts that weren't found, by the labels of what it counts; one not read yet counts for
- *  nothing. */
+/** That a result counts amounts that weren't found, or that were read from such, by the labels of what it counts; one not
+ *  read yet counts for nothing. */
 export function countedDoubt(counted: readonly string[], labels: FactLabels | undefined): ViewPart {
   const ids = new Set(counted);
-  const count = (labels ?? []).filter(({ id, label }) => ids.has(id) && label?.inText?.amount === false).length;
+  const count = (labels ?? []).filter(
+    ({ id, label }) => ids.has(id) && (label?.inText ?? label?.beneath)?.amount === false,
+  ).length;
   return count === 0
     ? null
     : note(count === 1 ? "screen.money.sum-not-found-one" : { key: "screen.money.sum-not-found", values: { count } });

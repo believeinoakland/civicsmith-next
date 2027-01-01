@@ -2,7 +2,7 @@
 // that whoever takes words from a source can leave both behind; and the marks that stand in their place.
 import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
-import { wordPiece, wordSources } from "./localities.ts";
+import { addressesHeld, wordPiece, wordSources } from "./localities.ts";
 import { BLANK, DASHES, otherPhonesFinder } from "./phone-runs.ts";
 import { plainSigns } from "./signs.ts";
 
@@ -128,8 +128,10 @@ const NAME_WORDS = 4;
 /** How much before a house number is read for what it numbers. */
 const BEFORE = 40;
 
-/** What finds street addresses: a house number, one to four words and a street word, with the unit after it. */
-function streetsFinder(view: View): (text: string) => ContactPlace[] {
+/** What finds street addresses: a house number, one to four words and a street word, with the unit after it; and, in a
+ *  name, one that the list of a town's addresses holds, whatever its street is called. */
+function streetsFinder(view: View, isOfName: boolean): (text: string) => ContactPlace[] {
+  const isHeld = isOfName ? addressesHeld(view) : () => false;
   // A street word may be of several words, or hold a sign that none of a name's does, so it is read in the text itself.
   const streetOf = (word: string) => new RegExp(`${word}\\.?(?![\\p{L}\\p{M}\\p{N}'’.&-])`, "iuy");
   const street = streetOf(wordPiece(view, "street_words"));
@@ -185,7 +187,12 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
         if (/[^.]{5,}\.$/.test(next[1])) break;
       }
       const ends = words
-        .map(({ from }, n) => ({ n, to: n > 0 ? streetEnd(text, from) : -1 }))
+        .map(({ word, from: at }, n) => {
+          const to = n > 0 ? streetEnd(text, at) : -1;
+          if (to >= 0 || word === "") return { n, to };
+          const past = at + word.length;
+          return { n, to: isHeld(m[0], text.slice(from + m[0].length, past)) ? past : -1 };
+        })
         .filter(({ to }) => to >= 0)
         .sort((a, b) => b.to - a.to || b.n - a.n);
       for (const { n, to } of ends) {
@@ -208,7 +215,7 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
   };
 }
 
-export function contactFinder(view: View): ContactFinder {
+export function contactFinder(view: View, of?: "name"): ContactFinder {
   const phone = new RegExp(PHONE, "g");
   // An extension after a number is part of it.
   const more = new RegExp(`${ANOTHER}(?:,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}\\b)?`, "iy");
@@ -230,7 +237,7 @@ export function contactFinder(view: View): ContactFinder {
   };
   const othersIn = otherPhonesFinder(view);
   const readsStreets = languageWords(view).ok;
-  const streetsIn = readsStreets ? streetsFinder(view) : () => [];
+  const streetsIn = readsStreets ? streetsFinder(view, of === "name") : () => [];
   return {
     readsStreets,
     in: (whole) => {

@@ -553,7 +553,8 @@ export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyF
     return withdrawn.every(({ before }) => before.includes(target)) ? datedOn(state, ctx, event.value) : WITHDRAWN;
   }
   if (withdrawn.length > 0) return WITHDRAWN;
-  return { ...UNDATED, when: read.value.period.period, isDayUnfound: read.value.inText?.period === false };
+  const { period, inText, beneath } = read.value;
+  return { ...UNDATED, when: period.period, isDayUnfound: (inText ?? beneath)?.period === false };
 }
 
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed
@@ -807,7 +808,8 @@ export type Standing = {
  *  late: once it comes to that, it can't be told; nor can it, by the first two, once its source has ended, whether that
  *  was before it was due. Nor is it called late where what was recorded was withdrawn of an event that says when it was
  *  met, or by which a calculation would say that it was, or, where its source isn't surely in force, of one behind that:
- *  that too can't be told (`event_withdrawn`). */
+ *  that too can't be told (`event_withdrawn`); nor by a payment with an amount that wasn't found in its passage
+ *  (`paid_amount_not_found`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -868,7 +870,8 @@ export function deriveOccurrence(
   /** What the matches that a sight sees, or else the evidence given, make of it by its dates, those of what dates a match by
    *  the reading's own (`own`). What a match names counts once it has surely happened by the instant (`matchCame`): until
    *  then what is due stands as without it, evidence that meets it counting meanwhile; and once it is overdue and it can't
-   *  be told whether that happened, it isn't known whether it was met. */
+   *  be told whether that happened, it isn't known whether it was met. By a payment with an amount that wasn't found it is
+   *  neither met nor late: once it is overdue, only what is measured to meet it in time says that it was met. */
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
   const datesBy = (own: CallContext, sight: MatchSight, evidence: readonly Measured[]) => {
     const governing = governingFor(state, own, of, rows, (one) => {
@@ -909,16 +912,17 @@ export function deriveOccurrence(
       value !== null &&
       overdueOn({ due: value, at: until, side: "body" }) !== "overdue";
     // One that is late by a calculation may have been met in time by what the match names.
-    const isWithdrawnLate = came === "withdrawn" && met?.state === "met_late";
-    if (read !== null && met !== null && !isLateSince && !isWithdrawnLate) return { ...its, met: read.when, ...met };
+    const isUntoldLate = (came === "withdrawn" || came === "unfound") && met?.state === "met_late";
+    if (read !== null && met !== null && !isLateSince && !isUntoldLate) return { ...its, met: read.when, ...met };
     if (value === null) return { ...its, state: "undetermined", reason: dueReason ?? "due_not_computed" } as const;
     const over = overdueOn({ due: value, at: until, side: "body" });
     if (over === "not_overdue") return { ...its, state: "pending", reason: null } as const;
-    const isUntold = came === "withdrawn" || (came === "unsure" && measured === undefined);
+    const isUntold = came === "withdrawn" || came === "unfound" || (came === "unsure" && measured === undefined);
     if (over === "overdue" && match !== null && isUntold) {
       const { from } = matchDate(state, own, match, sight(match) ?? own);
       const unsure = { ...on, match: matchRests(match, true), dated: from };
-      const reason = came === "withdrawn" ? "event_withdrawn" : "match_unsure";
+      const whys = { withdrawn: "event_withdrawn", unfound: "paid_amount_not_found", unsure: "match_unsure" } as const;
+      const reason = whys[came];
       return { ...unsure, state: "undetermined", reason } as const;
     }
     // Once it was due, and not before, a figure that isn't judged by the duty's own rule makes it undetermined: until then

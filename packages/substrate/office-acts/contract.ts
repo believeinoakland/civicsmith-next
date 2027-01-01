@@ -28,7 +28,9 @@
 // the one read in its place are one; a power revised to be another office's brings nothing along of what the first said. What is said of an occurrence that an event set running is held of the
 // obligation and that event, since the key is made of the event's id and is another once that is merged; of any other,
 // of the obligation and the key. An event is known by the id it stands under: of two merged, what was said of either is
-// said of the one, and after a split it stays with the event that keeps the id. An office that grants a thing and denies
+// said of the one, to whoever knew the event by the id it was said of, before they were merged or by when it was said, and
+// after a split it stays with the event that keeps the id. It is held by the id that who said it knows the event by, so
+// that it is theirs still once the two are parted. An office that grants a thing and denies
 // another has done two acts, each with its event. Asked by a power, an act is there while the
 // event is linked to that power as its use; an occurrence, while the obligation gives it, which it doesn't of a day on
 // which its source is known not to have been in force, nor of an event that lies outside its limits. What was said of an act that is there no more is kept, answered to

@@ -156,7 +156,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     read_calculation: {
       purpose:
-        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a document from which something was removed that said whether the target binds or its norm was in force, and `figuresRemoved` one that said how settled a figure is or whether two are one, or that an edition of a table's dataset was read in, each with the day: say so.",
+        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a document from which something was removed that said whether the target binds or its norm was in force, and `figuresRemoved` one that said how settled a figure is or whether two are one, or that an edition of a table's dataset was read in, each with the day: say so. `inText` tells of each figure typed in whether the words cited have it: false, they don't; null, it can't be told. Where `countsUnfound` is given, the result rests on a figure that wasn't found as a member entered it: say so, and never tell the result as a fact.",
       args: calculation,
     },
     export_calculation: {
@@ -165,17 +165,22 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     calculations_of: {
       purpose:
-        "List the calculations a project focuses on, or that use an input. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.",
-      args: record("Which calculations: a project's or an input's, never both.", {
-        focus: orNull(text("The project's id; null where an input is given.")),
-        input: orNull(text("The input's id or key; null where a project is given.")),
+        "List calculations, the newest first: those a project focuses on, those that use an input, or every one. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.",
+      args: record("Which calculations: a project's or an input's, never both; every one where both are null.", {
+        focus: orNull(text("The project's id; null where an input is given, or for every one.")),
+        input: orNull(
+          either(
+            "An input's id or key, or several, for the calculations that use any; null where a project is given, or for every one.",
+            [text("The input's id or key."), list("The ids or keys of several.", text("An input's id or key."))],
+          ),
+        ),
         after,
         limit: limit(500),
       }),
     },
     read_workbook: {
       purpose:
-        "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks. Where membersOnly is given, cells are left out, since only members may read them.",
+        "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks. `inText` tells whether the words cited for a figure that cells are tied to have it: false, they don't, and it is what a member entered; null, it can't be told. Where membersOnly is given, cells are left out, since only members may read them.",
       args: record("The workbook.", { calculation: text("The workbook's calculation id.") }),
     },
   };

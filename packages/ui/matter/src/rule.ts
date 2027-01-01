@@ -160,6 +160,12 @@ function declaredBy(things: Things, norm: string, restsOn: NonNullable<Rule["bin
         .map(({ by, at }) => byWhom(String(by), at));
 }
 
+/** That a calculation counts a figure which wasn't found as entered in the words cited for it: its result then rests on what
+ *  a member entered, and is never told as the record's. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const calculationUnfound = ({ countsUnfound }: { readonly countsUnfound?: true }): View | null =>
+  countsUnfound === true ? said("screen.calculation.counts-unfound") : null;
+
 /** What was done, on one row: a passage; what a calculation came to and out of how many, with what stands behind it; or
  *  that the record doesn't show it. */
 // canon:rq3rct — Measuring conduct against a norm
@@ -168,6 +174,7 @@ export function didShown(things: Things, did: Row["did"]): View {
   if ("piece" in did)
     return pieceShown(things, { document: String(did.piece.document), address: String(did.piece.address) });
   const { calculation, value, outOf, chosen, standings, stale } = did;
+  const unfound = calculationUnfound(did);
   const lead = thing({
     kind: "calculation",
     id: String(calculation),
@@ -194,6 +201,7 @@ export function didShown(things: Things, did: Row["did"]): View {
             joined(standings.map((one) => said(codeWord("calc.standing", one)))),
           ),
     ),
+    unfound === null ? null : small(unfound),
   );
 }
 type Value = NonNullable<Extract<Row["did"], { readonly value: unknown }>["value"]>;

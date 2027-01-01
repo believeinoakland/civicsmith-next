@@ -569,12 +569,13 @@ export const Cases = casesObject({
     });
     const of = (one: string) => lineSeenBy(w.organisations, one as never);
     const seenBy = { documents: [doc], events: [event.id] };
-    assert.deepEqual([of(id), of(tie), of("LIN-none")], [{ held: true, purged: false, ...seenBy }, null, null]);
+    const at = new Date(w.clock.now()).toISOString();
+    assert.deepEqual([of(id), of(tie), of("LIN-none")], [{ held: true, purged: false, ...seenBy, at }, null, null]);
     for (const one of [id, tie])
       await wrote(w, expunge, { item: { line: one }, ground: { ground: "unlawful_to_hold" } });
-    assert.deepEqual([of(id), of(tie)], [{ held: false, purged: false, ...seenBy }, null]);
+    assert.deepEqual([of(id), of(tie)], [{ held: false, purged: false, ...seenBy, at: null }, null]);
     value(await purge(w.database, TEAM, { form: "bundle", bundle: doc as never }));
-    assert.deepEqual(of(id), { held: false, purged: true, documents: [], events: [event.id] });
+    assert.deepEqual(of(id), { held: false, purged: true, documents: [], events: [event.id], at: null });
   },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

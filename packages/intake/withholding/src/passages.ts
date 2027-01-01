@@ -8,7 +8,7 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
 import { wholeExpunging, wholeRestriction } from "@civicsmith/kernel-record";
-import { askHold, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
+import { askHoldOf, type HoldAnswer, type HoldAsking, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { sawRemoved } from "./items.ts";
 import { filesOf, mayHold } from "./made-from.ts";
@@ -18,6 +18,7 @@ import { forgetAbove, forgetWaiting, holdRefused, keepRemoval } from "./removing
 import { factsOf, isSeen, runIn, State } from "./state.ts";
 import { PASSAGE, REMOVED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
+import { wayOfText } from "./way.ts";
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 declare const TextDecoder: new () => {
@@ -125,13 +126,19 @@ type Act = Pick<NonNullable<ReturnType<typeof wholeExpunging>>, "ground" | "by">
 /** A passage that goes: the document it is of, whose expunging is the one act it goes by; and that act. */
 type Going = Act & { readonly source: Id<string>; readonly since: Instant };
 
-/** Of several acts by which something goes, the one that is followed: the first that no litigation hold stops, where
- *  there is one, and else the first. A row that goes has one tombstone, which states it, and every package that holds
- *  something of the file asks its own holds by it. */
+/** Several acts by which something goes, the one that is followed first (`wayOfText`). A row that goes has one tombstone,
+ *  which states it, and every package that holds something of the file asks its own holds by it. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const inTurn = (one: Going, other: Going): number =>
-  Number(one.ground.ground === "confidential") - Number(other.ground.ground === "confidential") ||
-  Date.parse(one.since) - Date.parse(other.since);
+function inTurn(state: State, acts: readonly Going[]): readonly Going[] {
+  const gone = acts.map(({ source, since, ground, by }) => ({
+    of: source,
+    at: since,
+    act: { ground, by },
+    isWhole: true,
+  }));
+  const { follows } = acts.length < 2 ? { follows: null } : wayOfText(state.given.store, gone, true);
+  return [...acts].sort((one, other) => Number(other.source === follows?.of) - Number(one.source === follows?.of));
+}
 
 /** What a call asks, as things stand: the document as it is seen, and of each passage that is not gone yet, or of which
  *  more goes where `isMore`, the act by which it goes. Of nothing but a letter that was sent may a digest stay, so nothing else is taken. */
@@ -154,8 +161,12 @@ function judge(state: State, ctx: CallContext, { document, words }: C.PassageGoi
     if (act === null) return refuse("not_expunged");
     going.push({ source, ground: act.ground, by: act.by, since: act.at });
   }
-  going.sort(inTurn);
-  return accept({ capture: seen.capture, gone, going, again: [...again].some((source) => gone.has(source)) });
+  return accept({
+    capture: seen.capture,
+    gone,
+    going: inTurn(state, going),
+    again: [...again].some((source) => gone.has(source)),
+  });
 }
 /** Whether a removed document was open to all as it went, `false` too where nothing says so any more: a purge takes the
  *  row of its removal with its limits, and a copy put back holds neither. */
@@ -170,6 +181,13 @@ const unmarked =
     typeof part !== "string" && "of" in part && gone.has(part.of) ? { of: part.of } : part;
 const heldBack = (going: readonly Act[], hold: HoldAnswer) =>
   going.map(({ ground }) => holdRefused(ground, hold)).find((code) => code !== null) ?? null;
+/** What the hold is asked with as something goes from a letter by an act: it goes the way that the document went whose act
+ *  that is, and waits for nothing that covers the letter. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+const asking = (letter: Id<string>, act: Going | undefined): HoldAsking => ({
+  over: { form: "bundle", bundle: letter },
+  ...(act === undefined ? {} : { ground: act.ground.ground, follows: act.source }),
+});
 
 /** What else may hold a passage that went from a document: by the file it came as, and by each copy since that something
  *  else holds yet. */
@@ -190,7 +208,6 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
   const { document } = given;
   if (ctx.away || (ctx.class !== "scheduler" && ctx.class !== "interface"))
     throw new TypeError("withholding: a passage goes in a call of the scheduler's or a member's own");
-  const over = { form: "bundle", bundle: document } as const;
   for (;;) {
     let first = judge(state, ctx, given, false);
     if (!first.ok) return first;
@@ -212,7 +229,8 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
     const came = gaveWay === null ? capture : gaveWay.capture;
     if (going.length === 0) return accept({ removed: "before", came, elsewhere: elsewhereOf(state, document) });
     // Asked before a copy is kept, since one that a hold stops is asked for again every day.
-    const stopped = await askHold(store, over, (hold) => heldBack(going, hold));
+    const following = asking(document, going[0]);
+    const stopped = await askHoldOf(store, following, (hold) => heldBack(going, hold));
     if (stopped !== null) return refuse(stopped);
     const at = state.instant();
     const days = daysOf(isMore ? given.words : given.words.map(unmarked(gone)), gone, dayOf(at));
@@ -220,11 +238,12 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
     const kept = await keptFiles(fileHold).keep(once(text), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
 
-    const done = await askHold(store, over, (hold) =>
+    const done = await askHoldOf(store, following, (hold) =>
       state.transact(ctx, (tx) => {
         const now = judge(state, ctx, given, isMore);
         if (!now.ok) return now;
         if (now.value.capture !== capture || now.value.going.length !== going.length) return refuse("moved");
+        if (now.value.going[0]?.source !== going[0]?.source) return refuse("moved");
         // The digest that a copy states may have been covered since.
         if (gaveWay !== null && cameAs(captureHold, document)?.capture !== came) return refuse("moved");
         const held = heldBack(going, hold);
@@ -328,30 +347,31 @@ export const forgetAsItCame: typeof C.forgetAsItCame = async (withholding, ctx, 
       .rows(sql`SELECT source, ground, by_actor, at FROM ${PASSAGE} WHERE document = ${document}`)
       .map(({ source, ground, by_actor: by, at }) => ({
         ...{ source: source as Id<string>, ground: JSON.parse(String(ground)) as Act["ground"], by: by as Act["by"] },
-        since: at as Instant,
-      }))
-      .sort(inTurn);
-    const [act] = acts;
+        // When the document itself went, by which it is told what became of it since.
+        since: wholeExpunging(state.given.record, source as Id<string>)?.at ?? (at as Instant),
+      }));
+    const [act] = inTurn(state, acts);
     if (act === undefined) throw new TypeError("withholding: a letter's file gave way and nothing says by which act");
     return accept({ document: document as InformationId, capture: seen.capture, came: came.capture, act });
   };
-  const over = { form: "bundle", bundle: document } as const;
   for (;;) {
     const first = standing();
     if (!first.ok) return first;
     const { document: letter, capture, came, act } = first.value;
     if (came === null) return accept({ forgotten: "before", elsewhere: elsewhereOf(state, letter) });
-    const stopped = await askHold(store, over, (hold) => heldBack([act], hold));
+    const following = asking(letter, act);
+    const stopped = await askHoldOf(store, following, (hold) => heldBack([act], hold));
     if (stopped !== null) return refuse(stopped);
     const body = await bodyHeld(state, capture);
     if (!body.ok) return body;
     const kept = await keptFiles(fileHold).keep(once(copyText(document, null, body.value)), null);
     if (!kept.ok) return refuse(notMismatched(kept.code));
-    const done = await askHold(store, over, (hold) =>
+    const done = await askHoldOf(store, following, (hold) =>
       state.transact(ctx, (tx) => {
         const now = standing();
         if (!now.ok) return now;
         if (now.value.capture !== capture || now.value.came !== came) return refuse("moved");
+        if (now.value.act.source !== act.source) return refuse("moved");
         const held = heldBack([act], hold);
         if (held !== null) return refuse(held);
         const evidence = evidenceOf(state, ctx, letter, capture);

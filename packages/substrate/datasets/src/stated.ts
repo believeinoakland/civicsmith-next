@@ -13,6 +13,7 @@ import {
   type AttestationId,
   datedFactOf,
   type Event,
+  eventKnownAs,
   eventOf,
   eventsListed,
   eventWithdrawn,
@@ -149,9 +150,11 @@ export class Stated {
     return [...this.#rests.values()];
   }
 
-  /** A value told by what an id names. */
+  /** A value told by what an id names: an event by the id that whoever makes the table knows it by, so that they see their
+   *  table still once two events that were joined are parted. The table's own cells name the one that stands, for everybody
+   *  alike. */
   by(id: string): void {
-    this.#hold([[id]]);
+    this.#hold([[isEvent(id) ? eventKnownAs(this.#state.time, this.#ctx, id as Id<string>) : id]]);
   }
 
   /** A value told by any one of these, each the ids it takes to see it. One that takes none, as a member's testimony, is

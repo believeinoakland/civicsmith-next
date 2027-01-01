@@ -1,6 +1,6 @@
 // What was proposed and became an option: whether a call sees all that a proposal names, its text as it was proposed and
 // what of it the member who took it up left as it was, and which plans a document's limit would touch, by an option's dates and by a proposal's.
-import { parseId } from "@civicsmith/kernel-grammar";
+import { type Instant, parseId } from "@civicsmith/kernel-grammar";
 import { documentOutside } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import { CONSEQUENCE_ID, consequenceOf } from "@civicsmith/slice-breach-effects";
@@ -32,18 +32,18 @@ function namedIn({ to, lobbies, dates }: Names): readonly Named[] {
     ...dates.flatMap(({ basis }) => namedBy(basis)),
   ];
 }
-/** Whether eyes see all that an option names. A matter is asked of though it was taken off since; one that the plan never
- *  had is nobody's. */
-function seesNames(rows: PlanRows, eyes: Eyes, names: Names): boolean {
+/** Whether eyes see all that an option names, an event by the id it had as that was stated. A matter is asked of though it
+ *  was taken off since; one that the plan never had is nobody's. */
+function seesNames(rows: PlanRows, eyes: Eyes, names: Names, stated: Instant): boolean {
   const matters = names.serves.map((id) => rows.matter(id)).filter((matter) => matter !== null);
   return (
     matters.every((matter) => seesOrGone(eyes, (one) => one.seesMatter(matter))) &&
-    namedIn(names).every((one) => seesOrGone(eyes, (of) => of.sees(one, rows)))
+    namedIn(names).every((one) => seesOrGone(eyes, (of) => of.sawThen(one, rows, stated)))
   );
 }
-export const optionSeen: typeof C.optionSeen = (plans, ctx, plan, states) => {
+export const optionSeen: typeof C.optionSeen = (plans, ctx, plan, states, stated) => {
   const door = doorOf(State.of(plans), ctx, plan);
-  return door !== null && seesNames(door.rows, door.eyes, states);
+  return door !== null && seesNames(door.rows, door.eyes, states, stated);
 };
 
 /** Whether eyes see what a proposal was reasoned from: an earlier plan, a part of what a breach did, or what the record
@@ -62,8 +62,9 @@ function seesGround(eyes: Eyes, id: string): boolean {
 function leftFor({ rows, eyes }: Door, act: string, left: readonly string[]): readonly string[] {
   const first = left.length === 0 ? undefined : rows.stated.get(act);
   if (first === undefined) return [];
+  const { at } = rows.act(act);
   const matters = first.serves.map((id) => ({ kind: "matter", id }) as const);
-  return [...matters, ...namedIn(first)].every((one) => eyes.sees(one, rows)) ? left : [];
+  return [...matters, ...namedIn(first)].every((one) => eyes.sawThen(one, rows, at)) ? left : [];
 }
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const adoptedProposal: typeof C.adoptedProposal = (plans, ctx, id) => {
@@ -81,7 +82,7 @@ export const adoptedProposal: typeof C.adoptedProposal = (plans, ctx, id) => {
   const proposed = JSON.parse(words) as C.OptionProposal;
   const seen =
     !eyes.tellsOfSource(option.act) &&
-    seesNames(rows, eyes, proposed.states) &&
+    seesNames(rows, eyes, proposed.states, option.origin.at ?? rows.act(option.act).at) &&
     proposed.from.every((one) => seesOrGone(eyes, (of) => seesGround(of, one)));
   return seen ? { proposed, gone: null, ...taken } : { gone: "withheld", ...taken };
 };

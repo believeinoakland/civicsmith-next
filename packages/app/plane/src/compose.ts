@@ -872,6 +872,7 @@ import {
   registerHypothesisTest as eventsHypotheses,
   eventsOutside,
   eventsResting,
+  knownBy,
   ownDaysOf,
   registerDayReader,
   registerTimelineSource,
@@ -1815,6 +1816,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       policies,
       captures: captureReader(safety),
       keptFrom: (ctx) => keptFrom(text, ctx),
+      figures: figureReader(text, common.view),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
@@ -2077,6 +2079,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       patterns,
       obligations,
       stands: (asked) => stands(asked),
+      knewEvent: (ctx, event, at) => knownBy(time, ctx, event, at).length > 0,
     }),
   );
   understandingMade = understanding;
@@ -2778,7 +2781,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holds: litigation,
       determinations: determining,
       answers: answering,
-      sources,
+      ...{ sources, renditions },
       effects,
       texts: text,
       profiles: jurisdiction,

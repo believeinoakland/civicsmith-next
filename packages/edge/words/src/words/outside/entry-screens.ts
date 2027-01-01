@@ -25,10 +25,16 @@ export const ENTRY_SCREEN_WORDS = {
   "screen.docket-public.original-covered": {
     en: "If it shows a person's home address or phone number, that is covered in this copy.",
   },
+  // What each pair of buttons under "Check this entry" copies or saves.
+  "screen.docket-public.signed-entry": { en: "The entry, as it was signed:" },
+  "screen.docket-public.signed-signature": { en: "The signature on it:" },
   "screen.published.archive-file": { en: "That archive file, by which its timestamp can be checked" },
+  // A document without a title, as a page fetched from a site is: its address, and the day its custody ends with.
+  "screen.published.by-address": { en: "{address}, as the team took it in on {day} (UTC)" },
   "screen.published.archive-goes": {
     en: "The archive file that this was taken from goes with the case too, with every file in it.",
   },
+  "screen.docket-public.kind-untold": { en: "This entry doesn't say what kind of file it carries." },
   "screen.published.contradictions-event": {
     en: "A contradiction with what this case says of an event on its timeline.",
   },

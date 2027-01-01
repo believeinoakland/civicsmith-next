@@ -15,6 +15,7 @@ import {
   refreshed,
   type ScreenView,
   said,
+  thing,
   together,
   type View,
 } from "@civicsmith/ui-shell";
@@ -23,10 +24,12 @@ import {
   asked,
   contributes,
   type Done,
+  documentAmong,
   isAsk,
   isDraft,
   isIn,
   isOwner,
+  materialCalled,
   pageAt,
   questionNamed,
   space,
@@ -321,6 +324,9 @@ export function asks(address: Address, memory: Memory): Asks {
           ...{ after: null, limit: MOST },
         }),
         ruled: askRules(project, draft),
+        outcomes: each(whole, ({ stands }) =>
+          stands.as === "next_edition" ? [look(OPS.outcomesCarried, { case: stands.case })] : [],
+        ),
         lens: look(OPS.readLens, { project, after: null, limit: MOST }),
         suggested: refreshed(look(OPS.openDraftings, { project, request: null, after: null, limit: MOST })),
         suggestedAside: refreshed(
@@ -358,9 +364,6 @@ export function asks(address: Address, memory: Memory): Asks {
               look(OPS.readFrontier, { level, part: "looked", after: null, limit: LOOKS }),
             ),
           ),
-          outcomes: each(whole, ({ stands }) =>
-            stands.as === "next_edition" ? [look(OPS.outcomesCarried, { case: stands.case })] : [],
-          ),
         }),
       }),
   };
@@ -397,6 +400,16 @@ export const documentsHeld = (view: CaseView): readonly Reading<Held>[] => [
   ...(valueIn(view.readings.history)?.each ?? []),
   ...wantedRead(view),
 ];
+/** A document of the case by what it is called: as the record holds it where that is read here, else as the evidence of
+ *  the draft's copy has it, which holds the papers that a rule or an undoing alone brings too. */
+// canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
+export function documentHere(view: CaseView, id: string, read: readonly Reading<Held>[] = documentsHeld(view)): View {
+  const one = evidenceOf(view)?.materials?.find(({ document }) => String(document) === id);
+  if (one === undefined || read.some((each) => each.is === "read" && String(each.value.document) === id))
+    return documentAmong(read, id);
+  const name = materialCalled(one);
+  return thing({ kind: "document", id, name, card: [name, said("screen.intake.document-card")] });
+}
 /** The questions the draft chose, whole, those of them that are read. */
 export const questionsRead = ({ readings: { questions } }: CaseView): readonly Question[] =>
   (valueIn(questions)?.each ?? []).flatMap((one) => (one.is === "read" ? [one.value.given] : []));

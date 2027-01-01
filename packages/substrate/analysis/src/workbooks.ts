@@ -21,6 +21,7 @@ import { type TableKey, tableWhole } from "@civicsmith/substrate-datasets";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type {
   BindingComparison,
+  Calculation,
   CalculationForCase,
   CalculationId,
   ComputedOver,
@@ -40,7 +41,7 @@ import type {
 import { focusAllowed, hypothesisFence } from "./acts.ts";
 import { goneNow, keepBehind, keepGone } from "./behind.ts";
 import { type CellCutter, cellCutter } from "./cell-contacts.ts";
-import { type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
+import { asFilesStand, type CitationCode, heldOutOfUse, judgePassage, readCapture } from "./citations.ts";
 import {
   CALCULATION_ID,
   CHECK_OUTCOMES,
@@ -90,6 +91,7 @@ import {
 import { formulaHeld, heldUnder, namesHeld, renamingOf } from "./sheet-names.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { CALC_INPUT, CALCULATION, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
+import { foundIn, ofTie, typedHeld } from "./typed.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -276,8 +278,13 @@ type Finding = { readonly kind: LintKind; readonly sheet: string; readonly cell:
 const lintHeld = (state: AnalysisState, calculation: string): readonly Finding[] =>
   heldOf<readonly Finding[]>(state, heldAs.lint(calculation));
 
-const bindingsOf = (state: AnalysisState, calculation: string) =>
-  state.rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} ORDER BY seq`).map(bindingOf);
+function bindingsOf(state: AnalysisState, calculation: string): readonly WorkbookBinding[] {
+  const typed = typedHeld(state, calculation);
+  return state
+    .rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} ORDER BY seq`)
+    .map(bindingOf)
+    .map((one) => ({ ...one, ...ofTie(typed, one.id, one.source) }));
+}
 
 /** A table the call sees, as the evaluator takes it, with its rows as its cells in order. */
 function tableOf(state: AnalysisState, ctx: CallContext, key: TableKey) {
@@ -669,6 +676,25 @@ export async function sheetOfWorkbook(
   return sheetNamed(state, ctx, envelopeOf(state, calculation), text(held.book.capture) as Sha256Hex, sheet);
 }
 
+/** Asks the record of the passage of a figure that cells are tied to, and then whether it has that figure, both by the
+ *  file that stands as they are answered. */
+const citedBy = (
+  state: AnalysisState,
+  ctx: CallContext,
+  { figure, cites }: Extract<WorkbookBinding["source"], { readonly figure: unknown }>,
+  own: Calculation["period"],
+) =>
+  asFilesStand(
+    state,
+    async () => {
+      const judged = await judgePassage(state, ctx, cites);
+      if (!judged.ok) return judged;
+      const inText = await foundIn(state, ctx, { figure, cites, period: null }, own);
+      return accept({ undetermined: judged.value, inText });
+    },
+    () => [cites.document],
+  );
+
 /** Binds a rectangle of a workbook's input cells to a source, as the member's act. */
 // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
 // canon:gk4de2 — The workbook path: capture and declare, work in any spreadsheet program, upload, bind, recompute, note
@@ -726,7 +752,7 @@ export async function bindRun(
     if (taken.some(({ cells }) => cells.slice(range.left - 1, range.right).some((cell) => hasLeftOut(cell ?? ""))))
       return refuse("range_refused");
   }
-  const cited = "table" in source ? null : await judgePassage(state, ctx, source.cites as CitedPassage);
+  const cited = "table" in source ? null : await citedBy(state, ctx, source, json(held.calc.period));
   if (cited !== null && !cited.ok) return cited;
   // While the file or the passage was asked for, the caller may have lost sight of what the workbook rests on.
   if (workbookRow(state, ctx, calculation) === null) return refuse("workbook_unknown");
@@ -749,8 +775,10 @@ export async function bindRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${WORKBOOK_BINDING} (id, calculation, sheet, range, source, passages_undetermined, author, made_at, withdrawn) VALUES (${id}, ${calculation}, ${sheet}, ${args.value.range}, ${JSON.stringify(source)}, ${JSON.stringify(cited?.value ?? [])}, ${ctx.caller}, ${at}, ${null})`,
+      sql`INSERT INTO ${WORKBOOK_BINDING} (id, calculation, sheet, range, source, passages_undetermined, author, made_at, withdrawn) VALUES (${id}, ${calculation}, ${sheet}, ${args.value.range}, ${JSON.stringify(source)}, ${JSON.stringify(cited?.value.undetermined ?? [])}, ${ctx.caller}, ${at}, ${null})`,
     );
+    if (cited !== null)
+      hold(tx, heldAs.inText(calculation), { ...typedHeld(state, calculation), [id]: cited.value.inText });
     if (indexed.length === 0) must(append(tx, CALC_INPUT, { calculation, ref }), "an input's index");
     keepBehind(state, tx, ctx, calculation);
     // A table bound now may name a document that had gone before.

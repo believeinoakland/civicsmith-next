@@ -8,7 +8,7 @@ import { type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
-import { eventDocuments } from "@civicsmith/substrate-time";
+import { type EventId, eventDocuments, eventKnownAs, eventListed, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseRead } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -32,6 +32,11 @@ const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
 export type Sight = {
   /** Whether the call sees the document, and what was read of it at that instant still stands. */
   readonly shows: (document: string, at: Instant) => boolean;
+  /** Whether the call knew an event by the id that something kept of it at that instant names it by, before any joining or
+   *  by then; of an event that none was joined into, whoever sees it did. Nothing is asked where no event is named. */
+  readonly knew: (event: unknown, at: Instant) => boolean;
+  /** The id that the call knows an event by. */
+  readonly called: (event: EventId) => EventId;
   /** Whether a passage lies in a text kept inside the team. */
   readonly isKept: (passage: CitedPassage) => boolean;
   /** Whether the call is given the words of a passage. */
@@ -43,10 +48,13 @@ export type Sight = {
 export function sightOf(state: ActsState, ctx: CallContext): Sight {
   const seen = new Map<string, boolean>();
   const standing = new Map<string, boolean>();
+  const alone = new Map<string, boolean>();
+  const known = new Map<string, boolean>();
+  const { time } = state.given;
   const once = (memo: Map<string, boolean>, key: string, ask: () => boolean): boolean => {
-    const known = memo.get(key) ?? ask();
-    memo.set(key, known);
-    return known;
+    const answer = memo.get(key) ?? ask();
+    memo.set(key, answer);
+    return answer;
   };
   // While the slot is empty nothing says which texts are kept, so all are.
   const kept: ReturnType<C.KeptReader> = state.kept?.(ctx) ?? (() => () => true);
@@ -60,6 +68,15 @@ export function sightOf(state: ActsState, ctx: CallContext): Sight {
     shows: (document, at) =>
       once(seen, document, () => state.document(ctx, document) !== null) &&
       once(standing, `${document} ${at}`, () => state.stands(document, at)),
+    knew: (named, at) => {
+      if (named === null) return true;
+      const event = text(named) as Id<string>;
+      const isAlone = () => eventListed(time, ctx, event)?.aliases.some((one) => one.startsWith("EVT-")) === false;
+      return (
+        once(alone, event, isAlone) || once(known, `${event} ${at}`, () => knownBy(time, ctx, event, at).length > 0)
+      );
+    },
+    called: (event) => eventKnownAs(time, ctx, event),
     isKept,
     gives: (passage) => isGivenAll(ctx) || !isKept(passage),
   };
@@ -99,9 +116,12 @@ export function rowsOf(state: ActsState, acts: readonly Act[]): (act: Act) => re
 
 const inOrder = (rows: readonly Row[]): readonly Row[] => [...rows].sort((a, b) => Number(a.seq) - Number(b.seq));
 
-/** Whether a row counts for the call: it still says something, and the call sees what it was read in. */
+/** Whether a row counts for the call: it still says something, the call knew the event by the id it was said of, and sees
+ *  what it was read in. */
 export const isShown = (sight: Sight, row: Row): boolean =>
-  row.says !== null && sight.shows(text(row.document), text(row.at) as Instant);
+  row.says !== null &&
+  sight.knew(row.event, text(row.at) as Instant) &&
+  sight.shows(text(row.document), text(row.at) as Instant);
 
 /** A row as the call reads it. */
 export function saidFrom(ctx: CallContext, sight: Sight, act: C.ActHeld, row: Row): C.Statement | C.NoneStated {
@@ -194,7 +214,12 @@ function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, row
         }
       : null,
     withdrawn,
-    removed: removedFrom(state, ctx, held, rows),
+    removed: removedFrom(
+      state,
+      ctx,
+      held,
+      rows.filter((row) => sight.knew(row.event, text(row.at) as Instant)),
+    ),
   };
 }
 

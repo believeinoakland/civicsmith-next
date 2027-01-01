@@ -34,7 +34,7 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, breachEffectsOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { answersOf } from "@civicsmith/world-determinations";
-import { publicReadOf } from "@civicsmith/world-drafts";
+import { DRAFTS_FORGETTERS, publicReadOf, renditionsOf } from "@civicsmith/world-drafts";
 import { likeCasesOf } from "@civicsmith/world-stances/like-cases";
 import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, lettersAsSent, startFilings } from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
@@ -74,6 +74,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       determinations: determinationsOf(w),
       answers: answersOf(w),
       sources: sourcesOf(w),
+      // Which documents were public is known where a test's world has what forgets their copies, and else of none.
+      ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
       effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),

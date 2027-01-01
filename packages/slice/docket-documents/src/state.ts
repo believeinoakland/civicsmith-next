@@ -3,6 +3,7 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { Carried, PrintedDetails } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
+import type { KindKnown } from "./kind.ts";
 
 export class State {
   readonly given: C.DocketDocumentsStart;
@@ -58,15 +59,18 @@ export class Known {
 }
 
 /** What was weighed of a document: how it would travel, `null` where no such copy goes; whether a case would state it by
- *  a sealed fingerprint alone, as far as its own contents tell; and the instant before any of it was asked. */
+ *  a sealed fingerprint alone, as far as its own contents tell; the instant before any of it was asked; and what kind of
+ *  file would go (`kindOf`), `null` too where none is to. */
 export class Weighed {
   readonly document: string;
   readonly copies: Copies;
   readonly seals: boolean;
   readonly since: Instant;
   readonly prints: Prints;
-  constructor(document: string, copies: Copies, seals: boolean, since: Instant, prints: Prints) {
+  readonly kind: KindKnown;
+  constructor(document: string, copies: Copies, seals: boolean, since: Instant, prints: Prints, kind: KindKnown) {
     this.prints = prints;
+    this.kind = kind;
     this.document = document;
     this.copies = copies;
     this.seals = seals;

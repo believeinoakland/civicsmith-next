@@ -84,9 +84,9 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
   if (stands === null) return [];
   const all = state.rows(sql`SELECT id, seq, made_at FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`);
   // What was withdrawn of the event gives the call what was kept still, and so does one that is gone: nobody is late for
-  // that.
+  // that. Of a purged paper it is so for whom it was limited to, and for nobody else.
   const held = all
-    .filter(({ id }) => seenOrGoneOf(state, ctx, text(id), []))
+    .filter(({ id }) => seenOrGoneOf(state, ctx, text(id), null))
     .map(({ id, seq, made_at }) => ({
       ...{ id: text(id), seq: Number(seq), at: made_at },
       documents: documentsOnce(state, text(id)) as readonly Id<string>[],

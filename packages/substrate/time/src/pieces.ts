@@ -5,7 +5,7 @@ import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EventId } from "../contract.ts";
-import { attestationIdSeen, documentsOnce, seenStanding } from "./events.ts";
+import { attestationIdSeen, documentsOnce, keepLimits, seenStanding } from "./events.ts";
 import { keepLinks, ownerNow } from "./links.ts";
 import { documentSeen } from "./moves-seen.ts";
 import { text } from "./shapes.ts";
@@ -26,6 +26,7 @@ export function keepPieces(state: TimeState, tx: Transaction, keep: EventId, abs
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT to_event, 'relation', id, 'to', seq, withdrawn_at IS NULL AND from_event = ${keep} FROM ${RELATION} WHERE to_event = ${absorb}`,
   ])
     runIn(tx, statement);
+  for (const event of [keep, absorb]) keepLimits(state, tx, event);
   keepLinks(state, tx, keep, absorb);
 }
 

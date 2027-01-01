@@ -52,7 +52,15 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
-import { blankSaid, documentWords, nameToCome, prose, rulesOtherwise, sentenceRead } from "./text-parts.ts";
+import {
+  blankSaid,
+  documentWords,
+  leftOutHere,
+  nameToCome,
+  prose,
+  rulesOtherwise,
+  sentenceRead,
+} from "./text-parts.ts";
 import { type Approval, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 import { apartOffered } from "./told-apart.ts";
 
@@ -250,7 +258,10 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
               note(said("screen.send.file-says")),
               toCome !== undefined
                 ? state(toCome, () => null)
-                : toKeep({ text: file, file: `letter-${one.version}.txt` }),
+                : together(
+                    leftOutHere(view, documentsNamed(one)),
+                    toKeep({ text: file, file: `letter-${one.version}.txt` }),
+                  ),
             ),
           ),
       !isMine || !stands || text.sent !== null

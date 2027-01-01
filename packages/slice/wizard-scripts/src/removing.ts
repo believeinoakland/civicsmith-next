@@ -4,8 +4,8 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, ExpungeGround, HoldAnswer, Row, TableDeclaration, Transaction } from "@civicsmith/kernel-store";
-import { askHold, expunge, sql } from "@civicsmith/kernel-store";
-import type { WordsForgetter } from "@civicsmith/kernel-work";
+import { askHold, askHoldOf, expunge, sql } from "@civicsmith/kernel-store";
+import { askedToForget, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type ArgsOf, note } from "./acts.ts";
 import { isTheAis } from "./free-words.ts";
@@ -181,8 +181,9 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const forgetProposedWords =
   (state: State): WordsForgetter =>
-  ({ by, from }, { ground, by: actor }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by, from }, on) => {
+    const { ground, by: actor } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.transactAs(actor, (tx): Awaited<ReturnType<WordsForgetter>> => {
         let went = false;
         for (const row of runIn(
@@ -200,6 +201,7 @@ export const forgetProposedWords =
         return accept(went);
       }),
     );
+  };
 
 export const scriptWordsExpungedUnderHold: typeof C.scriptWordsExpungedUnderHold = (handle, after, limit) => {
   const expunged = State.of(handle)

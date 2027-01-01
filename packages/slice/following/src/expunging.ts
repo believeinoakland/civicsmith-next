@@ -8,6 +8,7 @@ import { bundleHistory, expungeHistory, type VersionKey } from "@civicsmith/kern
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -16,7 +17,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { LeftWordsTaker, WordsForgetter } from "@civicsmith/kernel-work";
+import { askedToForget, type LeftWordsTaker, type WordsForgetter } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { recordOf } from "./bundle.ts";
 import { isResting, isToldToAll, isWordTold, leftBy, leftOf, readsAllOf, restFor, tellingTo } from "./free-words.ts";
@@ -296,8 +297,9 @@ function putBack(tx: Transaction, row: Row, { aside, isOpen, proposal, taken }: 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const forgetProposedWords =
   (state: State): WordsForgetter =>
-  ({ by: proposer, from }, { ground, by }) =>
-    askHold(state.given.store, { form: "whole" }, (hold) =>
+  ({ by: proposer, from }, on) => {
+    const { ground, by } = on;
+    return askHoldOf(state.given.store, askedToForget(on), (hold) =>
       state.transact(null, (tx) => {
         const of: Removing = { state, tx, by, ground, hold };
         let went = false;
@@ -317,6 +319,7 @@ export const forgetProposedWords =
         return accept(went);
       }),
     );
+  };
 
 export const followWordsExpungedUnderHold: typeof C.followWordsExpungedUnderHold = (following, after, limit) => {
   const state = State.of(following);

@@ -10,9 +10,10 @@ import {
   validAt,
   type When,
 } from "@civicsmith/found-civil-time";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { dateGiven, type Event, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import { asJson, isObject } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 
@@ -85,6 +86,32 @@ export function validityGiven(state: OrgState, given: unknown): HeldValidity | n
   return from === undefined || to === undefined ? null : { valid: { from, to, precision: p, zone } };
 }
 
+type EventRead = ReturnType<typeof eventOf>;
+/** Whether an event as read is one that no other was joined into. */
+const isAlone = (read: EventRead): boolean => read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"));
+
+/** Whether the call, which read an event so, knew it by the id that something kept names it by, before any joining or by
+ *  when that was kept (`null` of what is gone, whose time is kept no more). Of an event that none was joined into, whoever sees it did.
+ *  Whether the call sees the event now is asked beside it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const knewEvent = (
+  state: OrgState,
+  ctx: CallContext,
+  read: EventRead,
+  id: string,
+  at: Instant | null,
+): boolean => isAlone(read) || knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+
+/** A validity with each event that bounds it by the id that the call knows it by, so that what a member records is theirs
+ *  still once two events that were joined are parted. */
+export function asKnown(state: OrgState, ctx: CallContext, { valid }: HeldValidity): HeldValidity {
+  const known = (bound: HeldBound): HeldBound =>
+    bound === null || typeof bound === "string"
+      ? bound
+      : { ...bound, event: eventKnownAs(state.time, ctx, bound.event as Id<string>) };
+  return { valid: { ...valid, from: known(valid.from), to: known(valid.to) } };
+}
+
 /** Takes a validity from outside, and answers it as held with the events it names, or why it is refused: not of the
  *  form (`validityGiven`), or its end before its start (`validity_malformed`); or an event unknown, unseen, or not of a
  *  kind that bounds (`event_unknown`). */
@@ -110,23 +137,31 @@ export function judgeValidity(
   }
   const [start, end] = [ends[0] ?? null, ends[1] ?? null];
   if (start !== null && end !== null && compare(start, end) === "after") return "validity_malformed";
-  return { held, events };
+  return { held: asKnown(state, ctx, held), events };
 }
 
-/** A held validity as a read answers it: each event bound with its "when" as the call reads it, or `null` where an
- *  event is not seen, since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
+/** A held validity as a read answers it, given when it was recorded: each event bound with its "when" as the call reads
+ *  it, by the id that the call knows it by; or `null` where an event is not seen, or the call didn't know it by the id held,
+ *  since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
  *  one of which all that the call saw was withdrawn, bounds it still, by no day known. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function resolveValidity(state: OrgState, ctx: CallContext, held: HeldValidity): AsJson<Validity> | null {
+export function resolveValidity(
+  state: OrgState,
+  ctx: CallContext,
+  held: HeldValidity,
+  recorded: Instant,
+): AsJson<Validity> | null {
   const side = (bound: HeldBound): Validity["valid"]["from"] | undefined => {
     if (bound === null || typeof bound === "string") return bound;
     const event = eventOf(state.time, ctx, bound.event);
+    if (!knewEvent(state, ctx, event, bound.event, recorded)) return undefined;
+    const id = isAlone(event) ? bound.event : eventKnownAs(state.time, ctx, bound.event as Id<string>);
     if (!event.ok) {
       const isHeld = event.code === "when_stale" || eventWithdrawn(state.time, ctx, bound.event).length > 0;
-      return isHeld ? { event: bound.event, edge: bound.edge, at: null } : undefined;
+      return isHeld ? { event: id, edge: bound.edge, at: null } : undefined;
     }
-    return { event: bound.event, edge: bound.edge, at: whenOf(event.value) };
+    return { event: id, edge: bound.edge, at: whenOf(event.value) };
   };
   const from = side(held.valid.from);
   const to = side(held.valid.to);

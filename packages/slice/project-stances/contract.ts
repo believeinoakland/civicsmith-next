@@ -137,6 +137,7 @@ import {
 import { PROJECT_STANCES_TYPES as PROJECT_STANCES_TYPESImpl } from "./src/documents.ts";
 import {
   projectChangedAfter as projectChangedAfterImpl,
+  projectChangesSeen as projectChangesSeenImpl,
   projectsExpungedUnderHold as projectsExpungedUnderHoldImpl,
 } from "./src/feed.ts";
 import {
@@ -1540,7 +1541,7 @@ export type ProjectChanged = {
  *  here in it since, in order: for the packages above, whose drafts, plans and determinations rest on a stance or a
  *  bar. What was done with its selection, milestones and accounts, and with its objective and its life,
  *  `journalChangedAfter` of `slice/project-journal` and `workChangedAfter` of `slice/projects` give. Internal: it
- *  applies no sight. */
+ *  applies no sight (`projectChangesSeen`). */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const projectChangedAfter: (
@@ -1549,6 +1550,16 @@ export const projectChangedAfter: (
   after: ProjectPosition | null,
   limit: number,
 ) => { readonly changes: readonly ProjectChanged[]; readonly next: ProjectPosition | null } = projectChangedAfterImpl;
+/** Whether a call may be told of changes here, each by its position, as `flagLookSeen` has it: of a look, by what it
+ *  settled, and `withheld` too where that isn't known; anything else is `seen`. Internal. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const projectChangesSeen: (
+  stances: ProjectStances,
+  ctx: CallContext,
+  project: Id<string>,
+  positions: readonly ProjectPosition[],
+) => readonly FlagLookSeen[] = projectChangesSeenImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  of words kept here in it that went on while a litigation hold covered the project, or could not be asked, in order,
  *  for the package that keeps the holds, which tells the hold's placer and the administrators. `over` is what the hold

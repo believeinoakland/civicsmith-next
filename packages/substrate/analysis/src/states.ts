@@ -17,6 +17,7 @@ import { countedOf, type Table, type TableKey, tableWhole } from "@civicsmith/su
 import type { AsJson, DocumentId } from "@civicsmith/substrate-entities";
 import {
   type FactSource,
+  type FigureInText,
   type FigureState,
   factOf,
   type MoneyFact,
@@ -37,7 +38,18 @@ type Named = {
   readonly period: FigurePeriod | null;
   readonly standing: FigureStanding;
   readonly source: string | null;
+  /** What of it the words cited weren't found to have, or those of the fact it was read from. */
+  readonly lacks: readonly RefusalFact[];
 };
+
+/** What of a figure the words cited for it were found not to have, as a refusal tells it. */
+const lacking = (
+  name: "not_in_text" | "not_in_text_beneath",
+  found: FigureInText | undefined,
+): readonly RefusalFact[] => [
+  ...(found?.amount === false ? [part(name, "amount")] : []),
+  ...(found?.period === false ? [part(name, "period")] : []),
+];
 
 /** What a calculation waits for: why, and the figures that a member is to choose among or to tell apart. */
 export type Wait = { readonly why: StatesWaitCode | "one_or_two_unsaid"; readonly figures: readonly Named[] };
@@ -125,6 +137,7 @@ export function moneyCounted(
       period: periodOfFact(fact),
       standing: standingOf(fact),
       source: sourceOf(state, ctx, fact.source),
+      lacks: [...lacking("not_in_text", fact.inText), ...lacking("not_in_text_beneath", fact.beneath)],
     };
   };
   const standing: MoneyFact[] = [];
@@ -464,6 +477,7 @@ export function acrossInputs(
             period: "table" in side ? wholeOf(side.table) : side.says.period,
             standing: side.standing,
             source: side.document,
+            lacks: [],
           })),
       });
     // Several chosen by themselves are set beside each other, and each counts.
@@ -508,11 +522,12 @@ export function waitsTold(waits: readonly Wait[]): readonly RefusalFact[] {
   for (const { why, figures } of waits) {
     if (room === 0) break;
     told.push(why === "one_or_two_unsaid" ? part("reason", why) : reasonOf(why, CODES_OF.calc));
-    for (const { input, fact, figure, period, standing, source } of figures.slice(0, room)) {
+    for (const { input, fact, figure, period, standing, source, lacks } of figures.slice(0, room)) {
       told.push(inputNamed(input));
       if (fact !== null) told.push({ name: "money_fact", value: fact });
       if (figure !== null) told.push({ name: "figure", value: figureText(figure, fact !== null) });
       told.push(
+        ...lacks,
         { name: "period", value: periodText(period) },
         { name: "standing", code: standing, owner: CODES_OF.calc },
       );

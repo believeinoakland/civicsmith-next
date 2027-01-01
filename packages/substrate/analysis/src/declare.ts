@@ -278,7 +278,7 @@ export const exportCalculation: typeof C.exportCalculation = lookOp("export_calc
 
 export const parseCalculationsOf = parser<Args<typeof C.calculationsOf>>({
   focus: "text?",
-  input: "text?",
+  input: "any",
   after: "text?",
   limit: "number",
 });

@@ -502,12 +502,14 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     const cy = await w.as("cy");
     const judged = judgeOption(plans, cy, plan.plan, option([hidden]));
+    const now = at(w.clock.now());
     assert.equal(judged.ok || judged.code, "matter_unknown");
     assert.deepEqual(judgeOption(plans, cy, plan.plan, states), { ok: true, value: true });
     assert.deepEqual(
       [
-        ...[optionSeen(plans, ann, plan.plan, option([hidden])), optionSeen(plans, cy, plan.plan, option([hidden]))],
-        optionSeen(plans, cy, plan.plan, option(["MATTER-2026-zzzzzzzzzzzzzzzz"])),
+        optionSeen(plans, ann, plan.plan, option([hidden]), now),
+        optionSeen(plans, cy, plan.plan, option([hidden]), now),
+        optionSeen(plans, cy, plan.plan, option(["MATTER-2026-zzzzzzzzzzzzzzzz"]), now),
       ],
       [true, false, true],
     );

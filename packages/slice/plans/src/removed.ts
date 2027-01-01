@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { occurrencesFor } from "@civicsmith/substrate-obligations";
 import { eventsRemoved } from "@civicsmith/substrate-time";
-import { eventOf } from "./option-dates.ts";
+import { eventOf, statedAt } from "./option-dates.ts";
 import { holderNow, seesTo } from "./option-shown.ts";
 import { waitedOf } from "./phases.ts";
 import { type Door, wholeEyes } from "./sight.ts";
@@ -14,11 +14,17 @@ import { type Door, wholeEyes } from "./sight.ts";
 type Notes = readonly RemovedNote[];
 
 /** Of the days that the events of its options' dates have. An event kept from the call tells nothing here; one that went
- *  whole is told of by what it was read in. */
+ *  whole is told of by what it was read in. Nor does one that the call didn't know by the id stated, though it was joined
+ *  to another since. */
 function ofDates({ rows, eyes }: Door): Notes {
   const { state, ctx } = eyes;
   const events = new Set(
-    rows.options.flatMap(({ states }) => states.dates.flatMap(({ basis }) => eventOf(basis) ?? [])),
+    rows.options.flatMap(({ states }) =>
+      states.dates.flatMap((date) => {
+        const event = eventOf(date.basis);
+        return event !== null && eyes.knew(event, statedAt(rows, date)) ? [event] : [];
+      }),
+    ),
   );
   return [...events].flatMap((id) => {
     const named = { kind: "event", id } as const;
