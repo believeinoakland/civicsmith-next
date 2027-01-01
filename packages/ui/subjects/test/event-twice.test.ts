@@ -42,7 +42,7 @@ const NAMES: Names = {
 const named = <T>(given: T): Reading<Named<T>> => ({ is: "read", value: { given, names: NAMES } });
 const about = (one: Event) => named({ items: [one], more: false, next: null });
 const putRight = (...participants: readonly Put[]) =>
-  named<EventPutRight>({ participants, joined: [], parted: [], recorded: [], withdrawn: null });
+  named<EventPutRight>({ participants, joined: [], parted: [], recorded: [], withdrawn: null, undone: [] });
 const page = (memory: Partial<Memory> = {}, right: Reading<unknown> = putRight()) =>
   shown(timeline, SIGNING.id, { own: named(SIGNING), right, [`about-${SIGNING.id}`]: about(SIGNING) }, memory);
 
