@@ -28,11 +28,12 @@ import { accept, limitOf, refuse, textOf } from "./values.ts";
 
 // ---- what a list shows of an action ----
 
-/** The dated entry that comes next or passed longest ago: the first of those still running that has a day. */
+/** The dated entry that comes next or passed longest ago: the first of those still running. One with no day stands after
+ *  every other, so it is answered only where none has a day, and never passed over as if there were no date. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 async function nextOf(eyes: Eyes, action: ActionId): Promise<C.ClockShown | null> {
-  const first = inOrder(eyes, [action]).find(
-    ({ reading: { stands, days } }) =>
-      ["pending", "possibly_overdue", "overdue"].includes(stands) || (stands === "undetermined" && days !== null),
+  const first = inOrder(eyes, [action]).find(({ reading: { stands } }) =>
+    ["pending", "possibly_overdue", "overdue", "undetermined"].includes(stands),
   );
   return first === undefined ? null : clockShown(eyes, first.date);
 }
