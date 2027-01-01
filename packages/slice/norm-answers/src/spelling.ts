@@ -5,19 +5,20 @@ import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { onceHeld } from "./once.ts";
 import type { State } from "./state.ts";
 import { PAIR } from "./tables.ts";
 import { orNullText } from "./values.ts";
 
-/** An event is the one its owner reads for the id today, since events are merged; an id it doesn't read is itself. It is
- *  asked for what is so, never for what a call may see. */
+/** An event is the one its owner reads for the id today, since events are merged, or read before it was withdrawn; an id it
+ *  doesn't read is itself. It is asked for what is so, never for what a call may see. */
 export function eventNow(state: State, event: string): EventId {
   return onceHeld(state, `event ${event}`, () => {
-    const read = eventOf(state.given.time, state.given.whole(), event);
-    return read.ok ? read.value.id : (event as EventId);
+    const { time, whole } = state.given;
+    const read = eventOf(time, whole(), event);
+    return read.ok ? read.value.id : (eventWithdrawn(time, whole(), event)[0]?.event ?? (event as EventId));
   });
 }
 /** An office is the one the record reads in a corrected one's place. */

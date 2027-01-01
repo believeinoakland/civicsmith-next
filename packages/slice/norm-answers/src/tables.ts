@@ -137,6 +137,16 @@ export const HAD = table(
   ],
   "exported",
 );
+/** What a norm turned on from a time on, with how it read: a row more whenever a noting finds either another, and none is
+ *  written anew, so that what comes to count later changes nothing of what was told before (`before.ts`). */
+export const TURNED = table(
+  "answers_turned",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, outcome TEXT, documents TEXT NOT NULL, from_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (pair, n)`,
+  ],
+  "exported",
+);
 export const ASKED = table(
   "answers_asked",
   (t) => [
@@ -199,6 +209,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
     HANDED,
     REMOVED,
     HAD,
+    TURNED,
     ASKED,
     GONE,
   ],

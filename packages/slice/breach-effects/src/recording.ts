@@ -18,7 +18,7 @@ import { acting, actOn, clearFlag, makeConsequence, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { type ArgsOf, act, BREACH_EFFECTS_PARTS_MAX, look, type RunOf } from "./declare.ts";
 import { allOf, evidenceAt, Pieces, piecesOf } from "./evidence.ts";
-import { consequenceSeen, determinationSeen, type Eyes, partsTold, wholeEyes } from "./eyes.ts";
+import { consequenceSeen, determinationSeen, type Eyes, replacedFor, wholeEyes } from "./eyes.ts";
 import {
   allAddressed,
   answerNow,
@@ -38,7 +38,6 @@ import {
   keepStood,
   type MeasureKept,
   type Pinned,
-  replacedBy,
 } from "./kept.ts";
 import {
   breachActedOn,
@@ -376,7 +375,7 @@ function onPart(state: State, ctx: CallContext, consequence: string) {
   const on = onRecord(state, ctx, consequenceSeen(state, ctx, consequence), "consequence_unknown");
   if (!on.ok) return on;
   const { eyes, kept: part } = on.value;
-  const by = replacedBy(state, part.consequence);
+  const by = replacedFor(eyes, part);
   if (by !== null) return refuse<C.AlreadyRevised, OffendingItems>("already_revised", about(by));
   const at = partReadUnder(state, part);
   const under = lineOf(state, at).find(({ determination }) => determination === at) as InLine;
@@ -464,7 +463,9 @@ export const runRead: RunOf<typeof C.consequencesOf> = async (state, ctx, { dete
   const seen = determinationSeen(state, ctx, determination);
   if (seen === null) return refuse("determination_unknown");
   const { eyes, kept } = seen;
-  const parts = partsTold(eyes, harmEverUnder(state, kept)).map((part) => consequenceShown(eyes, part));
+  const parts = harmEverUnder(state, kept)
+    .filter((part) => eyes.tellsRecord(part.act, part, "not_followed"))
+    .map((part) => consequenceShown(eyes, part));
   const addressed = allAddressed(parts);
   // Where it is withheld how a norm reads, that nothing is recorded of it, or that all is put right, isn't told as so,
   // whether or not anything is.

@@ -283,6 +283,7 @@ import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
 import type { Event, EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
 import { daysGiven as daysGivenImpl } from "./src/act.ts";
+import * as before from "./src/before.ts";
 import * as declared from "./src/declare.ts";
 import * as expunging from "./src/expunging.ts";
 import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
@@ -1050,6 +1051,17 @@ export const normsHeld: (
   of: readonly ActAndNorm[],
   within: CallContext | null,
 ) => readonly (NormHeld | null)[] = above.normsHeld;
+/** Takes an act and a norm, an outcome and a time, and returns whether the call had been told by then that the norm reads
+ *  so, or all of how it read: by what it may see of the documents that this turned on as they were noted before that time.
+ *  What counts since changes nothing. It is for an act whose event was withdrawn, of which `normsRead` tells nothing. */
+// canon:m3nb22 — A count is a disclosure
+export const wasTold: (
+  answers: NormAnswers,
+  ctx: CallContext,
+  of: ActAndNorm,
+  that: OutcomeKind,
+  before: Instant,
+) => boolean = before.wasTold;
 
 /** Takes the handle, an act and a norm, which documents may go where it is to be said, `null` for all that count, and the
  *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the

@@ -53,7 +53,10 @@ export const breachEnded: typeof C.breachEnded = (handle, ctx, determination, no
     .flatMap((one) => partsRecordedOn(state, one.determination))
     .filter((part) => norms.some((one) => sameNorm(one, part)));
   const addressed = allAddressed(parts.map((part) => consequenceShown(eyes, part)));
-  const seen = parts.map(({ consequence }) => consequenceSeen(state, ctx, consequence));
+  const seen = parts.map((part) => {
+    const one = consequenceSeen(state, ctx, part.consequence);
+    return one?.eyes.tellsOfBreach(part) === true ? one : null;
+  });
   const told = allAddressed(seen.flatMap((one) => (one === null ? [] : [consequenceShown(one.eyes, one.kept)])));
   // Where a part is kept from the call, that all is put right, or nothing recorded, may be otherwise.
   const addressedSeen = seen.includes(null) && told !== "not_addressed" ? "undetermined" : told;

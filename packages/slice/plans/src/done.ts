@@ -54,16 +54,24 @@ function escalationsFor(
 
 // ---- what was sent, approved and cured ----
 
-/** The cures of a matter's breach that stand, as the last determination of its line that names the norm reads them. One
- *  that the call may not see is not among them, and nothing says so. */
+/** The cures of a matter's breach, as the last determination of its line that names the norm reads them. One that the
+ *  call may not see is not among them, and nothing says so. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 function curesOf(eyes: Eyes, about: AboutHeld): readonly CureShown[] {
   if ("question" in about) return [];
   const read = [...lineOn(eyes, about.determination)].findLast(({ norms }) =>
     norms.some((one) => sameNorm(one, about)),
   );
-  return (read?.curedBy ?? []).filter((cure) => cure.stands && sameNorm(cure, about) && eyes.seesCure(cure.cure));
+  return (read?.curedBy ?? []).filter((cure) => sameNorm(cure, about));
 }
+/** Those of them that stand. */
+const standing = (eyes: Eyes, cures: readonly CureShown[]): readonly CureShown[] =>
+  cures.filter(({ cure, stands }) => stands && eyes.seesCure(cure));
+/** Whether a matter's breach has a cure of which the call isn't told whether it stands, since its event was withdrawn for
+ *  it. That is said, for else the office would read as one that cured nothing. Of a copy, of those linked by then alone. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const hasCureUntold = (eyes: Eyes, about: AboutHeld, by: Instant | null = null): boolean =>
+  curesOf(eyes, about).some(({ cure, at }) => eyes.isCureUntold(cure) && (by === null || compareInstants(at, by) <= 0));
 /** Whether something is withheld by which a word on a matter could be another. */
 export const isUntold = (untold: DoneAbout["untold"]): boolean => Object.values(untold).includes(true);
 /** What was done under one action, or `null` where some of it is withheld. */
@@ -105,7 +113,7 @@ export const doneFor: DoneFor = (door, matter) =>
       .filter(({ started, states }) => started !== null && states.serves.includes(matter.matter))
       .map((option) => underAction(eyes, rows.actionOf(option) ?? ""));
     const { all, escalation, untold } = escalationsFor(eyes, matter.about);
-    const cures = curesOf(eyes, matter.about);
+    const cures = standing(eyes, curesOf(eyes, matter.about));
     const cured = cures.map(({ cure, at }): Done => ({ did: "cured", at, by: { kind: "cure", id: cure } }));
     return {
       done: [...under.flatMap((done) => done ?? []), ...cured],
@@ -116,6 +124,7 @@ export const doneFor: DoneFor = (door, matter) =>
         action: under.includes(null),
         escalation: untold,
         reads: "determination" in matter.about && !eyes.tellsReading(matter.about),
+        cure: cures.length === 0 && hasCureUntold(eyes, matter.about),
       },
     };
   });
@@ -142,7 +151,12 @@ const BEFORE_ACTING: readonly C.MatterStands[] = ["nothing_yet", "documented", "
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const standsOf: StandsOf = ({ done, escalation, untold }) => {
   const word = wordBy(new Set(done.map(({ did }) => did)), escalation?.state ?? null);
-  return untold.reads || untold.escalation || (untold.action && BEFORE_ACTING.includes(word)) ? "undetermined" : word;
+  return untold.reads ||
+    untold.escalation ||
+    (untold.action && BEFORE_ACTING.includes(word)) ||
+    (untold.cure && word !== "ended")
+    ? "undetermined"
+    : word;
 };
 
 /** What was done that some of the words a phase waits for say. */
@@ -154,6 +168,7 @@ const STATES: ReadonlySet<string> = new Set<EscalationState>(["open", "suspended
  *  the matter's then, and where it stood by that. */
 export const firstReached: FirstReached = ({ done, moves, untold }, reaches) => {
   if (untold.reads || untold.escalation || (untold.action && reaches === "acting")) return "undetermined";
+  if (untold.cure && reaches === "fixed") return "undetermined";
   const happened: readonly Happened[] = [
     ...done.flatMap((one) => (one.at === null ? [] : [{ at: one.at, done: one }])),
     ...moves.map((move) => ({ at: move.at, move })),

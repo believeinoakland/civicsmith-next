@@ -6,7 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as D from "@civicsmith/slice-determinations";
 import { tellOfBreach } from "@civicsmith/slice-determinations";
 import { eventDateHeld } from "@civicsmith/substrate-time";
-import { cureSeen, type Eyes, type Showing } from "./eyes.ts";
+import { cureSeen, type Eyes, isCureWithdrawn, type Showing } from "./eyes.ts";
 import { type CureKept, curesLinkedBy, curesLinkedTo } from "./kept.ts";
 import {
   breachPart,
@@ -57,15 +57,17 @@ function followedNot(state: State, cure: CureKept, followed: string, act: InLine
   const isSame = eventNow(state, newest.event) === eventNow(state, act.event);
   return isSame || isBefore(state, newest.event, act.event) ? "order_untold" : null;
 }
-/** Why a cure that nobody ended doesn't stand, whoever asks, or `null` where it does. What cures a breach is told in the
- *  contract's rule of that name, and judged here and as one is linked alone. It stands only while the breach does. */
+/** Why a cure that nobody ended doesn't stand, to a call, or `null` where it does. What cures a breach is told in the
+ *  contract's rule of that name, and judged here and as one is linked alone. It stands only while the breach does. It goes
+ *  by all that is held, whoever asks, but that an event withdrawn for the call tells it no more whose a document is. */
 // canon:c3fsvd — Cure
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-function standsNot(state: State, cure: CureKept): Because {
+function standsNot(state: State, ctx: CallContext, cure: CureKept): Because {
   const { breach, by } = cure;
+  if (isCureWithdrawn(state, ctx, cure)) return "event_withdrawn";
   if (!isBreach(breachReads(state, breach, cure))) return "breach_reads_otherwise";
   const act = keptAt(state, breach);
-  return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, by, act);
+  return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, ctx, by, act);
 }
 /** Whether the days that the call sees say of a cure's order otherwise than all that are held: that it doesn't come after
  *  the breach where it does, or that it does where they no longer tell. */
@@ -81,9 +83,9 @@ function isDateWithheld({ state, ctx }: Eyes, { breach, by }: CureKept): boolean
   const isSeenBefore = isDayBefore(dateSeen(state, ctx, newest.event), dateSeen(state, ctx, act.event));
   return isSeenBefore !== isBefore(state, newest.event, act.event);
 }
-/** Whether a cure stands, for whoever asks: nobody ended it, and it still is one. */
-export const cureStands = (state: State, cure: CureKept): boolean =>
-  cure.ended === null && standsNot(state, cure) === null;
+/** Whether a cure stands, to a call, or for the whole record where none is named: nobody ended it, and it still is one. */
+export const cureStands = (state: State, cure: CureKept, ctx: CallContext = state.given.whole()): boolean =>
+  cure.ended === null && standsNot(state, ctx, cure) === null;
 
 /** Whether a breach, by its line and norm, has a cure standing that a call may see. One it doesn't see is told by
  *  nothing. */
@@ -95,7 +97,7 @@ export const cureStandsSeen = (
 ): boolean =>
   line
     .flatMap(({ determination }) => curesLinkedTo(state, determination))
-    .some((cure) => sameNorm(cure, norm) && cureSeen(state, ctx, cure.cure) !== null && cureStands(state, cure));
+    .some((cure) => sameNorm(cure, norm) && cureSeen(state, ctx, cure.cure) !== null && cureStands(state, cure, ctx));
 
 /** Every cure of a breach of a line, and by a later act of it. */
 const curesAlong = (state: State, line: string): readonly CureKept[] => {
@@ -129,12 +131,12 @@ export function tellCures(state: State, tx: Transaction, line: string): void {
 // canon:c3fsvd — Cure
 export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
   const { eyes } = showing;
-  const { state } = eyes;
+  const { state, ctx } = eyes;
   const linked = actKept(state, cure.cure);
   if (linked === null) throw new TypeError("breach-effects: a cure no act linked");
   const norm = showing.thing(cure.norm);
   const { breach, by } = readUnder(state, cure);
-  const because = cure.ended === null ? standsNot(state, cure) : null;
+  const because = cure.ended === null ? standsNot(state, ctx, cure) : null;
   const turnsOnOrder = cure.ended === null && (because === null || because === "order_untold");
   if (turnsOnOrder && isDateWithheld(eyes, cure)) showing.leaveOut();
   return {
@@ -142,7 +144,7 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
     breach,
     norm,
     portion: norm === null ? null : cure.portion,
-    part: norm === null ? null : breachPart(state, cure.breach, cure),
+    part: norm === null || !eyes.tellsOfBreach(cure) ? null : breachPart(state, cure.breach, cure),
     by:
       "undone" in cure.by
         ? { undone: cure.by.undone, on: dayOf(state, cure.by) }
