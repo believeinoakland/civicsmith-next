@@ -56,3 +56,4 @@
 - Arch on places: (a), in b23-places/paper.md. Item 1381 to T3 (told). Item 1382: the searching step of ai-answering.md is ARCH's worker's (claude/arch41-search): not ours
 - subjects-1 SOUND 3fb6918bcf (4 mends read by me), joined into sm-b23-unfound: unfound + tie-item + subjects-1 = ONE landing, READY: bash runs/land-unfound.sh in the background once Port's joint is on main. subjects-2 BUILDER going (sm-b23-subjects2 on it)
 - Port #43: its joint to ci ~02:17, main ~03:00; order kept (mine after it; it tells). Hint: since 1397 readExtent replaces made-up refs: look for them in old cases of due packages
+- gate PAPER ready (b23-gate/paper.md: G1-G4, 975+830); its §14 sent to Arch; BLIND READER going -> paper-read.md
