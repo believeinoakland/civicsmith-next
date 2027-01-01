@@ -152,3 +152,4 @@
 - 13:58 list1b: PASSED dataset-forms event-forms money-sums organisation-forms organisations time. FAILED: calendar, 1 case ("an instance is answered once, a page at a time..."). Joint ff to a49ed5fc68 (list mend).
 - 14:02 calendar's case mended (raw INSERT lacked counted): joint head 41187f27fe; list1c = calendar alone again. Needless: 15 of ours (made-up row in an old case).
 - 14:05 calendar PASSED. force READ (paper-read.md governs), BUILDER going in sm-b29-force; needless told to workers: 15.
+- 14:14 UNIT 7 READ (paper-read.md; arch-answers.md over it). Sent Arch: 14 ops, Terminal's words, three guide steps. RAISED ui/apart askChosen (w2). BASE: tree sm-b29-shell = joint + br-save-once + br-looking. Builders: A (shell), D (ops' weights), then B, then C (after 1396).
