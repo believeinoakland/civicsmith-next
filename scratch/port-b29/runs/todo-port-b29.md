@@ -178,3 +178,4 @@
 - 17:15 LIST ALL GREEN. PR 1466 opened for 1395 at 1b5bc1336a; bg.sh lands it (no ids).
 - 17:25 RAISED substrate/datasets ActsOfTable (office's words in a frozen table, w2): belongs to (b). 1398 joined with 1395: ce0ff75d13; types over it running (S/types1398.log). PR 1466 in ci, lander running (land-1466.log).
 - 14:51 (real clock; hours above after 14:30 are guesses and run ahead). PORT AGREED: part C takes ui/published parts.ts:210, :220, docket.ts:343; the seven dead buttons are mended on claude/br-rest-after, both notices close with 1396. Drafts of page and prompt ready (9c531da70a).
+- 14:54 UNIT 9 READ BLIND: b29-told/paper-read.md. Asked Arch: the asker's name (a member CAN tell; mend: only while in the AI's words), a second constant sentence, 6-9 as a landing of its own. Handover drafted 9c531da70a+.
