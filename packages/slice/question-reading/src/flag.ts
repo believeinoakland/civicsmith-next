@@ -16,6 +16,7 @@ import {
   targetsSeen,
   versionRole,
 } from "@civicsmith/slice-question-keeping";
+import { eventMovesSeen } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { namedBy } from "./now.ts";
 import { legsSeen } from "./show.ts";
@@ -83,10 +84,20 @@ export const movesSeen: typeof C.movesSeen = (reading, ctx, question, instants) 
 export const movesOn: typeof C.movesOn = (reading, question, instants) =>
   heldMovesOn(State.of(reading).given.held, question, instants);
 
-/** Whether an event is of an act on another question that the call may not be told of, since what that was on is
- *  withheld from it. */
-const isUntoldMove = (reading: C.QuestionReading, ctx: CallContext, { cause, source, at }: HeldFlagEvent): boolean =>
-  cause === "source_status" && parseId(INQUIRY_ID, source).ok && movesSeen(reading, ctx, source, [at])[0] !== "seen";
+/** Whether the call may not be told of an event though it sees what that happened to: an act on another question, where
+ *  what that was on is withheld from it; or a day that moved, or a participant corrected, by a paper that it may not see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isUntoldMove(
+  reading: C.QuestionReading,
+  ctx: CallContext,
+  { cause, source, at }: Pick<HeldFlagEvent, "cause" | "source" | "at">,
+): boolean {
+  if (cause === "date_moved" || cause === "participant_corrected")
+    return eventMovesSeen(State.of(reading).given.time, ctx, [{ source, at, cause }])[0] !== "seen";
+  const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
+  return isAct && movesSeen(reading, ctx, source, [at])[0] !== "seen";
+}
+export const isFlagEventTold: typeof C.isFlagEventTold = (reading, ctx, event) => !isUntoldMove(reading, ctx, event);
 
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
