@@ -2,6 +2,7 @@
 // where a save tells nothing of it, Case asks as before.
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { AccountFraming } from "@civicsmith/slice-case-drafts";
 import { theCase } from "../src/case.ts";
 import { at, beside, checked, DRAFT, PROJECT, sentence, standing } from "./a-draft.ts";
 import { AT, MEMBER, yes } from "./drawn.ts";
@@ -25,8 +26,13 @@ function actsOf(view: object): readonly Act[] {
 const request = (ask: object): unknown => (ask as { readonly request: unknown }).request;
 
 const PROPOSED = {
-  ...{ id: "WORK-1", request: null, by: "dev", machine: false, at: AT },
-  proposal: { draft: DRAFT, is: "account", framing: "chronological", sentences: [sentence("It was so.")] },
+  ...{ id: `proposal-${"a".repeat(32)}`, request: null, by: "dev", machine: false, at: AT },
+  proposal: {
+    draft: DRAFT,
+    is: "account",
+    framing: "in_time" satisfies AccountFraming,
+    sentences: [sentence("It was so.")],
+  },
 };
 
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
