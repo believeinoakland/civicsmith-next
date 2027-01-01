@@ -153,7 +153,7 @@ export type EventRelation = {
  *  participants; what it concerns; the larger event it is within, where the call sees that event and the attestation
  *  stating it (held with the event, else by a `within` relation; where what the call sees would have an event lie within
  *  itself, the statement attested last counts for nothing); its attestations; and its `aliases`, the old ids of acts and of events joined into it: an op names those events
- *  alone that the call saw.
+ *  alone that the call saw, and never the one by whose id the call is told this one.
  *  `putOff` says that it was put off and its new day is not known, as the call may see it, so that nothing is timed from
  *  the day it holds: its status is `postponed`; or `rescheduled` while its when is not settled to be another day than the
  *  one it held when it was put off. A date its status's attestation states is its when only once that attestation

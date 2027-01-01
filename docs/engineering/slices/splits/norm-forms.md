@@ -1,6 +1,6 @@
 # How what a norm says is parted from `substrate/norms`
 
-*Built on 1 January 2027 (item 1418). Sizes are measured from the contracts.*
+*Built on 1 January 2027 (item 1418). Sizes are those of the contracts as they were parted, without what the same landing added since.*
 
 - **Two packages:** `substrate/norms` **79,762 bytes** (from 99,991, of 100,000), every act, read, refusal, slot and table, and what a layer registers; and beneath it `substrate/norm-forms` **22,652**, what a norm says. Types alone go, 29 of them, word for word with their comments and cites. No code moves, no table, no handle.
 - **Nobody who uses norms changes a line,** some 50 packages, for it passes the forms on, as `substrate/time` and `substrate/datasets` do theirs. The lists in the tests of `edge/words` and `app/plane` name the new package.
