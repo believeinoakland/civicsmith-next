@@ -4582,7 +4582,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.identity.save": { en: "Save who your team is" },
   "screen.identity.says": { en: "Optional. It shapes how members are welcomed, and limits nothing." },
   "screen.identity.seen-by": { en: "Who sees this" },
-  "screen.identity.seen-by-needed": { en: "Choose first who sees this." },
   "screen.identity.something-else": { en: "Something else" },
   "screen.identity.title": { en: "Who your team is" },
   "screen.identity.warning": {
