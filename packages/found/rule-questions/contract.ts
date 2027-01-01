@@ -173,6 +173,9 @@
 // of two acts, leave the days untold (`day_unsettled`). Every other word of time ("in 2025-26", "this year") is one that
 // isn't known. What the writing says must hold for every day looked at, from the first to the last, and never past the day
 // that it bears. Where the first day isn't known, a span tells nothing, and why is the reason that the day isn't known.
+// Where another of the keeper's writings shows every day asked for, one that falls short by its days alone (`other_day`,
+// `day_unsettled`) says nothing against it, and is set aside. One that says the thing was done, that holds a word that isn't
+// known, or that a machine alone read may speak against it, and keeps the question open.
 //
 // A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
 // one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
@@ -980,7 +983,8 @@ export type Shown = {
 /** How a question reads: `yes` or `no` where every way the evidence shows it is that; else `not_known`, with `shown`
  *  holding each way there is, or none. `why` is told of a question not known alone; `missing` are the days of a record
  *  that are listed and not held; `gave` each thing laid that gave no reading, with why, and the `sentences` of it that couldn't be read, for
- *  whoever reads them by eye; and `outranked` those whose
+ *  whoever reads them by eye, and, of a writing of the keeper that falls short by its days alone, and at one end, the days that it
+ *  `lacks`: the `last` of those asked for, or the first; and `outranked` those whose
  *  reading counted for less than another's. `brought` is, of a question not known, what the list calls each kind of document
  *  that was laid as such and counts, and doesn't tell it surely. `handed`
  *  tells, of each way shown by a writing of the keeper that counts only as handed to the team, what the list calls it, by whom and when, for
@@ -997,6 +1001,7 @@ export type QuestionRead = {
     readonly by: string;
     readonly why: NotReadCode;
     readonly sentences: readonly string[];
+    readonly lacks?: { readonly from: Day; readonly to: Day; readonly last: boolean };
   }[];
   readonly outranked: readonly string[];
   readonly brought: readonly string[];

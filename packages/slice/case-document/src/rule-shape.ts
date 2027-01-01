@@ -57,6 +57,7 @@ import {
   day,
   digest,
   type Fields,
+  flag,
   id,
   isRow,
   list,
@@ -242,7 +243,12 @@ const questionRead: Shape<QuestionRead> = object<QuestionRead>({
   shown: list(shown),
   why: list(why),
   missing: days,
-  gave: list(object({ by: text, why, sentences: list(text) })),
+  gave: list(
+    chosen<QuestionRead["gave"][number]>((row) => {
+      const one = { by: text, why, sentences: list(text) };
+      return has(row, "lacks") ? object({ ...one, lacks: object({ from: day, to: day, last: flag }) }) : object(one);
+    }),
+  ),
   outranked: list(text),
   brought: list(text),
   handed: list(object({ calls: text, from: text, on: day })),
