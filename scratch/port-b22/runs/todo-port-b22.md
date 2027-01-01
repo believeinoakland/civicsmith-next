@@ -84,3 +84,4 @@
 - gate F1 BUILT 68c11a7c72, 0 needless; NEEDS main in, a READER, suites (left.md), landing with ns711nf6g
 - 1422 = the handover
 - PORT B #22 STOPS HERE: no worker runs, no lander runs. Arch #40 hadn't written: #23 sends runs/for-arch40.md (point 8 replaces 1-3 and 5), and the needless count of 3
+- 00:14 ARCH #40 = session_01RAN5ep4YZvBqXU8VbNax33; Arch #39 has passed for-arch40.md on to it: #23 need not send it, only ask whether the tried words of the tables (b22-tables/words.md) are there
