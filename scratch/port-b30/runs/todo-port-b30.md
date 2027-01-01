@@ -28,3 +28,5 @@
 - 15:57 ITEM 1412: 1406+1407 land for tests alone as soon as built and read; then Arch asks 69 questions through the product. Nothing beyond what the trial needs; four gaps said as not built. OWED TO ARCH with the driver: which call the trial sender has to make. (b30-drive/build.md has it.)
 - 16:02 SEARCH READ: sound with 68d132d9ff. 5e9f43a2e0 read, true; Port #49 told. 1398 wholly read.
 - 16:05 JOINT claude/sm-b30-ai = 1398 (34a7afe551) + job + search; told is joined when its builder returns; then THE DRIVER by b30-drive/build.md in that tree.
+- 16:08 UNIT 9 (1)-(3) READ: sound with 0b4a268ecd, af284fd2da (claude/sm-b30-read-told; to be joined). NEEDLESS RUN: 1 (still-had, tools/world gives a run all its projects).
+- 16:15 TOLD DONE 328e1bbbf6, joined with its first reader into claude/sm-b30-ai; types over ai running; READER of (4)-(6) going in sm-b30-read-told; then DRIVER in sm-b30-ai.
