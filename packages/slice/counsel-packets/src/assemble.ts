@@ -14,6 +14,7 @@ import {
   judgeFinding,
   type RestsOn,
 } from "@civicsmith/slice-determinations";
+import { citedNow } from "@civicsmith/slice-filing-facts";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionAsSigned } from "@civicsmith/slice-publication";
 import { chainOf } from "@civicsmith/slice-question-reading";
@@ -164,7 +165,10 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
   const challenged: (readonly Challenged[])[] = [];
   for (const { findings } of asked.challenged) {
     const judgedHere: Challenged[] = [];
-    for (const one of findings) {
+    for (const given of findings) {
+      // At the newest edition of its case that says the same, by which alone it may be challenged now.
+      // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+      const one = citedNow(state.given.facts, given).asked;
       const found = await judgeFinding(state.given.determinations, ctx, first.value.project, one);
       if (!found.ok) return found as Refusal<FindingRefused>;
       judgedHere.push({ ...found.value, asked: one });
