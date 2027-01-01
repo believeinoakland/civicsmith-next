@@ -210,8 +210,7 @@ function actOf(ground: string, by: unknown): Gone["act"] {
     ? { ground: { ground }, by: String(by) as Actor }
     : null;
 }
-/** What went of an outcome carried, or of why a determination's act fell short. Of the second only what went while a hold
- *  stood, or could not be asked, is told with its act, and by that alone is anything locked. */
+/** What went of an outcome carried. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function carriedGone(state: State, { what, at }: Row): Gone {
   const [row] = state.rows(
@@ -220,16 +219,33 @@ function carriedGone(state: State, { what, at }: Row): Gone {
   const act = row === undefined ? null : actOf(String(row.ground), row.by_actor);
   return { of: String(what) as Id<string>, at: String(at) as Instant, act, isWhole: false };
 }
-function causesGone(state: State, changes: readonly DeterminationsChanged[]): readonly Gone[] {
-  if (changes.length === 0) return [];
+/** What went of why a determination's act fell short, and whether that is known of each. A determination keeps every cause
+ *  that was ever said of it, and the feed doesn't say which one went: only of one that had no other is it known to be the
+ *  one that the case states, and by another the case's own text, which a hold may cover, would go for good. Only what went
+ *  while a hold stood, or could not be asked, is told with its act, and by that alone is anything locked. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function causesGone(state: State, changes: readonly DeterminationsChanged[]) {
+  if (changes.length === 0) return { causes: [], isEach: true };
+  const { determinations } = state.given;
   const { found } = readOn(null, (last: DeterminationsPosition | null) => {
-    const { expunged, next } = determinationsExpungedUnderHold(state.given.determinations, last, PAGE);
+    const { expunged, next } = determinationsExpungedUnderHold(determinations, last, PAGE);
     return { found: expunged, next };
   });
-  return changes.map(({ determination: of, at }) => {
+  const told = readOn(null, (last: DeterminationsPosition | null) => {
+    const { changes: all, next } = determinationsChangedAfter(determinations, last, PAGE);
+    return { found: all, next };
+  }).found;
+  // In a copy put back the feed begins anew, and doesn't tell how one made before came to its cause.
+  const isOnly = (of: string): boolean => {
+    const its = told.filter(({ determination }) => determination === of);
+    return its.some(({ did }) => did === "made") && its.every(({ did }) => did !== "cause");
+  };
+  const sure = changes.filter(({ determination }) => isOnly(determination));
+  const causes = sure.map(({ determination: of, at }): Gone => {
     const its = found.find((one) => one.over === of && one.at === at);
     return { of, at, act: its === undefined ? null : actOf(its.ground, its.by), isWhole: false };
   });
+  return { causes, isEach: sure.length === changes.length };
 }
 
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -239,7 +255,7 @@ export function movedSince(
   project: Id<string>,
   of: MovedOf,
   after: string | null,
-): (NonNullable<SlotMoved> & { readonly gone: readonly Gone[] }) | null {
+): (NonNullable<SlotMoved> & { readonly gone?: readonly Gone[] }) | null {
   const { determinations, inquiries, stances } = state.given;
   const from = after === null ? START : positionIn(after);
   if (from === null) return null;
@@ -273,16 +289,19 @@ export function movedSince(
   );
   const words = new Set<string>(of.words.map((one) => ("carried" in one ? one.carried : one.determination)));
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  const { causes, isEach } = causesGone(
+    state,
+    judged.found.filter(({ determination, did }) => did === "cause_expunged" && words.has(determination)),
+  );
   const gone = [
     ...here.found
       .filter(({ did, what }) => did === EXPUNGED && words.has(String(what)))
       .map((one) => carriedGone(state, one)),
-    ...causesGone(
-      state,
-      judged.found.filter(({ determination, did }) => did === "cause_expunged" && words.has(determination)),
-    ),
+    ...causes,
   ];
-  const expunged = gone.length > 0;
+  const expunged = gone.length > 0 || !isEach;
+  // What went is named where that is all of it, or where one of it alone settles that the text goes for good.
+  const isNamed = isEach || gone.some(({ act }) => act?.ground.ground === "unlawful_to_hold");
   const isUnder = (question: string | null): boolean => question !== null && questions.has(question);
   const under = asked.found.filter(({ question, what }) => UNDER.has(what) && isUnder(question));
   const answers = answered.found.filter(({ question, did }) => ANSWERS.has(did) && isUnder(question));
@@ -310,5 +329,9 @@ export function movedSince(
     project: answered.next,
     stood,
   };
-  return { moved, expunged, gone, next: written(next), ...(mayTell.includes(false) ? { again: true } : {}) };
+  return {
+    ...{ moved, expunged, next: written(next) },
+    ...(isNamed ? { gone } : {}),
+    ...(mayTell.includes(false) ? { again: true } : {}),
+  };
 }
