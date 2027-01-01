@@ -22,3 +22,5 @@ Arch #44, 15:00 UTC, **B-3** (nb88s3kpf), into the letter's part: "Bob's item 10
 **ui/action:** 1399 takes it, but Port B's 1398 touches it too: draw and build in slice/* first, and take ui/action from Port B's branch or from main once 1398 is in. Landing order: 1396+1397, 1398, 1399.
 
 **The coordinator's readings for design.md part 10, till Arch answers** (asked 15:08 UTC): 1. an edition that says "followed": not built, but write `breachesOver` so that it could be a row more. 2. A withdrawn finding of another team and a corrected list ARE told (Arch's later words, 14:57): turn those rows. 3. B-8: a change made ONLY by something hidden from the writer isn't told to the writer (`8vc2p7`), but, as 1397's `owners-told.ts` does, to owners who may see it; all else as drawn.
+
+**Arch's answers, 15:05 UTC (final):** 1. YES, build it: "an edition that says 'followed' where the record now shows a breach is told to the owners in the same way. An edition that states an outcome the team no longer stands by is the case, whichever way it read." 2. and 3. as the coordinator read them.

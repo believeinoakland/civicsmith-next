@@ -47,3 +47,4 @@
 - 15:02 Port #44 is archived (its copy s6 was down already); its scheduled look of 2 January (trig_01NDtG3ikZGse6TdSGvqrFb1) turned OFF, not deleted.
 - 15:04 1399 DRAWN (br-1399/design.md, ~940 lines, slices first).
 - 15:04 1399 slices: builders 1 (claude/br-1399-a) and 2 (claude/br-1399-b) STARTED, from dc811caca0. Three questions to Arch (design part 10).
+- 15:05 body.md mended by Arch's three points. Port B's two w3 notices on ours before the joining screen (item 1400): slice/case-check-forms RuleUnshown, slice/case-drafts DraftEvent: later. Arch unlinks y8zgab, 07m27g, hpvkta, xcm3zz from g137f4 before our PR.
