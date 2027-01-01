@@ -290,14 +290,15 @@ function carriedGone(state: State, { what, at }: Row): Gone {
   const act = row === undefined ? null : actOf(String(row.ground), row.by_actor);
   return { of: String(what) as Id<string>, at: String(at) as Instant, act, isWhole: false };
 }
-/** What went of why a determination's act fell short, and whether that is known of each. A determination keeps every cause
- *  that was ever said of it, and the feed doesn't say which one went: only of one that had no other is it known to be the
- *  one that the case states, and by another the case's own text, which a hold may cover, would go for good. Only what went
- *  while a hold stood, or could not be asked, is told with its act, and by that alone is anything locked. */
+/** What went of why an act fell short, of the causes that the case states: of each determination the one that stood as it was
+ *  read, at `from`, by the acts that the feed names; an earlier or a later cause is nothing to the case, whose own text, which
+ *  a hold may cover, would else go for good. `isEach`: whether that is known of each; `isOther` says of a change that it
+ *  was of such another. Only what went while a hold stood, or could not be asked, is told with its act, and by that alone is
+ *  anything locked. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function causesGone(state: State, changes: readonly DeterminationsChanged[]) {
-  if (changes.length === 0) return { causes: [], isEach: true };
+function causesGone(state: State, changes: readonly DeterminationsChanged[], from: number | null) {
   const { determinations } = state.given;
+  if (changes.length === 0) return { causes: [], isEach: true, isOther: () => false };
   const { found } = readOn(null, (last: DeterminationsPosition | null) => {
     const { expunged, next } = determinationsExpungedUnderHold(determinations, last, PAGE);
     return { found: expunged, next };
@@ -306,17 +307,30 @@ function causesGone(state: State, changes: readonly DeterminationsChanged[]) {
     const { changes: all, next } = determinationsChangedAfter(determinations, last, PAGE);
     return { found: all, next };
   }).found;
-  // In a copy put back the feed begins anew, and doesn't tell how one made before came to its cause.
-  const isOnly = (of: string): boolean => {
-    const its = told.filter(({ determination }) => determination === of);
-    return its.some(({ did }) => did === "made") && its.every(({ did }) => did !== "cause");
+  /** The act by which the cause was said that the case states; `null` where the feed doesn't tell, as of one from before a
+   *  copy was put back, in which it begins anew. */
+  const statedBy = ({ determination, position }: DeterminationsChanged): string | null =>
+    told.findLast(
+      (one) =>
+        one.determination === determination &&
+        (one.did === "made" || one.did === "cause") &&
+        one.position <= (from ?? position),
+    )?.causes?.[0] ?? null;
+  const ofStated = (one: DeterminationsChanged): boolean | null => {
+    const by = statedBy(one);
+    return by === null || one.causes === null ? null : one.causes.some((act) => act === by);
   };
-  const sure = changes.filter(({ determination }) => isOnly(determination));
-  const causes = sure.map(({ determination: of, at }): Gone => {
-    const its = found.find((one) => one.over === of && one.at === at);
-    return { of, at, act: its === undefined ? null : actOf(its.ground, its.by), isWhole: false };
-  });
-  return { causes, isEach: sure.length === changes.length };
+  const causes = changes
+    .filter((one) => ofStated(one) === true)
+    .map(({ determination: of, at }): Gone => {
+      const its = found.find((one) => one.over === of && one.at === at);
+      return { of, at, act: its === undefined ? null : actOf(its.ground, its.by), isWhole: false };
+    });
+  return {
+    causes,
+    isEach: changes.every((one) => ofStated(one) !== null),
+    isOther: (one: DeterminationsChanged): boolean => changes.includes(one) && ofStated(one) === false,
+  };
 }
 
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -360,9 +374,10 @@ export function movedSince(
   );
   const words = new Set<string>(of.words.map((one) => ("carried" in one ? one.carried : one.determination)));
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  const { causes, isEach } = causesGone(
+  const { causes, isEach, isOther } = causesGone(
     state,
     judged.found.filter(({ determination, did }) => did === "cause_expunged" && words.has(determination)),
+    from.determinations,
   );
   const gone = [
     ...here.found
@@ -413,7 +428,9 @@ export function movedSince(
     else move(kind === "of" ? "worked_out" : "same_act", act);
   }
   for (const determination of fitsOther) move("act_fits", determination);
-  for (const { determination, did } of judged.found) {
+  for (const one of judged.found) {
+    if (isOther(one)) continue;
+    const { determination, did } = one;
     // Which cure of a breach moved, one that the case doesn't carry or none that its project may see, isn't told here.
     isMoved ||= (did === "cure_moved" && breaches.has(determination)) || (TELLS.has(did) && told.has(determination));
     const isStated = chosen.has(determination) && !byEvent.has(determination);

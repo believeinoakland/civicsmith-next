@@ -202,7 +202,11 @@ export const findingNow: FindingNow = (state, given, as = "rested_on") => {
     named,
     rests: { from: "published", at, finding, checkedAt },
     because: fellBy("published", pin, edition.ok ? edition.value : null),
-    newer: edition.ok && edition.value.newest > pin.newest ? newerThan(state, pin, edition.value) : null,
+    // One that moved by itself, since its own was withdrawn, may be at the newest already.
+    newer:
+      edition.ok && edition.value.newest > Math.max(pin.newest, at.edition)
+        ? newerThan(state, pin, edition.value)
+        : null,
   };
 };
 /** Whether a pin is, as it is taken now, of a held finding not yet published: what `rests` of `findingNow` says of it. */

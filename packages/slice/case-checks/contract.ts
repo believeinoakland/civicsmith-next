@@ -601,8 +601,8 @@ export type CaseMoved = {
  *    since such a conflict may have come to be. Of what a finding beneath the case's own cites that is told to nobody, as
  *    the case discloses no conflict of it.
  *  - *What moved a finding of the case by something that the project's own sight doesn't see* (`questions`): a paper that
- *    gives an event another day, or an act on a leg, a subject or a question beneath: it is a cause to nobody, and
- *    `untold`, as is a subject untied, or a flag cleared since, of which nothing tells by what it was; and nothing where
+ *    gives an event another day, one by which an event was held that was withdrawn as a mistake or brought back, or an act
+ *    on a leg, a subject or a question beneath: it is a cause to nobody, and `untold`, as is a subject untied, or a flag cleared since, of which nothing tells by what it was; and nothing where
  *    it is an event of which the case keeps how it stood, which is asked as above.
  *  - *What was recorded of a standard that the project's own sight doesn't see:* nothing, since whether it makes a
  *    difference is asked so; `untold` where it is a norm whose text the case may have. And of a calculation that the project

@@ -91,9 +91,10 @@ function settle(
   did: EffectOf,
   one: { readonly determination: string; readonly project: string },
   tells = EFFECTS[did].tells as C.DeterminationsChanged["did"],
+  causes: readonly string[] | null = null,
 ): void {
   if (EFFECTS[did].look) endNotes(state, tx, one.determination);
-  tell(state, tx, one, tells);
+  tell(state, tx, one, tells, causes);
 }
 
 /** Clears the record's flag on a bundle, if it has one. The record keeps the act that looked, and not its words, which
@@ -121,11 +122,17 @@ export function actOn(
   {
     tells,
     rests = [],
-  }: { readonly tells?: C.DeterminationsChanged["did"] | undefined; readonly rests?: RestsPinned } = {},
+    causes = null,
+  }: {
+    readonly tells?: C.DeterminationsChanged["did"] | undefined;
+    readonly rests?: RestsPinned;
+    /** The acts by which a cause was said that the feed tells of (`DeterminationsChanged`), given this act's own. */
+    readonly causes?: ((act: string) => readonly string[]) | null;
+  } = {},
 ): C.DeterminationActId {
   const act = keepAct(state, tx, eyes.ctx, did, eyes.project, on, texts);
   keepRests(tx, act, on, rests);
-  settle(state, tx, did, { determination: told, project: eyes.project }, tells);
+  settle(state, tx, did, { determination: told, project: eyes.project }, tells, causes?.(act) ?? null);
   return act;
 }
 
@@ -172,6 +179,6 @@ export function makeDetermination(
     endNotes(state, tx, inPlaceOf.determination);
     tell(state, tx, inPlaceOf, ofEarlier);
   }
-  settle(state, tx, did, { determination, project: stated.project });
+  settle(state, tx, did, { determination, project: stated.project }, undefined, cause === null ? [] : [act]);
   return determination;
 }

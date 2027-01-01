@@ -305,8 +305,10 @@ export const runStateCause: RunOf<typeof C.stateCause> = async (state, ctx, { de
         ["reason", why.value] as const,
         ...(judged.value === null ? [] : [["cause", judged.value.text] as const]),
       ]);
-      const by = actOn(state, tx, eyes, "cause", kept.determination, kept.determination, texts);
       const shownBy = judged.value === null ? null : written(judged.value.shownBy);
+      const by = actOn(state, tx, eyes, "cause", kept.determination, kept.determination, texts, {
+        causes: (act) => (shownBy === null ? [] : [act]),
+      });
       runIn(
         tx,
         sql`INSERT INTO ${CAUSE} (act, determination, shown_by) VALUES (${by}, ${kept.determination}, ${shownBy})`,
