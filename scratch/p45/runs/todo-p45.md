@@ -5,3 +5,7 @@
 - 07:05 GATHERER DONE for walk 1: units/walk-case/notices.md, summary.md (14 new, 5 added to). Walks 2-4 to be gathered by the same agent a0dd2dab58e55df66 (resume). ids told to 1392's design.
 - 07:20 1392 DRAWN (units/br-1392/design.md, task-a..d.md, question.md). STARTED builders b (claude/br-1392-b, commit 0 first) and c (claude/br-1392-c). NEXT when slots free: d builder 1 (then raise question.md on 0mywrp), a (from commit 0), d builder 2; then a blind reader each, a and §10 a second. Asked Port B (its files) and Arch (key for ui/apart, folds).
 - 06:38 (true clock; the times above ran ahead) SETTLED BASE for 1392: 01d38abdf4 = claude/sm-b25-single; told b and c. Port B: all our files free; choosing.ts + people-rows.ts of ui/subjects and ui/find isOfOneName move into ui/apart (c); the ui/ai sentence is ours (d builder 2).
+- 06:38 ARCH: cover names no question to Bob (0mywrp settles); look whether they can be given anew, else tell Arch. ui/apart agreed, key comes. Design pushed for it.
+- 06:39 ui/apart = y247nv; told c.
+- 06:40 COMMIT 0 = 61d0231c33; worktrees br-1392-a, -d made on it. Next free slot: a, then d.
+- 06:45 ACCUSING WORDS DRAWN (units/br-accuse/design.md, task.md): needs Arch's new key + word on the assistant (judge shared) before building; goes as branch e of 1392. STARTED builder a. Running: walker 4, a, b, c.

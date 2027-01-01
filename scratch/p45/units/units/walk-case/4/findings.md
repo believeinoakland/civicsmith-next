@@ -10,3 +10,6 @@ Ann. After "Recorded by ann, January 1, 2027 at 2:37 AM." the sentence still sta
 ## 4-3. Litigation hold: whoever may not see the project is offered to place a hold on it all the same. Weight 4
 Cleo and Gil, at the project's address, hold or none alike (so nothing is told): "There is no such project that you can see.", and below it the whole form, "What the hold is on: The project: Project", and "Some of what you could choose from couldn't be read just now."
 
+## 4-4. Document: the refusal under a hold has no way to the hold. Weight 3
+Ann, who placed it, on `told-of-the-decking.docx`: "Refused. A litigation hold covers this, so it can't be removed as given in confidence until the hold is released. Limit the document to fewer projects meanwhile, or wait until the hold is released. Nothing was changed." No link beside it, nor anywhere on the document's page, to Litigation hold, nor whose hold it is (Ben and Sol, who didn't place it, would read the same). Of the two things advised the first can't be done here: the paper is limited to one project already.
+
