@@ -383,7 +383,7 @@ function readAmount(
   if ((phase === "actual") !== (stage !== null)) return refuse("stage_mismatch");
   if (stage !== null && !STAGE_FAMILIES[kind].includes(stage)) return refuse("stage_mismatch");
   if (debtPart !== null && kind !== "debt") return refuse("arguments_malformed");
-  const period = readPeriod(state, ctx, args.period);
+  const period = readPeriod(state, ctx, args.period, method);
   if (refused(period)) return period;
   return { figure, kind, phase, stage, basis, period, debtPart, balanceClass, method };
 }

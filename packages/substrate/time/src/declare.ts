@@ -416,6 +416,12 @@ export const importSourceRows: typeof C.importSourceRows = authoredOp("import_so
 export const parseEventArgs = parser<Args<typeof C.readEvent>>({ event: "text" });
 export const readEvent: typeof C.readEvent = lookOp("read_event", parseEventArgs);
 
+export const parseRelationsOfEvents = parser<Args<typeof C.relationsOfEvents>>({ events: "texts" });
+// A page's own read: the assistant finds a relation by a search or a walk.
+export const relationsOfEvents: typeof C.relationsOfEvents = lookOp("relations_of_events", parseRelationsOfEvents, [
+  "interface",
+]);
+
 export const parseEventsFor = parser<Args<typeof C.eventsFor>>({
   entity: "text",
   kinds: "texts?",

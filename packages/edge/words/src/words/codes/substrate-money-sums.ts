@@ -34,6 +34,7 @@ type Met = Codes<
   | At<MoneySums.WaitsOn, "why">
   | At<MoneySums.LeftOut, "why">
   | At<MoneySums.ReadingsRelated, "figure">
+  | At<MoneySums.ReadingsRelated, "why">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -57,18 +58,19 @@ export const moneySums = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     amount: "Amount",
     rounding: "Rounding",
     currency: "Currency",
-    parties: "Who paid and was paid",
+    parties: "From whom and to whom",
     committed_against_paid: "Committed against paid",
     signed_against_award: "Amount signed against amount awarded",
     change_orders_against_award: "Change orders against amount awarded",
     flow_signed_against_award: "Amount signed against amount awarded, over a whole flow",
     flow_amendments_against_award: "Amendments against amount awarded, over a whole flow",
     no_threshold_stated: "because nobody has stated the share it is measured against",
-    no_paid_held: "because no payment is recorded",
-    no_committed_held: "because no amount committed is recorded",
-    no_signed_held: "because no signed amount is recorded",
-    no_award_held: "because no amount awarded is recorded",
-    no_change_order_held: "because no change order's amount is recorded",
+    no_paid_held: "because no payment that you can see is recorded on this contract",
+    no_committed_held:
+      "because no amount that you can see is recorded as committed at this contract's award, or by a change to it",
+    no_signed_held: "because no signed amount that you can see is tied to its award or signing",
+    no_award_held: "because no awarded amount that you can see is tied to its award",
+    no_change_order_held: "because no amount that you can see is tied to a change to it",
     nothing_counts: "because each figure recorded changes an amount that isn't counted",
     concerning_events_cut: "because too many events are tied to it for all of them to be read",
     period_undetermined: "because the period of one of the figures can't be told",
@@ -78,8 +80,11 @@ export const moneySums = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     sum_mixed_currency: "because the figures to add up are in different currencies",
     sum_mixed_period: "because the figures to add up are for different periods",
     sum_periods_overlap: "because the periods of two figures overlap, so that something could be counted twice",
-    one_or_two_unsaid: "because nobody has said whether some of the figures state one payment or two",
-    states_to_choose: "because the sources give different figures for one payment, and nobody has chosen which counts",
+    one_or_two_unsaid:
+      "because nobody has said whether some of the figures are one amount told more than once, or separate amounts",
+    states_to_choose: "because the sources give different figures for one amount, and nobody has chosen which counts",
+    told_apart:
+      "because what is recorded of the two differs, or one document gives both, and nobody has said whether they are one amount",
     period_asked_unread: "because it isn't known when the period asked for begins there",
     nothing_in_period: "because no figure lies whole within the period asked for",
     readings_overlap: "because the two amounts may be the same or not",
@@ -94,8 +99,8 @@ export const moneySums = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     counted_once: "because another source gives the same amount, and it is counted once",
     adjusted_left_out: "because the figure that it changes isn't counted",
     period_outside: "because its period lies outside the one asked for",
-    one: "They state one payment.",
-    two: "They state two payments.",
+    one: "They are one amount, told more than once.",
+    two: "They are two separate amounts.",
     check: "Which check",
     denominator: "What it is measured against",
     derivation: "How it is worked out",

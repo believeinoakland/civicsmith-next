@@ -270,14 +270,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     shape: ["CameOut"],
   },
   "found/calc": {
-    between_packages: [
-      "DrawTooLarge",
-      "FigureInvalid",
-      "FrameInvalid",
-      "IntervalInvalid",
-      "RoundingUnstated",
-      "SeedInvalid",
-    ],
+    between_packages: ["FigureInvalid", "FrameInvalid", "IntervalInvalid", "RoundingUnstated", "SeedInvalid"],
   },
   "found/civil-time": {
     between_packages: ["Band", "FiscalTrace", "LevelGiven", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
@@ -1721,6 +1714,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/money-sums": {
     between_packages: ["AdjustedReader"],
+    // Which of the two sums is higher: a screen writes its sentence by the check and by this.
+    shape: ["SumsCompared"],
   },
   "substrate/norm-binding": {
     between_packages: ["BindingChanged", "BindingFact", "BodyAbove"],
