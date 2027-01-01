@@ -1412,7 +1412,7 @@ type ConclusionRefused =
  *  stance never move each other, and it never reverts by itself. A question nobody had asked is asked by the member
  *  who concludes it, who is warned of the persons it names as `takeUpQuestion` of `slice/inquiry` does. `againstOffice`
  *  is read by nobody and kept nowhere, and goes once nothing sends it.
- *  Rung: reversible, `reopenQuestion` of `slice/inquiry` undoing it; no machine concludes. */
+ *  Rung: reversible, by `reopenQuestion`; no machine concludes. */
 // canon:pz65rc — Concluding
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
