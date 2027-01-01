@@ -22,7 +22,10 @@ import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
 import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
+import { answerFromRecord as answerFromRecordImpl } from "./src/from-record.ts";
+import { numbersOfMatters as numbersOfMattersImpl } from "./src/matter-numbers.ts";
 import { JOBS_OFFERED as JOBS_OFFEREDImpl } from "./src/offered.ts";
+import { otherWords as otherWordsImpl } from "./src/other-words.ts";
 import { ruleBesideRecord as ruleBesideRecordImpl } from "./src/rule-beside-record.ts";
 import { tableRecipe as tableRecipeImpl } from "./src/table-recipe.ts";
 import { twoEditions as twoEditionsImpl } from "./src/two-editions.ts";
@@ -33,7 +36,13 @@ import { twoEditions as twoEditionsImpl } from "./src/two-editions.ts";
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export type JobName =
   // One line for each.
-  "for_and_against" | "rule_beside_record" | "another_account" | "two_editions" | "table_recipe";
+  | "for_and_against"
+  | "rule_beside_record"
+  | "another_account"
+  | "two_editions"
+  | "table_recipe"
+  | "answer_from_record"
+  | "other_words";
 
 /** The jobs that a team is offered through the exchange. Whatever starts a job for a team, or tests an AI for what a team is
  *  offered, goes by this list, and no setting adds to it. A job joins it once the rules that an AI is told are final and
@@ -530,3 +539,72 @@ export const carriedOut: (
   recipe: ProposedRecipe,
   keeps: (column: number, looksFor: string, cell: string) => boolean | null,
 ) => { readonly came: CameOut | null; readonly notCarried: NotCarried | null } = carriedOutImpl;
+
+// ---- a question answered from the record ----
+
+/** Some of a paper, page by page, in the paper's own order. `id` and `address` are the caller's own, which an AI is never told, and
+ *  `page` is the number that a page has in its paper, from 1, or `null` where it has none. `day` is the paper's own as the record
+ *  states it, or `null` where it states none: a day on which it came in or was changed is no such day. An AI is told the title, the
+ *  day and the numbers of the pages shown, and which pages between two of them it isn't shown: the caller gives numbers only where the
+ *  member may know of the pages between. */
+export type RecordPaper = {
+  readonly id: string;
+  readonly title: string;
+  readonly day: string | null;
+  readonly pages: readonly { readonly address: string; readonly page: number | null; readonly text: string }[];
+};
+/** A sentence, a heading or a table's row of a page, in the page's own words. */
+export type PaperSentence = { readonly paper: string; readonly address: string; readonly text: string };
+/** The same with the other places where it stands word for word, of those that were named. */
+export type AnswerSentence = PaperSentence & {
+  readonly copies: readonly { readonly paper: string; readonly address: string }[];
+};
+/** What came of a question, in the papers' own sentences. */
+export type AnswerFromRecord = Part & {
+  /** How far the sentences answer, by the pages that were shown, and never by the whole record: every part of the question, some of
+   *  them, or nothing. `null` where that isn't settled: no answer came, it was stopped before its end, or the AI said "none" and
+   *  held to sentences. The sentences stand all the same. */
+  readonly answers: "all" | "some" | "none" | null;
+  /** Those that answer, and those without which one would be misread: first those named before, and then in the papers' order. */
+  readonly sentences: readonly AnswerSentence[];
+  /** The places in `sentences` of those that give one thing differently. One alone gives it in two ways itself. */
+  readonly differ: readonly number[];
+  /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
+  readonly notAnswered: readonly string[];
+  /** The days from one day to another, counted by the program: only where the question asks about time and is answered, nothing
+   *  differs, the sentences have exactly these two days, and none stands under the number of another contract or case. */
+  readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
+  /** Whether the question asks for what no number of pages settles, as "which", "every" and "the latest" do. */
+  readonly mayBeMore: boolean;
+};
+/** Which sentences of these pages answer a member's question. The AI writes no answer: it names lines by their numbers, and the
+ *  program sets their words. It is one message and is never cut: what doesn't fit is refused.
+ *
+ *  `before`: what the same question came to on other pages. Its sentences are shown first, so that they can be named again or beside
+ *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. The result is then that of
+ *  both: what either named stands, and how far it all answers is the second's. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+export const answerFromRecord: (
+  handed: Handed,
+  input: {
+    readonly question: string;
+    readonly papers: readonly RecordPaper[];
+    readonly before: AnswerFromRecord | null;
+  },
+) => Made<AnswerFromRecord> = answerFromRecordImpl;
+
+/** Words for a second search, eight at most. They are the AI's own, and are marked as such where a member is shown by what was
+ *  searched. One with a figure that the question doesn't have isn't among them. */
+export type OtherWords = Part & { readonly words: readonly AiWords[] };
+/** Which other words an office's papers might have for what was asked. `notAnswered` is the part left open, as `AnswerFromRecord`
+ *  has it; where it is empty, the whole question is. */
+export const otherWords: (
+  handed: Handed,
+  input: { readonly question: string; readonly notAnswered: readonly string[] },
+) => Made<OtherWords> = otherWordsImpl;
+
+/** The numbers that contracts and cases go by in a text, each once and as it stands there: letters with figures, or figures
+ *  alone, where "contract", "case", "number" or the like stands beside them. Without such a word "AB-1204" may be a form, a part
+ *  or a road, and isn't given. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export const numbersOfMatters: (text: string) => readonly string[] = numbersOfMattersImpl;
