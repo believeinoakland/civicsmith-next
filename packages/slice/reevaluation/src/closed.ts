@@ -9,13 +9,13 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { materialHeld } from "@civicsmith/slice-content";
 import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
-import { restingOn } from "@civicsmith/slice-question-reading";
+import { isFlagEventTold, restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import { markedStale } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
 import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import { dutyOf, isToldOfChange } from "./duties.ts";
-import type { Closings, EventKey } from "./events.ts";
+import { type Closings, type EventKey, eventTold } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { type HeldCause, idsOf, isTold, type LegHeld, shown } from "./found.ts";
 import { isOwnSession, takesPart } from "./sight.ts";
@@ -25,17 +25,10 @@ import { latestOf, readBack, written } from "./values.ts";
 
 const CLOSED_SHOWN = 200;
 
-/** The causes that tell of an event by itself, whose thing a leg may rest on without naming it, as an occurrence does on
- *  the event that began it. */
-const OF_AN_EVENT: ReadonlySet<C.CauseCode> = new Set([
-  "source_moved",
-  "annotated",
-  "date_moved",
-  "participant_corrected",
-]);
-/** What an event happened to, for a cause that tells of one. */
+/** What an event happened to, for a cause that tells of one by itself: a leg may rest on that without naming it, as an
+ *  occurrence does on the event that began it. */
 const sourceOf = ({ code, says, thing }: HeldCause): string | null =>
-  code === "record_flagged" ? (says.event as { source: string }).source : OF_AN_EVENT.has(code) ? thing : null;
+  code === "record_flagged" ? (says.event as { source: string }).source : eventTold(code) !== null ? thing : null;
 /** Every id by which a cause would be found once what it was reached through is purged or expunged: of a conflict that was
  *  told whole, both its sides, either of which withholds it once it is gone. */
 const idsIn = (one: HeldCause, sides: Between | undefined): readonly string[] => {
@@ -183,6 +176,12 @@ const seesStill = async (state: State, ctx: CallContext, question: string, id: s
 /** The one id that a leg's target is asked for by. */
 const nameOf = (target: LegTarget): string => idsOf(target)[0] as string;
 
+type Event = Parameters<typeof isFlagEventTold>[2];
+/** Whether a call may be told of the event that a closed cause tells of: whoever closed it was. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const isEventTold = ({ given }: State, ctx: CallContext, by: unknown, event: Omit<Event, "at">, at: Instant | null) =>
+  by === ctx.caller || (at !== null && isFlagEventTold(given.reading, ctx, { ...event, at }));
+
 /** A closed cause as the call may be told of it now, or `null`: by the same rules as if it stood. */
 // canon:m3nb22 — A count is a disclosure
 async function toldNow(
@@ -204,16 +203,17 @@ async function toldNow(
   const again = { ...one, legs, told: true };
   if (!isTold(again)) return null;
   const { says } = one;
+  const cause = eventTold(one.code);
+  if (cause !== null) {
+    if (!isEventTold(state, ctx, by, { cause, source: one.thing as Id<string> }, one.since)) return null;
+    return legs.some(({ seen, target }) => seen && idsOf(target).includes(one.thing)) ||
+      (await seesStill(state, ctx, question, one.thing))
+      ? shown(again)
+      : null;
+  }
   switch (one.code) {
-    case "source_moved":
-    case "annotated":
-    case "date_moved":
-    case "participant_corrected":
-      return legs.some(({ seen, target }) => seen && idsOf(target).includes(one.thing)) ||
-        (await seesStill(state, ctx, question, one.thing))
-        ? shown(again)
-        : null;
     case "record_flagged":
+      if (!isEventTold(state, ctx, by, says.event as Omit<Event, "at">, one.since)) return null;
       return (await seesStill(state, ctx, question, sourceOf(one) as string)) ? shown(again) : null;
     case "found_wrong": {
       const words = await wordsOfWrong(state, ctx, says.candidate as CandidateId, one.since);

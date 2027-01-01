@@ -35,6 +35,9 @@ const ITSELF: Readonly<Partial<Record<FlagEvent["cause"], C.CauseCode>>> = {
   date_moved: "date_moved",
   participant_corrected: "participant_corrected",
 };
+/** What kind of event a cause tells of by itself; `null` for a cause that tells of none so. */
+export const eventTold = (code: C.CauseCode): FlagEvent["cause"] | null =>
+  (Object.keys(ITSELF) as FlagEvent["cause"][]).find((cause) => ITSELF[cause] === code) ?? null;
 /** A document goes out of use and its publisher changes it by events of one kind, and an event says no more of which. Its
  *  going out of use is told by one event, once, in the hour after it: so it answers the first that comes then, and
  *  every other is told as `source_moved`. Where both came in that hour, both are told, whichever came first. */
