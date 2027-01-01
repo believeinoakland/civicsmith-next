@@ -322,7 +322,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.until-anew": {
     en: "Just now no account can be settled on for it, or it can't be read whether your team's material is kept away from AI. It is tried again every minute, and goes on by itself.",
   },
-  "screen.assistant.until-limit": { en: "The account it works on has reached a limit, or used up its free amount." },
+  "screen.assistant.until-limit": {
+    en: "A limit leaves the account it works on no room, or its free amount is used up.",
+  },
   "screen.assistant.until-room": {
     en: "What is left within the limit is taken by other work. It is tried again every minute, and goes on by itself.",
   },
@@ -345,7 +347,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.assistant.was-right": { en: "It was right" },
   "screen.assistant.was-wrong": { en: "It was wrong" },
   "screen.assistant.where-looked": { en: "Show where it looked" },
-  "screen.assistant.where-looked-means": { en: "Shows each place the assistant looked for this, and what came of it." },
+  "screen.assistant.where-looked-means": {
+    en: "Shows what you may see of this work in your team's log of searches.",
+  },
   "screen.assistant.which-account": { en: "The account:" },
   "screen.assistant.which-limit": { en: "The limit:" },
   "screen.assistant.without": { en: "Go on without AI" },

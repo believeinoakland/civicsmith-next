@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { keysIn } from "@civicsmith/ui-shell";
-import { LOOKED, limitsPart } from "../src/limits.ts";
+import { LOOKED, limitsPart, limitsWith } from "../src/limits.ts";
 import { moneyOf, moneySpan } from "../src/parts.ts";
 import { testing } from "../src/testing.ts";
 import { viewOf, yes } from "./drawn.ts";
-import { AT, account, byPart, catalog, OWN } from "./given.ts";
+import { AT, account, byPart, catalog, limit, OWN } from "./given.ts";
 
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 test("an estimate is told to the cent, or to two digits that count below one unit, and what was spent to its last digit", () => {
@@ -68,4 +68,14 @@ test("whose use a limit counts is asked of a team's, a project's and a lent acco
     ),
     [true, true, true, false],
   );
+});
+
+// canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+test("a new amount takes the place of a member's own limit, whichever way that was counted, and of a team's only where it is counted alike", () => {
+  const { covers, per, does } = limit();
+  const given = { covers, counts: "everyone", per, amount: { in: "calls", most: 5 }, does } as const;
+  const old = limit({ counts: "each_member", amount: { in: "calls", most: 1 } });
+  const countsOf = (over: object) => limitsWith(account({ ...over, limits: [old] }), given).map(({ counts }) => counts);
+  assert.deepEqual(countsOf({ owner: { kind: "member", member: "ana" } }), ["everyone"]);
+  assert.deepEqual(countsOf({}), ["each_member", "everyone"]);
 });
