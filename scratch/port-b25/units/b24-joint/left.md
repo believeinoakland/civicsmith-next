@@ -2,7 +2,8 @@
 Nothing to build here now; one thing once Port's joint is on main (next part). Not run: any whole suite. Types of everything that the round changes and of what stands on it pass (227 tasks, 0 failed, on 1fa2d2440c, and again 227 once b24-time was in; after that only a page under docs).
 Types once more, 227 of 227, with figures in (on 255151143; after that only a page under docs).
 Types of what rows changes and of what stands on it: 226 of 226, 0 failed, on 857cfcb318 (types6.txt); after that only a page under docs.
-Ran and passed, each once: slice/action-dates day-untold and day-unfound, ui/projects action-dates (again after its words changed), ui/subjects due-date-leads; before, told2's seven; by the units, substrate/time ids-seen and substrate/obligations joined, substrate/time grade-read, passage-links, link-withdrawn, ui/subjects day-grades, link-by-passage, dates-and-links; figures': app/plane in-figures, substrate/money in-text, substrate/obligations and slice/contradiction-acts figures-in-text, ui/subjects figure-in-text and money-compared, ui/document amount-unfound, ui/matter figure-unfound.
+Types of what find changes and of what stands on it, intake/file-safety's too: 227 of 227, 0 failed, on its merge (types7.txt).
+Ran and passed, each once: slice/action-dates day-untold and day-unfound, ui/projects action-dates (again after its words changed), ui/subjects due-date-leads; before, told2's seven; by the units, substrate/time ids-seen and substrate/obligations joined, substrate/time grade-read, passage-links, link-withdrawn, ui/subjects day-grades, link-by-passage, dates-and-links; figures': app/plane in-figures, substrate/money in-text, substrate/obligations and slice/contradiction-acts figures-in-text, ui/subjects figure-in-text and money-compared, ui/document amount-unfound, ui/matter figure-unfound; find's: slice/find short, intake/text counted, intake/interpretation newer, intake/acquisition told.
 
 ## Once Port's joint is on main (nx139b0s0; Port agreed to these lines, and only then)
 Cells of a CSV file: where the extent's `sheet` is "csv", the cells are told alone. Neither file is to be changed before.
@@ -29,9 +30,9 @@ ui/document tells them alone already (src/parts.ts `placeOf`), so nothing is to 
 
 ## To run, each once, when the last units are in and Port's joint is on main
 - substrate: time, calendar, money (and by its contract whatever uses its items, as `pnpm check` finds it due), obligations, obligation-forms, datasets (reads `standsOn`)
-- intake: text, withholding, interpretation, member-sign-ins
+- intake: file-safety, acquisition (both by b25-find), text, withholding, interpretation, member-sign-ins
 - found: redaction, jurisdictions, recognisers, rule-questions (the last two read `other_abbreviations`)
-- slice: content, action-dates, plans, plan-replies, filings, contradiction-acts, breach-effects (an old case changed), public-read, register-list, register-imports, ai-use, ai-catalog
+- slice: find (b25-find), content, action-dates, plans, plan-replies, filings, contradiction-acts, breach-effects (an old case changed), public-read, register-list, register-imports, ai-use, ai-catalog
 - their test worlds alone changed: slice/counsel-packets, slice/escalation
 - slice/determinations (relates events and withdraws links by time's changed operations; `FigureRead`)
 - app/plane (its start gives `contents` to slice/action-dates; the reader of figures, src/in-figures.ts)
@@ -66,6 +67,6 @@ For Arch: folds 16, 17 and 18, and the question on ruling 107 (pr.md). His count
 - PDF's own `MacExpertEncoding`, named by the PDF's font (../b24-files/left.md).
 
 ## Room in contracts (of 100,000)
-ui/shell 99,985; intake/text 99,964; substrate/money 99,869; slice/plans 99,814; substrate/time 99,787; slice/determinations 99,737; substrate/obligations 99,323. A unit still to come that adds to one shortens first.
+ui/shell 99,985; intake/text 99,996; intake/interpretation 99,996; substrate/money 99,869; slice/plans 99,814; substrate/time 99,787; slice/determinations 99,737; substrate/obligations 99,323. A unit still to come that adds to one shortens first.
 
 ## Needless runs: none here; 5 over all units

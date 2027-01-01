@@ -186,3 +186,5 @@
 - 05:22 flag BUILT 88c23963b4 (Port's side whole + project-stances/journal/projects/time eventMovesOn); READER 1 going, then READER 2, then join (needs br-case-words joined first). time's contract: withdraw builder told to end <= 99,700. br-case-words has 5d01de6b1f+ now
 - 05:27 reader A DONE: b25-last/a.md replaces pr.md's head + rulings 1-70 (put in at the end), a-found.md. Two old code faults (ui/subjects due-working; slice/action-dates history) go with csv: worker on sm-b25-csv, then ONE reader. Reader B (71-141) next slot: also the 'third kind' -> second kind in nf0p5q7fz
 - 05:30 withdraw builder 1 stopped at 8f1ea9fc96 (unfinished commit 3, no test run); builder 2 finishes commits 2+3 (merges joint, main, br-case-words); then builder 3: commits 4-6; then 2 readers; Port reads its 10 lines
+- 05:34 FIND JOINED: joint 8258339984 (rulings to 147). Reader B on 71-147 -> b25-last/b.md (max 39,000 chars). Joint still lacks main: comes with sm-b25-csv
+- 05:38 flag READ 1 sound as mended 590b921269; READER 2 going (also an older leak: words of a look at a flag, project-stances flagLookSeen); its own commits need a third eye; then join after br-case-words

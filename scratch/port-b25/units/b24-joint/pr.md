@@ -217,6 +217,16 @@ Two years alone in a cell name none surely (ruling 109). "nine thousand pounds" 
 140. **A grouping that only shows itself once names are read isn't sent back:** that needs a third list of questions, or the stronger AI of item 1378. *Tradeoff:* the member is told, and the AI isn't.
 141. **What an AI is to look for in a column (`looksFor`) may be 600 signs long,** and not 300: a right reply had 319 and was sent back (asked for by Arch, item 1390). Any other line of an answer stays at 300. *Tradeoff:* the asking about the names carries the longer text.
 
+### A search asks less of each paper
+By the code, for a PDF read from its file, a search asked the store about 161 times for each paper whose text it counts (up to 1,000), and asks about 68 times now. Nothing was timed.
+
+142. **One change in five packages:** `textStatesOf` asks `documentFacts` and not the paper's whole view; `soundSince` reads the digest alone; `kindReadersNewer` may be given the texts read in the same call; the index is counted 200 papers at a time. *Tradeoff:* three contracts grow; what changes none would have left about 121.
+143. **`unitsCounted` (`intake/text`) answers `null` for a reading that is no paper's current one or still lands as its first, and find then says that the index is being made.** Before, a text that couldn't be counted passed as whole. *Tradeoff:* should a later caller wait between the two questions, a paper read again meanwhile is told as not searched whole.
+144. **`kindReadersNewer` trusts its caller to hand over what it read in the same call.** *Tradeoff:* another call's texts would be told of; its one such caller hands over its own.
+145. **No search without its tally,** the second wish of nj72bxp31: `null` would mean two things, and two packages read it as "nothing lacking". *Tradeoff:* a picker that shows no tally still waits for it.
+146. **Nothing is kept between searches, and the index's own mark isn't trusted in place of counting.** *Tradeoff:* the work still grows with the record; otherwise a paper whose index was lost could be called whole.
+147. **Texts of `intake/text` and `intake/interpretation` were shortened to stay under 100,000 bytes:** reasons, repetitions and what other packages do went, no duty.
+
 ## Every part that decides which rows, groups or figures of a table come out
 Lines of `src/conditions.ts` (C) and `src/table-recipe.ts` (T). "Back" is `not_offered`, or a part left out, which is asked for again.
 
@@ -263,9 +273,9 @@ Adobe Technical Note 5176 (4 December 2003), appendices A to C, and 5177, append
 - `slice/action-dates` `ActionListed`: `next` may be a date with no day; `deadlinesFile`: its words.
 - `substrate/money`: `FigureInText`, `FigureReader` and `registerFigureReader` are new, and `inText?` on `MoneyFact`, `FactLabel` and `FigureState`; `slice/determinations` `FigureRead` has it too. `app/plane` fills the slot (src/in-figures.ts) and depends on `found/calc`. A search gives an amount that wasn't found no longer as `as_printed`. `slice/export` has two columns more, `amount_in_text` and `period_in_text`, and `inText` in an item: `yes`, `no`, `undetermined`, nothing for a figure that cites no passage.
 - Two migrations, each a column that may be empty: `day_missing` on `clock` of `slice/action-dates`, and `in_text` on `fact` of `substrate/money`.
-- Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,964, `substrate/money` 99,869, `slice/plans` 99,814, `substrate/time` 99,787, `slice/determinations` 99,737, `substrate/obligations` 99,323. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
+- Contracts near the limit of 100,000 bytes: `ui/shell` 99,985, `intake/text` 99,996, `intake/interpretation` 99,996, `substrate/money` 99,869, `slice/plans` 99,814, `substrate/time` 99,787, `slice/determinations` 99,737, `substrate/obligations` 99,323. Who adds to one shortens first. What `ui/shell`'s comments no longer tell is no duty of a caller: when exactly the rest of the interface is brought in, that an op asks for its dialog by its arguments only once the program has said so, the kept settings of the page one by one, and some reasons and examples.
 - `substrate/money` was brought from 100,910 bytes to 99,869: its type imports are taken by file, and of `recordFact`'s text two parts of a sentence went that stand at `AccountingPeriod`: by whose fiscal year a label is placed, and that a fact whose year can't be read is held, with why.
-- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-figures, b24-joined, b24-late, b24-leads, b24-picture, b24-rows, b24-time, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone and sm-b24-places.
+- Nobody must act: docs/engineering/slices/port/owed/ b24-copy, b24-figures, b24-joined, b24-late, b24-leads, b24-picture, b24-rows, b24-time, b24-told, b24-told2, b24-joint, sm-b24-anew, sm-b24-gone, sm-b24-places and b25-find.
 - `found/ai-exchange`: `Job.unasked` and `Version.unasked`, both optional; one clause more in `not_offered`. `found/ai-jobs`: `TableRecipe.grouping`. `edge/words`: three sentences, `screen.recipe.groups-each`, `-nearly`, `-one`. `table_recipe` is version 4, since what goes back is another; `EXCHANGE_VERSION` stays "1", since a job without the new function is read, told and judged as before.
 
 ## Asked of Arch: the folds in the canon
@@ -309,6 +319,7 @@ Arch also says whether `nf0p5q7fz` closes, since the premise of its third kind d
 - nsexq9g6s: what was left of its part 2, and 1-3, 1-5 and 1-6 of the second walk; whole once the notice is raised that a figure already recorded can't be tied to an event from there.
 - ngzzwgsts: whoever began to hold an office, F20 and F21.
 - n7mc6ajsm: 1 by rulings 126 to 130, 2 by 139, 3 by 139 and 140. n03h4g9vq: 1, 2 and 3 by rulings 131 to 137.
+- nj72bxp31, on the count of reads (rulings 142 to 147).
 
 **Met in part, and staying open:** njtpakgw0 (waits for the screen that joins and parts events; until then the fold of ruling 11 doesn't tell of events joined or parted).
 

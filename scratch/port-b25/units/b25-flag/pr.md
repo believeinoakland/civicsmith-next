@@ -6,7 +6,7 @@ Meets `npq02qs0z` with claude/br-case-words, which is merged here and mends the 
 
 **Now.**
 - `slice/project-stances` (`flagEventsSeen`, `flagLookSeen`) asks `isFlagEventTold` of a moved date and a corrected participant, as it did of an act on a question, by the instant at which the cascade was set off. `slice/project-journal` and `slice/projects` go by it. Whoever may not be told is told nothing, and not that anything is left out; the flag stands on for whoever may.
-- A member's look at such a flag is told to the same people, looks kept before this change included.
+- A member's look at such a flag is told to the same people, looks kept before this change included. Of what a project selected, and of its accounts, they have to see the event still, as before: time says who is told of a move, and not who sees the event.
 - Once the paper is purged, the words of a look at what it moved are found by it (`flagLookPurged`), since nobody is shown them any more. `substrate/time` answers by which papers a move is judged (`eventMovesOn`, with no sight, for a removal alone), and `slice/project-stances` is given its handle at the start.
 
 **Rulings, with their tradeoffs**
@@ -15,7 +15,7 @@ Meets `npq02qs0z` with claude/br-case-words, which is merged here and mends the 
 3. `time` is a new field of `ProjectStancesStart`, in place of one more reader in `slice/question-reading`, which another branch is changing. Three places start the package; all three give it.
 4. The comments of `eventMovesSeen` and `eventMovesGone` were shortened to keep the contract of time under 100,000 bytes (99,963). They promise the same.
 
-**Tests.** One new case, `project-journal/test/flag-moved.test.ts`, which passed on its first run: a hidden paper's move, an open one's after it, both looks, the removal by the purged paper. Nothing in an old case was untrue. Types of every package that stands on `slice/project-stances` pass.
+**Tests.** Two new cases, `project-journal/test/flag-moved.test.ts`: a hidden paper's move, an open one's after it, both looks, the removal by the purged paper; and a participant whom a hidden paper names, corrected. Nothing in an old case was untrue. Types of every package that stands on `slice/project-stances` pass.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

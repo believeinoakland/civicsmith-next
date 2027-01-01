@@ -58,3 +58,8 @@ Mended there: the head of the last row; a project's list showed a day that isn't
 - Description: 1 to 125 unchanged; rows' 1 to 16 are 126 to 141; its fold is 18; its table of parts has a heading of its own.
 - Mended: owed/b24-rows.md is new (the merge would have raised "who must act is not stated" twice).
 - `"not": false` in a condition, left open by rows' third reader, is settled by Arch #41: dropped, and the condition taken (ruling 129).
+
+# The seventh round: find
+- No conflict. The joint had changed nothing in the five packages since the two parted, and none of its lines since then uses `textStatesOf`, `kindReadersNewer`, `soundSince` or `unitsHeld`; so nothing could join silently wrong.
+- Description: 1 to 141 unchanged; find's 1 to 6 are 142 to 147. Its page, owed/b25-find.md, came with it: `canon merged --dry-run` raises no contract notice.
+- `canon merged --dry-run` lists far fewer items than in the sixth round: origin/main has gone on, so Port's are no change of this branch any more.
