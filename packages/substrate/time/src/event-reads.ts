@@ -30,7 +30,6 @@ import {
   parseTimeline,
 } from "./declare.ts";
 import {
-  attestationOf,
   attestationSeen,
   entityHeld,
   eventIdOf,
@@ -42,6 +41,7 @@ import {
   linkedEvents,
   mayLieIn,
   placeOf,
+  relationAttestationOf,
   type Stretch,
   seenStanding,
   standing,
@@ -155,7 +155,7 @@ export async function relationsOfEventsRun(
   const asked = JSON.stringify([...new Set(events.flatMap((id) => standing(state, id) ?? []))]);
   const rows = state
     .rows(
-      sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text, r.id AS relation, r.from_event, r.to_event, r.author AS related_by, r.made_at AS related_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event IN (SELECT value FROM json_each(${asked})) OR r.to_event IN (SELECT value FROM json_each(${asked}))) ORDER BY r.seq`,
+      sql`SELECT a.*, f.document AS fact_document, s.marked_at AS stale, i.in_text, f.author AS fact_author, f.method AS fact_method, r.id AS relation, r.from_event, r.to_event, r.author AS related_by, r.made_at AS related_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${STALE} s ON s.fact = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event IN (SELECT value FROM json_each(${asked})) OR r.to_event IN (SELECT value FROM json_each(${asked}))) ORDER BY r.seq`,
     )
     .filter((row) => attestationSeen(state, ctx, row));
   const ends = new Set(rows.flatMap((row) => [text(row.from_event), text(row.to_event)]));
@@ -165,7 +165,7 @@ export async function relationsOfEventsRun(
       .filter((row) => seen.has(text(row.from_event)) && seen.has(text(row.to_event)))
       .map((row) => ({
         ...relationOf(state, ctx, null, text(row.relation)),
-        attestation: attestationOf(row, null),
+        attestation: relationAttestationOf(row),
         by: text(row.related_by) as Actor,
         at: text(row.related_at) as Instant,
       })),

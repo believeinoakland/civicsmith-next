@@ -415,7 +415,7 @@ export type DateReadGiven = {
 export type DatedFactGiven = DateReadGiven & { readonly grade?: "A" | "B" | "C" | null };
 
 /** An attestation as an act takes it, as `AttestedBy` says, `directness` being `direct` where absent. `setStatus` and
- *  `setWhere` also take the id of one the event holds. */
+ *  `setWhere` also take the id of one the event holds, and `relateEvents`, whose relation has no day, `{ passage }` alone. */
 export type AttestationGiven =
   | {
       readonly datedFact: DatedFactId;
@@ -477,7 +477,8 @@ export type DrawnFor =
  *  (an imprecise date a band, never a guessed day), how it was read, and its grade on the capture scale. It is never
  *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. `inText`: whether
  *  the passage's words, as last read when the date was given, give that day; `null` where that can't be told. Only where
- *  it is `true` may the day be told as the document's own; else it is as whoever gave it read it. `drawnFor` is
+ *  it is `true` may the day be told as the document's own; else it is as whoever gave it read it. A member's own reading
+ *  given no letter is C, a single reading, where `inText` is `true`, else undetermined. `drawnFor` is
  *  each thing it was drawn for that the call may see, in the order drawn: an empty list says that the call may
  *  see none of these, and never that it was for nothing. */
 // canon:ez06sk — Dated fact
@@ -502,8 +503,8 @@ export type DocumentNotRequested = "document_not_requested";
 /** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each
  *  `{ passage, kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone
  *  or written plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as
- *  dated facts; one already held is answered, not held twice, and keeps each thing it was drawn for; and where its
- *  grade was undetermined, it takes a letter then given, with how it was read, and so does every attestation resting on
+ *  dated facts; one already held is answered, not held twice, and keeps each thing it was drawn for; and where it
+ *  was given no letter yet, it takes one then given, with how it was read, and so does every attestation resting on
  *  it. What asked is something the call must see: a bundle other than the document with a standing edge to it, as a
  *  finding that cites it holds; or a row, as a member's request to interpret a part of it is, which the record can only
  *  say is held and seen, so that it is of this document is the caller's word. Drawn only for a document a member cites
@@ -520,8 +521,7 @@ export const recordDatedFacts: Op<
 
 /** Takes a date as the member reads it in a document released for use (`DateReadGiven`), and holds it as a dated fact
  *  for the member who asks, though nothing of theirs cites the document: their asking is what it is drawn for
- *  (`DrawnFor`). Its grade is undetermined until `recordDatedFacts` gives the same date at the same passage with a
- *  letter. One already held is answered with the grade it has, not held twice, and one that is stale stays marked. It
+ *  (`DrawnFor`). Its grade is as `DatedFact` has it, until `recordDatedFacts` gives the same date there with a letter. One already held is answered with the grade it has, not held twice, and one that is stale stays marked. It
  *  carries no rung, on the ground of an observation. */
 export const askForDate: Op<
   { readonly passage: unknown; readonly kind: string; readonly value: unknown; readonly method: string },
@@ -615,10 +615,9 @@ export type AttestationId = Branded<string, "AttestationId">;
 /** What an attestation rests on: a captured document's dated fact, cited and its date never copied, with the passage
  *  that states the happening (its status, a participant or a relation; `null` where the dated fact's own passage does),
  *  which never gives the when; a source's own row with the source's identifier; or a member's testimony with its stated
- *  basis. A captured document attests only through a dated fact, drawn first (`recordDatedFacts`, `askForDate`) or with
- *  the event (`holdEventFound`). An act given an attestation from outside takes `{ datedFact, passage }` or
- *  `{ testimony: { basis, date } }` (the date the testimony states, or `null`), either with `directness` (`direct` by
- *  default); a source's row attests only through `importSourceRows`. */
+ *  basis. A captured document attests an event only through a dated fact, drawn first (`recordDatedFacts`, `askForDate`)
+ *  or with the event (`holdEventFound`), and a source's row only through `importSourceRows`. What an act takes is
+ *  `AttestationGiven`. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export type AttestedBy =
@@ -838,17 +837,16 @@ export const attest: Op<
   "authored"
 > = attestImpl;
 
-/** Why a moved date's or a corrected participant's dependents were not all flagged: `other_scope`, one is, or may be, held
- *  in a scope that this commit cannot flag (`CascadeReach`). */
+/** Why not all dependents were flagged (`CascadeReach`). */
 export type CascadeLimit = "other_scope";
 
 /** What an act that moves an event's date, corrects or withdraws a participant, or joins, splits or parts events, reached through `kernel/record`'s cascade (cause
  *  `date_moved` over the event and those absorbed into it, or `participant_corrected` over the participant, its event and
  *  those absorbed into that): the dependents that the call may see, `flagged` in time's scope and `named` in another
- *  team-wide one; and each such fact whose dependents this commit could not all reach, with why. It reads no project's
- *  scope, so every one of them is answered `other_scope`, and the owners of what other scopes hold replay the cascade
- *  there from the record's feed (`cascadesSetOff`). A joining and a splitting set off `participant_corrected` too, over
- *  each event that comes to be read with somebody more or without somebody, and a parting always, over both.
+ *  team-wide one; and each such fact as `other_scope` (`unreached`), whether or not anything rests on it there, since no
+ *  project's scope is read here: the owners of what those hold replay the cascade from the record's feed
+ *  (`cascadesSetOff`). A joining and a splitting set off `participant_corrected` too, over each event read with somebody
+ *  more or fewer, and a parting always, over both.
  *
  *  An event's date moves where what somebody read as its when, or what it gives to what is dated by it (`dateGiven`), is
  *  another now, or none: it is canceled or put off, or stands again, or is given a first day; for all, or only for those
@@ -997,7 +995,8 @@ export const splitEvent: Op<
   "authored"
 > = splitEventImpl;
 
-/** Takes two events, a relation kind and the attestation it rests on, and relates them. Rung: reversible, by
+/** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
+ *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
  *  `withdrawEventRelation`. */
 // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
 // canon:xhc8th — Event relations are kept apart from the lines between organizations and from the relations between laws
@@ -1008,7 +1007,8 @@ export const relateEvents: Op<
   "authored"
 > = relateEventsImpl;
 
-/** Takes a relation and a reason, and withdraws it, the withdrawal kept. */
+/** Takes a relation and a reason, and withdraws it, the withdrawal kept. One that `relationsOfEvents` wouldn't tell the
+ *  call is `part_unknown`. */
 export const withdrawEventRelation: Op<
   { readonly relation: string; readonly reason: string },
   { readonly relation: RelationshipId },
@@ -1091,7 +1091,7 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
  *  it and when. That attestation gives no event its day, so its `governs` is `false`. */
 // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
 export type RelationRead = Omit<EventRelation, "attestation"> & {
-  readonly attestation: Attestation;
+  readonly attestation: Omit<Attestation, "by"> & { readonly by: AttestedBy | { readonly passage: CitedPassage } };
   readonly by: Actor;
   readonly at: Instant;
 };

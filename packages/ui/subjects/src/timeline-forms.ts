@@ -159,40 +159,42 @@ function readingDay({ memory, readings }: TimelineView, { passage }: Source): Vi
   );
 }
 
-/** What an event, a part or a link rests on: a passage, with one of the dates its document states; or, but for a cause,
- *  their own word. */
+/** What an event, a part or a link rests on: a passage, with one of the dates its document states; or their own word. A
+ *  link has no day, so the passage alone is what it rests on; and a cause rests on nobody's word, so that nothing is left
+ *  to choose between. */
 // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
 export function evidence(
   view: TimelineView,
-  { isCause = false }: { readonly isCause?: boolean } = {},
+  { isCause = false, isLink = false }: { readonly isCause?: boolean; readonly isLink?: boolean } = {},
 ): {
   readonly fields: ViewPart;
   readonly taken: (given: Given) => object | Missing;
 } {
   const { memory, remember, readings } = view;
   const { made } = memory;
-  // One's own word, chosen before the link became a cause, counts as not chosen.
-  const says = isCause && memory.says === "word" ? "" : memory.says;
+  const says = isCause ? "document" : memory.says;
   const [fact, basis, date] = [`fact-${made}`, `basis-${made}`, `date-${made}`];
   const { chosen } = memory.source;
   const dates = atTimes(readings.dates);
   return {
     fields: together(
-      isCause ? note("screen.timeline.cause-by-document") : null,
-      field({
-        name: `says-${made}`,
-        label: "screen.person.says-so",
-        takes: {
-          one: [
-            { value: "document", words: said("screen.person.by-document") },
-            ...(isCause ? [] : [{ value: "word", words: said("screen.person.by-word") }]),
-          ],
-        },
-        choices: "plain",
-        atOnce: { stands: says, choose: (value) => remember({ says: value }) },
-      }),
+      isCause
+        ? note("screen.timeline.cause-by-document")
+        : field({
+            name: `says-${made}`,
+            label: "screen.person.says-so",
+            takes: {
+              one: [
+                { value: "document", words: said("screen.person.by-document") },
+                { value: "word", words: said("screen.person.by-word") },
+              ],
+            },
+            choices: "plain",
+            atOnce: { stands: says, choose: (value) => remember({ says: value }) },
+          }),
       says === "document" ? sourceOn(view, "screen.subject.source") : null,
-      says === "document" && chosen !== null
+      says === "document" && isLink ? note("screen.timeline.link-by-passage") : null,
+      says === "document" && !isLink && chosen !== null
         ? together(
             wentApart(atTimes(readings.datesWent), view.liking.language),
             dates === undefined
@@ -227,12 +229,14 @@ export function evidence(
               takes: "lines",
               ownWords: true,
             }),
-            field({
-              name: date,
-              label: "screen.timeline.when",
-              help: ["screen.subject.date-help", "screen.timeline.when-empty"],
-              takes: "line",
-            }),
+            isLink
+              ? null
+              : field({
+                  name: date,
+                  label: "screen.timeline.when",
+                  help: ["screen.subject.date-help", "screen.timeline.when-empty"],
+                  takes: "line",
+                }),
           )
         : null,
     ),
@@ -248,6 +252,11 @@ export function evidence(
       }
       if (says !== "document") return { missing: "screen.timeline.says-needed" };
       if (chosen === null) return { missing: "screen.subject.source-needed" };
+      // The whole of a document says nothing by itself that a link could rest on.
+      if (isLink)
+        return chosen.passage.extent.kind === "document"
+          ? { missing: "screen.subject.source-needed" }
+          : { passage: chosen.passage };
       const datedFact = picked(fact);
       return datedFact === null || datedFact === ""
         ? { missing: "screen.timeline.date-needed" }
@@ -423,7 +432,7 @@ function whoTookPart(view: TimelineView): View {
 function aLink(view: TimelineView): View {
   const { memory, remember } = view;
   const { made, relation } = memory;
-  const rests = evidence(view, { isCause: relation === "stated_cause" });
+  const rests = evidence(view, { isCause: relation === "stated_cause", isLink: true });
   return form(
     chooseEvent(view, "screen.timeline.this-event"),
     field({

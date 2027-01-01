@@ -44,6 +44,7 @@ import {
 import {
   type AttestationRefused,
   addConcerns,
+  attestationIdSeen,
   attestationOfEventSeen,
   datedInOrder,
   entityHeld,
@@ -59,6 +60,7 @@ import {
   isEventKind,
   isEventStatus,
   isMember,
+  isOpen,
   isRole,
   nextSeq,
   participantOf,
@@ -923,11 +925,11 @@ export function relateEventsNow(
   if (from === to) return refuse("arguments_malformed");
   const kind = args.value.kind;
   if (!(RELATION_KINDS as readonly string[]).includes(kind)) return refuse("vocabulary_unknown");
-  const attestation = givenAttestation(state, ctx, args.value.attestation);
+  const attestation = givenAttestation(state, ctx, args.value.attestation, null, true);
   if (typeof attestation === "string") return refuse(attestation);
-  // A stated cause is held only as a source's claim, so it rests on a dated fact of the document that states it.
+  // A stated cause is held only as a source's claim, so it rests on the document that states it, and on nobody's word.
   // canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
-  if (kind === "stated_cause" && attestation.form !== "dated_fact") return refuse("arguments_malformed");
+  if (kind === "stated_cause" && isOpen(attestation.form)) return refuse("arguments_malformed");
   const fence = hypothesisFence(state, [args.value.from, args.value.to, attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
   if (kind === "precedes" && order(seenWhen(state, ctx, from), seenWhen(state, ctx, to)) !== "undetermined")
@@ -962,7 +964,9 @@ function seenWhen(state: TimeState, ctx: CallContext, event: EventId): DateTime 
   return typeof view === "string" ? null : (view.when as DateTime | null);
 }
 
-/** Withdraws a standing relation, the withdrawal kept with who, when and why. */
+/** Withdraws a standing relation, the withdrawal kept with who, when and why. One whose attestation or either event the
+ *  call doesn't see is answered as one never held. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function withdrawEventRelationRun(
   state: TimeState,
   ctx: CallContext,
@@ -974,8 +978,14 @@ export async function withdrawEventRelationRun(
   const args = parseWithdrawRelation(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT id FROM ${RELATION} WHERE id = ${args.value.relation} AND withdrawn_at IS NULL`);
-  if (row === undefined) return refuse("part_unknown");
+  const [row] = state.rows(
+    sql`SELECT id, attestation, from_event, to_event FROM ${RELATION} WHERE id = ${args.value.relation} AND withdrawn_at IS NULL`,
+  );
+  const isSeen =
+    row !== undefined &&
+    attestationIdSeen(state, ctx, text(row.attestation)) &&
+    [row.from_event, row.to_event].every((end) => seenStanding(state, ctx, end) !== null);
+  if (!isSeen) return refuse("part_unknown");
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   return inTransaction(state, ctx, (tx) => {
