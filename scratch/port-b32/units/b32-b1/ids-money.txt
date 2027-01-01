@@ -1,0 +1,4 @@
+# closes with this branch: nrkkjfmbe, nwwkcj1y7
+# closes once moved.patch is in: nqabjj78k
+# stay open: nvfsxd2z9 until B3 (ui/find names amount_unfound, period_unfound, beneath_unfound; its first report is met here whole), nkzcjq4c2 until B2
+nrkkjfmbe,nwwkcj1y7,nqabjj78k
