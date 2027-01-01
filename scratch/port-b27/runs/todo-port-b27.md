@@ -49,3 +49,7 @@
 - 09:59 ARCH #43 = session_01RAN5emSFDEL81m8G6TeyEX follows #42: THE MERGE OF 1392 IS TOLD TO IT.
 - 10:12 PART 2: ONE FAILURE, tool/team-copy putting-back (line counted by position: lacks 5 -> 11; not found by the search: needless run no. 7 of ours): mended in e829451b89 on claude/sm-b26-joint = THE HEAD THAT LANDS. Part 3 = tool/team-copy slice/filings ui/action, from /home/user/sm-b26-joint. ARCH #43's new order of units: claude/arch43-scratch scratch/arch43/notices-order.md: Port B has units 1, 3, 5, then 7, 9, 10. UNIT 1 DRAWER going: b27-dayless/paper.md.
 - 10:16 ARCH #43: unit 5 takes ns3xty828 (scratch/arch43/money-event.md, way 2). Page + prompt hold the order; @UNIT1@ to fill.
+- 10:17 UNIT 1 PAPER ready (b27-dayless/paper.md), BLIND READER going; Port asked for slice/action-dates, Arch #43 about the gap of a day.
+- 10:17 ARCH on UNIT 1: b27-dayless/arch-answers.md (daily look; nothing outward says overdue by a kept answer). Reader told.
+- 10:17 PORT #46: slice/action-dates is OURS for unit 1 (src + contract). TELL PORT (#47 follows within the hour) WHEN 1392 IS MERGED: its list begins then.
+- 10:21 UNIT 1 READ: READY (paper-read.md governs; ~270 lines); BUILDER going, claude/sm-b27-dayless on e829451b89. Its reader: #28.
