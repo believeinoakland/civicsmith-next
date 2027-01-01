@@ -1,0 +1,122 @@
+nnhc1vvpk  requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (open)
+  change ctz9ff2wy: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat, on qw8pq8gcd), with items 990, 991 and 994: members don't decide whether a rule was broken, the evidence does. Part 1: what a determination is, and what it asks of a norm. The design is the session's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      A machine comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      A machine comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  cited at: (nowhere in this package)
+
+nb72stnp2  requirement  7bzhga  How far the action capability reaches: six rungs  (open)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+    body before:
+      The capability is measured on six rungs. **Recorded:** a member can record an action to an office, its correspondence and its resolution. **Reached:** use everything built through screens, answer to-dos where they appear, manage the plan as it goes. **Guided:** get computed dates with their law, approved starting texts and guides, next routes, the team's own deadlines, any state's profile. **Checked:** have asking kept apart from asserting, the record check on what is sent, the override grounds, the quick route, held and accepted findings, the advocacy check, the guards against misuse. **Responsive:** record responses wherever found, have the plan re-examined, open new matters from responses, record pressure, place holds, adopt promises as duties, brief counsel at any stage. **Complete and together:** record cures, harm statements, stopping, closing summaries, success records, recognition, watch end dates; take up items; act with partners.
+      
+      The measure named for the first rungs is how many of the use cases a member completes end to end on the screens.
+    body now:
+      The capability is measured on six rungs. **Recorded:** a member can record an action to an office, its correspondence and its resolution. **Reached:** use everything built through screens, answer to-dos where they appear, manage the plan as it goes. **Guided:** get computed dates with their law, approved starting texts and guides, next routes, the team's own deadlines, any state's profile. **Checked:** have asking kept apart from asserting, the record check on what is sent, Civicsmith's own statement of what the evidence shows, held and accepted findings, the advocacy check, the guards against misuse. **Responsive:** record responses wherever found, have the plan re-examined, open new matters from responses, record pressure, place holds, adopt promises as duties, brief counsel at any stage. **Complete and together:** record cures, harm statements, stopping, closing summaries, success records, recognition, watch end dates; take up items; act with partners.
+      
+      The measure named for the first rungs is how many of the use cases a member completes end to end on the screens.
+  cited at: (nowhere in this package)
+
+nq9dgge18  requirement  edrpre  Who does what in Action: the member, the assistant and the system  (open)
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    body before:
+      **A member** declares a norm; determines; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses an override without a ground; holds back a statement of fact the record contradicts.
+    body now:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; may draw up by hand a proposal that a rule was broken or followed; agrees to such a proposal, an AI's or a member's, or turns it down; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes that an act broke or followed a rule, with all the evidence for and against; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+  cited at: (nowhere in this package)
+
+n5r1qr1ds  requirement  rdgm2h  The machine may find, compare, compute, propose and draft, labeled, and never files or sends  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      The machine may find, compare, compute, propose and draft, always labeled as machine work. It never does any act that commits the team (declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing), and it never files or sends.
+    body now:
+      The machine may find, compare, compute, propose and draft, always labeled as machine work. It never does any act that commits the team (declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing), and it never files or sends.
+  cited at: (nowhere in this package)
+
+nk1x3dxh2  requirement  6yerxn  A member takes every act that commits the team  (open)
+  change cae6n0rw4: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 991: the evidence decides whether a rule was broken. Part 3: escalations, missed dates, and the entries of other subjects that still called a determination a member's.
+    body before:
+      A member takes every act that commits the team: declaring a norm, determining, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+    body now:
+      A member takes every act that commits the team: declaring a norm, recording a determination, assessing a consequence or a success, choosing an option, approving, sending, advancing or stopping a stage, resolving, closing.
+  cited at: packages/slice/litigation-holds/contract.ts ((file)), packages/slice/litigation-holds/src/state.ts ((file))
+
+n271fb665  contract  slice/action-keeping.ActionKeepingStart  (open)
+  from: report by ci 2026-12-27T15:13:02.908Z
+      In the contract of tcra4d:
+      Its author says who must act, and how (merge 99e0da9b19e1): `slice/action-keeping` `ActionKeepingStart` -> `slice/litigation-holds`, `slice/filings`, `slice/filing-templates`, `slice/action-dates`, `slice/escalation`: the worlds of their tests give `sources` when the package is next opened; without it no document may stand outside the team.
+      
+      ActionKeepingStart, changed.
+      Before:
+      /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with * `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it * tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; what says, for a call that sees * a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as * one; the context of the scheduler's own calls, which sees every project, for what is so and is * shown to nobody; the clock and the randomness. */ export type ActionKeepingStart = { readonly store: PackageStore; readonly ops: PackageOps; readonly record: RecordHold; readonly determinations: Determinations; readonly successes: Successes; readonly steps: Steps; readonly obligations: Obligations; readonly entities: Entities; readonly organisations: Organisations; readonly stances: ProjectStances; readonly joined: JoinedReader; readonly owners: ProjectReader; readonly activeMember: ActiveMemberReader; readonly counselMatter: CounselMatterReader; readonly passagesRemoved: (ctx: CallContext, document: InformationId) => EntryShown["passageRemoved"]; readonly profiles: JurisdictionReader; readonly whole: () => CallContext; readonly clock: Clock; readonly randomness: Randomness; };
+      After:
+      /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with * `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it * tells whom a duty is of and which rule sets its day (`requestsSent`); that on sources, by which it tells what may stand * outside the team (`mayStandOutside`), without which nothing may; authority's readers; what says, for a call that sees * a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as * one; the context of the scheduler's own calls, which sees every project, for what is so and is * shown to nobody; the clock and the randomness. */ export type ActionKeepingStart = { readonly store: PackageStore; readonly ops: PackageOps; readonly record: RecordHold; readonly determinations: Determinations; readonly successes: Successes; readonly steps: Steps; readonly obligations: Obligations; readonly entities: Entities; readonly organisations: Organisations; readonly sources?: Sources; readonly stances: ProjectStances; readonly joined: JoinedReader; readonly owners: ProjectReader; readonly activeMember: ActiveMemberReader; readonly counselMatter: CounselMatterReader; readonly passagesRemoved: (ctx: CallContext, document: InformationId) => EntryShown["passageRemoved"]; readonly profiles: JurisdictionReader; readonly whole: () => CallContext; readonly clock: Clock; readonly randomness: Randomness; };
+
+n2gmfhzrf  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/litigation-holds/contract.ts ((file)), packages/slice/litigation-holds/src/expunging.ts (expungeRun), packages/slice/litigation-holds/test/workers/removed.cases.ts (Cases.the words of pressure, of a hold and of a refusal go wherever they stand, and what was done stays)
+
+nyrc5eh6z  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/slice/litigation-holds/contract.ts ((file)), packages/slice/litigation-holds/src/readings.ts ((file)), packages/slice/litigation-holds/test/workers/pressure.cases.ts (Cases.pressure recorded here is held as what it belongs to is, and with its document by the hold it prompted)
+
+ntqe6c0st  requirement  rab5ae  A signed edition may be scheduled to publish at a time the owner chooses  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    body before:
+      A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+    body now:
+      A signed edition may be set to publish at a time the owner chooses. Until then nothing of it is public. At that time every signing check runs again, the agreement of every owner included, and the edition is published only if nothing has changed; otherwise it stops, once, and needs a new signing. An owner may move or cancel the time until it comes. A litigation hold placed on the case or its project stops the scheduled publication while it stands.
+  cited at: packages/slice/litigation-holds/contract.ts ((file)), packages/slice/litigation-holds/contract.ts ((file)), packages/slice/litigation-holds/test/workers/reach.cases.ts (Cases.an edition and its draft are held by a hold on the project or that very case, and by no other)
+
+ns13gp2yp  requirement  w98yh3  That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  new entry:
+    title:
+      That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      It may be proposed that a named government act broke a named rule, or that it followed it. The rule may be a law, a policy, a court decision, a standard, a convention or the like. This is a proposed determination: a proposed interpretation of the facts, marked as that wherever it is shown.
+      
+      - **Who proposes:** an AI, or a member by hand, in the same form and on the same terms. Nothing here needs an AI. A member's proposal is no claim of their own that somebody broke a rule.
+      - **What it shows:** every piece of evidence in the project's record that was found for it and against it, each cited, with the two sides equally prominent. Where none was found against it, that is said.
+      - **Who agrees:** a member, by an explicit act of their own on that one proposal as it stands, recorded with their handle. It is never agreed to by default, in bulk, by silence or by a machine credential, and no AI agrees to its own proposal or to another AI's. The member may turn it down instead.
+      - **What it counts for:** nothing, until a member agrees. What carries it then is the evidence and the member's agreement, not who drew it up. It is never the determination that Civicsmith states by fixed steps. Where those steps show whether the act followed the rule, or that the rule asked nothing of it, that outcome stands.
+      - **Where it may stand once agreed to:** in the team's record, and in a published case, a letter or another action, with all the evidence for and against it. A reader is always shown that it is a proposed reading that a member agreed to, that it is no outcome of the fixed steps, and, where an AI helped, that one did.
+      - **What it never says:** anything of motive, cause, guilt or a person's character.
+      
+      Two teams may so publish opposite proposed determinations on the same act, each marked as an interpretation.
+  cited at: (nowhere in this package)

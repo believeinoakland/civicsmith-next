@@ -1,0 +1,11 @@
+packages/ui/subjects/src/standard-forms.ts:128 (adopted)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/ui/subjects/src/standard.ts:638 (whomItBinds)  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/ui/subjects/src/standard.ts:717 (whomItBinds)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/ui/subjects/test/subjects.test.ts:2193 (each adoption, imposition and benchmark is listed and can be withdrawn, and one withdrawn is not listed as binding)  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/ui/subjects/test/subjects.test.ts:2233 (nothing is said to bind nobody that a body made, that a law takes in, or whose links could not be read)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+exit 0

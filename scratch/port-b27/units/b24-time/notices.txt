@@ -1,0 +1,66 @@
+## in substrate-time
+n1sw3n99y  flaw  relateEvents  (open)
+  from: report by vm:31246 2027-01-01T03:23:50.859Z
+      On substrate/time `relateEvents`, kind flaw. Weight 2 where the paper gives no day, else 3. Second internal walk, story 2 (2-5), 1 January 2027, on main c8aa3b89c5; made twice.
+      A link between two events that a document states can't be recorded unless a date is chosen that was read in that document: "Choose the date that was read in the document first." A link has no date. A letter that says "we closed it because of your vote" and bears no day can't be given at all, and for a cause nothing else is offered, so it can't be recorded. The walker had to choose "September 14, 2026 · Meeting", which has nothing to do with the cause.
+      Way: Timeline > Link events > "Is given as the cause of" > A document > a passage > Say how these events are related.
+      Should: the passage that states it is enough (4gc66g, wmnd97).
+      Cause: `AttestationGiven` has two forms, a `datedFact` with or without a passage, and a member's testimony; none is a passage alone. So not the form only (ui/subjects src/timeline-forms.ts:250), which asks the same of a link as of an event.
+      To do: a passage alone as what a relation rests on, and nothing else; then the form asks no day there. Beside it, weight 4: where "Is given as the cause of" is chosen, "My own word" goes without a word of why, which part 6 of njtpakgw0 asked for, and pressing then says "Say whether a document says so, or you do."
+
+
+## in substrate-time
+nxs9vwebt  flaw  askForDate  (open)
+  from: report by vm:31149 2027-01-01T03:23:50.485Z
+      On substrate/time `askForDate`, kind flaw. Weight 3. Second internal walk, story 2 (2-4), 1 January 2027, on main c8aa3b89c5; made five times, and read in the code.
+      Every event that a member records from a document reads "Undetermined, because it can't be told yet how this was established", for good: on the timeline, on each link and each part taken, and on a person's page under what they decided and signed. Nothing is pending, and how it was established is known: a member read it on a page that is named. The same event on the member's bare word shows "Testimony D", so a paper looks worse than hearsay. On a phone it is the biggest thing of each entry.
+      Way: Timeline > Record an event > A document > a passage and its day > Record an event; open it again later.
+      Should: the grade that a member's reading of a passage earns. A person's fact read the same way earns "Capture C", "read from one passage, a single reading" (`PersonFact`, substrate/people); every other claim is graded so.
+      Cause: by the contract the grade is undetermined "until `recordDatedFacts` gives the same date at the same passage with a letter", which nothing ever does for such a date; ui/subjects src/parts.ts:664, `gradeOf`, words it `screen.subject.grade-untold`.
+      To do: give it C as it is asked for, where its day was found in the passage; where it wasn't, the mark that says so stays, and the grade is to be settled with s9p9w3. What was recorded before is read alike. A later reading by a program may still raise it. If C isn't right, then at least a sentence that is true.
+
+
+## in substrate-time
+nb4fhdsha  flaw  holdEvent  (open)
+  from: report by vm:31260 2027-01-01T03:23:51.234Z
+      On substrate/time `holdEvent`, kind flaw. Weight 3, of a named person. Second internal walk, story 2 (2-7), 1 January 2027, on main c8aa3b89c5; seen once, and read in the code there and on claude/br-undo.
+      An event recorded by mistake can't be taken back. It can only be told as "Canceled", "Postponed", "Rescheduled" or the like. A statement that was never made had to be marked "Canceled", and stays on a person's timeline, and on their page under "What they decided, signed, wrote and said", as a canceled statement of theirs.
+      Way: Timeline > Record an event, the wrong one > its page > Say what became of it.
+      Should: it is withdrawn with a reason, as a fact, a link and a claim are, readable as withdrawn and counting for nothing (c8rw4e).
+      Cause: no op withdraws an event. claude/br-undo brings the parting of two joined events and the withdrawal of somebody who took no part (nrsnf3mcc, ntzdaa84m), and not this; its rules for what rests on an event are what this needs, so it is best built upon it.
+
+
+## in substrate-time
+nzpp82m2f  flaw  CascadeReach  (open)
+  from: report by vm:31274 2027-01-01T03:23:51.592Z
+      On substrate/time `CascadeReach`, kind flaw. Weight 4. Second internal walk, story 2 (2-8), 1 January 2027, on main c8aa3b89c5; seen twice, and read in the code.
+      After each correction of an event the member reads "What was changed is recorded, but not all that may rest on it could be marked to be looked at.", though nothing in the record rested on it. A warning that always comes teaches to be ignored.
+      Way: an event > Say who it was instead, or Say what became of it.
+      Cause: src/cascade.ts answers `other_scope` of every event moved, whatever there is, since it can't see other scopes; the page says that of each. So it is on claude/br-undo.
+      Should: what is so and always is: that something in a project the member can't see from here may rest on it too, as a quiet note and no warning. It may tell nothing of whether there is any (8vc2p7). By ui/subjects' words alone, if the contract stays.
+
+## in ui-subjects
+njtpakgw0  flaw  timeline  (open)
+  from: report by vm:23327 2026-12-31T22:45:08.825Z; report by vm:31073 2027-01-01T03:23:50.096Z
+      First internal walk, E13, E14, E26, E12, E15, E16, E31, E32.
+      1. Weight 2. An event can't be recorded from a document that no question cites. Way: Record an event > A document > a passage: "No date is recorded from this document yet. Record the one it states, then choose it here", which leads away to an empty form of Find in this; what was filled in is gone, and nothing leads back. There "For which question" says "You may leave this as it is", then "Choose a question above first"; then "Refused. No member has cited or asked for this document". A court's order had to be cited in a question on a rent to date its hearing. Should: "The member records an event from a cited passage" (dmcqcw), in one place, its day read there. To do, decided by the session as technical and none of it Bob's words: the form takes the day with the passage, and the event being recorded is itself what the date is asked for (`recordDatedFacts` of substrate/time wants a door for that). Among the kinds of date there is no "filed". The help "You may leave this as it is" is ui/find's (n5nfnn1eh, claude/br-walk-find).
+      2. Weight 2, of a named person. Nothing recorded of an event can be put right: who signed it, a link between two, what became of it, one entered twice. `correctParticipant`, `withdrawEventRelation`, `setStatus` and `mergeEvents` of substrate/time are asked by no screen. Should: each with its reason, on the event's page (c8rw4e).
+      3. Weight 2. A progression that was declared can't be begun: its page has only "Revise the steps", and the subject's timeline still says "Nothing here is followed through a progression yet. Define a progression". Only the typed address /app/timeline/<subject>/<progression> has "Place something in a step" (e9kx2j). OWED.md:106 names the list of progressions as owed and says that nothing is lost by it, which isn't so. To do: that list from substrate/calendar, and "Follow it through one of these".
+      4. Weight 3, of a court. A hearing of 21 January 2027 stands under "What they did" on 31 December 2026, like the filing and the order that took place. Cause: src/timeline-forms.ts, `STATUSES`: `scheduled` is "It took place, or is still to come as planned". To do: what lies ahead of today is marked "still to come".
+      5. Weight 3. "Vote. Authorizes. Signing" is recorded and stands neither on the timeline nor on the event's page, only in Explore (wmnd97). No code here reads an event's relations. To do: at both events, with its withdrawal, and a mark where what authorizes is later than what it authorizes (here by thirteen days).
+      6. Weight 3. "Is given as the cause of", on "My own word": "Refused. Something needed for this is missing or not in a form that can be read". Everything was filled in; a cause rests only on a document that states it (4gc66g). To do: don't offer one's own word there, and say why.
+      7. Weight 4. Two fields with the id `field-whom-words` on one page, so that a label points at the wrong one. "Show certain days only", from a later day until an earlier one: "That is not a date that can be read."; both are, in the wrong order.
+      
+      On ui/subjects `timeline`, kind flaw. Second internal walk, story 2, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **2-3. Weight 3, of a named person.** Once chosen, two people of one name read alike again. The list to choose from tells them apart; then the page says "Signed it: Tobias Fenn" and "Signing · September 1, 2026 · concerning Tobias Fenn · Tobias Fenn", where one is the Harbour Master and the other the sign maker. After the wrong one was put right, exactly the same words. So a mistake of identity can't be seen by whoever reads the page. Made twice.
+      Way: Timeline of the one > a signing > Add who took part > the other > put it right by "Say who it was instead".
+      Should: where the record follows more than one of the name, what tells them apart stands beside it (b2hfhj, 96be7r). src/timeline-own.ts, src/timeline-page.ts (the event's title too).
+      
+      **2-17. Weight 4.** A signing recorded on the contract's timeline, though the same signing by the same date of the same paper stands on two others already, is taken without a word, and there are three. Should: said before, with the way to the one that is there. Joining them comes with claude/br-undo (nrsnf3mcc).
+      
+      **2-9. Weight 4.** A "·" stands alone on a line between two "Undetermined" boxes.
+      
+      Met again: part 5 of njtpakgw0, no mark where what authorizes is later than what it authorizes (a vote of 14 September "Authorizes" a signing of 1 September).
+
+

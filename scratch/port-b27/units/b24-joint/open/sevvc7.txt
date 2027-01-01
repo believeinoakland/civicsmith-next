@@ -1,0 +1,71 @@
+nmch2mazq  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  change c9vhetyp2: Harvest map §6 item 1318 (Bob, 31 December 2026, 16:51:35 UTC, in the canon viewer, on qv5na3bvp: "As recommended."): a letter says nothing of a record not shown that tells otherwise how a rule stood, and only the approving member who may see it is warned.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+      
+      Where a record that only some members may see tells otherwise how the rule stood, a letter or a filing doesn't say so. Before a member approves it, they are warned if they may see that record themselves, and they decide whether the statement stays. A member who may not see it isn't told that there is one.
+  cited at: packages/slice/determinations/contract.ts (Statement), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/saying.ts (saysOf), packages/slice/determinations/src/stating.ts ((file)), packages/slice/determinations/test/workers/evidence.cases.ts (Cases.determinations of one act read alike, and each is told once of what was laid)
+
+nbewb9am4  requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      An AI's comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine. What Civicsmith states in a determination is no such comparison: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  cited at: packages/slice/determinations/contract.ts (ComparisonProposal), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/comparing.ts ((file)), packages/slice/determinations/src/comparisons.ts (comparisonRead), packages/slice/determinations/test/workers/evidence.cases.ts (Cases.what a comparison found is told until it is laid, and decides nothing)
+
+nhgvqx727  flaw  proposeComparison  (open)
+  from: report by vm:27586 2026-12-31T21:34:33.011Z
+      **An act is missing: a rule set beside what the record shows, asked of an AI through `found/ai-exchange`, can't come to a member whole as a proposal.** `b7szx9` says that it comes as one, and item 1329 (2) that it is the proposal `proposeComparison` takes today. That act can't carry it.
+      
+      **What the job hands over** (`RuleBesideRecord`, the result of `ruleBesideRecord` in `packages/found/ai-jobs/contract.ts`; on branch `claude/sm-b21-jobs`, not on main yet). For each point asked about:
+      - how the two stand: `aligns`, `diverges` or `open`, or `null` where no usable answer came;
+      - **every** sentence that this rests on, of the rule (an exception too, where that decides) and of the record. Each is the document's own words with its place in the text. The design (`ai-exchange-design.md`, §20) has a member see them all;
+      - the days counted: from, to, how many, calendar or business;
+      - the faults that the program found in the answer, as codes, with the sentences that show each;
+      - what the AI says the documents leave open, in its own words.
+      
+      And for the whole, the documents that nobody read, since they have no words.
+      
+      **Where today's act falls short** (`contract.ts` of `slice/determinations`, lines as on main at e2fd948c21):
+      - `RowAsked` (606) and `RowCompared` (1000): `requires` is one piece and `did` is one piece or one calculation. A second sentence, such as the one that shows that an exception holds, has no place.
+      - `RowCompared` (1000): `reading` has no way to say that no usable answer came. There is no place for days counted, for faults or for what is left open. `note` is the only free text, and putting them there would make the program's own findings look like the AI's words.
+      - `ComparisonProposal` (1006): nothing names the point that a row answers. By item 1329 (3) the points are the norm's published questions, or those that the member named. Nor is there a place for unread documents; `unanswered` lists questions.
+      - `PieceAsked`: a piece is asked for by the address of a piece that is held. The job gives a sentence by its place in a document's text.
+      - `DeterminationAsked.comparison` and `setComparisonAside` (1098) take a comparison up or aside as one. By `b7szx9` a member takes, changes or leaves each point.
+      
+      **What the widened `proposeComparison`, or a new act beside it, must do:**
+      1. Take for each point the point itself, several sentences a side, the days counted, the fault codes with their sentences, and what is left open; and for the whole the unread documents. Each sentence is checked to stand in its document at that place.
+      2. Hold it as a proposal, labeled the machine's. `openComparisons` answers all of it, the faults and unread documents beside the points they weaken, so that nobody takes a point without seeing them.
+      3. Let a member take, change or leave each point by itself, and keep how it was done (`b386fv`). A point taken is a row for a determination and nothing more: what it shows still has to be laid by a member (`n6hchy`).
+      4. Hold what is left open as the AI's own words (`COMPARISON_FREE_WORDS`), judged by `slice/answer-check` before it is sent.
+      5. Go on taking the comparisons of today: those held, and those that members make by hand.
+      
+      **Who may see and take it:** as a comparison today. It is told only to somebody who may see everything it names, and the AI's own words only to somebody who may see all that its run had read. It is taken up by a member who may begin a determination in that project, never by the assistant.
+      
+      **What it says:** `aligns` and `diverges` compare, and carry no outcome (`bjt473`, `dwfzth`). Against a benchmark a point that diverges reads `below_benchmark`, as now.
+      
+      It is apart from `nbewb9am4` (`dwfzth`), which is about a proposed determination.
+      
+      **It states no breach.** Neither what the AI hands over nor the act says that a rule was broken, and the act has no place for such a statement.
+      
+      **When:** after the findings of the first internal walk are mended; nothing that is walked needs it. No team is offered the job before the conditions of `3axwg0` are met: the final rules approved, and an AI tested for the job under them. This act is to stand before that offer.

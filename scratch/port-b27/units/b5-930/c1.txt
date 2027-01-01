@@ -1,0 +1,12 @@
+(node:2068) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-23-g
+> node --no-warnings tools/build-cache/src/cli.ts check packages/edge/words packages/intake/withholding packages/intake/capture
+
+Passed: 187 tasks in 0.8 minutes
+  184 had passed before (0 from the shared cache, 184 from this machine's)
+  3 ran, 0 failed
+  slowest: @civicsmith/intake-withholding#test 48 s, @civicsmith/edge-words#test 30 s, @civicsmith/intake-capture#test 17 s
+  3 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798342508199.log

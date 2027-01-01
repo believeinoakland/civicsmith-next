@@ -1,0 +1,11 @@
+(node:11830) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11844) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+test/workers/family.ts(146,22): error TS2741: Property 'time' is missing in type '{ determinations: Determinations; stances: ProjectStances; contribute: ContributeReader; owners: ProjectReader; ... 22 more ...; obligations: Obligations; }' but required in type 'ActionDatesStart'.
+test/workers/family.ts(164,18): error TS2741: Property 'templates' is missing in type '{ determinations: Determinations; stances: ProjectStances; contribute: ContributeReader; owners: ProjectReader; ... 36 more ...; cover: CoverReader; }' but required in type 'FilingsStart'.
+test/workers/packets.cases.ts(7,30): error TS2305: Module '"@civicsmith/slice-filings"' has no exported member 'readTemplate'.
+test/workers/packets.cases.ts(7,44): error TS2305: Module '"@civicsmith/slice-filings"' has no exported member 'writeTemplate'.
+test/workers/packets.cases.ts(463,13): error TS2339: Property 'template' does not exist on type 'JsonValue'.
+test/workers/packets.cases.ts(463,23): error TS2339: Property 'version' does not exist on type 'JsonValue'.
+test/workers/packets.cases.ts(469,13): error TS2339: Property 'versions' does not exist on type 'JsonValue'.

@@ -1,0 +1,5 @@
+On ui/shell `graph` (src/kit/graph.ts), kind flaw. Weight 4. The last point of n8rh445th; read from the code.
+Explore connections from one thing to another that is three or more steps off: the picture shows what is around the start and not the chain asked for to its end. The chain stands in words beneath.
+Cause, two parts: 1. `placed` sets out a center, what is next to it and what is one step further (`NEAR`, `FAR`), and draws nothing beyond. 2. ui/find src/explore.ts, `around`, gives the picture the walk of two steps from the center alone (`FROM_ONE` in explore-seen.ts), also when an end is chosen; the walk between the two never reaches it.
+Should: with an end chosen, the picture reaches it along the most direct chain (y0f0b8).
+To do: `graph` takes a chain to draw out beyond its second ring, however long within ten steps; then `around` gives it the first path of `between`. The shell comes first: a longer walk handed to it today would be cut at the second ring and nothing would say so.

@@ -1,0 +1,8 @@
+nvjre4zx7  flaw  s9p9w3  (open)
+  from: report by vm:12575 2027-01-01T02:45:45.181Z
+      Weight 1: untrue of an office. Found by reading pull request 1437 (item 1386), ruling 1 of "unfound"; nothing was run.
+      
+      A date of an action, or of a plan's option, whose day isn't in the words cited reads "Undetermined" once it passes, and nobody is told that it passed. That is asked anew at each read. Once the cited paper is expunged nothing can be found of it, so the date reads "overdue" again, and everybody on the action is told.
+      
+      So a team that removes a paper makes its own pages say that an office is late, by a day that nobody can look up any more and that was already in doubt.
+      

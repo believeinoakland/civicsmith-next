@@ -1,0 +1,31 @@
+n33c4cax9  flaw  freezeUses  (open)
+  from: report by Arch #17 2026-12-27T01:00:59.089Z
+      What goes wrong: in the table that `freezeUses` makes of the held uses of powers, four of the columns are never filled. The subject's class, the stated reason and the outcome are empty and marked as not looked for in every row, and the relationship reads "none held" in every row (`NOT_LOOKED_FOR`, `src/uses.ts`). Nothing beneath holds them for an act: the event kinds discretion, waiver and assessment of `substrate/time` have no provision, stated reason or outcome.
+      
+      What it breaks: `ka8qc0` (each use of a power is an event with decider, subject, date, provision, stated reason and outcome; for a waiver its scope, conditions and expiry) and `9pqt3j` (the share of each outcome by decider, subject, the subject's class, period, stated reason or relationship; consistency among like cases; reasons missing or repeated word for word). So a member can't measure from the record whether like cases were treated alike, nor what those treated otherwise have in common. By hand they can: a table of their own, declared as a dataset. `consistency` of `substrate/analysis` is a name for a calculation without a recipe of its own, and no screen freezes the uses, links an act to a power, or compares by a column.
+      
+      What to do: hold provision, reason and outcome with the act, each cited; answer the four columns from what is held, and "not looked for" only where nobody has; then a recipe for consistency, and the screens (`ui/subjects`). It is a unit of its own over several packages, not a small mend.
+      
+      How sure: read in the code on main (17739a78c) on 27 December 2026, no test run. Bob wrote the same day that the pattern of inconsistency is often a central element of a case; the question of what a policy holds an office to is `q5xdnrxsn` on `nyrt0k`, and doesn't hold this up.
+
+n0rwsrgd4  flaw  tableValidOn  (open)
+  from: report by vm:7485 2026-12-27T03:17:33.391Z
+      `tableValidOn` (`table_valid_on`) can answer an older edition, or `none_settles`, with nothing said, where the edition valid on that day was read in a letter whose file gave way since. Found by reading (the blind reading of half B of pull request 935), not run.
+      
+      Who meets it: a member who sees the letter, once `registerSentLetters` is called and a passage is taken out of the kept copy. The edition read from the old file goes, and the one before it answers. Item 931 (3) and (c), and `tnxf4b`, ask that an answer in which an older one counts again carries the note that something read in the letter was removed, and the day. `tables_removed` tells it of the letter alone, which nobody who asks by the vintage is led to.
+      
+      What a mend needs:
+      - `ValidOn` carries `removed`, by `removedNotes` of `kernel/passages`, about `other`, to whoever could see the declaration, its project included; the assistant is told to say it (`src/model-uses.ts`).
+      - The note must be the same before and after `datasets-expunged` runs. That run sets the row's `vintage_key` and `vintage` to null (`src/expunged.ts`), so by then nothing finds the row by the key asked. A mark is needed, kept as the row is emptied. It may not hold the vintage's key plainly, nor a plain digest of it, since the key is what was read of the letter (`qx9bnd`, items 925 and 936): a digest keyed by the secret that the package's stand-ins use would do.
+      - What days the edition covered can't be kept either, so the note would stand on any day asked of that vintage, as it does on an office's holder in `substrate/organisations`.
+      - A frozen table of uses has no document of its own and follows its events: it is to be judged as `tablesRead` of `src/removed.ts` does.
+
+n3bed8cv3  contract  substrate/datasets: who must act is not stated  (open)
+  from: report by ci 2026-12-27T04:03:02.919Z
+      In the contract of 705rzq:
+      The change of this contract (merge 23dbbbe7b2a3) doesn't say which packages must act on it.
+      
+      Lines that can't be read:
+      - `substrate/money`, `substrate/money-sums`, `substrate/contracts`, `substrate/calendar`, `substrate/obligations`, `substrate/organisations` * -> none: comments.
+      
+      Decide who must act, raise it to them with `canon notice <package> <item> <file> --kind contract --packages <package>,...`, and close this one.

@@ -1,0 +1,5 @@
+The page Power says of a proposal on an office's act that is set aside that it can be taken up later, and no page takes one up. The words: `screen.power.aside-help` ("It is kept with the proposal, which can still be taken up later."), beside the field for why, and those of the act `set_aside_office_acts_proposal` ("It can still be taken up later."), both drawn by settingAside in packages/ui/subjects/src/power-proposed.ts. Its askProposed asks for the open ones alone (no `aside`), and the kind "offices" in the project's list gives no address, so the list itself says that these can't be taken up on any page yet.
+
+So the page promises what no page lets a member do (canon b386fv: "A member may still take it up later, like any other"). Found by reading the code on claude/sm-b18-aside, not by a run.
+
+To mend: as the page Calculation does it (asideHere in packages/ui/subjects/src/calculation-proposed.ts): ask for those set aside, show them with setAside of ui/shell and the act that takes up an open one; and have the row of the kind in packages/ui/projects/src/aside-kinds.ts lead there (its `to`).

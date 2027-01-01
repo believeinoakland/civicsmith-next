@@ -1,0 +1,83 @@
+slice/assistant AnswerJudged  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant AssistantConsumer  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant assistantDesk  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question, app/plane (changed here)
+slice/assistant assistantRoute  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question, app/plane (changed here)
+slice/assistant expungeFromAssistant  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question, ui/shell
+slice/assistant Find  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant NothingThere  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant ReadingWaits  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant readRun  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant replyRuns  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question, app/plane (changed here)
+slice/assistant RunMade  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant runProgress  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question, app/plane (changed here)
+slice/assistant RunShown  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question
+slice/assistant standingReading  changed, its comment alone  ← edge/words (changed here), ui/ai, ui/case, ui/projects (changed here), ui/question, app/plane (changed here)
+slice/counsel-packets CounselPacketsStart  changed  ← edge/words (changed here), ui/action, ui/projects (changed here)
+slice/counsel-packets expungeFromPackets  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here)
+slice/counsel-packets openTheories  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here), app/plane (changed here)
+slice/counsel-packets PacketSeen  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here)
+slice/counsel-packets packetsExpungedUnderHold  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here), app/plane (changed here)
+slice/counsel-packets proposeTheory  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here), app/plane (changed here)
+slice/counsel-packets setTheoryAside  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here)
+slice/counsel-packets startCounselPackets  changed, its comment alone  ← edge/words (changed here), ui/action, ui/projects (changed here), app/plane (changed here)
+slice/plan-replies expungeOptionProposal  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plan-replies optionProposals  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), app/plane (changed here)
+slice/plan-replies OptionProposed  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plan-replies proposalsExpungedUnderHold  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), app/plane (changed here)
+slice/plan-replies proposeOption  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), app/plane (changed here)
+slice/plan-replies startPlanReplies  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), app/plane (changed here)
+slice/plans AdoptedFrom  changed  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans adoptedProposal  changed  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans closePlan  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans commentOnPlan  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans expungeFromPlan  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans judgeCheckpoint  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans OptionAsked  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans OptionShown  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans PhaseAsked  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans PlanAct  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans planHistory  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans PlanListed  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans PlanNote  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans planNotes  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans PLANS_PACKAGE  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), app/plane (changed here), slice/plan-replies (changed here)
+slice/plans PlansConsumer  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans PlanShown  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), slice/plan-replies (changed here)
+slice/plans PlansStart  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans Preparation  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans recordReview  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans remindMeOfOption  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans ScenarioShown  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans setScenarioAside  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/plans startPlans  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here), app/plane (changed here), slice/plan-replies (changed here)
+slice/plans WhereItStands  changed, its comment alone  ← edge/words (changed here), ui/action, ui/matter, ui/projects (changed here)
+slice/register-imports acceptForRegisters  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/projects (changed here), ui/subjects (changed here)
+slice/register-imports openRegisterProposals  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/projects (changed here), ui/subjects (changed here), app/plane (changed here)
+slice/register-imports ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/projects (changed here), ui/subjects (changed here)
+slice/register-imports proposeForRegisters  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/projects (changed here), ui/subjects (changed here), app/plane (changed here)
+slice/register-imports RegisterProposal  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/projects (changed here), ui/subjects (changed here)
+slice/register-imports startRegisterImports  changed, its comment alone  ← edge/words (changed here), ui/find, ui/home, ui/projects (changed here), ui/subjects (changed here), app/plane (changed here), slice/case-checks (changed here)
+slice/wizard-scripts expungeScriptWords  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/wizards
+slice/wizard-scripts openScriptProposals  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here)
+slice/wizard-scripts ProposalUnknown  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here)
+slice/wizard-scripts proposeScript  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here)
+slice/wizard-scripts scriptWordsExpungedUnderHold  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), app/plane (changed here)
+slice/wizard-scripts startWizardScripts  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), app/plane (changed here)
+substrate/office-acts acceptOfficeActsProposal  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here)
+substrate/office-acts officeActsExpungedUnderHold  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here), app/plane (changed here)
+substrate/office-acts officeActsFollowExpunged  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here), app/plane (changed here)
+substrate/office-acts openOfficeActsProposals  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here), app/plane (changed here)
+substrate/office-acts proposeToOfficeActs  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here), app/plane (changed here)
+substrate/office-acts startOfficeActs  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here), app/plane (changed here), substrate/analysis, substrate/datasets
+substrate/office-acts Statement  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here)
+substrate/office-acts StatementProposal  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here)
+substrate/office-acts TextMalformed  changed, its comment alone  ← edge/words (changed here), ui/projects (changed here), ui/subjects (changed here)
+substrate/time CascadeLimit  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects (changed here)
+substrate/time CascadeReach  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects (changed here)
+substrate/time ChangesSeen  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects (changed here), substrate/norm-binding, substrate/norms (changed here)
+substrate/time eventMovesSeen  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects (changed here), slice/determinations (changed here), slice/success-records
+substrate/time importSourceRows  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects (changed here), slice/determinations (changed here), slice/follow-readings
+substrate/time TeamEvent  changed, its comment alone  ← edge/words (changed here), substrate/analysis, ui/action, ui/ai, ui/case, ui/document, ui/find, ui/matter, ui/projects (changed here), ui/subjects (changed here), substrate/calendar
+ui/subjects calculation  changed, its comment alone  ← ui/interface
+
+The merge would raise no contract notice.

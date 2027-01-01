@@ -1,0 +1,1 @@
+The first part of item 1229 changes `kernel/work`, on which nearly every suite rests, so what stands ready lands with it and the suites run once. Each unit was drawn, the drawing read blind, the code read by somebody other than its writer, and the readers' own mends by somebody else again. `n2qxdsb3z` stays open until the other packages of `slice/` and the screens follow.

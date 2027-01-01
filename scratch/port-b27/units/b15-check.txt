@@ -1,0 +1,47 @@
+(node:2480) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b15-small
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/money packages/substrate/obligations packages/slice/question-reading packages/edge/words
+
+--- @civicsmith/slice-question-reading#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an occurrence of a duty with limits is graded by the amounts and rests on their papers, and by none that some of its readers may not see (34952.726621ms)
+  Error [AssertionError]: Values are not strictly equal:
+  
+  
+  [Diff] Actual / Expected
+  
+  
+  -   null
+  +   'C'
+  
+      at test/workers/conditions.cases.ts:385:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'C',
+    operator: 'strictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 200 tasks in 10.2 minutes
+  109 had passed before (7 from the shared cache, 102 from this machine's)
+  91 ran, 1 failed
+  failed: @civicsmith/slice-question-reading#test
+  slowest: @civicsmith/substrate-obligations#test 609 s, @civicsmith/substrate-money#test 284 s, @civicsmith/slice-question-reading#test 270 s, @civicsmith/edge-words#test 241 s, @civicsmith/slice-docket#typecheck 32 s, @civicsmith/slice-answer-check#typecheck 31 s, @civicsmith/world-drafts#typecheck 28 s, @civicsmith/slice-case-check-forms#typecheck 24 s
+  80 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 10 times while the tests ran (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone); before that it had answered for all of them
+  the whole output: .turbo/check-1798588572328.log
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	12m25.085s
+user	14m15.773s
+sys	0m44.081s
