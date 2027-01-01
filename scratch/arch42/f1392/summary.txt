@@ -18,11 +18,11 @@ docs/engineering/slices/SUMMARY.md: thirteen places, line numbers as on main ce9
 
 5. Line 102, "- A case with an unnamed source gives the day"
    Add below it a line of its own:
-   - **A paper that somebody handed to a member.** As the member adds it, they are asked once who gave it: an office or a public body, a person, or nobody. The word of whoever brought it in is enough for a case to say so, and the case prints the office's name as they wrote it. That a person who isn't named gave the same paper too is never told in a case or on a docket *(sessions' decisions)*.
+   - **A paper that somebody handed to a member.** As the member adds it, they are asked once who gave it: an office or a public body, a person, or nobody. The word of whoever brought it in is enough for a case to say so, and the case prints the office's name as they wrote it. That a person who isn't named gave the same paper too is never told outside the team *(sessions' decisions)*.
 
 6. Line 117, "- What was dated from a canceled meeting"
    Add below it a line of its own:
-   - **An event entered by mistake.** Any member withdraws what they can see of it, with a reason, and whoever could see that may bring it back. One from a public register can't be withdrawn. What rests on a withdrawn event stays without its day, and no duty or step is called late because of that: it is undetermined. What the event had set off for a duty is gone until it is brought back, and the member reads first which duties those are. A payment dated by it has no day, and money tied to a withdrawn award isn't counted as committed *(sessions' decisions)*.
+   - **An event entered by mistake.** Any member withdraws what they can see of it, with a reason, and whoever could see that may bring it back. One from a public register can't be withdrawn. What rests on a withdrawn event stays without its day, and no duty or step is called late because of that: it is undetermined. What the event had set off for a duty is gone until it is brought back, and the member reads first which duties those are. A payment dated by it has no day, money tied to a withdrawn award isn't counted as committed, and a harm or a cure that goes by it is still told, with that word, though the cure counts no more *(sessions' decisions)*.
 
 7. Line 123, "- **Seeing your own cover.**"
    After: "Only they see it, signed in *(your ruling)*."
@@ -50,4 +50,4 @@ docs/engineering/slices/SUMMARY.md: thirteen places, line numbers as on main ce9
 13. Line 171, "- In a complete copy, each member who may see a source"
    Add at its end: " Administrators lock in the same way which cover name is whose; what none of them locked in time is lost, and those names have to be given anew *(a session's decision)*."
 
-Place 1 stands only while 2acn4m does: it goes again if Bob answers otherwise. The last sentence of place 5 goes if claude/br-file-names lands with this (nc0e1h7t1).
+Place 1 stands only while 2acn4m does: it goes again if Bob answers otherwise.

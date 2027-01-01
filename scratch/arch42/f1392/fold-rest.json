@@ -145,6 +145,18 @@
    "key": "bas156",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "3jyfzs",
+   "body": "The link from a source to a person the record examines is protected. It takes its own narrowest visibility. Only active members can be named as its readers. The members who may read it are told that there is one. Whom it joins, and what shows that, each of them is shown only by an act of their own, which is written down with who and when. They alone may see who read it; an administrator who isn't one of them learns nothing of it. When one is removed for good, what is kept is an opaque mark of it, which members could read it, and a fingerprint of the source and the person together, so that no part of an older copy brings the link back, even where the same two were linked again meanwhile. The fingerprint is made with a secret held outside the record, so the record alone doesn't let anyone find by trying whom a removed link joined. No page shows any of this, and it leaves the team only locked, for the members who could read the link.",
+   "note": "A name that no active member holds is refused as a reader, since whoever joined later under it would have got the link (item 1392)."
+  },
+  {
+   "op": "source",
+   "key": "3jyfzs",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
   }
  ]
 }

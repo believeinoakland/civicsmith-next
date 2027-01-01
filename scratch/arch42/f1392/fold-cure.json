@@ -1,0 +1,30 @@
+{
+ "reason": "Harvest map §6 item 1392: what goes by an event withdrawn as recorded by mistake, in an escalation and in a plan, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1392",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "v2vz12",
+   "body": "Ending is a member's act. It is refused, naming what is missing, unless one of two things holds.\n\n- **Restored.** Every norm the escalation pursues is settled, and the consequences read addressed. A norm is settled by a recorded cure of either kind (a later act that followed it, or the act undone by the office), one made before the escalation opened too; or because the evidence now shows that it was not broken. At least one is settled by a cure. The page says of each cure whether the norm was followed or the act undone.\n- **No breach.** The evidence now shows of every norm pursued that it was not broken: it was followed, or it asked nothing of the act. Nothing is asked of the consequences then.\n\nA new determination of the same act never shows that a breach was put right, since the evidence on one act reads alike in all its determinations. An undetermined outcome shows neither ending. Nor does a cure that goes by an event withdrawn as a mistake, to whoever could see that event and sees nothing else of it, until it is brought back. Where that was the event of the breach itself, they can't end the escalation either way.\n\nThe consequences stay with the breach, whichever determination of the act is the newest. While the evidence shows the breach, one that was cured too, members add to them and say that they were put right. Where it comes to show no breach, they stay and say so, and nothing is added. They are then no harm of any breach: no total adds them up. The one change they still take is to be settled as measuring zero, by a member, where the norm is shown to have been followed or to have asked nothing. If the breach is shown again, that zero reads undetermined until a member revises it. Consequences never recorded read undetermined and block the end as restored. A team that judges the breach did no harm records an assessed part saying so, and addresses it.\n\nWhere one norm was never broken and another was put right, it ends as restored: the page says of each norm what shows it, and never that the office put right the one it hadn't broken, and what was recorded as harm for that one is settled first, as measuring zero. An ended escalation is never reopened; a new breach is a new determination.",
+   "note": "A cure whose event was withdrawn settles nothing for whoever could see the event, and how a breach reads isn't told them once its own event was withdrawn."
+  },
+  {
+   "op": "source",
+   "key": "v2vz12",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  },
+  {
+   "op": "edit",
+   "key": "h9ewz1",
+   "body": "Each matter records what the team wants to come of it, in the team's own words, and shows a plain state: documented, fix offered, acting, fixed, stopped, ended.\n\nWhere a matter's breach, or a cure of it while no other cure stands, goes by an event that was withdrawn as a mistake, the matter reads undetermined to whoever could see that event and sees nothing else of it, and not as one that nobody put right. So it does in what a closed plan keeps. One whose escalation has ended stays ended where the withdrawn event is only that of the later act.",
+   "note": "A matter would else read as one that the office never put right, because somebody withdrew an event."
+  },
+  {
+   "op": "source",
+   "key": "h9ewz1",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1392"
+  }
+ ]
+}
