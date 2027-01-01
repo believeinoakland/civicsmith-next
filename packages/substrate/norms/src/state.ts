@@ -9,7 +9,15 @@ import { passageStands, readBefore } from "@civicsmith/kernel-passages";
 import { bundleHeld, heldAndVisible, type MechanicalOperation, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
-import { dateGiven, eventDateHeld, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  type EventId,
+  eventDateHeld,
+  eventKnownAs,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
@@ -164,13 +172,29 @@ export class NormsState {
 
   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it; or did, till
    *  what the call saw of it was withdrawn, so that what names it stays, with a day that isn't known. No act rests anything
-   *  new on one by this (`eventSeen`). With no sight none is hidden, and one that nothing states any more has no when
-   *  (`whenOf`). */
+   *  new on one by this (`eventSeen`). Of one with others joined into it, what was kept by this id of it at the instant
+   *  given is told to whoever knew it by that, or saw the one event by then (`knownBy`), and to nobody else. With no sight
+   *  none is hidden, and one that nothing states any more has no when (`whenOf`). */
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  seesEvent(ctx: Asker, event: unknown): boolean {
-    if (ctx === NO_SIGHT || eventOf(this.given.time, ctx, event).ok) return true;
-    return typeof event === "string" && eventWithdrawn(this.given.time, ctx, event).length > 0;
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  seesEvent(ctx: Asker, event: string, at: Instant): boolean {
+    if (ctx === NO_SIGHT) return true;
+    const { time } = this.given;
+    const read = eventOf(time, ctx, event);
+    if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
+    if (!read.ok && eventWithdrawn(time, ctx, event).length === 0) return false;
+    return knownBy(time, ctx, event as Id<string>, at).length > 0;
+  }
+
+  /** The id by which an event that the call is told of is answered to it, and by which what it writes names one: the one
+   *  given, where it knew the event by that (`eventKnownAs`), so that no id names another that was joined to it, and each
+   *  member has their own still once two are parted. What is asked within goes by the id that is kept. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  knownAs(ctx: CallContext, event: string): EventId {
+    const read = eventOf(this.given.time, ctx, event);
+    const isOne = read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"));
+    return isOne ? (event as EventId) : eventKnownAs(this.given.time, ctx, event as Id<string>);
   }
 
   /** The event's when as the call may read it: `null` where it is not answered to the call, where nothing states one,

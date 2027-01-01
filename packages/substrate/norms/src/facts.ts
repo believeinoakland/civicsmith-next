@@ -491,7 +491,10 @@ export function factSeen(
   state: NormsState,
   ctx: CallContext,
   id: string,
-  sees: Sees = { passage: (one, at) => state.seesPassage(ctx, one, at), event: (one) => state.seesEvent(ctx, one) },
+  sees: Sees = {
+    passage: (one, at) => state.seesPassage(ctx, one, at),
+    event: (one, at) => state.seesEvent(ctx, one, at),
+  },
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const index = factIndex(state, id);
   if (index === null) return null;
@@ -504,7 +507,7 @@ export function factSeen(
     const isSeen = (portion: Row) => portionPassages(portion).every((one) => sees.passage(one, madeAt(portion)));
     if (!withdrawnWith(state, row).every(isSeen)) return null;
   }
-  if (!named.events.every(sees.event)) return null;
+  if (!named.events.every((one) => sees.event(one, madeAt(row)))) return null;
   if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
     const norm = state.normRow(ctx, row.norm);
     if (norm === null) return null;

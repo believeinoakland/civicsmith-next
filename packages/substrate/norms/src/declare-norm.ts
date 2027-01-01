@@ -21,8 +21,8 @@ import { acted, holdUndetermined, marked } from "./cited.ts";
 import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDeclareNorm } from "./declare.ts";
 import { tell } from "./feed.ts";
 import { keepMarks, marksToKeep, namedByDeclared } from "./marks.ts";
-import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
-import { type BoundHeld, holdsKept, normFrom, type PeriodHeld } from "./norms.ts";
+import { answered, eventsKnown, holdNames, namedEvents, namedPassages } from "./named.ts";
+import { type BoundHeld, basisKnown, boundKnown, holdsKept, normFrom, type PeriodHeld } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused } from "./refusals.ts";
 import {
@@ -456,7 +456,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
       detail: a.detail,
     });
     if (!judged.ok) return detailRefused(registered.layer, judged.code);
-    ({ detail, names } = answered(judged.value));
+    ({ detail, names } = eventsKnown(state, ctx, answered(judged.value)));
   }
   // A passage the detail names is the norm's own: seen by the caller, and covered by its restriction.
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -470,8 +470,8 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
     issuer: issuer.value,
     held: held.value,
     copy: copy.value,
-    period: period.value,
-    basis: basis.value,
+    period: { start: boundKnown(state, ctx, period.value.start), end: boundKnown(state, ctx, period.value.end) },
+    basis: basisKnown(state, ctx, basis.value),
     supersedes: a.supersedes,
     corrects,
     reason,

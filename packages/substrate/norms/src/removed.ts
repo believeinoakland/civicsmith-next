@@ -9,7 +9,7 @@ import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "
 import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import { eventAttestedOnce, eventOf as eventRead } from "@civicsmith/substrate-time";
+import { eventAttestedOnce, eventOf as eventRead, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { namesOf } from "./named.ts";
 import {
@@ -44,13 +44,14 @@ const restOf = (
 ): Rest => ({ on: passages.map(({ document }) => document), events, seenBy, at: madeAt(row) });
 
 /** A rest as the kernel judges it. An event that the call sees takes nothing more; one that it doesn't was read in the
- *  documents of any one attestation it had, so that whoever could see the event once is told that it went. */
+ *  documents of any one attestation by which it did, so that whoever could see the event once is told that it went, and
+ *  nobody else that there was one. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function readThen(state: NormsState, ctx: CallContext, { on, events, seenBy, at }: Rest): readonly ReadThen[] {
   let each: readonly (readonly string[])[] = [on];
   for (const event of events)
-    if (!state.seesEvent(ctx, event)) {
-      const attested = eventAttestedOnce(state.given.time, event as Id<string>);
+    if (!state.seesEvent(ctx, event, at)) {
+      const attested = knownBy(state.given.time, ctx, event as Id<string>, at);
       each = each.flatMap((documents) => attested.map((more) => [...documents, ...more]));
     }
   return each
