@@ -169,8 +169,9 @@ function bears(state: CalendarState, one: Case, asked: Judged, today: string): L
  *  before the day counted from. One item placed in two instances is one case. What was placed in the late stage belongs
  *  to the cases it names. Where it names no event at all, it belongs to the one item its instance holds in the stage
  *  presupposed, a case or not; where that holds several, or where the event it names is no case, to none, since what
- *  concerns another meeting says nothing of this one. None is late in an instance in which something placed was withdrawn,
- *  as the whole team saw it: that can't be told, until a member takes it out. */
+ *  concerns another meeting says nothing of this one. None is late in an instance of which something placed in the late
+ *  stage was withdrawn, as the whole team saw it: that can't be told, until a member takes it out. One withdrawn from the
+ *  stage presupposed still counts for how many that held, so that nothing comes to belong to another for it. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -189,19 +190,24 @@ function casesOf(
   );
   const cases = new Map<string, Case | null>();
   let counted = 0;
-  const instances = new Map<string, { readonly held: Set<string>; readonly later: string[] }>();
-  /** The instances in which something was placed of which what was open to the team was withdrawn. */
+  const instances = new Map<
+    string,
+    { readonly held: Set<string>; readonly gone: Set<string>; readonly later: string[] }
+  >();
+  /** The instances in whose late stage something was placed of which what was open to the team was withdrawn. */
   const withdrawn = new Set<string>();
   for (const row of rows) {
     const entity = text(row.entity);
-    const instance = instances.get(entity) ?? { held: new Set<string>(), later: [] };
+    const instance = instances.get(entity) ?? { held: new Set<string>(), gone: new Set<string>(), later: [] };
     instances.set(entity, instance);
-    if (eventIdOf(text(row.item)) !== null && team.withdrawn(text(row.item) as Id<string>)) withdrawn.add(entity);
+    const isWithdrawn = eventIdOf(text(row.item)) !== null && team.withdrawn(text(row.item) as Id<string>);
     if (row.stage === asked.stage) {
+      if (isWithdrawn) withdrawn.add(entity);
       instance.later.push(text(row.item));
       continue;
     }
     const placed = text(row.item) as Id<string>;
+    if (isWithdrawn) instance.gone.add(placed);
     const event = eventIdOf(placed) === null ? null : team.event(placed);
     const document = eventIdOf(placed) === null ? team.document(placed) : null;
     if (event === null && document === null) continue;
@@ -220,12 +226,12 @@ function casesOf(
   }
   /** The cases beside which something was withdrawn that may have been there in time. */
   const beside = new Set([...instances].flatMap(([entity, { held }]) => (withdrawn.has(entity) ? [...held] : [])));
-  for (const { held, later } of instances.values())
+  for (const { held, gone, later } of instances.values())
     for (const item of later) {
       const one = laterOf(state, team, item as Id<string>);
       if (one === null) continue;
       const named = [...one.of].filter((id) => cases.has(id));
-      const alone = !one.names && held.size === 1;
+      const alone = !one.names && held.size + gone.size === 1;
       for (const id of alone ? held : named) cases.get(id)?.later.set(one.item, one);
     }
   return [...cases]
