@@ -1,0 +1,4 @@
+# For the reader of "picture", from the coordinator, who looked at the screenshots
+- five-phone.png: good; the chain is whole and clear.
+- six.png (page 1000 wide): the picture is 1,069 x 702 in a box of some 915, and begins scrolled so that the other party to all six lines is out of sight on the right, and "Harbor Fund" and "Public Works" are cut at the left edge. Nothing lies outside the frame, but what a member SEES first is what nq3es252q complained of (lines leave at both sides, can't be matched with what they lead to). Weigh: a picture only a little wider than its box is drawn smaller, to fit, as long as its words stay readable (say not under 12 px on the screen), and only beyond that scrolls; or the ring is set out narrower. Smallest mend, no new control. Look at it again afterwards, at 1000 and at 390 wide.
+- Both things beyond paper-read.md (the fan's middle; a chain where the walk found nothing) are for you to judge.

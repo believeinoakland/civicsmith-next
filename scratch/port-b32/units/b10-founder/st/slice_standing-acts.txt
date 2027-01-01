@@ -1,0 +1,8 @@
+packages/slice/standing-acts/contract.ts:290 (AddressClosed)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/standing-acts/contract.ts:1258 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/standing-acts/src/bundles.ts:178 (wordsOf)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/standing-acts/test/workers/telling.cases.ts:172 (Cases.an act judged against a document the call may not see answers as one not held)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later

@@ -1,0 +1,40 @@
+nk11dd1v5  flaw  CalculationKind  (open)
+  from: report by vm:12116 2026-12-29T20:49:28.692Z
+      What is missing: the tables of what offices did are whole since item 1221 (`freezeUses`, `freezeOccurrences`, `frozenStands` and `actsOfTable` of `substrate/datasets`), but nobody can measure like cases by them yet.
+      
+      - No recipe: `consistency`, `outcome_share`, `before_after`, `reasons_missing`, `reasons_repeated` and `waiver_share` of `substrate/analysis` are names of calculations without a recipe of their own.
+      - No screen: none freezes the uses of a power or a duty's acts, says what makes two cases alike, or shows those that ended otherwise; and `edge/words` has no words for the tables' columns and the codes in their cells (`covered`, `reason_said`, `decision_said`, `decision`, `state`).
+      
+      What it breaks: `9pqt3j`. A member can't learn from the record whether like cases were treated alike, nor what those treated otherwise have in common.
+      
+      What to do: units 4 (`substrate/like-cases`, its contract is on paper) and 5 (the screens, `ui/subjects`, with the words) of docs/engineering/slices/port/owed/like-cases.md. Before unit 4 is built, its contract is brought in line with the tables, as docs/engineering/slices/contracts/like-cases-units-3-4.md says.
+      
+      It takes the place of notice n33c4cax9, whose columns are filled.
+
+nbzz8je6z  flaw  EvidenceOf  (open)
+  from: report by vm:3828 2027-01-01T03:49:10.384Z
+      On substrate/analysis `EvidenceOf`, kind flaw. Weight 3, of a government. Nobody meets it until a screen both joins two events and names a duty's time as what a calculation measures; today none does either.
+      A duty that an event set running, and that a calculation measures as met, reads as overdue once that event is joined into another (`mergeEvents` of substrate/time).
+      Cause, twice. The duty's time is asked for under the key made of the id of the event that stands, and the calculation is kept under the joined one's (`occurrenceEvidence`, src/calculations.ts:883, `e.occurrence = ask.occurrence`). And `startedSeen` (src/evidence.ts, last line) compares the id kept with the ids that `eventsConcerning` answers, which are those of standing events alone; so the calculation is withheld from everybody as of something they can't see, on its own page too. After `partEvents` both are right again.
+      Should: what measures the time of a joined event goes on counting for the one that stands, for whoever sees something of the joined one, and the calculation stays to be read.
+      To do: obligations asks the sources for each key whose id is all the call's (`eventIdsSeen` of substrate/time, `since` null, which comes with np05e9esh); `startedSeen` takes the id kept where it is such an id of the event found. No contract text changes.
+      To mind: whoever sees nothing of the joined event isn't told of the calculation by this. A calculation that joins neither stays as it is.
+      Found by reading the code; nothing was run.
+
+nc19ynjy1  flaw  FiguresWait  (open)
+  from: report by vm:11205 2027-01-01T04:36:33.843Z
+      On `substrate/analysis`, the refusal `figures_wait`, kind flaw. Weight 3. Where the sources of one payment differ and a calculation waits for a choice, a figure that wasn't found in the words cited for it stands beside the others with no mark.
+      Way: two figures said to be one amount, one of them typed as £90,000 from a line that prints 9000 > Calculation > work out a sum over both > "The sources differ".
+      Said: "All their figures are here", each with how settled its source calls it and links to its page and its source; nothing of the amount not being in the words cited. Its own page says it.
+      Should: the same sentence as elsewhere (s9p9w3), before one is chosen.
+      Cause: `differing` of `ui/subjects` src/calculation-figures.ts draws what the refusal tells (`fact`, `figure`, `period`, `standing`, `source`), and a page can ask nothing further by a refusal, only by an answer.
+      Steps: the refusal tells `in_text` of an amount that is `false` beside `figure`, with its name's word in `edge/words`; the page says it. The contract stands near its bound.
+
+n8myk6ymt  flaw  InputRef  (open)
+  from: report by vm:11257 2027-01-01T04:36:34.381Z
+      On `substrate/analysis` `InputRef`, kind flaw. Weight 2. A figure that a member types into a calculation with the passage that prints it is never held against that passage, and a case gives it as written there.
+      Way: Calculation > a spreadsheet of their own > tie a cell to "a figure" > "90,000", with "The passage that prints it" a line that prints 9000 > a finding that rests on it > a case.
+      Said: on the page the figure beside its passage (`inputSaid`, `ui/subjects` src/calculation-page.ts); in the case "As it was written where it was read: 90,000" (`label.input_as_read` of `slice/case-words`, filled in `calculations` of `slice/case-document` src/content.ts), and "Read from: ..." the document.
+      Should: as a figure of money has it since the unit "figures" (s9p9w3): asked once of the passage and kept with the input, and what wasn't found told as what a member entered, on the page and in the case.
+      Cause: the input `{ figure, cites }` is taken with no reader of the text. `app/plane` src/in-figures.ts has the reader of numbers; it answers `FigureReader` of `substrate/money`, and no figure without a currency yet.
+      To mind: the contract stands at 99,994 bytes of 100,000.

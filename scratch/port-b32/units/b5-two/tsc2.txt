@@ -1,0 +1,22 @@
+(node:30835) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ typecheck /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck --concurrency=2 --continue
+
+--- @civicsmith/slice-filings#typecheck
+
+> @civicsmith/slice-filings@ typecheck /home/user/sm-b5-two/packages/slice/filings
+> tsc -b test test/workers
+
+test/workers/family.ts(170,22): error TS2741: Property 'time' is missing in type '{ store: PackageStore; ops: PackageOps; record: RecordHold; scheduler: SchedulerHold; work: WorkHold; items: ItemHold; ... 20 more ...; randomness: ...; }' but required in type 'ActionDatesStart'.
+ ELIFECYCLE  Command failed with exit code 2.
+
+FAILED: 209 tasks in 2.3 minutes
+  76 had passed before (0 from the shared cache, 76 from this machine's)
+  133 ran, 1 failed
+  failed: @civicsmith/slice-filings#typecheck
+  126 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798350899582.log
+ ELIFECYCLE  Command failed with exit code 2.
+done

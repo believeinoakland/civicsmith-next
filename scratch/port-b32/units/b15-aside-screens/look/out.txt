@@ -1,0 +1,140 @@
+focus after: <button type="button" class="cs-btn" data-tone="quiet" data-pressed="" aria-pressed="true" aria-describedby="civicsmith-tip">Look at it again</button>
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+Bridge minutes INFO-3.pdf
+Set aside by ben, December 4, 2026 at 8:12 AM
+No reason is given here.
+Why it was suggested: It counts repairs.
+I'll take it from here
+== question 
+Set aside: 2
+These count for nothing here.
+Machine work
+Bridge minutes INFO-4.pdf
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: 1 of 9.
+To use it, cite it on this page.
+Machine work
+A standard
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: 1 of 9.
+To use it, cite it on this page.
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+Crews close reports early to meet the target.
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+How it was worked out: Closing times gather at the end of each month.
+Decide on this
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+The work orders
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+Counts the work orders and not the audit.
+What it says: “Fewer than half were repaired in time.”
+Safe bridges · Doesn't speak against the claim of “Two counts” · ana, December 4, 2026 at 8:12 AM
+Look at it again
+It rests on this many things: 2
+Undetermined, because it could not be read, or you may not see it
+Supports · A passage or a picture
+Undetermined, because it could not be read, or you may not see it
+Cuts against · A passage or a picture
+Accept this reading
+Change its words before accepting
+An older count
+Set aside by ben, December 4, 2026 at 8:12 AM
+No reason is given here.
+Taken up since by rosa, December 9, 2026 at 1:00 AM
+suggested by dev
+Counts the work orders and not the audit.
+What it says: “Fewer than half were repaired in time.”
+It rests on this many things: 1
+== question 
+Set aside: 1
+These count for nothing here.
+Machine work
+Ask the crews how they close a report.
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+Nobody has asked them.
+Take up this step
+Change its words before accepting
+question 1280 wide [ 1265, 1280 ] folds 5 threw 0 undefined undefined
+focus after: <button type="button" class="cs-btn" data-tone="quiet" data-pressed="" aria-pressed="true" aria-describedby="civicsmith-tip">Look at it again</button>
+question 390 wide [ 390, 390 ] folds 5 threw 0 undefined undefined
+NONE Still loading
+
+Made with Civicsmith
+document 1280 wide [ 1280, 1280 ] folds 0 threw 1 {"exceptionId":1,"text":"Uncaught","lineNumber":0,"columnNumber":15924,"scriptId":"3","url":"http://127.0.0.1:40255/interface.js","stackTrace":{"callFrames":[{"functionName":"hy","scriptId":"3","url": http://127.0.0.1:40255/interface.js:18:31200)\n    at Gi.draw (http://127.0.0.1:40255/interface.js:2:65239)\n    at t (http://127.0.0.1:40255/interface.js:2:90532)\n    at #fe (http://127.0.0.1:40255/interface.js:2:90704)","overflow":false,"properties":[{"name":"stack","type":"string","value":"Error: capture has no words for null\n    at hy (ht…#fe (http://127.0.0.1:40255/interface.js:2:90704)"},{"name":"message","type":"string","value":"capture has no words for null"}]}},"executionContextId":2}
+NONE Still loading
+
+Made with Civicsmith
+document 390 wide [ 390, 390 ] folds 0 threw 1 {"exceptionId":1,"text":"Uncaught","lineNumber":0,"columnNumber":15924,"scriptId":"3","url":"http://127.0.0.1:40255/interface.js","stackTrace":{"callFrames":[{"functionName":"hy","scriptId":"3","url": http://127.0.0.1:40255/interface.js:18:31200)\n    at Gi.draw (http://127.0.0.1:40255/interface.js:2:65239)\n    at t (http://127.0.0.1:40255/interface.js:2:90532)\n    at #fe (http://127.0.0.1:40255/interface.js:2:90704)","overflow":false,"properties":[{"name":"stack","type":"string","value":"Error: capture has no words for null\n    at hy (ht…#fe (http://127.0.0.1:40255/interface.js:2:90704)"},{"name":"message","type":"string","value":"capture has no words for null"}]}},"executionContextId":2}
+== conflict 
+Set aside: 1
+These count for nothing here.
+Machine work
+One covers more than the other. One speaks of part of the bridge.
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+Take what is recommended
+One covers more than the other.
+conflict 1280 wide [ 1280, 1280 ] folds 1 threw 0 undefined undefined
+conflict 390 wide [ 390, 390 ] folds 1 threw 0 undefined undefined
+== theme 
+Set aside: 1
+These count for nothing here.
+Machine work
+Bridge minutes INFO-1.pdf · Page 7
+Set aside by ben, December 4, 2026 at 8:12 AM
+“It was done in time.”
+It names a deferred repair.
+It belongs
+Machine work
+Bridge minutes INFO-1.pdf · Page 7
+Set aside by ben, December 4, 2026 at 8:12 AM
+No reason is given here.
+Taken up since by rosa, December 9, 2026 at 1:00 AM
+It names a deferred repair.
+theme 1280 wide [ 1280, 1280 ] folds 1 threw 0 undefined undefined
+theme 390 wide [ 390, 390 ] folds 1 threw 0 undefined undefined
+== bias 
+Set aside: 1
+These count for nothing here.
+Machine work
+On contractors' own reports · A newsroom's policy
+Set aside by ben, December 4, 2026 at 8:12 AM
+“Not the bridge we meant.”
+statements: 0
+Take it up
+bias 1280 wide [ 1280, 1280 ] folds 1 threw 0 undefined undefined
+bias 390 wide [ 390, 390 ] folds 1 threw 0 undefined undefined
+unknown ops: [
+  'imported_cases',     'resting_on',
+  'notes',              'reevaluation_of',
+  'checks_of',          'asked_of_thing',
+  'statements_bearing', 'hunches_to_clear',
+  'read_norm',          'marks_on',
+  'read_content',       'why_brought_in',
+  'unread_of',          'content_of_document',
+  'links_of',           'parts_of',
+  'sources_of',         'shown_genuine_stated',
+  'observations_of',    'capture_accounts',
+  'review_for_release', 'typings_of',
+  'stated_readings',    'resolutions_for',
+  'references_removed', 'money_facts_removed',
+  'tables_removed',     'dates_removed',
+  'connections_of',     'asserted_connections',
+  'matches_recorded',   'redactions_of',
+  'watches',            'archive_saving',
+  'photo_marks',        'my_ai'
+]

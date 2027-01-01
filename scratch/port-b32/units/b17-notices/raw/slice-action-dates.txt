@@ -1,0 +1,133 @@
+ncsyx5jcb  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+  cited at: packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/before.ts (beforeStartingRun), packages/slice/action-dates/src/outward.ts (tellsOfBreach), packages/slice/action-dates/test/workers/readers.cases.ts (Cases.what only asked for evidence is an act once it carries that a rule was not followed, and by nothing a member claims)
+
+n6avepr8k  requirement  w98yh3  That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  new entry:
+    title:
+      That a rule was broken or followed may be proposed, by an AI or a member, with all the evidence for and against, and it counts for nothing until a member agrees
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      It may be proposed that a named government act broke a named rule, or that it followed it. The rule may be a law, a policy, a court decision, a standard, a convention or the like. This is a proposed determination: a proposed interpretation of the facts, marked as that wherever it is shown.
+      
+      - **Who proposes:** an AI, or a member by hand, in the same form and on the same terms. Nothing here needs an AI. A member's proposal is no claim of their own that somebody broke a rule.
+      - **What it shows:** every piece of evidence in the project's record that was found for it and against it, each cited, with the two sides equally prominent. Where none was found against it, that is said.
+      - **Who agrees:** a member, by an explicit act of their own on that one proposal as it stands, recorded with their handle. It is never agreed to by default, in bulk, by silence or by a machine credential, and no AI agrees to its own proposal or to another AI's. The member may turn it down instead.
+      - **What it counts for:** nothing, until a member agrees. What carries it then is the evidence and the member's agreement, not who drew it up. It is never the determination that Civicsmith states by fixed steps. Where those steps show whether the act followed the rule, or that the rule asked nothing of it, that outcome stands.
+      - **Where it may stand once agreed to:** in the team's record, and in a published case, a letter or another action, with all the evidence for and against it. A reader is always shown that it is a proposed reading that a member agreed to, that it is no outcome of the fixed steps, and, where an AI helped, that one did.
+      - **What it never says:** anything of motive, cause, guilt or a person's character.
+      
+      Two teams may so publish opposite proposed determinations on the same act, each marked as an interpretation.
+  cited at: (nowhere in this package)
+
+nhha4ejby  requirement  edrpre  Who does what in Action: the member, the assistant and the system  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    body before:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+    body now:
+      **A member** declares a norm; names the act and the norms of a determination, and says which passage answers each question; may draw up by hand a proposal that a rule was broken or followed; agrees to such a proposal, an AI's or a member's, or turns it down; assesses consequences and success; chooses and declines options; judges checkpoints; states clock entries; asks for reminders; resolves each sentence pointed out; approves; sends and records the sending; opens an escalation or declines to escalate; attaches a breach action; evaluates a response; advances, declines, suspends, resumes, stops, reopens or ends an escalation; links a cure; places and releases a hold; resolves an action; closes a plan.
+      
+      **The assistant, where enabled,** prepares the comparison; proposes that an act broke or followed a rule, with all the evidence for and against; proposes options, clock entries, governing laws, a risk tier, template wording and a reply's layout; drafts filings, communications and the account of an infraction. Every one is a labeled proposal.
+      
+      **The system** states what the evidence shows of an act, norm by norm; computes dates and consequences from the record; points out assertion and policy sentences; checks every sentence against the record; proposes the next stage when a trigger is met; marks overdue entries and changed options; re-examines the plan on a response; assembles "where it stands" and the closing summary; refuses a member's own words that a rule was broken; holds back a statement of fact the record contradicts.
+  cited at: packages/slice/action-dates/contract.ts (ActionProposal), packages/slice/action-dates/contract.ts ((file))
+
+nstdvekpm  requirement  xnw2z7  That an office kept to a law's words and not to its spirit may be suggested, as a proposed reading that a member agreed to, and never as a breach  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+  new entry:
+    title:
+      That an office kept to a law's words and not to its spirit may be suggested, as a proposed reading that a member agreed to, and never as a breach
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      An office can keep to a rule and still take advantage of what it leaves open.
+    body:
+      Where a norm's words are left open, a case may suggest that an office kept to what can be checked and yet went against what the norm is for: that it isn't following the spirit of the law. This is a proposed reading of its own kind, beside "broken" and "followed", and is never called a breach.
+      
+      - **Its form** is that of a proposed determination: an AI or a member draws it up, with all the evidence for and against it, equally prominent. It counts for nothing until a member agrees by an explicit act. Wherever it is shown it is marked as a proposed reading that a member agreed to. It is never Civicsmith's own statement, nor a sentence of a member's own.
+      - **What it measures against** is what the norm is for, shown by a passage: the norm's own statement of its purpose, or what those who made it put on record. Neither a member nor an AI presumes it. Where no passage shows it, the case describes what is open and suggests nothing of the spirit.
+      - **Where it may stand:** beside the outcome "followed" of the part that can be checked, with what wasn't looked at, or beside "no measure". Never where the norm asked nothing of the act.
+      - **What it never says:** anything of motive, guilt or a person's character. What the office gained and what the people bore are shown by evidence.
+      - **In a letter or a filing** it stands only where a case states it, of the same act and the same norm.
+      
+      By itself it makes no finding one against an office. Two teams may publish opposite readings of the same norm's spirit, each marked as an interpretation.
+  cited at: (nowhere in this package)
+
+nzmw3d09e  requirement  b386fv  One accepting act covers every kind of proposal, and the record keeps how it was taken up  (open)
+  change cdzb4n32s: Harvest map §6 item 1228 (Bob, 29 December 2026, about 21:20 and 21:22 UTC, typed in chat to Arch #32: "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside"; and, of how that was read, "Yes, that's what I meant, including the signing part").
+  change c4prs44h1: Harvest map §6 items 1232 to 1237 (Bob, 29 December 2026, 21:36 to 21:44 UTC, in the canon viewer, on q0adhka2h, q86nftam3, qp7hd160h, qmq8p7kxw, qmgjrxhp0 and qsby3ezjv): what his ruling on suggestions set aside (item 1228) covers, what the owners are told, that a published case names those against its claims, that both acts are kept, and when a placement in a theme is proposed again. The readings with them are Arch #32's, marked so in the items.
+  change c3yz25g2r: Harvest map §6 items 1235 and 1237 (Bob, 29 December 2026): two readings by Arch #32, not Bob's words and marked so in the items, for him to overturn. A published case names a set-aside suggestion only where all that it rests on is open to the whole project, and says nothing of one that rests on something limited; and what it is for a theme's test or a document to have changed.
+  change cxs67jz0e: Harvest map §6 item 1232 (Bob, 29 December 2026, on q0adhka2h): what was set aside stays visible as "a list of project notes that can be referred back to and reconsidered at a later point in the investigation." The list gets its screen entry, from Port B #14's design of item 1229, checked against items 1228 and 1232 to 1237. That it is a screen of its own, and holds nothing suggested for the whole team, are Arch #32's readings, for Bob to overturn.
+  change cnak6qeey: Harvest map §6 item 1229 (a session, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1275: a suggestion that was set aside can be taken up later in the packages beneath the questions and the cases, and a placement in a theme is proposed again once the document's text differs. It carries out Bob's items 1228, 1232, 1236 and 1237.
+  change cqtys15jt: Harvest map §6 items 1229 and 1243 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull requests 1278 and 1282: a suggestion that was set aside can be taken up later in the packages of the questions and the cases too, and who sets aside one that speaks against a claim is told that a published case may name it. It carries out Bob's items 1228, 1232, 1235 and 1236.
+  change cd2e99m14: Harvest map §6 item 1249 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1294, with part 3d from 1287: the pages show what was set aside, with the act that takes it up, and the project has its list. It carries out Bob's items 1228, 1232, 1235 and 1236, and shows what his item 1244 asks of a question's page.
+    body before:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which. A member may instead set a proposal aside, with a reason if they wish. That is final: the proposal is kept, is no longer open, and is not taken up later.
+    body now:
+      One accepting act covers every kind of proposal. The member takes it up as proposed, takes it up edited, or writes their own, and the record keeps which.
+      
+      A member may instead set a proposal aside, with a reason if they wish, whether an AI or a member made it. A pattern that Civicsmith noticed, a step of a plan and a question keep rules of their own. What was set aside is no longer open, and it isn't deleted:
+      
+      - Every member who may see what it rests on still sees it in the project, marked as set aside, with who did it, when, and the reason if one was given.
+      - It stands in a place of its own, apart from what was accepted. One list, opened from the project's page, holds all that was set aside there, for members to refer back to and reconsider.
+      - Nothing in the project rests on it, counts it or takes its wording. Two things still tell of it: the published ratio of what the machine proposed to what members cited counts it as proposed, and a published case names what was set aside of the suggestions against its claims, but for those that rest on something limited, of which it says nothing.
+      - A member may still take it up later, like any other. The record then keeps both acts: who set it aside, when, and the reason if one was given; and who took it up, and when. Every member who may see what it rests on sees both.
+      
+      The list also holds a held document that was suggested for a question and turned down, which only those who may see the document see there, and the proposal to watch a source that an owner declined. A sentence pointed out in a filing is no such proposal: it is resolved.
+      
+      The pages of a question, a document, a conflict, declared bias and a theme show what was set aside there, with the act that takes it up; what exploring found and was set aside stands on its question's page, and is used by citing it there. Most other kinds are shown in the project's list alone.
+      
+      Not built yet: no page takes up those other kinds once they were set aside, though the packages beneath do. Three kinds still refuse it, and the list says that they aren't in it yet: what was suggested for the dates of an action, a draft of a case's account, and a comparison of an act with a rule.
+  cited at: packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/contract.ts ((file)), packages/slice/action-dates/src/proposals.ts (acceptRun), packages/slice/action-dates/test/workers/proposed.cases.ts (Cases.each thing proposed is held apart, and is a member's once they take it up), packages/slice/action-dates/test/workers/proposed.cases.ts (Cases.a proposal is held until it is taken up or set aside, each for good)
+
+n7jtqhner  flaw  beforeStarting  (open)
+  from: report by vm:9596 2026-12-30T00:54:00.496Z
+      What goes wrong: a member who starts an action is told that a statement of Civicsmith's can't go on it, but not which one, nor why.
+      
+      `beforeStarting` answers `refusedFor` as codes alone (`StatedRefused[]`). For `no_statement`, `judgeStated` of `slice/action`, from which it takes them, gives with each the determination and rule it is of and a reason: `not_live`, `not_stated`, `withheld`, `not_publishable`, `another_project` or `no_case`. These are dropped. *Example:* an action rests on two determinations and is to carry a statement of each; one waits for a case, the other rests on a document limited to another project. The page can only say that something can't go, with the same ways on for both.
+      
+      What it breaks: `xqks2a`, which wants "what it would refuse and why, before anything runs", and for a rule not yet stated the ways forward, which differ by the reason. The act itself tells both once it is refused.
+      
+      What has to change: each refusal that `beforeStarting` answers comes with its items and facts, as `judgeStated` has them. `beforeStartingOption` of `slice/plans` hands on the same codes. `ui/action` then says the reason and the way on beside the statement it is of (`src/start-judged.ts`, `src/stating.ts`); until then it names every way on at once.
+
+n816kt1ft  flaw  expungeFromAction  (open)
+  from: report by vm:18095 2026-12-30T01:18:05.142Z
+      What is proposed for an action, and names something since gone, keeps its words, and nobody is told that it is there.
+      
+      `openActionProposals` tells nobody of a proposal, open or set aside, that names a thing since gone (rule: how a proposal stands). `expungeFromAction` takes one by its id alone, whoever may see the action, so its words, which may repeat what was removed, go only if somebody remembers the id. The expunging of a letter takes with it the words of a proposal about it that was taken up, and not of one open or set aside.
+      
+      Against `d5kpaf` (an expunging leaves a tombstone, never the content). Read in the code, not run.
+      
+      What seems right: what is open or set aside about an entry goes with that entry, as one taken up does; and those of an action that name something since gone may be named all at once, as `proposals_of_gone` of `slice/case-drafts` names a draft's.

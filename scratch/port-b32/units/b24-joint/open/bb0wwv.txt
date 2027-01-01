@@ -1,0 +1,49 @@
+ntv65v538  flaw  followFlow  (open)
+  from: report by vm:5000 2027-01-01T01:42:42.490Z
+      On substrate/money `followFlow`, kind flaw. Untrue of a government once an AI is asked, weight 2; nothing reaches anybody now (item 1337).
+      `src/model-uses.ts`, `follow_flow`: "Follow money from one entity to others, payment by payment, each hop cited", and "since a payment may be missing". A hop is a figure of any stage or phase, and since the mend of n5mvxefq5 also one whose period lies before the moment asked, marked undetermined. An AI told so would retell a price that was only committed or adopted as a payment. `at` is told as "A moment in the accounting period followed", which it need no longer be.
+      Should: say that a hop is a figure of money that may only be planned or committed, that its stage and period are read by `read_money_fact`, and that `undetermined` stands on one whose period lies before the moment. Held until the design of what an AI is told is built.
+
+n0f30yf8q  requirement  hqqbnv  A fiscal year is read as its source prints it, and a label that names no year there is refused  (open)
+  change cagz2r0kb: Harvest map §6 item 1379 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a figure of money, a calculation, a rule's page, an office's holder and a declared step tell a member, as built in pull request 1430.
+  new entry:
+    title:
+      A fiscal year is read as its source prints it, and a label that names no year there is refused
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One year alone could else be either of two.
+    body:
+      A figure's fiscal year is kept as its source prints it, and names the year that the body calls so. Two years written one after the other, such as "2026/27", name the one that begins in the first and ends in the second. One year alone names a year only where the body names its years by one. Around the years stands nothing, or what the body's own name for a year has, or the whole is a form that the place's profile holds.
+      
+      Where the body's fiscal year is known, any other label is refused, with the names that the years near it go by. In a table, digits that may as well be a month, such as "2011/12", name a year only where the body calls it so.
+  cited at: (nowhere in this package)
+
+nygr4g9e9  flaw  recordFact  (open)
+  from: report by vm:30977 2027-01-01T03:23:48.263Z
+      On substrate/money `recordFact`, kind flaw. Weight 1: untrue of a government, by one wrong key. Second internal walk, story 1 (1-2), 1 January 2027, on main c8aa3b89c5; made twice, and read in the code.
+      A figure, or a year, that its passage doesn't have is told as the source's own, without a word. From the line "Harbour fair" of a budget that prints 9000 and "Year 2026-27", "£90,000" for FY2026-27 was taken, and "£9,000" for "2031-32". The trail then shows "Spending ... Proposed FY2026-27 £90,000 ... Capture C" above "Each column says what the figure's own source says." The passage is never shown beside it, and the row opened says only "Typed by a member".
+      Way: Money trail > Read a figure > the passage "Harbour fair" of the workbook > "£90,000", Spending, Proposed, the year > Read a figure.
+      Should: as a date, a person's fact and a rule's words already have it (s9p9w3): the passage's text is asked whether it has the number, and the year or day where the passage is where they are said to be; the answer is kept with the figure; what wasn't found is told as the member's reading, and where it can't be told, that. Nothing is refused, since a scan may be read wrongly. s9p9w3 names words, days and facts of a person, and not figures; its reason, "a reader takes what stands beside a citation for what the document says", holds for them as well, and every amount is kept "as the source printed it" (zmnmcn). Whether its body is to name figures too is for Arch.
+      To mind: a number may be printed otherwise (9000, 9,000.00, "9" in thousands, "GBP"), so "not found" is said only after the forms the source may print; a year often stands in a heading and not in the passage, so of a year only what the passage contradicts, or "can't be told".
+      Cause: no reader of the text is asked in substrate/money; ui/subjects src/money-figures.ts draws the sentence. What goes on from a figure, a comparison, a total, a case's words, has to tell it too.
+
+nvfsxd2z9  flaw  MoneyFact  (open)
+  from: report by vm:11148 2027-01-01T04:36:32.816Z; report by vm:11189 2027-01-01T04:36:33.328Z
+      On `substrate/money` `MoneyFact`, kind flaw. Weight 3. A figure that rests on another, whose amount or year wasn't found in the words cited for it, says nothing of that.
+      Way: a figure "£90,000" read from a line that prints 9000 (`inText.amount` is `false`) > a second figure recorded with that one as its source (`source: { fact }` of `recordFact`; no form of `ui/subjects` makes one, an act of another program or of the assistant may) > the second put in a trail, in a contract's checks or in a calculation.
+      Said: its row gives the amount with no mark, above "Where the words cited for it don't give it, that is said with it"; only the opened row says that it was read from "another figure", whose own page has the mark. A sum that counts the second says nothing either ("One of the figures counted here wasn't found ..." goes by each figure's own answer). So silence is taken for found.
+      Should: that the figure it rests on, however many steps down, wasn't found in the words cited for that one (s9p9w3); never that this one wasn't, since it cites no words.
+      Cause: ruling 10 of the unit "figures": only a fact whose own source is a passage is asked, and `inText` is absent of any other, in `MoneyFact`, `FactLabel` and `FigureState`.
+      To mind: a duty or a pair of amounts that goes by the second is settled by it as today (read-1.md of the unit, part 2). The contract stands at 99,869 bytes of 100,000. A mark followed down at each read has to keep to what the call may see; one kept at the recording would miss a figure corrected beneath.
+      
+      On `substrate/money` `MoneyFact`, kind flaw. Weight 3. Find lists a figure that wasn't found in the words cited for it beside its document and its capture grade, with no word of that.
+      Way: Money trail > Read a figure > "£90,000" typed from a line that prints 9000, its year "2031-32" > Find > the figure.
+      Said: the digits, the currency, the kind and the year, and beneath, the document's name and "C". Only the text as printed is left out (`as_printed`). The figure's own page, a press away, has the mark.
+      Should: that the amount, or the year, wasn't found in the words cited for it and is what a member entered (s9p9w3), among what `recordMarks` says.
+      Cause: `candidate` of src/find.ts leaves `as_printed` out and tells nothing in its place; `recordMarks` of `ui/find` src/records-said.ts has nothing to go by.
+      To mind: a part more in `shown` is told to an AI that searches as well, which item 1315 has to settle as it did for the three reads of a figure; until then it reads the digits with no word.

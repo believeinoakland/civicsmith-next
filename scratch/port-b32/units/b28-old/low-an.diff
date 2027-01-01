@@ -1,0 +1,656 @@
+diff --git a/packages/substrate/analysis/src/behind.ts b/packages/substrate/analysis/src/behind.ts
+index a1a84c2fb5..fd6314bdbf 100644
+--- a/packages/substrate/analysis/src/behind.ts
++++ b/packages/substrate/analysis/src/behind.ts
+@@ -10,5 +10,12 @@ import { countedThrough } from "@civicsmith/substrate-datasets";
+ import { factsOutside, MONEY_FACT_ID } from "@civicsmith/substrate-money";
+ import { dutiesOutside, OBLIGATION_ID } from "@civicsmith/substrate-obligations";
+-import { EVENT_ID, eventAttestedOnce, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
++import {
++  EVENT_ID,
++  eventAttestedOnce,
++  knownBy,
++  type LimitedTo,
++  limitedTo,
++  seenOrGone,
++} from "@civicsmith/substrate-time";
+ import { CALCULATION_ID } from "./declare.ts";
+ import { behindCalculation } from "./documents.ts";
+@@ -156,5 +163,5 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
+ /** Whether another package's row, which the call is answered no more, was read in letters whose file gave way and that the
+  *  call sees, or in documents that are gone and that it could see, as that package answers it: a money fact by its source,
+- *  an event by all that any one attestation of it rested on, and an obligation by what its versions name. Nothing is asked
++ *  an event by all that any one attestation rested on by which the call knew it, before any other was joined with it, and an obligation by what its versions name. Nothing is asked
+  *  where no file ever gave way and no document went. */
+ // canon:tnxf4b — The removal of cited material is never silent
+@@ -173,5 +180,5 @@ function readInLetters(state: AnalysisState, ctx: CallContext): (id: Id<string>)
+     }
+     if (parseId(EVENT_ID, id).ok)
+-      return eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.saw(ctx, one)));
++      return knownBy(state.time, ctx, id, null).some((on) => on.length > 0 && on.every((one) => state.saw(ctx, one)));
+     if (!parseId(OBLIGATION_ID, id).ok) return false;
+     duty ??= dutiesOutside(state.obligations, whole)(asked);
+diff --git a/packages/substrate/analysis/src/calculations.ts b/packages/substrate/analysis/src/calculations.ts
+index a02b13b324..4c3b712ba7 100644
+--- a/packages/substrate/analysis/src/calculations.ts
++++ b/packages/substrate/analysis/src/calculations.ts
+@@ -45,4 +45,5 @@ import type {
+   PassageUndetermined,
+ } from "@civicsmith/substrate-obligations";
++import { type EventId, keptAt, knownBy } from "@civicsmith/substrate-time";
+ import type {
+   Calculation,
+@@ -80,5 +81,5 @@ import {
+ } from "./declare.ts";
+ import { documentsBehind } from "./documents.ts";
+-import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
++import { evidenceOf, keepEvidence, keyKnown, keysOf, type Started, startedSeen } from "./evidence.ts";
+ import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
+ import {
+@@ -172,13 +173,11 @@ const evidenceSeen = (state: AnalysisState, ctx: CallContext, row: Row): readonl
+       sql`SELECT obligation, occurrence, started FROM ${CALC_EVIDENCE} WHERE calculation = ${text(row.id)} ORDER BY write_order`,
+     )
+-    .filter(
+-      (one) =>
+-        state.sees(ctx, text(one.obligation)) &&
+-        startedSeen(state, ctx, one.started === null ? null : json<Started>(one.started), text(row.made_at) as Instant),
+-    )
+-    .map((one) => ({
+-      obligation: text(one.obligation) as EvidenceOf["obligation"],
+-      occurrence: text(one.occurrence) as EvidenceOf["occurrence"],
+-    }));
++    .flatMap((one) => {
++      const obligation = text(one.obligation) as EvidenceOf["obligation"];
++      const started = one.started === null ? null : json<Started>(one.started);
++      if (!state.sees(ctx, obligation) || !startedSeen(state, ctx, started, text(row.made_at) as Instant)) return [];
++      const occurrence = text(one.occurrence) as EvidenceOf["occurrence"];
++      return [{ obligation, occurrence: keyKnown(state, ctx, obligation, { occurrence, started }) }];
++    });
+ 
+ /** Creates a calculation, evaluated at once, its results stored under the result key, as the member's act. */
+@@ -273,5 +272,8 @@ async function judgedOnce(
+     ...evidence.flatMap(({ started }) => (started !== null && "rests" in started ? started.rests.flat(2) : [])),
+   ];
+-  const now = state.nowOf(readIn);
++  const startedBy = evidence.flatMap(({ started }) =>
++    started !== null && "event" in started ? [started.event as Id<string>] : [],
++  );
++  const now = keptAt(state.time, ctx, startedBy, state.nowOf(readIn));
+   const write = (tx: Transaction): CalculationId => {
+     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
+@@ -429,6 +431,27 @@ export async function readRun(
+ }
+ 
+-/** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the
+- *  order made. A project the caller has not joined is answered as one naming nothing: an empty page. */
++/** The rows, the newest first, of the calculations made before one (`before`, its number) that name a project as focus,
++ *  or any of some inputs, or of every one. Only what a page is made by is read here: each is read whole as it is shown. */
++function calculationsBefore(
++  state: AnalysisState,
++  before: number,
++  focus: string | null,
++  inputs: readonly string[] | null,
++): readonly Row[] {
++  if (focus !== null)
++    return state.rows(
++      sql`SELECT id, seq, made_at FROM ${CALCULATION} WHERE focus = ${focus} AND seq < ${before} ORDER BY seq DESC`,
++    );
++  if (inputs === null)
++    return state.rows(sql`SELECT id, seq, made_at FROM ${CALCULATION} WHERE seq < ${before} ORDER BY seq DESC`);
++  const refs = JSON.stringify(inputs.map((one) => notedBy(state, one)));
++  return state.rows(
++    sql`SELECT id, seq, made_at FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_INPUT} WHERE ref IN (SELECT value FROM json_each(${refs}))) AND seq < ${before} ORDER BY seq DESC`,
++  );
++}
++
++/** Answers a page of the calculations that the call may see whole, the newest first: those naming a project as focus, or
++ *  any of some inputs, or every one. A project the caller has not joined is answered as one naming nothing: an empty
++ *  page. */
+ // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+ // canon:yw3b6b — A hidden project answers as an id that names nothing
+@@ -440,25 +463,22 @@ export async function calculationsOfRun(
+   const args = parseCalculationsOf(given);
+   if (!args.ok) return args;
+-  const { focus, input } = args.value;
++  const { focus } = args.value;
++  const inputs = inputsSought(args.value.input);
+   const limit = wholeIn(args.value.limit, 1, PAGE_MAX);
+-  if (limit === null || (focus === null) === (input === null)) return refuse("arguments_malformed");
++  if (limit === null || inputs === "malformed" || (focus !== null && inputs !== null))
++    return refuse("arguments_malformed");
+   // A position is the last calculation's own id, never its number, which would tell how many were made before it.
+   // canon:m3nb22 — A count is a disclosure
+   const last = args.value.after === null ? null : calculationRow(state, ctx, args.value.after);
+   if (last === null && args.value.after !== null) return refuse("position_malformed");
+-  const after = Number(last?.seq ?? 0);
+   if (focus !== null && !seesProject(ctx, focus)) return accept({ items: [], next: null, removed: [] });
+-  const rows =
+-    focus !== null
+-      ? state.rows(sql`SELECT * FROM ${CALCULATION} WHERE focus = ${focus} AND seq > ${after} ORDER BY seq`)
+-      : state.rows(
+-          sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${notedBy(state, input ?? "")} AND c.seq > ${after} ORDER BY c.seq`,
+-        );
++  const rows = calculationsBefore(state, Number(last?.seq ?? Number.MAX_SAFE_INTEGER), focus, inputs);
+   // The first page tells it of the whole list.
+   // canon:tnxf4b — The removal of cited material is never silent
+   const removed = last === null ? calculationsRemoved(state, ctx, rows) : [];
+   const items: Calculation[] = [];
+-  for (const row of rows) {
+-    if (calculationRow(state, ctx, text(row.id)) === null) continue;
++  for (const { id } of rows) {
++    const row = calculationRow(state, ctx, text(id));
++    if (row === null) continue;
+     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null, removed });
+     items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
+@@ -467,4 +487,11 @@ export async function calculationsOfRun(
+ }
+ 
++/** The inputs that a list of calculations is asked by: one, several, or `null` for none. */
++function inputsSought(input: unknown): readonly string[] | null | "malformed" {
++  if (input === null) return null;
++  const all: readonly unknown[] = Array.isArray(input) ? input : [input];
++  return all.length > 0 && all.every((one) => typeof one === "string") ? all : "malformed";
++}
++
+ /** A figure as a spreadsheet cell: its signed value, or, for a range, both its ends as text, which no formula takes for
+  *  a number; anything else as text. */
+@@ -877,5 +904,6 @@ export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id
+ 
+ /** The source obligations' `registerOccurrenceEvidence` is filled with: the accepted calculations naming the
+- *  occurrence as what they measure, that the call may see whole, each with the date its terms state it measures; and what
++ *  occurrence as what they measure, by its key, or by that of an event joined since into the one that sets it off, for
++ *  whoever knew that; that the call may see whole, each with the date its terms state it measures; and what
+  *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. */
+ // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+@@ -884,9 +912,21 @@ export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id
+ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
+   return (ctx, ask): Outcome<EvidenceRead, ForeignCode> => {
+-    const rows = state
+-      .serve()
+-      .rows(
+-        sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${ask.occurrence} IS NULL OR e.occurrence = ${ask.occurrence}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
+-      );
++    state.serve();
++    const keys = ask.occurrence === null ? null : keysOf(state, ctx, ask);
++    const named = (key: string | null, by: Id<string> | null): readonly Row[] =>
++      state
++        .rows(
++          sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${key} IS NULL OR e.occurrence = ${key}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
++        )
++        .filter((row) => by === null || knownBy(state.time, ctx, by, text(row.made_at) as Instant).length > 0);
++    // One may be named under two of the keys.
++    const rows = [
++      ...new Map(
++        (keys === null ? named(null, null) : [...keys].flatMap(([key, by]) => named(key, by))).map((row) => [
++          text(row.id),
++          row,
++        ]),
++      ).values(),
++    ].sort((a, b) => Number(a.seq) - Number(b.seq));
+     const evidence: MeasuredEvidence[] = [];
+     for (const { id } of ask.occurrence === null ? [] : rows) {
+@@ -900,18 +940,22 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
+       // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
+       const isDoubted =
+-        meets !== false && stale.length > 0 && stale.every((by) => by === "limit" || by === "withdrawn");
++        meets !== false && stale.length > 0 && stale.every(({ by }) => by === "limit" || by === "withdrawn");
++      const isCurrent = isDoubted || stale.length === 0;
+       // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
+       // it rests on.
+-      const isWithdrawn =
+-        meets === true &&
+-        (withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0 ||
+-          restsOnWithdrawn(state, ctx, text(row.id)));
++      const restsOn = meets === true ? restsOnWithdrawn(state, ctx, text(row.id)) : [];
++      const isBehind =
++        meets === true && (restsOn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
++      const withdrawn =
++        meets === true && isCurrent ? [...new Set([...restsOn, ...stale.flatMap(({ events }) => events)])].sort() : [];
+       evidence.push({
+         calculation: text(row.id) as Id<string>,
+         when: json<Terms>(row.terms).measuresOn,
+         grade: gradeSeen(state, ctx, row).grade,
+-        current: isDoubted || stale.length === 0,
+-        meets: isDoubted || isWithdrawn ? null : meets,
+-        ...stalingsTold(state, ctx, text(row.id), meets),
++        current: isCurrent,
++        // Also of one that is stale: whom that isn't told goes by this, as duties' changes are recorded (`stalings`).
++        meets: isDoubted || isBehind ? null : meets,
++        ...(withdrawn.length === 0 ? {} : { withdrawn }),
++        ...stalingsTold(state, ctx, text(row.id), isBehind ? null : meets),
+       });
+     }
+@@ -986,13 +1030,13 @@ const isOfAll = (ctx: CallContext): boolean => ctx.class === "scheduler" && ctx.
+  *  and no figure; or anything else, as a supersession. */
+ type MarkedBy = "figures" | "limit" | "other";
+-/** The same, with its figures told apart where they may read otherwise since an event was withdrawn. */
+-type StaleBy = MarkedBy | "withdrawn";
++/** The same, with its figures told apart where they may read otherwise since events were withdrawn, and these. */
++type StaleBy = { readonly by: MarkedBy | "withdrawn"; readonly events: readonly EventId[] };
+ 
+-/** Whether a cause is a mark that figures read otherwise, which they may since an event was withdrawn: as whoever it
+- *  concerns saw that event. So a mark of who never saw one stays what it was, and nothing tells them of the withdrawal. */
++/** Of a cause that is a mark that figures read otherwise, the events since whose withdrawal they may, as whoever it
++ *  concerns saw those; none of any other cause. So a mark of who never saw one stays what it was, and nothing tells them of the withdrawal. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:8ghvb1 — Undetermined is a first-class answer
+-function isByWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string, by: Cause["by"]): boolean {
+-  if (by === null || !by.startsWith(JUDGED)) return false;
++function byWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string, by: Cause["by"]): readonly EventId[] {
++  if (by === null || !by.startsWith(JUDGED)) return [];
+   const [mark] = state.rows(sql`SELECT calculation FROM ${STALED} WHERE id = ${by.slice(JUDGED.length)}`);
+   const concerned = isOfAll(ctx) ? concernedBy(state, by) : null;
+@@ -1037,5 +1081,7 @@ function staleBy(state: AnalysisState, ctx: CallContext, calculation: string): r
+   return stalingsOf(state, calculation).flatMap(({ by, lapsed }): StaleBy | readonly [] => {
+     const is = lapsed === null && (by === null || causeSeen(state, ctx, by)) ? readNow(by) : null;
+-    return is === "figures" && isByWithdrawn(state, ctx, calculation, by) ? "withdrawn" : (is ?? []);
++    if (is === null) return [];
++    const events = is === "figures" ? byWithdrawn(state, ctx, calculation, by) : [];
++    return { by: events.length > 0 ? "withdrawn" : is, events };
+   });
+ }
+@@ -1287,5 +1333,5 @@ function stalingsTold(
+   const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
+   const said = meets === false ? undefined : { meets };
+-  const isDoubt = (by: Cause["by"]) => isOfLimit(state, by) || isByWithdrawn(state, ctx, calculation, by);
++  const isDoubt = (by: Cause["by"]) => isOfLimit(state, by) || byWithdrawn(state, ctx, calculation, by).length > 0;
+   const limits = new Set(said === undefined ? [] : [...told.keys()].filter(isDoubt));
+   const stalings: NonNullable<MeasuredEvidence["stalings"]>[number][] = [...told].map(([by, stands]) => ({
+diff --git a/packages/substrate/analysis/src/declare.ts b/packages/substrate/analysis/src/declare.ts
+index ebed75ade9..d519daacde 100644
+--- a/packages/substrate/analysis/src/declare.ts
++++ b/packages/substrate/analysis/src/declare.ts
+@@ -279,5 +279,5 @@ export const exportCalculation: typeof C.exportCalculation = lookOp("export_calc
+ export const parseCalculationsOf = parser<Args<typeof C.calculationsOf>>({
+   focus: "text?",
+-  input: "text?",
++  input: "any",
+   after: "text?",
+   limit: "number",
+diff --git a/packages/substrate/analysis/src/evidence.ts b/packages/substrate/analysis/src/evidence.ts
+index 490d537e6b..ef83c6fc36 100644
+--- a/packages/substrate/analysis/src/evidence.ts
++++ b/packages/substrate/analysis/src/evidence.ts
+@@ -4,6 +4,20 @@ import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { append, type Transaction } from "@civicsmith/kernel-store";
+-import { type OccurrenceRead, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
+-import { EVENTS_CONCERNING_MAX, eventOf, eventsConcerning } from "@civicsmith/substrate-time";
++import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
++import {
++  type EvidenceAsk,
++  type ObligationId,
++  type OccurrenceRead,
++  obligationOf,
++  occurrenceAt,
++} from "@civicsmith/substrate-obligations";
++import {
++  EVENTS_CONCERNING_MAX,
++  eventIdsSeen,
++  eventKnownAs,
++  eventOf,
++  eventsConcerning,
++  knownBy,
++} from "@civicsmith/substrate-time";
+ import type { CalculationId, EvidenceOf } from "../contract.ts";
+ import { keepNames } from "./behind.ts";
+@@ -16,4 +30,7 @@ import { type Rests, restsSeen } from "./stated.ts";
+ import { CALC_EVIDENCE } from "./tables.ts";
+ 
++/** An event's id, where an act's number may stand too. */
++const EVENT = /^EVT-/;
++
+ /** What sets an occurrence running, as kept: an event, with the entity it sets it running by concerning; or what a
+  *  source's item rests on, nothing beside the obligation for a date or a recurrence. */
+@@ -39,8 +56,8 @@ export async function evidenceOf(
+     const read = await occurrenceAt(state.obligations, ctx, { obligation, occurrence, asOf });
+     if (!read.ok) return "evidence_refused";
++    const started = startedBy(state, ctx, read.value);
+     out.push({
+-      obligation: read.value.obligation,
+-      occurrence: read.value.occurrence.key,
+-      started: startedBy(state, ctx, read.value),
++      ...{ obligation: read.value.obligation, started },
++      occurrence: keyKnown(state, ctx, read.value.obligation, { occurrence: read.value.occurrence.key, started }),
+     });
+   }
+@@ -48,4 +65,32 @@ export async function evidenceOf(
+ }
+ 
++/** The key by which the call knows an occurrence, given that which it has or was named by: where others were joined into
++ *  the event that set it off, that of the event that the call knew (`eventKnownAs`), so that no other's is answered, and
++ *  each has its own again once two are parted. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const keyKnown = (
++  state: AnalysisState,
++  ctx: CallContext,
++  obligation: ObligationId,
++  { occurrence, started }: Pick<EvidenceNamed, "occurrence" | "started">,
++): EvidenceOf["occurrence"] =>
++  started === null || "rests" in started
++    ? occurrence
++    : occurrenceKeyOf(obligation, "event", eventKnownAs(state.time, ctx, started.event as Id<string>));
++
++/** The keys under which what measured an occurrence may be kept, with the event whose id each was made of, `null` where
++ *  nobody has to be asked whether the call knew it: several where others were joined into the event that sets it off. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function keysOf(
++  state: AnalysisState,
++  ctx: CallContext,
++  { obligation, occurrence, trigger }: EvidenceAsk,
++): ReadonlyMap<string, Id<string> | null> {
++  const ids = trigger.kind === "event" ? eventIdsSeen(state.time, ctx, trigger.ref as Id<string>) : [];
++  return ids.length < 2
++    ? new Map([[occurrence, null]])
++    : new Map(ids.map(({ id }) => [occurrenceKeyOf(obligation, "event", id), id as string as Id<string>]));
++}
++
+ function startedBy(state: AnalysisState, ctx: CallContext, read: OccurrenceRead): Started | null {
+   const { kind, ref } = read.occurrence.trigger;
+@@ -53,5 +98,6 @@ function startedBy(state: AnalysisState, ctx: CallContext, read: OccurrenceRead)
+     const held = obligationOf(state.obligations, ctx, read.obligation, read.asOf.slice(0, 10));
+     const trigger = held.ok ? held.value.fields.trigger : null;
+-    return trigger?.kind === "event" ? { event: ref, concerning: trigger.entity } : null;
++    const event = eventKnownAs(state.time, ctx, ref as Id<string>);
++    return trigger?.kind === "event" ? { event, concerning: trigger.entity } : null;
+   }
+   if (kind !== "source") return { rests: [] };
+@@ -81,5 +127,7 @@ export function keepEvidence(
+ 
+ /** Whether the call may see what set an occurrence running, as it was read at that instant: an event, as obligations
+- *  finds it, only where the call sees it named as concerning the one the obligation waits on. */
++ *  finds it, only where the call sees it named as concerning the one the obligation waits on; and, where that is one with
++ *  others now, where it knew the event by that id, or the two were one by then. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export function startedSeen(state: AnalysisState, ctx: CallContext, started: Started | null, at: Instant): boolean {
+@@ -92,4 +140,8 @@ export function startedSeen(state: AnalysisState, ctx: CallContext, started: Sta
+   const kinds = [event.value.kind];
+   const read = eventsConcerning(state.time, ctx, started.concerning, kinds, EVENTS_CONCERNING_MAX, window);
+-  return read.ok && read.value.events.some((one) => one.id === (started.event as Id<string>));
++  const { id, aliases } = event.value;
++  const isKnown = () => knownBy(state.time, ctx, started.event as Id<string>, at).length > 0;
++  return (
++    read.ok && read.value.events.some((one) => one.id === id) && (!aliases.some((one) => EVENT.test(one)) || isKnown())
++  );
+ }
+diff --git a/packages/substrate/analysis/src/model-uses.ts b/packages/substrate/analysis/src/model-uses.ts
+index b7e508420f..a41391b45c 100644
+--- a/packages/substrate/analysis/src/model-uses.ts
++++ b/packages/substrate/analysis/src/model-uses.ts
+@@ -166,8 +166,13 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
+     calculations_of: {
+       purpose:
+-        "List the calculations a project focuses on, or that use an input. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.",
+-      args: record("Which calculations: a project's or an input's, never both.", {
+-        focus: orNull(text("The project's id; null where an input is given.")),
+-        input: orNull(text("The input's id or key; null where a project is given.")),
++        "List calculations, the newest first: those a project focuses on, those that use an input, or every one. `removed` names a document from which something behind one that is listed no more was removed, and the day: say so.",
++      args: record("Which calculations: a project's or an input's, never both; every one where both are null.", {
++        focus: orNull(text("The project's id; null where an input is given, or for every one.")),
++        input: orNull(
++          either(
++            "An input's id or key, or several, for the calculations that use any; null where a project is given, or for every one.",
++            [text("The input's id or key."), list("The ids or keys of several.", text("An input's id or key."))],
++          ),
++        ),
+         after,
+         limit: limit(500),
+diff --git a/packages/substrate/analysis/src/read-apart.ts b/packages/substrate/analysis/src/read-apart.ts
+index 575ee6de2e..5abaf015bb 100644
+--- a/packages/substrate/analysis/src/read-apart.ts
++++ b/packages/substrate/analysis/src/read-apart.ts
+@@ -165,5 +165,5 @@ export function figuresMarked<Mark extends { readonly input: string; readonly re
+     if (one.otherwise === null) return "as made";
+     if (isOfLimit(one.otherwise)) return "limit";
+-    const isByWithdrawn = counted.get(one.ctx) ?? countsByWithdrawn(state, one.ctx, calculation);
++    const isByWithdrawn = counted.get(one.ctx) ?? countsByWithdrawn(state, one.ctx, calculation).length > 0;
+     counted.set(one.ctx, isByWithdrawn);
+     return isByWithdrawn ? "withdrawn" : "figures";
+diff --git a/packages/substrate/analysis/src/refusals.ts b/packages/substrate/analysis/src/refusals.ts
+index 07e540a54f..05b36d1358 100644
+--- a/packages/substrate/analysis/src/refusals.ts
++++ b/packages/substrate/analysis/src/refusals.ts
+@@ -5,4 +5,5 @@ import type { Refused } from "@civicsmith/kernel-grammar";
+ import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+ import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
++import type { FigureInText } from "@civicsmith/substrate-money";
+ import type { FigureLeftOutWhy, RefusedPart } from "../contract.ts";
+ import { must, refuse } from "./outcome.ts";
+@@ -22,6 +23,6 @@ export const CODES_OF = {
+ /** What is wrong, by its own code here. */
+ export const part = (
+-  name: "field" | "result" | "reason" | "why",
+-  code: RefusedPart | FigureLeftOutWhy,
++  name: "field" | "result" | "reason" | "why" | "not_in_text" | "not_in_text_beneath",
++  code: RefusedPart | FigureLeftOutWhy | keyof FigureInText,
+ ): RefusalFact => ({
+   name,
+diff --git a/packages/substrate/analysis/src/stated.ts b/packages/substrate/analysis/src/stated.ts
+index aeb5f96eee..972c3d8b7b 100644
+--- a/packages/substrate/analysis/src/stated.ts
++++ b/packages/substrate/analysis/src/stated.ts
+@@ -15,4 +15,5 @@ import {
+   eventsListed,
+   eventWithdrawn,
++  knownBy,
+ } from "@civicsmith/substrate-time";
+ import { must } from "./outcome.ts";
+@@ -29,8 +30,13 @@ export const restStands = (state: AnalysisState, id: string, at: Instant): boole
+ 
+ /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
+- *  time, one withdrawn as it was till then, anything else through the record; and a document that had gone before, where it could as that went. */
++ *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before, where it could as that went. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ function restSeen(state: AnalysisState, ctx: CallContext, id: string, at: Instant, gone: readonly string[]): boolean {
+-  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok || eventWithdrawn(state.time, ctx, id).length > 0;
++  if (id.startsWith("EVT-")) {
++    const event = eventOf(state.time, ctx, id);
++    if (event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
++    const isSeen = event.ok || eventWithdrawn(state.time, ctx, id).length > 0;
++    return isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0;
++  }
+   return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
+ }
+diff --git a/packages/substrate/analysis/src/states.ts b/packages/substrate/analysis/src/states.ts
+index 6956359c43..3acf4d0374 100644
+--- a/packages/substrate/analysis/src/states.ts
++++ b/packages/substrate/analysis/src/states.ts
+@@ -18,4 +18,5 @@ import type { AsJson, DocumentId } from "@civicsmith/substrate-entities";
+ import {
+   type FactSource,
++  type FigureInText,
+   type FigureState,
+   factOf,
+@@ -38,6 +39,17 @@ type Named = {
+   readonly standing: FigureStanding;
+   readonly source: string | null;
++  /** What of it the words cited weren't found to have, or those of the fact it was read from. */
++  readonly lacks: readonly RefusalFact[];
+ };
+ 
++/** What of a figure the words cited for it were found not to have, as a refusal tells it. */
++const lacking = (
++  name: "not_in_text" | "not_in_text_beneath",
++  found: FigureInText | undefined,
++): readonly RefusalFact[] => [
++  ...(found?.amount === false ? [part(name, "amount")] : []),
++  ...(found?.period === false ? [part(name, "period")] : []),
++];
++
+ /** What a calculation waits for: why, and the figures that a member is to choose among or to tell apart. */
+ export type Wait = { readonly why: StatesWaitCode | "one_or_two_unsaid"; readonly figures: readonly Named[] };
+@@ -126,4 +138,5 @@ export function moneyCounted(
+       standing: standingOf(fact),
+       source: sourceOf(state, ctx, fact.source),
++      lacks: [...lacking("not_in_text", fact.inText), ...lacking("not_in_text_beneath", fact.beneath)],
+     };
+   };
+@@ -465,4 +478,5 @@ export function acrossInputs(
+             standing: side.standing,
+             source: side.document,
++            lacks: [],
+           })),
+       });
+@@ -509,9 +523,10 @@ export function waitsTold(waits: readonly Wait[]): readonly RefusalFact[] {
+     if (room === 0) break;
+     told.push(why === "one_or_two_unsaid" ? part("reason", why) : reasonOf(why, CODES_OF.calc));
+-    for (const { input, fact, figure, period, standing, source } of figures.slice(0, room)) {
++    for (const { input, fact, figure, period, standing, source, lacks } of figures.slice(0, room)) {
+       told.push(inputNamed(input));
+       if (fact !== null) told.push({ name: "money_fact", value: fact });
+       if (figure !== null) told.push({ name: "figure", value: figureText(figure, fact !== null) });
+       told.push(
++        ...lacks,
+         { name: "period", value: periodText(period) },
+         { name: "standing", code: standing, owner: CODES_OF.calc },
+diff --git a/packages/substrate/analysis/src/unfound.ts b/packages/substrate/analysis/src/unfound.ts
+index eeed735193..ffd5a4e4e4 100644
+--- a/packages/substrate/analysis/src/unfound.ts
++++ b/packages/substrate/analysis/src/unfound.ts
+@@ -1,3 +1,3 @@
+-// Whether a calculation counts a figure whose own passage was found not to have its amount, or its year or day, so that
++// Whether a calculation counts a figure whose passage was found not to have its amount, or its year or day, so that
+ // it says nothing of whether a duty was met (`occurrenceEvidence`).
+ import type { CallContext } from "@civicsmith/kernel-ops";
+@@ -7,13 +7,12 @@ import { factsCounted } from "./kept.ts";
+ import type { AnalysisState } from "./state.ts";
+ 
+-/** Whether a money fact, or the fact that it was read from, has an amount or a period that its passage was found not to
+- *  have. */
++/** Whether a money fact, or the fact that it was read from in the end, has an amount or a period that its passage was found
++ *  not to have. */
+ function isUnfound(state: AnalysisState, ctx: CallContext, id: MoneyFactId): boolean {
+   const fact = factOf(state.money, ctx, id, "all");
+   if (!fact.ok) return false;
+-  const { inText, source } = fact.value;
+-  return (
+-    inText?.amount === false || inText?.period === false || ("fact" in source && isUnfound(state, ctx, source.fact))
+-  );
++  const { inText, beneath } = fact.value;
++  const found = inText ?? beneath;
++  return found?.amount === false || found?.period === false;
+ }
+ 
+diff --git a/packages/substrate/analysis/src/withdrawn.ts b/packages/substrate/analysis/src/withdrawn.ts
+index d65cd5f87d..ebe304ee7b 100644
+--- a/packages/substrate/analysis/src/withdrawn.ts
++++ b/packages/substrate/analysis/src/withdrawn.ts
+@@ -1,3 +1,3 @@
+-// Whether a calculation rests on an event of which what the call saw was withdrawn, so that it says nothing any more of
++// Which events a calculation rests on of which what the call saw was withdrawn, so that it says nothing any more of
+ // whether a duty was met, and no duty is overdue for that (`occurrenceEvidence`).
+ import type { CallContext } from "@civicsmith/kernel-ops";
+@@ -5,5 +5,5 @@ import { sql } from "@civicsmith/kernel-store";
+ import { countedThrough } from "@civicsmith/substrate-datasets";
+ import { concernsWithdrawn } from "@civicsmith/substrate-money";
+-import { eventWithdrawn } from "@civicsmith/substrate-time";
++import { type EventId, eventWithdrawn } from "@civicsmith/substrate-time";
+ import { heldAs, heldOrNone } from "./held.ts";
+ import { inputsHeld } from "./inputs.ts";
+@@ -22,8 +22,15 @@ function andBeneath(state: AnalysisState, calculation: string): ReadonlySet<stri
+ }
+ 
+-/** Whether what the call saw was withdrawn of an event by which the norm that a calculation is measured by binds or stood,
+- *  or that a table, a set or a draw it counts was made from, itself or through a calculation it takes as an input. */
++/** The id by which the call knew an event of which it sees only what was withdrawn; none for any other. */
++const withdrawnAs = (state: AnalysisState, ctx: CallContext, id: string): readonly EventId[] =>
++  eventWithdrawn(state.time, ctx, id)
++    .slice(0, 1)
++    .map(({ event }) => event);
++
++/** The events of which what the call saw was withdrawn, and by which the norm that a calculation is measured by binds or
++ *  stood, or that a table, a set or a draw it counts was made from, itself or through a calculation it takes as an input. */
+ // canon:8ghvb1 — Undetermined is a first-class answer
+-export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
++export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): readonly EventId[] {
++  const found = new Set<EventId>();
+   const under = new Set<string>();
+   const take = (ids: readonly string[]): void => {
+@@ -39,5 +46,5 @@ export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calcula
+   }
+   for (const id of under) {
+-    if (id.startsWith("EVT-") && eventWithdrawn(state.time, ctx, id).length > 0) return true;
++    if (id.startsWith("EVT-")) for (const event of withdrawnAs(state, ctx, id)) found.add(event);
+     const key = shaKey(id);
+     if (key === null) continue;
+@@ -45,18 +52,20 @@ export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calcula
+       take([...ids, ...stated.flat(2)]);
+   }
+-  return false;
++  return [...found];
+ }
+ 
+-/** Whether a payment that the figures of a calculation, or of one it takes as an input, are judged by concerns an event
+- *  withdrawn for the call since that calculation was made, by which alone two may have been told apart: that its figures
+- *  read otherwise may be for that. One made since was made without it. */
++/** The events withdrawn for the call since a calculation was made that a payment concerns which its figures, or those of
++ *  one it takes as an input, are judged by, and by which alone two may have been told apart: that its figures read
++ *  otherwise may be for these. One made since was made without it. */
+ // canon:8ghvb1 — Undetermined is a first-class answer
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+-export function countsByWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
++export function countsByWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): readonly EventId[] {
+   const [row] = state.rows(sql`SELECT made_at FROM ${CALCULATION} WHERE id = ${calculation}`);
+-  if (row === undefined) return false;
++  if (row === undefined) return [];
+   const made = Date.parse(text(row.made_at));
+-  return [...andBeneath(state, calculation)]
++  const events = [...andBeneath(state, calculation)]
+     .flatMap((one) => [...moneyUnder(state, ctx, one)])
+-    .some((id) => concernsWithdrawn(state.money, ctx, id).some(({ at }) => Date.parse(at) >= made));
++    .flatMap((id) => concernsWithdrawn(state.money, ctx, id))
++    .flatMap(({ event, at }) => (Date.parse(at) >= made ? withdrawnAs(state, ctx, event) : []));
++  return [...new Set(events)];
+ }
+diff --git a/packages/substrate/datasets/src/stated.ts b/packages/substrate/datasets/src/stated.ts
+index bb8dc3e90e..d2761815d0 100644
+--- a/packages/substrate/datasets/src/stated.ts
++++ b/packages/substrate/datasets/src/stated.ts
+@@ -17,4 +17,5 @@ import {
+   eventsListed,
+   eventWithdrawn,
++  knownBy,
+ } from "@civicsmith/substrate-time";
+ import type { UsesRead } from "./datasets.ts";
+@@ -42,5 +43,5 @@ function goneAmong(state: DatasetsState, ctx: CallContext, ids: readonly string[
+ 
+ /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
+- *  time, one withdrawn as it was till then, anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went. */
++ *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went. */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function restSeen(
+@@ -51,5 +52,10 @@ export function restSeen(
+   gone: readonly string[],
+ ): boolean {
+-  if (isEvent(id)) return eventOf(state.time, ctx, id).ok || eventWithdrawn(state.time, ctx, id).length > 0;
++  if (isEvent(id)) {
++    const event = eventOf(state.time, ctx, id);
++    if (event.ok && !event.value.aliases.some(isEvent)) return true;
++    const isSeen = event.ok || eventWithdrawn(state.time, ctx, id).length > 0;
++    return isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0;
++  }
+   return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
+ }
+diff --git a/packages/substrate/datasets/src/uses.ts b/packages/substrate/datasets/src/uses.ts
+index f2dd2f8b51..914510e87a 100644
+--- a/packages/substrate/datasets/src/uses.ts
++++ b/packages/substrate/datasets/src/uses.ts
+@@ -119,6 +119,7 @@ export function composeUses(
+     }
+     stated.beside(event.value);
+-    // That it is a use of a power asked for is told by the number too: whoever sees one such power may be told of it.
+-    stated.byAny(uses.map(({ power }) => [power]));
++    // That it is a use of a power asked for is told by the number too: whoever sees one such power may be told of it,
++    // where its own page tells them of the use.
++    stated.byAny(uses.flatMap(({ power, known = [[]] }) => known.map((documents) => [power, ...documents])));
+     if (event.value.status === "canceled") canceled += 1;
+     else undated += 1;
+@@ -142,4 +143,7 @@ export function composeUses(
+     // Each power says that the act is a use of it, and by which office.
+     for (const power of used) stated.by(power);
++    // Of an event that others were joined into, that is told to whoever knew it by a link's id, and not by the others' alone.
++    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++    for (const { known = [] } of uses) stated.byAny(known);
+     const { deciders, subjects, cells } = eventCells(event, offices, stated);
+     const { earliest, latest } = daysOf(event);

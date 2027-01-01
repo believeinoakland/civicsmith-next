@@ -1,0 +1,208 @@
+== power 1280
+focus: Close this
+   focus after choosing: SELECT 
+focus after choosing a table: Choose another
+   focus after choosing: SELECT 
+says: Say whether the column tells people's race, ethnicity, sex, age or the like.
+Power
+waive the permit fee
+
+What an office may decide, the acts that used it, and the reasons that documents give.
+
+Whose power
+Office of Planning and Building
+Given by
+Planning Code § 17.148 · provision § 17.148.050
+The part that says so
+The director may waive the fee where it works a hardship.
+In force today
+In force
+Withdraw this power
+THE ACTS THAT USED IT
+No act that you can see is linked to this power.
+Say that something the office did used this power
+Close this
+Every act linked to these powers is taken; none can be picked. The table keeps them as they stand now.
+The powers
+One rule may give several. The acts of all that you tick are taken together.
+waive the permit fee
+grant a variance from the setback
+First day
+Leave it empty for no limit.
+Last day
+Leave it empty for no limit.
+How to class those whom the acts concerned
+The class is taken from what your team holds, and is never guessed from a name.
+Don't class them
+By what they are, such as a person or an organization
+By their sector
+By where they lived
+By a column of a table that was read in
+Which table gives the class?
+Applicants 2025.csv
+the whole file
+Applicant, Ethnicity, as listed, Age
+rows: 812 · read in by ana December 4, 2026 at 8:12 AM
+Choose another
+Which column gives the class?
+Ethnicity, as listed
+Age
+Does this column say people's race, ethnicity, sex, age or the like?
+Yes, it does
+No, it doesn't
+Which project is it for?
+A table that was read in for one project alone gives a class only within that project.
+For none
+Fair permits
+Make the table
+
+Say whether the column tells people's race, ethnicity, sex, age or the like.
+
+See everything the office did, on its timeline
+wide [ 1280, 1280 ] threw 0 undefined
+== power 390
+focus: Close this
+   focus after choosing: SELECT 
+focus after choosing a table: Choose another
+   focus after choosing: SELECT 
+says: Say whether the column tells people's race, ethnicity, sex, age or the like.
+wide [ 390, 390 ] threw 0 undefined
+== table 1280
+focus: Close this
+   focus after choosing: SELECT 
+focus after look: Show which acts count
+at: /app/calculation/CALC-1
+{"question":"How often are like waivers decided alike?","terms":{"counts":"ended in the commonest way of the cases like them, alike in: Who decided, The rule","population":"The acts that this table holds, each linked by a member to a power of an office","definition":"How many acts ended in the commonest way of the cases like them, out of those that have at least one like them. A decision counts only where the office's own document tells it.","measuresOn":null,"figures":null},"period":{"value":"2025","precision":"year"},"kind":"consistency","inputs":[{"name":"acts","ref":{"table":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}],"recipe":{},"threshold":null,"methodNote":null,"evidenceOf":[],"focus":null}
+Calculation
+How often are like fee waivers decided alike?
+
+A computed fact · How often like cases ended alike · 2025
+
+Only for your team: it goes by people's race, sex, age or the like, or by words that may tell of them.
+WHICH ACTS COUNT
+What makes two cases alike?
+Who decided · The rule · Ethnicity, as listed
+Counts: 61 of 300
+What was decided can't be told or compared
+acts: 200
+Only somebody else's document tells what was decided
+acts: 30
+No other act is like them
+acts: 9
+Those that count and these add up to all 300.
+Of those that count, taken back by a later act: 3
+Left out of the table itself
+acts with no known day: 2
+acts of such a kind by the same office, linked to none of these powers: 14
+It holds what members linked, and not all that the office did.
+Groups with no commonest ending: 1, with acts: 6
+12 of 20
+60% · ended in the commonest way of the cases like them
+THE GROUPS OF LIKE CASES
+The commonest way isn't said to be the right one.
+Who decided: Dana Whitfield · The rule: Planning Code § 17.148 · provision § 17.148.050 · Ethnicity, as listed: Asian
+Granted: 12 · Denied: 8
+The commonest: Granted
+Those that ended otherwise
+acts: 20
+Who decided: Dana Whitfield, Board of Adjustments · The rule: Planning Code § 17.148 · provision § 17.148.050 · Ethnicity, as listed: Not stated
+Granted: 3 · Denied: 3
+No ending is the commonest.
+acts: 6
+METHOD
+Work out a share
+rows it was given: 41
+0.0976 · 4 of 41
+Work out a share
+rows it was given: 20
+0.6 · 12 of 20
+What went in
+a table your team holds
+Agrees · worked out December 4, 2026 at 8:12 AM · by method bio-calc/2 · nobody has accepted it yet
+Declare the table
+Ask how to work it out
+Accept this calculation
+YOUR OWN SPREADSHEET
+Bind your spreadsheet
+SPOT-CHECK
+The count is the source's own. A spot-check asks whether it is really so, by looking at a random sample.
+Samples drawn from this
+No sample that you can see has been drawn from it.
+How spot-checks work
+Draw a random sample
+Record what you saw
+wide [ 1280, 1280 ] threw 0 undefined
+== table 390
+focus: Close this
+   focus after choosing: SELECT 
+focus after look: Show which acts count
+at: /app/calculation/CALC-1
+{"question":"How often are like waivers decided alike?","terms":{"counts":"ended in the commonest way of the cases like them, alike in: Who decided, The rule","population":"The acts that this table holds, each linked by a member to a power of an office","definition":"How many acts ended in the commonest way of the cases like them, out of those that have at least one like them. A decision counts only where the office's own document tells it.","measuresOn":null,"figures":null},"period":{"value":"2025","precision":"year"},"kind":"consistency","inputs":[{"name":"acts","ref":{"table":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}],"recipe":{},"threshold":null,"methodNote":null,"evidenceOf":[],"focus":null}
+wide [ 390, 390 ] threw 0 undefined
+== like 1280
+focus: Close this
+closed, focus: Those that ended otherwise
+Calculation
+How often are like fee waivers decided alike?
+
+A computed fact · How often like cases ended alike · 2025
+
+Only for your team: it goes by people's race, sex, age or the like, or by words that may tell of them.
+WHICH ACTS COUNT
+What makes two cases alike?
+Who decided · The rule · Ethnicity, as listed
+Counts: 61 of 300
+What was decided can't be told or compared
+acts: 200
+Only somebody else's document tells what was decided
+acts: 30
+No other act is like them
+acts: 9
+Those that count and these add up to all 300.
+Of those that count, taken back by a later act: 3
+Left out of the table itself
+acts with no known day: 2
+acts of such a kind by the same office, linked to none of these powers: 14
+It holds what members linked, and not all that the office did.
+Groups with no commonest ending: 1, with acts: 6
+12 of 20
+60% · ended in the commonest way of the cases like them
+THE GROUPS OF LIKE CASES
+The commonest way isn't said to be the right one.
+Who decided: Dana Whitfield · The rule: Planning Code § 17.148 · provision § 17.148.050 · Ethnicity, as listed: Asian
+Granted: 12 · Denied: 8
+The commonest: Granted
+Those that ended otherwise
+acts: 20
+Who decided: Dana Whitfield, Board of Adjustments · The rule: Planning Code § 17.148 · provision § 17.148.050 · Ethnicity, as listed: Not stated
+Granted: 3 · Denied: 3
+No ending is the commonest.
+acts: 6
+METHOD
+Work out a share
+rows it was given: 41
+0.0976 · 4 of 41
+Work out a share
+rows it was given: 20
+0.6 · 12 of 20
+What went in
+a table your team holds
+Agrees · worked out December 4, 2026 at 8:12 AM · by method bio-calc/2 · nobody has accepted it yet
+Declare the table
+Ask how to work it out
+Accept this calculation
+YOUR OWN SPREADSHEET
+Bind your spreadsheet
+SPOT-CHECK
+The count is the source's own. A spot-check asks whether it is really so, by looking at a random sample.
+Samples drawn from this
+No sample that you can see has been drawn from it.
+How spot-checks work
+Draw a random sample
+Record what you saw
+wide [ 1280, 1280 ] threw 0 undefined
+== like 390
+focus: Close this
+closed, focus: Those that ended otherwise
+wide [ 390, 390 ] threw 0 undefined
+unknown ops: [ 'asked_of_thing' ]

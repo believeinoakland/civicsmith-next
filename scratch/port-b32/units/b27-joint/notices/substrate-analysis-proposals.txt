@@ -1,0 +1,54 @@
+nyb9fd0xk  flaw  proposeToAnalysis  (open)
+  from: report by vm:27597 2026-12-31T21:34:33.432Z
+      **An act is missing: the recipe that an AI proposes from a table through `found/ai-exchange` can't come to a member whole as a proposal.** `b7szx9` says that it comes as one, and item 1330 (1) that its result goes into the recipe proposal of today (`fahg3b`). `proposeToAnalysis` can carry only part of it, and not for every recipe.
+      
+      **What the job hands over** (`TableRecipe`, the result of `tableRecipe` in `packages/found/ai-jobs/contract.ts`; on branch `claude/sm-b21-jobs`, not on main yet):
+      - what each column holds, and of every row whether it is kept;
+      - what is done with the kept rows: grouped by which column, what is taken (sum, count, first, last or list), of which column, sorted by what and in which order;
+      - what came out, calculated by the program and never by the AI; `null` where the recipe has a fault or can't be carried out;
+      - **what the program did apart** (`DoneApart`), since no recipe of `found/calc` can say it: `rows_unnamed` (no column has a cell of its own for each row, so the kept rows can't be named), `first_or_last` (the row of the first or last day), `order_by_letters` (an order by a column of words);
+      - the faults found, as codes, for each column, row and part of the recipe, and what the AI leaves open there in its own words;
+      - whether the AI, shown what came out, said that it answers the question;
+      - rows that may be counted twice, such as a kept line "Total", and rows whose number or day is written in a form that the program doesn't read.
+      
+      **Where today's act falls short** (lines as on main at e2fd948c21):
+      - `AnalysisProposal` (`contract.ts` of `substrate/analysis-proposals`, 214): `recipe` is a bare `RecipeFor` (`substrate/analysis`, 1521), which has question, period, kind, terms, inputs and steps. There is no place for what was done apart, for faults, for what is left open, for the AI's word on the outcome, or for rows perhaps counted twice or not read.
+      - So only a recipe with nothing done apart, and with something that came out, can be proposed at all. Even then a member would adopt it without the warnings that belong to it.
+      - `RecipeFor` also needs a kind and terms. The job gives neither, and nothing says who does.
+      - `acceptAnalysisProposal` (409) makes a calculation of the steps alone. Of a recipe with something done apart it would come out otherwise than what the program made by it.
+      
+      **What the widened `proposeToAnalysis`, or a new kind of proposal in it, must do:**
+      1. Take the recipe with everything listed above, by the table's own columns and rows.
+      2. Say in plain view what was done apart. Such a recipe is held and shown, but isn't taken up as a calculation unless the calculation comes out the same. If `found/calc` can't say it, the act refuses the taking up and says which part is missing; whether the grammar learns the three is for `found/calc`.
+      3. Hold no figure as the AI's (`mm1ddk`, `pzpn62`). What came out is worked out again by the program from the table as it stands, and shown so.
+      4. Leave kind and terms to the member as they take it up, or say by which rule they are filled.
+      5. Have `openAnalysisProposals` (389) answer the recipe, the table it works on and all the warnings together. A member takes, changes or leaves it.
+      6. Hold what is left open as the AI's own words (`ANALYSIS_FREE_WORDS`), judged by `slice/answer-check` before it is sent.
+      7. Go on taking the recipes, types, structures and explanations of today.
+      
+      **To know for the wiring:** a request for a recipe runs under the part `investigate`, while this job was tried under `extract`. `RecipeAsked` (255) takes several tables, documents, money facts and calculations; the job takes one table and a question.
+      
+      **Who may see and take it:** as a proposal in analysis today. A member whose own suggestions are on, who may see everything it names and all that its run had read; and, for a run over a project, who sees that project. Never taken up by the assistant.
+      
+      **It states no breach.** Neither what the AI hands over nor the act says that a rule was broken, and the act has no place for such a statement.
+      
+      **When:** after the findings of the first internal walk are mended; nothing that is walked needs it. No team is offered the job before the conditions of `3axwg0` are met: the final rules approved, and an AI tested for the job under them. This act is to stand before that offer.
+
+nzj0zw0pn  requirement  fahg3b  The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts  (open)
+  change cax66fdsm: Harvest map §6 item 1342 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what a member sees of the five jobs asked through the exchange where an answer falls short or nothing fits, as built in pull request 1401.
+  change ckbh82yw9: Harvest map §6 items 1354 (Bob, 31 December 2026, 23:04 UTC, in the viewer, on q9dh6ccve: "As recommended.") and 1372 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): six steps of four guides, a date that passed with a reply recorded, and names in a table, as built in pull request 1418.
+  change crb2w73sy: Harvest map §6 item 1386 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what an AI is asked of two editions of a text and of a table, and what a person's, an event's, a case's and a withdrawn duty's page show, as built in pull request 1437.
+    body before:
+      The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts.
+    body now:
+      The assistant may propose a recipe from a member's question, a table's types, or a table's structure, and may explain lint. Each is a proposal a member adopts. Where a member was shown what a recipe came to, one that is proposed comes out the same. What Civicsmith's recipes can't say by themselves, such as taking the first or the last row, putting words in order, giving each name once, joining conditions by "or", asking whether a cell is empty, or giving only the first few, the member is told beside it.
+  cited at: packages/substrate/analysis-proposals/CLAUDE.md (package), packages/substrate/analysis-proposals/contract.ts ((file)), packages/substrate/analysis-proposals/contract.ts (AnalysisProposal), packages/substrate/analysis-proposals/contract.ts (AnalysisAsked), packages/substrate/analysis-proposals/contract.ts ((file)), packages/substrate/analysis-proposals/src/asking.ts (askForAnalysisRun), packages/substrate/analysis-proposals/src/proposals.ts (acceptProposalRun), packages/substrate/analysis-proposals/test/workers/proposals.cases.ts (Cases.taking a proposal up performs its act as the member's own: a calculation, a table, or a note against lint)
+
+ncgn9nxaj  flaw  askForAnalysis  (open)
+  from: report by vm:2367 2027-01-01T05:10:31.632Z
+      On substrate/analysis-proposals `askForAnalysis`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-1. Weight 3; a dead end for a team without AI.** On a calculation "Ask how to work it out" says "What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings." It is refused: "You have not switched on the assistant's suggestions. You can switch them on in your settings." In a team with no AI, and for a member with no account, the settings have no such switch. On a question, a plan and an action the same kind of button puts the work into one's queue.
+      Way: a team with no AI > a calculation > Ask how to work it out. The code says so always; the same for a table's types and structure.
+      Should: asked into the member's own queue without the switch (3f1ekm, 72p2gr). The switch says whether an AI proposes unasked, and this was asked.
+      Cause: src/asking.ts:119 refuses `suggestions_off` before anything else. Three sentences of edge/words screens.ts (7278, 7281, 7288) say the condition and go with it.

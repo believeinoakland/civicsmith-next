@@ -1,0 +1,54 @@
+## in substrate-money
+nygr4g9e9  flaw  recordFact  (open)
+  from: report by vm:30977 2027-01-01T03:23:48.263Z
+      On substrate/money `recordFact`, kind flaw. Weight 1: untrue of a government, by one wrong key. Second internal walk, story 1 (1-2), 1 January 2027, on main c8aa3b89c5; made twice, and read in the code.
+      A figure, or a year, that its passage doesn't have is told as the source's own, without a word. From the line "Harbour fair" of a budget that prints 9000 and "Year 2026-27", "£90,000" for FY2026-27 was taken, and "£9,000" for "2031-32". The trail then shows "Spending ... Proposed FY2026-27 £90,000 ... Capture C" above "Each column says what the figure's own source says." The passage is never shown beside it, and the row opened says only "Typed by a member".
+      Way: Money trail > Read a figure > the passage "Harbour fair" of the workbook > "£90,000", Spending, Proposed, the year > Read a figure.
+      Should: as a date, a person's fact and a rule's words already have it (s9p9w3): the passage's text is asked whether it has the number, and the year or day where the passage is where they are said to be; the answer is kept with the figure; what wasn't found is told as the member's reading, and where it can't be told, that. Nothing is refused, since a scan may be read wrongly. s9p9w3 names words, days and facts of a person, and not figures; its reason, "a reader takes what stands beside a citation for what the document says", holds for them as well, and every amount is kept "as the source printed it" (zmnmcn). Whether its body is to name figures too is for Arch.
+      To mind: a number may be printed otherwise (9000, 9,000.00, "9" in thousands, "GBP"), so "not found" is said only after the forms the source may print; a year often stands in a heading and not in the passage, so of a year only what the passage contradicts, or "can't be told".
+      Cause: no reader of the text is asked in substrate/money; ui/subjects src/money-figures.ts draws the sentence. What goes on from a figure, a comparison, a total, a case's words, has to tell it too.
+
+## in ui-subjects
+nsexq9g6s  flaw  moneyTrail  (open)
+  from: report by vm:26765 2026-12-31T22:18:58.007Z; report by port-b-22 2026-12-31T22:39:36.972Z; report by vm:31007 2027-01-01T03:23:48.637Z
+      First internal walk, F12, F13, F9, F10.
+      1. Weight 2. Way: "Read a figure" of a budget line, "Who paid" and "Who was paid" left out as the form says ("Only where the source names them. Otherwise leave it out"). "Recorded by ann", and it stands in the list for that moment. Opened again, it is nowhere: "Bring in a figure you hold" asks "Whose money is it?" and knows only a figure that names somebody; no list, Find or the document's page has it. So it can be neither put in a trail nor withdrawn, and most lines of a budget are of that kind. Should: each figure read can be included or left out, with a reason (81va3k, tkg27c), later too. To do: list the figures read of a document, or those a member read lately, wherever one is brought in; and on the document's own page.
+      2. Weight 3. Acts that the canon gives this screen and that the walker found nowhere on it, nor named as owed: "Why B, and what would raise it", "Get the city's own copy", "Ask a member who knows budgets", "Keep my reading as a hunch" (ctghwy). A figure's "Capture C" can't be pressed, though its document reads "Capture B".
+      3. Weight 4. "Where the money went, as a picture" with six figures between the same two: two lines leave the frame at both sides, two amounts stand nowhere, the others can't be matched with their lines, and no line shows which way the money goes.
+      4. Weight 4. "Bring in a figure you hold" lists two payments of GBP 36,000.00 alike, with no day (4 September and 27 November).
+      
+      On ui/subjects `moneyTrail`, kind flaw. Weight 3. What is left of part 2 of nsexq9g6s (first internal walk, F13), raised so that it can close for the rest.
+      The canon gives this screen three acts (ctghwy) that stand nowhere on it: "Get the city's own copy", "Ask a member who knows budgets" and "Keep my reading as a hunch". Nothing untrue is said for want of them, but the screen's own entry promises them.
+      To do: for each, look first for an act that exists elsewhere and can be led to with the figure or its document given (bringing in a document; asking a member; citing something in a question as a hunch). Build only what no act does. Where the canon should give up one of them, that is asked of Arch.
+      
+      On ui/subjects `moneyTrail`, kind flaw. Second internal walk, story 1, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **1-3. Weight 2.** Two figures are compared, a contract's £72,000.00 (Committed, 1 September) and the minutes' £72,000 (Adopted, 14 September). The page says "Undetermined, because what is recorded of the two differs, or one document gives both, and nobody has said whether they are one amount". "They are one amount, told more than once", with a reason, is refused every time: "These figures can't be recorded as one amount: what their sources say of them differs." with the three things named, and "If they are separate amounts, say that instead." So it waits for a word that it never takes, and sends the member to the other button, which is untrue: it is one price of one contract. A price approved and then signed is always so. Two members.
+      Way: Money trail > pick both rows > Compare the two > They are one amount, told more than once > a reason.
+      Should: what differs is named (pzv6rp, 08rvry), and nothing asked for that can't be given. That figures of different stage or period are never one amount is substrate/money's rule on purpose (`sayWhetherSame`, "which facts are alike"); then where they aren't alike the page offers no such button and doesn't say "nobody has said", but that they are figures of different stages, and may belong to one contract. Should members also be able to record that one price was approved and then signed, that is a tie between two figures and no one amount: say so if it is found wanted, and don't build it with this.
+      Cause: src/money-checks.ts offers both answers whatever `reconcile` of substrate/money-sums names; the sentence is edge/words codes/substrate-money-sums.ts:87. What is left of the first walk's F4.
+      
+      **1-5. Weight 3, untrue of the paper.** A payment read from a table whose row gives its day says "When it moved: Undetermined, no day stated", and "A passage that dates it would help, such as an entry in the accounts". The passage cited is that entry, and dates it. Way: any figure read as Paid from payments-2026.csv with its day as the period; open its row. What is missing is a payment event that nobody recorded. Should: say that, beside the day of its period, and let it be recorded from there ("Record when it moved", ctghwy); today a member leaves, records the event, reads the figure again and withdraws the first, for each payment. Cause: edge/words money-screens.ts:213 and :207; src/money-figures.ts:127, 166.
+      
+      **1-6. Weight 4.** "figures included: 7" counts two that were withdrawn, while the picture beside it says 5. Way: include a figure, withdraw it on its page, back to the trail. Should: "7, 2 of them withdrawn", or 5. Cause: src/money.ts:161, `included` goes by the act alone.
+
+
+## in ui-action
+ngzzwgsts  flaw  action  (open)
+  from: report by vm:4903 2027-01-01T01:42:41.872Z; report by vm:28219 2027-01-01T03:21:36.159Z
+      On ui/action `action`, kind flaw. Weight 3. The part of nbarsswsf (first internal walk, A11 and G18) that lies here; it goes with G18 in nnxmg3vdk.
+      `HolderAt` of `substrate/organisation-forms` answers `undetermined: "end_unstated"` with `begun`, the lines that began by the day and state no end. src/choosing.ts:177-179 says `screen.action.holder-untold` of it and names nobody.
+      Should: name each person of `begun` with the day their line began, and say that no end of it is stated, so that whether they still hold the office isn't known. The letter still goes to the office, and nobody is chosen for the member.
+      
+      On ui/action `action`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F20. Weight 1: untrue of an office.** A date was put on an action by hand as "A date the office or body stated itself", with a passage that doesn't name its day. Above, the page rightly says "Undetermined · December 15, 2026. A day that it goes by wasn't found in the words cited for it, as they were read." Opened beneath, "How this was worked out" says flatly: "The body itself said when this is due. It is no deadline the law sets." and "Due December 15, 2026". The office said no such thing. Made twice.
+      Way: Action > Add a date by hand > A date the office or body stated itself > a passage without a day, such as "This answers your application" > a day > Add this date > How this was worked out.
+      Should: where the day wasn't found, the working says so too, and never whose day it is (fgdedr, 9080e6, s9p9w3, item 1386).
+      Cause: src/due.ts, `workedOut`, begins with `basisSaid(told)` whatever `isDueUnfound` says; src/shown.ts:204 minds it for the line above. ui/matter draws a plan's dates by its own copy (src/clocks.ts): look there too. nhxerzkbg is the like in a plan's option, nsdpk4h9x on a duty's page.
+      
+      **F21. Weight 3, of an office.** One page says of the letter of 2 November "Undetermined, because nobody has recorded when they received it", and under its date's "How this was worked out" "Received by the office on November 2, 2026". Seen once; both sentences are in the code.
+      Way: an action with a letter sent and no receipt recorded; put on it a date the place's rule gives, typing "The day it is counted from"; open "How this was worked out".
+      Should: one of the two (6yqh7m). Either the day typed is told as what a member gave for the count, or it is recorded as the receipt as well, which the member is then told.
+      Cause: src/dating.ts puts the typed day into the date's basis as `anchor` and nowhere else; src/action-letters.ts:157 looks at the letter's own receipt alone; src/due.ts:138 words the anchor as received.
+

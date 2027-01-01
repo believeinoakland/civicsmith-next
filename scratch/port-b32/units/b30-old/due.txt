@@ -1,0 +1,72 @@
+packages/app/plane | own | beneath | slice/case-checks, found/images, slice/renditions, edge/words/src/words/again-screens.ts, slice/case-preparation, ui/feed, slice/project-stances, slice/question-keeping
+packages/dist/installer |  | beneath | ui/shell, edge/words/src/words/again-screens.ts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts
+packages/edge/words | own | beneath | slice/inquiry, slice/find, slice/review-copies, slice/case-drafts, substrate/analysis-proposals, slice/question-keeping, slice/ai-use, slice/case-checks
+packages/slice/action-dates |  | beneath | slice/case-drafts
+packages/slice/action |  | beneath | slice/question-keeping
+packages/slice/ai-accounts | own |  | 
+packages/slice/ai-catalog | own |  | 
+packages/slice/ai-use | own | beneath | slice/ai-accounts
+packages/slice/aspirations |  | beneath | slice/question-keeping
+packages/slice/assistant |  | beneath | slice/question-keeping
+packages/slice/breach-effects |  | beneath | slice/question-keeping
+packages/slice/case-checks | own | beneath | slice/review-copies, slice/question-keeping, slice/case-drafts
+packages/slice/case-drafts | own | beneath | slice/question-keeping
+packages/slice/case-preparation | own | beneath | slice/case-drafts, slice/case-checks/contract.ts, whole, slice/case-checks
+packages/slice/case-signing |  | beneath | slice/case-drafts, slice/case-checks/contract.ts, whole, slice/question-keeping
+packages/slice/citing | own | beneath | slice/question-keeping, slice/inquiry
+packages/slice/contradiction-acts | own | beneath | slice/question-keeping
+packages/slice/contradiction |  | beneath | slice/question-keeping
+packages/slice/counsel-packets |  | beneath | slice/question-keeping
+packages/slice/determinations |  | beneath | slice/question-keeping
+packages/slice/docket-signing |  | beneath | slice/question-keeping
+packages/slice/escalation |  | beneath | slice/case-drafts
+packages/slice/filing-facts |  | beneath | slice/case-drafts, slice/question-keeping
+packages/slice/filings |  | beneath | slice/case-drafts, slice/question-keeping
+packages/slice/find | own |  | 
+packages/slice/inquiry | own | beneath | slice/question-keeping
+packages/slice/litigation-holds |  | beneath | slice/case-drafts
+packages/slice/norm-answers |  | beneath | slice/question-keeping
+packages/slice/plan-replies |  | beneath | slice/question-keeping
+packages/slice/plans |  | beneath | slice/case-drafts, slice/question-keeping
+packages/slice/project-journal |  | beneath | slice/question-keeping
+packages/slice/project-stances | own | beneath | slice/question-keeping
+packages/slice/projects |  | beneath | slice/case-drafts, slice/question-keeping
+packages/slice/question-keeping | own |  | 
+packages/slice/question-reading |  | beneath | slice/question-keeping, slice/inquiry
+packages/slice/reevaluation |  | beneath | slice/question-keeping
+packages/slice/review-copies | own | beneath | slice/question-keeping, slice/case-drafts
+packages/slice/standing |  | beneath | slice/find
+packages/slice/steps |  | beneath | slice/question-keeping
+packages/slice/success-records |  | beneath | slice/case-drafts, slice/case-checks/contract.ts, whole, slice/question-keeping
+packages/slice/understanding |  | beneath | slice/question-keeping
+packages/slice/watches |  | beneath | slice/question-keeping
+packages/substrate/analysis-proposals | own |  | 
+packages/substrate/analysis | own |  | 
+packages/substrate/datasets | own |  | 
+packages/substrate/ties | own |  | 
+packages/ui/action | own | beneath | slice/inquiry, slice/find, slice/review-copies, slice/question-keeping, edge/words/src/words/again-screens.ts, ui/shell, intake/inbox, slice/case-evidence
+packages/ui/ai | own | beneath | edge/words/src/words/again-screens.ts, slice/question-keeping, ui/shell, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts, slice/ai-use, slice/ai-accounts
+packages/ui/apart | own | beneath | edge/words/src/words/again-screens.ts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts, ui/shell
+packages/ui/assets | own |  | 
+packages/ui/case | own | beneath | slice/find, ui/shell, slice/review-copies, edge/words/src/words/again-screens.ts, slice/case-drafts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, slice/question-keeping
+packages/ui/document | own | beneath | slice/inquiry, slice/find, edge/words/src/words/again-screens.ts, slice/question-keeping, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts, slice/ai-use
+packages/ui/entry | own | beneath | ui/shell, edge/words/src/words/again-screens.ts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts, slice/ai-accounts
+packages/ui/feed | own |  | 
+packages/ui/find | own | beneath | slice/determinations, slice/inquiry, slice/find, edge/words/src/words/again-screens.ts, found/rule-questions, slice/import-keeping, slice/reevaluation, slice/public-docket
+packages/ui/home | own | beneath | slice/inquiry, slice/find, ui/apart, substrate/people, slice/review-copies, edge/words/src/words/again-screens.ts, ui/shell, substrate/organisation-forms
+packages/ui/intake | own | beneath | edge/words/src/words/again-screens.ts, slice/question-keeping, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts, ui/shell
+packages/ui/interface |  | beneath | ui/shell
+packages/ui/matter | own | beneath | slice/inquiry, slice/find, slice/question-keeping, edge/words/src/words/again-screens.ts, intake/inbox, ui/shell, slice/case-evidence, slice/case-checks
+packages/ui/projects | own | beneath | slice/inquiry, slice/find, edge/words/src/words/again-screens.ts, slice/case-drafts, substrate/analysis-proposals, slice/question-keeping, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts
+packages/ui/published | own | beneath | slice/review-copies, edge/words/src/words/again-screens.ts, ui/shell, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts
+packages/ui/question | own | beneath | slice/inquiry, slice/find, ui/apart, substrate/people, edge/words/src/words/again-screens.ts, substrate/organisation-forms, substrate/organisations, slice/question-keeping
+packages/ui/settings | own | beneath | slice/inquiry, slice/find, slice/question-keeping, edge/words/src/words/again-screens.ts, ui/shell, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts
+packages/ui/shell | own | beneath | edge/words/src/words/again-screens.ts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts
+packages/ui/signing |  | beneath | edge/words/src/words/again-screens.ts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts
+packages/ui/subjects |  | beneath | slice/find, edge/words/src/words/again-screens.ts, ui/shell, substrate/analysis-proposals, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts
+packages/ui/wizards | own | beneath | edge/words/src/words/again-screens.ts, edge/words/src/words/looking-screens.ts, edge/words/src/words/screens.ts, edge/words/src/words/settings-screens.ts, ui/shell 
+ 67
+
+real	0m20.445s
+user	0m20.112s
+sys	0m1.246s

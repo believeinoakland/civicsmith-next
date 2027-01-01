@@ -1,0 +1,39 @@
+## in ui-shell
+nem8qtj4x  flaw  searchBox  (open)
+  from: report by vm:28644 2027-01-01T03:21:47.996Z
+      On ui/shell `searchBox`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F7, in several packages, one mend here.
+      "Look for it" pressed with nothing typed does nothing at all: no word, no list. Met on Document ("The other document", "Which theme") and on Request records ("Which office").
+      Should: it says what to type, as every other act with something missing does.
+      Cause: each caller turns empty words into "nothing looked for": ui/document src/picking.ts:90, ui/action src/choosing.ts:86 to 90. By the code ui/matter src/choosing.ts:78, ui/projects src/looking.ts:116, ui/question src/citing.ts:540 and ui/subjects src/choosing.ts:101 do alike.
+      To do, as the session's: `searchBox` takes the words for "type something first", and with them given an empty press says them at the field and doesn't call `does`. Not where an empty search means "show all", as on Find, People and Themes, which give none.
+
+## in intake-member-sign-ins
+nsspz0hq3  flaw  beginOwnBrowserFetch  (open)
+  from: report by vm:11768 2027-01-01T03:05:50.419Z
+      On intake/member-sign-ins `beginOwnBrowserFetch` (`begin_own_browser_fetch`), kind flaw. Weight 2. A copy that a member's browser holds already is told as about to go out.
+      Way: the page that receives a copy from the browser tool, "I captured this in my browser" (ui/entry src/give.ts, `filing`). It is the only place in the interface that asks this op, and it always has the copy.
+      Said: "The site sees your own internet address and who you are signed in as, and the record says that you captured this. This leaves your team's Civicsmith. Someone outside will see it."
+      So is: src/hand-over.ts, `beginOwnBrowser`, writes one ticket, keeps how the browser presents itself, and asks nobody. The contract says it: where a tool already holds the copy, "the page was open and the source asked before this: nothing is opened". The site has seen all of it by then, and nobody outside sees anything by this press.
+      Cause: the weight (`observing(true)`, src/declare.ts) is of the other way the act was made for, where the interface opens the address afterwards; no screen takes that way now.
+      Should: that the site saw the member's address and sign-in, told as what has happened, and that the record will name them; no word that something leaves. An op of its own for a copy held already, with nothing outside in its weight. `costsShown` stays, since each cost is still to be shown before the member files. The act by which an address is opened keeps its warning.
+
+## in slice-ai-use
+nkgp6smfv  flaw  shareCounts  (open)
+  from: report by vm:11577 2027-01-01T03:05:49.995Z
+      On slice/ai-use `shareCounts` (`share_ai_counts`), kind flaw. Weight 3. Ending the sharing of counts is said to send them.
+      Way: an administrator, the team's AI settings, "Counts", while they are shared: the button that stops it (ui/ai src/searching.ts, `screen.ai.counts-stop`, `args: { on: false }`).
+      Said: "Numbers of how the assistant was used leave your team's Civicsmith, never what was asked or answered. This leaves your team's Civicsmith. Someone outside will see it."
+      So is: with `on: false` src/counts.ts writes the setting and its history and arms the scheduler; `sendCounts` then returns at `!chosen.on`, also for the days that had ended and weren't sent yet. Nothing leaves from then on.
+      Cause: one op for both, with one weight (`SENT_OUTSIDE`, src/declare.ts) and one text (edge/words src/words/acts.ts).
+      Should: an act of its own for stopping, with nothing outside in its weight: "No more counts are sent. What was sent before can't be taken back." `shareCounts` then only begins it. As `takeAccountOff` of slice/public-read.
+
+## in slice-ai-catalog
+nx7a8ac1q  flaw  sendTestResults  (open)
+  from: report by vm:11562 2027-01-01T03:05:49.533Z
+      On slice/ai-catalog `sendTestResults` (`send_ai_test_results`), kind flaw. Weight 3. Choosing not to send a test's results is said to send them.
+      Way: an administrator, "Test an AI that isn't listed", a test that is over: "don't send" (ui/ai src/testing.ts, `settle(false)`).
+      Said: "The sealed results leave your team's Civicsmith and may help other teams choose. This leaves your team's Civicsmith. Someone outside will see it.", on the button and in its dialog.
+      So is: nothing leaves. src/own-ai.ts, `sendTestResults`: with `send: false` it writes `sent = 0` in one row and returns, before the sealed results are even read; `reach.send` is asked only with `true`.
+      Cause: one op for both answers, and the weight (`SENT_OUTSIDE`, src/declare.ts) and the words (edge/words src/words/acts.ts) are an op's, whatever its arguments.
+      Should: an act of its own, with nothing outside in its weight, for keeping the results here: "The results stay with your team." `sendTestResults` then takes the test alone and always sends. As `takeAccountOff` of slice/public-read.
+

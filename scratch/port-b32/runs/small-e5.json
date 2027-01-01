@@ -1,0 +1,31 @@
+{
+ "plan": "the small units of the handoff's order of work: flaws found on main are mended at once, and nothing lands over a fault beneath it (rulings 481, 525, 531 and 533).",
+ "scratch": "/tmp/claude-0/s/149517234607/scratchpad/p19/small-e5",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "flb2-e5",
+    "wt": "/home/user/sm-b2-e5",
+    "branch": "claude/sm-b2-e5",
+    "dir": "packages/intake/text",
+    "npm": "@civicsmith/intake-text",
+    "owed": "intake/text`",
+    "workers": true,
+    "base": "origin/main",
+    "name": "another copy of a kept standard stays kept once the first is expunged",
+    "mode": "a flaw mended in a finished package",
+    "title": "Another copy of a paywalled standard's file stays inside the team once the copy it was entered from is expunged",
+    "read": "/tmp/claude-0/s/149517234607/scratchpad/p19/design/ntcysax42.md whole: it is this unit's design, made by reading; the notice `ntcysax42` whole (`canon notices intake/text`); the entries `5cajqx`, `2tmbhk`, `aj7pvs`, `d5kpaf`; `keptFrom`, `ofSameBytes`, `keptFor` and the forgetter of intake/text; `keptTexts` of substrate/norms, and src/kept.ts of it on claude/sm-b2-c2 (item 882, pull request 913, on its way in)",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. `ntcysax42` is this unit's. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** origin/main as it is; nothing is waited for.",
+    "task": "(Technical, decided by the session with Arch #15, items 208 and 243.) The design was made by reading; check it against the code first, and write what you build in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11).\nBuild it: as a document is expunged, intake/text writes down, at the start of its own forgetter and in the expunging's one transaction, which other held copies of the same file hold a text kept inside the team, each by its own id with the expunged document's id beside it; no digest, no word and no place of the expunged document is kept beyond what the design names. `keptFrom` reads the marks. A correction (item 882) that opens the place opens it in the copy too; a marked copy that is itself expunged passes its marks on; a copy captured later is known by the bytes of a marked one that is still held. In a team's copy put back the marked copy stays closed. Where no copy is left and the same file comes again later, it isn't known: the contract says so in a sentence, with the reason (`d5kpaf`).\nNothing opens where anything is unknown. No new export. One case, that walks: two copies, the first expunged, the second closed to an assistant and open to a member; a later copy; a correction that opens; the second expunged with a third held.\nOnly intake/text changes (app/plane only if a start needs it). \"Must act\" by package on docs/engineering/slices/port/owed/flb2-e5.md.",
+    "land": "What holds this unit back (it governs over step b): nothing but an open pull request that changes the same FILES as this branch, and then only until it has merged; whoever merges second merges the other in. Documents alone hold nobody, and 407 and 410 are open on purpose. In place of step e, by item 533: run `canon notices --below` for the packages the branch changes, and read each notice it names. The branch may land past a notice on a flaw, or on a changed requirement, that it doesn't touch and that can't be met at once: the description names each by its id and says in a few words why. This pull request closes `ntcysax42` if it is met whole, and no other. Notices on packages that this branch doesn't change stay with their own jobs. Before the pull request is opened, and again after main is merged in, run `canon package-keys --check --since origin/main`, write each list it names with `canon package-keys <folder>`, and commit it: `ci` fails on one that is out of date.  As long as another open pull request that changes the same files has auto-merge on, end with \"WAITS TO LAND\" and its number.",
+    "probes": "two, three and forty copies; the kept standard declared from the first, from the second, from both; expunged first, second, all; at the same moment as a declaration; a correction, a later edition, a withdrawal of the standard before and after; the document purged; the copy limited to a project; a crash at each step of the expunging; a retry; a team's copy put back; what a member, an assistant, an outside client and the scheduler read by `readText`, `readContent`, a search and `keptFrom` itself, before and after; what stays of the expunged document, by looking at every row that names it; whether the contract says what isn't known again"
+   }
+  ]
+ ]
+}

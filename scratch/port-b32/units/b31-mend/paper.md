@@ -1,0 +1,14 @@
+# Two faults of 1407: cause, mend, reach
+
+**1. No count beside "some".** found/ai-jobs src/from-record.ts, `isCounted` in resultOf: `answers === "all" && ...`. The words (FIELDS) tell an AI to say "some" where a count is still to be made.
+- Mend: "some" counts too. Everything else stays (no flaw, `differ` empty, ABOUT_TIME, countedOf: exactly two days, none unread, one matter).
+- Is the count surely all that is missing? Nothing tells. "some" is one code for two things: a part without a line, and a sum or count still to be made. `not_answered` is the AI's choice of words; the program proves only that they stand in the question. The two days found may be others than those asked about ("due 30 June", "asked for more time on 1 June", left: "how many days late"). So the "No sentence here answers" line and the second look stay.
+- The panel (searched.ts): "A part of what you asked has no sentence here", "No sentence here answers: How many days late", "30 June - 9 October. Days from the one to the other, counted by Civicsmith: 101." Each speaks of sentences or of two named days; none says that the question is answered. All true together; no word changes.
+- Second look (exchange.ts): the count is made anew of both rounds' sentences, so a third day takes it away; a second that says "none" leaves the first's, count included; unsettled with new sentences: `answers` null, no count. A sentence left out: resultOf gives no count (`isAll`). No change there.
+- Touches: a comment of the contract. Old cases with "some" have no two days in a question about time: none becomes untrue.
+
+**2. The filler behind the right line.** Nothing of withNext or resultOf reads the next line; both act where the check fails the line alone. Two rules of slice/answer-check do:
+- (a) readings.ts `sentencesIn` -> `speaksOfLast` (lists/english-around.ts): a line is told only with the next where that one points back. Here "this item" (POINTS) does it, and not "No": `pointedTo` makes it "No member of the public asked to speak on the lease", which is no known harmless act (`tellsAnother`, `tellsMore`), so it counts as speaking of the last. "No" alone does it only in up to three words ("Not true."). Without "on this item" the filler isn't pulled in, behind a line that ends in a stop.
+- (b) A line without a stop (a row, "Motion carried 5-0") with one line break behind it: form.ts `sentencesOf(..., wrapped)` runs both together, as a page's line breaks end no sentence; then quotes.ts `isOutright` -> `turnsIt` finds the "No" (`denies`) in what is left out. Here "No" itself pulls it in.
+- Can the check tell? No. "No payment was made on this item." has the same form and takes the line before it back. Nothing but the meaning parts them. Cutting (b) as ai-jobs does would pass "Paid to Bly: $5,000 / No payment was made" alone: that loosens the check.
+- So no mend: it is caution, and the cost is one true line too many. Told in ruling 38.

@@ -1,0 +1,5 @@
+The feed tells that a row was removed under one id alone, though several may name it. Once the period of a file is corrected (`period_corrected`), a row may go into another, and its old id answers for it as before (`RowId`). When that row is removed, `slice/registers` writes `row_removed` for every id that named it (`removing.ts` begin, `barring.ts` loseTexts), but tells `removed` for the last one alone (`endRemoval`, `loseTexts`). So a package that kept the old id never hears of it: `slice/register-imports` then keeps, in storage, why a match with that row was proposed and why it was set aside (`forgetRowWords`), though it shows them to nobody.
+
+Asked: tell `removed` once for each id that named the row (the ids are at hand in both places), and say so at `RowMoved`. Then the reader's code needs no change. It is reached only once the assisted part of the registers has come (`REGISTERS_WAIT.assisted`), since until then no match can be proposed.
+
+Found by the reader of item 1229's part 2b (Port B #15).

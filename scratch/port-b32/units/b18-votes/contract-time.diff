@@ -1,0 +1,117 @@
+135a136,139
+> import {
+>   eventRelationChangesSeen as eventRelationChangesSeenImpl,
+>   eventRelationsChangedAfter as eventRelationsChangedAfterImpl,
+> } from "./src/relation-feed.ts";
+863,865c867,868
+< /** Why a moved date's or a corrected participant's dependents were not all flagged: `other_scope`, a dependent is, or
+<  *  may be, held in a scope this commit cannot flag: another team-wide scope, where the cascade names it but cannot
+<  *  flag it, or any project's scope, which time's commit never reads. */
+---
+> /** Why a moved date's or a corrected participant's dependents were not all flagged: `other_scope`, one is, or may be, held
+>  *  in a scope that this commit cannot flag (`CascadeReach`). */
+870,875c873,876
+<  *  those absorbed into that, whose dependents may rest on who took part without citing the participant): the dependents
+<  *  held in time's scope it flagged that the call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
+<  *  call may see; and each moved event or corrected participant whose dependents it could not all reach, with why. A
+<  *  fact it could not reach is always answered here, never dropped: since no project's scope is read in time's commit,
+<  *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the record's feed
+<  *  of cascades (`kernel/record`'s `cascadesSetOff`), which the owners of what other scopes hold replay there.
+---
+>  *  those absorbed into that): the dependents that the call may see, `flagged` in time's scope and `named` in another
+>  *  team-wide one; and each such fact whose dependents this commit could not all reach, with why. It reads no project's
+>  *  scope, so every one of them is answered `other_scope`, and the owners of what other scopes hold replay the cascade
+>  *  there from the record's feed (`cascadesSetOff`).
+880,883c881,883
+<  *  the event and once over each absorbed into it, whose id gives its date; one that moves it for nobody sets off none. An
+<  *  act's answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them
+<  *  alone moved it, the cascade is set off all the same, and the answer holds nothing of it. Who could see a document that
+<  *  was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of them. */
+---
+>  *  the event and once over each absorbed into it; one that moves it for nobody sets off none. Where an attestation hidden
+>  *  from the caller alone moved it, the act's answer holds nothing of it. Who could see a document that was purged is not
+>  *  known afterward, so a purge moves a date where it would for somebody who saw any of them. */
+885,888d884
+< // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+< // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
+< // canon:tnxf4b — The removal of cited material is never silent
+< // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+1057,1059c1053,1055
+<  *  - Where the day or the status it states moves the event's date (`CascadeReach`), the cascade is set off over the
+<  *    event's direct dependents. A date written plainly, with no zone of its own, has not moved where only the team's zone
+<  *    changed since: the event is read in the new zone, and nothing is set off.
+---
+>  *  - Where the day or the status it states moves the event's date (`CascadeReach`), the cascade is set off. A date written
+>  *    plainly, with no zone of its own, has not moved where only the team's zone changed since: the event is read in the
+>  *    new zone.
+1071,1075c1067,1070
+<  *  `null`. What was done for each row given under a mark is kept with it in the same transaction. So a caller that was
+<  *  stopped before it kept the answer gives the same rows again under it, and is answered also what was done for them
+<  *  before, each event once in each list, by the event the row attests now. A row that then states the same brings
+<  *  nothing in again: at most its event is set within the larger one it states, where that one was not held before;
+<  *  `cascade` tells of this call alone. No answer or read tells of another mark.
+---
+>  *  `null`. What was done for each row is kept under it in the same transaction, so a caller stopped before it kept the
+>  *  answer gives the same rows again under it, and is told that too, each event once in each list, by the event the row
+>  *  attests now. A row that then states the same brings nothing in again, but that its event may be set within the larger
+>  *  one it states; `cascade` tells of this call alone. Nothing tells of another mark.
+1242,1249c1237,1242
+<  *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: one moved twice, or canceled after
+<  *  it was moved, tells each old day still. The day it gives now (`dateGiven`) isn't among them where its dates settle
+<  *  that it is the same: that both lie on one local day of the team's zone, or of a zone that either is written in. For a
+<  *  reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another day, too, where
+<  *  the two aren't settled to lie on one local day of a zone named, as for a meeting moved from the morning to the evening.
+<  *  An attestation that states another day without such a status tells none, nor is a day told that only a limited document
+<  *  gives, nor that there is one. Where a `rescheduled` neither states a day nor gave the one held, whether the event was
+<  *  moved from that day or to it is open: the day given before is told beside it. */
+---
+>  *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone. The day it gives now (`dateGiven`)
+>  *  isn't among them where its dates settle that it is the same: that both lie on one local day of the team's zone, or of a
+>  *  zone that either is written in; and, for a reader that names the zones it counts days in (`teamTime`,
+>  *  `eventPutOffFrom`), of each of these too. An attestation that states another day without such a
+>  *  status tells none, nor is it told that a limited document gives one. Where a `rescheduled` neither states a day nor gave
+>  *  the one held, whether the event was moved from that day or to it is open: the day given before is told beside it. */
+1500c1493
+<  *  told that it happened, or `withheld`, of which nothing is said to the call, not even that something is withheld. A
+---
+>  *  told that it happened, or `withheld`, of which the call isn't told even that. A
+1517,1518c1510,1511
+<  *  scope by a replay is asked by `at` of its `CascadeSetOff`. Time knows a cascade's instant by its own clock, so
+<  *  `TimeStart` has to give the clock that the record was made with.
+---
+>  *  scope by a replay is asked by `at` of its `CascadeSetOff`; `TimeStart` has to give the clock that the record was made
+>  *  with.
+1520,1523c1513,1515
+<  *  Kept with each cascade, in its own transaction, are the documents this turns on, by id, which of the days they gave
+<  *  were the same, and whether one put the event off or canceled it, with no day and no word. No deletion, expunging or
+<  *  purge of one removes that, since only what the call may be told is judged by it, at each asking; and a complete copy of
+<  *  a team's record brings it along. A cascade set off before time kept this is `withheld` from everybody. */
+---
+>  *  Kept with each cascade are the documents this turns on, by id, which of the days they gave were the same, and whether
+>  *  one put the event off or canceled it, with no day and no word. No deletion, expunging or purge removes that, and a
+>  *  copy of a team's record brings it along. A cascade set off before time kept this is `withheld` from everybody. */
+1528a1521,1544
+> 
+> /** A place in the feed of relations between events: it only increases, with the clock, past a copy put back too. */
+> export type EventRelationPosition = Branded<number, "EventRelationPosition">;
+> /** That a relation was recorded or withdrawn; each end by every id that the event answers to now, its own first. */
+> export type EventRelationChanged = {
+>   readonly position: EventRelationPosition;
+>   readonly at: Instant;
+>   readonly relation: RelationshipId;
+>   readonly kind: EventRelationKind;
+>   readonly from: readonly EventId[];
+>   readonly to: readonly EventId[];
+>   readonly did: "recorded" | "withdrawn";
+> };
+> /** Answers these in order after a position, `null` for the start, at most 500, and `next`, where to read on. Not told: that
+>  *  one's document went, or that a merge gave it another end. Internal: no sight is applied, and no place shown. */
+> export const eventRelationsChangedAfter: (
+>   time: Time,
+>   after: EventRelationPosition | null,
+>   limit: number,
+> ) => { readonly changes: readonly EventRelationChanged[]; readonly next: EventRelationPosition | null } =
+>   eventRelationsChangedAfterImpl;
+> /** Who may be told of these (`ChangesSeen`): whoever sees both events and what the relation rests on. */
+> // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+> export const eventRelationChangesSeen: ChangesSeen<Time, EventRelationPosition> = eventRelationChangesSeenImpl;

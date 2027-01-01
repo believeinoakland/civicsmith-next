@@ -1,0 +1,12 @@
+found/formats: the files that a page, an XML file, a text or a mailbox holds in its own characters are told
+
+Takes the notice n7rk0wb7r. A whole file at a `data:` address, as base64 or
+hexadecimal digits, or in the older ways of writing bytes as characters is an
+`embedded-file` at its paragraph or row; a document and macros written into one
+XML file are told too. Of web pages, XML, plain text, JSON and delimited files
+the list `active` is looked for. A mailbox and a letter of Apple's Mail are said
+to be what they are. intake/text says that it was not looked for in those read
+before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o

@@ -1,0 +1,17 @@
+## in slice-action-dates
+nwkxsg0zd  flaw  ActionListed  (open)
+  from: report by vm:28769 2027-01-01T03:21:51.685Z
+      On slice/action-dates `ActionListed`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F19, made twice.
+      A project's list of actions says "No date is on it." of a request whose own page holds a date, "answer to a records application: Undetermined, because the closed days of 2027 aren't known". The project's page says it too. So a deadline that can't be reckoned looks like none.
+      Way: record a request as sent on 30 December 2026, put on it the date that the place's rule gives; Pier 7 > See every action and date.
+      Should: that a date is on it, undetermined, with why (8ghvb1).
+      Cause: src/page.ts, `nextOf` (line 32), takes an undetermined date only where `days` is there, and answers `null`, which ui/action src/actions.ts:184 reads as none. To do: where no other date comes next, answer the undetermined one; or say apart that there is none. See who else reads `next`.
+
+## in slice-action-dates (raised 1 January, deadlinesFile)
+On slice/action-dates `deadlinesFile`, kind flaw. Weight 3.
+The file says "Due by law: Gov. Code § 7922.535." of a date that a rule counts from an event whose day wasn't found in the words cited for it, and then "A day that it goes by wasn't found in the words cited for it, as they were read." Of a day that the date's own passage doesn't give it leaves the first out.
+The way to it: put on an action a date that a rule counts from an event, whose own passage doesn't give its day; save the action's dates as a file.
+Whoever reads the file takes the day for one the law sets. Such a day is told as no law's, order's or paper's (contract of `Occurrence`, substrate/obligation-forms; s9p9w3), and the pages of an action and of a plan say so since 5f15d265f0.
+Cause: src/file.ts, `entryOf`: `isUnfound && "cites" in date.basis ? null : dueBy(…)`; and the contract's sentence on the file, "and a passage's own day then as nobody's".
+Should: where the day wasn't found, name the rule without saying that the law sets the day, as "Counted by Gov. Code § 7922.535."; a dependency keeps its sentence, which says that no law sets it. The contract's sentence is to say the same.
+Found by reading the code on 1 January 2027; nothing was run.

@@ -1,0 +1,6 @@
+Merge origin/main into claude/sm-b9-aide; the assistant reads what a norm's questions still lack
+
+`readNormAnswers` is a tool of `check` and `case_account`, `askForMissing` may be offered, and the words by which a question knows its answer bear out nothing. `readObligation` gives way in `ask` and `inForceAt` in `check`, so each part's tools stay within its tokens.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012hdw2UEJ4bUswfZ7GAjX6o
