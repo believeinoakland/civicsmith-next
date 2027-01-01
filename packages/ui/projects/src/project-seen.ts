@@ -210,9 +210,15 @@ const askPlan = (plan: string): Ask<PlanRead> =>
   });
 /** How many of its plans a project names; their own page has them all. */
 const PLANS = 5;
-export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
+export function asks(
+  address: Address,
+  memory: Memory,
+  _me: unknown,
+  _beside: unknown,
+  now: () => number,
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
-  const found = lookedFor(memory.looking);
+  const found = lookedFor(memory.looking, now);
   const page = (turned: Turned) => ({ project, after: pageAt(turned), limit: PAGE });
   const askedIn = (states: readonly ("surfaced" | "open")[], turned: Turned, limit: number) =>
     look(OPS.questions, {
