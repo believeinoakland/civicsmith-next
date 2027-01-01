@@ -49,3 +49,5 @@
 - 23:51 B3's HOLDER going (b33-ai/hold.md), builds part A too; I read that.
 - 23:52 Arch: plain.md -> B2 (words approved); 27 calls + check under 75 into B3 (holder told). Arch looks at PDFs without /ToUnicode (own PDF reader gives almost no text): may go before most of B2.
 - 23:56 UNIT 2 BUILT 16385fc38; its READER going (b33-b2/code-read-rests.md). To raise: b33-raised/table-proposed-in.md. Left to start: unit 1 (datasets, money, obligations; after mender 2), acts-draw, judge's build, plain.md's B2 part, handOverJudge (two.md part 2), member-words.
+- 23:59 B3 HELD: 116820915, sound; its three commits READ BY ME (see next line if a doubt). 11 suites. Tell Arch: explain_rule's bound at 75 (12 -> 11 calls would give 69), not changed.
+- 23:59 acts-draw going (last one begun by #33). HANDOVER to #34 once mender 2, judge, rests reader, acts-draw are back.
