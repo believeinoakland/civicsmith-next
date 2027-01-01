@@ -167,3 +167,5 @@
 - 15:50 ARCH #44: 1396 + 1397 land as ONE (Port), on top of 1395, ~2 h later. Part C and B's rest (ui/home, keeping.ts) wait for it. 1398's LIST RUNS ONLY AFTER main with that landing is taken in. A, B, D go on.
 - 15:55 B READ, may be joined: 1325644d5b. PART C also: once for ui/case ceremony-key.ts:264, review-sharing.ts:108, and ui/published docket.ts:343 (docket's receipt; with parts.ts:210, :220: ASK PORT for ui/published). Left of B's reader: nothing.
 - 16:00 A FINISHED d43cdf541f (contract 99,973); NARROW READER of its guard going. THEN join D e3b6475b79 + B 1325644d5b into claude/sm-b29-shell, types, and wait for 1396+1397.
+- 16:10 A READ e62b96b980; A+B+D JOINED in claude/sm-b29-shell efc206c17b, types over the whole still to run (after 1395's lists). Needless: none of 1398.
+- 16:15 UNIT 9 DRAWER going: p19/b29-told/paper.md (reads sm-b29-shell).

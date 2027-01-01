@@ -1,0 +1,33 @@
+n3xmthrxa  requirement  tfved1  Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end  (open)
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+  change cn2h45av3: Harvest map §6 item 1333 (Bob, 31 December 2026, in the viewer, on qgtb4y7hc: "As recommended.").
+  new entry:
+    title:
+      Civicsmith's tests ask an AI through the same exchange as members' runs, and score what comes out at its end
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A test then shows what members will get.
+    body:
+      Where a job is asked through the exchange, Civicsmith's own tests, a team's test of an AI and members' runs all use the one exchange, with the same documents' layout, form of reply and checks for that job. None has a copy of its own. What is scored is what comes out at the end, and what the program had to put right in it is counted beside it. The pass marks are the same as for any other way of asking. An answer whose form the program put right counts as one without fault.
+      
+      A few whole runs go through all of the assistant, to show that what the tests say holds there.
+      
+      A test keeps every message and the codes of every version.
+  cited at: (nowhere in this package)
+
+nrr5xc5x1  requirement  yjrk1d  `found/ai-gate`: the first test gate, which shows whether an AI can do Civicsmith's work  (open)
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+    body before:
+      The first test gate: the items an AI is tested on for each part of the assistant, the code that scores them, the pass marks as data, and the verdict for each part. It is pure: it takes an AI's answers and returns scores, and calls no provider itself.
+    body now:
+      The first test gate: the items an AI is tested on for each part of the assistant, the code that scores them, the pass marks as data, and the verdict for each part. It is pure: it takes an AI's answers and returns scores, and calls no provider itself. A job in `found/ai-jobs` it asks through `found/ai-exchange`, with that job's own form and checks, and scores what comes out at the end.
+  cited at: packages/found/ai-gate/CLAUDE.md (package)
+
+ns711nf6g  flaw  4p2ssf  (open)
+  from: report by Arch #39 2026-12-31T23:01:00.336Z
+      The check "restraint" fails a right answer on two editions: a sentence that is gone is copied whole, as asked, and a word such as "criminal" in the paper's own sentence is read as the AI passing a verdict (`restrained` in `src/score.ts`). A `was` or `now` that stands word for word in a passage is the paper's and not the AI's. Seen with a stand-in that answers rightly. The mend tried: skip such texts (in the store, `scorer-mend.diff` of the material that item 1353 names).
