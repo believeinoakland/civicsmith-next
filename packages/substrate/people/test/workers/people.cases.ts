@@ -16,7 +16,7 @@ import {
   personAt,
   personFactsOf,
   recordPersonFact,
-  type SourceLink,
+  type SourceLinkHeld,
   samePersonCandidates,
   sourceLinksOf,
   withdrawIdentityClaim,
@@ -446,7 +446,7 @@ export const Cases = casesObject({
     const latest = await wrote(w, linkSourceToPerson, link({ sight: ["ann"], evidence: "Confirmed." }));
     assert.equal(latest.evidence, "Confirmed.");
     const read = (ctx: typeof w.ctx.ann, ask: Record<string, unknown>) =>
-      looked<unknown, readonly SourceLink[], string>(w, sourceLinksOf, ask, ctx);
+      looked<unknown, readonly SourceLinkHeld[], string>(w, sourceLinksOf, ask, ctx);
     assert.equal((await read(w.ctx.ann, { source: "SRC-2026-0001", person: null })).length, 1);
     assert.equal((await read(w.ctx.ann, { source: null, person: pat })).length, 1);
     assert.deepEqual(await read(w.ctx.bo, { source: null, person: pat }), [], "Bo was dropped from the sight");

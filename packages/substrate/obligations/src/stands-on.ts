@@ -3,7 +3,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
-import { eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
@@ -20,6 +20,7 @@ import {
   governingMatch,
   matchDate,
   setOffOn,
+  timedFromTrigger,
 } from "./occurrences.ts";
 import type { DatedBy } from "./rests.ts";
 import { canonical, dayBand } from "./shapes.ts";
@@ -62,6 +63,18 @@ export function standsOnRead(
   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
     take([event, ...[governing, putOffBy].flatMap((by) => (by === null ? [] : attestedIn(state, ctx, event, by)))]);
   };
+  // Where the passage cited for an event's day was found not to give it, the state goes by it only since another paper does:
+  // whoever doesn't see that one reads that it can't be told.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const takeGiving = (id: EventId): void => {
+    const event = eventOf(state.time, ctx, id);
+    const cited = event.ok ? event.value.attestations.filter((one) => one.governs) : [];
+    if (!event.ok || cited[0]?.inText !== false) return;
+    const { when, attestations } = event.value;
+    for (const one of attestations)
+      if (!isDayUnfound(state.time, ctx, { when, attestations: [...cited, one] }))
+        take(attestedIn(state, ctx, event.value.id, one.id));
+  };
   // One whose document isn't told, as a table's, stands for itself.
   const takeFacts = (facts: readonly string[]): void => {
     for (const fact of facts) {
@@ -83,7 +96,7 @@ export function standsOnRead(
   // How an event lies to the condition, whether it set one running or lies outside.
   const ref = occurrence === null ? outside : occurrence.trigger.kind === "event" ? occurrence.trigger.ref : null;
   const event = ref === null ? null : eventOf(state.time, ctx, ref);
-  const resting = event?.ok ? eventRests(event.value) : null;
+  const resting = event?.ok ? eventRests(state, ctx, event.value) : null;
   const governing = resting?.governing ?? null;
   if (ref !== null) take([ref]);
   if (event?.ok) {
@@ -103,6 +116,7 @@ export function standsOnRead(
   if (occurrence !== null) {
     const { key, trigger, derivation, match, matchTakenBack, evidence } = occurrence;
     const due = occurrence.due as unknown as DueDate;
+    if (event?.ok && timedFromTrigger(fields.due)) takeGiving(event.value.id);
     // Of one that wasn't met in time it is told too that its source hadn't ended before it was due, however it stands.
     const { sourceEnded } = derivation;
     const dueFrom = occurrence.state === "met" ? null : dueDays(due)?.earliest;
@@ -121,7 +135,10 @@ export function standsOnRead(
       takeFacts(payment ?? []);
     }
     if (match !== null) {
-      matchDate(state, ctx, match).from.forEach(takeDated);
+      for (const one of matchDate(state, ctx, match).from) {
+        takeDated(one);
+        takeGiving(one.event);
+      }
       if (match.event !== null) take([match.event]);
       takeFacts(match.payment ?? []);
     }

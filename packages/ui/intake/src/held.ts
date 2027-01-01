@@ -179,18 +179,20 @@ function lookedOver({ readings }: Held, document: string): View {
         ...notInABatch.map((why) => said(codeWord("review.not-in-abatch", why))),
         ...cautions.map((why) => said(codeWord("review", why))),
       ]),
-      layout("small", said("screen.held.vouching-says")),
+      layout("small", said(held.grade.letter === "B" ? "screen.held.vouching-says" : "screen.document.vouch-not")),
       layout(
         "acts",
-        act(OPS.releaseDocuments, {
-          on: document,
-          args: ({ reason }) => ({ documents: [{ document, seen }], reason, alike: null }),
-          reason: "asked",
-          phone: "larger",
-          label: "screen.intake.vouch-one",
-          tone: "primary",
-          names: () => nameOf(held),
-        }),
+        held.grade.letter !== "B"
+          ? null
+          : act(OPS.releaseDocuments, {
+              on: document,
+              args: ({ reason }) => ({ documents: [{ document, seen }], reason, alike: null }),
+              reason: "asked",
+              phone: "larger",
+              label: "screen.intake.vouch-one",
+              tone: "primary",
+              names: () => nameOf(held),
+            }),
         act(OPS.setAsideDocuments, {
           on: document,
           args: ({ reason }) => ({ documents: [document], reason }),

@@ -272,6 +272,7 @@ function wanted(view: RegistersView, chosen: Register): View {
           choose: (document) => remember({ document }),
         })
       : null,
+    from && memory.document !== null ? layout("small", said("screen.registers.document-read-here")) : null,
     form(
       subsection(
         "screen.registers.whole-or-part",

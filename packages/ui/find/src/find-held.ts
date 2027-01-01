@@ -29,10 +29,10 @@ import {
   cited,
   documentAmong,
   isDocument,
-  itemNamed,
   kindNamed,
   laneNamed,
   line,
+  listedNamed,
   placeOf,
   questionField,
   roleField,
@@ -173,7 +173,7 @@ function inside(view: FindView, { selection, things, next }: Shown): View {
               ? cites
                 ? documentAmong(documents, id)
                 : said("screen.find.a-record")
-              : itemNamed(item.kind, id, item.name),
+              : listedNamed(item),
           beneath: line(
             place === null ? (item === undefined ? null : said(kindNamed(item.kind))) : placeOf(place),
             said(codeWord("find.held-now.since", since)),

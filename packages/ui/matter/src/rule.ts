@@ -91,6 +91,8 @@ function forceOf(things: Things, { norm, portion, inForce }: Rule): View {
       return said(reason.excludedBy === "start" ? "screen.standard.before-start" : "screen.standard.after-end");
     if ("overriddenBy" in reason)
       return together(said("screen.standard.overridden-by"), space, names([reason.overriddenBy.norm]));
+    if ("boundNotStated" in reason && reason.lastKnown !== undefined)
+      return together(said("screen.standard.last-known"), space, dateShown(asText(reason.lastKnown.on)));
     if ("boundNotStated" in reason)
       return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
     if ("eventUndated" in reason) return said("screen.standard.event-undated");

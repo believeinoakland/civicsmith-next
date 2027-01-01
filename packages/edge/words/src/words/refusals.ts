@@ -472,7 +472,7 @@ export const REFUSALS = {
   not_aside: ["This document is not set aside.", "There is nothing more to do."],
   grade_too_low: [
     "The grade of this copy is below B, so it can't be vouched for.",
-    "Capture the document from its own address, then vouch for that copy.",
+    "If whoever issued it has published it, capture it from there, then vouch for that copy.",
   ],
   never_in_a_batch: [
     "This document is crucial or contested, or it can't be told whether it is, so it is never vouched for together with others.",
@@ -846,6 +846,10 @@ export const REFUSALS = {
     "Name at least one active member.",
   ],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
+  source_link_unknown: [
+    "Nothing of that kind is said of this source that you may read.",
+    "Open the page again to see what is there now.",
+  ],
   administrator_needs_vote: [
     "This member is an administrator. One is removed by a vote of all administrators.",
     "Start a vote.",

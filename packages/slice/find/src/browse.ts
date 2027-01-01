@@ -30,7 +30,7 @@ import type { FindState } from "./state.ts";
 import { statesTogether } from "./states.ts";
 import { entitiesAfter } from "./subjects-lane.ts";
 import { DOCUMENT, ITEM } from "./tables.ts";
-import { limitOf, plain, written } from "./values.ts";
+import { EXCERPT_MAX, headOf, limitOf, plain, written } from "./values.ts";
 
 type Browse = {
   readonly kinds: readonly string[] | null;
@@ -55,23 +55,34 @@ type Browsed = {
 /** A thing as it is listed, with what it is ordered by where that is its name. */
 type Entry = Omit<Listed, "marks" | "data"> & { readonly nameOrder: string | null };
 
-const ofDocument = ({ document, name, state, changed, setAside }: DocumentHeld): Entry => ({
+const isNameless = (name: string | null): boolean => name === null || name.trim() === "";
+/** The first words of an item's text, for one with no title. */
+function beginning({ title, parts }: ItemHeld): Pick<Listed, "begins"> {
+  const first = isNameless(title) ? parts.find(({ text }) => text.trim() !== "") : undefined;
+  return first === undefined
+    ? {}
+    : { begins: { text: headOf(first.text.trim(), EXCERPT_MAX), machineWritten: first.machineWritten } };
+}
+
+const ofDocument = ({ document, name, address, state, changed, setAside }: DocumentHeld): Entry => ({
   kind: "document",
   id: document,
   name,
   state: state as unknown as StateName,
   changed,
   awaitsReview: awaitsReview(state, setAside),
+  ...(isNameless(name) && address !== null ? { address } : {}),
   nameOrder: orderOf(name),
 });
-const ofItem = ({ item, type, title, state, changed, awaits }: ItemHeld): Entry => ({
-  kind: type,
-  id: item,
-  name: title,
-  state,
-  changed,
-  awaitsReview: awaits,
-  nameOrder: orderOf(title),
+const ofItem = (held: ItemHeld): Entry => ({
+  kind: held.type,
+  id: held.item,
+  name: held.title,
+  state: held.state,
+  changed: held.changed,
+  awaitsReview: held.awaits,
+  ...beginning(held),
+  nameOrder: orderOf(held.title),
 });
 const ofSubject = ({ id, label, registered }: Entity): Entry => ({
   kind: "subject",

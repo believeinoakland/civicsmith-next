@@ -6,7 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage } from "@civicsmith/substrate-entities";
 import type { Event } from "../contract.ts";
 import { mayCite } from "./citing.ts";
-import { type Given, givenFact, holdFacts, keepDrawnFor } from "./dated-facts.ts";
+import { type AsGiven, daysInText, givenFact, holdFacts, keepDrawnFor } from "./dated-facts.ts";
 import { parseHoldEventFound } from "./declare.ts";
 import { inTransaction, judgeEvent, newEventId, readBack, writeEvent } from "./event-acts.ts";
 import { type AttestationRefused, givenAttestation, isMember } from "./events.ts";
@@ -20,7 +20,7 @@ import { DATED_FACT } from "./tables.ts";
 type Found = {
   readonly passage: CitedPassage;
   readonly dated: string;
-  readonly date: string | Omit<Given, "unchecked">;
+  readonly date: string | AsGiven;
 };
 
 /** Judges the passage that states the event and the date beside it, which the same document states. */
@@ -79,6 +79,9 @@ export async function holdEventFoundRun(
   if (!state.captured(ctx, at.document)) return refuse("passage_unknown");
   const cited = await mayCite(state, ctx, [at, isObject(date) ? passage(date.passage) : null]);
   if (!cited.ok) return cited;
+  const [inText = null] = await daysInText(state, ctx, [
+    typeof date === "string" ? date : givenFact(state, ctx, at.document, date, false),
+  ]);
   if (!cited.value.isOfNow()) return holdEventFoundRun(state, ctx, given);
   const { bounds } = cited.value;
   const event = judgeEvent(state, ctx, args.value, () => foundAt(state, ctx, at, date, directness));
@@ -94,7 +97,7 @@ export async function holdEventFoundRun(
       datedFact = found.date;
       keepDrawnFor(state, tx, ctx, { id: datedFact, document: at.document }, asked);
     } else {
-      const read = { ...found.date, unchecked: bounds[1] ?? null };
+      const read = { ...found.date, unchecked: bounds[1] ?? null, inText };
       [datedFact] = holdFacts(state, tx, ctx, at.document, asked, [read]);
     }
     const attestation = givenAttestation(state, ctx, { datedFact, passage: other, directness }, tx);

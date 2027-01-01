@@ -695,7 +695,10 @@ export type PartSearched = "over_limit" | "unread" | "pictures";
  *  `nothingReads` says why nothing is read in this copy at all, `null` where something is. `membersOnly`, given only to a
  *  caller that is no member and where there are any, is how many of those counted hold a text kept inside the team
  *  (`keptFrom` of `intake/text`), whose passages are in no hit and no count of that caller's, whatever is said of how the
- *  document is searched. Counts alone, and never a proportion. */
+ *  document is searched. `allSearched` is whether all the text there is of every document in scope was searched, so that
+ *  what was not found stands in none of them: none is past the count, kept from being looked at, searched in part,
+ *  waiting, held, being read, undetermined, or read by no program. One read whole that holds no text keeps nothing back, nor does a
+ *  source of which no bytes are held, which is no part of what the team holds. Counts alone, and never a proportion. */
 // canon:9b7n7z — Tally
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
 // canon:gvmfpz — The tally is taken over what the other arms put in scope, never over what the text search matched
@@ -722,6 +725,7 @@ export type TextTally = {
   readonly readBetter: readonly { readonly why: TextRepair; readonly documents: number }[];
   readonly nothingReads: NothingReads | null;
   readonly membersOnly?: number;
+  readonly allSearched: boolean;
 };
 /** The most documents one tally counts, the last to enter first. */
 // canon:13fwm1 — The tally is bounded and publishes its bound
@@ -729,7 +733,8 @@ export const TALLY_MAX: 1_000 = TALLY_MAXImpl;
 
 /** One of the four levels, in one answer: whether anything there was found, `none` only where a lane of it was looked
  *  in, and `not_looked` where none was; and whether every lane of it was looked in whole, without which `none` is of
- *  what was looked at. `meaning` is never whole while a package answers no search (`SearchAnswer`'s `notSearched`). The
+ *  what was looked at. `content` is whole only where the text of every document in scope was searched whole too
+ *  (`TextTally`'s `allSearched`), however far its lanes were looked in. `meaning` is never whole while a package answers no search (`SearchAnswer`'s `notSearched`). The
  *  open internet is never looked at here. Nothing found at one level says nothing of the next. */
 // canon:ak1b6b — Four levels may need to be searched, and the open internet is the fourth
 // canon:y01yd5 — Meaning-grain and passage answers also name the level they searched
@@ -926,8 +931,11 @@ export type Marks = {
 /** One thing held, as the browse lists it: what it is, `document`, `subject` or an item's type; its id; its name,
  *  `null` for none; its state, `null` for a subject, which has none; when it last changed, or a subject was registered,
  *  `null` where that is not told; whether it awaits a member's review; its marks, `null` where they cannot be read; and
- *  what is told of a document's data, `null` for anything else. */
+ *  what is told of a document's data, `null` for anything else. Of one with no name it also says what tells it from
+ *  others: `address`, a document's, and `begins`, the first words of an item's text, at most `EXCERPT_MAX` characters,
+ *  with whether a machine wrote them. Each is left out where there is none, and of anything with a name. */
 // canon:r36beb — "Find in this", and browse
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type Listed = {
   readonly kind: "document" | "subject" | ObjectTypeName;
   readonly id: Id<string>;
@@ -937,6 +945,8 @@ export type Listed = {
   readonly awaitsReview: boolean;
   readonly marks: Marks | null;
   readonly data: DataTold | null;
+  readonly address?: string;
+  readonly begins?: { readonly text: string; readonly machineWritten: boolean };
 };
 
 /** The column a browse is ordered by. */
@@ -1084,7 +1094,10 @@ export type FoundHere = {
  *  or they name none, and another language's are never used.
  *
  *  The rest are for `events` alone, and no two are one condition. `not_minutes`: it was recognized as something that is
- *  neither an agenda nor minutes. `kind_untold`: what kind of document it is could not be told. The others are
+ *  neither an agenda nor minutes. `kind_untold`: what kind of document it is could not be told. `numbered_only`: it is an
+ *  agenda or minutes, read to its end, and its reader takes only what stands under a file number of its own, so a motion,
+ *  a vote or an item under none is not among the matches, whether or not there are any: it is said of every one of them,
+ *  since nothing tells that there was none. The others are
  *  `intake/interpretation`'s own words, for an agenda or minutes: no reader exists, its reader ran and failed, the words
  *  it reads by are lacking, or too much of the text is undetermined. */
 // canon:r36beb — "Find in this", and browse
@@ -1101,14 +1114,16 @@ export type NotReadFor =
   | "language_unheld"
   | "not_minutes"
   | "kind_untold"
+  | "numbered_only"
   | Exclude<ContentUnread, "no_text">;
 
 /** How a kind came out, over every page of the find so far. `found`: something was. `nothing`: every document was read
  *  whole for it and nothing matched, which is said on the last page alone. `none_so_far`: nothing yet, with documents
- *  still to look in, or with some that were not read whole, for whatever reason. */
+ *  still to look in, or with some that were not read whole, for whatever reason, as an agenda or minutes never is for
+ *  `events` (`numbered_only`). `no_documents`: the scope holds no document the call may see, so nothing was looked in. */
 // canon:r36beb — "Find in this", and browse
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
-export type KindCameOut = "found" | "nothing" | "none_so_far";
+export type KindCameOut = "found" | "nothing" | "none_so_far" | "no_documents";
 
 /** What "find in this" answers: the matches, by document and place, one page; how each kind came out; the language
  *  whose words it read by, `null` where none are held, so that "nothing" is of that language; the documents looked in

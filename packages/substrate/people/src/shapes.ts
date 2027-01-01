@@ -104,6 +104,9 @@ export function passage(value: unknown): CitedPassage | null {
 export const pageLimit = (value: number): number | null =>
   Number.isInteger(value) && value >= 1 && value <= LIST_MAX ? value : null;
 
+/** Whether a cited text has what was read in it, from a row's column: `null` where that can't be told. */
+export const inTextOf = (value: unknown): boolean | null =>
+  value === null || value === undefined ? null : Number(value) === 1;
 /** Text from a row. */
 export const text = (value: unknown): string => String(value);
 /** JSON from a row. */

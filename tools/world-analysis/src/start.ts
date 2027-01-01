@@ -37,6 +37,7 @@ import {
   OFFICE_ACTS_PACKAGE,
   OFFICE_ACTS_READINGS,
   OFFICE_ACTS_WORK_KIND,
+  registerTextReader,
   startOfficeActs,
 } from "@civicsmith/substrate-office-acts";
 import { lineSeenBy, type Organisations } from "@civicsmith/substrate-organisations";
@@ -113,6 +114,8 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       clock,
     }),
   );
+  // Nobody reads a text here, so each is taken to hold the words that a test says stand in it.
+  made(registerTextReader(officeActs, async () => true));
   const datasets = made(
     startDatasets({
       ...given.holds(DATASETS.of),

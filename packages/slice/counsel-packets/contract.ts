@@ -451,7 +451,7 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *  The deadlines are those the profile holds for a claim, or, for a defense, those it marks as one's; and, where its
  *  action's kind has any that the team itself owes, those too. One whose time runs from the act is counted from the
  *  day of the act of a determination the packet is about (`of`), by `dueDate` of `substrate/calendar`. `due` is `null`
- *  where there is no such act, and where the time runs from anything else, as from service, since the packet doesn't
+ *  where there is no such act, where the passage cited for its day was found not to give it, and where the time runs from anything else, as from service, since the packet doesn't
  *  know that day: a deadline whose day isn't known is said, and never left out. */
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
 // canon:svd9p8 — A packet never says "you have a claim", nor whether a protection applies

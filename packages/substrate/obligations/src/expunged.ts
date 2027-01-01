@@ -280,7 +280,9 @@ function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext
       : canonical(placeless(json(row.fields), documents));
     if (fields === row.fields && canonical(left) === row.undetermined) continue;
     took(VERSION, { obligation, version } as Row);
-    must(append(tx, VERSION, { ...row, fields, undetermined: canonical(left) } as Row), "a version without its words");
+    const due_in_text = cites.has(`${obligation} ${version}`) ? null : row.due_in_text;
+    const stays = { ...row, fields, undetermined: canonical(left), due_in_text } as Row;
+    must(append(tx, VERSION, stays), "a version without its words");
   }
   for (const obligation of new Set(versions.map((row) => text(row.obligation))))
     takeRecorded(
@@ -349,7 +351,10 @@ function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, w
   keepListNotes(state, tx, ctx, new Set([...versions, ...facts].map(({ obligation }) => text(obligation))));
   const listed = (named: readonly unknown[]) => canonicalJson([...new Set(named.map(text))]);
   const adopted = listed(versions.flatMap(({ version, obligation }) => (Number(version) === 1 ? [obligation] : [])));
-  runIn(tx, sql`UPDATE ${OBLIGATION} SET clause = '' WHERE id IN (SELECT value FROM json_each(${adopted}))`);
+  runIn(
+    tx,
+    sql`UPDATE ${OBLIGATION} SET clause = '', in_text = NULL WHERE id IN (SELECT value FROM json_each(${adopted}))`,
+  );
   for (const { obligation, version } of versions)
     runIn(
       tx,

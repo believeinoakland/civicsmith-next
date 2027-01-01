@@ -6,6 +6,7 @@ import type { Gatekeeper, InboxItem, SourceExpunged, TurnedAway } from "@civicsm
 import type { WaitingView } from "@civicsmith/intake-safe-views";
 import type { SourcePartStanding } from "@civicsmith/intake-source-parts";
 import type { givenBy, Source } from "@civicsmith/intake-sources";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { InquiryPage, QuestionListed } from "@civicsmith/slice-question-reading";
 import {
   type Ask,
@@ -79,6 +80,7 @@ type Reads = {
   readonly item: WithProjects<InboxItem>;
   readonly view: WaitingView;
   readonly questions: InquiryPage<QuestionListed>;
+  readonly projects: readonly ProjectStanding[];
   readonly source: Source;
   readonly others: Given;
   readonly parts: SourcePartStanding;
@@ -333,6 +335,25 @@ const door = ({ readings, me }: Inbox): View =>
 
 // ---- one item ----
 
+/** A field that offers the projects the member has joined, by which the item is then sorted. */
+// canon:tgj7tp — The doorbell's inbox, as members see it
+function whichProject(projects: Inbox["readings"]["projects"]): View | null {
+  if (projects?.is !== "read") return null;
+  const own = projects.value.filter(({ position, active }) => position !== "invited" && active !== false);
+  if (own.length === 0) return null;
+  return field({
+    name: "project",
+    label: "screen.inbox.which-project",
+    help: "screen.inbox.which-project-help",
+    takes: {
+      one: [
+        { value: "", words: said("screen.inbox.no-project") },
+        ...own.map(({ project, name }) => ({ value: project, words: called(name) })),
+      ],
+    },
+    choices: "menu",
+  });
+}
 /** Moving a knock into the record, which vouches for nothing. */
 // canon:zs2kg2 — Inbox
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
@@ -348,11 +369,13 @@ function moving(view: Inbox, { item }: InboxItem): View {
         field({
           name: "letter",
           label: "screen.add.letter",
+          help: "screen.add.letter-help",
           takes: { one: Object.entries(LETTERS).map(([value, words]) => ({ value, words: said(words) })) },
           choices: "plain",
         }),
         ...weighing(view, true),
         whichQuestion("question", readings.questions),
+        whichProject(readings.projects),
         layout("small", said("screen.inbox.move-sight")),
         layout(
           "acts",
@@ -368,7 +391,7 @@ function moving(view: Inbox, { item }: InboxItem): View {
                   evidence,
                   letter,
                   weighing: { classification, criticality },
-                  purpose: { question: questionChosen(chosen("question")), project: null },
+                  purpose: { question: questionChosen(chosen("question")), project: chosen("project") || null },
                   limitedTo: null,
                 },
                 reason,
@@ -659,6 +682,7 @@ export const inbox: Screen<Reads, Memory> = {
         : {
             item: withProjects(look(OPS.inboxItem, { item: subject }), ({ project }) => [project]),
             view: look(OPS.waitingView, { item: subject, from: memory.from }),
+            projects: look(OPS.ownProjects, {}),
             questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
             parts: look(OPS.sourcePartStanding, {}),
             ...(memory.source !== null && {

@@ -313,7 +313,7 @@ import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
 import { officeActs } from "./substrate-office-acts.ts";
 import { organisations } from "./substrate-organisations.ts";
-import { people, peoplePersonFactKind } from "./substrate-people.ts";
+import { people, peopleClaimBecause, peopleClaimThough, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
 import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
@@ -644,6 +644,8 @@ export const VOCABULARIES = {
   "office-acts": officeActs,
   organisations,
   people,
+  "people.claim-because": peopleClaimBecause,
+  "people.claim-though": peopleClaimThough,
   "people.person-fact-kind": peoplePersonFactKind,
   policies,
   standards,
