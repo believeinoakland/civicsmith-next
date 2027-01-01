@@ -3,14 +3,14 @@ import { documentFacts } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { type Actor, append, askHold, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
+import { type Actor, append, askHoldOf, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
 import { CASE_KIND } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { reasonOf } from "./letting.ts";
 import { isTold } from "./numbers.ts";
 import { reasonGiven } from "./prepare.ts";
 import { documentsOf, type Sought, takenBy } from "./removed.ts";
-import { isSession, type ReasonAt, runIn, State } from "./state.ts";
+import { isSession, type ReasonAt, runIn, State, sees } from "./state.ts";
 import { EXPUNGED, LET_IN, NUMBERS, REASONS, UNDER_HOLD } from "./tables.ts";
 import { accept, fact, must, refuse, refuseWith } from "./values.ts";
 
@@ -73,8 +73,11 @@ export async function expungeRun(state: State, ctx: CallContext, { places, groun
   // One answer covers one act, so of several projects it is asked of the whole team.
   const over = project === undefined || more.length > 0 ? null : (project as Id<string>);
   const target = over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over } as const);
+  // Whoever sees the published case may not see its project, and then no hold on that is told them.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const asking = { over: target, ground: ground.ground, unseen: over !== null && !sees(ctx, over) };
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  return askHold(state.given.store, target, (hold) => {
+  return askHoldOf(state.given.store, asking, (hold) => {
     const now = found();
     if ("ok" in now) return now;
     return state.transact(ctx, (tx) => {
