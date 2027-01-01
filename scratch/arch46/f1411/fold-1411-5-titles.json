@@ -1,0 +1,31 @@
+{
+ "reason": "Harvest map §6 items 1402, 1405 and 1411 (Bob, 1 January 2027): four entries get the title of the rule that they now state. Titles only; the texts were folded before. The words are the session's.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1402, 1405 and 1411",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "vkn739",
+   "title": "A person's home address, phone number and email address are kept in the record, and published only where they were public already and are material to the case",
+   "note": "The old title says that no import copies them in bulk and that only a public document itself may print one; both are no longer the rule. (items 1402, 1405, 1411)"
+  },
+  {
+   "op": "edit",
+   "key": "vdyj3p",
+   "title": "The documents a case relies on travel whole, with a person's home address, phone number and email address covered unless it was public already and is material",
+   "note": "The old title has such a detail covered only in a document that wasn't public. (items 1402, 1405, 1411)"
+  },
+  {
+   "op": "edit",
+   "key": "n9s455",
+   "title": "Person facts are dated names, birth, death, home address, locality, phone number, email address and other contacts",
+   "note": "The old title leaves out the home address and the phone number, and says so. (items 1402, 1405, 1411)"
+  },
+  {
+   "op": "edit",
+   "key": "2scjq0",
+   "title": "In a published case and on its docket, a document's name or web address with a person's home address, phone number or email address in it is given only where that was public and is material",
+   "note": "The old title holds for letters and packets too, which aren't published, and lets through whatever was public. (items 1402, 1405, 1411)"
+  }
+ ],
+ "owes": {}
+}

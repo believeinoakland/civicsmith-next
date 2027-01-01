@@ -1,0 +1,271 @@
+{
+ "reason": "Harvest map §6 items 1402, 1405 and 1411 (Bob, 1 January 2027): what is kept of people's home addresses, phone numbers and email addresses. Not built yet, and each entry says so. None of how it works is his words, but for what is quoted in the items; it is the session's reading, for him to overturn.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1402, 1405 and 1411",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "vkn739",
+   "body": "A person's home address, phone number and email address are kept in the record as their source states them, house number and street too, each cited, and seen by whoever may see that source. So it is in a register's rows, in a table's cells, among the facts about a person, in what is drawn from a document and in what a member enters. The town, the ZIP code and the neighborhood are worked out beside an address. Often a document doesn't say whether a street is a matter's place or somebody's home; then nothing marks it as a home. So it is with the place of an event at someone's home, such as an arrest or a search.\n\nIn a published case and on its docket such a detail is given only where both hold: it was public already, and whoever prepares the case or the entry says that it is material to the case, with the reason. It was public where a document that was public prints it. Until they say so, it counts as not material. Where both hold, the case's own words may give it.\n\nAnywhere else in them it isn't given. In a document that the case or its docket carries it is covered in the copy that is published. In the case's own words, and in those that the team writes for a docket entry, it holds the case or the entry back, until it is taken out, or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. In what a reader outside the team sees of a draft it is covered, unless it may be given by this rule or a member has said that it is an office's, an organization's or a place's.\n\nOn a docket one stays in sight only where Civicsmith itself finds that the document was public, and not on a member's word alone. A document filed for a docket, or brought by an owner for an entry, is looked through by machine, and each detail found holds the entry until it is covered in a copy, or a member says why it is no person's or why it is material. A document that no machine can read, or a part of one, is told as that, for a member to look through, and to the owner before they sign, and holds nothing; one that can't be read just then holds the entry until it can. A reaction and a photo that the team adds aren't looked through. In an answer that somebody sends to a published case the team covers each of them, and nothing else.\n\nA letter, a request or a complaint to an office, and a packet for the team's lawyer, don't count as published, and may give such a detail. Before a letter is approved, its writer is shown each one that was found in it, and leaves it in or takes it out. A packet goes whole. Where a letter later goes on a published case's docket, the rule for a docket holds there.\n\nThe phone number, the address and the email address of an office or an organization, an email address that somebody has by their post there, and the address of a place that is nobody's home are not personal, and may be published. A town, a ZIP code or a neighborhood is not an address in this sense, nor is a sum in a budget a phone number because it has ten digits. A detail written in a form that Civicsmith doesn't know isn't found, and the machine can miss one. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.\n\n(Not built yet. As it stands, a person's phone number is left out of a register's rows, of a table's or a workbook's cells and of what is drawn from a document, and so is a home address but for the town, the ZIP code and the neighborhood. Only the lists of what an agenda, minutes or a staff report names, and the place of an event, keep a street. In the copy of a document that was public, and in a register's row, what is kept stays in sight, and nobody can say that a detail is material. The case's own words never give a home address or a phone number. In the team's own words for a docket entry one is shown to the owner who signs, and holds nothing back. An email address isn't looked for in what is published. A letter and a packet leave out a document's name or web address that holds a home address or a phone number, and a letter's writer isn't shown the others in it.)",
+   "note": "Bob decided that what an investigation needs of these is kept and published only where it was public and is material (1402), that a letter and a lawyer's packet aren't published (1405), and that newsrooms' practice holds for the rest (1411). The exceptions to leaving them out go, since nothing is left out any more: the lists of streets, the place of an event, the piece of a packed register being read, a number given as a sum, and a member's private notes. What is built is said at the end. (items 1402, 1405, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/rulings/1405.md",
+   "locator": "§6 item 1405 (his answer, as recommended)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that a register is kept whole but for the columns a member leaves out, and the rest of how it is read, is the session's readings 1 to 3)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/rulings/400.md",
+   "locator": "§6 item 400, that no phone number is kept and of a home address only the town, the ZIP code and the neighborhood (superseded)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/rulings/756.md",
+   "locator": "§6 item 756, that a person's are never published (superseded)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/rulings/1218.md",
+   "locator": "§6 item 1218, that one printed in a public document stays in sight in the case's copy, and in no words of the case's own (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "3gq50j",
+   "body": "A member brings a public register in, in whole or in part: campaign finance, economic-interest filings, a lobbyist directory, license files, company officers. The registers the team knows are listed with each one's name, source, address and size in bytes and in rows, and a member may name a register they know that is not on the list. The team may choose which rows to bring in by a filter, prefilled from the current project when there is one, and sees what the import would add beyond what the record already holds, with an estimate of how long it may take. The filter is kept with the import, so that watching for changes looks only for what it names. A filter that asks by a person's name is read again only by a member's act. A team with the capacity may read a register ahead, in whole or in part, to hold it as a resource. Files of different periods stand side by side, and two states of the same data are both kept in the order of the files' own dates. Each import runs mechanically, never on AI, and is a capture with its source and date, processed in the background; storage is built to hold these large sets efficiently. What is not wanted is dropped as the file arrives: the rows that the filter leaves out, and the columns that the member leaves out. The file's fingerprint and the headings dropped are kept. The rest is kept as the file has it, home addresses, phone numbers and email addresses too; when one is published is said in the rule on people's home addresses. Beside a person's home address stand the town, the ZIP code where the source gives it and the neighborhood, each cited to the file. The neighborhood is worked out from what the place's profile holds, never by sending the address to an outside service, and is undetermined where the profile can't tell; the council district may be worked out the same way. Company officers are not brought in bulk in the alpha, and the screen says so; that comes in the beta. The member searches it by person, organization, amount and date, and cites a row as evidence. A named filer, license or docket can be watched, and the member is told once when it changes; changes are watched for automatically only where a project has a stated interest in them. The assisted part (plain-word questions across registers, proposed matches, proposed watches) comes after, once several AI providers are supported, tested and judged to work.\n\n(Not built yet: every column and cell that is a street address or a telephone number is still dropped as the file arrives, and only the town, the ZIP code and the neighborhood are kept of a home address. What was dropped from rows brought in so far can be had again only from the register itself.)",
+   "note": "A register is kept whole, with the homes and numbers in it, but for what the member leaves out. Until now every street address and telephone number was dropped as the file arrived. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "3gq50j",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "3gq50j",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that a whole register is kept, and that a member may leave columns out, is the session's reading 2)"
+  },
+  {
+   "op": "source",
+   "key": "3gq50j",
+   "document": "docs/harvest/rulings/400.md",
+   "locator": "§6 item 400, that no phone number is kept and of a home address only the town, the ZIP code and the neighborhood (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "n9s455",
+   "body": "Person facts are dated names, birth, death, home address, locality, phone number and email address, and any other contact, each as a document states it and cited to it. A locality is a town, a ZIP code or a neighborhood. That two people share one, or an address, a phone number or an email address, may support a connection between them beside other evidence, and is none by itself. When such a fact is published is said in the rule on people's home addresses.\n\n(Not built yet: a home address and a phone number of a person can't be entered, and are refused in another fact's words. An email address is entered as a contact.)",
+   "note": "A home address and a phone number are facts about a person like the others, and an email address is named for itself. That sharing one proves no connection is carried over from the locality. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "n9s455",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "n9s455",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "n9s455",
+   "document": "docs/harvest/rulings/400.md",
+   "locator": "§6 item 400, that no phone number is kept and of a home address only the town, the ZIP code and the neighborhood (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "b9k6ym",
+   "body": "A dated, cited fact about a person: a name, a birth, a death, a home address, a locality, a phone number, an email address or another contact. (Not built yet: the home address and the phone number.)",
+   "note": "The term follows the rule on person facts. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "b9k6ym",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "w57fr8",
+   "body": "A table is held as canonical bytes with its schema, a declared header and the number its sheet gave each row, identified by the fingerprint of those bytes. One table has one fingerprint whatever delimiter the source used. Its cells, its headings and the name of the sheet it was read from are held as the source has them, also where a person's home address, phone number or email address stands there. What may be one is found as a case is prepared, and the table goes out only without it, unless it was public already and is said to be material to the case. A member who declares a table may say of a column that its numbers and addresses are none of a person's; then they stay.\n\n(Not built yet: a telephone number or a street address that may be a person's is still left out of a cell before the fingerprint is made, and the cell says so; nothing is counted, matched or added by what is left of it. The sheet's name and the headings are kept without them too. An email address is kept, and isn't looked for as a case is prepared. A table held so keeps its fingerprint; declared again it will have another.)",
+   "note": "A table is kept whole; what may be a person's is taken out on the way out and no longer on the way in. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "w57fr8",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "w57fr8",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "epffy2",
+   "body": "Opens a register's file, unpacks and decodes it, parts it into rows from any place in it, and finds street addresses, phone numbers and email addresses in them, telling where an address is. It alone says where a record of a text ends. It keeps nothing, and knows no register a team holds. (Not built yet: it takes street addresses and telephone numbers out, and finds no email address.)",
+   "note": "The package finds what it took out until now. What it still has to do is asked of it on the entry on public registers, so nothing is asked here a second time. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "epffy2",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "5871np",
+   "body": "There are two kinds of copy of a team's working record. A complete copy carries an administrator's signature and the whole record, sources included: who gave what, their details, consents, withdrawals and read log, all of it locked. Locked with it are the words that may name who gave something and that every reader of their document sees: who a member said gave a document, a stranger's note sent with a file, the words that show a document genuine, and a signed account's words with their signature. Which cover name goes with whose handle is locked too, under the passphrases of the administrators who chose one; where none did by the day named, it stays out. The person whose words a member's own account of what they saw or heard passes on isn't among these: that name travels unlocked in both kinds, with the account. The copies that a litigation hold keeps locked are in neither kind. Each copy always says so, hold or none. Until such a hold ends, a team keeps every Civicsmith that the hold stood in. Whoever takes a copy or signs for one is told so first. A reduced copy needs no signature. It leaves out who a source is, what is held of them, and which cover name is whose, and keeps the marks of a paid service and what shows a document to be genuine, whose words stay behind where they may name somebody. Each copy says which kind it is and what it left out. What was sent or published under a cover name goes along in both kinds as it went out. Contacts that documents state of people, and their home addresses, go along in both kinds, as the other facts about a person do. Neither carries the ties that members declared, members' standing questions and reminders, or the security tools connected: these are entered anew after a move. Nor does either carry the cover name of somebody proposed as an administrator who hasn't been invited yet; in a copy put back such a proposal is over. Neither carries a secret: a password, an AI account's sign-in or a signing key. There are two exceptions. The key by which sources' secrets are known goes along in a complete copy, in its locked part alone, and never in a reduced one. The key by which the marks of what was removed for good are read goes along in both kinds, not locked, and is shown to administrators alone. Files still waiting in the inbox stay behind in both kinds; whoever asks for a copy, whoever signs it and the members who may see sources are told so first. (Not built yet: contacts that documents state of people stay out of both kinds, and a copy says so.)",
+   "note": "Such details are kept like any other fact about a person, so a copy of the record that lacked them wouldn't be the record. A copy of a team's record isn't published. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "5871np",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "5871np",
+   "document": "docs/harvest/rulings/756.md",
+   "locator": "§6 item 756, reading 5 (the session's: a team's own copy is no publishing)"
+  },
+  {
+   "op": "edit",
+   "key": "kf1hnz",
+   "body": "An event holds its kind, status, when, where if known, participants, what it concerns, the larger event it is within if any, and its attestations. The larger event is told only to whoever sees that one too. Where it happened is kept as the document states it, with the street address even where the place is somebody's home, and is not entered as anyone's home. Whether a published case may give such an address follows the rule on people's home addresses.",
+   "note": "The rule on people's home addresses now holds for the case's own words and for documents alike. What is kept of an event doesn't change, and nothing is left to build here. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "kf1hnz",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  }
+ ],
+ "owes": {
+  "vkn739": [
+   {
+    "package": "found/jurisdictions",
+    "asks": "Find email addresses in a text, apart from what finds phone numbers and streets, so that nothing that asks for those refuses an email address."
+   },
+   {
+    "package": "intake/interpretation",
+    "asks": "Keep addresses, phone numbers and email addresses in what is drawn from a document, and refuse no proposal for holding one."
+   },
+   {
+    "package": "found/readers-civic",
+    "asks": "Read a person's address, phone number and email address from a roster or a legislature's data, and keep them out of the person's name."
+   },
+   {
+    "package": "found/recognisers",
+    "asks": "Keep them in the lines read of a staff directory."
+   },
+   {
+    "package": "substrate/entities",
+    "asks": "Take a statement that holds one; a person's name still holds none."
+   },
+   {
+    "package": "substrate/organisations",
+    "asks": "Take a line's words and a title that hold one."
+   },
+   {
+    "package": "substrate/money",
+    "asks": "Take a source's or a party's words that hold one."
+   },
+   {
+    "package": "substrate/analysis",
+    "asks": "Hold a workbook's cells, its sheets' names and a recipe's words whole."
+   },
+   {
+    "package": "substrate/analysis-proposals",
+    "asks": "Refuse no proposed calculation for holding one."
+   },
+   {
+    "package": "slice/answer-check",
+    "asks": "Withhold no proposal of an AI for holding one."
+   },
+   {
+    "package": "edge/words",
+    "asks": "Say in the screens' words that these are kept and when they are published, and name email addresses wherever a person's home address and phone number are named, in the Photos step too."
+   }
+  ],
+  "3gq50j": [
+   {
+    "package": "found/register-files",
+    "asks": "Keep each cell as the file has it, and answer beside it where an address is, and which phone numbers and email addresses stand in it. Not before what goes out is covered."
+   },
+   {
+    "package": "slice/registers",
+    "asks": "Hold the cells whole, and don't count a row as changed by its register because it is now kept fully. Not before what goes out is covered."
+   },
+   {
+    "package": "slice/register-list",
+    "asks": "Give a register's columns of addresses, phone numbers and email addresses a role of their own, and refuse none."
+   },
+   {
+    "package": "slice/register-imports",
+    "asks": "Let the member leave out a column of addresses, phone numbers or email addresses, and count no cell as emptied."
+   },
+   {
+    "package": "ui/find",
+    "asks": "List those columns as a register is brought in, to be kept or left out, and show what is kept of them."
+   }
+  ],
+  "n9s455": [
+   {
+    "package": "substrate/people",
+    "asks": "Hold a home address, a phone number and an email address as kinds of their own, each checked against its passage; the contacts held so far stay readable."
+   },
+   {
+    "package": "ui/subjects",
+    "asks": "Give the three their fields on a person's page, and show them there."
+   }
+  ],
+  "b9k6ym": [],
+  "w57fr8": [
+   {
+    "package": "substrate/datasets",
+    "asks": "Hold cells, headings and sheet names whole, and hand on what a member said of a column to whoever prepares a case. Not before what goes out is covered."
+   },
+   {
+    "package": "substrate/dataset-forms",
+    "asks": "Word what a member says of a column as what a case goes by, and no longer as what is kept."
+   }
+  ],
+  "epffy2": [],
+  "5871np": [
+   {
+    "package": "slice/export",
+    "asks": "Take the contacts that documents state of people into both kinds of copy, and say so no longer as left out."
+   },
+   {
+    "package": "tool/team-copy",
+    "asks": "Read and check them in a copy."
+   }
+  ],
+  "kf1hnz": []
+ }
+}

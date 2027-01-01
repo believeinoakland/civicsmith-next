@@ -1,0 +1,118 @@
+{
+ "reason": "Harvest map §6 items 1402, 1405 and 1411 (Bob, 1 January 2027): such details in an answer to a published case. Not built yet, and each entry says so. None of how it works is his words, but for what is quoted in the items; it is the session's reading, for him to overturn.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1402, 1405 and 1411",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "yq4kcs",
+   "body": "Only the submitter redacts its own material, with one exception. The team never redacts anything else of what others submit, and may decline any submission that contains redactions.\n\nThe exception is a person's home address, phone number or email address in an answer to a published case, the sender's own too. The answer goes on the docket under the name that its sender gives, with these covered and nothing else, and the docket says that they are covered. The team keeps the whole. An office's, and the town, stay in sight. Senders are told so before they send.\n\nOn a filing that may rest on a redacted copy, a better one of the same original can take the place of the one chosen before, as long as everybody who sees the filing can see that copy, and no entry of the filing is being signed or stands. Of a response only what its sender sent can stand there, with no more covered than that. An entry already signed keeps the copy that it was signed with.\n\n(Not built yet: a response with a person's home address or phone number in it, the sender's own too, is listed as received, without its text, and the sender is asked to send it again without it; they are told so before they send. An email address in one isn't looked for.)",
+   "note": "An answer no longer bounces for such a detail: the team covers it and nothing else, as a newspaper prints a letter with name and town. For these details alone the later word goes over the rule that the team covers nothing in what others submit. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "yq4kcs",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "yq4kcs",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that an answer goes on the docket with these covered and nothing else is the session's reading 3; none of the options put to him was worded so)"
+  },
+  {
+   "op": "source",
+   "key": "yq4kcs",
+   "document": "docs/harvest/rulings/756.md",
+   "locator": "§6 item 756, reading 3, that such a response is listed as received and asked for again (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "wa5cnn",
+   "body": "When third parties' names and words leave only by their own act, the act is the third party's. The team does not trim or withhold them in the third party's place. The one exception is a person's home address, phone number or email address in an answer to a published case, which the team covers. (Not built yet: the team covers nothing, and such an answer is only listed as received.)",
+   "note": "It said without exception that the team doesn't trim a third party's words. The work is asked on the entry on the submitter's own material. (item 1411)"
+  },
+  {
+   "op": "source",
+   "key": "wa5cnn",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that the team covers these in an answer is the session's reading 3)"
+  },
+  {
+   "op": "edit",
+   "key": "ytjbfz",
+   "body": "A subject's reply that names a private person is listed as received, by date, without its text and with the reason. The subject is asked to resend it without the name. The team doesn't take the name out itself.",
+   "note": "\"The team trims nothing\" is no longer so of home addresses, phone numbers and email addresses. Of names, which this entry is about, nothing changes, and nothing is to be built. (item 1411)"
+  },
+  {
+   "op": "source",
+   "key": "ytjbfz",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that the team covers these in an answer is the session's reading 3)"
+  },
+  {
+   "op": "edit",
+   "key": "86xy7f",
+   "body": "Where what somebody outside the team sends to a case's docket has a whole standard that is sold in it, or attached, it is listed as received, without its text and with the reason, and the sender is asked to send it again without the standard. A reply that only quotes such a standard isn't held back for it. Where Civicsmith can't tell what a file holds, a member looks at it and decides. Senders are told so before they send.",
+   "note": "\"Goes as they sent it\" is no longer so where a home address, a phone number or an email address is covered in it. Of standards nothing changes, and nothing is to be built. (item 1411)"
+  },
+  {
+   "op": "source",
+   "key": "86xy7f",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that the team covers these in an answer is the session's reading 3)"
+  },
+  {
+   "op": "edit",
+   "key": "yz1ber",
+   "body": "There are no confidential entries. An entry is public whole, but for what is covered in it and said to be covered, or it is not on the public docket.",
+   "note": "Papers on a docket have covered places already, and answers will have them for home addresses, phone numbers and email addresses. That is no confidential entry, since the entry says so. Nothing is to be built here. (item 1411)"
+  },
+  {
+   "op": "source",
+   "key": "yz1ber",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that the team covers these in an answer is the session's reading 3)"
+  }
+ ],
+ "owes": {
+  "yq4kcs": [
+   {
+    "package": "slice/docket-inbox",
+    "asks": "Tell senders before they send that a person's home address, phone number and email address are covered and the rest goes as sent."
+   },
+   {
+    "package": "slice/docket-documents",
+    "asks": "Answer, for an answer that somebody sent, the copy in which these alone are covered, its attachments too."
+   },
+   {
+    "package": "slice/docket",
+    "asks": "Take such an answer for the docket with these covered, and no longer only as received."
+   },
+   {
+    "package": "slice/docket-signing",
+    "asks": "Show the owner what is covered in the answer before they sign, and sign for the covered copy."
+   },
+   {
+    "package": "slice/public-docket",
+    "asks": "Say on the entry that such details are covered, and carry the covered copy."
+   },
+   {
+    "package": "slice/renditions",
+    "asks": "Make the covered copy of what somebody outside the team sent, with nothing else taken from it."
+   },
+   {
+    "package": "ui/case",
+    "asks": "Let whoever files an answer see what is covered in it, say what is no person's and cover what was missed."
+   },
+   {
+    "package": "ui/published",
+    "asks": "Show the changed words where an answer is given, and on its entry that something is covered."
+   }
+  ],
+  "wa5cnn": [],
+  "ytjbfz": [],
+  "86xy7f": [],
+  "yz1ber": []
+ }
+}

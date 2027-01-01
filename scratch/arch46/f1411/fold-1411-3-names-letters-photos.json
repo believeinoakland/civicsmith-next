@@ -1,0 +1,89 @@
+{
+ "reason": "Harvest map §6 items 1402, 1405 and 1411 (Bob, 1 January 2027): documents' names and web addresses, letters and packets, and photos, where such a detail stands in them. Not built yet, and each entry says so. None of how it works is his words, but for what is quoted in the items; it is the session's reading, for him to overturn.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1402, 1405 and 1411",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "2scjq0",
+   "body": "A file can be called \"Complaint 412 Elm Street.pdf\", and a web address can hold the same. In a case and a docket entry, a file's name or a document's web address in which a person's home address, phone number or email address stands isn't given, unless that name or address was itself public and the detail is said to be material to the case. That the document was public says nothing of a name that somebody gave its file.\n\nOf such a web address, a case and a docket entry give the site alone, and say that the rest isn't given, and why. So it is of the address of its copy in a public archive, which holds the same. An address that the draft names as an office's stands. Where somebody typed in their own words where a docket's document came from, that isn't cut but holds the entry back, as any words of the team's there do.\n\nA letter and a packet for the team's lawyer aren't published, and call a document by its name or its web address whatever stands in it. Before a letter is approved its writer is shown each home address, phone number and email address found in it, in such a name too, and leaves it in or takes it out. A packet goes whole.\n\nA program looks for these, however the words are parted or run together. A street with no street word, as in \"1423 Broadway\", is found only where Civicsmith holds the list of that town's addresses. It can miss one, and can take a harmless one for one.\n\n(Not built yet: a letter and a packet still leave such a name or web address out, an office's too, and the member reads above the file which documents it doesn't call by their names. A case and a docket entry give it where it was public, or where a member says that anybody can get the document there, though nobody said that it is material. What somebody typed on where a docket's document came from stays, and the owner who signs is told what was found in it. An email address isn't looked for.)",
+   "standing": "settled",
+   "note": "Bob's answer settles what was provisional: in a case and on a docket such a name or web address is given only where it was public and is material. A letter and a packet aren't published, so there it is given, and a letter's writer decides. (items 1402, 1405)"
+  },
+  {
+   "op": "source",
+   "key": "2scjq0",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "2scjq0",
+   "document": "docs/harvest/rulings/1405.md",
+   "locator": "§6 item 1405 (his answer, as recommended)"
+  },
+  {
+   "op": "edit",
+   "key": "zs1b3b",
+   "body": "Of a file that a member was handed or sent, or downloaded, they say who gave it: an office or a public body, by its name; a person; or nobody, since the member took it from a public place. Nothing is chosen for them. What else they wrote then can be read on the document's page by whoever may see the document.\n\nAn office that gave something is no source. It has no history and no page as a source, nobody's consent is asked, and it isn't tied to the offices that the record follows. Its name is what the member wrote. Nobody but that member checks that it names no person, and the office isn't asked to confirm it. A member's own handle is refused.\n\nA case says that the office gave the document to the team, and who brought it in, as that member is credited; or that a member took it from a public place. Where it was fetched from a site as well, the case tells that instead. Nothing else that was written as it came in is told outside the team. Where a person who isn't named gave the same bytes too, the case tells neither that nor when.\n\nIn a team's copy put back, what was said only as a file came in counts for nothing until a member says again who gave it, or opens a part of the copy that says so.\n\nThe file of a letter and of a packet for the team's lawyer calls a document as a published case would: by its file's name, as it came in by a way that a case may tell of, or else by whatever way it came; where it has none, by its address, if no person gave it, and of a private link by the site alone. Where neither can be given, a letter says \"a document\" and a packet gives its id. It is given also where a person's home address, phone number or email address stands in it, since neither is published; a letter's writer is shown that, and may take it out. (Not built yet: such a name or address is still left out there, unless it was itself public.)",
+   "note": "It follows the entry on documents' names, where the work is asked for; nothing is asked here a second time. (item 1405)"
+  },
+  {
+   "op": "source",
+   "key": "zs1b3b",
+   "document": "docs/harvest/rulings/1405.md",
+   "locator": "§6 item 1405 (his answer, as recommended)"
+  },
+  {
+   "op": "edit",
+   "key": "wzpvt6",
+   "body": "Before a case is signed, every photo it carries that wasn't public, such as the team's own, is checked, one that only supports a finding included: a member marks anyone in it who is not part of a finding, any number plate, and a person's home address, phone number or email address, as a photo of a letter shows it, or says that there is nothing to cover. The member also says whether the photo shows a list of private persons with their race, ethnicity, sex, age or the like, or where anybody can get the photo, which then counts as public. Nothing is preselected, and without an answer the mark isn't kept. A photo of such a list doesn't leave the team. Covering city staff at work needs a reason. No AI looks at the photos. Such a photo whose format can't be covered stops the signing, and the member is told what to do. That nothing in a photo can be covered, for how its file is saved, is told as they look at the photo, before they mark anything.\n\nA photo that was public is shown as it is, but for its camera details, and a mark on it covers nothing. One of which no copy can be made without those details, such as a HEIC, stops the signing too, and the member is told to add the same photo as a plain JPEG or PNG and to say there where anybody can get it.\n\n(Not built yet: the member isn't told to look for an email address.)",
+   "note": "Email addresses join the two others. A photo that was public stays as it is, since he ruled on those by themselves (1216). The words are asked for on the entry on people's home addresses. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "wzpvt6",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "8y34bx",
+   "body": "Check each photo the case relies on that wasn't public, such as the team's own: mark anyone in it who is not part of a finding, any number plate, and a person's home address, phone number or email address. Say whether it shows a list of private persons with their race, ethnicity, sex, age or the like, or where anybody can get it. (Not built yet: the page doesn't name an email address.)",
+   "note": "The step follows the rule on photos. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "8y34bx",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "jbyp51",
+   "body": "Before a case is signed, the ceremony's Photos step lists each photo the case carries, including one that only supports a finding, and asks for marks on each that wasn't public, such as the team's own. A member marks anyone in such a photo who is not part of a finding, any number plate, and a person's home address, phone number or email address, as a photo of a letter shows it; Civicsmith obscures the marked areas itself, and no AI looks at the team's photos. Signing waits until every such photo is checked: marked, or \"nothing to obscure\". With it the member answers whether the photo shows a list of private persons with their race, ethnicity, sex, age or the like. Nothing is preselected, and without an answer nothing is saved. If it does, nothing of the photo leaves the team, and the case may only name it as support. The member may say instead where anybody can get the photo, at a web address or from an office. It then counts as public, and the step says beforehand that the case's owners will see who said so and where. A photo marked before this was asked is asked about it once, and its marks still cover. City staff at work are part of what a case is about, so they are obscured only with a reason.\n\nA photo that was public is shown as it is, faces and number plates included, and only its camera details are taken out. The step asks nothing of it and says why. A new mark on a photo that the record shows to have been public is refused; one made before is kept and shown, and covers nothing. Its public copy is labeled \"Shown as it was taken, with only the camera details removed; the team holds the original\".\n\nThe public copy of any other shows the marked areas obscured, labeled \"Faces, plates and camera details removed for publication; the team holds the original. If the photo showed where a person lives, their telephone number or their email address, that is covered too\", and every published photo goes out without its camera details. Inside the team every photo stays as taken. Text read from a photo is never published with it.\n\nA wrong mark is withdrawn with a reason, never erased, and the public copy follows the marks that stand. Any member who can see a photo may withdraw a mark on it, with a reason, never the machine; the screen says why when it cannot (no such mark, already withdrawn and by whom, no reason given). A photo whose format cannot be obscured stops the signing and says what to do, and so does a public one of which no copy can be made without its camera details, such as a HEIC. A mark changed after preparing asks for the case to be prepared again; a mark changed after signing stops the publication, and the case is prepared and signed again.\n\n(Not built yet: the step and the label don't name an email address.)",
+   "note": "Email addresses join the two others, in what a member marks and in the label of the public copy. The words are asked for on the entry on people's home addresses. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "jbyp51",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  }
+ ],
+ "owes": {
+  "2scjq0": [
+   {
+    "package": "slice/filings",
+    "asks": "Call a document by its name or web address in a letter and a packet though such a detail stands in it, and answer each one found in a letter to its writer before it is approved."
+   },
+   {
+    "package": "ui/action",
+    "asks": "Show a letter's writer each one found before it is approved, to leave in or take out, and say no longer that a document's name was left out for it."
+   }
+  ],
+  "zs1b3b": [],
+  "wzpvt6": [],
+  "8y34bx": [],
+  "jbyp51": []
+ }
+}

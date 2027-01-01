@@ -1,0 +1,270 @@
+{
+ "reason": "Harvest map §6 items 1402, 1405 and 1411 (Bob, 1 January 2027): when a published case and its docket give a person's home address, phone number or email address. Not built yet, and each entry says so. None of how it works is his words, but for what is quoted in the items; it is the session's reading, for him to overturn.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 items 1402, 1405 and 1411",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "vdyj3p",
+   "body": "The documents a case relies on travel whole and unredacted, with one exception for what a document says of a person: a home address, a phone number and an email address. Each is covered in the copy that the case carries, in a document that was public too. Of an address the house number and the street are covered. One stays in sight only where the document was public and whoever prepares the case says that the detail is material to the case, with the reason. The case says that something is covered and why, and of a document that was public where anybody can get the whole. So it is too where a document isn't found to have been public and a member says where anybody can get it. In any other no member leaves one visible.\n\nNothing is covered because a document lists private persons with their race, ethnicity, sex, age or the like: one that was public travels with these as it is, and one that wasn't doesn't travel.\n\nCivicsmith finds and covers them. Before signing, whoever prepares the case sees a list of what was covered in each document, and of the pages that couldn't be read. They uncover what is material, with the reason, and what is no person's, and cover what was missed. In a document that was public only that list is checked, so a detail missed on a page that could be read can get through. Of one that wasn't, a member checks the covered copy itself. The team keeps the whole original.\n\nThe case's own words give a person's home address, phone number or email address only where a document that was public prints it and it is said to be material so. Any other in them, or in a member's observation or signed account that the case carries, isn't covered but holds the case back, until it is taken out or a member says that it is no person's.\n\nThe town, the ZIP code and the neighborhood stay visible, and so do the address, the phone number and the email address of an office or an organization, and the address of a place that is nobody's home.\n\nOf a document that wasn't public and that the case doesn't show whole, no private link is given, one that holds a key or by which somebody shares a file of theirs, since whoever has the link could open the whole. The case or its docket names the site alone, and says so.\n\n(Not built yet: in a document that was public a home address and a phone number stay in sight, with nothing for a member to do. Nobody can say that a detail is material, and the case's own words never give one. An email address is neither looked for nor covered. There is no list of what was covered in a public document.)",
+   "note": "A public document no longer carries such details uncovered: covered unless it was public and is material, as newsrooms do. What to do before signing is his \"Do what most newsrooms do\" as the session reads it. Lists by race and the like, and private links, stay as they were. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "vdyj3p",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "vdyj3p",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; the list that is checked before signing, and what a member uncovers and covers, is the session's reading 1)"
+  },
+  {
+   "op": "source",
+   "key": "vdyj3p",
+   "document": "docs/harvest/rulings/1218.md",
+   "locator": "§6 item 1218, that one printed in a public document may stay in sight with nothing for a member to do (superseded)"
+  },
+  {
+   "op": "source",
+   "key": "vdyj3p",
+   "document": "docs/harvest/rulings/756.md",
+   "locator": "§6 item 756, that the case's own words never give one (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "k8jkfx",
+   "body": "A photo that a case relies on and that wasn't public, such as the team's own, is carried only as a copy in which the areas members marked are covered, a person's home address, phone number or email address among them; one that was public is shown as it is, faces and number plates included; one that wasn't public and shows a list of private persons with their race, ethnicity, sex, age or the like isn't carried; a document a member supplied is carried as a copy cleaned of its hidden details: its title, its subject and every other property of the file, the names of those who wrote in it, and of a PDF its bookmarks, its descriptions for those who can't see it, and the names its maker gave fields and layers. A picture's description in an office file or a web page stays, since whoever reads the document here is given it, and so do the names of sheets, styles and bookmarks in an office file. Every published photo, and every picture in a document a member supplied, travels without its camera details. A public photo keeps its color profile, without which it isn't shown rightly, but not the profile's name, maker, device or date. A document this copy fetched is carried as captured, except that a person's home address, phone number or email address printed in it is covered, unless the document was public and the detail is said to be material to the case. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What a copy holds and none of its pages shows, such as a hidden sheet, a layer that is off, a note or a name, is listed to the member as read from the copy's own file: of a cleaned or a covered copy that a case carries once they ask for it, and of a cleaned copy on a docket before the owner can sign. What can't be told is said, and so is that the list may not be everything. Nothing waits for a member's word on it. On a docket such a detail is covered, in a photo too, also where a member's word alone says that it was public. One in a document stays only where Civicsmith itself finds that the document was public and the detail is said to be material; a photo that it finds so is shown as it is. What an outsider sends to the docket, a photo too, goes as they sent it, but for a person's home address, phone number and email address, which the team covers. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.\n\n(Not built yet: in a document that was public, and on a docket where Civicsmith itself finds that it was, a home address and a phone number stay in sight; an email address is covered nowhere by itself; and what an outsider sends goes as it came, or is only listed as received.)",
+   "note": "Email addresses join the two others, what a public document prints is covered too unless it is material, and the team covers such details in an answer that somebody sends. A photo that was public stays as it is, since he ruled on those by themselves (1216). The sealed fingerprint stays as it was. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "k8jkfx",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "k8jkfx",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that documents that were public are covered too, and what an outsider sends, are the session's readings 1 and 3)"
+  },
+  {
+   "op": "source",
+   "key": "k8jkfx",
+   "document": "docs/harvest/rulings/1218.md",
+   "locator": "§6 item 1218, that one printed in a public document stays in sight (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "rjqgja",
+   "body": "Every document and observation a relied-on finding rests on travels in the case file whole, with its extracted text and fingerprints, with five exceptions. Photos and member-supplied documents travel as the covered and cleaned copies this construct provides for; in a photo that was public nobody is covered. A document with a person's home address, phone number or email address printed in it travels as a copy in which the house number and street, the number or the email address is covered, unless the document was public and the detail is said to be material to the case. A document that wasn't public and lists private persons with their race, ethnicity, sex, age or the like doesn't travel: the case may name it as support, as a whole and by its sealed fingerprint, with nothing quoted from it and no place in it given, since a place could be found by trying words; and no finding rests on it alone. A standard whose text is not free to publish travels as its citation, its fingerprint and the passages relied on, and the case says that its text is not included. A public register's kept file does not travel: each row cited from it does, as a labeled extract. In it such a detail is covered likewise, be it a cell or a part of one; the town and the ZIP code stay, and the extract says that something is covered. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as a list that wasn't public, and no row of it is given.\n\n(Not built yet: in a document that was public, and in a register's row, nothing is covered. A register's rows are still kept without street addresses and telephone numbers, so that what goes out of them is mostly an email address.)",
+   "note": "A register's row and a public document no longer go out with such details in sight unless they are material. This has to be built before registers are kept whole, since nothing looks at a row's cells on their way out. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "rjqgja",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "rjqgja",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; that outside a register's row gives the town and the ZIP code is the session's reading 2)"
+  },
+  {
+   "op": "source",
+   "key": "rjqgja",
+   "document": "docs/harvest/rulings/1218.md",
+   "locator": "§6 item 1218, that nothing is covered in a public document or a register's row (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "6mfsp9",
+   "body": "Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. It is otherwise with a person's home address, phone number and email address that it prints: they are covered there too, unless they are said to be material to the case.\n\nWhere it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, by a fingerprint sealed with a secret that the team keeps, with nothing quoted from it. Nothing is worked out from it for the case: no figure, no event and no outcome of a rule. No finding rests on it alone, and a standard beside it isn't counted as other evidence. A case that does more with it is refused. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as such a list.\n\nA document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it.\n\nCivicsmith itself finds this only of what the team's copy fetched without signing in, at an address it keeps whole, or what came so in an archive file or with a page. It stays so when the page is gone. A link that holds a key, or by which somebody shares a file of theirs, doesn't show it by itself, since perhaps only those who were given it can find it.\n\nWhere a document isn't found so, the member who prepares the case may say where anybody can get it: a web address, or an office that gives it to anybody who asks. It then counts as public. Civicsmith checks neither, and the case's owners are shown each such document before they sign, with who said it and where. Until then it counts as not public, and whoever looks through it says whether it lists private persons so. Nothing is preselected, no program guesses, and without an answer the look isn't kept. In a review copy nothing is quoted from a document of the case that wasn't public until a member has looked through it.\n\nA photo or a scan of such a list counts as one. Whoever checks a photo that wasn't public says whether it shows one, or where anybody can get it.\n\nOn a case's docket too, whoever files or brings a document may say where anybody can get it, and an owner is told who said so, and where, before they sign. On that word alone it goes with every person's home address, phone number and email address that it prints covered, and the docket tells where anybody can get the original, and never who said so. Whoever files or brings the document is asked too what stands in it of anyone's home, and until they answer it waits. There one stays in sight only where Civicsmith itself finds that the document was public and whoever prepares the entry says that it is material to the case, with the reason.\n\n(Not built yet: in a list that was public a home address and a phone number stay in sight, in a case and, where Civicsmith itself finds that it was public, on a docket. An email address is covered nowhere by itself, and nobody can say on a docket that a detail is material.)",
+   "note": "Race and the like in a public list stay as they are; home addresses, phone numbers and email addresses in it are covered unless they are material. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "6mfsp9",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "6mfsp9",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "6mfsp9",
+   "document": "docs/harvest/rulings/1218.md",
+   "locator": "§6 item 1218, that one printed in a public document stays in sight (superseded)"
+  },
+  {
+   "op": "edit",
+   "key": "razm7v",
+   "body": "A register row cited as evidence travels as a labeled extract of the register's file, with that file's fingerprint and date, and the case checker checks it. Once the document that the file was held as has been expunged, neither its fingerprint nor its size is stated, and the case says so. Where cells, or parts of them, were left out of a register's answer as it came, or are covered in the extract from it, the case states neither that answer's fingerprint nor its size, since what was left out or covered could be found from them by trying. (Not built yet: nothing is covered in an extract.)",
+   "note": "An extract can now have something covered in it, and what goes for cells left out goes for those. The package's work is asked on the entry on what a finding rests on, so nothing is asked here a second time. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "razm7v",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "wj58gn",
+   "body": "The export can also be rendered in open standards for events, people and money. Each rendered item carries the record id and citation it comes from. A field the record does not hold is omitted, never filled. People's home addresses, phone numbers and email addresses are never rendered, also where a case gives one as material: nobody says so of a rendering. (Not built yet: an email address within a title or another text isn't looked for.)",
+   "note": "Email addresses join the two others. That a rendering never gives one, even where a case may, is the session's reading and the stricter one. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "wj58gn",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "3m9ae9",
+   "body": "When a passage marked for removal also stands elsewhere in the document where a reader would see it, no redacted copy is made, and the member is shown what still stands, and where. No copy is made until they have covered each of those places too, or said of the words that they may stay, which then holds wherever these stand. One press may say it of all the words listed.\n\nA street address, a telephone number, a mail address, another number of six digits or more, or a name within the passage counts by itself. So does a last name alone, written with a capital. One that is also an ordinary word, or has fewer than four letters, stops no copy: the member is only told where it stands.\n\nWhat a member covers as a home address or as a way to reach somebody can't stay: neither the passage as a whole, nor an address, a telephone number or a mail address in it. One may stay only where Civicsmith itself finds that the document was public, and the copy is for a case of which it is said to be material. Within a whole page that is covered, or a passage of more than forty words, one of these may stay by the member's word, since nobody said which was meant.\n\nThese parts are told by the way they are written, and not each of them is found. An address is a house number with its street after it, or a box at a post office; a telephone number is one as North America writes it, or one that begins with a plus; a name is two words or more in the Latin script, side by side, each with a capital. Not found by itself is a name in another script or in small letters, a first name alone, an address or a telephone number written in another way, and a number that reads as a day, two years, a sum or a postal code. Each of these is found only where the whole passage stands again. What isn't a person's name, such as a heading, can stop a copy too.\n\nIn a table kept as plain text, such as a CSV, what stands divided over a few cells side by side, as a first and a last name in two columns, is found too, and told by each of those cells.\n\nWords in a picture or a scan aren't read, nor letters whose font doesn't say which they are, and a passage of fewer than four letters or digits isn't looked for, or of fewer than two in a script without spaces. The member is told where that is so, and looks there themselves.\n\nFor a copy that a case carries nobody is asked about words. There a name or another number within a covered passage doesn't stop the copy where it stands elsewhere by itself, and an address, a telephone number or a mail address does, but for one within a page that is covered whole.\n\n(Not built yet: in a document that was public as Civicsmith itself finds, these may still stay by the member's word.)",
+   "note": "That a document was public no longer suffices for such a detail to stay in a covered copy. (items 1402, 1411)"
+  },
+  {
+   "op": "source",
+   "key": "3m9ae9",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "source",
+   "key": "3m9ae9",
+   "document": "docs/harvest/rulings/1411.md",
+   "locator": "§6 item 1411 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "ks0v6g",
+   "body": "The one judge of a document that is to go on a published case's public docket, whether a filing rests on it or an owner brings it. It is told as what the document goes, on which case's docket and from whom, and knows of no filing. It answers what keeps the document back; the copy in which it would go; and what the entry then states of it: the copy's fingerprint, where the document came from, its grade, its archive copy, and where, as a member said, anybody can get the original. Of a document that the team adds, what holds it back for a person's home address, phone number or email address that isn't both public already and said to be material, or as a list of private persons, is judged here alone. It holds no table and no op, and reads all of it anew each time. What a filing has against itself is `slice/docket`'s, which stands above it. (Not built yet: an email address isn't looked for, and a document found to be public isn't looked through.)",
+   "note": "The package judges by the changed rule. Its work is asked on the entry on lists of private persons, so nothing is asked here a second time. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "ks0v6g",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  },
+  {
+   "op": "edit",
+   "key": "8b69f1",
+   "body": "A case published from that project carries every policy document a relied-on finding rests on whole, with nothing covered in it but a person's home address, phone number and email address, as in any document of a case, quoting only the relied-on passages of a copyrighted one. The source's identity stays withheld, labeled \"Withheld\" with its reason. What the case does not carry keeps the source's sight until an owner releases it. (Not built yet: an email address isn't looked for there.)",
+   "note": "\"Unredacted\" was said without the exception that holds for every document of a case. The covering itself is asked for on the entry on the documents a case relies on, so nothing is asked here. (item 1402)"
+  },
+  {
+   "op": "source",
+   "key": "8b69f1",
+   "document": "docs/harvest/rulings/1402.md",
+   "locator": "§6 item 1402 (his own words; how it is read is the session's)"
+  }
+ ],
+ "owes": {
+  "vdyj3p": [
+   {
+    "package": "slice/case-facts",
+    "asks": "Name an email address among the details of a person, and hold what a case says of one that it gives: why it is material and which public document prints it. Its contract has to be split first."
+   },
+   {
+    "package": "slice/case-drafts",
+    "asks": "Let whoever prepares the case say that a detail is material, with the reason and the public document that prints it; a next edition begins without it."
+   },
+   {
+    "package": "slice/case-evidence",
+    "asks": "Judge a detail in a public document as covered unless it is said to be material, and hand on the list of what was covered and what couldn't be read."
+   },
+   {
+    "package": "slice/renditions",
+    "asks": "Cover home addresses, phone numbers and email addresses in the copies of public documents too, but for those said to be material."
+   },
+   {
+    "package": "slice/case-checks",
+    "asks": "Find email addresses in the case's own words, in file names and in web addresses; let through what is public and said to be material; let what one copy covers stand nowhere else."
+   },
+   {
+    "package": "slice/case-judging",
+    "asks": "Judge what a case says of a detail that it gives."
+   },
+   {
+    "package": "slice/case-document",
+    "asks": "Carry in the case's form which detail is given, why it is material and where it was public, and read the editions signed before as they are."
+   },
+   {
+    "package": "slice/case-words",
+    "asks": "Say on the case's page what is covered in a public document and where the whole is, and why a detail is given."
+   },
+   {
+    "package": "slice/publication",
+    "asks": "Carry a table of a covered document with the details covered, or leave it out and say so."
+   },
+   {
+    "package": "slice/review-copies",
+    "asks": "Find email addresses in a draft's words, and show outside what is said to be material."
+   },
+   {
+    "package": "tool/case-checker",
+    "asks": "Check that each such detail that a case gives is named as material with its public document."
+   },
+   {
+    "package": "ui/case",
+    "asks": "Show the list before signing, and let a member uncover with a reason, or cover."
+   }
+  ],
+  "k8jkfx": [],
+  "rjqgja": [
+   {
+    "package": "slice/registers",
+    "asks": "Cover such a detail in a row's extract, a cell or a part of one, and say that it is covered. Before rows are kept whole."
+   },
+   {
+    "package": "slice/case-checks",
+    "asks": "State no register's row, table or workbook with such a detail in sight that isn't said to be material. Before anything more is kept."
+   }
+  ],
+  "6mfsp9": [
+   {
+    "package": "slice/docket-documents",
+    "asks": "Look through a document that was public too, find email addresses, and let one stay only where the document is found public and the detail is said to be material."
+   },
+   {
+    "package": "slice/docket-signing",
+    "asks": "Hold an entry back for such a detail in the team's own words for it, in a file's name or in a web address, unless it was public and is said to be material."
+   },
+   {
+    "package": "slice/docket",
+    "asks": "Take, for each detail found in a document, that it is material and why, beside that it is no person's."
+   }
+  ],
+  "razm7v": [],
+  "wj58gn": [
+   {
+    "package": "slice/export",
+    "asks": "Withhold from a rendering a title or a text in which a person's email address stands."
+   }
+  ],
+  "3m9ae9": [
+   {
+    "package": "intake/withholding",
+    "asks": "Say in the contract that a covered address, number or email address can't stay in a public document either, unless it is said to be material."
+   },
+   {
+    "package": "app/plane",
+    "asks": "Let the words covered as a home address or a contact stand elsewhere in a public document only where the case says that they are material."
+   }
+  ],
+  "ks0v6g": [],
+  "8b69f1": []
+ }
+}
