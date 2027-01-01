@@ -630,6 +630,7 @@ export const ITEMS = {
     says: {
       surfaced: "The assistant raised a question: “{words}”",
       unjudged: "Machine work: no member has taken it up yet.",
+      at_request: "The assistant raised it while it worked for {member}. No member has taken it up yet.",
     },
   },
   cited_passage_moved: {
