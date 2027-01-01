@@ -576,17 +576,20 @@ export function restOf(facts: Some & Cited, printing: boolean, brought: Shown | 
   const all: Kept = [
     several("calculations", (held) =>
       together(
-        ...held.map(({ question, terms: { counts, population, definition }, period, recomputed, disclosed }) =>
-          layout(
-            "box",
-            strong(written(question)),
-            paragraph(named("screen.published.counts", written(counts))),
-            population === null ? null : paragraph(named("screen.published.population", written(population))),
-            definition === null ? null : paragraph(named("screen.published.definition", written(definition))),
-            layout("small", worldTime(period)),
-            paragraph(said(codeWord("case-facts.case-calculation.recomputed", recomputed))),
-            disclosed === null ? null : paragraph(written(disclosed)),
-          ),
+        ...held.map(
+          ({ question, terms: { counts, population, definition }, period, recomputed, disclosed, countsUnfound }) =>
+            layout(
+              "box",
+              strong(written(question)),
+              paragraph(named("screen.published.counts", written(counts))),
+              // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+              countsUnfound === true ? paragraph(said("screen.published.counts-unfound")) : null,
+              population === null ? null : paragraph(named("screen.published.population", written(population))),
+              definition === null ? null : paragraph(named("screen.published.definition", written(definition))),
+              layout("small", worldTime(period)),
+              paragraph(said(codeWord("case-facts.case-calculation.recomputed", recomputed))),
+              disclosed === null ? null : paragraph(written(disclosed)),
+            ),
         ),
         layout("note", said("screen.published.calculations-whole")),
       ),

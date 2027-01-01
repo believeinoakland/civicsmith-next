@@ -935,6 +935,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.counts-lower": {
     en: "It counts one letter lower than this grade, since its source is not named and nothing else shows it to be genuine.",
   },
+  "screen.published.counts-unfound": {
+    en: "At least one figure this rests on was not found as entered in the words cited for it. The result rests on what a member of the team entered.",
+  },
   "screen.published.credit-project": { en: "a member of the project, not named" },
   "screen.published.credit-team": { en: "a member of the team, not named" },
   "screen.published.criteria": { en: "What it was to do (criteria)" },
