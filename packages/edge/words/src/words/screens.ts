@@ -203,6 +203,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nor were documents limited to another project, or kept away from AI.",
   },
   "screen.assistant.looked": { en: "What it searched, and where it looked" },
+  // Behind it stands what it worked over.
+  "screen.assistant.looks-by-words": {
+    en: "The log of searches shows you nothing of it. What it looks for by words is never put there. It worked over:",
+  },
   "screen.assistant.looks-more": { en: "It looked in more places than these." },
   "screen.assistant.may-do": { en: "What it may do, and how much" },
   "screen.assistant.minutes": { en: "{count} minutes" },
@@ -263,7 +267,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "This AI searches the web by a search of its own. What that keeps of a search is for its provider to say: its terms are listed with it, on",
   },
   "screen.assistant.searches-kept": {
-    en: "Each search it makes in what your team holds is kept in your team's log of searches.",
+    en: "Where it looks for one person, body or place by name is kept in your team's log of searches. What it looks for by words isn't put there.",
   },
   "screen.assistant.searches-maybe-itself": {
     en: "If this AI has a search of its own, it uses that, and its provider's terms say what is kept. They are listed on",
