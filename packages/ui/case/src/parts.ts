@@ -122,6 +122,10 @@ export const asked = <T>(reading: Reading<T> | undefined): Reading<Exclude<T, un
   (reading ?? { is: "waiting" }) as Reading<Exclude<T, undefined>>;
 export const valueIn = <T>(reading: Reading<T> | undefined): Exclude<T, undefined> | null =>
   reading?.is === "read" ? (reading.value as Exclude<T, undefined>) : null;
+/** A verdict, or while what it is drawn from is from before an act of this member's, that it is being read again. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const asNow = (reading: Reading<unknown> | undefined, verdict: Phrase): Phrase =>
+  reading?.is === "read" && reading.again === true ? "screen.shell.since-read" : verdict;
 export const isUnread = (reading: Reading<unknown> | undefined): boolean =>
   reading?.is === "refused" || reading?.is === "unreached";
 /** What a member typed, `null` where that is nothing. */

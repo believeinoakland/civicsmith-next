@@ -35,6 +35,7 @@ import {
 } from "./ceremony-seen.ts";
 import { OPS } from "./ops.ts";
 import {
+  asNow,
   courtOver,
   formDone,
   formOf,
@@ -91,15 +92,17 @@ function objected(view: CeremonyView, prepared: Prepared, { owner, stands }: Sta
   if (found !== undefined) return found.words === null ? expunged : written(found.words);
   return owner === view.me?.member ? small(said("screen.publish.agree-read-by")) : null;
 }
+/** Where an owner stands; but that the reader is asked isn't said while what they did since is being read. */
+function standsNow({ me, readings: { prepared } }: CeremonyView, { owner, stands }: Stands): Phrase {
+  if (owner !== me?.member) return STANDS[stands];
+  return stands === "asked" ? asNow(prepared, MINE.asked) : MINE[stands];
+}
 const ownerRow = (view: CeremonyView, prepared: Prepared, one: Stands): View =>
   row({
     key: `owner-${one.owner}`,
     mark: withIcon(MARKS[one.stands]),
     words: member(one.owner),
-    beneath: line(
-      said((one.owner === view.me?.member ? MINE : STANDS)[one.stands]),
-      one.at === null ? null : moment(one.at),
-    ),
+    beneath: line(said(standsNow(view, one)), one.at === null ? null : moment(one.at)),
     says: layout("stack", objected(view, prepared, one), sightSaid(view, prepared, one)),
   });
 

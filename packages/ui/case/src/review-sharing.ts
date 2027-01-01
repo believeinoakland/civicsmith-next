@@ -105,7 +105,7 @@ function linkMade({ memory: { link } }: ReviewView): View | null {
         "screen.review-copy.link",
         layout(
           "box",
-          toKeep({ text: link.address }),
+          toKeep({ text: link.address, once: true }),
           small(
             link.recipient === null ? null : sentences(said("screen.review-copy.link-for"), called(link.recipient)),
             space,

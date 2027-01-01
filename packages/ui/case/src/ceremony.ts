@@ -62,6 +62,7 @@ import { OPS } from "./ops.ts";
 import {
   AT,
   asked,
+  asNow,
   at,
   courtOver,
   isIn,
@@ -243,8 +244,8 @@ function before(view: CeremonyView, draft: Draft): View {
       "stack",
       unreadSaid(read),
       rows.length === 0 ? null : layout("sheet", ...rows),
-      checked === null ? null : checked.ready ? note("screen.publish.before-ready") : null,
-      checked !== null && !checked.ready && rows.length === 0 ? note("screen.case.needs-untold") : null,
+      checked === null ? null : checked.ready ? note(asNow(read, "screen.publish.before-ready")) : null,
+      checked !== null && !checked.ready && rows.length === 0 ? note(asNow(read, "screen.case.needs-untold")) : null,
       checked !== null && !checked.foreseen ? small(said("screen.case.not-foreseen")) : null,
       layout("acts", checkingAgain(view, "before", view.memory.opens)),
       small(said("screen.publish.before-writes-nothing")),
