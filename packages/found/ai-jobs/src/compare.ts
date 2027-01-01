@@ -1,24 +1,48 @@
 // What code can say of two editions of a text from their words alone: which sentences stand in both, which of those were
-// moved, and which words differ between two sentences. Sentences are compared on one line, as an AI is shown them. Where the
-// words don't settle a thing, nothing is said of it.
+// moved, which are likest to each other, and which words differ between two. Sentences are compared on one line, as an AI is
+// shown them.
 
-import { inLine } from "@civicsmith/found-ai-exchange";
 import { daysIn } from "./days.ts";
 
 type Marked = { readonly at: string; readonly line: string };
 
-export type Shared = {
-  /** Each sentence of the first edition that stands word for word in the second, with all its places there. */
-  readonly copies: ReadonlyMap<string, readonly string[]>;
-  /** Those that stand once in each edition, with their place in the second. */
+/** Where a sentence stands. A stretch runs up to a sentence that wasn't moved, and has the same number in both editions. `spot`:
+ *  its place in the first edition or, of one of the second, the place there of the same share of the stretch. */
+export type Spot = { readonly at: string; readonly place: number; readonly stretch: number; readonly spot: number };
+/** `fixed`: the places in both of the sentences that weren't moved, in their order. */
+export function spotsOf(
+  first: readonly Marked[],
+  second: readonly Marked[],
+  fixed: readonly (readonly [number, number])[],
+): ReadonlyMap<string, Spot> {
+  const ends = [...fixed, [first.length, second.length] as const];
+  const spots = new Map<string, Spot>();
+  let stretch = 0;
+  for (const [place, { at }] of first.entries()) {
+    if (place > (ends[stretch]?.[0] ?? place)) stretch++;
+    spots.set(at, { at, place, stretch, spot: place });
+  }
+  stretch = 0;
+  for (const [place, { at }] of second.entries()) {
+    if (place > (ends[stretch]?.[1] ?? place)) stretch++;
+    const [from, to] = [ends[stretch - 1] ?? [-1, -1], ends[stretch] ?? [first.length, second.length]];
+    const share = Math.floor(((place - from[1]) * (to[0] - from[0])) / (to[1] - from[1]));
+    spots.set(at, { at, place, stretch, spot: from[0] + share });
+  }
+  return spots;
+}
+
+/** The sentences that two editions share, each with one of the other. */
+export type Paired = {
+  /** Each sentence of the first edition that stands word for word in the second, with its place there. Of a copy that one
+   *  edition has too many of, as of "Reserved.", there is no pair. */
   readonly pairs: ReadonlyMap<string, string>;
-  /** Of the pairs, those of which the words settle whether they were moved. */
+  /** The same by the place in the second. */
+  readonly owners: ReadonlyMap<string, string>;
+  /** Of each pair whether it was moved. */
   readonly labels: ReadonlyMap<string, "same" | "moved">;
-  /** Those that stand in the second at least as often as in the first, so that none of them can be gone or changed. */
-  readonly bound: ReadonlySet<string>;
-  /** Of sentences with the same words that the second has less often: all of the first, and how often the second has them. As
-   *  many of them are the same, or were moved. */
-  readonly fewer: readonly { readonly marks: readonly string[]; readonly times: number }[];
+  /** Where every sentence of both stands between those that weren't moved. */
+  readonly spots: ReadonlyMap<string, Spot>;
 };
 
 const byLine = (all: readonly Marked[]): ReadonlyMap<string, readonly string[]> => {
@@ -45,8 +69,8 @@ function endingWith(places: readonly number[]): readonly number[] {
     return from + 1;
   });
 }
-/** Of numbers that are all different, which are in every longest row of rising ones (`same`), and which are in none (`moved`). */
-function risingOf(places: readonly number[]): readonly ("same" | "moved" | null)[] {
+/** Of numbers that are all different, which are in every longest row of rising ones. Of two that changed places neither is. */
+function risingOf(places: readonly number[]): readonly boolean[] {
   const before = endingWith(places);
   const after = endingWith(places.map((place) => -place).reverse()).toReversed();
   const longest = before.reduce((most, one) => Math.max(most, one), 0);
@@ -54,67 +78,102 @@ function risingOf(places: readonly number[]): readonly ("same" | "moved" | null)
   /** How many could stand at each place of such a row. */
   const many = new Map<number, number>();
   for (const [n, one] of before.entries()) if (isIn[n]) many.set(one, (many.get(one) ?? 0) + 1);
-  return before.map((one, n) => (!isIn[n] ? "moved" : many.get(one) === 1 ? "same" : null));
+  return before.map((one, n) => isIn[n] === true && many.get(one) === 1);
 }
-/** Which sentences two editions share. The most of them that stand in the same order in both weren't moved. Of two that
- *  changed places, nobody can say which was. */
-// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
-export function sharedBy(first: readonly Marked[], second: readonly Marked[]): Shared {
-  const [ofFirst, ofSecond] = [byLine(first), byLine(second)];
-  const placeOf = new Map(second.map(({ at }, n) => [at, n] as const));
-  const copies = new Map(first.flatMap(({ at, line }) => (ofSecond.has(line) ? [[at, ofSecond.get(line) ?? []]] : [])));
-  if (first.length === second.length && first.every(({ line }, n) => line === second[n]?.line)) {
-    // Nothing was changed, so that one which stands twice has its own place too.
-    const pairs = first.map(({ at }, n) => [at, second[n]?.at ?? ""] as const);
-    return {
-      ...{ copies, pairs: new Map(pairs), bound: new Set(copies.keys()), fewer: [] },
-      labels: new Map(pairs.map(([at]) => [at, "same"] as const)),
-    };
-  }
-  const pairs = first.flatMap(({ at, line }) => {
-    const [place, ...others] = copies.get(at) ?? [];
-    return place !== undefined && others.length === 0 && ofFirst.get(line)?.length === 1 ? [[at, place] as const] : [];
+/** Gives each of the fewer, in their order, one of the more: the nearest by its share of the stretch, the earlier of two, with
+ *  enough left for those after it. Both go upward by their `spot`. */
+function nearestEach(fewer: readonly Spot[], more: readonly Spot[]): readonly (readonly [Spot, Spot])[] {
+  let next = 0;
+  return fewer.flatMap((one, n) => {
+    let [best, far] = [next, Number.POSITIVE_INFINITY];
+    for (let place = next; place <= more.length - (fewer.length - n); place++) {
+      const spot = more[place]?.spot ?? 0;
+      if (Math.abs(spot - one.spot) < far) [best, far] = [place, Math.abs(spot - one.spot)];
+      if (spot > one.spot) break;
+    }
+    next = best + 1;
+    const taken = more[best];
+    return taken === undefined ? [] : [[one, taken] as const];
   });
-  const labels = risingOf(pairs.map(([, place]) => placeOf.get(place) ?? 0));
-  const isBound = ({ at, line }: Marked): boolean =>
-    (copies.get(at)?.length ?? 0) >= (ofFirst.get(line)?.length ?? 0) && copies.has(at);
+}
+/** Pairs the sentences that stand in both editions one to one: those that stand once in each; then equal ones between two of
+ *  those that weren't moved; then what is left, in order. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export function pairedBy(first: readonly Marked[], second: readonly Marked[]): Paired {
+  const [ofFirst, ofSecond] = [byLine(first), byLine(second)];
+  const placeOf = new Map([first, second].flatMap((all) => all.map(({ at }, n) => [at, n] as const)));
+  const pairs = new Map<string, string>();
+  /** The pairs so far in the first edition's order, by their places in both, and which of them weren't moved. */
+  const placed = () => {
+    const all = first.flatMap(({ at }, n) => {
+      const other = pairs.get(at);
+      return other === undefined ? [] : [{ at, places: [n, placeOf.get(other) ?? 0] as const }];
+    });
+    const isSame = risingOf(all.map(({ places }) => places[1]));
+    return { all, isSame, fixed: all.flatMap(({ places }, n) => (isSame[n] ? [places] : [])) };
+  };
+  const shared = [...ofFirst].flatMap(([line, own]) => {
+    const others = ofSecond.get(line);
+    return others === undefined ? [] : [{ own, others }];
+  });
+  for (const { own, others } of shared)
+    if (own.length === 1 && others.length === 1) pairs.set(own[0] ?? "", others[0] ?? "");
+  const spots = spotsOf(first, second, placed().fixed);
+  for (const { own, others } of shared) {
+    if (own.length === 1 && others.length === 1) continue;
+    const between = new Map<number, { readonly first: Spot[]; readonly second: Spot[] }>();
+    for (const [side, all] of [
+      ["first", own],
+      ["second", others],
+    ] as const)
+      for (const at of all) {
+        const spot = spots.get(at);
+        if (spot === undefined) continue;
+        const those = between.get(spot.stretch) ?? { first: [], second: [] };
+        between.set(spot.stretch, those);
+        those[side].push(spot);
+      }
+    const isTaken = new Set<string>();
+    const put = (one: string, other: string): void => {
+      pairs.set(one, other);
+      isTaken.add(other);
+    };
+    for (const { first: a, second: b } of between.values())
+      if (a.length <= b.length) for (const [one, other] of nearestEach(a, b)) put(one.at, other.at);
+      else for (const [other, one] of nearestEach(b, a)) put(one.at, other.at);
+    const left = others.filter((at) => !isTaken.has(at));
+    for (const [n, one] of own.filter((at) => !pairs.has(at)).entries()) {
+      const other = left[n];
+      if (other !== undefined) pairs.set(one, other);
+    }
+  }
+  const { all, isSame, fixed } = placed();
   return {
-    ...{ copies, pairs: new Map(pairs), bound: new Set(first.filter(isBound).map(({ at }) => at)) },
-    fewer: [...ofFirst].flatMap(([line, marks]) => {
-      const times = ofSecond.get(line)?.length ?? 0;
-      return times > 0 && times < marks.length ? [{ marks, times }] : [];
-    }),
-    labels: new Map(
-      pairs.flatMap(([at], n) => {
-        const label = labels[n] ?? null;
-        return label === null ? [] : [[at, label] as const];
-      }),
-    ),
+    ...{ pairs, owners: new Map([...pairs].map(([one, other]) => [other, one] as const)) },
+    labels: new Map(all.map(({ at }, n) => [at, isSame[n] ? "same" : "moved"] as const)),
+    spots: spotsOf(first, second, fixed),
+  };
+}
+
+/** How many of some words each of these sentences has. They are found by their words, and not by going through every two. */
+export function sharing(
+  all: readonly { readonly words: ReadonlySet<string> }[],
+): (words: ReadonlySet<string>) => readonly number[] {
+  const having = new Map<string, number[]>();
+  for (const [n, { words }] of all.entries())
+    for (const word of words) {
+      const places = having.get(word);
+      if (places === undefined) having.set(word, [n]);
+      else places.push(n);
+    }
+  return (words) => {
+    const shared = all.map(() => 0);
+    for (const word of words) for (const n of having.get(word) ?? []) shared[n] = (shared[n] ?? 0) + 1;
+    return shared;
   };
 }
 
 export type Place = { readonly from: number; readonly to: number };
-/** Where words stand in a sentence, from the start of one to the end of one. */
-function placeOf(sentence: string, words: string): Place | null {
-  for (let at = sentence.indexOf(words); at >= 0 && words !== ""; at = sentence.indexOf(words, at + 1)) {
-    const [before, after] = [sentence[at - 1] ?? " ", sentence[at + words.length] ?? " "];
-    if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) return { from: at, to: at + words.length };
-  }
-  return null;
-}
-/** Words as a sentence has them, cut out of it, or `null` where it hasn't. */
-function cutOut(sentence: string, words: string): string | null {
-  const place = placeOf(sentence, inLine(words));
-  return place === null ? null : sentence.slice(place.from, place.to);
-}
-/** The same words with the capitals that they have in a sentence, where they stand there once and in other capitals. */
-export function asItStands(sentence: string, words: string): string {
-  if (words === "" || placeOf(sentence, words) !== null) return words;
-  const [low, sought] = [sentence.toLowerCase(), words.toLowerCase()];
-  const at = low.indexOf(sought);
-  if (at < 0 || low.length !== sentence.length || low.indexOf(sought, at + 1) >= 0) return words;
-  return cutOut(sentence, sentence.slice(at, at + sought.length)) ?? words;
-}
 
 const AMOUNT =
   /(?:(?<![^\s(])[-−–+±])?\p{Sc}?\d+(?:,\d{3})*(?:\.\d+)?(?: ?%| (?:percent|million|billion|thousand)\b)?/gu;
@@ -136,17 +195,43 @@ function tokensOf(text: string): readonly Token[] {
   }
   return found;
 }
+/** The different words of a sentence, without stops and capitals. */
+const wordsIn = (line: string): ReadonlySet<string> =>
+  new Set(tokensOf(line).flatMap(({ words, isWord }) => (isWord ? [words.toLowerCase()] : [])));
+/** Of each of these sentences, which of the others shares the most of its words, if that is half of them or more. Of two that
+ *  share as many it is the nearer by its place, and then the earlier. */
+export function halfSharedIn(
+  first: readonly Marked[],
+  second: readonly Marked[],
+  spots: Paired["spots"],
+): (at: string, takes: (other: string) => boolean) => { readonly as: string; readonly share: number } | null {
+  const own = new Map(first.map(({ at, line }) => [at, wordsIn(line)] as const));
+  const sharedWith = sharing(second.map(({ line }) => ({ words: wordsIn(line) })));
+  return (at, takes) => {
+    const words = own.get(at);
+    if (words === undefined || words.size === 0) return null;
+    const spot = spots.get(at)?.spot ?? 0;
+    let best: { readonly as: string; readonly share: number; readonly far: number } | null = null;
+    for (const [n, many] of sharedWith(words).entries()) {
+      const as = second[n]?.at ?? "";
+      const share = many / words.size;
+      if (share < 1 / 2 || share < (best?.share ?? 0) || !takes(as)) continue;
+      const far = Math.abs((spots.get(as)?.spot ?? 0) - spot);
+      if (best === null || share > best.share || far < best.far) best = { as, share, far };
+    }
+    return best;
+  };
+}
 type Apart = readonly (readonly [Place, Place])[];
 /** From which word to before which of each sentence they differ. */
 type Run = { readonly a: [number, number]; readonly b: [number, number] };
 /** Where two sentences differ, by the places of their words. The work is that of one word of the first by one of the second. */
-function runsIn(a: readonly Token[], b: readonly Token[], isExact: boolean): readonly Run[] {
+function runsIn(a: readonly Token[], b: readonly Token[]): readonly Run[] {
   const numbers = new Map<string, number>();
   const numbered = (all: readonly Token[]): readonly number[] =>
     all.map(({ words }) => {
-      const word = isExact ? words : words.toLowerCase();
-      const number = numbers.get(word) ?? numbers.size;
-      numbers.set(word, number);
+      const number = numbers.get(words) ?? numbers.size;
+      numbers.set(words, number);
       return number;
     });
   const [ofA, ofB] = [numbered(a), numbered(b)];
@@ -161,8 +246,7 @@ function runsIn(a: readonly Token[], b: readonly Token[], isExact: boolean): rea
   let run: Run | null = null;
   for (let n = 0, m = 0; n < a.length || m < b.length; ) {
     if (n < a.length && m < b.length && ofA[n] === ofB[m]) {
-      // A stop between two places doesn't part them.
-      if (isExact || a[n]?.isWord) run = null;
+      run = null;
       n++;
       m++;
       continue;
@@ -177,9 +261,9 @@ function runsIn(a: readonly Token[], b: readonly Token[], isExact: boolean): rea
   return runs;
 }
 /** The same runs as places in the two sentences, each as it stands in both; one of the two may be empty. */
-function placesOf(a: readonly Token[], b: readonly Token[], runs: readonly Run[], isExact: boolean): Apart {
+function placesOf(a: readonly Token[], b: readonly Token[], runs: readonly Run[]): Apart {
   const placed = (all: readonly Token[], [from, to]: readonly [number, number]): Place => {
-    const words = all.slice(from, to).filter(({ isWord }) => isExact || isWord);
+    const words = all.slice(from, to);
     const start = words[0]?.from ?? all[from]?.from ?? all.at(-1)?.to ?? 0;
     return { from: start, to: words.at(-1)?.to ?? start };
   };
@@ -188,19 +272,16 @@ function placesOf(a: readonly Token[], b: readonly Token[], runs: readonly Run[]
     .filter(([one, two]) => one.from < one.to || two.from < two.to);
 }
 
-/** The places at which two sentences differ by their words. Capitals and stops alone make no place, unless every sign counts
- *  (`isExact`). Neither sentence is longer than what an AI is shown under one number. */
-const placesApart = (a: readonly Token[], b: readonly Token[], isExact: boolean): Apart =>
-  placesOf(a, b, runsIn(a, b, isExact), isExact);
-
 export type Differ = { readonly was: string; readonly now: string };
 /** Every place at which two sentences differ, to the letter: capitals, signs and stops too, but not spaces beside a stop. One
  *  of the two is `""` where words were only put in or left out. */
-export const wordsApart = (first: string, second: string): readonly Differ[] =>
-  placesApart(tokensOf(first), tokensOf(second), true).map(([one, two]) => ({
+export function wordsApart(first: string, second: string): readonly Differ[] {
+  const [a, b] = [tokensOf(first), tokensOf(second)];
+  return placesOf(a, b, runsIn(a, b)).map(([one, two]) => ({
     was: first.slice(one.from, one.to),
     now: second.slice(two.from, two.to),
   }));
+}
 
 /** The most pairs of words that are held against each other, of sentences that an AI is shown in pieces. */
 const MOST_PAIRS = 4_000_000;
@@ -220,10 +301,10 @@ export function longApart(first: string, second: string): LongApart {
   while (begin + end < least && a.at(-1 - end)?.words === b.at(-1 - end)?.words) end++;
   const [ofA, ofB] = [a.slice(begin, a.length - end), b.slice(begin, b.length - end)];
   const isOne = ofA.length * ofB.length > MOST_PAIRS;
-  const runs: readonly Run[] = isOne ? [{ a: [0, ofA.length], b: [0, ofB.length] }] : runsIn(ofA, ofB, true);
+  const runs: readonly Run[] = isOne ? [{ a: [0, ofA.length], b: [0, ofB.length] }] : runsIn(ofA, ofB);
   const behind = ([from, to]: readonly [number, number]): [number, number] => [from + begin, to + begin];
   const placed = runs.map((run) => ({ a: behind(run.a), b: behind(run.b) }));
-  return { first, second, places: placesOf(a, b, placed, true), isOne };
+  return { first, second, places: placesOf(a, b, placed), isOne };
 }
 /** A piece of the first sentence, with the piece of the second that is said to stand for it, or `null` where none of that
  *  sentence is. */
@@ -248,62 +329,4 @@ export function touching({ first, second, places, isOne }: LongApart, pieces: re
     const [was, now] = [within(first, one, own), within(second, two, as)];
     return was === now ? [] : [{ was, now }];
   });
-}
-
-type Given = readonly [string | null, string | null];
-/** From the first to the last of the places that the words given touch, or the one place that there is. `null` where that
- *  settles nothing: no place is touched, or a word was only put in or left out. */
-function spanOf(first: string, second: string, apart: Apart, [was, now]: Given): Given | null {
-  // Words that are such a span already stay, though the same words may stand at another place too.
-  const isSpan =
-    was !== null &&
-    now !== null &&
-    apart.some(
-      ([a, b]) =>
-        first.startsWith(was, a.from) &&
-        second.startsWith(now, b.from) &&
-        apart.some(([c, d]) => c.to === a.from + was.length && d.to === b.from + now.length),
-    );
-  if (isSpan) return [was, now];
-  const [given, other] = [placeOf(first, was ?? ""), placeOf(second, now ?? "")];
-  const touches = (place: Place, words: Place | null): boolean =>
-    words !== null && words.from < place.to && words.to > place.from;
-  const meant = apart.length === 1 ? apart : apart.filter(([a, b]) => touches(a, given) || touches(b, other));
-  const [from, to] = [meant[0], meant.at(-1)];
-  if (from === undefined || to === undefined) return null;
-  const [a, b] = [first.slice(from[0].from, to[0].to), second.slice(from[1].from, to[1].to)];
-  return a === "" || b === "" ? null : [a, b];
-}
-/** Of words that stand in both sentences, what differs: without the words with which both begin or end, but with each day
- *  whole. Something is left of both. */
-function trimmed(first: string, second: string, [was, now]: Given): Given {
-  if (was === null || now === null || placeOf(first, was) === null || placeOf(second, now) === null) return [was, now];
-  const [a, b] = [was.split(" "), now.split(" ")];
-  const least = Math.min(a.length, b.length) - 1;
-  let [begin, end] = [0, 0];
-  while (begin < least && a[begin] === b[begin]) begin++;
-  while (begin + end < least && a.at(-1 - end) === b.at(-1 - end)) end++;
-  const whole = (sentence: string, words: readonly string[]): string => {
-    const text = words.slice(begin, words.length - end).join(" ");
-    const place = placeOf(sentence, text);
-    if (place === null) return text;
-    const over = daysIn(sentence).filter(({ from, to }) => from < place.to && to > place.from);
-    const from = Math.min(place.from, ...over.map((day) => day.from));
-    return sentence.slice(from, Math.max(place.to, ...over.map((day) => day.to)));
-  };
-  return [whole(first, a), whole(second, b)];
-}
-/** What was changed between two sentences, found by the words themselves; the words given, each on one line or `null`, only
- *  choose among several places. Where that settles nothing the words given stay, without what both have. What it gives comes
- *  out the same when it is given again. */
-export function whatDiffers(first: string, second: string, given: Given): Given {
-  const apart = placesApart(tokensOf(first), tokensOf(second), false);
-  let words = given;
-  // What is cut to its days may touch a place that the words given didn't. Then that place is it, which stays.
-  for (let turn = 0; turn < 4; turn++) {
-    const next = spanOf(first, second, apart, words) ?? trimmed(first, second, words);
-    if (next[0] === words[0] && next[1] === words[1]) break;
-    words = next;
-  }
-  return words;
 }
