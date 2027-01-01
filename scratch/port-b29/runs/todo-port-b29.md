@@ -153,3 +153,4 @@
 - 14:02 calendar's case mended (raw INSERT lacked counted): joint head 41187f27fe; list1c = calendar alone again. Needless: 15 of ours (made-up row in an old case).
 - 14:05 calendar PASSED. force READ (paper-read.md governs), BUILDER going in sm-b29-force; needless told to workers: 15.
 - 14:14 UNIT 7 READ (paper-read.md; arch-answers.md over it). Sent Arch: 14 ops, Terminal's words, three guide steps. RAISED ui/apart askChosen (w2). BASE: tree sm-b29-shell = joint + br-save-once + br-looking. Builders: A (shell), D (ops' weights), then B, then C (after 1396).
+- 14:20 ARCH answered all of unit 7 (arch-answers.md 5-8). TO RAISE AFTER 1398 lands: b29-raised/part-shell.md on ui/shell (contract at 99,950: part it first).
