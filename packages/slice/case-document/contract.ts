@@ -10,7 +10,7 @@
 import type { Recipe, TableField } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { ActNamed, Day, ListPart, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
+import type { ActNamed, Day, ListPart, Numbered, OutcomeKind, WordsRead } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { Bar, ChainFacts, FrozenStrength, GradingVersion, LegRole, LegTarget } from "@civicsmith/slice-basis";
@@ -413,8 +413,13 @@ export type DeterminedOn =
  *  the outcome goes by other days; and who decided, signed or carried it out, each once and as `people` tells of them.
  *  `named` has every detail as data: what it concerned, the other parties, the larger event and their published numbers,
  *  by which anybody tells whether two cases speak of one act (`isSameAct` of `found/rule-questions`). Each is there only
- *  where a document that states it goes with the case; a person without a name or a number; and no id of the team's
- *  record. The checker makes the words again (`act_words_differ`). */
+ *  where what states it may go outside the team; a person without a name or a number; and no id of the team's record. A
+ *  document that states one is in the case only where something else of it rests on that document. So `numbersFrom` has
+ *  the document that each of these was read in: each number of the office, of what the act concerned and of the other
+ *  parties, and that of a proceeding by which a row is told. The document is named as what the case doesn't carry is,
+ *  though it carries it; `null` says that it isn't named, and never why. The field is left out where there is none of
+ *  these, and could be by an earlier case; it isn't read where it lacks one of the first three, or has a number that
+ *  `named` doesn't. The checker makes the words again (`act_words_differ`). */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export type CaseAct = {
@@ -423,6 +428,9 @@ export type CaseAct = {
   readonly office: string;
   readonly when: DateTime | null;
   readonly actedBy: readonly string[];
+  readonly numbersFrom?: readonly (Numbered & {
+    readonly paper: Exclude<LeftOutThing, { readonly is: "published_finding" }> | null;
+  })[];
 };
 
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the

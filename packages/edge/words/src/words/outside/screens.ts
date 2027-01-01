@@ -1467,6 +1467,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.act-more": {
     en: "Of what it concerned, and of the others who took part, not named above: {names}",
   },
+  "screen.published.act-number_from": { en: "The number {number} stands in:" },
+  "screen.published.act-number_unnamed": { en: "The number {number} stands in a document that isn't named here." },
   "screen.published.rule-acted_by": { en: "Decided, signed or carried out by: {names}. The duty was the office's." },
   "screen.published.rule-cause": { en: "Why it happened: {says}" },
   "screen.published.rule-cause_not_established": { en: "Why it happened: cause not established." },

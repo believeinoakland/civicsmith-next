@@ -23,6 +23,7 @@ import {
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
 import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
+import { FILING_FACTS_PACKAGE, startFilingFacts } from "@civicsmith/slice-filing-facts";
 import {
   FILING_TEMPLATES_PACKAGE,
   FILING_TEMPLATES_TYPES,
@@ -244,13 +245,50 @@ const templatesOf = starter("slice-filing-templates", (w) => {
   );
 });
 /** The words the team sends. */
+/** What the record gives for a letter, beneath the letters. */
+const factsOf = starter("slice-filing-facts", (w) => {
+  const own = w.holds(FILING_FACTS_PACKAGE);
+  const { authority } = w;
+  return startFilingFacts({
+    ops: own.ops,
+    record: own.record([]),
+    actions: actionsOf(w),
+    dates: datesOf(w),
+    determinations: determinationsOf(w),
+    answers: answersOf(w),
+    effects: breachEffectsOf(w),
+    stances: stancesOf(w),
+    inquiries: inquiriesOf(w),
+    reading: questionReadingOf(w),
+    publication: publicationOf(w),
+    importing: importingOf(w),
+    publicRead: publicReadOf(w),
+    capturing: captureFamilyOf(w).capturing,
+    texts: textKeepingOf(w),
+    contents: contentsOf(w),
+    norms: normsOf(w),
+    time: timeOf(w),
+    analysis: analysisOf(w),
+    likeCases: likeCasesOf(w),
+    obligations: obligationsOf(w),
+    entities: entitiesOf(w),
+    organisations: organisationsOf(w),
+    profiles: () => w.jurisdiction(),
+    contribute: authority.contribute,
+    stake: () => ({ stake: null, since: null }),
+    cover: authority.cover as never,
+    jurisdiction: () => w.jurisdiction() as never,
+    whole: w.whole,
+    clock: w.clock,
+  });
+});
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
   const { capturing, withholding } = captureFamilyOf(w);
   const filings = value(
     startFilings({
-      likeCases: likeCasesOf(w),
+      facts: factsOf(w),
       store: own.store,
       ops: own.ops,
       record: own.record(FILINGS_TYPES),
@@ -261,13 +299,9 @@ export const filingsOf = starter("slice-filings", (w) => {
       actions: actionsOf(w),
       dates: datesOf(w),
       holds: holdsOf(w),
-      effects: breachEffectsOf(w),
       determinations: determinationsOf(w),
-      answers: answersOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
-      reading: questionReadingOf(w),
-      publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: publicReadOf(w),
       capturing,
@@ -276,14 +310,11 @@ export const filingsOf = starter("slice-filings", (w) => {
       contents: contentsOf(w),
       norms: normsOf(w),
       time: timeOf(w),
-      analysis: analysisOf(w),
-      obligations: obligationsOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
       profiles: () => w.jurisdiction(),
       contribute: authority.contribute,
       ownMatter: authority.ownMatter,
-      stake: () => ({ stake: null, since: null }),
       cover: authority.cover as never,
       demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction() as never,

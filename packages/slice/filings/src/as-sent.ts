@@ -48,6 +48,7 @@ import {
   type Stretch,
 } from "./cutting.ts";
 import { derive } from "./derive.ts";
+import type { Eyes } from "./eyes.ts";
 import {
   fillsKept,
   type PassageHeld,
@@ -60,7 +61,6 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import type { Eyes } from "./sight.ts";
 import { add, keep, runIn, State } from "./state.ts";
 import { FORGETTING, LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
 import { accept, jsonOf, must, partsFilled, STATEMENT, spelled } from "./values.ts";

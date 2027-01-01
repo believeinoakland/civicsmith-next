@@ -1,28 +1,26 @@
-// Who sees a text and who may act on it (the contract's head), what a call is shown of what a member wrote, and what
-// every reader of a text may see. A text is seen as its action is, which `slice/action` alone judges.
+// What one call sees of one action and of what it names, who may act on what is prepared of an action, and what everybody
+// who reads that may see. An action is seen as `slice/action` alone judges.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
-import { proposalsTold } from "@civicsmith/kernel-work";
 import { type ActionHeld, actionOf, ENTRY_ID, placeOf, sightOf } from "@civicsmith/slice-action";
 import { OBSERVATION_ID } from "@civicsmith/slice-content";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { FILINGS_FREE_WORDS, TEXT_ID } from "./declare.ts";
-import { fillsHeld, type ProposalKept, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
-import { type State, sessionRefused } from "./state.ts";
-import { accept, asJson, refuse } from "./values.ts";
+import { State, sessionRefused } from "./state.ts";
+import { accept, refuse } from "./values.ts";
 
 /** An action as a call sees it, `null` for none. */
-export const actionSeen = (state: State, ctx: CallContext, action: unknown): ActionHeld | null =>
-  typeof action !== "string"
-    ? null
-    : state.once(ctx, `action ${action}`, () => {
-        const held = actionOf(state.given.actions, ctx, action);
-        return held.ok ? held.value : null;
-      });
+export function actionSeen(facts: C.FilingFacts | State, ctx: CallContext, action: unknown): ActionHeld | null {
+  if (typeof action !== "string") return null;
+  const state = State.of(facts);
+  return state.once(ctx, `action ${action}`, () => {
+    const held = actionOf(state.given.actions, ctx, action);
+    return held.ok ? held.value : null;
+  });
+}
 
 /** What each call is told in its own way and `withheld` says nothing of: what was removed, and what moved since; and the
  *  cures, which are records of their own. */
@@ -31,7 +29,7 @@ const sayingsOf = (read: unknown): string => JSON.stringify(read, (key, one) => 
 
 /** What a call sees through, made once a call for one action, or for words that are of none. Everything
  *  shown goes by it, so that what is left out is told of (`withheld`) and never passed over in silence. */
-export class Eyes {
+export class Eyes implements C.Sight {
   readonly state: State;
   readonly ctx: CallContext;
   /** `null` for words of no action. */
@@ -45,6 +43,11 @@ export class Eyes {
     this.ctx = ctx;
     this.action = action;
     this.opened = opened;
+  }
+  /** What a sight holds, which was made here. */
+  static of(sight: C.Sight): Eyes {
+    if (!(sight instanceof Eyes)) throw new TypeError("filing-facts: a sight was not made by sightOn or sightOnNone");
+    return sight;
   }
   /** Those by which a call sees an action and its texts, or `null` where it may not, or none is held. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -98,71 +101,14 @@ export class Eyes {
   keeps(mine: unknown, whole: unknown): boolean {
     return this.opened || sayingsOf(mine) !== sayingsOf(whole);
   }
-  /** What an act gave in a slot, as this call is shown it, or `null` where it gave nothing there. */
-  written(act: C.FilingsActId, slot: string): C.Written | null {
-    const held = said(this.state, act, slot);
-    if (held === null) return null;
-    const { words, drafted } = held;
-    if (words === null) return { act, words, gone: "expunged", drafted };
-    return this.tells(act) ? { act, words: null, gone: "source", drafted } : { act, words, gone: null, drafted };
-  }
-  /** The words of a version of a text, which are kept whole from a call that a passage in them would tell of a source. */
-  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-  writtenIn(of: VersionHeld): C.Written {
-    const written = this.written(of.act, "words");
-    if (written === null) throw new TypeError("filings: a version that gave no words");
-    if (written.words === null || !this.tellsPassages(of)) return written;
-    return { ...written, words: null, gone: "source" };
-  }
-  /** Whether a passage that fills a blank of a version would tell the call of a source. */
-  tellsPassages(of: VersionHeld): boolean {
-    return fillsHeld(this.state, of).some(
-      (one) => one.value !== null && passagesIn(one).some((document) => this.tells(document)),
-    );
-  }
 }
 
-/** Whether a call may be told of a proposal, by the project in whose run the assistant made it: why it proposes may tell of
- *  that project. Nothing says to any other call that one is there. */
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export const isToldOf = ({ sight }: CallContext, { project }: Pick<ProposalKept, "project">): boolean =>
-  project === null || sight.projects === "all" || sight.projects.includes(project);
-
-/** What tells what each proposal says, by its keys, of one answer to a call: `null` where that isn't told of it, or it was
- *  expunged; and why a machine proposed a sentence only where the call may see all that its run had read. */
-// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export function sayingTo(state: State, ctx: CallContext): (one: ProposalKept) => C.FilingsProposal | null {
-  const told = proposalsTold(state.given.work, ctx, FILINGS_FREE_WORDS);
-  return (one) => {
-    if (one.says === null || !isToldOf(ctx, one)) return null;
-    const says = told(one, { proposal: asJson(one.says) });
-    return says === null ? null : (says.proposal as unknown as C.FilingsProposal);
-  };
-}
-
-const ANY_WHY = { proposal: { sentences: [{ why: "any" }] } };
-/** What tells whether a call is told why a proposal points a sentence out, or, of one whose words went, would be. Of any
- *  other, whether the machine gave no reason or it is kept from the call is told by nothing. */
-// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-export function whyTold(state: State, ctx: CallContext): (one: ProposalKept) => boolean {
-  const [saying, told] = [sayingTo(state, ctx), proposalsTold(state.given.work, ctx, FILINGS_FREE_WORDS)];
-  return (one) =>
-    one.says === null
-      ? isToldOf(ctx, one) && told(one, ANY_WHY) === ANY_WHY
-      : (saying(one)?.sentences ?? []).some(({ why }) => why !== "");
-}
-
-/** A text as a call reaches it: the only way to one, so that a text of an action it may not see is not there for it. */
-export type TextSeen = { readonly text: TextHeld; readonly eyes: Eyes };
-export function textSeen(state: State, ctx: CallContext, id: unknown): TextSeen | null {
-  const parsed = parseId(TEXT_ID, id);
-  const text = parsed.ok ? textHeld(state, parsed.value) : null;
-  const eyes = text === null ? null : Eyes.on(state, ctx, text.action);
-  return text === null || eyes === null ? null : { text, eyes };
-}
+export const sightOn: typeof C.sightOn = (facts, ctx, action) => Eyes.on(State.of(facts), ctx, action);
+export const sightOnNone: typeof C.sightOnNone = (facts, ctx) => Eyes.onNone(State.of(facts), ctx);
 
 /** Why a member's place lets them make no act on the texts of an action they see. */
-export function placeRefused(state: State, ctx: CallContext, action: ActionHeld) {
+export function placeRefused(facts: C.FilingFacts | State, ctx: CallContext, action: ActionHeld) {
+  const state = State.of(facts);
   if (action.project !== null) {
     const place = gate(state.given.stances, ctx, action.project);
     if (!place.ok) return place.code;
@@ -175,7 +121,13 @@ const partRefused = (state: State, ctx: CallContext, action: ActionHeld) =>
   state.given.contribute(ctx) ? placeRefused(state, ctx, action) : ("capability_missing" as const);
 /** The eyes of a member who may act on an action's texts, or why they may not, what they can't see being refused as
  *  `unknown` before anything else is said of it. An act asks it before it judges and once more as it writes. */
-export function actOnAction<K extends string>(state: State, ctx: CallContext, action: unknown, unknown: K) {
+export function actOnAction<K extends string>(
+  facts: C.FilingFacts | State,
+  ctx: CallContext,
+  action: unknown,
+  unknown: K,
+) {
+  const state = State.of(facts);
   const session = sessionRefused(ctx);
   if (session !== null) return refuse(session);
   const eyes = Eyes.on(state, ctx, action);
@@ -183,22 +135,13 @@ export function actOnAction<K extends string>(state: State, ctx: CallContext, ac
   const refused = partRefused(state, ctx, eyes.action);
   return refused === null ? accept(eyes) : refuse(refused);
 }
-/** The same of a text. */
-export function actOnText(state: State, ctx: CallContext, id: unknown) {
-  const session = sessionRefused(ctx);
-  if (session !== null) return refuse(session);
-  const seen = textSeen(state, ctx, id);
-  if (seen === null) return refuse("text_unknown");
-  const eyes = actOnAction(state, ctx, seen.text.action, "text_unknown");
-  return eyes.ok ? accept({ text: seen.text, eyes: eyes.value } satisfies TextSeen) : eyes;
-}
-
 /** Whether everybody who sees the texts of a project's actions, or of those of none, sees a thing: what is open to the
  *  team, what is limited to that project and to no other besides, and what the project's own actions keep. What can't be
  *  told is no. It is the one judge of what a text's bundle names by an edge, and of what the record fills a blank from by
  *  itself. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-export function openToReaders(state: State, project: Id<string> | null, thing: Id<string>): boolean {
+export function openToReaders(facts: C.FilingFacts | State, project: Id<string> | null, thing: Id<string>): boolean {
+  const state = State.of(facts);
   const { actions, record, stances } = state.given;
   if (parseId(ENTRY_ID, thing).ok) {
     const place = placeOf(actions, thing);

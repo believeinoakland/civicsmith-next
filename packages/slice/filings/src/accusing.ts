@@ -1,6 +1,7 @@
 // Whether the team's own words say that somebody followed a rule, or didn't (the contract's head, "words that accuse"):
 // by the one list, that of `found/rule-questions`, and nowhere else; what of a text isn't the team's own; and what a
 // member may be quoting there.
+
 import { type Accusing, accusingUnlessGiven, accusingWords } from "@civicsmith/found-rule-questions";
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { passageParts } from "@civicsmith/intake-text";
@@ -14,11 +15,22 @@ import {
   findingStands,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
+import {
+  accountOf,
+  actionWhole,
+  type CiteHeld,
+  determinationFor,
+  determinationsUnder,
+  determinationWhole,
+  isActWithdrawn,
+  isCleared,
+  versionPublished,
+} from "@civicsmith/slice-filing-facts";
 import { versionToUse } from "@civicsmith/slice-filing-templates";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { Eyes } from "./eyes.ts";
 import {
-  type CiteHeld,
   documentsIn,
   type FillHeld,
   fillsHeld,
@@ -30,19 +42,8 @@ import {
   writtenBy,
 } from "./held.ts";
 import { type Answered, isCopyOfLetter, isOwnLetter, lettersAnswered } from "./own-letters.ts";
-import {
-  accountOf,
-  actionWhole,
-  determinationFor,
-  determinationsUnder,
-  determinationWhole,
-  isActWithdrawn,
-  versionPublished,
-} from "./rests.ts";
-import { Eyes } from "./sight.ts";
 import { sentencesAt } from "./splitting.ts";
 import { State } from "./state.ts";
-import { isCleared } from "./statement.ts";
 import { filledAt, STATEMENT, sentenceKey, spelled } from "./values.ts";
 
 /** What is found of a sentence: its words that accuse; or `null` where only what is withheld from the call could tell that
@@ -164,7 +165,7 @@ class Quotable {
   norms(determinations: readonly DeterminationId[]): void {
     const { state } = this.eyes;
     for (const id of determinations) {
-      const held = determinationWhole(state, id);
+      const held = determinationWhole(state.facts, id);
       if (held === null || !this.eyes.sees(id)) continue;
       for (const { norm, rows } of held.norms) {
         const read = normOf(state.given.norms, state.given.whole(), norm);
@@ -179,7 +180,7 @@ class Quotable {
     const { state, ctx } = this.eyes;
     if ("finding" in cite) this.finding(findingStands(state.given.determinations, cite.finding).rests);
     else if ("determination" in cite) {
-      const held = determinationFor(this.eyes, cite.determination);
+      const held = determinationFor(this.eyes.sight, cite.determination);
       if (held !== null && this.eyes.sees(cite.determination)) this.determination(held);
     } else {
       const entry = entryOf(state.given.actions, ctx, cite.entry);
@@ -206,8 +207,8 @@ class Quotable {
   private finding(rests: RestsOnHeld): void {
     if (rests.from === "accepted") return;
     const { state } = this.eyes;
-    const version = rests.from === "held" ? rests.version : versionPublished(state, rests);
-    const account = version === null ? null : accountOf(state, rests.finding, version);
+    const version = rests.from === "held" ? rests.version : versionPublished(state.facts, rests);
+    const account = version === null ? null : accountOf(state.facts, rests.finding, version);
     for (const { target, hunch } of account?.legs ?? []) if (target.kind === "content" && !hunch) this.passage(target);
   }
 }
@@ -227,16 +228,16 @@ const isNamed = ({ blank, from, acts }: FillHeld): boolean =>
  *  as followed or as asking nothing, so that a starter's sentence that names them as broken would be false. */
 function allCleared(eyes: Eyes, action: string): boolean {
   const { state } = eyes;
-  const determinations = determinationsUnder(actionWhole(state, action));
-  if (determinations.some((one) => isActWithdrawn(eyes, one))) return false;
+  const determinations = determinationsUnder(actionWhole(state.facts, action));
+  if (determinations.some((one) => isActWithdrawn(eyes.sight, one))) return false;
   const norms = determinations.flatMap((determination) =>
-    (determinationWhole(state, determination)?.norms ?? []).map(({ norm, portion }) => ({
+    (determinationWhole(state.facts, determination)?.norms ?? []).map(({ norm, portion }) => ({
       determination,
       norm,
       portion,
     })),
   );
-  return norms.length > 0 && norms.every((one) => isCleared(state, one));
+  return norms.length > 0 && norms.every((one) => isCleared(state.facts, one));
 }
 /** The sentences of the starter version that a version's words were last taken from, as they stand there, their blanks
  *  open; none where they were taken from none. */
@@ -329,7 +330,7 @@ function quotableIn(
   for (const cite of cites) quotable.cited(cite);
   for (const fill of fills)
     for (const document of new Set([...documentsIn(fill), ...passagesIn(fill)])) quotable.document(document);
-  if (eyes.action !== null) quotable.norms(determinationsUnder(actionWhole(eyes.state, eyes.action.action)));
+  if (eyes.action !== null) quotable.norms(determinationsUnder(actionWhole(eyes.state.facts, eyes.action.action)));
   return quotable;
 }
 
@@ -339,7 +340,7 @@ export function accusedBeside(eyes: Eyes, words: string): Accuses {
   const place = eyes.state.given.jurisdiction();
   const quotable = new Quotable(eyes);
   const found = quotable.notGiven(words, place, () => {
-    if (eyes.action !== null) quotable.norms(determinationsUnder(actionWhole(eyes.state, eyes.action.action)));
+    if (eyes.action !== null) quotable.norms(determinationsUnder(actionWhole(eyes.state.facts, eyes.action.action)));
   });
   const own = [...(accusingWords(words, place) ?? []), ...forgedIn(words)];
   if (own.length === 0 && quotable.untold && found.length > 0) return null;

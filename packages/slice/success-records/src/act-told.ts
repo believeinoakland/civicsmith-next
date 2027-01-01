@@ -94,7 +94,7 @@ function daysStated(state: State, all: readonly StatedOf[], can: Pick<CarriedInC
 export type ActTold = Pick<CaseDetermination["act"], "what" | "named" | "when" | "actedBy">;
 /** What the team is told of an act beside what a case says of it (`ActTold` of `slice/determinations`), the zone in which
  *  its days were told, and the event that it is, `null` where it is none that counts in the project. */
-export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "alike" | "mayBeMore"> & {
+export type ActApart = Pick<ReturnType<typeof actNamed>, "lacks" | "from" | "numbered" | "alike" | "mayBeMore"> & {
   readonly zone: string | null;
   readonly event: Id<string> | null;
 };

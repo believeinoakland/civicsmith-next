@@ -37,7 +37,7 @@ export async function judgedAct(
   slots.determined = {
     ...NOTHING_DETERMINED,
     determinations: [determined],
-    acts: [{ determination, event: event as Id<string>, from: [minutes], zone: null, fits: null }],
+    acts: [{ determination, event: event as Id<string>, from: [minutes], numbered: [], zone: null, fits: null }],
   };
   const draft = await drafted(w, [question], [page, ...looked]);
   const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };

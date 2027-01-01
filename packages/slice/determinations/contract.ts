@@ -112,7 +112,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { ActDetail, ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActDetail, ActNamed, ListPart, Numbered, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Reviewing } from "@civicsmith/intake-review";
@@ -339,7 +339,7 @@ export type DeterminationsStart = {
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
-/** A registration with another package was refused; the detail names the package and carries its code. */
+/** Another package refused a registration: the detail has its name and its code. */
 export type RegistrationRefused = "registration_refused";
 
 /** What determinations registers with the scheduler. It reads what moved in the published record, imported and
@@ -378,17 +378,15 @@ export const startDeterminations: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
 > = start;
-/** What determinations does over its own tables once a team's copy is put back: the feeds
- *  go on past the last position given, and what reads undetermined is noted anew, telling nobody again of what a look
- *  settled. Every record and look is as it was; a comparison not yet used is gone. */
+/** What determinations does over its own tables once a team's copy is put back: the feeds go on past the last position
+ *  given, and what reads undetermined is noted anew, telling nobody again of what a look settled. Every record and look is as it was; a comparison not yet used is gone. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const determinationsRebuild: (determinations: Determinations) => OwnerRebuild = built.determinationsRebuild;
 
-/** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
- *  number as 1. */
+/** The most items on a page of a read. A larger limit is read as this one, and one that is no positive whole number as 1. */
 export const DETERMINATIONS_PAGE_MAX: 200 = declared.DETERMINATIONS_PAGE_MAX;
-/** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
- *  the call may see follows. */
+/** A page of a read: its items, and the opaque position to read on from, `null` when nothing more that the call
+ *  may see follows. */
 // canon:m3nb22 — A count is a disclosure
 export type DeterminationsPage<T> = { readonly items: readonly T[]; readonly next: string | null };
 /** The position is not one the read gave. */
@@ -436,8 +434,7 @@ export type Written = {
 
 type Reasoned = { readonly by: Actor; readonly at: Instant; readonly why: Written };
 
-/** What a statement is shown by, as an op is given it, unchecked: a piece of a document, or a question the team
- *  answered. */
+/** What a statement is shown by, unchecked: a piece of a document, or a question the team answered. */
 export type EvidenceAsked = { readonly piece: PieceAsked } | { readonly question: string };
 /** The same as it is read. */
 export type Evidence = { readonly piece: PieceNamed } | { readonly question: QuestionId };
@@ -460,10 +457,10 @@ export type ActAsked = {
   readonly office: string;
   readonly shownBy: readonly PieceAsked[];
 };
-/** The act as it is read: with it, the people who decided, signed or carried it out, as its event names them beside the
- *  office. The event is `null` where the call may not see it (rule: what is withheld), and `withdrawn` where it
- *  was withdrawn for the call. `removed` tells what went of when
- *  it happened and who took part, as `Event` of `substrate/time` does: the day it is judged at may be an older one. */
+/** The act as it is read, with the people who decided, signed or carried it out, as its event names them beside the
+ *  office. The event is `null` where the call may not see it (rule: what is withheld), and `withdrawn` where it was
+ *  withdrawn for the call. `removed` tells what went of when it happened and who took part, as `Event` of
+ *  `substrate/time` does: the day it is judged at may be an older one. */
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 // canon:tnxf4b — The removal of cited material is never silent
 export type ActShown = {
@@ -532,25 +529,26 @@ export type FindingPin = Branded<string, "FindingPin">;
 
 // ---- the norms set beside it ----
 
-/** A passage that shows a detail of an act: of a dated fact, of an attestation, or of a number. */
+/** A passage that shows a detail of an act: a dated fact, an attestation or a number. */
 export type PassageOfAct = CitedPassage;
-/** An act as it is told outside the team (rule: which act it is): as data; `what`, what Civicsmith calls it, in which no
- *  word is a member's but the names of things; each detail not told; the documents that give what is told beside its kind
- *  and day; and for the team alone, `alike`, the other acts that the project sees and that hold all that is told, twenty at
- *  most, with `mayBeMore` where not all were looked through. */
+/** An act as told outside the team (rule: which act it is): as data; `what`, Civicsmith's words for it, none a
+ *  member's but things' names; each detail not told; the documents that give what is told beside kind and day, and that
+ *  of each number; for the team, `alike`, the other acts the project sees that hold all that is told, twenty
+ *  at most, `mayBeMore` where not all were looked through. */
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export type ActTold = {
   readonly named: ActNamed;
   readonly what: string;
   readonly lacks: readonly ActDetail[];
   readonly from: readonly Id<string>[];
+  readonly numbered: readonly (Numbered & { readonly document: Id<string> })[];
   readonly alike: readonly EventId[];
   readonly mayBeMore: boolean;
 };
-/** Takes a project, an event it sees, `null` for one that may not be told of, and the office judged; the outcome's days with
+/** Takes a project, an event it sees, `null` for one that may not be told of, and the office judged; the outcome's days and
  *  their zone (`NormRead.dated`), `null` where a norm has no list and the team no zone; the kind and the when that may be
  *  told, where the caller judged them, else `null`; and which passages may go where it is told, asked together of all that
- *  one statement rests on; and returns the act as it is told, in words made of its data (`actCalled` of
+ *  one statement rests on; and returns the act as told, in words made of its data (`actCalled`,
  *  `slice/case-facts`). Its days are the event's own where the outcome goes by the same, a time's its day in that zone;
  *  none for a doubtful day, or an event put off to a day not known, or canceled. A letter and a case call an act by this
  *  alone. Internal: it applies the project's sight, and no call's. */
@@ -564,10 +562,10 @@ export const actNamed: (
   goes: (passages: readonly PassageOfAct[]) => boolean,
   within?: CallContext,
 ) => ActTold = acting.actNamed;
-/** Takes an act as `actNamed` does, and the zone of its days, and returns `named`, all that the record gives of it in its
- *  project, whatever of that may be told; and `fitsAnother`, whether what was told of it fits another act there, or not all
- *  could be looked through, by the days of the zone it was told in (`null` for none), that of its outcome, which may be
- *  another. By these a prepared case is void once what it says of an act has changed. Internal, as `actNamed` is. */
+/** Takes an act as `actNamed` does, and the zone of its days; and returns `named`, all that the record gives of it in its
+ *  project, told or not; and `fitsAnother`, whether what was told of it fits another act there, or not all could be looked
+ *  through, by the days of the zone it was told in (`null` for none), that of its outcome, which may be another. By these
+ *  a prepared case is void once what it says of an act has changed. Internal, as `actNamed` is. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export const actHeld: (
@@ -808,8 +806,7 @@ export const stateCause: Op<
 
 // ---- how it stands, and reading it ----
 
-/** Something that leaves a determination undetermined: why a finding fell, as the table there says (rule: a finding
- *  pinned). */
+/** What leaves a determination undetermined: why a finding fell, by its table (rule: a finding pinned). */
 export type Unsettled =
   "check_void" | "check_unread" | "source_moved" | "acceptance_ended" | "acceptance_unread" | "edition_withdrawn";
 /** Something that moved under a determination since a member last looked, and leaves it as it stands: a finding was
@@ -837,7 +834,7 @@ export type Stirred =
   | "outcome_moved"
   | "list_corrected"
   | "held_unread";
-/** How a determination stands (rule: how a determination stands): `live`; `undetermined`, with every cause, but for one
+/** How a determination stands, by that rule: `live`; `undetermined`, with every cause, but for one
  *  about a thing the call may not see; or `superseded`, by which. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -962,7 +959,7 @@ export type DeterminationShown = Omit<DeterminationHeld, "rests"> & {
   readonly stirred: readonly Stirred[];
   readonly seen: DeterminationSeen;
 };
-/** Takes a determination and answers it whole, as far as the call may see. */
+/** Answers a determination whole, as far as the call may see. */
 // canon:cyhzyr — Matter
 export const readDetermination: Op<
   { readonly determination: string },
@@ -970,7 +967,7 @@ export const readDetermination: Op<
   ArgumentsMalformed | DeterminationUnknown,
   "look"
 > = reading.readDetermination;
-/** What the listing takes, in place of `outcome` alone. `reads` lists by how a norm reads now, `not_stated` for one of
+/** What the listing takes. `reads` lists by how a norm reads now, `not_stated` for one of
  *  which no outcome is stated, `null` or absent for any; one whose outcome is withheld from the call is listed by none of
  *  them. `outcome` lists by `called`, while a package still gives it; `reads` is then required. */
 export type DeterminationsSought = {
@@ -1125,7 +1122,7 @@ export const comparisonFrom: Op<
 
 /** Something named never held words here, or the caller may not see it; the refusal names each. */
 export type NothingThere = "nothing_there";
-/** The ground is a lawful demand of a kind no active profile lists. */
+/** A lawful demand of a kind no active profile lists. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes the acts that wrote what is to go, of a breach's harm and cures too, or a comparison held apart, the ground
@@ -1180,7 +1177,7 @@ export type LookAgainCode = Unsettled | "cause_withheld" | "outcome_moved";
 /** The kind of item determinations puts before members, for the composition root to bind to the catalog: a To-do for
  *  each time a determination came to read undetermined, to the member who made it or last looked at it again; once they
  *  have left the project, to its active owners, or unassigned where it has none, as things stand at each reading. It is
- *  seen only by who may see the determination, and leaves by `reevaluate` or `supersede`, or once it reads live again.
+ *  seen only by who may see the determination; it leaves by `reevaluate` or `supersede`, or once it reads live again.
  *  Another is for each time a norm came to another outcome, by whatever cause, to the same member, but not for a change of
  *  their own, and never where either outcome is withheld from them. It names no outcome, and leaves by `reevaluate` or
  *  `supersede`, or once the norm reads again as it did. What else only stirred is shown on the page and raises none. */
@@ -1214,7 +1211,7 @@ export const determinationWhole: (
 /** Takes a project from outside, or `null` for work of none, and a finding as given, and judges whether it is one to
  *  rest on, as `beginDetermination` does: what it is, and the pin to keep of it.
  *  With `null`, and for a project whose thinking the caller may not read, a published or an accepted finding is judged
- *  alike and a held one is `not_held`. It is for `slice/filings`. Whoever writes asks `findingStands` of the pin once
+ *  alike and a held one is `not_held`. For `slice/filings`. Whoever writes asks `findingStands` of the pin once
  *  more in the transaction. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 export const judgeFinding: (
@@ -1268,20 +1265,20 @@ export type FigureRead = {
   readonly grade: Grade | null;
   readonly removed: readonly RemovedNote[];
 };
-/** Why a figure can't be named: a calculation not held, too old to be read back, which is made again first, or for the team
- *  alone; or a fact not held, or withdrawn. */
+/** Why a figure can't be named: a calculation not held, too old to be read back, which is made again first, or for the
+ *  team alone; or a fact not held or withdrawn. */
 export type FigureRefused = CalculationUnknown | CalculationStale | CalculationForTeam | FactUnknown | FactWithdrawn;
 /** What stood of a figure when a member named it or last looked, by the sight of the whole record, whoever they were;
  *  opaque and shown to nobody. What was said of its standing it holds under a secret of the team's copy alone, since that
  *  may go with a document. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export type FigurePin = Branded<string, "FigurePin">;
-/** Takes the project whose record names a figure, where the figure is from, and what stood of it, `null` for one named
- *  now, which alone is refused; and returns at once the figure as the call reads it, whether it moved since, and what
- *  to keep of it once this member looked: what stands now, but for what moved that they aren't told of, which stands as
- *  it did. It moved when its calculation became stale; or when the fact was withdrawn,
- *  came to read another standing, or was said to have another state: told only where the call sees that, and never
- *  because it sees more than whoever looked. For `slice/success-records` too. */
+/** Takes the project whose record names a figure, where that is from, and what stood of it, `null` for one named now,
+ *  which alone is refused; and returns at once the figure as the call reads it, whether it moved since, and what to keep
+ *  of it once this member looked: what stands now, but what moved untold to them stands as it did. It moved when its
+ *  calculation became stale; or the fact was withdrawn, came to read another standing, or was said to have another
+ *  state: told only where the call sees that, and never because it sees more than whoever looked. For
+ *  `slice/success-records` too. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const figureNow: (
   determinations: Determinations,
@@ -1316,8 +1313,7 @@ export const determinationsOnFindings: (
   readonly told: DeterminationMark | null;
 }[] = above.determinationsOnFindings;
 /** Takes acts, each with a project, an office, a norm and its portion or `null`, and returns at once of each every
- *  determination made in that project that names all four and whose place none took, in the order they were made, with
- *  how it stands, `null` as in `determinationsOnFindings`. Event and office are compared as they read today; the whole
+ *  determination made there that names all four and whose place none took, in the order made, with how it stands, `null` as in `determinationsOnFindings`. Event and office are compared as they read today; the whole
  *  norm and a portion of it are two. Two of one act are both given, and none made in another project. It works out no
  *  outcome. Internal: no sight; it is shown to nobody who may not see the project's work. For `slice/policy-use`. */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
@@ -1369,8 +1365,8 @@ export const statementStands: (
 export type BreachStands =
   | { readonly is: "live"; readonly norms: readonly Pick<NormShown, "norm" | "portion">[] }
   | { readonly is: "undetermined" | "superseded" | "no_breach" };
-/** Takes a determination, and returns whether it states now that the office didn't follow a norm, or `null` for none
- *  such. Internal: it applies no sight, for a package whose own record rests on it. */
+/** Whether a determination states now that the office didn't follow a norm, `null` for none such. Internal: no sight, for
+ *  a package whose own record rests on it. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 export const breachStands: (
@@ -1378,15 +1374,13 @@ export const breachStands: (
   determination: Id<string>,
   within?: CallContext,
 ) => BreachStands | null = above.breachStands;
-/** Takes ids from outside, and returns for each whether the call may see such a
- *  determination. */
+/** Takes ids from outside, and returns for each whether the call may see such a determination. */
 export const determinationsSeen: (
   determinations: Determinations,
   ctx: CallContext,
   ids: readonly unknown[],
 ) => readonly boolean[] = above.determinationsSeen;
-/** The same as `determinationOf`, of many in one ask, each `null` where that would refuse: what they share is
- *  worked out once. */
+/** `determinationOf` of many in one ask, each `null` where that would refuse: what they share is worked out once. */
 export const determinationsHeld: (
   determinations: Determinations,
   ctx: CallContext,
@@ -1434,9 +1428,8 @@ export type DeterminationsChanged = {
   readonly restsOnUnpublished: boolean | null;
   readonly causes: readonly DeterminationActId[] | null;
 };
-/** Takes a position to read after (`null` for the start) and a limit, and returns what happened since, in
- *  order. This alone marks what rests on a determination: neither its falling nor its being superseded sets the
- *  record's flag. Internal: no sight. */
+/** Takes a position to read after (`null` for the start) and a limit, and returns what happened since, in order.
+ *  This alone marks what rests on a determination: neither its falling nor its being superseded sets the record's flag. Internal: no sight. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const determinationsChangedAfter: (
@@ -1446,10 +1439,10 @@ export const determinationsChangedAfter: (
 ) => { readonly changes: readonly DeterminationsChanged[]; readonly next: DeterminationsPosition | null } =
   feed.determinationsChangedAfter;
 
-/** Takes a position to read after (`null` for the start) and a limit, and returns the expungings here that
- *  went on while a litigation hold covered the record, or could not be asked, each act once for each record: on what ground, by whom and when, what the hold was asked of (`over`: the
- *  determination, a part of its harm, or a comparison's project), by which whoever placed it is found, and never which
- *  words. Internal: no sight. */
+/** By that feed's positions: the expungings here that went on while a litigation hold covered the record, or could not be asked, each
+ *  act once for each record: on what ground, by whom and when, what the hold was asked of (`over`: the determination, a
+ *  part of its harm, or a comparison's project), by which whoever placed it is found, and never which words. Internal: no
+ *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const determinationsExpungedUnderHold: (
   determinations: Determinations,
@@ -1568,12 +1561,12 @@ type Telling<T> = (
   norm: { readonly norm: string; readonly portion: string | null },
   that: "followed" | "not_followed",
 ) => T;
-/** Takes an id from outside, and returns the determination, where the call may see it,
- *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; `seesAct`,
- *  whether it sees the act's event, and knew it before a joining or by then; `mayTell`, whether it may be told that a
- *  norm reads so for the act, or once did: it is told that it reads so now, or nothing of how it reads, or once read, is
- *  withheld from it; never where the act's event was withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those of
- *  its line told to be of its act. */
+/** Takes an id from outside, and returns the determination, where the call may see it, with what `gate` answers of its
+ *  project; the documents of its norms' text kept from the call; `seesAct`, whether it sees the act's event, and knew it
+ *  before a joining or by then; `mayTell`, whether it may be told that a norm reads so for the act, or once did: it is
+ *  told that it reads so now, or nothing of how it reads, or once read, is withheld from it; never where the act's event
+ *  was withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those
+ *  of its line told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
@@ -1609,8 +1602,8 @@ export type Flagged = {
   readonly ofTime: boolean;
   readonly told: boolean;
 };
-/** Takes a determination that the call sees, a bundle that hangs on it, and by name what looks
- *  settled there and what it took over from another; and returns what stands under the flag on it. */
+/** Takes a determination that the call sees, a bundle that hangs on it, and by name what looks settled there and what it
+ *  took over from another; and returns what stands under the flag on it. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const flaggedUnder: (
@@ -1632,12 +1625,10 @@ export const copiesWithout: (
   compared: ReadonlyMap<string, boolean>,
   sees: (document: string) => boolean,
 ) => readonly string[] = beneath.copiesWithout;
-/** Takes a transaction and a determination, and has it noted there how each norm of it reads now (`noteNorms`),
- *  for an act that goes on that. */
+/** Notes in a transaction how each norm of a determination reads now (`noteNorms`), for an act that goes on that. */
 export const noteReadings: (determinations: Determinations, tx: Transaction, determination: DeterminationId) => void =
   beneath.noteReadings;
-/** Takes a transaction, a determination and what happened to its harm or its cures, and tells it in the feed
- *  (`determinationsChangedAfter`). */
+/** Tells in the feed, in a transaction, what happened to a determination's harm or cures (`determinationsChangedAfter`). */
 export const tellOfBreach: (
   determinations: Determinations,
   tx: Transaction,

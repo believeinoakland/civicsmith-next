@@ -6,10 +6,11 @@ import { captureHold, documentsSeen } from "@civicsmith/intake-capture";
 import { attributionOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { sessionRefused } from "@civicsmith/slice-filing-facts";
 import { isCalledOpenly, privateSite } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { type State, sessionRefused } from "./state.ts";
+import { type State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 /** Whether a name or an address was itself public with its document: it may be told whatever it holds. Without the handle

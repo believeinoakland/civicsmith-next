@@ -754,9 +754,41 @@ const actNamed: Shape<ActNamed> = object<ActNamed>({
   ...{ office: thingNamed, concerned: list(thingNamed), parties: list(thingNamed) },
   ...{ within: orNull(object(actFields)), settles: flag },
 });
+const plainAct = { what: text, named: actNamed, office: text, when: orNull(dateTime), actedBy: list(text) };
+type NumberFrom = NonNullable<CaseAct["numbersFrom"]>[number];
+const numberFrom: Shape<NumberFrom> = object<NumberFrom>({
+  scheme: text,
+  value: text,
+  paper: orNull((value, at) => paperOfNumber(value, at)),
+});
+const numberedAct = object<CaseAct>({ ...plainAct, numbersFrom: list(numberFrom) } as Fields<CaseAct>);
+/** Whether these are the numbers of an act's office, things and parties, each of them, and of proceedings that its rows
+ *  name, and no other. */
+function areNumbersOf({ office, concerned, parties, within, rows }: ActNamed, from: readonly Numbered[]): boolean {
+  const keyOf = ({ scheme, value }: Numbered) => JSON.stringify([scheme, value]);
+  const its = new Set([office, ...concerned, ...parties].flatMap((thing) => thing.numbers.map(keyOf)));
+  const given = new Set(from.map(keyOf));
+  const isInRow = ({ scheme, value }: Numbered) =>
+    [...rows, ...(within?.rows ?? [])].some((row) => row.scheme.endsWith(` ${value} (${scheme})`));
+  return (
+    given.size > 0 &&
+    from.every((one) => its.has(keyOf(one)) || isInRow(one)) &&
+    [...its].every((one) => given.has(one))
+  );
+}
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+const act: Shape<CaseAct> = chosen<CaseAct>((row) => {
+  if (!has(row, "numbersFrom")) return object(plainAct as Fields<CaseAct>);
+  return (value, at) => {
+    const bad = numberedAct(value, at);
+    if (bad !== null) return bad;
+    const { named, numbersFrom = [] } = value as CaseAct;
+    return areNumbersOf(named, numbersFrom) ? null : `${at}.numbersFrom`;
+  };
+});
 const determinationFields = {
   determination: id("DETR"),
-  act: object<CaseAct>({ what: text, named: actNamed, office: text, when: orNull(dateTime), actedBy: list(text) }),
+  act,
   rests: list(determinedOn),
   cause,
   by: credit,
@@ -994,6 +1026,10 @@ const things = {
     address: text,
   }),
 } satisfies Readonly<Record<LeftOutThing["is"], unknown>>;
+const paperOfNumber = tagged<NonNullable<NumberFrom["paper"]>, "is">("is", {
+  document: things.document,
+  rule: things.rule,
+});
 const thing: Shape<LeftOutThing> = tagged<LeftOutThing, "is">("is", things);
 const leftOutNamed: Shape<LeftOutOfCase> = object<LeftOutOfCase>({
   rules: rulesNamed,

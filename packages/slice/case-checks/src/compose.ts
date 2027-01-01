@@ -29,7 +29,7 @@ import { contradictionsStated } from "./conflicts.ts";
 import { withEnds } from "./ended.ts";
 import { type Heads, headsOf } from "./feeds.ts";
 import { groundsPinned } from "./grounds.ts";
-import { type LeftOutMade, leftOutStated } from "./left-out.ts";
+import { type LeftOutMade, leftOutStated, numbersFrom } from "./left-out.ts";
 import type { Making } from "./making.ts";
 import { markingAsked } from "./marking.ts";
 import { materialsStated } from "./materials.ts";
@@ -360,7 +360,9 @@ async function composedOn(
       }),
     ),
   ];
-  const without = documentOf(making, drawn, exclusions, withheld, publisher, ties);
+  const unnumbered = documentOf(making, drawn, exclusions, withheld, publisher, ties);
+  const numbered = await making.part("determinations", () => numbersFrom(making, chain, unnumbered));
+  const without = { ...unnumbered, determinations: numbered ?? [] };
   const events = eventsLeftOut(making, chain, slots.events);
   // Of a case whose findings can't be stated nothing is said to be left out; what can't be told of the rest is wanted.
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
@@ -369,7 +371,13 @@ async function composedOn(
     : await leftOutStated(making, chain, without, slots.rulesLeftOut, events.named).catch(() => making.unread("chain"));
   const legs = left === null || left.named.length === 0 ? {} : { chain: withEnds(without.chain, left.named) };
   const says = { ...legs, ...(left === null || left.stated === null ? {} : { leftOut: left.stated }) };
-  const facts: Facts = { ...drawn, ...says, ...(making.undrawn.has("chain") ? { chain: null } : {}) };
+  const acts = drawn.determinations === null ? null : numbered;
+  const facts: Facts = {
+    ...drawn,
+    determinations: acts,
+    ...says,
+    ...(making.undrawn.has("chain") ? { chain: null } : {}),
+  };
   const whole: CaseDocument = { ...without, ...says };
   const isStated =
     ties !== null && making.undrawn.size === 0 && !making.wants.some(({ want }) => !STATED_STILL.has(want));

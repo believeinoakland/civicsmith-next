@@ -5,6 +5,7 @@
 // versions before it removed. A passage of a document that fills a blank is left out, and found in its document: it goes
 // once that is expunged, when no member acts here, and only a member's own act writes a version of a bundle that a member
 // wrote.
+
 import {
   canonicalJson,
   type FrontMatterFields,
@@ -27,10 +28,10 @@ import {
 } from "@civicsmith/kernel-record";
 import type { ExpungeGround, HoldAnswer, Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
+import { openToReaders } from "@civicsmith/slice-filing-facts";
 import type { TeamText } from "@civicsmith/slice-find";
 import { SCHEMA_VERSION, TYPE } from "./declare.ts";
 import { marksHeld, said, textHeld, versionsHeld, wordsSearched } from "./held.ts";
-import { openToReaders } from "./sight.ts";
 import type { State } from "./state.ts";
 import { accept, asJson, isObject, must, refuse } from "./values.ts";
 
@@ -79,7 +80,7 @@ function edgesOf(state: State, text: string, project: Id<string> | null): readon
   if (latest === undefined) return [];
   const things = new Set(marksHeld(state, latest).flatMap(({ cites }) => cites.map(({ thing }) => thing)));
   return [...things]
-    .filter((thing) => openToReaders(state, project, thing))
+    .filter((thing) => openToReaders(state.facts, project, thing))
     .sort()
     .map((target) => ({ kind: CITES, target, status: "confirmed", note: "" }));
 }

@@ -16,10 +16,9 @@ import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
 import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
-import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
 import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
-import { actionSeen, type Eyes } from "./sight.ts";
+import { actionSeen, Eyes } from "./sight.ts";
 import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { standardOf } from "./venue.ts";
@@ -229,14 +228,16 @@ function responsibleIn(eyes: Eyes) {
   return heldBy;
 }
 
-export const givenFor: GivenFor = async (eyes) => {
+export const givenFor: typeof C.givenFor = async (sight, whose) => {
+  const eyes = Eyes.of(sight);
   const claims = await claimsRead(eyes);
   const points = await pointsOf(eyes, claims);
   const exhibits = exhibitsSeen(eyes, standardOf(eyes), piecesUnder(eyes, []));
-  return { blanks: blanksGiven(eyes, claims), points, ...exhibits, responsible: responsibleIn(eyes) };
+  return { blanks: blanksGiven(eyes, claims, whose), points, ...exhibits, responsible: responsibleIn(eyes) };
 };
 
-export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles, version }) => {
+export const noticesFor: typeof C.noticesFor = (sight, { namesBallot, profiles, documents }) => {
+  const eyes = Eyes.of(sight);
   const { state, action } = eyes;
   if (action === null) return [];
   const { view } = state.given.profiles();
@@ -249,7 +250,7 @@ export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles, version })
   );
   const notices = [...facts, ...rules];
   // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
-  if (version !== null && hasUnnamedSource(eyes, version)) notices.push({ notice: "source_unnamed" });
+  if (hasUnnamedSource(eyes, documents)) notices.push({ notice: "source_unnamed" });
   // canon:qnq3rg — Recognition may name staff in their official roles without consent, with a one-time reminder that thanks names them publicly
   if (kindNow(state.given.actions, action.kind)?.recognition === true) notices.push({ notice: "thanks_name_staff" });
   // canon:372vkk — The three risk tiers and what Civicsmith prepares at each

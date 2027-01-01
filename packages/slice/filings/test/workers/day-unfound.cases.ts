@@ -1,20 +1,15 @@
 // What a letter says of a day that the passage cited for it was found not to give: nothing, by a blank or by a sentence.
 import assert from "node:assert/strict";
-import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { entity } from "@civicsmith/world/substrate-entities";
 import { daysReadOf } from "@civicsmith/world/substrate-time";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { beforePreparing } from "../../contract.ts";
-import { Eyes } from "../../src/sight.ts";
-import { occurrenceTexts } from "../../src/worked-out.ts";
 import { codes, mark } from "./cited.ts";
-import { stateOf } from "./kept.ts";
 import { OWN, prepare } from "./saying.ts";
 import { opened, world } from "./world.ts";
 
@@ -62,39 +57,5 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await told(null), ["2026-05-01", [[]]], "it may be the paper's");
     assert.deepEqual(await told(false), ["undetermined", [["sentence_fact_not_cited"]]]);
-  },
-
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
-  "no sentence rests on the day by which something is still due, counted from one that no paper gives": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const on = "2026-12-30";
-    const texts = async (gives: boolean | null) => {
-      const office = await entity(w, "office", `Harbour Master ${gives}`);
-      const { obligation } = await w.done("ann", declareObligation, {
-        clause: "Once it is awarded.",
-        fields: {
-          ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null, exceptions: [] },
-          performance: { act: "publish the award", moneyFacts: [], reaches: [] },
-          source: { kind: "dependency", why: "The board reads it." },
-          trigger: { kind: "event", eventKind: "award", entity: office },
-          due: { basis: "window", date: null },
-          ...{ enforcer: null, observers: [], matter: null, reported: [], delegation: null, reviews: null },
-          focus: null,
-        },
-      } as never);
-      await heldOn(w, "award", office, on, gives);
-      const window = { obligation, asOf: "2026-12-22T09:30:00Z", from: "2026-01-01", to: "2027-06-01" };
-      const [one = assert.fail("no occurrence")] = (await w.done("ann", occurrencesOf, window)).occurrences;
-      assert.equal(one.state, "pending");
-      const eyes = Eyes.onNone(stateOf(w), await w.as("ann"));
-      const all = await occurrenceTexts(eyes, { obligation, occurrence: one.key }, () => null);
-      return all?.filter((text) => text !== null);
-    };
-    assert.deepEqual(await texts(null), ["publish the award", on, on]);
-    assert.deepEqual(await texts(false), ["publish the award"]);
   },
 });

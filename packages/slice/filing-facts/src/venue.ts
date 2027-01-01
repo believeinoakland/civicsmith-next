@@ -9,10 +9,11 @@ import {
   kindNow,
   type VenueForOffice,
 } from "@civicsmith/slice-action";
-import { statesStandard } from "./profile.ts";
+import type * as C from "../contract.ts";
+import { kindIn, statesStandard } from "./profile.ts";
 import { actionWhole } from "./rests.ts";
-import type { Eyes } from "./sight.ts";
-import type { State } from "./state.ts";
+import { Eyes } from "./sight.ts";
+import { State } from "./state.ts";
 
 type Spoken = Pick<ActionHeld, "kind" | "to" | "follows">;
 /** The venue of an action, as far as a call sees what it follows: `null` where it has none, and `undefined` where no
@@ -54,7 +55,8 @@ const isHidden = (state: State, ctx: CallContext, action: ActionHeld): boolean =
   venueToldBy(state, action).some((one) => !actionOf(state.given.actions, ctx, one).ok);
 /** Whether what goes out for the action of the eyes goes to a venue, as the call is told it: by what it sees itself, as
  *  one that may, where that turns on an action it may not see. */
-export function venueSeen(eyes: Eyes): boolean {
+export function venueSeen(sight: C.Sight): boolean {
+  const eyes = Eyes.of(sight);
   const { state, ctx, action } = eyes;
   if (action === null) return false;
   if (!isHidden(state, ctx, actionWhole(state, action.action))) return goesToVenue(state, action.action);
@@ -65,7 +67,8 @@ export function venueSeen(eyes: Eyes): boolean {
  *  other venue's standard is stated, and where it can't be told whether it is the one. */
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function standardOf(eyes: Eyes): string | null {
+export function standardOf(sight: C.Sight): string | null {
+  const eyes = Eyes.of(sight);
   const { state, ctx, action } = eyes;
   if (action === null || !statesStandard(state.given.profiles().view, action.kind)) return null;
   const whole = actionWhole(state, action.action);
@@ -76,3 +79,7 @@ export function standardOf(eyes: Eyes): string | null {
   const venue = venueOf(state, state.given.whole(), whole) ?? null;
   return venue === null || "untold" in venue ? null : action.kind;
 }
+/** What the profile advises for a filing of a kind of the second tier, `null` where it advises nothing. */
+// canon:a99j6g — A tier 2 filing carries its advisory note recommending legal review before filing
+export const advisoryOf: typeof C.advisoryOf = (facts, kind) =>
+  kindIn(State.of(facts).given.profiles().view, kind)?.advisory ?? null;

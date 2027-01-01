@@ -53,6 +53,7 @@ import {
 import { fileAt } from "./addresses.ts";
 import { type Cited, fileOf, findingCalled, materialOf, materialTitle, shown, theirWork } from "./cites.ts";
 import type { Facts } from "./facts.ts";
+import { thingCalled as paperCalled } from "./left-out.ts";
 import { credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
 /** What a reader can be brought to: a rule, or an outcome by its place among those the case states. */
@@ -751,6 +752,16 @@ function actShown(stated: Stated, one: CaseDetermination, determination: number)
       more.length === 0
         ? null
         : paragraph(said({ key: "screen.published.act-more", values: { names: more.join("; ") } })),
+      // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+      ...(act.numbersFrom ?? []).map(({ value: number, paper }) =>
+        paper === null
+          ? paragraph(said({ key: "screen.published.act-number_unnamed", values: { number } }))
+          : paragraph(
+              said({ key: "screen.published.act-number_from", values: { number } }),
+              called(" "),
+              paperCalled(paper),
+            ),
+      ),
       act.actedBy.length === 0
         ? null
         : paragraph(said({ key: "screen.published.rule-acted_by", values: { names: act.actedBy.join("; ") } })),

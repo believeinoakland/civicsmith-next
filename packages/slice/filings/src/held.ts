@@ -1,5 +1,6 @@
 // What is held, read from the tables as this package's own values, and written there: the one place that knows the
-// columns. It applies no sight (`sight.ts` does) and judges nothing: an act judges, then keeps.
+// columns. It applies no sight (`eyes.ts` does) and judges nothing: an act judges, then keeps.
+
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -9,7 +10,7 @@ import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, EntryId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
-import type { DeterminationId, FindingPin } from "@civicsmith/slice-determinations";
+import { type BlankFilled, type Cited, type CiteHeld, type StatedAs, thingsOf } from "@civicsmith/slice-filing-facts";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
@@ -150,7 +151,7 @@ export type VersionHeld = {
   /** What this version took its words from, `null` where the member wrote their own. */
   readonly template: TemplateNamed | null;
   readonly starterBorn: boolean;
-  /** How all it rests on stood as it was written (`given.ts`). */
+  /** How all it rests on stood as it was written (`basis.ts`). */
   readonly basis: string;
 };
 const versionRead = (row: Row): VersionHeld =>
@@ -179,7 +180,7 @@ export type PassageHeld = {
 };
 export type FillHeld = {
   readonly blank: C.BlankName;
-  readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
+  readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   /** The acts of its action whose words it holds, so that it goes with them. */
   readonly acts: readonly ActionActId[];
   /** The documents by which what it was read from is known. */
@@ -189,9 +190,6 @@ export type FillHeld = {
   /** `null` once it is expunged, or a document whose passage it holds is held no more. */
   readonly value: string | null;
 };
-/** The things a blank was read from, or that what a member changed was. */
-export const thingsOf = ({ from }: Pick<FillHeld, "from">): readonly Id<string>[] =>
-  typeof from === "string" ? [] : "changed" in from ? from.changed : from;
 /** The documents from which a blank was filled with passages, as it names them. */
 export const documentsIn = (one: Pick<FillHeld, "from">): readonly InformationId[] =>
   thingsOf(one).flatMap((thing) => {
@@ -312,9 +310,6 @@ export function partsLeft(state: State, of: VersionHeld): readonly (string | { r
 export const standsWhole = (state: State, of: VersionHeld, fills: readonly FillHeld[]): boolean =>
   (said(state, of.act, "words")?.words ?? null) !== null && fills.every((one) => one.value !== null);
 
-/** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */
-export type CiteHeld =
-  { readonly finding: FindingPin } | { readonly determination: DeterminationId } | { readonly entry: EntryId };
 /** Why a sentence was pointed out, by a list, by the record, or by a proposal. */
 export type ReasonHeld = {
   readonly for: C.PointedOut["for"];
@@ -326,8 +321,8 @@ export type ReasonHeld = {
 export type MarkHeld = {
   readonly mark: number;
   readonly sentence: string;
-  readonly as: C.StatedAs;
-  readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
+  readonly as: StatedAs;
+  readonly cites: readonly Cited[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
   readonly resolved: "stands" | null;
   /** The reasons that stood as it was resolved. */
@@ -345,7 +340,7 @@ export function marksHeld(state: State, of: Pick<VersionHeld, "text" | "version"
       const mark = Number(row.mark);
       const mine = (one: Row) => Number(one.mark) === mark;
       return {
-        ...{ mark, sentence: String(row.sentence), as: row.stated as C.StatedAs },
+        ...{ mark, sentence: String(row.sentence), as: row.stated as StatedAs },
         cites: cites.filter(mine).map((one) => ({
           on: { [String(one.form)]: one.named } as unknown as CiteHeld,
           thing: one.thing as Id<string>,
@@ -456,6 +451,16 @@ export function markKey(state: State, tx: Transaction): readonly [key: string, s
   return [key, secret];
 }
 
+/** The texts that anybody approved after a place in the order of their first approvals, whatever became of those. */
+export const textsApproved = (
+  state: State,
+  after: number,
+): readonly { readonly text: string; readonly order: number }[] =>
+  state
+    .rows(
+      sql`SELECT p.outgoing, MIN(a.write_order) AS first FROM ${APPROVAL} p JOIN ${ACT} a ON a.act = p.act GROUP BY p.outgoing HAVING first > ${after} ORDER BY first`,
+    )
+    .map(({ outgoing, first }) => ({ text: String(outgoing), order: Number(first) }));
 /** The texts a member ever approved, each with the order of their first approval of it, by which a list goes on. */
 export const textsApprovedBy = (
   state: State,

@@ -15,6 +15,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import { type FilingFacts, readAnew } from "@civicsmith/slice-filing-facts";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
@@ -37,9 +38,11 @@ export class State {
   }
 
   private moment = new Map<CallContext | null, Map<string, unknown>>();
-  /** What was read is read anew. */
+  /** What was read is read anew, here and in what the record gives, which holds it for the same moment: the one place where
+   *  both forget, or an act would be judged in its transaction by what was read before it. */
   moved(): void {
     this.moment = new Map();
+    readAnew(this.given.facts);
   }
   /** What another package answers to a call, or to nobody (`null`), asked once in a moment: until anything is waited
    *  for, a transaction begins or ends, or another package asks or writes. An action is asked for by each part of a page,
@@ -50,6 +53,11 @@ export class State {
     this.moment.set(ctx, held);
     if (!held.has(name)) held.set(name, read());
     return held.get(name) as T;
+  }
+
+  /** What the record gives, in `slice/filing-facts`. */
+  get facts(): FilingFacts {
+    return this.given.facts;
   }
 
   instant(): Instant {
@@ -102,12 +110,6 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
 
-// ---- who may act ----
-
-/** Why a call is no member's act: ops admit the class, and the package judges the session and the capability. An act on
- *  a text asks the sight of it between the two (`actOn`), so that a hidden one is told of by neither. */
-export const sessionRefused = (ctx: CallContext): "not_a_session" | null =>
-  ctx.class !== "interface" || ctx.session === null || ctx.away ? "not_a_session" : null;
 // ---- positions of a page ----
 
 /** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed over. */

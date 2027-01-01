@@ -25,6 +25,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { type LeftWordsTaker, type WordsForgetter, withoutFreeWords } from "@civicsmith/kernel-work";
 import { ACTION_TEXT_MAX, type WordsCopied } from "@civicsmith/slice-action";
+import { sessionRefused } from "@civicsmith/slice-filing-facts";
 import { removeTemplateWords, templateWrote } from "@civicsmith/slice-filing-templates";
 import {
   type ImportedEditionId,
@@ -38,6 +39,7 @@ import { leavable, leave } from "./as-sent.ts";
 import { followBundle, forgetVersions } from "./bundle.ts";
 import { FILINGS_FREE_WORDS, PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { type DrawnFrom, derive, slotsDrawn } from "./derive.ts";
+import { actOnText, textSeen, whyTold } from "./eyes.ts";
 import {
   type ActHeld,
   type ApprovalHeld,
@@ -63,10 +65,9 @@ import {
   versionsHeld,
   wordsWritten,
 } from "./held.ts";
-import { actOnText, textSeen, whyTold } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { versionSent } from "./standing.ts";
-import { add, ITSELF, keep, runIn, State, sessionRefused } from "./state.ts";
+import { add, ITSELF, keep, runIn, State } from "./state.ts";
 import {
   APPROVAL,
   COVERED,

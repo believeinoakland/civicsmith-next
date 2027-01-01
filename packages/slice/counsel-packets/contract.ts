@@ -6,8 +6,9 @@
 // It never says that there is a claim or that a protection applies, asserts nothing, lets no member say in their own
 // words whether anybody followed a rule, nor call anybody a liar or the like, and is never published, sent from
 // here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed, the stamp, and Civicsmith's
-// own statement of whether a rule was followed are `slice/filings`', beneath, and are asked there; so is a briefing's
-// template, which is `slice/filing-templates`'. It lives in the meaning scope.
+// own statement of whether a rule was followed are `slice/filing-facts`', beneath, and are asked there; whether words
+// accuse, and a briefing's blanks, `slice/filings`'; and a briefing's template is `slice/filing-templates`'. It lives in the
+// meaning scope.
 //
 // A version of a packet is never edited: a change is a new one. To a call that may not know of a packet it answers
 // exactly as one that does not exist, and no list, count, position or refusal turns on it.
@@ -169,13 +170,16 @@ import type {
   BlankFilled,
   Exhibit,
   FaceDisclosure,
+  FilingFacts,
+  RuleOtherwise,
+  VenueStandard,
+} from "@civicsmith/slice-filing-facts";
+import type {
   Filings,
   FilingsPage,
-  RuleOtherwise,
   TemplateNotOffered,
   TemplateRetired,
   TemplateUnknown,
-  VenueStandard,
 } from "@civicsmith/slice-filings";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
@@ -261,6 +265,7 @@ export type CounselPacketsStart = {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
+  readonly facts: FilingFacts;
   readonly filings: Filings;
   readonly actions: Actions;
   readonly holds: LitigationHolds;
@@ -398,7 +403,7 @@ export type PacketMoved = "packet_moved";
 // ---- briefing counsel ----
 
 /** Civicsmith's own statement of what the evidence shows of one norm of a determination, or of a portion of it, as it may
- *  stand outside the team (`statementOutside` of `slice/filings`): the statement whole, which says that it is
+ *  stand outside the team (`statementOutside` of `slice/filing-facts`): the statement whole, which says that it is
  *  Civicsmith's, and the documents it was worked out from; or `null`, and `why` there is none, from no document. It waits for no case. What put a breach
  *  right stands in the statement of it; while the event behind that is withdrawn as recorded by mistake there is none
  *  (`cure_withdrawn`). */
@@ -443,7 +448,7 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *  a norm's questions that a statement of Civicsmith's was worked out from, for as long as it is; each norm with the
  *  pieces of its text relied on; the theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
  *  for none, by which a next version names it again; the deadlines; the stake its
- *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a
+ *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filing-facts`); the briefing, a
  *  template's with each blank of its words as it reads now; the profile's legal organizations that take such matters, as facts, each
  *  with whether anybody has read its entry again at its source; what the call is told went, with a passage or a document
  *  removed since, of what is read here, each document once with its last day (`removed`), an older day or a weaker letter
@@ -558,7 +563,7 @@ export const assemblePacket: Op<
 /** Takes a packet and a version, or `null` for the latest, and answers it, with how many versions it has; and `otherwise`,
  *  each rule of its determinations, or that its briefing speaks of for its action, whose standing on the act's day, or on
  *  another that it gives the act, something tells otherwise that the caller may see, and not everyone in the project of
- *  the determination (`rulesToldOtherwise` of `slice/filings`). It is told by the
+ *  the determination (`rulesToldOtherwise` of `slice/filing-facts`). It is told by the
  *  caller's own sight to a member who may act in the packet's project, sees the version whole and sees the determination's
  *  project in full. It stands in no version, file or list, moves none, and refuses nothing. Empty, it says only that
  *  nothing is told to this call, and never that nothing disagrees. */
@@ -592,7 +597,7 @@ export type PacketWithheld = "packet_withheld";
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
  *  but for `seen`, whether something moved, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
  *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
- *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
+ *  `FaceDisclosure` of `slice/filing-facts` does; and the stamp over its bytes (`stampFor` of `slice/filing-facts`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
  *  since it may be written anew, and so is what fills its briefing; and words that go while the file is made are in none.
  *  It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */

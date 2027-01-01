@@ -6,7 +6,8 @@ import { mayStandOutside } from "@civicsmith/slice-action";
 import { type DeterminationHeld, statementOf } from "@civicsmith/slice-determinations";
 import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { dateGiven, type Event, isDayUnfound } from "@civicsmith/substrate-time";
-import type { State } from "./state.ts";
+import type * as C from "../contract.ts";
+import { State } from "./state.ts";
 import { zoneIn } from "./view.ts";
 
 type Days = { readonly first: string; readonly last: string };
@@ -24,11 +25,11 @@ const oneOf = (all: readonly (Days | null)[]): string | null => {
  *  alone is as the event gives it. */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 export function actDay(
-  state: State,
+  facts: C.FilingFacts | State,
   { determination, norms }: Pick<DeterminationHeld, "determination" | "norms">,
   event: Pick<Event, "kind" | "when" | "putOff" | "status">,
 ): { readonly when: DateTime; readonly by: readonly Id<string>[] } | null {
-  const { actions, determinations, jurisdiction, whole } = state.given;
+  const { actions, determinations, jurisdiction, whole } = State.of(facts).given;
   const zones = new Set(norms.flatMap(({ dated }) => (dated === null ? [] : [dated.zone])));
   const team = zoneIn(jurisdiction().view);
   const [zone = team] = zones;

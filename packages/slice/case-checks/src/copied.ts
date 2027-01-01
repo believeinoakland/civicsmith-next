@@ -131,7 +131,8 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   if (!saidHeld(state, project, pins)) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
-  const out = outReached(state, pins);
+  // A document that was only judged may be named beside a number of an act, so what is told of its source counts too.
+  const out = outReached(state, { out: [...pins.out, ...pins.judgedAlone] });
   let isTold = false;
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
     isTold ||= reached.has(document) || out.has(document);

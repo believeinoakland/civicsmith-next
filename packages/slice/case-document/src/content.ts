@@ -1239,6 +1239,11 @@ function determinations(teller: Teller): readonly Block[] {
             when: whenWords(say, act.when),
           }),
           ...(more.length === 0 ? [] : [say("determination.act_more", { names: more.join("; ") })]),
+          ...(act.numbersFrom ?? []).map(({ value: number, paper }) =>
+            paper === null
+              ? say("determination.number_unnamed", { number })
+              : say("determination.number_from", { number, paper: thingWords(say, paper) }),
+          ),
           say("label.record_id", { document: determination }),
           ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),

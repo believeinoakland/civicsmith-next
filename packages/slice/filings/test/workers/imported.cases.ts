@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
 import { actNamed, type FindingAsked } from "@civicsmith/slice-determinations";
+import { disclosuresFor } from "@civicsmith/slice-filing-facts";
 import {
   acceptImported,
   expungeImported,
@@ -38,11 +39,11 @@ import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { CASE, caseOf, LEASED, Publisher, pack, ruledCase, TEAM } from "@civicsmith/world-imported";
 import { beneathArrivalsOf, importingOf } from "@civicsmith/world-stances/reevaluating";
-import { beforePreparing, briefingOf, disclosuresFor, FILINGS_PACKAGE } from "../../contract.ts";
+import { beforePreparing, briefingOf, FILINGS_PACKAGE } from "../../contract.ts";
 import { awarded, carrying, codes, mark, numbered, readBy, statementsOpened, stating } from "./cited.ts";
 import { acceptedOf } from "./family.ts";
 import { approve, prepare, readAs } from "./saying.ts";
-import { filingsOf, opened, world } from "./world.ts";
+import { factsOf, filingsOf, opened, world } from "./world.ts";
 
 const PAGE = { after: null, limit: 200 };
 /** What fetches on its own, by which nothing is paused here. */
@@ -172,7 +173,7 @@ export const Cases = casesObject({
       assert.ok(cite !== undefined && "finding" in cite && cite.finding.from === "accepted");
       assert.equal(cite.finding.work?.accepted.credit, "team");
 
-      const { discloses } = disclosuresFor(filingsOf(w), await w.as("bo"), action, [cite.finding as never]);
+      const { discloses } = disclosuresFor(factsOf(w), await w.as("bo"), action, [cite.finding as never]);
       const theirs = discloses.filter((one) => one.discloses === "another_team");
       assert.deepEqual(
         theirs.map(({ work }) => [String(work?.team), String(work?.case), work?.edition]),
