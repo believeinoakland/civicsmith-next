@@ -75,13 +75,18 @@ export const Cases = casesObject({
     },
 
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-  "where no list of parts is held a part's own name and a numbered one bear nothing out": async (state, env) => {
+  "where no list of parts is held a part's own name and a numbered one tell nothing of a part without words": async (
+    state,
+    env,
+  ) => {
     const r = await one(state, env);
     landed(r, "docx", { units, facts: { ...facts, parts: null } });
     const says = against(r);
     for (const name of ["Jane Doe", "footnote 1"])
       assert.deepEqual(says(part(name, "Jane Doe")), ["element", name, null], name);
-    assert.equal(says(part("footnote 1")), null);
+    // A part that gave words is the document's own, and may have a note without any.
+    for (const name of ["footnote 1", "footnote 99"]) assert.equal(says(part(name)), null, name);
+    assert.deepEqual(says(part(OWN)), ["element", OWN, null]);
   },
 
   // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

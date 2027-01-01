@@ -127,8 +127,11 @@ function mayHave(state: State, body: Body, { parts }: DocumentFacts, sent: DocPa
   const place = own === undefined ? sent : { ...sent, part: own };
   const element = place.element.trim();
   const names = [element, element.replace(ADDED, "")].filter((name) => name !== "");
-  // A part that no list of the document's has may be anybody's word, and its name then tells nothing.
-  if (own !== undefined && names.some((name) => isGiven(place, name))) return true;
+  // Where no list of its parts is held, as when its pictures couldn't be listed, a part is known by its words alone. Any
+  // other may be anybody's word, and its name then tells nothing.
+  const isPart =
+    own !== undefined || lastUnit(state, body, { by: "place", field: "part", is: place.part }) !== undefined;
+  if (isPart && names.some((name) => isGiven(place, name))) return true;
   const isRead = (name: string): boolean =>
     lastUnit(state, body, { by: "spot", is: spotOf({ ...place, element: name }) }) !== undefined;
   if (names.some((name) => isRead(name) || isRead(`${name}, part 1`))) return true;
