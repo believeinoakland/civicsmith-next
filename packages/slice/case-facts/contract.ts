@@ -1,8 +1,8 @@
 // The contract of `slice/case-facts`: what a finding of a published case rests on, as the case states it. A member, a
 // source and a day; a finding and its legs; what Civicsmith states of a rule from the evidence, with all it was worked
 // out from; each document, how it travels and its sealed fingerprint; each calculation and its inputs' bytes; and what
-// was searched, what happened and what was done. Pure. It stands in the text an owner signs, and is versioned with it
-// (`CASE_FORMAT`).
+// was searched, what happened and what was done. Pure. It stands in the text an owner signs, and is versioned
+// so (`CASE_FORMAT`).
 //
 // The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
 // `writeFinding` and `chainFacts`. The checks named here are `slice/case-judging`'s.

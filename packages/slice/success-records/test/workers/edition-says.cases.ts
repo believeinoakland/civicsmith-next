@@ -67,13 +67,15 @@ export const Cases = casesObject({
     const w = world(state, env);
     const its = await breach(w);
     await hiddenHolds(w, its.act);
+    const given = caseOf(w, its.found);
+    // What the edition states of the act, without the paper that the outcome alone would bring.
+    const stands = await given.stands();
     const letter = await canceled(w, { on: "2024-08-04", by: its.office });
     const undone = await passage(w, letter.document, 0);
     const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
     const { cure } = (await w.done("ann", linkCure, linking)).cure;
     const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;
-    const given = caseOf(w, its.found);
-    const edition = await its.found.publish({ of: its.found.edition.case, over: await given.stands() });
+    const edition = await its.found.publish({ of: its.found.edition.case, over: stands });
     given.slot.published(TIPS, [carried], edition);
     const over = async (who: Who) =>
       (await given.slot.over(await w.as(who), TIPS, edition))?.map((one) => one && [one.carried, one.is, one.why]);
