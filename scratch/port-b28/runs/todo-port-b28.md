@@ -81,3 +81,7 @@
 - 11:30 EVENT BUILDER going (claude/sm-b28-event, contracts first). FIGURES paper unfinished (section 7 says what's left): a NEW DRAWER finishes it when a place is free; division E / F1 / F2.
 - 11:33 FIGURES: questions settled by me (arch-answers.md). NEXT free place: one fresh worker reads paper.md blind AND finishes its section 7 (A's 220 bytes, old cases), then F1 + F2. F2 adds slice-determinations to ui/projects package.json: LOCK FILE link, after 1394.
 - 11:36 JOINED paper ready, BLIND READER going (also reads six look-alike packages). DECIDED: time's contract is SPLIT (new substrate/event-forms, types alone, re-exported); went's shortened passages fall away. ORDER: split -> knownBy (time) -> builder 1 (time+calendar), builder 2 (obligations+analysis+norms+norm-binding, WITH went's code). Arch told.
+- 11:39 n5m1n1cf0's lines in slice/action-dates: PORT builds them in 1396 (told).
+- 11:42 TIMELINE READ: ready to build (~205 + 130 of cases; paper-read.md), builder when a place is free, tree /home/user/sm-b28-timeline. SPLIT builder going: claude/sm-b28-split.
+- 11:44 ARCH: event-forms agreed, wants ONE PARAGRAPH for its entry (holds, rests on, used by, entries implemented) + CLAUDE.md line, before the PR. stage_full NO: a new table for placings (<100 lines).
+- 11:50 WENT READ: ready to build (arch-answers 5 + 6: ui/matter by notice to Port; section E, the frozen table, IS built). TIMELINE BUILDER going. Running: joined reader, split, event builder, timeline builder.
