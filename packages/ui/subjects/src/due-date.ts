@@ -106,6 +106,7 @@ import {
   entityNamed,
   gapless,
   inLine,
+  labelSaid,
   type Named,
   named,
   note,
@@ -113,6 +114,7 @@ import {
   passageNamed,
   placeSaid,
   powerAt,
+  proceedingAt,
   removedSaid,
   standardAt,
   thisMinute,
@@ -356,7 +358,9 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
       const norm = besideOf(view, NORM);
       return inLine(
         said(codeWord("obligations", source.kind)),
-        norm?.is === "read" && "norm" in norm.value ? strong(called(norm.value.norm.norm.citation)) : untoldOf(norm),
+        norm?.is === "read" && "norm" in norm.value
+          ? strong(link(standardAt(source.norm), called(norm.value.norm.norm.citation)))
+          : untoldOf(norm),
         source.path === null ? null : called(source.path),
       );
     }
@@ -435,7 +439,7 @@ const dueInTextOf = ({ versions }: Obligation): boolean | null | undefined => ve
 function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
   const { due, trigger, met, derivation } = one;
   const { given, names } = duty;
-  const { due: basis } = given.fields;
+  const { due: basis, matter } = given.fields;
   const lies = liesSaid(one, one.labels);
   const doubt = dayDoubt(dueInTextOf(given));
   // The day of an event that it is counted from.
@@ -468,6 +472,14 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
       together(
         facts([
           ["screen.due-date.rests-on", restsOnWhat(view, duty)],
+          ...(matter !== null && "proceeding" in matter
+            ? [
+                [
+                  "screen.due-date.case",
+                  link(proceedingAt(matter.proceeding), labelSaid(names, matter.proceeding)),
+                ] as const,
+              ]
+            : []),
           ["screen.due-date.part-named", clauseSaid(given)],
           ["screen.due-date.in-force", forceSaid(derivation.sourceInForce, (norm) => otherRule(one.cited, norm))],
           [

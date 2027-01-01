@@ -1,6 +1,6 @@
 // The sentences of Timeline, Proceeding and Money trail (`ui/subjects`) by which a member puts right who is said to have
-// taken part in an event, or a case entered twice, and finds the next steps of a figure they aren't sure of. They are no
-// package's code; `screens.ts` takes them in.
+// taken part in an event, or a case entered twice, and finds the next steps of a figure they aren't sure of; and the one by
+// which How this date was worked out leads to the case of a duty. They are no package's code; `screens.ts` takes them in.
 //
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
@@ -9,6 +9,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TWICE_SCREEN_WORDS = {
+  "screen.due-date.case": { en: "The case it arises in" },
   "screen.money.in-question": { en: "Go to the project's questions" },
   "screen.money.in-question-says": {
     en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who knows budgets, and you can keep your reading as a hunch.",
