@@ -36,3 +36,9 @@
 - 12:05 br-rest-after JOINED and BUILT 50038365b9 (1396's head; 35 ids; 3 avoidable); action-dates needs no line (expunged is constant false). STARTED its reader. LEFT for 1396: that reading; 1394 and 1395 on main taken in; joined-rest.md (six packages) + HOLD-matter.md + Port B's screen; old-cases search; the list.
 - 12:06 STARTED unit 8 (looking and asking): claude/br-looking on br-next's head; lands with 7 and br-save-once.
 - 12:06 Port B: joined-rest.md now has counsel-packets too (ours, seven packages); usage in joined-left-j1.md; functions final. With 1395 calculationsOf answers newest first: look for ui/matter cases that go by the order (old-cases search).
+- 12:12 THE JOIN OF 1396 READ, FINAL 781b992ce2 (1 of weight 2 mended). STARTED old-cases A (slice/*) and B (the rest), task-old-cases-1396.md.
+- 12:16 What waits for 1395 is gathered in units/br-rest-after/after-1395.md.
+- 12:19 OLD-CASES A: two sure failures mended, 22f40c297f (read by Port #47). B runs.
+- 12:21 OLD-CASES B: two sure failures (edge/words) mended; 1396's head 59800b3a81 (read by Port #47); ny1y39v5v raised. STARTED 1397: the split's writer, on claude/br-split-filings from that head. 1396 now waits for 1394 and 1395.
+- 12:30 br-looking (unit 8) WRITTEN 308a9b3a72 (8 notices; 1 avoidable). STARTED its reader. It lands with Port B's unit 7 and br-save-once.
+- 12:31 ARCH: vq7txc settled: with the switch off a member MAY start the assistant on a calculation they asked for (built by br-looking's reader as its last piece; then another reader). WALK agreed after 1394's list: two walkers, on br-next's head (its suites passed; not on 1396's, which haven't run): the case's screens, letters and cures, docket, withdrawn event; form of units/walk-case.
