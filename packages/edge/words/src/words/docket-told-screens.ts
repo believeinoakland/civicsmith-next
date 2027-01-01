@@ -34,6 +34,7 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
   "screen.docket.contacts-needed": {
     en: "Say of at least one why it is no person's. Where it is a person's, cover it in a redacted copy instead, or say that the document tells of somebody's home.",
   },
+  "screen.docket.told-supplied-copy": { en: "Somebody brought in the file that this copy was made from." },
   "screen.docket.delete-rules": {
     en: "What Civicsmith states of these rules there rests on it. That stays as it was signed, though what it was worked out from goes:",
     protected: true,

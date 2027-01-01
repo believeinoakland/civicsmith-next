@@ -195,7 +195,10 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
     contacts.readsStreets ? null : said("screen.docket.told-no-streets"),
     copy === null ? null : said("screen.docket.told-copy"),
     copy?.signedIn ? said("screen.docket.told-signed-in") : null,
-    copy?.supplied ? said("screen.docket.told-supplied") : null,
+    // What was made from it has none of what the file itself may hold hidden, as the next line says.
+    copy?.supplied
+      ? said(copy.cleaned === null ? "screen.docket.told-supplied" : "screen.docket.told-supplied-copy")
+      : null,
     copy == null || copy.cleaned === null ? null : said(codeWord("public-docket", copy.cleaned)),
     copy?.cleaned === "cleaned_copy" ? said("screen.case.cleaned-without") : null,
     copy?.publicBy == null
