@@ -670,3 +670,29 @@ These are single askings of few questions. They rank no model and reach no mark.
 5. A sentence called gone that shares half its words with a new one is asked about once more, the two side by side.
 
 **The records:** `097a4e23502dca3d3d4cb5f51147cd65907ac715113fb4e440dd1cd61b0b0386`.
+
+## 29. The second round: our faults mended first (1 January 2027)
+
+By item [1362](../../../../harvest/rulings/1362.md). Fresh questions, the mends of item [1361](../../../../harvest/rulings/1361.md), and before any cheap model was asked two readers who hadn't written the sets went through them. They found 22 faults by which a right answer would have failed or a wrong one passed, and 18 places that could trip a weaker reader, though Opus had answered both sets without a miss. All but a few small ones were mended, and Opus was asked anew.
+
+| | Opus 5.6 | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| Tables right, of 24 | 24 | 21 | 23 |
+| Of these, the five that no column can answer | 5 | 5 | 5 |
+| "Can't" said where the table can answer, of 19 | 0 | 0 | 0 |
+| Names sorted right, of 790 | 790 | 790 | 790 |
+| Changes told, of 52 | 52 | 50 | 51 |
+| Only reworded, and raised all the same, of 58 | 0 | 0 | 0 |
+| Gone, of 29 / wrongly called new | 29 / 0 | 29 / 0 | 29 / 0 |
+
+Each question was asked once. The questions aren't those of the first round, so the rounds can't be set against each other figure by figure.
+
+**What it shows**
+1. **No miss came back of any kind that a mend was made for:** conditions beside an "or", names told by their spelling, null with two meanings, a guess where no column tells.
+2. **All four misses on tables are one kind: the wrong one of two columns.** Twice the day on which something was put online for the day on which it was published, in a column headed "publicdate"; once a column whose heading is planted wrong; once the condition on one day and the last by another. The table's own heading leads astray, so more words to the AI won't end it. The program can show which column was taken, with its span, and name the other (item [1367](../../../../harvest/rulings/1367.md)).
+3. **All three misses on editions are lines that fall short,** of sentences rightly paired. In two the word that was left out ("may" for "must") is one that the program marks by itself.
+4. **A perfect answer of Opus doesn't show that a question is sound.** Who didn't write it has to answer it blind, and to try the scoring with right answers in other forms and with wrong ones.
+
+**What it doesn't show:** a rate. To show that at most 1 answer in 100 misleads takes about 300 with none that does. Programs draw both sets, so 300 are within reach once the product itself asks, in the words that members' runs use.
+
+**The records:** `99585a0a4444b89e9cc5d7d185312df0bfb24c15eff233859a4d1fa8c03ed99a` (the questions on tables) and `dbeba6e48afa11f7ec79251f8c6b82e0d81b452003061efa51e7c8a860e02a1f` (all else).
