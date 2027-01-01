@@ -40,7 +40,7 @@ const SURFACED = must(
     setAside: true,
     aboutBody: false,
     machineWork: true,
-    says: ["surfaced", "unjudged"],
+    says: ["surfaced", "unjudged", "at_request"],
   }),
   "the kind of item for a question raised",
 );
@@ -103,6 +103,7 @@ function surfacedItem(state: State, ctx: CallContext, question: HeldQuestion): T
   const { id, words, at, origin, limitedTo, ownMatter, published } = question;
   const raised = origin.from === "machine" ? origin : origin.from === "package" ? origin.raised : null;
   const on = refTo(id);
+  const member = raised?.askedBy ?? null;
   const isKept = published !== "never" || drawnRefused(state, ctx, id) !== null;
   const item: Item<C.SurfacedCode> = {
     kind: SURFACED,
@@ -111,7 +112,8 @@ function surfacedItem(state: State, ctx: CallContext, question: HeldQuestion): T
     instances: [],
     case: { kind: "question", id },
     summary: { code: "surfaced", values: { words } },
-    detail: { code: "unjudged", values: { words } },
+    detail:
+      member === null ? { code: "unjudged", values: { words } } : { code: "at_request", values: { words, member } },
     basis: { rests: [on], derivation: null },
     door: [{ op: limitedTo === null || ownMatter ? takeUpQuestion : takeUpForTeam, on }],
     options: isKept ? [] : [{ op: setQuestionAside, on }],

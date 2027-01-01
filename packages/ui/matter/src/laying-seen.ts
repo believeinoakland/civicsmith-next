@@ -7,7 +7,7 @@ import { foundFor, type Of } from "./answer-shown.ts";
 import { LISTED, type Looking, type Seeking } from "./choosing-seen.ts";
 import type { Picked } from "./making-seen.ts";
 import { alsoKnown, documentsFound, type Found, type Judged, judgedOn, type MatterView } from "./matter-seen.ts";
-import { askPersons, type Naming } from "./naming.ts";
+import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { valueIn } from "./parts.ts";
 import { type Laid, papersKey, passageLaid, type Question, type Rule, ruleKey } from "./rule-seen.ts";
@@ -349,7 +349,7 @@ export type OpenReads = {
   readonly tried?: Answer<"readBeforeLaying">;
   /** The project's open questions, of which one may be what is asked. */
   readonly open?: Answer<"questions">;
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: Persons;
 } & TellingReads;
 /** What is asked while a form is open, and no more than it needs yet. */
 export function askOpen(
@@ -362,6 +362,8 @@ export function askOpen(
   return {
     ...(lays !== null &&
       "question" in open && { tried: look(OPS.readBeforeLaying, { ...open.of, question: open.question, lays }) }),
+    // A record that is one file is held for the day on which it is looked through, in the team's zone.
+    ...(open.does === "look" && open.form.record?.listed === null && { zone: look(OPS.teamZone, {}) }),
     ...(open.does === "ask" && {
       ...(open.by === "held" && {
         open: look(OPS.questions, {
@@ -372,7 +374,7 @@ export function askOpen(
           limit: LISTED,
         }),
       }),
-      ...(open.by === "new" && askPersons(naming)),
+      ...(open.by === "new" && askPersons(naming, now)),
     }),
   } satisfies { readonly [K in keyof OpenReads]: Ask<OpenReads[K]> | undefined } as object;
 }

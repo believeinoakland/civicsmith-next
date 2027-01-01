@@ -394,7 +394,8 @@ export function removedSaid(
   return layout("note", ...lines);
 }
 
-/** An act's weight, for its button: the dots and the rung's name, or nothing for an act a member can undo. */
+/** An act's weight, for its button: the dots and the rung's name, or nothing for one that a member can undo, or that adds
+ *  to the record and ends nothing. */
 // canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible
 // canon:bx51be — Letters grade evidence, bars show progress, weights mark acts, and no form is borrowed across them
 export const RUNGS = ["reversible", "reasoned", "terminal", "attested", "irreversible"] as const;

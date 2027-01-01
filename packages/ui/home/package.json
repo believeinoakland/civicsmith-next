@@ -45,6 +45,7 @@
     "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/slice-watches": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/ui-apart": "workspace:*",
     "@civicsmith/ui-feed": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },

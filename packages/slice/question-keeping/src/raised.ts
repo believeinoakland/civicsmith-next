@@ -5,10 +5,10 @@
 // in no document, since the record keeps every state of a document, and only a member's own act takes one out of it. What a
 // member does on the question leaves the words the AI's, and keeps the question: once they go, it stands without them.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { despiteHoldWithWords, type ForgettingRows, forgetsWords } from "@civicsmith/kernel-passages";
 import { deleteBundle } from "@civicsmith/kernel-record";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { freeWordsOf, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
 import { WORDS_REMOVED as REMOVED } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
@@ -164,6 +164,20 @@ export const holdsRunWords: typeof C.holdsRunWords = (held, question) => {
 /** Why a question was raised, as a call is told it: `null` alike where it may not be, and where none was given. */
 export function whyTold(state: State, ctx: CallContext, raised: Raised): string | null {
   return raised.why === null || raised.isTheirs || tellingTo(state, ctx)(raised.made) ? raised.why : null;
+}
+
+export const registerRaisedFor: typeof C.registerRaisedFor = (held, reader) => {
+  const state = State.of(held);
+  if (state.raisedFor !== null) throw new TypeError("question-keeping: whom a run works for is answered already");
+  state.raisedFor = reader;
+};
+/** The member whom the run worked for that raised a question, as a call is told it: while the words stand as the AI's, and
+ *  `null` for everybody after. Whoever is then told of the question without its run would learn from a name missing here
+ *  and standing beside another that it was a hidden project's. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export function raisedForTold(state: State, ctx: CallContext, { isStanding, made }: Raised): Actor | null {
+  if (!isStanding || ctx.class !== "interface" || made.by === "") return null;
+  return state.raisedFor?.(ctx, made.by as RunId)?.member ?? null;
 }
 
 // ---- the lines of the history ----

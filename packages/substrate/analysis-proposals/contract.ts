@@ -14,8 +14,8 @@
 // Rule: who a proposal is told to. One that names anything the call may not see, as that now stands, is as one not held:
 // neither listed nor counted nor decided. One that the assistant sent in a run over a project may tell of that project's
 // own work, so it is told only to a call that sees that project, by the run and never by what the assistant says; what a
-// member takes up is the member's own from then on. What the assistant sent names no member, and is told to each member whose own
-// suggestions are on, as those stand at that call; what a member sent, to that member alone, while theirs are on. A call
+// member takes up is the member's own from then on. What the assistant sent names no member, and is told to each member to whom
+// it may suggest it, as that stands at that call (`SuggestionsReader`): one whose own suggestions are on, or who asked for it; what a member sent, to that member alone, while theirs are on. A call
 // of the assistant's is told what it sent itself and nothing else, whatever anybody's suggestions are, so that a run that
 // was stopped finds what it had sent and sends nothing twice.
 // Whatever the assistant proposes here is its own words, a recipe, a table's types and structure and an explanation alike,

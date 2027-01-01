@@ -248,9 +248,12 @@ function keeping(view: CeremonyView, member: Actor, key: MemberKey): View {
   );
 }
 
-/** What stands once a key was made and registered here: its file, keeping it, and that it has to be approved. */
-const registered = (view: CeremonyView, member: Actor, { key, file }: Held): View =>
-  together(
+/** What stands once a key was made and registered here: its file, which this page alone has until it is saved or the key is
+ *  kept in this browser; keeping it; and that it has to be approved. */
+function registered(view: CeremonyView, member: Actor, { key, file }: Held): View {
+  const { memory, device } = view;
+  const isKept = memory.kept.is === "read" && memory.kept.held?.key.key === key.key;
+  return together(
     layout(
       "sheet",
       row({
@@ -261,9 +264,14 @@ const registered = (view: CeremonyView, member: Actor, { key, file }: Held): Vie
     note("screen.account.key-waits"),
     file === null
       ? null
-      : together(note("screen.account.key-file-says"), toKeep({ text: `${key.text}\n`, file, shown: false })),
+      : together(
+          isKept ? null : note(device.own ? "screen.account.key-only-here" : "screen.account.key-only-here-shared"),
+          note("screen.account.key-file-says"),
+          toKeep({ text: `${key.text}\n`, file, shown: false, ...(!isKept && { once: true }) }),
+        ),
     keeping(view, member, key),
   );
+}
 
 /** The keys that are the member's and not accepted now, each with why. */
 const unaccepted = ({ readings: { roster } }: CeremonyView): View | null => {

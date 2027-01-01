@@ -791,8 +791,9 @@ export const drawingsMovedAfter: (
 
 // ---- what members are told ----
 
-/** What an item about a surfaced question says: that the machine raised it, and that nobody has judged it. */
-export type SurfacedCode = "surfaced" | "unjudged";
+/** What an item about a surfaced question says: that the machine raised it; and that nobody has judged it, by `at_request`
+ *  with the member whom its run worked for, where the question's origin tells the call (`askedBy` of `MachineRaised`). */
+export type SurfacedCode = "surfaced" | "unjudged" | "at_request";
 /** What an item about a wait says: that its day has come, or that it is the reminder the member asked for. */
 export type WaitDueCode = "due" | "reminder";
 

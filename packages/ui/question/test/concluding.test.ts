@@ -239,7 +239,15 @@ test("a question a machine raised is taken up, and by an act of its own where th
   const raised = {
     state: "surfaced",
     askedBy: null,
-    origin: { from: "machine", run: "RUN-1", instances: ["INFO-1"], more: false, why: null, takenUp: null },
+    origin: {
+      from: "machine",
+      run: "RUN-1",
+      askedBy: null,
+      instances: ["INFO-1"],
+      more: false,
+      why: null,
+      takenUp: null,
+    },
   };
   const first = drawn({ readings: read(raised) }).acts;
   assert.ok(first.includes("take_up_question") && !first.includes("take_up_for_team"));

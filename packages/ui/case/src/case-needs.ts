@@ -41,6 +41,7 @@ import {
 import { OPS } from "./ops.ts";
 import {
   asked,
+  asNow,
   biasOf,
   courtOver,
   isOwner,
@@ -358,7 +359,7 @@ export function needs(view: CaseView, draft: Draft): View {
       read.is !== "read"
         ? null
         : rows.length === 0
-          ? layout("note", said(isWhole ? nothing : "screen.case.needs-untold"))
+          ? layout("note", said(asNow(read, isWhole ? nothing : "screen.case.needs-untold")))
           : null,
       isLeft ? small(sentences(said("screen.case.needs-outcome-out"), strong(said("screen.case.outcomes")))) : null,
       rows.length > 0 && drawn?.judged === "undetermined" ? small(said("screen.case.needs-untold")) : null,
