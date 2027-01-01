@@ -592,4 +592,6 @@ He judged them blind on a private page: would a reader learn exactly the same fr
 
 **What the set is fit for:** a first sieve of cheap models. Not for ranking good ones: Opus is at the top of it, eight of a kind are few, and Opus wrote the everyday wording. Whether Luna and Haiku are asked it is before Bob as `qy9vwbswm`.
 
+**Two weak points found on 1 January 2027,** while the words were cut out for the builders ([`ai-table-words.md`](ai-table-words.md)): the titles of five of the 24 tables say outright that headings are swapped, so the set shows little of how an AI does with a heading that misleads; and the form asked for one number where "between" needs two.
+
 **The records and the set:** `26280b56e5be6c8827d5366f2001cb938407b96eb21328da36ce68ccb83544e9` (its README says how another model is asked).
