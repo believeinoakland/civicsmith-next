@@ -16,7 +16,8 @@ No package is new to compose, so nothing for dist/bundler. No `ops.ts` line, and
 
 ## Lines for `edge/words` (not edited here)
 - `refusals.ts` `handed_day_refused`: "That is no day, or it is earlier than the paper's own day, or later than the day on which this copy came in." The second sentence stays.
-- `acts.ts`: none needed. `handed_by_member` is now declared by intake/sources as well; its words fit (test/read.ts `SAME_CONDITION` has the line).
+- `acts.ts` `record_giver`: its second sentence, "The source is recorded as the giver of this document.", isn't true of an office. Better: "Who gave this document is recorded: a source, an office or nobody. A published case may print the office's name."
+- `handed_by_member` is now declared by intake/sources as well; its words fit (test/read.ts `SAME_CONDITION` has the line).
 - Done here in `edge/words`: given-screens.ts, codes/intake-sources.ts (`office`, `not_carried`), test/unmet-types.ts (`GivenAs`), test/read.ts.
 
 ## Lists made by program, for the lander
@@ -39,11 +40,11 @@ No package is new to compose, so nothing for dist/bundler. No `ops.ts` line, and
 - Another reader of an arrival that is read as `unstated` with "a person": slice/case-evidence treats it as withheld, as before.
 
 ## Test files to run, lowest package first
-New, each passed once by `once` (the last state of each is unchanged but where marked):
+New, each passed once by `once` in its last state:
 - kernel/provenance test/gave.test.ts
 - intake/gathering test/given-as.test.ts
-- intake/sources test/given-by-office.test.ts **(changed since: `wrote` has `gave`; run it)**
-- slice/case-checks test/how-it-came.test.ts **(a title changed since)**
+- intake/sources test/given-by-office.test.ts
+- slice/case-checks test/how-it-came.test.ts
 - slice/norm-answers test/handed-office.test.ts
 - ui/document test/arrival-written.test.ts, ui/intake test/who-gave.test.ts, ui/matter test/handed.test.ts (older file, one case added)
 Mended and not run: intake/sources told.cases.ts; slice/success-records whole.cases.ts (the last fault, `custody_incomplete`, is now none); ui/document document.test.ts; the worlds of slice/norm-answers, slice/determinations and tools/world-answers (a new start field).

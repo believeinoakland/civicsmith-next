@@ -23,3 +23,5 @@
 - 07:04 Port B's empty look-up lines added to c/left.md; n5q042jw6 part 6 is ours (after a).
 - 07:05 WALK 4 DONE 13 of 13, 12 findings; weight 1: 4-11 (case-preparation voiding.ts clearText: prepared text under a hold destroyed without a locked copy) -> goes to b's mender. STARTED gatherer 2 (walks 3, 4). Running: a, d1, f, gatherer 2. NEXT: reader b, reader c, e, d2.
 - 07:07 d1 DONE d39067b23d (raised nydpfe3qt, ndepy6ha9: first for builder 2). STARTED reader 1 of b (+ mend of 4-11). Running: a, f, gatherer 2, reader b. NEXT: reader c, d2, e.
+- 07:09 a WRITTEN dce089594a; STARTED its reader 1. n2zjcwr20 = 4-11. Three files of a ran again after changes (count them if avoidable). units/br-1392/read.md = every reader's page. Running: f, gatherer 2, reader b, reader a. NEXT: reader c, d2, e.
+- 07:11 f WRITTEN 288babb38f (3-11, 3-9, 3-4 left). STARTED d builder 2. Asked Arch on s9eqwz. Running: gatherer 2, reader b, reader a, d2. NEXT: reader f (then 3-11...), reader c, e (after f's prepare.ts gap: e adds the field for the why).
