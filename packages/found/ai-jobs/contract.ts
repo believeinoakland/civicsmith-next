@@ -576,6 +576,10 @@ export type AnswerFromRecord = Part & {
   /** Sets of places in `sentences`, one for each reply that named any: of those in one set at least two can't both be right, and not
    *  each need differ from each other. One alone in its set gives a thing in two ways itself. */
   readonly differ: readonly (readonly number[])[];
+  /** The places in `sentences` of those that an AI says another one there replaces or says too. Nothing proves it: they stand as the
+   *  others do, and a member is told that an AI set them apart. None is in `differ`, and never all are here. A result that an older
+   *  release gave has none. */
+  readonly apart?: readonly number[];
   /** With "some", the question's own words that nothing answers. Empty where the AI gave words that don't stand in it. */
   readonly notAnswered: readonly string[];
   /** The days from one day to another, counted by the program: only where the question asks for a length of time, or whether something

@@ -68,6 +68,8 @@ const formOf = (fields: readonly string[]): string =>
 /** The one thing asked: how far the lines answer, which they are, and which differ hold only together. */
 const ANSWER = "answer";
 const FAR = ["all", "some", "none"] as const;
+/** The field for those that another line there replaces or says too. */
+const MARK = "replaced_or_same";
 /** Whether a text of a reply is one name, as the exchange itself cuts them out of a list. Each such name is taken, also that of a line
  *  that there isn't: so the job's own check finds it, as a fault of the whole answer. Found by the exchange it would be one of the list
  *  alone, and the list of the next reply would stand beside the "answers" of this one. */
@@ -91,10 +93,12 @@ type Said = {
   readonly answers: string | null;
   readonly sentences: readonly string[];
   readonly differ: readonly string[];
+  readonly apart: readonly string[];
   readonly left: string;
 };
 const saidOf = (value: JsonValue): Said => ({
   ...{ answers: textIn(value, "answers"), sentences: listIn(value, "sentences"), differ: listIn(value, "differ") },
+  apart: listIn(value, MARK),
   left: textIn(value, "not_answered") ?? "",
 });
 
@@ -176,6 +180,19 @@ const setsOf = (all: AnswerFromRecord["differ"]): AnswerFromRecord["differ"] =>
         return isWithin && (other.length === set.length ? m < n : set.length > 1);
       }),
   );
+/** The places of the sentences that are set apart. A sentence that the reply names goes by this reply alone, and is set apart only
+ *  where each of its lines named there is; another stays as it was `before`. None that may differ from another is, and never all. */
+function apartOf(
+  { sentences, apart }: Said,
+  placeOf: (at: string) => number,
+  before: readonly number[],
+  { differ, all }: { readonly differ: AnswerFromRecord["differ"]; readonly all: number },
+): readonly number[] {
+  const named = new Set(sentences.map(placeOf));
+  const stay = new Set([...sentences.filter((at) => !apart.includes(at)).map(placeOf), ...differ.flat()]);
+  const places = [...Array(all).keys()].filter((at) => !stay.has(at) && (named.has(at) || before.includes(at)));
+  return places.length === all ? [] : places;
+}
 /** The parts of the question that an AI says nothing answers, each only where its words stand there. */
 function leftOf(question: string, left: string): readonly string[] {
   const words = inLine(left);
@@ -308,9 +325,8 @@ export function answerFromRecord(
     const far = isSettled ? (FAR.find((one) => one === said.answers) ?? null) : null;
     const answers = far === "none" && sentences.length > 0 ? null : far;
 
-    const places = new Set(
-      wrong.differ.length > 0 ? [] : said.differ.map((at) => all.placeOf(lines.get(at)?.line ?? "")),
-    );
+    const placeOf = (at: string): number => all.placeOf(lines.get(at)?.line ?? "");
+    const places = new Set(wrong.differ.length > 0 ? [] : said.differ.map(placeOf));
     // Two that say the same word for word are one sentence, which doesn't differ from itself.
     const [only = 0] = places;
     const isOne = places.size === 1 && !hasTwo(inLine(sentences[only]?.text ?? ""));
@@ -322,6 +338,7 @@ export function answerFromRecord(
       (answers === "all" || answers === "some") && flaws.length === 0 && differ.length === 0 && asksHowLong(question);
     return {
       ...{ answers, sentences, differ },
+      apart: apartOf(said, placeOf, input.before?.apart ?? [], { differ, all: sentences.length }),
       notAnswered: answers === "some" ? leftOf(question, said.left) : [],
       counted: isCounted
         ? // Each copy stands under its own paper's title, which may have the number of another contract.

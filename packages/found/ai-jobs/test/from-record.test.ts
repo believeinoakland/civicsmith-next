@@ -23,7 +23,7 @@ const reply = (answers: string, sentences: readonly string[], differ: readonly s
   ...{ answers, sentences, differ, not_answered: left },
 });
 const textsOf = ({ sentences }: AnswerFromRecord) => sentences.map(({ text }) => text);
-const NOTHING_ELSE = { notAnswered: [], counted: null, mayBeMore: false, faults: [], open: null };
+const NOTHING_ELSE = { apart: [], notAnswered: [], counted: null, mayBeMore: false, faults: [], open: null };
 
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 test("the eight cases, each answered in one message by sentences that the program sets", () => {
