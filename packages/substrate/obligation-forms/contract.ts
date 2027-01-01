@@ -82,7 +82,8 @@ export type OccurrenceTrigger = {
  *  its terms state it measures, read as the match's date (`null` when they state none, and then it matches nothing);
  *  its grade on the capture scale; whether it is current or stale; whether the limit it was judged by, which is the duty's
  *  own rule (`EvidenceAsk.rule` of `substrate/obligations`) and binds, was met (`meets`), `null` where that can't be told,
- *  as of a figure that is set against no limit or against another rule's; and, where it is or was stale to the call, by what
+ *  as of a figure that is set against no limit or against another rule's, or that counts one whose passage was found not to
+ *  have its amount or its period; and, where it is or was stale to the call, by what
  *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still, as last marked, while `current` is
  *  as the call reads it now. The scheduler's own call with every
  *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. A cause
