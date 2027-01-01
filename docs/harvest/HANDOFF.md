@@ -55,9 +55,9 @@ The order is Bob's, items [1255](rulings/1255.md) and 1384, and Arch's within it
 ### 2. The rest of the case's walk: the landing after
 
 All four walks are done (item [1393](rulings/1393.md)): `units/walk-case/summary.md` says by area what works and what fails, `notices.md` each finding with its notice, weight and owner. **The order is Arch's:**
-1. **2-3 with 3-2** (`n7eg2jjah`): a member's links to an edition lead nowhere; the address of an edition is made in one place.
-2. **2-4:** a cure that the team sees as standing is left out of the case, and nothing says why or how.
-3. **`nv4fx2nt0`** (3-6), before the trial installation: a public entry says what kind of file it is, by its bytes, and that the team filed it as contesting the edition. See `units/walk-case/arch-nv4fx2nt0.txt`.
+1. **First, in one step, before a team's first case,** whatever changes a signed form or what the outside checker judges: `nyjexs2q5` (2-5, the words carried with an outcome are judged without the day of the undoing); `nv4fx2nt0` (3-6, a public entry says what kind of file it is, by its bytes, and that the team filed it as contesting the edition; `units/walk-case/arch-nv4fx2nt0.txt`); and what else `notices.md` has of the kind.
+2. **2-3 with 3-2** (`n7eg2jjah`): a member's links to an edition lead nowhere; the address of an edition is made in one place.
+3. **2-4** (`nwxwey0n8`, `nwz2hvms2`): a cure that the team sees as standing is left out of the case, and nothing says why or how.
 4. **The others by weight.**
 5. **`n9apz4ndn`** (`slice/review-copies`): a review copy's text under a hold is destroyed with no locked copy; drawn in `br-1392/d/left.md`.
 6. **`neb56w8ns`** (3-9, `slice/renditions`): that a photo can't be covered is found out only on the docket; drawn there too.
