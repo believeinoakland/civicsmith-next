@@ -42,6 +42,7 @@ import {
   catalog,
   entry,
   limit,
+  OWN,
   plan,
   quoted,
   run,
@@ -699,34 +700,6 @@ test("what waits of a member's own account is met here, and an administrator is 
 
 // ---- Test an AI that isn't listed ----
 
-const OWN = {
-  ai: "own-1",
-  plan: "own-plan",
-  name: "The library's AI",
-  address: "https://ai.example.org/v1",
-  takesKey: true,
-  atGateway: { state: "told", gateway: "custom-one" },
-  model: "one-7",
-  adapter: "plain",
-  host: "The library",
-  recipient: { provider: "own-host", host: "own-host" },
-  developer: "Labs",
-  checks: ai().plans[0]?.checks,
-  prices: {
-    known: true,
-    value: ["input", "output"].map((metered) => ({
-      metered,
-      units: 1000000,
-      price: { amount: "1", currency: "USD" },
-      aboveInput: null,
-    })),
-    by: "team",
-    page: null,
-    read: "2026-10-01",
-    quote: null,
-  },
-  result: null,
-};
 const verdict = (over: object) => ({
   limits: [],
   below: [],

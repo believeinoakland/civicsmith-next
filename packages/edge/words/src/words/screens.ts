@@ -11128,8 +11128,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.test-ai.unsealed": { en: "These results can't be sent." },
   "screen.test-ai.untested": { en: "Not tested" },
   "screen.test-ai.what": { en: "The AI to test" },
-  "screen.test-ai.with-key": { en: "Does its address ask for a key?" },
-  "screen.test-ai.with-key-needed": { en: "Choose whether its address asks for a key first." },
   "screen.test-ai.without": { en: "Passed without:" },
   "screen.test-ai.would-cost": { en: "This test would cost about" },
   "screen.test-ai.yours": { en: "The AIs your team added" },
