@@ -1,15 +1,40 @@
-// How a determination is marked once the later vote that took back the one by which its rule was adopted is withdrawn, as
-// an event recorded by mistake.
+// What a determination tells once an event behind it was withdrawn, as recorded by mistake: the act's own; or the later vote
+// that took back the one by which its rule was adopted.
 import assert from "node:assert/strict";
 import { askForDate, bringEventBack, relateEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, SECOND } from "@civicsmith/world";
+import { DUES, SECOND, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { adopts, begun, day, determined, event, looked, norm, seenBy } from "./support.ts";
+import { beginDetermination, stateCause } from "../../contract.ts";
+import { adopts, begun, bylaw, day, determined, event, looked, norm, says, seenBy } from "./support.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an act that was withdrawn is named still, with its mark, and nothing tells that a rule wasn't followed or that a cause was said":
+    async (state, env) => {
+      const w = world(state, env);
+      const { act, asked, found, contracted, certified } = await bylaw(w);
+      await contracted();
+      await certified();
+      const { determination } = await w.done("ann", beginDetermination, { project: TIPS, ...asked });
+      await w.settle();
+      const cause = { says: says("Nobody told the clerk."), shownBy: [{ question: found.question }] };
+      await w.done("ann", stateCause, { determination, cause, reason: says("The clerk said so.") });
+      const told = async () => {
+        const one = await seenBy(w, determination, "bo");
+        return [one.cause?.says.words ?? null, one.causesSaid.length, one.norms[0]?.reads, one.withheld];
+      };
+      assert.deepEqual(await told(), ["Nobody told the clerk.", 1, "not_followed", false]);
+      await w.pass(SECOND);
+      await w.done("bo", withdrawEvent, { event: act.event, reason: "It was never signed." });
+      assert.deepEqual(await told(), [null, 0, null, true]);
+      const { act: shown, stirred } = await seenBy(w, determination, "bo");
+      assert.deepEqual([shown.event, stirred.includes("event_moved")], [act.event, true]);
+    },
+
   // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "that the vote which took a rule's adoption back was withdrawn, and brought back, is marked for whoever may see that it did; and the determination stands":

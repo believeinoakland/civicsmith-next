@@ -925,7 +925,8 @@ export type FoundToLay = {
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,
  *  the oldest first, whose words are held still, by which these can be removed for good (`expungeFromDeterminations`) though
- *  no page gives them, and none while anything of a norm's answers is withheld from the call that isn't gone for everybody;
+ *  no page gives them, and none while anything of a norm's answers is withheld from the call that isn't gone for everybody,
+ *  or the act's event was withdrawn for it;
  *  `comparison`, the one it drew on, whether the machine prepared it, and what of it can still be laid; `supersedes` is the
  *  one it took the place of; `lookedAgain` each time a member looked again, and `fell` each time it read undetermined, by
  *  which causes, but for one about a thing the call may not see, `until` being `null` while it does; both the oldest
@@ -1560,7 +1561,8 @@ export const determinationsMark: (
 /** Takes an id from outside, and returns the determination, where the call may see it,
  *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; and `mayTell`,
  *  which says of a norm it names whether the call may be told that it reads so for the act, or once did: it is told
- *  that it reads so now, or nothing of how it reads, or once read, is withheld from it. `null` for none such. */
+ *  that it reads so now, or nothing of how it reads, or once read, is withheld from it; and never where the act's event
+ *  was withdrawn for it. `null` for none such. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
