@@ -26,6 +26,7 @@ import {
 import { entriesOf, entryInLine } from "./action-letters.ts";
 import { moreOf } from "./action-says.ts";
 import { choicesOf, joined, note, small, space, subjectNamed, valueOf, wordsOf } from "./parts.ts";
+import { sentenceRead } from "./text-parts.ts";
 import {
   actionOf,
   beforeOf,
@@ -332,7 +333,7 @@ export function sentencesShown(view: TextView, text: Text, may: boolean): View |
         const isOpen = may && memory.sentence === one.words;
         return row({
           key: `sentence-${nth}`,
-          words: written(one.words),
+          words: sentenceRead(one.words, text.blanks),
           beneath: joined(
             [
               one.as === "fact" ? null : tag(codeWord("filings", one.as)),

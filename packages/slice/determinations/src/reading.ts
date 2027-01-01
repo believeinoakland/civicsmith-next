@@ -38,7 +38,7 @@ import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
-import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
+import { eventNow, eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
@@ -53,7 +53,7 @@ const ACTORS: ReadonlySet<string> = new Set(["actor", "decider", "voted", "signa
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
   const { state, ctx } = showing.eyes;
-  const event = showing.thing(eventNow(state, kept.event));
+  const event = showing.thing(eventTold(showing.eyes, kept.event));
   const read = event === null ? null : eventOf(state.given.time, ctx, event);
   const took = read?.ok ? read.value.participants : [];
   const actors = took.filter(

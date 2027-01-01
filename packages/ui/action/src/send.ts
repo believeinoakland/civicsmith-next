@@ -62,6 +62,7 @@ import { keepingAsTemplate, library } from "./templates.ts";
 import { approvals, approving, signing } from "./text-approve.ts";
 import {
   adviceFirst,
+  asItReads,
   blanksShown,
   documentHere,
   exhibitsShown,
@@ -69,7 +70,6 @@ import {
   linesShown,
   needsReview,
   noticesShown,
-  prose,
   purposeSaid,
 } from "./text-parts.ts";
 import { changingText, keepingVersion, preparing, stakeAsked } from "./text-prepare.ts";
@@ -178,8 +178,8 @@ const filledWords = ({ words, blanks }: Text): string | null =>
 
 /** Who wrote the version, and what it began as; that nobody has approved it, where that is so. */
 function writtenBy(text: Text): View {
-  const words = filledWords(text);
-  const body = words === null ? wordsOf(text.words) : layout("passage", ...prose(words));
+  const { words } = text.words;
+  const drafted = (body: View): View => asDrafted(text.words, body);
   const by = small(
     line(
       said({ key: "screen.send.version-n", values: { version: text.version } }),
@@ -190,7 +190,7 @@ function writtenBy(text: Text): View {
   );
   return together(
     by,
-    asDrafted(text.words, body),
+    words === null ? drafted(wordsOf(text.words)) : asItReads(words, text.blanks, drafted),
     text.approvals.some(({ replaced, takenBack }) => !replaced && takenBack === null)
       ? null
       : small(said("screen.send.a-proposal")),

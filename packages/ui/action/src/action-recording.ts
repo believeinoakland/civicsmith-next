@@ -307,7 +307,7 @@ function received(view: ActionView, action: Action): View {
     }),
     field({ name: "came-day", label: "screen.action.came-day", takes: "day" }),
     whoseWords(view),
-    holdingFields(view, "received", elsewhere ? "screen.action.found-needs-document" : null),
+    holdingFields(view, "received", elsewhere ? "screen.action.found-needs-document" : null, action.project),
     answering(view, "answers", "screen.action.which-letter", ({ is }) => is === "sent"),
     fold(
       "stands-where",
