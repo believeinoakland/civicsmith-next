@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { linkCure, stateAddressed } from "@civicsmith/slice-breach-effects";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { World } from "@civicsmith/world";
+import { passage } from "@civicsmith/world/slice-content";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome, type OutcomeCarriedAsked } from "../../contract.ts";
 import { caseOf, readsOf } from "./given.ts";
@@ -16,7 +17,9 @@ const carry = async (w: World, its: Its, what: OutcomeCarriedAsked) =>
 /** A breach whose act the office undid by a letter of its own, carried to the case. */
 async function undid(w: World, on = "2024-08-04") {
   const its = await breach(w);
-  const { document, piece } = await canceled(w, { on, by: its.office });
+  const { document } = await canceled(w, { on, by: its.office });
+  // The member marked the paragraph that says so: of a document marked whole a case can quote nothing.
+  const piece = await passage(w, document, 0);
   const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone: piece }, why: null };
   const { cure } = (await w.done("ann", linkCure, linking)).cure;
   return { its, letter: document, piece, carried: await carry(w, its, { cure }), given: caseOf(w, its.found) };
