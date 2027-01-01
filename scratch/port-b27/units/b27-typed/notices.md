@@ -11,14 +11,14 @@ What it breaks: `s9p9w3`.
 To do: `Behind` takes the mark, by `countsUnfound` of `Calculation` of `substrate/analysis`; the page says the sentence that a calculation's page says (`screen.calculation.counts-unfound`); and the letter's point says it too, or isn't offered.
 
 ## N3. `slice/filings` `worked-out.ts`, flaw, weight 3
-What is so: in a letter the question and the terms of any calculation bear out a sentence of fact (`src/worked-out.ts:33`), though a member wrote them. In a case they are members' words (`slice/case-document` `evidence.ts:466`). A member who words the question "Were 90,000 permits given?" has the 90,000 borne out by it.
+What is so: in a letter the question and the terms of any calculation bear out a sentence of fact (`src/worked-out.ts`), though a member wrote them (`calculationTold`, line 39). In a case they are members' words (`definedBy`, `slice/case-document` `evidence.ts:466`). A member who words the question "Were 90,000 permits given?" has the 90,000 borne out by it.
 What it breaks: `33kt9c`.
 Since n8myk6ymt nothing of a calculation that counts an unfound figure bears anything out; this is of all the others.
 To do: as in a case, question, terms and definition stand among members' words.
 Look at with it: a letter that cites a held finding has the finding's own claim among its evidence (`src/evidence.ts:91`). Whether a claim that the case check would stop can be cited so before the case is signed wasn't followed to the end.
 
 ## N4. Arch's one, for the three without a way: `substrate/analysis` `InputRef`, weight 3
-What is so: three kinds of honest figure, which a member counts or works out from papers, can't be worked out here, so typed in with a passage they read "not found". The calculation can be published, but its number can't stand in a sentence of fact.
+What is so: three kinds of honest figure, which a member counts or works out from papers, can't be worked out here, so typed in with a passage that prints some other number they read "not found" (where it prints none that could be it, as names or dates alone, "can't be told", which holds nothing up). The calculation can be published, but its number can't stand in a sentence of fact.
 (a) Rows with no number in a PDF, a web page or a Word file: names, or a list in running text. No table can be declared from these, and a name can't be tied to a cell.
 (b) Things counted across papers: six meetings, fourteen letters.
 (c) The days between two dates that two papers give: `span` takes both from one table.

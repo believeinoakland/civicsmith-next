@@ -37,3 +37,7 @@
 - 09:16 UNPAID: exception out, d49c9de05c, pushed; mine, to be read by somebody at the join (types of the last one-word edit run there).
 - 09:18 PART LOW ended, see list-low.log; joint ff + pushed to 12f2b20162
 - 09:19 REMOVED: builder found kernel/record expungedSeen does it: no column; I said yes, it builds on (claude/sm-b27-removed aedc6e30b has n684zwf6g done). PART LOW: 25 packages PASSED, 0 failed, 0 needless. PART 2 running.
+- 09:23 TYPED B BUILT 690e23e4b (1 needless run), READER going; A's reader going. n581eq6qf, nbqd1rn2n, nvsfk24j6 raised; N1 (norms Target) NOT raised yet: with the others after the landing. Port told.
+- 09:28 REMOVED BUILT 4349b3333, READER going. Readers going: typed A, typed B, removed.
+- 09:29 TYPED B SOUND 8444ec970 (reader's commit read by me: right; n409stcen raised on case-judging). NEXT: joining/parting events on the screens (b24-twice commits 2+3, ngmcxzp3d by its second way): BUILDER going, claude/sm-b27-twice on 12f2b20162.
+- 09:29 TYPED A SOUND b5a2ea189 (read by me), merged into claude/sm-b27-typed-told 3cc3a0279f, pushed: n8myk6ymt WHOLE, on Port's br-judging; waits for the next joint. Suites: left.md of both. Going: removed's reader, twice's builder, part 2.

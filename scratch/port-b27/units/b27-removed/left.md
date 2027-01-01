@@ -1,20 +1,11 @@
-# b27-removed: stopped before building, since a claim of the paper is untrue
+# b27-removed: built, nothing left open
 
-**The claim.** "it can't tell an open paper from one whose limits are gone", so a new column in `REMOVED` and its migration are needed, and "nothing smaller serves". The same in its "Read".
+On claude/sm-b27-removed, on the landing 12f2b20162, in five commits. n5q042jw6 stays open for its other parts.
 
-**The code.** `expungedSeen(hold, ctx, bundle)` of `kernel/record` (contract.ts:936 to 944; src/expunge.ts:235 to 239), on main since 27 December (6edd5ba1f), answers exactly this: the instant a document went, only to a call that could see it as it went, by the limits it had then and the call's sight now; otherwise `null`, as for one never held.
-- Open and limited are told apart from purged by the deletion record, which a purge clears (src/tombstones.ts, `expungedIn`); then by `visible` with the limits (src/rows.ts:405), the same judgement as `sawRemoved`, `keptAway` included.
-- A document goes by `deleteBundle` and `expungeHistory` "every" (intake/capture, src/forgetting.ts:53 to 55), so each removal leaves that record.
-- Proved already: kernel/record test/workers/expunge.cases.ts:694 to 736, open, limited in and out, kept away, released, purged, deleted only, in part, standing; and the same in a copy put back.
-- True as the paper says: `wholeRestriction`'s `null` tells nothing; no op answers a member; `REMOVED` has by whom, when, ground and `passage`; the inbox tells by whom, when and the kind of ground.
+**To run, once, after the reader:** `pnpm check packages/intake/withholding packages/ui/document packages/ui/question`, and `packages/edge/words`, since `intake/withholding` has a new op and a new type. By my reading that type writes no code of its own, so nothing was listed there. Run by me: the types of the first three, and the three new files (removal-told, went-for-good twice), each once.
 
-**What changes in the drawing (recommended).**
-- No column, no migration, no reading of our own. `removal_told` is: a member's session, else `not_a_session`; `expungedSeen` is `null`, else the row of `REMOVED` with `passage = 0` -> `document_unknown`; else `{ document, by, at, ground: its kind }`.
-- A row from before then answers truthfully to whoever could see the paper, and not to nobody: the one thing in the prompt that this changes. Nobody is told more than they could see.
-- A hold isn't told: nothing of `REMOVED.hold` goes out. Of an order or a demand the kind alone goes out, as in the inbox.
-- A removal is never undone; the same bytes brought in again are another document.
-- Who is told, what is told, the one refusal, the page and the question stay as the paper has them. The new joiner the paper weighs is unchanged.
-
-**Left to do once the coordinator says yes:** the op (declare.ts, start.ts, contract.ts, one reading), `ui/document` after a refused `held_document`, `ui/question` (src/parts.ts:97), edge/words, its small test file, the owed page's new lines. No binding in app/plane looked needed by my search for its sibling ops; not checked further.
-
-**To run:** nothing for what is pushed (comments alone).
+**For the reader:** 
+- ui/question src/seen.ts, `takenBack`: its made-up legs got `conditions: []`, without which `wantedFor` would have thrown on a question with something taken back.
+- The one choice beyond what was agreed: by whom and the ground are read from `wholeExpunging`, not from `REMOVED`. Why is in pr.md.
+- app/plane needed no line: it names none of this package's ops one by one. Its types weren't run.
+- pnpm-lock.yaml: one link, `ui/question` to `intake/withholding`.

@@ -5,6 +5,8 @@ Ran:
 - Biome, package-keys, `canon merged --dry-run` (raises no contract notice): clean.
 
 To run, once, by the last reader, after all mends: substrate/analysis, substrate/analysis-proposals (its tests stand on analysis' test world), ui/subjects, edge/words, app/plane; and B's packages.
+After the reader (read.md): typed.test.ts and in-counts.test.ts ran again once after the reader's mends, and passed; tools/world-analysis, which starts analysis for the worlds of some dozen slice packages, lacked `figures` and didn't compile: it gives a reader that answers null of both. So in those worlds a typed figure reads "can't be told"; a case that needs "not found" there needs a way to give a reader.
+
 NOT run yet: the two new lines of packages/substrate/analysis/test/workers/unfound.cases.ts (an old file; walked by hand, types pass).
 
 Old cases searched: those of substrate/analysis compare a read with what creation answered, and both tell the same; no case compares a tie or a calculation with a whole literal. The rows of in-figures.test.ts all have a currency, so none changes. ui/subjects' made-up calculations lack the new parts, and nothing is said of them.
