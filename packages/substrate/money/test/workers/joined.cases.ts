@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { mergeEvents, partEvents } from "@civicsmith/substrate-time";
+import { mergeEvents, partEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { readFact, standingFactsOn, tieToEvent } from "../../contract.ts";
 import { act, document, entity, event, fact, looked, refusedWith, type World, world, wrote } from "./support.ts";
@@ -87,5 +87,29 @@ export const Cases = casesObject({
           [[], [[open, false, "ann"]]],
         ],
       );
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a figure kept by an event that was joined is found still once the one event is withdrawn, by those alone who were told of it":
+    async (s) => {
+      const w = await world(s);
+      const open = (await event(w, "payment", "2026-01-01")).id;
+      const hidden = await paidBy(w, document(w, true), "2026-03-01");
+      const own = await fact(w, document(w), { concerns: [open] });
+      const named = await fact(w, document(w), { concerns: [hidden] });
+      w.clock.advance(1000);
+      await join(w, open, hidden);
+      const each = () => [w.ctx.ann, w.ctx.bo].map((ctx) => [open, hidden].map((id) => found(w, id, ctx)));
+      const both = [[own, named].sort(), false];
+      const told = [
+        [both, both],
+        [
+          [[own], false],
+          [[own], false],
+        ],
+      ];
+      assert.deepEqual(each(), told);
+      await wrote(w, withdrawEvent, { event: open, reason: "It was never paid." });
+      assert.deepEqual(each(), told);
     },
 });
