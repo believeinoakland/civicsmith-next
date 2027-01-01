@@ -29,11 +29,10 @@ export type Chosen = {
   readonly name: string;
   readonly place: Placed | null;
 };
-export type Among = "subjects" | "documents" | "passages" | "team";
+export type Among = "subjects" | "documents" | "passages" | "question_reading";
 type Found = Answer<"search">;
 
-/** How many of each part are shown, and how many are asked for: among what the team wrote only its questions can be
- *  chosen, and other things may come before them. */
+/** How many of each part are shown, and how many are asked for. */
 const MOST = 8;
 const ASKED = 50;
 /** What is asked while the member looks for something: only the parts of the record it may be in. */
@@ -103,16 +102,21 @@ function offeredIn({ documents }: Found, lane: Found["lanes"][number]): readonly
           },
         ];
       });
-    case "team":
-      return lane.hits
-        .filter(({ type }) => type === "inquiry")
-        .map(({ item, title }) => ({
-          id: asText(item),
-          name: title ?? "",
-          place: null,
-          shown: title === null ? said("screen.find.no-title") : called(title),
-          says: said(kindNamed("inquiry")),
-        }));
+    // The team's questions are answered by their own lane, each by its words.
+    case "records":
+      return lane.lane !== "question_reading"
+        ? []
+        : lane.hits.map(({ found: { record, shown } }) => {
+            const words = shown.find(({ part }) => part === "words")?.value;
+            const name = typeof words === "string" ? words : "";
+            return {
+              id: asText(record),
+              name,
+              place: null,
+              shown: name === "" ? said("screen.find.no-title") : called(name),
+              says: said(kindNamed("inquiry")),
+            };
+          });
     default:
       return [];
   }
