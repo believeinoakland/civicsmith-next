@@ -16,3 +16,6 @@ filings: given, stating, imported, told-otherwise, cure-beside (handle `factsOf`
 edge/words: the types of facts under `Facts.`, two rows of test/read.ts, three types in test/unmet-types.ts, the new item's words. ui/home home-areas.ts, acts.ts; ui/action actions-needs.ts. app/plane own.ts, compose.ts.
 slice-assistant and slice-escalation stand in edge/words' manifest both as dependency and as devDependency: harmless, older, left.
 Lines for joined events in slice/filings (after-1395.md): `determination` and `event` readers moved to slice/filing-facts src/rests.ts, blanks.ts and points.ts; look there for them too.
+
+## After reading 1
+owners-told.cases.ts has a second owner now, whose item is their own (src/owners-told.ts: key and addressee by member); words of the two codes changed in edge/words items.ts. No run was made.

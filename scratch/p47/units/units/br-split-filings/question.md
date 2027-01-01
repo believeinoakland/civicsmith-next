@@ -9,7 +9,7 @@
 
 *Decided while you were away: 1,* with Arch's agreement that the package is divided; it is built right after item 1396. It follows a line that is already there in the code. No stored record moves, so it costs an installed team nothing, now or later. No member sees any difference from the split.
 
-*The To-do comes right after it, with the letters.* Every owner who can see that the office put it right gets it, or who can see a paper that tells otherwise how the rule stood, until the letter is sent or an owner marks it done. The writer and the other owners are told nothing. Two limits stay. It holds no letter back, since that would tell the writer that there is something. And if an owner then stops the letter, its writer can guess that there was a reason.
+*The To-do comes right after it, with the letters.* Every owner who can see that the office put it right gets it, or who can see a paper that tells otherwise how the rule stood, until the letter is sent or they mark it done. Each has one of their own, since two owners may see two different papers. The writer and the other owners are told nothing. Two limits stay. It holds no letter back, since that would tell the writer that there is something. And if an owner then stops the letter, its writer can guess that there was a reason.
 *How to undo it:* the two are put together again by the same move backwards, as long as their sum stays under the limit; nothing stored changes either way.
 
 Do you agree, Bob?
