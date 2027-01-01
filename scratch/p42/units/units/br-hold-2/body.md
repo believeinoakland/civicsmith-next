@@ -21,7 +21,11 @@ Until now any hold in the team stopped the removal of everything that belongs to
 
 New tables only; no data is brought over.
 
-**Not in it yet:** nine packages lock what they should refuse where an AI's words are involved; no evidence is lost by that. Taking locked copies out for a lawyer is item 1363.
+**Nobody learns of a hold by removing something of their own** on a project, a text or a document that they don't see: an asking says so (`unseen`), and the thing is locked and never refused. A matter of which a copy was let out for review (`wasLetOut` of `slice/review-copies`), and a text that was sent, are nobody's alone. A step that is deleted and a cost taken back leave a locked copy too.
+
+**An AI's words** are asked of with the hold on what they stand on, in `citing`, `guides`, `plan-replies`, `counsel-packets` and `steps`.
+
+**Not in it yet:** `slice/determinations` and `slice/docket-inbox` lock what they should refuse where an AI's words are involved; no evidence is lost by that. Taking locked copies out for a lawyer is item 1363.
 
 **Must act:** nobody now. Whoever calls `place_hold` gives the two new arguments.
 

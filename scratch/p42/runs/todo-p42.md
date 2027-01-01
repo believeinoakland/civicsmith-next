@@ -47,3 +47,8 @@
 - 01:08 PAPER br-undo DONE; STARTED its blind reader + builder on claude/br-undo from origin/claude/sm-b23-reads. Port B told.
 - 01:14 br-case READ TO THE END 3e3dfae452 (Port #42 read the last three). Lands after br-rest-joint: merge main, move-words.py, 89 files by once, 71-74 suites (units/br-case/left.md; trial trees in units/br-case/t stay: removal refused). STARTED paper landing 4.
 - 01:20 br-rest-joint DONE dc2ccbc200 (holds line-of-page, type1, find, vote-told); 39 suites. STARTED: reader of a0e9716b8a + dc2ccbc200, takes main + money in, row 9.
+- 01:13 (true) br-hold-2 READ AGAIN + most of landing 3: 321c4dbab1, 69 suites. DECIDED: case + holds land as ONE joint claude/br-case-holds (from br-case), since their suites overlap. STARTED: reader of the six commits, who joins and builds determinations + docket-inbox.
+- 01:20 PAPER landing 4 written (units/br-hold-subject/landing-4-design.md, unread; 2,850 lines against the 500 Bob was told: asked Arch). Store reader items go into br-hold-2 now. To check by hand before building: does a page opened from disk get WebCrypto in each browser.
+- 01:17 ARCH #40: holds with the case agreed IF the walk mends of w1+w2 are on main first (tell it which w2 are open). Landing 4: smaller drawing (800 lines) asked of its writer. TELL ARCH AT 42% OF CONTEXT.
+- 01:17 ARCH: I STAND AT 50%: NOTHING NEW BEGUN. Handover to Port #43. Workers asked to end within 20 min.
+- 01:20 BOB, about 01:19 UTC: "Give me your refresh prompt so that I can start it": HE starts Port #43, I don't. HANDOVER PR 1427.

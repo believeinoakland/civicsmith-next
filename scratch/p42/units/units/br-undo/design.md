@@ -1,5 +1,8 @@
 # What was entered wrongly can be taken back: joined events, who took part, a case entered twice
 
+> **Corrected by its blind reader and builder (1 January 2027; the evidence is in blind.md).** The base holds. Otherwise than below:
+> (1) the pieces' statement numbers are renumbered with the statements by a later joining; (2) where `date_moved` and `participant_corrected` are set off over one event at one instant, each is told only to whoever both are told to; (3) what another joining brought in is not "added since"; (4) the kept event's own statements resting on the other's attestations (split, then joined) stay with it; (5) a status recorded while joined loses, once parted, the days of the other act; (6) `kept` is `Event | null`; no `when_stale`; (7) the guard against a source's row stands before "held by one" too; (8) section 3, calculations: they hear of no cascade; the hourly pass rereads their inputs, and one over a frozen table stays as computed, `frozenStands` telling only on asking; (9) where none of B's attestations is left, `not_joined`.
+
 For Port #42, 1 January 2027, on `claude/br-rest-joint` c39077f710; nothing run. To be read blind before it is built. Reasons: `apart/reasons.md`.
 
 ## 1. One way for all
