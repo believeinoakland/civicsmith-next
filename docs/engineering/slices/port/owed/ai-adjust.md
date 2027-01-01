@@ -166,4 +166,6 @@ Piece 1 calls no AI and stores nothing. It carries out item [1370](../../../../h
 | What was left out needs a spot after all | "without 1 payment" and "1 sentence left out" stand in the sentence above, and can be pressed. Only what a member took out is told so |
 | An amount stands within a sentence | The smaller thing wins; the sentence is reached by its source |
 
-**Open until he has tried it:** whether the quiet dot stays, and where (beside "day paid" in the sentence above it is easily missed on a narrow screen); and that on a touch screen nothing hints at what can be pressed but one line at the top. **Not tried:** a real phone, a screen reader, and by keyboard more than the change of day.
+**The dot stays** (Bob, item [1381](../../../../harvest/rulings/1381.md): "Keep the dot"). It stands at the heading in the list and at the same words in the sentence above; pressing it opens the same menu, which says first why it is there ("Another date would change this list"); it goes once the member has picked.
+
+**Open:** on a touch screen nothing hints at what can be pressed but one line at the top. **Not tried:** a real phone, a screen reader, and by keyboard more than the change of day.
