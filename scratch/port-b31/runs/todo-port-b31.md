@@ -52,3 +52,4 @@
 - 17:43 SETTLED HEAD 740624df0a; no word changes before the trial. Arch told. Port reckons main about 19:30 UTC at the earliest.
 - 17:48 Arch runs its trial NOW on 740624df0a (Bob's word to it, as Arch passed it on: "Don't hold back the Opus trial."). Before my list begins: a line from Arch if the trial shows a fault to mend; ask it when Port's landing is in.
 - 17:57 ARCH'S TRIAL DONE on 740624df0a: Opus 69/69, none misleading; nothing holds up the list. Two idle things named in pr.md (Known): added idle line 10/69; days counted unasked 5/10; for after the landing.
+- 18:48 ITEM 1415 BEGUN by Arch's word (Bob's in 1414, seen on claude/arch45): p19/b31-after/task.md; branch claude/sm-b31-after on 740624df0a. Worker A builds (a),(b),(c); worker P draws (d) to (g), paper.md; then a blind reader, Arch's words. The JOINT LIST goes first as soon as PR 1478 (1396+1397) is on main; sm-b30-ai's tree is left alone.
