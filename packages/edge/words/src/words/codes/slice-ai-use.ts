@@ -62,13 +62,13 @@ export const aiUseMovedFromWhy = vocabulary<Codes<At<AiUse.Chosen, "movedFrom.wh
 });
 
 export const aiUseAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "about">>>()({
-  limit: "A limit was reached.",
+  limit: "A limit leaves no room for more of what it covers.",
   stopped: "An account was stopped, because it would have cost your hosting account money.",
   alert: "An amount you asked to be told of was reached.",
   no_credit: "An account has no credit left.",
   free_amount_used: "The free amount is used up for today.",
   exploring: "Something to explore today",
-  loan_limit: "A limit on a loan was reached.",
+  loan_limit: "A limit on a loan leaves no room for more of what it covers.",
   limit_unmeasurable: "A limit can't be measured any more.",
   objection: "An account's AI objected when it was told how the account is used.",
   looks_on: "It pays for looking through documents kept to certain projects.",

@@ -274,8 +274,11 @@ function limitForm(account: AiAccount, known: Known): View {
     words: said(codeWord("ai-accounts", value)),
     ...(means === undefined ? {} : { means }),
   });
+  // Nobody but its owner uses it, so there is nobody else to count.
+  const isOneMembers = account.owner.kind === "member" && account.lentTo.length === 0;
   const args = (given: Given) => {
-    const [on, counts, does] = [given.chosen(at("covers")), given.chosen(at("counts")), given.chosen(at("does"))] as [
+    const counted = isOneMembers ? "everyone" : given.chosen(at("counts"));
+    const [on, counts, does] = [given.chosen(at("covers")), counted, given.chosen(at("does"))] as [
       AccountLimit["covers"] | null,
       AccountLimit["counts"] | null,
       AccountLimit["does"] | null,
@@ -302,12 +305,14 @@ function limitForm(account: AiAccount, known: Known): View {
           takes: { one: covers.map((value) => words(value)) },
           choices: "menu",
         }),
-        field({
-          name: at("counts"),
-          label: "screen.ai.limit-counts",
-          takes: { one: [words("everyone"), words("each_member")] },
-          choices: "plain",
-        }),
+        isOneMembers
+          ? null
+          : field({
+              name: at("counts"),
+              label: "screen.ai.limit-counts",
+              takes: { one: [words("everyone"), words("each_member")] },
+              choices: "plain",
+            }),
       ),
       layout("stack", asked.unit, asked.per),
     ),
