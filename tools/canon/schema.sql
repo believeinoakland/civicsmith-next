@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS change (
   reason      TEXT NOT NULL,
   source      TEXT NOT NULL DEFAULT '',
   state       TEXT NOT NULL,                -- applied | pending | rejected | backed_out
-  ops         TEXT NOT NULL,                -- the fold as submitted (JSON)
+  ops         TEXT NOT NULL,                -- the fold as submitted (JSON), and once applied its `notices`: whom it told, whom it asked nothing
   approved_at TEXT,
   backs_out   TEXT                          -- id of the change this one undoes
 );
