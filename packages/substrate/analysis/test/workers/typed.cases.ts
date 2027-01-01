@@ -89,8 +89,8 @@ export const Cases = casesObject({
       assert.deepEqual(
         items.map((item) => [item.inText, item.countsUnfound]),
         [
-          [unknown, undefined],
           [inText, undefined],
+          [unknown, undefined],
         ],
       );
 
