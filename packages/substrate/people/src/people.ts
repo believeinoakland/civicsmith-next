@@ -303,7 +303,13 @@ export async function linkSourceToPersonRun(
   given: unknown,
 ): Answer<
   SourceLink,
-  "arguments_malformed" | "not_a_member" | "source_unknown" | "sources_unreadable" | "entity_refused" | "text_malformed"
+  | "arguments_malformed"
+  | "not_a_member"
+  | "source_unknown"
+  | "sources_unreadable"
+  | "entity_refused"
+  | "text_malformed"
+  | "member_not_active"
 > {
   const args = parseLinkSource(given);
   if (!args.ok) return args;
@@ -324,6 +330,10 @@ export async function linkSourceToPersonRun(
     if (!sight.includes(member.value)) sight.push(member.value);
   }
   if (sight.length === 0) return refuse("arguments_malformed");
+  // A handle that nobody holds would leave out the reader who was meant, and let in whoever takes it later.
+  // canon:zy2aav — A stored detail names who may read it, and every read is logged
+  const away = sight.filter((member) => !state.activeMember(member));
+  if (away.length > 0) return refuse("member_not_active", { facts: away.map((value) => ({ name: "name", value })) });
   return inTransaction(state, ctx, (tx) => {
     const at = madeAt(state, tx, { source, person: person.id });
     const [prior] = runIn(tx, sql`SELECT * FROM ${SOURCE_LINK} WHERE source = ${source} AND person = ${person.id}`);
@@ -361,7 +371,8 @@ function heldLink(state: PeopleState, caller: Actor, row: Row): SourceLinkHeld {
     .slice(0, READINGS_TOLD)
     .map((one) => ({ by: text(one.by_member) as Actor, at: text(one.at) as Instant }));
   const { sight, by, at } = linkOf(row);
-  return { link: text(row.version) as Id<string>, sight, by, at, reads };
+  const notActive = sight.filter((member) => !state.activeMember(member));
+  return { link: text(row.version) as Id<string>, sight, notActive, by, at, reads };
 }
 
 /** Tells a reader of a link whom it joins and what shows it, once that they were told is written down in the same

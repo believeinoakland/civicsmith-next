@@ -1,5 +1,5 @@
 // People's state, which its handle is: the store handle, the holds and handles it is given, the jurisdiction reader, the
-// clock, the key of removed links' fingerprints, the names `kernel/dimension` gave its kinds, and the slots the composition root fills at startup. It holds
+// clock, who is an active member, the key of removed links' fingerprints, the names `kernel/dimension` gave its kinds, and the slots the composition root fills at startup. It holds
 // nothing read from storage, so nothing outlives a request.
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -55,6 +55,7 @@ export class PeopleState {
   readonly jurisdiction: JurisdictionReader;
   /** The key that the fingerprints of removed links are made under: in no log, refusal, answer or part. */
   readonly linkKey: LinkKey;
+  readonly activeMember: PeopleStart["activeMember"];
   readonly #clock: Clock;
   kinds: KindNames | null = null;
   /** Whether people has served a call: from then on no slot is filled. */
@@ -71,6 +72,7 @@ export class PeopleState {
     this.organisations = given.organisations;
     this.jurisdiction = given.jurisdiction;
     this.linkKey = linkKey;
+    this.activeMember = given.activeMember;
     this.#clock = given.clock;
   }
 

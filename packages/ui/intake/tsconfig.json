@@ -80,6 +80,9 @@
       "path": "../../substrate/people"
     },
     {
+      "path": "../apart"
+    },
+    {
       "path": "../shell"
     }
   ]

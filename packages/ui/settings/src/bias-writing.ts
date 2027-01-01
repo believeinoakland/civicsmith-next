@@ -33,6 +33,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { chosenNamed, offeredIn } from "./about.ts";
 import {
   type BiasMemory,
   type BiasView,
@@ -46,6 +47,7 @@ import {
   placeOf,
   type Writing,
   worded,
+  writtenApart,
 } from "./bias-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, line, orNull, space } from "./parts.ts";
@@ -304,12 +306,14 @@ const QUOTED = 160;
 const PEOPLE = "/app/people";
 
 /** Finding whom or what it is about among what the record holds: free text is never a subject. */
-function about({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>) => void): View {
+function about(view: BiasView, writing: Writing, edit: Edit, change: (some: Partial<Edit>) => void): View {
+  const { readings } = view;
   const name = `about-${edit.turn}`;
   if (edit.subject !== null)
     return layout(
       "box",
-      together(said("screen.bias.subject-chosen"), space, strong(called(edit.subject.name))),
+      together(said("screen.bias.subject-chosen"), space, strong(chosenNamed(edit.subject))),
+      writtenApart(view, writing, edit.subject.id),
       press({
         label: "screen.ties.whom-other",
         means: "screen.ties.whom-other-means",
@@ -333,23 +337,18 @@ function about({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>)
     ),
     edit.looked === null
       ? null
-      : state(asked(readings.found), ({ items }) =>
-          items.length === 0
+      : state(asked(readings.found), (found) =>
+          found.items.length === 0
             ? empty("screen.ties.none-found")
             : field({
                 name: `${name}-found`,
                 label: "screen.ties.whom-which",
-                takes: {
-                  one: items.map(({ id, label, kind }) => ({
-                    value: id,
-                    words: line(called(label), said(codeWord("entities", kind))),
-                  })),
-                },
+                takes: { one: offeredIn(found) },
                 choices: "plain",
                 atOnce: {
                   stands: "",
                   choose: (id) => {
-                    const one = items.find((item) => item.id === id);
+                    const one = found.items.find((item) => item.id === id);
                     if (one !== undefined) change({ subject: { id: one.id, name: one.label } });
                   },
                 },
@@ -548,7 +547,7 @@ const statementForm = (view: BiasView, writing: Writing, edit: Edit): View => {
               choose: (value) => change({ effect: EFFECTS.find((one) => one === value) ?? null }),
             },
           }),
-      about(view, edit, change),
+      about(view, writing, edit, change),
       field({
         name: `text-${at}`,
         label: "screen.bias.text",
@@ -634,8 +633,9 @@ const statementsOf = (view: BiasView, writing: Writing): View => {
                     ? said("screen.bias.subject-unchosen")
                     : one.subjectName === null
                       ? said("screen.ties.unnamed")
-                      : called(one.subjectName),
+                      : chosenNamed({ id: one.subject, name: one.subjectName }),
                 ],
+                beneath: one.subject === null ? null : writtenApart(view, writing, one.subject),
                 says: worded(
                   one.text,
                   one.justification === ""

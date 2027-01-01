@@ -276,6 +276,7 @@ export async function fullWorld(
       organisations,
       jurisdiction: () => current,
       clock,
+      activeMember: () => true,
       linkKey: "a key removed links are marked under, of these cases",
     }),
   );

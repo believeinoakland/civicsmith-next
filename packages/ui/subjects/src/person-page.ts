@@ -22,12 +22,12 @@ import type { Line, RemovedForGood, SectorHeld } from "@civicsmith/substrate-org
 import type { Candidate, ClaimsOn, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
+import type { ApartAsked, WhoTold } from "@civicsmith/ui-apart";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
-import type { ApartAsked, Found, Law, Looking, Source, Whom } from "./choosing.ts";
+import type { Found, Law, Looking, Source, Whom } from "./choosing.ts";
 import type { RulesRead } from "./due-rules.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
-import type { Who } from "./people-rows.ts";
 import type { GraphRead } from "./person-graph.ts";
 import type { Relations } from "./person-stated.ts";
 
@@ -110,7 +110,7 @@ export type NamingAsked =
 export type Naming = Bundle<Page<DocumentId> & Removed, Readonly<Record<string, NamingAsked>>>;
 /** The offices in an organization, and of each who holds it today and the records it keeps. */
 export type OfficeAsked =
-  { readonly origins: OriginsRead } | { readonly who: Named<Who> } | { readonly keeps: Named<LinesRead> };
+  { readonly origins: OriginsRead } | { readonly who: WhoTold } | { readonly keeps: Named<LinesRead> };
 export type Offices = Bundle<LinesRead, Readonly<Record<string, OfficeAsked>>>;
 
 /** What an office is standing recorded as outside of, with what went of it. */
@@ -132,7 +132,7 @@ export type More = {
   readonly naming: Naming;
   readonly events: Named<Page<Event> & Removed>;
   readonly graph: GraphRead;
-  readonly who?: Named<Who>;
+  readonly who?: WhoTold;
   readonly facts?: Named<readonly PersonFact[]>;
   readonly identity?: IdentityRead;
   /** Every claim that names this record, of whichever kind, with those withdrawn. */
