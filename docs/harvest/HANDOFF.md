@@ -10,7 +10,7 @@
 >
 > **The count, not yet no: nine needless runs for item 1399,** seven before Port #50 (`runs/todo-p49.md`) and two of its own, both of new cases of `slice/case-checks` whose code was right: `joined-since` took another member's view from `draftFor`, an internal call that gives the whole draft; `people-untold` named an entity that the test's record doesn't hold. **The lesson:** a new case is traced by hand, step by step, before it runs: each act against its op's refusals, each id against what this test's world really registers, and each expected answer against the contract of the call that gives it.
 
-As of 1 January 2027, 23:05 UTC, by Port #50 (`session_01RAN5emy4s59ZYbXHNeWZGj`, depth 44), for **Port #51, depth 45**, which Port #50 starts (item [1137](rulings/1137.md)). **Arch** is Arch #46 (`session_01RAN5ekqh5XyNHgGZfuovAf`). **Port B** is Port B #33, which follows #32 (`session_01RAN5eoYkSUVUS6JebrWp4T`, stopped at 22:52): find its id by `list_sessions` before you write to it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
+As of 1 January 2027, 23:10 UTC, by Port #50 (`session_01RAN5emy4s59ZYbXHNeWZGj`, depth 44), for **Port #51, depth 45**, which Bob starts: he typed to Port #50 on 1 January, about 23:07 UTC, "I can refresh you when you'ready". **Arch** is Arch #46 (`session_01RAN5ekqh5XyNHgGZfuovAf`). **Port B** is Port B #33 (`session_01RAN5emx3MQYzRVYUWQzNnZ`), or whoever follows it. **One page, replaced whole each time,** with no second "Now" section and no rule of process (488).
 
 **A clean stop at 09:00 UTC on 2 January** (Arch #46): everything pushed by then, and no landing begun after about 07:30 that can't be finished.
 
@@ -31,24 +31,28 @@ The order is Arch's, in [`notices-order.md`](../engineering/slices/port/owed/not
 
 ### 1. Item 1399
 
-@@1399@@
+**Item 1399, claude/br-joint-1399 d96d41fe13: its one list has begun and goes on from the record.** It is built, joined and read; `main` of 22:12 UTC, with Port B's 1415, was taken in before the list, and isn't taken in again: `ci` tries the join. **What passed isn't run again, in another container either,** since passes are kept for everyone. So: make the worktree (`runs/tree.sh br-joint-1399`), change no file in it, and start `runs/chain-1399.sh`: first the 38 new files of `first.txt`, one by one, then the six groups of `groups.txt`; both stand in `units/br-1399/runs/` on the scratch branch and have to lie in `units/br-1399/`. It passes over what has passed, and stops at the first failure. 23 of the 38 have passed, the last `quoted-short` of `slice/filings`, and no failure is open; none of the groups has begun (`units/br-1399/runs/first-progress.txt`).
+- Every commit is read by somebody else than its writer, 5a6cafb17b and d96d41fe13 too.
+- The cases that had never run were traced by hand, and are clean: `units/br-1399/read-never-run.md`.
+- After a failure: the cause first, by reading, the whole case to its last expected answer; then the mend, its reader, and the list goes on.
+- At the end: the pull request with `units/br-1399/body.md`, which is complete; raise its count of needless runs if one more comes. Then `runs/merge26.sh <pr>` without ids, a line to Arch #46 with the count, and one to Port B #33, whose 1418 lands after it.
 
-### 2. P1, the case from the picture up, with the e-mail half of item 1409: claude/br-p1 e4fd9811ba
+### 2. P1, the case from the picture up, with the e-mail half of item 1409: claude/br-p1 71711912b3
 
 By `units/p1/design.md` (its head has the units; U3 isn't built: `n9kwmdb60`, a PDF's descriptions, is in no landing by Arch's word). All of it stands before a team's first case. **No list has run.** Nobody but its writer has read what the last column names.
 
 | Part | Branch, head | In claude/br-p1 | Still to be read |
 |---|---|---|---|
-| U1, the leaks, and U1b, a cure or a harm whose act's papers are gone | claude/br-p1-u1 4fef0d1554 | up to 0f604ab9c4 | 4fef0d1554: its reader is at work (`units/p1/read-u1b.md`) |
+| U1, the leaks, and U1b, a cure or a harm whose act's papers are gone | claude/br-p1-u1 5032edfdb4 | up to 0f604ab9c4 | 5e3fe2a0cd, 1e1adcf490 (first: it changes a contract, `later` of `CureLinked`), ef5d5b8125, 5032edfdb4, and the cases that `units/p1/read-u1b.md` names as not traced |
 | U2, the docket | claude/br-p1-u2 127c800406 | whole | nothing |
 | U4, the signed words | claude/br-p1-u4 1af13374a8 | whole | nothing |
 | U5, figures, rules, phrases | claude/br-p1-u5 1a080ed886 | whole | nothing |
-| 1409, e-mail addresses in a case, its drafts and its docket | claude/br-1409 5993e86a93 | up to 00dad1451e | 5993e86a93: its reader is at work (`units/br-1409/read-6.md`) |
-| U6, the case's checks | claude/br-p1 itself | | 71a93fa5dc, ffd3793d91, e4fd9811ba: their reader is at work (`units/p1/read-u6.md`) |
+| 1409, e-mail addresses in a case, its drafts and its docket | claude/br-1409 6f075a8094 | up to 00dad1451e | nothing (`units/br-1409/read-6.md`) |
+| U6, the case's checks | claude/br-p1 itself | | 71711912b3, above all `eventLost` in `slice/norm-answers`; and the cases that `units/p1/read-u6.md` names as not fully traced |
 | U7, the screens `ui/case` and `ui/published` | not begun | | |
 
 **In this order:**
-1. The readings above, and the mends that they leave, each read by somebody else. With U1b's go **two notices of Port B's:** `nym3gzt75`, `readSuccess` of `slice/success-records`, where `eventIs` counts a withdrawn act again once two events are joined, with the look whether `knewPair` of `slice/norm-answers` has the same form; and `nmmpxp948`, for which `wentAt` of `slice/determinations` takes, of each paper, the earlier of its withdrawal and its removal. The second only once Port B's `knownByEach` of `substrate/time` (item 1418) is on `main`; P1 doesn't wait for it.
+1. The readings above, and the mends that they leave, each read by somebody else. With U1b's go **what rests on Port B's item 1418** (`substrate/time`, its `knownByEach`): `nym3gzt75`, `readSuccess` of `slice/success-records`, is mended on claude/br-p1-u1 and takes effect only with 1418; `n2a95kbv7` the same. Once 1418 is on `main`: `knewPair` of `slice/norm-answers`, which U6's reader mended by `eventLost` (71711912b3), held against what U1b's reader asks of it (`units/p1/read-u1b.md`: two readers, two ways; one must be right for a member who withdrew an act, and for one whose papers went), `wentAt` of `slice/determinations` (`nmmpxp948`), a case for `nym3gzt75`, and a line back into the case `listed-joined`. So let P1's one list wait for 1418, if that lands first, as it should: else these suites are due twice.
 2. Merge into claude/br-p1: claude/br-joint-1399 (or `main`, once 1399 is on it), then claude/br-1409, then claude/br-p1-u1. 1409 and 1399 change `slice/case-checks` and `slice/filings` too: which files, `units/p1/left-u6.md`, 4.
 3. U7 from there: `units/p1/design.md`, with what `left-u2.md`, `left-u4.md` and `left-u6.md` beside it ask of U7. Until it is in, the public page has the new sentences beside the old places.
 4. A reader of U7, then **a reader of the whole joint,** who also traces by hand each new case that has never run, step by step, against its ops, its test's world and the contract of the call that gives the answer. The cases stand in the `left-*.md`, `account-*.md` and `units/br-1409/read-5.md`.
@@ -123,7 +127,7 @@ Decisions, entries to fold and readings for Bob to overturn stand in each unit's
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
-- **Contracts near the limit of 100,000 bytes,** counted on claude/br-p1 e4fd9811ba: `intake/sources` 99,999, `slice/case-facts` 99,998, `kernel/store` 99,997, `intake/text` and `intake/interpretation` 99,996, `intake/capture` and `slice/contradiction` 99,995, `slice/plans` and `slice/project-stances` 99,994, `substrate/norms` 99,991 (split by 1418), `slice/citing` 99,985, `ui/shell` 99,973, `slice/determinations` 99,956, `slice/find` 99,911, `substrate/money` 99,841, `substrate/obligations` 99,671, `substrate/analysis` 99,617. Whoever opens one shortens its comments first; `slice/case-facts` and `ui/shell` are split before they grow.
+- **Contracts near the limit of 100,000 bytes,** counted on claude/br-p1 71711912b3: `intake/sources` 99,999, `slice/case-facts` 99,998, `kernel/store` 99,997, `intake/text` and `intake/interpretation` 99,996, `intake/capture` and `slice/contradiction` 99,995, `slice/plans` and `slice/project-stances` 99,994, `substrate/norms` 99,991 (split by 1418), `slice/citing` 99,985, `ui/shell` 99,973, `slice/determinations` 99,956, `slice/find` 99,911, `substrate/money` 99,841, `substrate/obligations` 99,671, `substrate/analysis` 99,617. Whoever opens one shortens its comments first; `slice/case-facts` and `ui/shell` are split before they grow.
 - **Never start** the old runs of workflows (`waveNN-pieces.js`, `six-pieces.js`, `small-p2*`, `wizard-scripts`): they are done.
 
 ## With Bob
