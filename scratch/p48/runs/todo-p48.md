@@ -63,3 +63,4 @@
 - 15:24 Arch on small counts: public list may stand; a LETTER IS STOPPED as a case (small-counts.md, end).
 - 15:26 1399-b slices BUILT b6303c187c (1 avoidable; 1019+375 lines). STARTED reader 1b.
 - 15:28 CONTEXT 46%: NOTHING NEW. cure-beside and owners-told PASSED; group 1 of 11 runs. Handover being drafted (claude/port48-handover). Left for #49 of 1399: readers 1a/1b's results, small-counts.md (builder, after both), step U (screens: builder 1 ui/matter, ui/published, ui/subjects; builder 2 ui/projects, ui/document, then on 1398 ui/action, ui/question, ui/find), the join, readings, old cases, one list after 1398; then 1409, then X.
+- 15:30 1399-a READ 1, 2a80f26ad6 (five w2 mended in 41e283cdf3). STARTED a short reader of that commit. ASKED Arch: a paper removed for good under a published outcome: owners told? (recommended yes; fellByPaper).

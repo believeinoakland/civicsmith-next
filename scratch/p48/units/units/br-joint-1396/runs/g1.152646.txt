@@ -26,3 +26,6 @@ ran and passed: packages/found/redaction/test/unseen-places.test.ts
 ran and passed: packages/found/redaction/test/unseen.test.ts
 ran and passed: packages/found/redaction/test/what-tells.test.ts
 ran and passed: packages/slice/public-docket/test/entry-format.test.ts
+ran and passed: packages/slice/public-docket/test/kind-and-contesting.test.ts
+ran and passed: packages/slice/public-docket/test/original.test.ts
+ran and passed: packages/slice/public-docket/test/public-docket.test.ts
