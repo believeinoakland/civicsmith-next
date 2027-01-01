@@ -7,7 +7,8 @@
 import type { Combining, FigureStanding, LeftOutCode, PeriodOver, UndeterminedCode } from "@civicsmith/found-calc";
 import type { Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem } from "@civicsmith/found-passages";
-import type { OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { NotReadCode, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { StepKind } from "@civicsmith/found-text-chain";
 import type {
   AppliedStatement,
   Axis,
@@ -51,6 +52,7 @@ import type {
   WorkbookRecompute,
 } from "@civicsmith/slice-case-facts";
 import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
+import { notCountedAs as notCountedAsImpl } from "./src/not-counted.ts";
 import { fixedWords as fixedWordsImpl, sayIn as sayInImpl } from "./src/words.ts";
 
 /** The format whose words these are, as a case document names it (`CaseFormat` of `slice/case-document`). */
@@ -483,7 +485,8 @@ export type FixedWordKey =
   | "rule.dated"
   | "rule.copy_taken"
   | "rule.undated"
-  | "rule.gave_nothing"
+  // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+  | `rule.not_counted.${NotCounted}`
   | "rule.outranked"
   | "rule.looked"
   | "rule.looked_for"
@@ -698,7 +701,21 @@ export type FixedWordKey =
   | "check.what_it_shows"
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
   | "made_with"
+  // canon:e9kdw0 — A chain, never a token
+  | `step.${StepKind | "unnamed"}`
   | `label.${FixedLabel}`;
+
+/** Why something laid before a question isn't counted, as far as a case says it: it holds nothing that answers; it isn't
+ *  shown to be had from the public body itself; it doesn't surely speak of every day asked for; or what it says doesn't
+ *  settle the question. */
+export type NotCounted = "says_nothing" | "not_from_body" | "days" | "unsettled";
+
+/** By each code of why it gave no reading, which of the four a case says. What the code tells of whoever handed a paper to
+ *  the team, and that nobody said who did, isn't told: it could lead to a source. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const notCountedAs: Readonly<Record<NotReadCode, NotCounted>> = notCountedAsImpl;
 
 /** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the
  *  document. They are read here by whoever shows a published case beside its own words, a translation of one included,

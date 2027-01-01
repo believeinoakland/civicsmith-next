@@ -25,6 +25,7 @@ import type {
   OpenWords,
 } from "@civicsmith/slice-case-document";
 import { type OutcomeTold, type QuestionAsked, thingsUnnamed } from "@civicsmith/slice-case-facts";
+import { notCountedAs } from "@civicsmith/slice-case-words";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
 import {
   article,
@@ -225,11 +226,15 @@ function aboutDocument(stated: Stated, { dated }: Asked, of: Document): readonly
     ...day,
   ].filter((one) => one !== null);
 }
-/** That what was laid answered nothing, or counts after something else. */
-const countedAs = (read: QuestionRead | undefined, id: string): readonly View[] => [
-  ...(read?.gave.some(({ by }) => by === id) ? [said("screen.published.rule-gave_nothing")] : []),
-  ...(read?.outranked.includes(id) ? [said("screen.published.rule-outranked")] : []),
-];
+/** Why what was laid isn't counted, or that it counts after something else. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const countedAs = (read: Pick<QuestionRead, "gave" | "outranked"> | undefined, id: string): readonly View[] => {
+  const none = read?.gave.find(({ by }) => by === id);
+  return [
+    ...(none === undefined ? [] : [said(`screen.published.rule-not_counted-${notCountedAs[none.why]}`)]),
+    ...(read?.outranked.includes(id) ? [said("screen.published.rule-outranked")] : []),
+  ];
+};
 
 function laidShown(stated: Stated, asked: Asked, read: QuestionRead | undefined, one: Laid<Sha256Hex>): View {
   const { votes, day, sums } = one;

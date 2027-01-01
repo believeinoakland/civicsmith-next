@@ -13,7 +13,7 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
-import type { Say } from "@civicsmith/slice-case-words";
+import { notCountedAs, type Say } from "@civicsmith/slice-case-words";
 import type { AgainstOfficeStated, CaseRule, OpenTells, OpenWords, RulesLeftOut, ShownBy } from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
 
@@ -104,11 +104,15 @@ function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): read
   ];
 }
 
-/** That what was laid answered nothing, or counts after something else. */
-const countedLines = ({ say }: RuleTeller, read: QuestionRead | undefined, id: string): readonly string[] => [
-  ...(read?.gave.some(({ by }) => by === id) ? [say("rule.gave_nothing")] : []),
-  ...(read?.outranked.includes(id) ? [say("rule.outranked")] : []),
-];
+/** Why what was laid isn't counted, or that it counts after something else. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+const countedLines = ({ say }: RuleTeller, read: QuestionRead | undefined, id: string): readonly string[] => {
+  const none = read?.gave.find(({ by }) => by === id);
+  return [
+    ...(none === undefined ? [] : [say(`rule.not_counted.${notCountedAs[none.why]}`)]),
+    ...(read?.outranked.includes(id) ? [say("rule.outranked")] : []),
+  ];
+};
 
 function laidLines(
   teller: RuleTeller,

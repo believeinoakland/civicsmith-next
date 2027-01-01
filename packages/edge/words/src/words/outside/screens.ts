@@ -1380,7 +1380,16 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-undated": { en: "It gives no day of its own." },
   "screen.published.rule-through-unchecked": { en: "Some of its pages were read by a machine and checked by nobody." },
   "screen.published.rule-through-part": { en: "Not every page of it was read." },
-  "screen.published.rule-gave_nothing": { en: "Nothing that answers the question was read there." },
+  "screen.published.rule-not_counted-says_nothing": { en: "Nothing that answers the question was read there." },
+  "screen.published.rule-not_counted-not_from_body": {
+    en: "It isn't counted: it isn't shown that this copy came from the public body itself.",
+  },
+  "screen.published.rule-not_counted-days": {
+    en: "It isn't counted: it doesn't surely speak of every day asked for.",
+  },
+  "screen.published.rule-not_counted-unsettled": {
+    en: "It isn't counted: what it says doesn't settle the question.",
+  },
   "screen.published.rule-outranked": { en: "Another document counts before this one." },
   "screen.published.rule-looked": { en: "Looked through: {record}" },
   "screen.published.rule-looked_for": { en: "Looked for: {term}" },
