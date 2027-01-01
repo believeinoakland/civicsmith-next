@@ -1,5 +1,5 @@
 // Objective: the aspirations of the team, the project and the reader, with departures and dead ends; and the goals the
-// objective serves.
+// objective serves, with the others it may be said to serve.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Aspiration, Contact, Goal, PursuitEntry } from "@civicsmith/slice-aspirations";
@@ -737,18 +737,41 @@ function goalOpening(view: ObjectiveView): View {
   );
 }
 
+/** The goals this objective serves; and folded, as what may still be said, the team's others: those that are open first. */
+// canon:8kxkt0 — Objective
+// canon:aq8yn5 — Breaking a goal into objectives is a member's claim, authored and dated
 export const goals = (view: ObjectiveView): View =>
   section(
     "screen.objective.goals",
     together(
-      state(view.readings.goals, ({ items, next }) =>
-        together(
-          items.length === 0
-            ? layout("note", said("screen.objective.goals-none"))
-            : layout("sheet", ...items.map((one) => goalRow(view, one))),
+      state(view.readings.goals, ({ items, next }) => {
+        const project = projectOf(view.address);
+        const isServed = ({ objectives }: Goal): boolean => objectives.some((each) => each.project === project);
+        const [served, others] = [items.filter(isServed), items.filter((one) => !isServed(one))];
+        const [open, closed] = [
+          others.filter((one) => one.state === "open"),
+          others.filter((one) => one.state === "closed"),
+        ];
+        const isWhole = next === null && view.memory.goalsOn.length === 0;
+        return together(
+          served.length > 0
+            ? layout("sheet", ...served.map((one) => goalRow(view, one)))
+            : !isWhole
+              ? layout("note", said("screen.objective.goals-none-so-far"))
+              : layout(
+                  "note",
+                  said(items.length === 0 ? "screen.objective.goals-none" : "screen.objective.goals-unsaid"),
+                ),
+          others.length === 0
+            ? null
+            : fold(
+                "goals-others",
+                isIn(view) && open.length > 0 ? "screen.objective.goals-say" : "screen.objective.goals-others",
+                layout("sheet", ...[...open, ...closed].map((one) => goalRow(view, one))),
+              ),
           turning("goals", view.memory.goalsOn, next, (goalsOn) => view.remember({ goalsOn })),
-        ),
-      ),
+        );
+      }),
       goalOpening(view),
     ),
     { means: "screen.objective.goals-means" },

@@ -12,6 +12,7 @@ import {
   layout,
   link,
   type Phrase,
+  paragraph,
   type Reading,
   row,
   said,
@@ -32,6 +33,7 @@ import {
   byAndWhen,
   documentAmong,
   joined,
+  noneOf,
   sentences,
   space,
   subjectAmong,
@@ -170,7 +172,9 @@ const missing = (view: ProjectView): View =>
 
 const objectiveIn = (view: ProjectView, { objective, condition, progress }: Work): View =>
   together(
-    objective === null ? layout("note", said("screen.project.no-objective")) : layout("small", byAndWhen(objective)),
+    objective === null
+      ? layout("note", said("screen.project.no-objective"))
+      : layout("stack", paragraph(wordsOf(objective.statement)), layout("small", byAndWhen(objective))),
     layout(
       "sheet",
       row({ key: "progress", mark: withIcon("status"), words: progressSaid(progress) }),
@@ -283,7 +287,7 @@ export function documents(view: ProjectView): View {
         state(readings.selection, (read) =>
           together(
             read.given.items.length === 0
-              ? layout("note", said("screen.project.documents-none"))
+              ? noneOf("screen.project.documents-none", read.given.withheld || read.given.sourceWithheld)
               : layout("sheet", ...selectedRows(view, read)),
             read.given.withheld || read.given.sourceWithheld
               ? layout("small", said("screen.projects.some-withheld"))

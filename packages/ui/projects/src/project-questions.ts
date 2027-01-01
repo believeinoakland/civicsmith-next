@@ -89,7 +89,10 @@ const listed = (view: ProjectView): View => {
   return state(readings.evidence, ({ items, next, withheld, sourceWithheld }) =>
     together(
       items.length === 0
-        ? layout("note", said(withheld ? "screen.projects.some-withheld" : "screen.project.questions-none"))
+        ? layout(
+            "note",
+            said(withheld || sourceWithheld ? "screen.projects.some-withheld" : "screen.project.questions-none"),
+          )
         : layout("sheet", ...items.map((one) => questionRow(view, one))),
       items.length > 0 && (withheld || sourceWithheld) ? layout("small", said("screen.projects.some-withheld")) : null,
       turning("evidence", memory.evidenceOn, next, (evidenceOn) => remember({ evidenceOn })),
