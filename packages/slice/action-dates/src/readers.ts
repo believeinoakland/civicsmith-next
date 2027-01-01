@@ -14,7 +14,7 @@ import { Eyes } from "./eyes.ts";
 import { clocksCiting, clocksForStep, clocksOf, datedActions, type HeldClock } from "./held.ts";
 import { everyAction } from "./page.ts";
 import { askReminder, reminderOf } from "./reminders.ts";
-import { basisOf, readingOf, takenBack } from "./shown.ts";
+import { basisOf, clockHeld, readingOf, takenBack } from "./shown.ts";
 import { DAY_UNTOLD } from "./stands.ts";
 import type { State } from "./state.ts";
 import { CLOCK, DEED, FEED, PROPOSED, UNDER_HOLD } from "./tables.ts";
@@ -51,9 +51,10 @@ export function openRequestsFor(
         date.owedBy === "them" &&
         !["met", "met_late", "waived", "taken_back", "nothing_owed", "source_ended"].includes(reading.stands),
     );
-    // That a day is stated is told, where it can't be told which, or it was found missing: to none as anything else.
-    const due =
-      closes === undefined ? null : closes.reading.unfound() ? DAY_UNTOLD : (closes.reading.due ?? DAY_UNTOLD);
+    // As the date is shown to the call, without the passage it may not see. That a day is stated is told, where it can't be
+    // told which, or it was found missing: to none as anything else.
+    const held = closes === undefined ? null : clockHeld(eyes, closes.date);
+    const due = held === null ? null : held.isDueUnfound === true ? DAY_UNTOLD : (held.due ?? DAY_UNTOLD);
     return [
       {
         ...{ action, to, asked: asked.at, closes: due as C.OpenRequest["closes"] },

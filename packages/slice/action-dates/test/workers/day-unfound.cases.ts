@@ -277,6 +277,13 @@ export const Cases = casesObject({
     };
     const days = (await closes("ann")).map((one) => (one == null ? null : dayOf({ due: one })));
     assert.deepEqual(days, ["2026-12-29", "2026-12-29"]);
+    // Of a day that they are told, whoever may not see the passage isn't told which it is.
+    const citing = ([one]: Awaited<ReturnType<typeof closes>>) =>
+      one != null && "trace" in one
+        ? (one.trace as { readonly citation: { readonly document: string } | null }).citation
+        : undefined;
+    assert.equal(citing(await closes("ann"))?.document, document);
+    assert.equal(citing(await closes("bo")), null);
     gives.set(document, false);
     const [untold] = await closes("ann");
     assert.ok(untold != null && "undetermined" in untold);

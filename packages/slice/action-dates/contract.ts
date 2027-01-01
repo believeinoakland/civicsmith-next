@@ -26,7 +26,7 @@
 // | `waived` | a member waived it |
 // | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on, and never where its day is unfound |
 // | `nothing_owed` | what it depended on was canceled |
-// | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended) |
+// | `source_ended` | the law it rests on, or the portion of it, ended before it fell due (rule: a date whose law ended), and its day is not unfound |
 // | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read; or its day wasn't found in the words cited for it (`isDueUnfound`), and its first day has passed, or its law ended before that |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
@@ -666,7 +666,8 @@ export const remindMe: Op<
  *  calendar file of their dates that are pending or possibly overdue, as text in the iCalendar form, which states
  *  the instant it was made. Each says in its own words what it is due by: the law, with its citation; the body's own
  *  commitment; what a report recommends or a contract states, never as the law's; what it must come before; the
- *  team's own window; or the day the other side stated, never as the law's. One counted in business days says
+ *  team's own window; or the day the other side stated, never as the law's. One whose day wasn't found in the words cited
+ *  for it says that, and a passage's own day then as nobody's. One counted in business days says
  *  whether a member confirmed the calendar. An uncertain one stands over every day it may fall on, and says that it
  *  is uncertain and why, as where the law lets its time start later than the receipt it is counted from. It is a file
  *  the member saves: there is no address to subscribe to. */
