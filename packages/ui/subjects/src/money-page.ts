@@ -5,7 +5,6 @@ import type { TeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type {
-  AuthorityChain,
   FactLabel,
   FactListed,
   FactRead,
@@ -15,7 +14,7 @@ import type {
   Party,
   SetAct,
 } from "@civicsmith/substrate-money";
-import type { AmountCheck, Reconciled, SumChosenAsked } from "@civicsmith/substrate-money-sums";
+import type { AmountCheck, AuthorityChain, Reconciled, SumChosenAsked } from "@civicsmith/substrate-money-sums";
 import {
   type Ask,
   called,

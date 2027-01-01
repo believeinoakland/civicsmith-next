@@ -399,7 +399,7 @@ function authority({ readings, liking }: MoneyView): View {
               ),
             ),
             held ? null : note("screen.money.authority-none"),
-            cut === null ? null : undetermined(said(codeWord("money", cut))),
+            cut === null ? null : undetermined(said(codeWord("money-sums", cut))),
           ),
         ),
         note(LEVELS[level]),

@@ -151,6 +151,7 @@ export async function readFactRun(
     states: new Figures(state, ctx, [id]).held(id),
     mayBeOne: mayBeOneOfAll(state, ctx, row),
     standings: standingsSaid(state, ctx, id),
+    ties: [],
     removed: besideRemoved(state, ctx, row),
   });
 }

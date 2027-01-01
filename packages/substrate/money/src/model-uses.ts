@@ -101,11 +101,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       limit: limit(500),
     }),
   },
-  authority_chain: {
-    purpose:
-      "Follow a money fact up to the acts that authorized the spending. `removed` names a document from which something of those acts was removed, and the day: say so, since one may be missing.",
-    args: oneFact,
-  },
   follow_flow: {
     purpose:
       "Follow money from one entity to others, each hop cited. A hop is a figure of money that may only be planned or committed, so never call it a payment by this alone: read its `phase`, `stage` and `period` by `read_money_fact`, with the hop's `id`. `undetermined` stands on a hop whose period lies before the moment asked, or isn't known. `removed` names a document from which something this rests on was removed, and the day: say so, since a hop may be missing.",

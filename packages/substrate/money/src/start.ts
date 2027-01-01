@@ -19,7 +19,7 @@ import { forgetMoneyWords } from "./expunged.ts";
 import { seenRow } from "./facts.ts";
 import { sayWhetherSameRun } from "./figures.ts";
 import { moneyFind } from "./find.ts";
-import { authorityChainRun, flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
+import { flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -91,7 +91,6 @@ export function startMoney(
     provide(D.actInSet, actInSetRun),
     provide(D.readSet, readSetRun),
     provide(D.setsOf, setsOfRun),
-    provide(D.authorityChain, authorityChainRun),
     provide(D.followFlow, followFlowRun),
     provide(D.setFundType, setFundTypeRun),
     provide(D.fundTypeOf, fundTypeOfRun),

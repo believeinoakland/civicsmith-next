@@ -44,7 +44,14 @@ const trail = (facts: readonly MoneyFact[], project: string | null = null): Read
             is: "read",
             value: {
               given: {
-                ...{ fact, adjustments: [], standings: [], removed: [], mayBeOne: { facts: [], more: false } },
+                ...{
+                  fact,
+                  adjustments: [],
+                  standings: [],
+                  ties: [],
+                  removed: [],
+                  mayBeOne: { facts: [], more: false },
+                },
                 states: { states: [], others: [], said: [], removed: [] },
               },
               names: NAMES,
