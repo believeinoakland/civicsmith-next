@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { type MoneyFactId, recordFact, registerFigureReader } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { matchOccurrence, occurrencesOf } from "../../contract.ts";
+import { matchOccurrence, occurrencesOf, setAgainst } from "../../contract.ts";
 import {
   at,
   captured,
@@ -115,4 +115,49 @@ export const Cases = casesObject({
     assert.deepEqual(await readFrom(await paid("2026-02-26")), ["met_late", null], "it can't be told of that one");
     assert.deepEqual(await readFrom(await paid(NO_DAY)), ["undetermined", "due_day_not_found"]);
   },
+
+  // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  "money read from a figure that wasn't found is neither over nor under a term, nor left out by a day that wasn't":
+    async (s) => {
+      const w = await lacking(s);
+      const [clerk, vendor] = [await entity(w), await entity(w, "institution", "Harbour Waste Co.")];
+      const other = await entity(w, "institution", "Acme Paving");
+      const paid = (to: string, figure: string, on: string, source?: { readonly fact: MoneyFactId }) =>
+        payment(w, clerk, to, figure, [], false, { period: day(on), fiscal: null }, source);
+      const noAmount = await paid(other, "$90,000", "2026-02-01");
+      const noDay = await paid(other, "$80,000", NO_DAY);
+      const doc = page(captured(w));
+      const law = await norm(w, {
+        period: {
+          start: { stated: true, date: day("2010-01-01"), cites: doc },
+          end: { stated: true, date: day("2026-02-20"), cites: doc },
+        },
+      });
+      const capped = (cap: MoneyFactId) => {
+        const performance = { act: "pay no vendor more than the cap", moneyFacts: [cap], reaches: [vendor] };
+        return declared(w, fields(clerk, law, { modality: "prohibition", performance }));
+      };
+      const sure = await capped(await paid(other, "$2,000", "2026-02-01"));
+      const unsure = await capped(await paid(other, "$2,000", "2026-02-01", { fact: noAmount }));
+      const large = await paid(vendor, "$2,500", "2026-02-02");
+      const beneath = await paid(vendor, "$2,600", "2026-02-03", { fact: noAmount });
+      // Both are after the rule's last day; of the second alone the day rests on one that wasn't found.
+      await paid(vendor, "$1,500", "2026-02-26");
+      const undated = await paid(vendor, "$1,600", "2026-02-26", { fact: noDay });
+      const against = async (obligation: string) => {
+        const { items } = await looked(w, setAgainst, { obligation, period: null });
+        return new Map(items.map(({ fact, comparison }) => [fact, comparison]));
+      };
+      const [told, untold] = ["higher", "undetermined"];
+      assert.deepEqual(
+        await against(sure),
+        new Map([
+          [large, told],
+          [beneath, untold],
+          [undated, "lower"],
+        ]),
+      );
+      assert.deepEqual(new Set((await against(unsure)).values()), new Set([untold]), "by the term's own");
+    },
 });

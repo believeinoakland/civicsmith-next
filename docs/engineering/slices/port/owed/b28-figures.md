@@ -10,3 +10,4 @@
 - `substrate/analysis` `FiguresWait` -> none: two facts more in its detail, which `ui/subjects` draws here and `edge/words` has the words of.
 - `slice/projects` `InstanceRead` -> none: its words alone.
 - `ui/subjects` `calculation` -> none: its words alone.
+- `substrate/obligations` `setAgainst` -> none: no package asks it, only an AI's tool. An amount that wasn't found in the words cited, its own or that of the figure it was read from, compares as `undetermined`, which the contract has already.
