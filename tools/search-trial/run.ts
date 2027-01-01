@@ -2,10 +2,11 @@
 // repository, puts the drawn papers among them, has both read and indexed inside workerd by the packages themselves, asks
 // each question once, and writes what came of each, as JSON, to that folder. It asks no AI.
 //
-//   node tools/search-trial/run.ts <folder> <seed> <questions of a kind> <real pages> <name of the run> [few | <part>/<parts>]
+//   node tools/search-trial/run.ts <folder> <seed> <questions of a kind> <real pages> <name of the run> [few | <part>/<parts> | missed:<run>]
 //
 // With `few`, only the first questions are asked, and one over a few papers that one message takes whole, to try the harness.
 // With `0/4` only each fourth question from the first is asked, so that four runs of the same record share them.
+// With `missed:small` only the questions are asked of which the run `small` handed over not every needed page.
 //
 // The folder has `real.json`, a list of `{ i, u, pages }`, and `txt/<i>.txt`, the text that `pdftotext` took of each.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -116,11 +117,21 @@ console.log(
 );
 
 const [part = 0, parts = 1] = few.includes("/") ? few.split("/").map(Number) : [];
+const earlier = few.startsWith("missed:") ? few.slice("missed:".length) : null;
+const missed =
+  earlier === null
+    ? null
+    : (
+        JSON.parse(readFileSync(join(folder, "runs", earlier, "judged.json"), "utf8")) as readonly {
+          readonly id: string;
+          readonly allHanded: boolean;
+        }[]
+      ).flatMap(({ id, allHanded }) => (allHanded ? [] : [id]));
 const trial: Trial = {
   documents: record.map(({ id, title, pages }) => ({ id, title, pages: pages.length })),
   questions: [
     ...questions
-      .filter((_, n) => (few === "few" ? n < 4 : n % parts === part))
+      .filter(({ id }, n) => (missed !== null ? missed.includes(id) : few === "few" ? n < 4 : n % parts === part))
       .map(({ id, asks }) => ({ id, asks, within: "whole" as const })),
     ...(few !== "few"
       ? []

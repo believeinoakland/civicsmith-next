@@ -133,6 +133,11 @@ const NARROWED_BY = 3;
 /** How many of the nearest pages are read for the numbers that stand with a name, and how many numbers are searched. */
 const READ_FOR_NUMBERS = 12;
 const NUMBERS = 3;
+/** The most pages of one such number that come directly behind the page that it was read on. So the numbers of a page that was
+ *  found wrongly take the place of so many pages for each number, and no more. */
+const BEHIND = 5;
+/** How many of the nearest pages come with the one before and the one after them; the others come by themselves. */
+const WITH_NEIGHBOURS = 10;
 /** After so many pages one after another for which there was no room, the message is full. */
 const NO_ROOM = 5;
 
@@ -302,27 +307,33 @@ async function nearestOf<Within>(
   const reader = readerOf(looks);
   // One step on: a number of a contract or a case that stands in a sentence with a name of the question, on a page found.
   const names = lists.filter(({ one, isCut }) => !isCut && one.kind === "name").map(({ one }) => one);
-  const numbers = new Set<string>();
+  const readOn = new Map<string, Hit>();
   for (const { hit } of names.length === 0 ? [] : inOrder(lists).slice(0, READ_FOR_NUMBERS))
     for (const number of numbersBeside((await reader.page(hit))?.text ?? "", names))
-      if (!question.includes(number)) numbers.add(number);
-  for (const says of [...numbers].slice(0, NUMBERS)) {
+      if (!question.includes(number) && !readOn.has(number)) readOn.set(number, hit);
+  const followed: Followed[] = [];
+  for (const [says, page] of [...readOn].slice(0, NUMBERS)) {
     const one: Sought = { kind: "number", says, query: `"${says}"` };
     const listed = await search([one]);
-    if (listed.hits.length > 0 && !listed.isCut) lists.push({ one, isFromPage: true, ...listed });
+    if (listed.hits.length === 0 || listed.isCut) continue;
+    lists.push({ one, isFromPage: true, ...listed });
+    // One on more pages than a search lists is no single case's: an account's, or a form's. Its pages stand where they weigh.
+    if (!listed.isMore) followed.push({ page, hits: listed.hits });
   }
 
-  // Each page with the one before and the one after it, or by itself where those have no room, until the message is full.
+  // The nearest pages with the one before and the one after them, or by themselves where those have no room, and then the others
+  // by themselves, until the message is full.
   const message = new Message(room);
-  const ordered = inOrder(lists);
+  const ordered = withFollowed(inOrder(lists), followed);
   let without = 0;
-  for (const { hit } of ordered) {
+  for (const [n, { hit }] of ordered.entries()) {
     if (without >= NO_ROOM) break;
     const title = titles.get(hit.document) ?? titleOf(null);
     const own = await reader.page(hit);
     if (own === null) continue;
     const isIn =
-      message.takes(hit.document, title, await reader.around(hit)) || message.takes(hit.document, title, [own]);
+      (n < WITH_NEIGHBOURS && message.takes(hit.document, title, await reader.around(hit))) ||
+      message.takes(hit.document, title, [own]);
     without = isIn ? 0 : without + 1;
   }
   return {
@@ -339,9 +350,31 @@ async function nearestOf<Within>(
   };
 }
 
+type Ordered = { readonly hit: Hit; readonly by: readonly string[] };
+/** A number of a contract or a case that was searched: the nearest page that it was read on, and the pages that have it. */
+type Followed = { readonly page: Hit; readonly hits: readonly Hit[] };
+/** Pages in their order, with those of a number directly behind the page that it was read on: a paper that has the number alone
+ *  is about the same matter, whatever else of the question it has. Of several numbers of one page the rarest comes first, and a
+ *  page that stands nearer already stays where it is. */
+function withFollowed(ordered: readonly Ordered[], followed: readonly Followed[]): readonly Ordered[] {
+  const rarest = [...followed].sort((one, other) => one.hits.length - other.hits.length);
+  const placed = new Map<string, Ordered>();
+  const byKey = new Map(ordered.map((one) => [keyOf(one.hit), one] as const));
+  for (const one of ordered) {
+    const key = keyOf(one.hit);
+    if (!placed.has(key)) placed.set(key, one);
+    for (const { page, hits } of rarest) {
+      if (keyOf(page) !== key) continue;
+      const behind = hits.filter((hit) => !placed.has(keyOf(hit))).slice(0, BEHIND);
+      for (const hit of behind) placed.set(keyOf(hit), byKey.get(keyOf(hit)) ?? { hit, by: [] });
+    }
+  }
+  return [...placed.values()];
+}
+
 /** The pages of some lists, the nearest first: the one whose words on it weigh the most together, and of those alike the one that
  *  stands first in a list of its rarest. */
-function inOrder(lists: readonly Listed[]): readonly { readonly hit: Hit; readonly by: readonly string[] }[] {
+function inOrder(lists: readonly Listed[]): readonly Ordered[] {
   const pages = new Map<string, { readonly hit: Hit; readonly by: string[]; weight: number; best: number }>();
   for (const listed of [...lists].sort((one, other) => weightOf(other) - weightOf(one)))
     for (const [place, hit] of listed.hits.entries()) {
