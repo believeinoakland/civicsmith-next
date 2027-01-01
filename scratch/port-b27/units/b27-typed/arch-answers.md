@@ -1,0 +1,4 @@
+# Arch #42, 1 January 2027, 08:51 UTC (governs over paper.md and paper-read.md)
+- Ruling 4 stands as it is, not narrower: s9p9w3 says that no sentence of fact can rest on such an amount, and a sum worked out from it rests on it no less. Kept with it, whatever a reader changes: "not found" comes only from text read whole and by no machine, and "can't be told" holds nothing up (ruling 6).
+- To settle in the paper first: a figure that no page prints because the member counted or added it up (a count of rows, a sum of lines). Cited to the passage it reads "not found" though it is honest, and would hold the finding up. So the page says beside "not found" how to go on: put the figure or the passage right, or, for what was counted or added, have it worked out from the rows or the figures themselves, if a recipe for it is there. If none is, tell Arch which cases are left.
+- The fold on s9p9w3 comes with that landing: file and line as now. nmnshfj79 goes with it: agreed.

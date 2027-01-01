@@ -14,3 +14,6 @@
 - 08:46 ARCH: nw0abr6yk stays open (rest Port's, landing after); n2mq7rpm8, nx139b0s0 are met and close: ids.txt + pr.md to follow (with cure's part). Wants ONE number of needless runs when the list is through: ours 6 so far (3 #25, 1 withdrawal, 1 names, 1 cure), Port 6 + 1 file-names.
 - 08:47 TYPES over filings' + words' users on c1af71ab4d: see output; joint ff to 41c8738008 (old-slice, old-ui, owed line).
 - 08:48 OLD-REST done: nothing to mend (41c8738008 stays). Last leftovers (10 new cases, limitsOnce) to a worker, with port-<x>-left.md.
+- 08:50 TYPED paper ready (b27-typed/paper.md), BLIND READER going; Arch asked about its ruling 4 (answers into arch-answers.md). Port's files to ask after the reading. LAST leftovers worker (b27-old/last.md) + UNPAID drawer going.
+- 08:50 UNPAID paper ready (b27-unpaid/paper.md): (a) n52y6r719, 42 lines + 70 of cases, all ours, BLIND READER going. (b) real only for a figure read from a TABLE, weight 3, no screen reaches it: NO build now; its notice (text from the paper's section on b) is raised on obligations Match AFTER Arch has closed the landing's notices (replaces (b) in the list above).
+- 08:51 ARCH on TYPED: b27-typed/arch-answers.md (ruling 4 stands; counted/added figures need a way on; nmnshfj79 in). Blind reader told.
