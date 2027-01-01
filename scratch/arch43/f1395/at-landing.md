@@ -5,3 +5,5 @@ Item 1395 (Port B #28: units 1, 3, 5), for its record:
 - To add on the final head: rulings 37 (a split refused while two events are joined) to `hwv8dh`, 14 (put off or canceled: no day) to `w1n2k5`; w1n2k5's last sentence (a tie to a withdrawn event can't be taken back) goes as Port B mends it; `hwv8dh` "No screen offers this yet" stays until 1396.
 - The figures unit and the keepers unit weren't in b695e54cf3: hold fold-worked, parts of s9p9w3, 8vc2p7 and 2pb6vf against the final head; add nc19ynjy1 and n3x6ybnyc to close.txt if met; nwqmzmaqd is mended in this landing.
 - s9p9w3: "and a list that shows its result" stands on #29 building (a) of 13:38 UTC (calculationsOfRun marks each item); check that it is in the merged head.
+- The last sentence of 8vc2p7 ("what was worked out from these since") stands on #29's mend of standsOn; if it isn't in the merged head, take the sentence out. If it covers an event by which the rule behind a duty begins or ends, the "(Not built yet: ...)" of 2pb6vf goes, and nj1rr41cy's second report is met.
+- Ruling (a) of 13:38 UTC (a list tells of a figure not found) is a new ruling of the description.
