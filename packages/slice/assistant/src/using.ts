@@ -253,8 +253,9 @@ const MEMBERS_ONLY: MembersOnlyUncounted = "members_only_uncounted";
  *  only what members alone may read found nothing, and whoever shows a sentence on it says so beneath. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 function lookedAs({ level, state, condition, subject }: LookGiven): ReadInRun["looked"] {
-  const isEmpty = state === "looked_absent" || (condition as string | null) === MEMBERS_ONLY;
-  if (state === "looked_indeterminate" && !isEmpty) return null;
+  const isUntold = state === "looked_indeterminate";
+  if (isUntold && (condition as string | null) !== MEMBERS_ONLY) return null;
+  const isEmpty = isUntold || state === "looked_absent";
   return { level, found: !isEmpty, of: subject.kind === "entity" ? subject.entity : null };
 }
 
