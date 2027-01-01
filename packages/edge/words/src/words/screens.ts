@@ -5251,7 +5251,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "To sign for a complete copy you need a signing key of your own that an administrator has approved. You make and register one on your account.",
   },
   "screen.team.copy-lacks": {
-    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared.",
+    en: "A reduced copy leaves out who your team's sources are, what is held of them, and words that may name who gave something. Like a complete one, it leaves out leads that their authors haven't shared. Where a locked copy of something removed stays for a litigation hold, both kinds leave it out. Until such a hold ends, keep every Civicsmith that it stood in, even once your team's record is in another. This is said here hold or none.",
+    protected: true,
   },
   "screen.team.copy-lacks-leads": {
     en: "Leads that their authors haven't shared. Each author is told, so that they can keep their own.",

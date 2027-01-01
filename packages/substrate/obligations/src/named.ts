@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
 import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
+import { keysKnown, ownIds } from "./event-keys.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { lastNamed } from "./how-far.ts";
 import {
@@ -143,7 +144,9 @@ function amongEvents(state: ObligationsState, ctx: CallContext, held: Held, key:
   if (given.kind !== "event" || !isOwed(fields)) return NONE;
   const ids = eventIdsConcerning(state.time, ctx, given.entity, given.eventKind);
   if (!ids.ok) return { ...NONE, unread: [{ source: "events", why: "refused", code: ids.code as ForeignCode }] };
-  const ref = ids.value.find((one) => occurrenceKeyOf(id, "event", one) === key);
+  const isKey = (one: string): boolean => occurrenceKeyOf(id, "event", one) === key;
+  // Those that stand first, and only then by the ids that the events joined into each had.
+  const ref = ids.value.find(isKey) ?? ids.value.find((one) => ownIds(state, ctx, one).some(isKey));
   return ref === undefined ? NONE : ofEvent(state, ctx, held, ref);
 }
 
@@ -161,7 +164,6 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
   const id = text(held.row.id) as ObligationId;
   const fields = fieldsOf(held);
   const { trigger: gives } = fields;
-  if (gives.kind === "event") return amongEvents(state, ctx, held, key);
   const today = dayOf(state, asOf);
   const windows =
     gives.kind === "recurrence"
@@ -185,7 +187,9 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
 
 /** The instance the key names of the obligation's trigger as its current version gives it and the call sees it, of a
  *  recurrence no further past the instant asked than is looked ahead; or `null`, with what could not be read. One that
- *  the obligation's withdrawal came before starts no occurrence, so it is none. */
+ *  the obligation's withdrawal came before starts no occurrence, so it is none. The key that an occurrence had before its
+ *  event was joined into another names that of the one that stands, where the call sees something of the joined one. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function triggerNamed(
   state: ObligationsState,
   ctx: CallContext,
@@ -193,14 +197,29 @@ export async function triggerNamed(
   key: string,
   asOf: string,
 ): Promise<Found> {
+  if (fieldsOf(held).trigger.kind === "event") return eventNamed(state, ctx, held, key);
   const known = recorded(state, ctx, held, key);
   const { trigger } = known;
-  const found =
-    trigger !== null && occurrenceKeyOf(text(held.row.id) as ObligationId, trigger.kind, trigger.ref) === key
-      ? known
-      : await among(state, ctx, held, key, asOf);
+  const isKnown =
+    trigger !== null && occurrenceKeyOf(text(held.row.id) as ObligationId, trigger.kind, trigger.ref) === key;
+  return unlessAfter(state, ctx, held, isKnown ? known : await among(state, ctx, held, key, asOf));
+}
+
+/** The same of an obligation that an event sets running, in the turn that asks: nothing is waited for, so no event is
+ *  joined or parted between this and what its caller does by it. */
+export function eventNamed(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
+  const known = recorded(state, ctx, held, key);
+  const { trigger, resting } = known;
+  const isKnown =
+    trigger !== null && keysKnown(state, ctx, { obligation: text(held.row.id), trigger, resting }).includes(key);
+  return unlessAfter(state, ctx, held, isKnown ? known : amongEvents(state, ctx, held, key));
+}
+
+/** What was found, but for one that the obligation's withdrawal came before. */
+function unlessAfter(state: ObligationsState, ctx: CallContext, held: Held, found: Found): Found {
+  const { trigger, resting } = found;
   const isAfter =
-    found.trigger !== null &&
-    afterWithdrawal(state, ctx, fieldsOf(held), found.trigger, found.resting, textOrNull(held.row.withdrawn_at));
+    trigger !== null &&
+    afterWithdrawal(state, ctx, fieldsOf(held), trigger, resting, textOrNull(held.row.withdrawn_at));
   return isAfter ? NONE : found;
 }
