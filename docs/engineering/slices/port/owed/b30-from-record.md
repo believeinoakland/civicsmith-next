@@ -1,6 +1,6 @@
 # `found/ai-jobs`: a question answered from the record, the job alone
 
-The first half of item [1407](../../../../harvest/rulings/1407.md)'s driver: the job `answer_from_record` (`answerFromRecord`), the question for other words (`otherWords`), and the numbers of contracts and cases in a text (`numbersOfMatters`). The words are those of [`ai-answering-faults.md`](ai-answering-faults.md), §3. Nobody calls the jobs yet, no team is offered them (`JOBS_OFFERED` is empty, canon `3axwg0`), and no AI was asked.
+The first half of item 1407's driver: the job `answer_from_record` (`answerFromRecord`), the question for other words (`otherWords`), and the numbers of contracts and cases in a text (`numbersOfMatters`). The words are those of [`ai-answering-faults.md`](ai-answering-faults.md), §3. Nobody calls the jobs yet, no team is offered them (`JOBS_OFFERED` is empty, canon `3axwg0`), and no AI was asked.
 
 ## Owes
 
