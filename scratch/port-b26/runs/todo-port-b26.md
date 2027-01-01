@@ -268,3 +268,5 @@
 - 08:22 PORT #46 = session_01RAN5enzFLDWApRuzfdR23i follows #45; builds nc0e1h7t1 on claude/br-file-names, into the same landing if read in time. Tell it #27's id, and when e7bcc8faab is in sm-b26-joint
 - 08:24 UNFOUND2 built 2d19d4d772, READER going (also 'who must act' of project-stances + projects)
 - 08:26 PORT #46: nc0e1h7t1 (claude/br-file-names) into the landing if read in time: suites of slice/filings + ui/action LAST in the list. 2-4 (nwxwey0n8, nwz2hvms2) waits for cure's final head. Tell Arch + Port the head on which the list begins. CURE builder at 407K told to commit + stop cleanly
+- 08:28 TYPES of the joint green; e7bcc8faab merged in: claude/sm-b26-joint e8b986e753
+- 08:30 MATCH built e31bd92491, READER going. Page being finished; #27 starts now, #26 stays until cure + unfound2 reader + match reader have ended
