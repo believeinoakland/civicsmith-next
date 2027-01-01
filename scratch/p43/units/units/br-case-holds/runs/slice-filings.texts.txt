@@ -1,0 +1,12 @@
+(node:13001) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/texts.test.ts
+
+▶ texts.cases.ts
+  ✔ a text goes through its versions and approvals, is sent by the version that went, and is as before once that is taken back (3788.136094ms)
+  ✔ what refuses an approval is told before it by the judge that refuses it, with each sentence and blank it is about (25941.96721ms)
+  ✔ nobody approves a text of which something moved since they read it, and one approved is told to have moved (2727.486753ms)
+  ✔ a member who sees less reads that something is withheld, approves nothing that rests on it, and loses none of it (9355.492706ms)
+  ✔ an approved file is kept from whom something it prints is, and from nobody for what its action took up since (6692.104527ms)

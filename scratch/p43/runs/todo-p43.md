@@ -47,3 +47,4 @@
 - 03:41 WALK 2 story 1 DONE (22 of 22). Filer files 1-10, 1-11, 1-12. LEFT: stories 4, 5, 6 and the look a day later.
 - 03:43 PORT B #24 builds nygr4g9e9 in slice/determinations etc. (claude/sm-b24-figures); raises two notices ours: a case's sentence on a conflict a member laid between two amounts (case-document, case-words; WEIGHT 1, before any publishing; take it right after 1387), and a case resting on a calculation (weight 2).
 - 03:45 weight-1 notice on the case = ngb2rr4r5 (slice/contradiction SideShown -> case-checks, case-document, case-words, ui/published); mended by MoneyFact.inText of claude/sm-b24-figures: build on that branch or after Port B's landing.
+- 04:00 joint's list 98 of 124. Port B may change ui/published, ui/case (csv) after 1387 is on main.

@@ -11,3 +11,6 @@
 | slice/case-checks duty-not-shown, its second run | PROGRAM (stands on main too) | a cited duty's key, 32 hexadecimal characters, read as a telephone number in about 1 of 43 cases and voided the case; by chance, seen in a case that had passed before | no |
 | slice/case-checks event-not-shown | case (behind it an older flaw, open: see the report) | the record flags a question whose leg names an event once its day moves, by a hidden paper too; the case reads that as finding_moved beside conflict_moved | yes |
 | slice/case-checks legs | PROGRAM (this branch) | read by the project's own sight, a duty under the whole text of a sold standard lost the paper that holds it, so the case neither carried it nor said what its rule is held in | no (an older case, unchanged) |
+| slice/case-checks stale-again | case (its world) | the shared world registers no reader of whom an amount is limited to, so nothing resting on one could be cited as open | yes |
+| slice/success-records undone (and undone-unseen, mended unrun) | case | the helper marks the whole letter; the program quotes only a marked place | yes |
+| slice/litigation-holds locks | PROGRAM (this branch) | the item "a dispute is over" had neither door nor option, so the feed refused all of a member's items about holds | yes |
