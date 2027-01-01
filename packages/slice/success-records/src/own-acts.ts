@@ -4,6 +4,7 @@
 // whatever may have moved while it was gathered. Where nothing may be waited for, as when a case is told what moved,
 // `restsNow` walks the same questions by what is held of them.
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import type { Evidence } from "@civicsmith/slice-determinations";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
@@ -47,7 +48,8 @@ type Rests = {
 export type Gathered = { readonly project: Id<string>; readonly rests: ReadonlyMap<string, Rests> };
 
 /** What has become of a thing by which a leg on it shows nothing now. A duty is `gone` so, and a connection `underived`, only
- *  where it is to all who may read the finding (`dutyGone`): the whole record is told of papers too that not all of them may see. */
+ *  where it is to all who may read the finding (`dutyGone`), or to the project itself by its own papers: the whole record is
+ *  told of papers too that the project may not see. */
 const SHOWS_NOTHING: ReadonlySet<LegConditionCode> = new Set<LegConditionCode>([
   "out_of_use",
   "account_withdrawn",
@@ -57,8 +59,18 @@ const SHOWS_NOTHING: ReadonlySet<LegConditionCode> = new Set<LegConditionCode>([
   "underived",
 ]);
 
-/** What one finding of a chain rests on: its legs that support it, but for a hunch and one that shows nothing now. */
-function restsIn(state: State, chain: Chain, question: string, answer: Answer): Rests {
+type Leg = NonNullable<ReturnType<Chain["findings"]["get"]>>["legs"][number];
+/** Whether a duty or a connection that a leg names is none any more to the sight of a chain, while it is one still to some
+ *  who may read the finding. */
+const isGoneToSome = ({ target, conditions, dutyGone }: Leg): boolean =>
+  (target.kind === "occurrence" || target.kind === "derived_connection") &&
+  !dutyGone &&
+  conditions.some(({ what }) => what === "gone" || what === "underived");
+
+/** What one finding of a chain rests on: its legs that support it, but for a hunch and one that shows nothing now. `own` is
+ *  the same chain by what is open to all the project, where something in it is gone to some alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function restsIn(state: State, chain: Chain, own: Chain | null, question: string, answer: Answer): Rests {
   const read = chain.findings.get(question);
   const facts = chain.facts.get(question);
   // An answer given while the chain was read is another than the one it read.
@@ -66,12 +78,15 @@ function restsIn(state: State, chain: Chain, question: string, answer: Answer): 
     return { answer, leaves: [], under: [], unread: true };
   const on = new RestsOn(state);
   let unread = false;
-  for (const [n, { target, conditions, dutyGone }] of read.legs.entries()) {
+  for (const [n, leg] of read.legs.entries()) {
     const fact = facts[n];
     if (fact === undefined || fact.role !== "supports" || fact.hunch) continue;
-    const isGone = (target.kind !== "occurrence" && target.kind !== "derived_connection") || dutyGone;
-    const isToSome = (what: LegConditionCode) => !isGone && (what === "gone" || what === "underived");
-    if (conditions.some(({ what }) => SHOWS_NOTHING.has(what) && !isToSome(what))) continue;
+    const { target, conditions } = leg;
+    const isToSome = isGoneToSome(leg);
+    const its = isToSome ? own?.findings.get(question)?.legs.find((one) => one.leg === leg.leg) : undefined;
+    if (its?.seen && isGoneToSome(its)) continue;
+    const told = isToSome ? conditions.filter(({ what }) => what !== "gone" && what !== "underived") : conditions;
+    if (told.some(({ what }) => SHOWS_NOTHING.has(what))) continue;
     if (fact.inherits?.from === "unread") unread = true;
     else on.add(target);
   }
@@ -143,6 +158,13 @@ function legsOf(state: State, question: Id<string>, version: string): BasisHeld[
   }
 }
 
+/** The record by what is open to all the project. */
+const ownSight = ({ given }: State, project: Id<string>): CallContext =>
+  ({
+    ...given.whole(),
+    sight: { projects: [project], skeleton: [], administers: false },
+  }) as unknown as CallContext;
+
 /** Reads what the questions among what is given rest on, by the sight of the whole record. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 export async function ownActsOf(state: State, project: Id<string>, given: readonly Evidence[]): Promise<Gathered> {
@@ -167,13 +189,17 @@ export async function ownActsOf(state: State, project: Id<string>, given: readon
       rests.set(question, { answer, leaves: [], under: [], unread: true });
       continue;
     }
+    const isToSome = [...chain.value.findings.values()].some(({ legs }) => legs.some(isGoneToSome));
+    const own = isToSome ? await chainOf(reading, ownSight(state, project), asked) : null;
     // One chain tells of all the questions beneath it, each at the version it stands on.
     const beneath: Id<string>[] = [question];
     for (let one = beneath.pop(); one !== undefined; one = beneath.pop()) {
       if (rests.has(one)) continue;
       const its = answerNow(state, project, one);
       const found =
-        its === null ? { answer: its, leaves: [], under: [], unread: false } : restsIn(state, chain.value, one, its);
+        its === null
+          ? { answer: its, leaves: [], under: [], unread: false }
+          : restsIn(state, chain.value, own?.ok ? own.value : null, one, its);
       rests.set(one, found);
       for (const { question: next, published } of found.under) (published ? waiting : beneath).push(next);
     }
