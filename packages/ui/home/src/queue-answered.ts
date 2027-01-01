@@ -4,6 +4,8 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
+  expunged,
+  gap,
   layout,
   moment,
   row,
@@ -12,7 +14,9 @@ import {
   state,
   strong,
   together,
+  undetermined,
   type View,
+  type ViewPart,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
@@ -99,6 +103,66 @@ function didRow(view: QueueView, one: Did, at: number): View {
   }
 }
 
+// ---- what was put off for the whole team ----
+
+type Noticed = Answer<"noticedFindings">["items"][number];
+/** What was noticed: a duty by what it is, with the way to its page, else by what its check is called. */
+const noticed = ({ check, source }: Noticed, names: Answer<"namesOfObligations">): ViewPart =>
+  source === "overdue_obligation"
+    ? titled({ kind: "obligation", id: check, title: names.find(({ id }) => id === check)?.name?.act ?? null })
+    : called(check);
+/** One thing left for later or set aside for the whole team: by whom, when and why; and bringing it back, which any
+ *  member may. */
+// canon:bwp4zd — Setting a finding aside is recorded with its reason
+// canon:6mjkke — Your queue
+function putOffRow(view: QueueView, one: Noticed, names: Answer<"namesOfObligations">): View | null {
+  const { decision, finding } = one;
+  if (decision === null) return null;
+  const { by, did, why } = decision;
+  return row({
+    key: `put-off-${finding}`,
+    mark: withIcon(did === "deferred" ? "clock" : "refused"),
+    words: [strong(said(codeWord("understanding", did))), space, noticed(one, names)],
+    beneath: [
+      said({ key: "screen.queue.put-off-by", values: { member: by } }),
+      // Each of these is given with a reason, so that none is one this member may not read.
+      why === null ? gap("withheld") : why.words === null ? expunged : written(why.words),
+    ],
+    end: moment(decision.at),
+    says: act(OPS.decideNoticed, {
+      key: `back-${finding}`,
+      label: "screen.queue.bring-back",
+      tone: "quiet",
+      reason: "none",
+      args: () => ({ finding, project: null, decide: "open" as const, reason: null }),
+      ...toldOf(view, OPS.decideNoticed),
+    }),
+  });
+}
+/** What was left for later or set aside for the whole team, for everybody; nothing where nothing is, and that some could
+ *  not be read where that is so. What more was found of since is on the list again, and not here. */
+// canon:rmtb4v — Silence is earned, and only a member re-points a reference
+function putOff(view: QueueView): View | null {
+  const { memory, readings, remember } = view;
+  const reading = asked(readings.putOff);
+  if (reading.is === "waiting") return null;
+  const about = (body: ViewPart): View =>
+    section("screen.queue.put-off", body, { means: "screen.queue.put-off-means" });
+  if (reading.is !== "read") return about(state(reading, () => null));
+  const { given, each } = reading.value;
+  const [read] = each;
+  const names = read?.is === "read" ? read.value : [];
+  const rows = given.items.flatMap((one) => (one.decision?.foundSince === false ? [putOffRow(view, one, names)] : []));
+  const turned = turning("put-off", memory.putOffTurned, given.next, (putOffTurned) => remember({ putOffTurned }));
+  if (rows.length === 0 && given.unread.length === 0 && turned === null) return null;
+  return about([
+    rows.length === 0 ? null : courtBefore(view, [OPS.decideNoticed]),
+    rows.length === 0 ? null : layout("sheet", ...rows),
+    given.unread.length === 0 ? null : layout("small", undetermined(said("screen.queue.put-off-unread"))),
+    turned,
+  ]);
+}
+
 /** What a task asked for, which reads of one that is done as its kind's name, said of one that waits, does not. */
 const taskOf = (kind: string): View =>
   kind === "authority_undetermined" || kind === "check_asked" ? said(codeWord("feed", kind)) : kindNamed(kind);
@@ -152,11 +216,13 @@ export const answered = (view: QueueView): View => {
           all.length === 0
             ? layout("note", said("screen.queue.did-none"))
             : layout("sheet", ...all.map((one, at) => didRow(view, one, at))),
+          layout("small", said("screen.queue.did-unlisted")),
           turning("answered", memory.answersTurned, next, (answersTurned) => remember({ answersTurned })),
         ),
       ),
       { means: "screen.queue.did-means" },
     ),
+    putOff(view),
     lately(view),
   );
 };

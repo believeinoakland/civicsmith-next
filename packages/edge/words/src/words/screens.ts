@@ -1921,7 +1921,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.check-taken-by": { en: "taken by" },
   "screen.question.check-untaken": { en: "nobody has taken it yet" },
   "screen.question.check-what": { en: "What to look at" },
-  "screen.question.checked-by": { en: "checked by" },
   "screen.question.checks": { en: "Checks asked for" },
   "screen.question.checks-none": { en: "Nobody has asked for a check of this." },
   "screen.question.chosen-unread": {
@@ -2248,7 +2247,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.move-supports": { en: "Move it to the other side: it supports the answer" },
   "screen.question.moved-for-project": { en: "For this project" },
   "screen.question.moved-none": {
-    en: "Nothing that could be read here has changed. Whether a newer copy still holds a passage is asked at the passage itself.",
+    en: "Nothing is listed here. This list doesn't tell of newer copies of a document: whoever cited it is told of those on their queue, and whether one still holds a passage is asked at the passage itself.",
   },
   "screen.question.moved-settled": {
     en: "The project hasn't concluded on this reading. Whoever concludes for it settles what is listed here.",
@@ -2265,12 +2264,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "The readings, and what projects concluded, stay as they are. The earlier words stay in the history.",
   },
   "screen.question.new-words-needed": { en: "Change the words first." },
+  "screen.question.no-grade-yet": { en: "The record gives it no grade yet." },
   "screen.question.no-result": { en: "because it has no result" },
   "screen.question.no-times": { en: "This duty hasn't fallen due at any time that can be cited yet." },
   "screen.question.no-weakest": { en: "Nothing holds a grade here yet." },
   "screen.question.none-of-them": { en: "none" },
   "screen.question.not-all-looked": { en: "Not every finding has been looked through yet, so there may be more." },
-  "screen.question.not-checked": { en: "nobody has checked it yet" },
   "screen.question.not-compared": { en: "because the two can't be compared now" },
   "screen.question.not-named": { en: "something with no name in the record" },
   "screen.question.not-said-yet": { en: "Nobody has said yet." },
@@ -2480,7 +2479,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.question.second-looks": { en: "Every finding that needs a second look" },
   "screen.question.second-looks-here": { en: "This project's findings that need a second look" },
-  "screen.question.second-looks-none": { en: "No finding is known to need a second look." },
+  "screen.question.second-looks-none": {
+    en: "No finding is listed here as needing a second look. Newer copies of documents aren't told of here.",
+  },
   "screen.question.see-both": { en: "See both side by side" },
   "screen.question.see-removed": { en: "See what was taken off ({count})" },
   "screen.question.see-removed-means": {
@@ -2897,6 +2898,8 @@ const INSIDE_SCREEN_WORDS = {
     en: "Shows that copy and this one beside each other, with the words that differ marked.",
   },
   "screen.document.compared": { en: "What you compared" },
+  "screen.document.compared-alike": { en: "The difference may matter: read both." },
+  "screen.document.compared-cited": { en: "The words cited" },
   "screen.document.compared-help": {
     en: "Say which page or part you read it against, and what you found. It is kept with your name and shown to your team.",
   },
@@ -2904,7 +2907,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only the beginning of what stands here is compared. The original files show the rest.",
   },
   "screen.document.compared-needed": { en: "Say what you compared first." },
+  "screen.document.compared-newer": { en: "The newer copy, from where it is most like them" },
   "screen.document.compared-says": { en: "Nobody can confirm a page they typed themselves." },
+  "screen.document.compared-unread": { en: "You can't read both here. Open the two documents before you decide." },
   "screen.document.connect-about": { en: "They are about each other, or about the same thing." },
   "screen.document.connect-after": { en: "This document came after the other." },
   "screen.document.connect-basis": { en: "Why they are connected" },
@@ -9338,7 +9343,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "It has begun, and its dates are running. You can record what was sent and what came back.",
   },
   "screen.glossary.awaiting": {
-    en: "It was sent, and no reply has come. You can record the reply when it comes, or that none came.",
+    en: "It was sent, and no reply in their own words is recorded. You can record the reply when it comes, or that none came.",
   },
   "screen.glossary.awaiting-review": {
     en: "It came in, and no member has vouched for it yet. You can read it, vouch for it, or set it aside with a reason. It can't be cited until a member vouches for it.",
@@ -9542,6 +9547,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.getting-in-says": {
     en: "Your team's work happens in projects, and you are in none yet. Join one you were invited to, or ask to join one that is listed.",
   },
+  "screen.home.focus": { en: "{focus}" },
+  "screen.home.focus-says": { en: "Your team looks at this. Start with it, or with anything below." },
   "screen.home.happened": { en: "What happened?" },
   "screen.home.happened-means": {
     en: "Begin with what you have. Each choice shows where it can go, and nothing is started until you say so.",
@@ -9574,7 +9581,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.news-means": {
     en: "What else came in under each question and project since you marked it as seen in your queue.",
   },
-  "screen.home.no-reply": { en: "no reply recorded · their move" },
+  "screen.home.no-reply": { en: "past a date, with no reply for it recorded · their move" },
   "screen.home.none-open": { en: "No project is open to you yet. A project's owners can invite you to theirs." },
   "screen.home.none-other": {
     en: "No other project is open to you now. A project's owners can invite you to theirs.",
@@ -9606,6 +9613,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nothing is here yet. Most teams begin by inviting a few members and starting one project about a problem they already know.",
   },
   "screen.home.release": { en: "this release" },
+  "screen.home.reply-recorded": { en: "past a date, with a reply recorded · our move" },
   "screen.home.rest-in-queue": { en: "See the rest in your queue" },
   "screen.home.some-need-you": { en: "something needs you" },
   "screen.home.step-invite": { en: "Invite your first members" },
@@ -9617,6 +9625,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.home.step-project": { en: "Start your first project: say below what happened." },
   "screen.home.step-who": { en: "Say who your team is" },
   "screen.home.step-who-says": { en: "What it looks into and why, in a few words. New members read it here." },
+  "screen.home.theirs-passed": { en: "past a date of theirs, some with a reply recorded" },
   "screen.home.tip": { en: "A tip or documents" },
   "screen.home.tip-says": { en: "Something someone handed you" },
   "screen.home.title": { en: "Home" },
@@ -9734,6 +9743,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.asked-owners": { en: "asked of the project's owners" },
   "screen.queue.back": { en: "Back to your queue" },
   "screen.queue.back-means": { en: "Shows what waits for you." },
+  "screen.queue.bring-back": { en: "Bring it back" },
   "screen.queue.cannot-tell": {
     en: "What answered holds nothing for you. Not everything answered, so it can't be said that nothing waits.",
   },
@@ -9756,15 +9766,24 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.comes-back": { en: "Comes back on" },
   "screen.queue.count": { en: "Items open: {count}" },
   "screen.queue.count-least": { en: "Items open, at least: {count}" },
+  "screen.queue.decided-for-project": { en: "This is for everybody in the project, with your name and your reason." },
+  "screen.queue.decided-for-team": {
+    en: "This is for the whole team, not for you alone. It leaves the others' lists too, with your name and your reason. Anybody who sees it can bring it back, under “What you answered”.",
+  },
   "screen.queue.decline": { en: "Decline" },
   "screen.queue.declined": { en: "you declined" },
   "screen.queue.did": { en: "By you" },
   "screen.queue.did-means": { en: "What you did with items of your list. Only you see this.", protected: true },
-  "screen.queue.did-none": { en: "You haven't answered anything yet." },
+  "screen.queue.did-none": { en: "Nothing is listed here yet." },
+  "screen.queue.did-unlisted": {
+    en: "What you decide about a citation, a member's field, or something noticed for a project is kept there, and isn't listed here.",
+  },
   "screen.queue.done-by": { en: "Done by {member}" },
   "screen.queue.done-several": { en: "Mark them done" },
   "screen.queue.duty-leaves": { en: "This can't be muted or dismissed. It leaves your list once it is settled." },
   "screen.queue.every-kind": { en: "Every kind" },
+  "screen.queue.fold": { en: "Fold away" },
+  "screen.queue.fold-means": { en: "Leaves the heading alone in sight. Nothing is put off or answered by it." },
   "screen.queue.for": { en: "for" },
   "screen.queue.from-start": { en: "Read it from the start" },
   "screen.queue.from-start-means": { en: "Goes to the first page of your list as it is now." },
@@ -9848,6 +9867,14 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.queue.put-aside-by": { en: "Put aside by {member}, with nothing decided" },
+  "screen.queue.put-off": { en: "Left for later or set aside for the whole team" },
+  "screen.queue.put-off-by": { en: "By {member}" },
+  "screen.queue.put-off-means": {
+    en: "It is on nobody's list until more is found or somebody brings it back. A project that decided on it for itself keeps its own decision.",
+  },
+  "screen.queue.put-off-unread": {
+    en: "because some of what is noticed can't be read just now, so more may belong here",
+  },
   "screen.queue.quieted": { en: "What you muted or put off" },
   "screen.queue.quieted-below": { en: "What you muted or put off is listed below." },
   "screen.queue.quieted-means": { en: "Left out of your own list alone. Nothing here was removed or decided." },
@@ -9880,6 +9907,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.title": { en: "Your queue" },
   "screen.queue.to-untold": { en: "Who it went to is no longer known." },
   "screen.queue.under": { en: "Under" },
+  "screen.queue.unfold": { en: "Show these again: {count}" },
+  "screen.queue.unfold-means": { en: "Shows again what you folded away under this heading." },
   "screen.queue.unnamed": { en: "Which one this is about can't be told here." },
   "screen.queue.until": { en: "Put it off until" },
   "screen.queue.until-help": {
@@ -9894,6 +9923,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.queue.wait-on": { en: "Wait until then" },
   "screen.queue.wait-over": { en: "The wait is over" },
   "screen.queue.wait-until": { en: "Wait on until" },
+  "screen.queue.with-no-name": { en: "things with no name here: {count}" },
   "screen.queue.write": { en: "Write to the other projects" },
   "screen.queue.write-help": {
     en: "Their owners read it under your name. It tells them that your project shares this cost.",

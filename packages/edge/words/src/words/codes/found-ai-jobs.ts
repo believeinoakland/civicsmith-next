@@ -13,14 +13,7 @@ type Met = Codes<
   | AiJobs.AccountOutcome
   | AiJobs.WhatWasDone
   // One line for each job.
-  | (
-      | AiJobs.ColumnHolds
-      | AiJobs.Take
-      | AiJobs.RecipePart
-      | AiJobs.ProposedRecipe["sort" | "order"]
-      | AiJobs.DoneApart
-      | AiJobs.NotCarried
-    )
+  | (AiJobs.Take | AiJobs.RecipePart | AiJobs.ProposedRecipe["sort" | "order"] | AiJobs.DoneApart | AiJobs.NotCarried)
 >;
 
 export const aiJobs = vocabulary<Met>()({
@@ -62,19 +55,13 @@ export const aiJobs = vocabulary<Met>()({
   changed: "Changed",
   gone: "Gone",
   new: "New",
-  // What a column of a table holds. "Count" is also what is taken of rows.
-  identifier: "A number or code",
-  category: "A kind, state or place",
-  party: "Somebody from outside",
-  money: "Dollars",
-  count: "Count",
-  date: "Day",
-  note: "Free words",
   // What a recipe takes of a table's rows.
   sum: "Sum",
+  count: "Count",
   first: "The row with the earliest day",
   last: "The row with the latest day",
   list: "Every row",
+  names: "Each different name, once",
   // The parts of a recipe.
   group: "How rows are put into groups",
   take: "What is taken",
@@ -88,6 +75,7 @@ export const aiJobs = vocabulary<Met>()({
   rows_unnamed: "No column has a cell of its own for each row, so a recipe can't say which rows these are.",
   first_or_last: "The program found the first or last row itself, and a recipe has no step for that.",
   order_by_letters: "The program put the words in order itself, and a recipe has no step for that.",
+  names_once: "A recipe has no step for this: each name once.",
   // Why nothing came out of a recipe.
   not_answered: "Not every part of the recipe has an answer.",
   at_fault: "The recipe has a fault.",

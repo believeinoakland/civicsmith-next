@@ -31,6 +31,7 @@ import { Eyes } from "./eyes.ts";
 import { clockById, type HeldClock, SLOTS } from "./held.ts";
 import { everyAction } from "./page.ts";
 import { reminderOf } from "./reminders.ts";
+import { repliedTo } from "./replied.ts";
 import { readingOf } from "./shown.ts";
 import { isSession, placeAfter, positionAt, type State } from "./state.ts";
 import { DEED, REMINDER } from "./tables.ts";
@@ -44,7 +45,7 @@ const PASSED: ItemKind<C.DatePassedCode | C.DateWorkedOutCode> = must(
   declareItemKind<C.DatePassedCode | C.DateWorkedOutCode>({
     ...{ ...base, name: "action_date_passed", id: "action-date-1", aboutBody: true },
     says: [
-      ...(["no_reply_by", "ours_not_done", "date_passed"] as const),
+      ...(["no_reply_by", "reply_recorded", "reply_recorded_undated", "ours_not_done", "date_passed"] as const),
       ...(["counted_by_law", "counted_by_law_confirmed", "counted_by_law_unconfirmed"] as const),
       ...(["before_event", "before_event_confirmed", "before_event_unconfirmed"] as const),
       ...(["stated_by_law", "stated_by_report", "stated_by_contract", "own_commitment"] as const),
@@ -140,6 +141,13 @@ const PASSED_AS: Readonly<Record<C.OwedBy, C.DatePassedCode>> = {
   us: "ours_not_done",
   undetermined: "date_passed",
 };
+/** What the item of a date that passed says: of one owed to the team, that no reply is recorded only where none is. */
+function passedAs(owedBy: C.OwedBy, day: string, replied: C.ClockShown["replied"]) {
+  if (owedBy !== "them" || replied === null) return { code: PASSED_AS[owedBy], values: { day } } as const;
+  return replied.on === null
+    ? ({ code: "reply_recorded_undated", values: { day } } as const)
+    : ({ code: "reply_recorded", values: { day, came: replied.on } } as const);
+}
 /** One for each date whose passing the consumer told and that still reads so, to every caller to whom no adopted duty
  *  tells it (`teller`). */
 // canon:xenz0n — One date gives one reminder
@@ -161,7 +169,8 @@ const passedDates = (state: State): ItemProducerSpec => ({
       if (stands !== "overdue" || days === null || last === null || last.day < days.last) return null;
       if (teller(eyes, date) !== null) return null;
       const on: ItemRef = { kind: "action", id: date.action };
-      const says = { code: PASSED_AS[date.owedBy], values: { day: days.last } } as const;
+      const replied = repliedTo(eyes, date, stands);
+      const says = passedAs(date.owedBy, days.last, replied);
       return {
         kind: PASSED,
         key: `${date.clock} ${last.day}`,
@@ -180,10 +189,14 @@ const passedDates = (state: State): ItemProducerSpec => ({
           derivation: { shown: true, how: howWorkedOut(date.basis, due) },
         },
         door: null,
-        options: [
-          ...[to(recordReceived, on), to(settleClock, clockRef(date.clock))],
-          ...[to(recordNoResponse, on), to(askFromAction, on)],
-        ],
+        // Of one with a reply recorded, it is asked whether that brought what was due, and no silence is offered.
+        options:
+          replied === null
+            ? [
+                ...[to(recordReceived, on), to(settleClock, clockRef(date.clock))],
+                ...[to(recordNoResponse, on), to(askFromAction, on)],
+              ]
+            : [to(settleClock, clockRef(date.clock)), to(recordReceived, on), to(askFromAction, on)],
         raised: { at: last.at },
         deadline: null,
         addressed: addressedOn(state, action),

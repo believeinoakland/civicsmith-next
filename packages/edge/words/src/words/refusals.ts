@@ -2781,7 +2781,7 @@ export const REFUSALS = {
   ],
   letter_unearned: [
     "That grade is stronger than what the record shows there.",
-    "Choose a lower one, or add what would earn it.",
+    "Leave the grade out or choose one no stronger than the record's, or add what would earn it.",
   ],
   needs_the_hunch: [
     "Without this hunch nothing is left that supports the answer.",
@@ -3064,6 +3064,7 @@ export const REFUSALS = {
     "No check notices this now, or it is not something you can see.",
     "Go back to the list to see what is noticed now. What was decided of it before stays.",
   ],
+  noticed_undecided: ["Nobody has decided on this, so there is nothing to bring back.", "Read the list again."],
   noticed_unread: [
     "It can't be told just now whether this is still noticed.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",

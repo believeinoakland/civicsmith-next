@@ -15,6 +15,7 @@ type Met = Codes<
   | At<Understanding.ProposalDecided, "did">
   | Understanding.NoticedSource
   | Understanding.NoticedState
+  | At<Understanding.NoticedDecision, "did">
   | At<Understanding.NoticedDecided, "now">
   | At<Understanding.HypothesisWordsKept, "on">
   | At<AnswerOf<typeof Understanding.expungeFromHypotheses>, "expunged">
@@ -48,6 +49,7 @@ export const understanding = vocabulary<Met>()({
   adopted: "Taken into the project's objective",
   asked: "Made a question",
   deferred: "Left for later",
+  reopened: "Brought back",
   noticed: "Noticed now",
   no_longer: "Not noticed any more",
   unread: "It can't be told just now",

@@ -11,18 +11,35 @@ import {
   type Given,
   layout,
   link,
+  origin,
   type Phrase,
   press,
+  type Reading,
   said,
+  sideBySide,
   state,
   strong,
+  together,
   undetermined,
   type View,
+  type ViewPart,
+  written,
 } from "@civicsmith/ui-shell";
-import { type ActsMemory, type ActsView, asksWhom, leadsTo, nameOf, passagesIn, projectOf, toldOf } from "./acting.ts";
+import {
+  type ActsMemory,
+  type ActsView,
+  asksWhom,
+  leadsTo,
+  nameOf,
+  passagesIn,
+  placeIn,
+  projectOf,
+  toldOf,
+  type Words,
+} from "./acting.ts";
 import type { Item } from "./item.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, joined, line, orNull, space, wentFrom } from "./parts.ts";
+import { asked, joined, line, orNull, space, titled, wentFrom } from "./parts.ts";
 
 /** An act on an item, drawn: `on` is the id of what the item says it acts on. */
 export type Drawn = (view: ActsView, item: Item, on: string) => View | null;
@@ -306,13 +323,78 @@ export const writing: Drawn = (view, item, step) => {
 // ---- a citation whose document has a newer copy ----
 
 type Survives = Answer<"newerCopiesNoticed">[number]["survives"];
+/** What stands of one side of the two compared: what its words are, or why there are none to show; what is known of them;
+ *  and whether the member can read it here, `null` while that is still asked. */
+type SideRead = { readonly words: ViewPart; readonly notes: ViewPart; readonly isRead: boolean | null };
+const quotedWhole = (words: string): View => {
+  const plain = words.replace(/\s+/g, " ").trim();
+  return plain === "" ? said("screen.document.no-words") : written(`“${plain}”`);
+};
+const notesOf = (parts: readonly { readonly hidden: boolean; readonly machineRead: boolean }[]): ViewPart => [
+  parts.some(({ hidden }) => hidden) ? said("screen.document.hidden") : null,
+  parts.some(({ machineRead }) => machineRead)
+    ? origin({ by: "machine", facts: said("screen.document.machine-read") })
+    : null,
+];
+/** The words of one side. The reading is a refusal or not answered where the side can't be read. */
+function sideRead(reading: Reading<Words>): SideRead {
+  if (reading.is !== "read")
+    return { words: state(reading, () => null), notes: null, isRead: reading.is === "waiting" ? null : false };
+  if (reading.value.of === "newer") {
+    const { items, membersOnly } = reading.value.newer;
+    return {
+      words: quotedWhole(items.map(({ text }) => text).join(" ")),
+      notes: notesOf(items),
+      isRead: items.length > 0 && membersOnly !== true,
+    };
+  }
+  const { cited } = reading.value;
+  const { text } = cited;
+  if (text.words !== null) return { words: quotedWhole(text.words), notes: notesOf([cited]), isRead: true };
+  return {
+    words:
+      "membersOnly" in text && text.membersOnly
+        ? said("screen.question.words-members-only")
+        : undetermined(said(codeWord("content", text.why))),
+    notes: null,
+    isRead: false,
+  };
+}
+/** The words cited and those of the newer copy, side by side, whole and with nothing marked: a mark that missed one figure
+ *  would mislead. A copy that has nothing like them, or of which that can't be told, is told so in their place. */
+// canon:6g50yn — The member decides on newer versions of what they cited: adopt or keep
+function bothRead(
+  { cited: document, copy, survives }: { readonly cited: string; readonly copy: string; readonly survives: Survives },
+  [cited, newer]: readonly [Reading<Words>, Reading<Words> | null],
+): View {
+  const [one, other] = [sideRead(cited), newer === null ? null : sideRead(newer)];
+  const isUnread = one.isRead === false || other?.isRead === false;
+  const leading = (id: string): ViewPart => titled({ kind: "document", id, title: null });
+  return layout(
+    "stack",
+    sideBySide([
+      { name: "screen.document.compared-cited", value: one.words, says: joined([leading(document), one.notes].flat()) },
+      other === null
+        ? { name: "screen.document.open-newer", value: survival(survives), says: leading(copy) }
+        : {
+            name: "screen.document.compared-newer",
+            value: other.words,
+            says: [said("screen.subject.words-begin"), space, joined([leading(copy), other.notes].flat())],
+          },
+    ]),
+    isUnread ? layout("note", said("screen.document.compared-unread")) : null,
+  );
+}
+
 /** How the passage stands in the newer copy, by its words alone. */
 const survival = (survives: Survives): View =>
   survives === null
     ? undetermined(said("screen.document.not-compared"))
     : survives.grade === "undetermined"
       ? undetermined(said(codeWord("content", survives.why)))
-      : strong(said(codeWord("content", survives.grade)));
+      : survives.grade === "C"
+        ? together(strong(said(codeWord("content", "C"))), called(". "), said("screen.document.compared-alike"))
+        : strong(said(codeWord("content", survives.grade)));
 
 /** Each passage of the question that has a newer copy, with moving its citation there, where it was found, or keeping
  *  the one cited. */
@@ -323,7 +405,13 @@ function comparison(view: ActsView, item: Item, question: string, documents: rea
     if (each.some(({ is }) => is === "waiting")) return layout("small", said("screen.project-dashboard.comparing"));
     const all = passagesIn(given, documents).flatMap((passage, at) => {
       const read = each[at];
-      return read?.is === "read" ? read.value.map((copy) => ({ ...passage, ...copy, cited: passage.document })) : [];
+      if (read?.is !== "read") return [];
+      const { given: copies, each: words } = read.value;
+      const placed = copies.filter((copy) => placeIn(copy) !== null);
+      return copies.map((copy) => ({
+        ...{ ...passage, ...copy, cited: passage.document },
+        both: [asked(words[0]), placeIn(copy) === null ? null : asked(words[1 + placed.indexOf(copy)])] as const,
+      }));
     });
     const unread = each.some(({ is }) => is !== "read")
       ? layout("small", said("screen.project-dashboard.compare-unread"))
@@ -332,14 +420,16 @@ function comparison(view: ActsView, item: Item, question: string, documents: rea
     return layout(
       "stack",
       unread,
-      ...all.map(({ leg, cited, address, document, survives }) => {
+      ...all.map(({ leg, cited, address, both, document, survives }) => {
         const key = `${leg}-${document}`;
         const limited = `limited-${encodeURIComponent(key)}`;
         const isFound = isAdoptable && survives !== null && ["A", "B", "C"].includes(survives.grade);
-        const place = survives !== null && "at" in survives ? survives.at : null;
+        const place = placeIn({ survives });
         return layout(
           "stack",
-          layout("small", said("screen.document.open-newer"), space, survival(survives)),
+          // One that has nothing like it says so where its words would stand.
+          place === null ? null : layout("small", said("screen.document.open-newer"), called(": "), survival(survives)),
+          bothRead({ cited, copy: document, survives }, both),
           view.memory.isLimited && isFound
             ? field({
                 name: limited,
@@ -639,7 +729,9 @@ export const asking: Drawn = (view, item, finding) => {
   );
 };
 
-/** What a member decides on something noticed, for their project alone: nothing becomes evidence by any of it. */
+/** What a member decides on something noticed, for their project, or for the whole team where it is under none, which is
+ *  said before they do: nothing becomes evidence by any of it. */
+// canon:6mjkke — Your queue
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 export const deciding: Drawn = (view, item, finding) => {
   const project = projectOf(item);
@@ -658,10 +750,14 @@ export const deciding: Drawn = (view, item, finding) => {
       ...toldOf(view, OPS.decideNoticed),
     });
   return layout(
-    "acts",
-    project === null ? null : decide("adopted", "screen.objective.adopt"),
-    decide("deferred", "screen.objective.defer"),
-    decide("set_aside", "screen.objective.dismiss"),
+    "stack",
+    layout("small", said(project === null ? "screen.queue.decided-for-team" : "screen.queue.decided-for-project")),
+    layout(
+      "acts",
+      project === null ? null : decide("adopted", "screen.objective.adopt"),
+      decide("deferred", "screen.objective.defer"),
+      decide("set_aside", "screen.objective.dismiss"),
+    ),
   );
 };
 
