@@ -5,9 +5,9 @@
 //
 // Rule: locked copies. Where locks are registered, each commit an asking's work opens keeps every row it updates or
 // removes as it was, if the judge answers `locked`; the package hears that no hold stands. Left out is a table derived
-// from others, as a full-text one must then be. Only the one reader named can read a copy. It goes once the last hold ended, and with what
-// is destroyed on a ground that no hold stops. Nothing may go in a commit that the work didn't open. Where no locks are
-// registered, `askHoldOf` is `askHold` and the other items do nothing and find nothing.
+// from others, as a full-text one must then be. Only the one reader named can read a copy. It goes once the last hold
+// ended, and with what is destroyed on a ground that no hold stops. Nothing may go in a commit that the work didn't open.
+// Where no locks are registered, `askHoldOf` is `askHold`, and the other items do and find nothing.
 
 import type {
   Branded,
@@ -167,9 +167,8 @@ export const openStore: (
  *  number was last asked, by whatever package and in whatever way: in a transaction still open, by an expunging, a purge,
  *  a migration or a page of a copy put back; and wherever what was written was undone. While it is the same, every read
  *  through any package's handle finds what it found. It tells neither what was written nor how much, and a statement
- *  that ran and changed nothing leaves it. It is kept in memory, so asking costs no statement, and it starts anew when
- *  the store is opened: it is compared, never stored. The scheduler's memory and the files, which are only read by
- *  waiting for them, do not count. */
+ *  that ran and changed nothing leaves it. It is kept in memory and starts anew when the store is opened: it is
+ *  compared, never stored. The scheduler's memory and the files, only read by waiting for them, do not count. */
 // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
 export const writesSoFar: (store: Store) => number = writesSoFarImpl;
 
@@ -208,9 +207,8 @@ export type StorageObjectStub = Branded<object, "StorageObjectStub">;
 
 /** Takes the runtime's bindings and a store's name, and returns the handle on that storage object, obtained at its
  *  place with its hint through the storage objects' namespace bound as `STORE`, or refuses bindings that hold no such
- *  namespace the store can use. The platform
- *  creates the object where it is first obtained and never moves it, so every place that names or obtains the team's
- *  storage object goes through this item. */
+ *  namespace. The platform creates the object where it is first obtained and never moves it, so every place that names
+ *  or obtains the team's storage object goes through this item. */
 // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
 export const obtainStorageObject: (bindings: unknown, name: StoreName) => Outcome<StorageObjectStub, BindingUnusable> =
   obtainStorageObjectImpl;
@@ -288,9 +286,9 @@ export type AdministratorsOnly = "administrators_only";
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export type NeverExported = "never";
 /** The table's rows are a source's, or words that may name whoever gave the team something: they leave in a complete
- *  copy alone, and there only locked, each member's part under a passphrase of their own. No reader of an export is
- *  given one, in either kind of copy: every copy names the table and carries no row of it outside those parts, and the
- *  table's owner answers, member by member, what is to be locked (`OwnerLocked`). */
+ *  copy alone, and there only locked, each member's part under a passphrase of their own. Every copy names the table and
+ *  carries no row of it outside those parts, and the table's owner answers, member by member, what is to be locked
+ *  (`OwnerLocked`). */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export type LeavesLocked = "leaves_locked";
@@ -1451,31 +1449,32 @@ export type OwnerReadings = {
 
 // ---- what leaves locked, as its owner answers it ----
 
-/** One row that is to be locked, as one member may see it: its table, by its name; a key, the same for every member who
- *  may see the row, by which it is told whether it is in anybody's part; and the row, without what that member may not
- *  see, and without a word that anything is left out. */
+/** One row that is to be locked, as one member may see it: its table, by its name; a key, the same for every member, by
+ *  which it is told whether it is in anybody's part; and the row, without what that member may not see, and without a
+ *  word that anything is left out. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type LockedRow = { readonly table: string; readonly key: string; readonly row: Row };
 
 /** What one package offers of its tables of the class `leaves_locked`, which its contract gives. `seen` takes the
- *  context of a call made for one member, who may be away, `kernel/ops`' own (`Call`), answers as in a session of
- *  theirs, and answers every row that member may see, at once, whole and awaiting nothing, so that all that is locked
- *  is of one instant. `seesAny`, where a package gives it, answers whether one of those rows says something beside its
- *  key, and stops at the first; it is for whoever asks no more than that, at each look. `expungings` answers how many
- *  rows were ever expunged of these tables, and, where a purge of one bundle clears rows of any, how many purges there
- *  were besides (`purgesSoFar`), by which it is known that what was read before is to be read anew. `putBack` takes
- *  rows as `seen` answered them, whoever they were for, and the instant their part was opened, and writes them into
- *  its tables in one transaction of its own, keeping what is held there: the same rows again change nothing, and what
- *  two parts say of one row is put together, but nothing comes back that was expunged there, or that another part says
- *  was expunged. It answers how many of them it couldn't read, which it leaves out. What it puts back is seen by
- *  nobody who couldn't have seen it where it came from, unless a member's act here has shown its document to more
- *  members since. */
+ *  context of a call for one member, who may be away (`Call` is `kernel/ops`' own), and answers, as in a session of
+ *  theirs, every row that member may see, at once and awaiting nothing, so that all that is locked is of one instant.
+ *  `seesAny`, where a package gives it, answers whether one of those rows says something beside its key, and stops at the
+ *  first. `givenBy`, where it gives that, answers whether its rows say that a person gave a document, held or gone for
+ *  good, or one that it was made from, whoever may see that. `expungings` answers how many rows were ever expunged of
+ *  these tables, and, where a purge of one bundle clears rows of any, how many purges there were besides
+ *  (`purgesSoFar`), by which what was read before is known to be read anew. `putBack` takes rows as `seen` answered
+ *  them, whoever they were for, and the instant their part was opened, and writes them into its tables in one
+ *  transaction of its own, keeping what is held there: the same rows again change nothing, and what two parts say of one
+ *  row is put together, but nothing comes back that was expunged there, or that another part says was expunged. It
+ *  answers how many it couldn't read, which it leaves out. What it puts back is seen by nobody who couldn't have seen it
+ *  where it came from, unless a member's act here has shown its document to more members since. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export type OwnerLocked<Call> = {
   readonly owner: PackageName;
   readonly seen: (call: Call) => readonly LockedRow[];
   readonly seesAny?: (call: Call) => boolean;
+  readonly givenBy?: (document: Id<string>) => boolean;
   readonly expungings: () => number;
   readonly putBack: (rows: readonly LockedRow[], opened: Instant) => number;
 };

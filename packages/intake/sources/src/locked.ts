@@ -33,12 +33,13 @@ import {
   GONE,
   KNOWING,
   LEARNED_FROM,
+  MADE_FROM,
   READER,
   READING,
   REMOVED,
 } from "./tables.ts";
-import { bit, written } from "./values.ts";
-import { governing, itemOf, OPENLY, View } from "./view.ts";
+import { bit, isSet, written } from "./values.ts";
+import { governing, itemOf, itemsOfDocument, OPENLY, View } from "./view.ts";
 
 /** Rows of a table as a part has them, each under the values of its table's key. */
 const locked = (table: TableDeclaration, rows: readonly Row[]): readonly LockedRow[] =>
@@ -265,11 +266,23 @@ const goneFor = (state: SourcesState): number =>
     )?.n,
   ) + genuineGone(state);
 
+/** Whether a person is stated here to have given a document, or one that it was made from, or sent it to the inbox. A
+ *  statement that was put right since counts too: its words may still tell who somebody is. It is asked of rows alone that
+ *  stay when a document goes for good. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+function isGiven(state: SourcesState, document: string): boolean {
+  const all = state.rows(
+    sql`WITH RECURSIVE made (document) AS (SELECT ${document} UNION SELECT m.origin FROM ${MADE_FROM} m JOIN made ON m.document = made.document) SELECT document, EXISTS (SELECT 1 FROM ${GIVER} g WHERE g.document = made.document AND g.source IS NOT NULL) AS stated FROM made`,
+  );
+  return all.some(({ document: one, stated }) => isSet(stated) || itemsOfDocument(state, String(one)).length > 0);
+}
+
 export function sourcesLocked(sources: Sources): OwnerLocked<CallContext> {
   const state = SourcesState.of(sources);
   return {
     owner: PACKAGE_NAME,
     seen: (call) => seenLocked(state, call),
+    givenBy: (document) => isGiven(state, document),
     expungings: () => goneFor(state),
     putBack: (rows, opened) => putBack(state, rows, opened),
   };
