@@ -22,6 +22,8 @@ Lines are guesses, tests included. Look at a notice again before you build it, i
 - **After 1399 Port takes item 1409 and P1 as one landing,** with step 0 of 1409 in it. `ndfph1hqe` and `n1sxj0yc2` are mended with 1399 already, and go from P1.
 - **After 1415 Port B takes item 1400 and B1 as one landing,** where that spares a suite; the joining page itself waits for 1399.
 
+**The order of Port B's landings is B1, B3, B2** (item [1419](../../../../harvest/rulings/1419.md)): B3 mends what could touch the next trial of the AI. `ui/projects`, `ui/question` and `ui/find`, with their notices and what else B3 has of them, go to B2, whose contracts they use; B3 then shares no package with B2 but `app/plane`. The names stay, so that what points to them holds; P2 stands beside B3 and B2.
+
 ## 1. How the order is made
 
 Bob asked whether the lower modules go first, so that each is worked on fewer times. Yes:
