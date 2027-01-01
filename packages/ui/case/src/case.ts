@@ -29,6 +29,7 @@ import { draftNamed, drafts, finding, lastChanged, whichDraft, whole } from "./c
 import { findings } from "./case-findings.ts";
 import { leftOut } from "./case-left-out.ts";
 import { needs, toBias } from "./case-needs.ts";
+import { outcomes } from "./case-outcomes.ts";
 import { people } from "./case-people.ts";
 import { personFacts } from "./case-person-facts.ts";
 import { searched } from "./case-record.ts";
@@ -224,6 +225,7 @@ function oneDraft(view: CaseView, draft: Draft): View {
     findings(view, draft),
     stands.as === "published" ? null : heldAgainst(view, draft),
     rules(view, draft),
+    outcomes(view, draft),
     statement(view, draft, "says", { help: "screen.case.says-help" }),
     statement(view, draft, "why_this_subject", { help: "screen.case.why-subject-help" }),
     leftOut(view, draft),

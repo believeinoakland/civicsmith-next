@@ -9,7 +9,7 @@ import { undrawn } from "./case-record.ts";
 import {
   type CaseView,
   type Draft,
-  documentsHeld,
+  documentHere,
   draftOf,
   evidenceOf,
   isOpenTo,
@@ -17,7 +17,7 @@ import {
   projectOf,
 } from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, documentAmong, isOwner, joined, line, sentences, small, told, valueIn } from "./parts.ts";
+import { asked, isOwner, joined, line, materialCalled, sentences, small, told, valueIn } from "./parts.ts";
 import { ruleCalled, statedHere } from "./rules-stated.ts";
 
 /** What of a document is left out of the case, or put back. */
@@ -70,7 +70,7 @@ function readied(view: CaseView): View | null {
             row({
               key: `ready-${document}`,
               mark: withIcon(lacking.length === 0 ? "accepted" : "clock"),
-              words: documentAmong(documentsHeld(view), document),
+              words: documentHere(view, document),
               beneath: line(
                 lacking.length === 0
                   ? said("screen.case.ready-whole")
@@ -178,8 +178,8 @@ export function documents(view: CaseView, draft: Draft): View {
           : layout(
               "sheet",
               ...all.map((one) => {
-                const { document, title, is, travels } = one;
-                const name = title === null ? said("screen.document.a-document") : called(title);
+                const { document, is, travels } = one;
+                const name = materialCalled(one);
                 const isText = is === "document" || is === "member_document";
                 return row({
                   key: `carried-${document}`,
@@ -227,7 +227,7 @@ export function documents(view: CaseView, draft: Draft): View {
               row({
                 key: `left-${what}-${document}`,
                 mark: withIcon("sever"),
-                words: documentAmong(documentsHeld(view), document),
+                words: documentHere(view, document),
                 beneath: sentences(said("screen.case.left-out"), said(codeWord("case-evidence", what))),
                 says: small(said(codeWord("case-checks.notice", "left_out"))),
                 end: isOpenTo(view, draft) ? leavingOut(view, document, what, false) : null,

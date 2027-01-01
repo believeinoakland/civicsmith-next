@@ -23,21 +23,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type CaseView, type Draft, documentsHeld, draftOf, isOpenTo, projectOf } from "./case-seen.ts";
+import { type CaseView, type Draft, documentHere, draftOf, isOpenTo, projectOf } from "./case-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import {
-  asked,
-  courtOver,
-  documentAmong,
-  formDone,
-  formOf,
-  isOwner,
-  line,
-  missing,
-  sentences,
-  small,
-  told,
-} from "./parts.ts";
+import { asked, courtOver, formDone, formOf, isOwner, line, missing, sentences, small, told } from "./parts.ts";
 import { groundOf, removing } from "./removing.ts";
 
 type Credit = Answer<"credits">["credits"]["items"][number];
@@ -63,8 +51,7 @@ const YOURS = {
 /** What a member would be named for. */
 export function contribution(view: CaseView, what: CreditedFor): View {
   if (typeof what === "string") return said(codeWord("case-evidence", what));
-  if ("attested" in what)
-    return sentences(said("screen.case.credit-word-for"), documentAmong(documentsHeld(view), what.attested));
+  if ("attested" in what) return sentences(said("screen.case.credit-word-for"), documentHere(view, what.attested));
   const name = said("screen.find.kind-observation");
   return thing({ kind: "observation", id: what.observation, name, card: [name] });
 }
@@ -144,9 +131,13 @@ export const forgetting = (view: CaseView, on: On, key: string): View =>
     }),
   });
 
-/** How something is named now, and what of it is still open. */
+/** How something is named now, and what of it is still open; `isAskedOfYou`, where the reader is its own member and may
+ *  choose, that a level kept from the last edition is to be chosen again. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export const standsNow = ({ for: what, chosen, asked: when }: Omit<Credit, "mine" | "last">): View =>
+export const standsNow = (
+  { for: what, chosen, asked: when }: Omit<Credit, "mine" | "last">,
+  isAskedOfYou = false,
+): View =>
   line(
     chosen !== null
       ? levelSaid(chosen.level, chosen.name)
@@ -155,7 +146,11 @@ export const standsNow = ({ for: what, chosen, asked: when }: Omit<Credit, "mine
       ? null
       : chosen.kept === null
         ? moment(chosen.at)
-        : said({ key: "screen.case.credit-kept", values: { edition: chosen.kept } }),
+        : said({
+            // How whoever publishes is named isn't asked again.
+            key: isAskedOfYou && typeof what !== "string" ? "screen.case.credit-kept-yours" : "screen.case.credit-kept",
+            values: { edition: chosen.kept },
+          }),
     when === null ? null : sentences(said("screen.case.credit-asked-on"), moment(when)),
   );
 
@@ -173,7 +168,10 @@ function creditRow(view: CaseView, draft: Draft, one: Credit): View {
     key: `credit-${key}`,
     mark: withIcon("subject"),
     words: contribution(view, one.for),
-    beneath: line(isMine ? tag("screen.case.credit-yours", { as: "strong" }) : null, standsNow(one)),
+    beneath: line(
+      isMine ? tag("screen.case.credit-yours", { as: "strong" }) : null,
+      standsNow(one, isMine && isOpenTo(view, draft)),
+    ),
     says:
       isMine && isOpenTo(view, draft)
         ? layout(
