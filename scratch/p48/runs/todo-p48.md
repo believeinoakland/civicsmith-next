@@ -27,3 +27,6 @@
 - 14:44 1395 FINAL 1b5bc1336a; two suites left, then its PR. ui/published parts.ts:210/220, docket.ts:343: Port B's, part C of 1398.
 - 14:46 JOINED: claude/br-joint-1396 5b10c67f5f (1396+1397; types of 233 green; 94 suites due after 1395). STARTED old-cases A (slice/*, and reads ea7f4aaf19). NEXT SLOT: old-cases B (the rest).
 - 14:47 WALKER A DONE (units/walk-3/A: 0 w1, 4 w2, 11 w3, 3 w4); told Arch the four w2; NOTICES STILL TO RAISE (one worker for A and B, once B ends). STARTED old-cases B on claude/br-joint-1396-b (to be joined).
+- 14:49 LAST READER done: bdd3373d9a (br-after-1395, norm-answers), 6bc42326b9 (br-rest-after, case-judging): read them, merge into br-joint-1396 once A has ended.
+- 14:49 bdd3373d9a and 6bc42326b9 READ by Port #48: right. READINGS ARE CLOSED; no further hunt in asking.ts.
+- 14:49 ARCH #44: take the JOINING SCREEN out of br-joint-1396 (own branch; lands with Port B's mend in substrate/time); Port B's mends in the six packages stay. Next unit ITEM 1399: A-14, A-17, A-15, A-6, A-18 + weight 3 in the same files (its whole message: what each should be; see units/br-1399/task.md). Bob is back since ~14:40.
