@@ -174,6 +174,9 @@ const isOverWith = ({ state: stands }: State): boolean => stands === "ended";
 /** Whether a piece of work is still to come to its end. */
 export const goesOn = ({ state: stands }: Turn): boolean => stands !== null && !isOverWith(stands);
 
+/** The sentences shown under an answer, which are none of it. */
+const besideThem = (searched: Extract<Result, { readonly is: "answer" }>["searched"]): readonly Sentence[] =>
+  searched === undefined || "withheld" in searched ? [] : searched.also.flatMap(({ sentences: all }) => all);
 /** The documents that a turn names, and the question it is over: what their names are asked for. */
 export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
   const result = came?.result ?? null;
@@ -181,7 +184,7 @@ export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
     result === null
       ? []
       : result.is === "answer" || result.is === "note"
-        ? result.sentences
+        ? [...result.sentences, ...(result.is === "answer" ? besideThem(result.searched) : [])]
         : result.is === "draft"
           ? result.framings.map(({ rests }): Sentence => ({ words: "", says: "joins", rests }))
           : [];
@@ -587,7 +590,7 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
       return layout(
         "stack",
         ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, result.sentences, papers)),
-        "withheld" in searched ? null : searchedShown(searched),
+        "withheld" in searched ? null : searchedShown(searched, (all) => spokenShown(all, at, days)),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null
           ? null

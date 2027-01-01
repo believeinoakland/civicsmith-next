@@ -16,7 +16,7 @@ const SENTENCES = [quote(MINUTES, "page 3"), quote(SLIDES, "slide 4")];
 const SEARCHED: AnswerSearched = {
   ...{ answers: "all", notAnswered: [], differ: [], notes: [], counted: null, mayBeMore: false, words: [] },
   days: [{ document: MINUTES, kind: "meeting", day: "2051-03-14" }],
-  ...{ withoutDay: 1, read: { pages: 2, papers: 2 } },
+  ...{ withoutDay: 1, also: [], read: { pages: 2, papers: 2 } },
   notRead: {
     ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: 0 },
     ...{ isBeside: false, isAllSearchable: true },

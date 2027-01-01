@@ -29,3 +29,19 @@ export const numbersOfMatters = (text: string): readonly string[] => [
       .filter(isNumber),
   ),
 ];
+
+/** Such a number in the one form in which two are compared. */
+export const compared = (number: string): string => number.toUpperCase().replaceAll("–", "-");
+
+const LETTERED = new RegExp(`\\b\\p{L}{1,6}[-–]?${REST}`, "giu");
+const formOf = (number: string): string => number.replace(/\p{N}+/gu, "9");
+/** Whether a text has a number that is known from elsewhere, in the form of `compared`, and no other contract's or case's beside it.
+ *  One with letters is found without a word such as "contract" too, and so is another with the same letters. */
+export function standsAlone(text: string, number: string): boolean {
+  const bare = [...inLine(text).matchAll(LETTERED)].map(([one]) => compared(one));
+  const all = new Set([
+    ...numbersOfMatters(text).map(compared),
+    ...bare.filter((one) => formOf(one) === formOf(number)),
+  ]);
+  return all.size === 1 && all.has(number);
+}

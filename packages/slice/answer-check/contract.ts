@@ -181,6 +181,10 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    the kind of date that gives it: a meeting's is none of the paper's own. Of one that isn't among them nothing says why.
  *    `withoutDay`: of how many of all the papers read no one day is known, and `null` where the question doesn't ask for
  *    what holds now or came last, or where nobody looked for their days.
+ *  - `also`: under the number of a contract or case that one of the sentences stands under, other amounts (`of`) or other days
+ *    that the pages read have. They may be for something else, and nothing is said against the answer. Each of its `sentences`,
+ *    three in all, is one that the check lets stand by itself; `more` are those that aren't shown. It is empty where it isn't
+ *    settled how far the answer goes, or nothing answers.
  *  - `words`: what was searched for, and which of it an AI thought of (`byAi`).
  *  - `read`: how many pages were read, and of how many papers; where a paper has none, each of its passages is one.
  *  - `notRead`: how many more pages were found and not read, with `isMore` where there are others still; `isCut`, that
@@ -203,6 +207,12 @@ export type AnswerSearched = {
   readonly mayBeMore: boolean;
   readonly days: readonly { readonly document: Id<string>; readonly kind: DatedFactKind; readonly day: string }[];
   readonly withoutDay: number | null;
+  readonly also: readonly {
+    readonly number: string;
+    readonly of: "amount" | "day";
+    readonly sentences: readonly AnswerSentence[];
+    readonly more: number;
+  }[];
   readonly words: readonly { readonly says: string; readonly byAi: boolean }[];
   readonly read: { readonly pages: number; readonly papers: number };
   readonly notRead: {

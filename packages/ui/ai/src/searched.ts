@@ -72,11 +72,29 @@ function notRead(given: AnswerSearched["notRead"]): readonly View[] {
   return [...(all.length === 0 ? [] : [layout("small", sentences(...all))]), ...(without === null ? [] : [without])];
 }
 
-/** The lines under the sentences. That all there is was read is said only where nothing at all stands against it; and what the
+/** What else stands under the number of a contract or case that the answer stands under, which may be for something else: below the
+ *  answer and beside none of its sentences, without a word that compares the two. */
+const alsoShown = (
+  also: AnswerSearched["also"],
+  drawn: (sentences: readonly AnswerSentence[]) => readonly View[],
+): readonly View[] =>
+  also.map(({ number, of, sentences: all, more }) =>
+    layout(
+      "stack",
+      paragraph(said({ key: codeWord("answer-check.answer-searched.also.of", of), values: { number } })),
+      ...drawn(all),
+      more === 0 ? null : layout("small", said({ key: "screen.assistant.also-unshown", values: { count: more } })),
+    ),
+  );
+
+/** The lines under the sentences; `drawn` shows sentences of papers as the answer's own are. That all there is was read is said only where nothing at all stands against it; and what the
  *  assistant never looks in is said always, in the same words, whether or not there is any. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function searchedShown(searched: AnswerSearched): View {
+export function searchedShown(
+  searched: AnswerSearched,
+  drawn: (sentences: readonly AnswerSentence[]) => readonly View[],
+): View {
   const { answers, notAnswered, counted, mayBeMore, withoutDay, read } = searched;
   const unread = notRead(searched.notRead);
   const searchedFor = (byAi: boolean) => searched.words.flatMap((one) => (one.byAi === byAi ? [one.says] : []));
@@ -102,6 +120,7 @@ export function searchedShown(searched: AnswerSearched): View {
             said({ key: "screen.assistant.days-counted", values: { days: counted.days } }),
           ),
         ),
+    ...alsoShown(searched.also, drawn),
     words("screen.assistant.searched-for", searchedFor(false)),
     words("screen.assistant.searched-by-ai", searchedFor(true)),
     layout(

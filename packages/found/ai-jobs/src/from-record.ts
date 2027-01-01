@@ -19,7 +19,7 @@ import { asksHowLong } from "./asks-how-long.ts";
 import { daysIn, hasUnreadDay } from "./days.ts";
 import { Findings, listIn, textIn } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
-import { numbersOfMatters } from "./matter-numbers.ts";
+import { compared, numbersOfMatters } from "./matter-numbers.ts";
 import { type Line, laidPages } from "./pages.ts";
 import { answersOf, besideOf, inOneList } from "./parts.ts";
 
@@ -127,9 +127,7 @@ function wrongIn(
 
 /** Words by which a question asks for more than the pages that were read can settle. */
 const MAY_BE_MORE = /\b(?:which|every(?:one|body|thing)?|all|ever|latest|last|most recent)\b/i;
-/** A number in the one form in which two are compared. */
-const plain = (numbers: readonly string[]): readonly string[] =>
-  numbers.map((one) => one.toUpperCase().replaceAll("–", "-"));
+const plain = (numbers: readonly string[]): readonly string[] => numbers.map(compared);
 
 /** The days between two days, where the sentences have exactly these two, and none of them stands under the number of a contract or
  *  case that another lacks. */

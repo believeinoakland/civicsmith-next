@@ -18,6 +18,7 @@
 // member and the AI may both see, and tells a result only to somebody who may see everything that it speaks of.
 
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
+import { alsoBeside as alsoBesideImpl } from "./src/also-beside.ts";
 import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
 import { dayInWords as dayInWordsImpl } from "./src/days.ts";
@@ -605,6 +606,22 @@ export const answerFromRecord: (
  *  it isn't there or is the last. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export const withNext: (page: string, sentence: string) => string | null = withNextImpl;
+
+/** What else the pages have under the number of a contract or case that an answer stands under: another amount, where the question
+ *  asks for one, or another day, where it asks about time. `named` are the answer's sentences and `shown` all words that a member
+ *  reads with them. A line counts only where it has the number itself, and no other contract's, and an amount or a day that nothing
+ *  shown has; an amount is one behind "$" or before "dollars". It may be for something else, and says nothing against the answer.
+ *  Each text comes once, and the lines in the papers' order. */
+// canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
+export const alsoBeside: (
+  question: string,
+  answer: { readonly named: readonly PaperSentence[]; readonly shown: readonly string[] },
+  papers: readonly RecordPaper[],
+) => readonly {
+  readonly number: string;
+  readonly of: "amount" | "day";
+  readonly sentences: readonly PaperSentence[];
+}[] = alsoBesideImpl;
 
 /** Words for a second search, eight at most. They are the AI's own, and are marked as such where a member is shown by what was
  *  searched. One with a figure that the question doesn't have isn't among them. */

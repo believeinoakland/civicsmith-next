@@ -26,6 +26,7 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
   "screen.assistant.days-counted": { en: "Calendar days from the one to the other, counted by Civicsmith: {days}." },
   "screen.assistant.may-be-more": { en: "Other papers may have more." },
+  "screen.assistant.also-unshown": { en: "Such sentences not shown here: {count}" },
   "screen.assistant.searched-for": { en: "Searched for:" },
   "screen.assistant.searched-by-ai": { en: "Searched for too, in words that the AI thought of:" },
   "screen.assistant.pages-read": { en: "Pages read: {pages}. Papers they are from: {papers}." },

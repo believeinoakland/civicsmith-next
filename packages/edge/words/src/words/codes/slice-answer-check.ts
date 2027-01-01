@@ -42,3 +42,9 @@ export const answerCheckAnswerSearchedNotesWhy = vocabulary<Codes<At<AnswerCheck
   // Behind it stands what comes next.
   with_next: "What comes next in the paper may change what this says:",
 });
+/** What else stands under the number of a contract or case that an answer stands under. It never says that a price rose, that two
+ *  days clash, or that one of them is wrong. */
+export const answerCheckAnswerSearchedAlsoOf = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "also.of">>>()({
+  amount: "In the pages read, {number} also stands beside other amounts. They may be for something else.",
+  day: "In the pages read, {number} also stands beside other days. They may be of something else.",
+});

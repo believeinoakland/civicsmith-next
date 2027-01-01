@@ -10,7 +10,7 @@ import { answered } from "./given.ts";
 
 const WHOLE: AnswerSearched = {
   ...{ answers: "all", notAnswered: [], differ: [], notes: [], counted: null, mayBeMore: false, words: [] },
-  ...{ days: [], withoutDay: null },
+  ...{ days: [], withoutDay: null, also: [] },
   read: { pages: 2, papers: 1 },
   notRead: {
     ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: 0 },
@@ -21,7 +21,7 @@ const ALL_READ = "screen.assistant.all-read";
 
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
 test("that all there is was read is said only where nothing stands against it, and each thing that does is said", () => {
-  assert.ok(keysIn(searchedShown(WHOLE)).includes(ALL_READ));
+  assert.ok(keysIn(searchedShown(WHOLE, () => [])).includes(ALL_READ));
   const against: readonly (readonly [Partial<AnswerSearched["notRead"]>, string])[] = [
     [{ pages: 3 }, "screen.assistant.pages-unread"],
     [{ isMore: true }, "screen.assistant.pages-unlisted"],
@@ -33,7 +33,9 @@ test("that all there is was read is said only where nothing stands against it, a
     [{ isAllSearchable: false }, "screen.assistant.not-all-searchable"],
   ];
   for (const [notRead, key] of against) {
-    const keys: readonly string[] = keysIn(searchedShown({ ...WHOLE, notRead: { ...WHOLE.notRead, ...notRead } }));
+    const keys: readonly string[] = keysIn(
+      searchedShown({ ...WHOLE, notRead: { ...WHOLE.notRead, ...notRead } }, () => []),
+    );
     assert.deepEqual([keys.includes(key), keys.includes(ALL_READ)], [true, false], key);
   }
 });
