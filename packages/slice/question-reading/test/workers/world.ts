@@ -173,6 +173,18 @@ const JUDGMENTS: LayerRegistration = {
   own: [],
   detail: {},
 };
+/** A standard says of itself who may read it, and one that can't be had freely has its text kept inside the team. */
+const STANDARDS: LayerRegistration = {
+  layer: pkg("substrate-standards"),
+  kinds: [
+    kind("standard", {
+      textKeptInTeam: (detail) => (detail as { readonly access: string | null }).access !== "free",
+    }),
+  ],
+  roles: [],
+  own: [],
+  detail: { norm: (_, { detail }) => ({ ok: true, value: detail }) },
+};
 
 /** The package above, through which a test calls ops. */
 const ABOVE: PackageDeclaration<"meaning"> = {
@@ -794,6 +806,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   });
   const laws = value(registerLayer(norms, LAW));
   value(registerLayer(norms, JUDGMENTS));
+  value(registerLayer(norms, STANDARDS));
   const policies = value(startPolicies(holdOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sight));
   value(openNorms(norms));
   const obligations = value(
