@@ -11,8 +11,10 @@
 // postal code; and a name, two words or three with a capital beside each other, in either order, but for titles, offices,
 // months and the like, with its initials and without. Not its other words: a town, a house number or a first name alone; nor
 // the name of whoever is told after a street and a comma, where a town stands. One that still stands where a reader sees it
-// stops the copy as the whole passage would, but for the names and numbers of a page taken out whole or of more than
-// forty words, which are told of (`stillShown`). Where no reader is shown them all are taken out.
+// stops the copy as the whole passage would, of a page taken out whole too; and so does the last word of a name, written
+// with a capital, by itself. One that is a word of the language too, such as Rose, or that has fewer than four letters is
+// told of (`stillShown`) and stops nothing. Where no reader is shown them all are taken out. A house number and its street
+// that were taken out one after the other, as from two cells, or that stand so elsewhere, count as one address.
 
 import type { Source } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
@@ -157,9 +159,9 @@ export type LeftOut =
  * `unsought` lists, by their index, the places of which some words were not looked for in the rest of the copy, because
  * they are too few to be told from chance (under four letters or digits; under two of a script written without spaces)
  * or are in a picture, which is not read here: what is proved of those is that they are gone from the place itself.
- * `stillShown` lists where a removed passage still stands in the copy, where the caller asked for that to be allowed; and,
- * whatever they asked, where a reader sees the last word of a name in it by itself, written with a capital, or a name or a
- * long number of a page taken out whole or of a passage of more than forty words, which don't stop a copy, or what the
+ * `stillShown` lists where a removed passage still stands in the copy, where the caller asked for that to be allowed or said that it stays; and,
+ * whatever they asked, where a reader sees the last word of a name in it by itself, written with a capital, that is too short
+ * or too common a word to stop a copy, or what the
  * caller lets stand so (`namesMayStand`, `homesMayStand`): a person looks there. Of the places in `mayStand` it says only where their words stand out of sight. `unread` lists where the copy may show words that could not be looked through, so that a person must:
  * each picture of an office file no place named, by its hash; each page of a PDF that still shows a picture, or letters
  * whose font does not say which they are; and the whole of a document whose pictures have no place of their own. Of a
@@ -266,8 +268,8 @@ export type RedactDetail =
   | "encrypted"
   /** The file is damaged, or not what its kind should be. */
   | "damaged"
-  /** A removed passage still stands in the copy where a reader sees it; `shownAt` says where. Marking those places too,
-   *  or allowing them, answers it. */
+  /** A removed passage still stands in the copy where a reader sees it; `shownAt` says where, and `stands` what. Marking those
+   *  places too answers it, or saying of each such word that it stays. */
   | "still_shown"
   /** A removed passage still stands in the copy in a hidden part that could not be emptied. */
   | "still_hidden"
@@ -300,15 +302,30 @@ export type RedactDetail =
   /** The making of the copy itself failed, by a defect of its own and no fault of the file's. */
   | "failed";
 
+/** One thing that was removed and that a reader still sees elsewhere: `key`, by which the caller says at once of every way
+ *  in which it is written that it stays (`RedactOptions.stays`), the same each time the same is removed from the same file;
+ *  `says`, the words as they stand in what was removed, cut off past 120 characters, or `null` where no words tell, as of a
+ *  picture that another page shows whole; whether it may stay, as nothing in `neverStand` may; `at`, where it stands, by the
+ *  indexes of `shownAt`; and `many`, at how many places, those past the hundred that `shownAt` names among them. */
+export type StillStands = {
+  readonly key: string;
+  readonly says: string | null;
+  readonly mayStay: boolean;
+  readonly at: readonly number[];
+  readonly many: number;
+};
+
 /** A copy not made: the code; what it rests on; the index of the place it concerns, else `null`; and, for
  *  `still_shown`, the places of the copy where a removed passage still stands (at most 100), which are the original's
- *  own. It never holds a word of the file. */
+ *  own, and what stands there, at most 200 such, the rest of which a next try tells. Nothing but `stands` holds a word of the
+ *  file. */
 export interface RedactRefusal {
   readonly ok: false;
   readonly code: RedactCode;
   readonly detail: RedactDetail;
   readonly place: number | null;
   readonly shownAt: readonly Extent[];
+  readonly stands: readonly StillStands[];
 }
 
 // ---- the act ----
@@ -316,7 +333,8 @@ export interface RedactRefusal {
 /** How a copy is made. `declaredType` is the media type the file was served or stored under, which tells a delimited
  *  file, JSON and XML from other text. `shownElsewhere` says what becomes of a removed passage that stands in another
  *  place where a reader sees it: `refuse` (the default), or `allow`, which gives the copy and says where
- *  (`stillShown`); in a hidden part it is never allowed. `mayStand` allows it for some places alone, each by its index in
+ *  (`stillShown`); in a hidden part it is never allowed. `stays` allows it for some words alone, each by its key
+ *  (`StillStands`), wherever a reader sees them, as `allow` does for all. `mayStand` allows it for some places alone, each by its index in
  *  `places`, whatever `shownElsewhere` says: the words taken out there are gone from the place, are looked for in every
  *  hidden part, and may stand anywhere the document shows them, as the "Black" of a race's column may where James Black
  *  is taken out of the names. The copy isn't refused for them there, and `stillShown` doesn't list them: the caller
@@ -333,7 +351,7 @@ export interface RedactRefusal {
  *  numbers and mail addresses. The passage as a whole stops it all the same, and where no reader is shown them the parts
  *  are taken out as any are.
  *
- *  `neverStand` lists places, each by its index, whose words may be read nowhere else, whatever `shownElsewhere` and `mayStand`
+ *  `neverStand` lists places, each by its index, whose words may be read nowhere else, whatever `shownElsewhere`, `stays` and `mayStand`
  *  allow: the copy is refused as `still_shown`. It binds the passage whole, and each address, telephone number and mail
  *  address in it by itself, unless it is a page taken out whole or has more than forty words, of which nobody said which
  *  address was meant. A name beside them may stand where the others allow it.
@@ -358,6 +376,7 @@ export interface RedactRefusal {
 export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
+  readonly stays?: readonly string[];
   readonly mayStand?: readonly number[];
   readonly namesMayStand?: readonly number[];
   readonly homesMayStand?: readonly number[];

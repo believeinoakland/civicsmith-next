@@ -26,7 +26,7 @@
 // `fitLinks`, once for all the documents that are then limited alike.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
+import type { Redacted, RedactRefusal, StillStands } from "@civicsmith/found-redaction";
 import type { Attesting } from "@civicsmith/intake-attestations";
 import type {
   CaptureHold,
@@ -794,8 +794,8 @@ export type RedactorCode =
 /** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
  *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it, and of which its
  *  page still shows, or may, how wide the words were (`followed`; of a copy of a PDF made before that was told, each
- *  place of words); where a removed passage still shows, which the member allowed, or a name or a number of one that didn't
- *  stop the copy; and where it may show words that could not be read, so that a
+ *  place of words); where something of a removed passage still shows, which the member said stays, or that is too short or too common a word
+ *  to stop the copy; and where it may show words that could not be read, so that a
  *  person must look; the last two each by its extent. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
@@ -804,19 +804,15 @@ export type CopyTold = Pick<Redacted, "leftOut" | "unsought" | "followed"> & {
   readonly unread: readonly JsonValue[];
 };
 
-/** What becomes of a removed passage, or of an address, a number or a name in it, that also stands elsewhere where a
- *  reader sees it: the copy is refused, and the member marks those places too; or it is made, and says where they are
- *  (`CopyTold.stillShown`). Of a removal of the class `home_address` or `contact` in a document that wasn't public it is
- *  refused all the same, unless a page is taken out whole. */
-// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
-export type ShownElsewhere = "refuse" | "allow";
-
-/** Makes a redacted copy: takes the original, which the member sees, with its digest and media type, its bytes by range, the removals, and what
- *  becomes of a passage shown elsewhere, and returns a new file from which that data is gone, from its text, its hidden
+/** Makes a redacted copy: takes the original, which the member sees, with its digest and media type, its bytes by range, the removals, and
+ *  the keys of the words that the member said stay where they stand elsewhere, and returns a new file from which that data is gone, from its text, its hidden
  *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
- *  the refusal rests on, which removal it concerns, and where a removed passage still shows. It reads its own copy back
- *  before it answers. Given by the composition root, from `found/redaction`. */
+ *  the refusal rests on, which removal it concerns, and what of a removed passage still shows, and where: no copy is made until the member covered
+ *  each such place too or said of those words that they stay, which an address, a telephone number or a mail address
+ *  covered as `home_address` or `contact` can't in a document that wasn't public, unless a page is taken out whole. It
+ *  reads its own copy back before it answers. Given by the composition root, from `found/redaction`. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type Redactor = (
   original: {
     readonly document: Id<string>;
@@ -826,12 +822,12 @@ export type Redactor = (
   },
   read: (offset: number, length: number) => Promise<Uint8Array | null>,
   removals: readonly Removal[],
-  shownElsewhere: ShownElsewhere,
+  stays: readonly string[],
 ) => Promise<
   Outcome<
     { readonly bytes: Uint8Array; readonly mediaType: string } & CopyTold,
     RedactorCode,
-    Pick<RedactRefusal, "detail" | "place"> & { readonly shownAt: readonly JsonValue[] }
+    Pick<RedactRefusal, "detail" | "place" | "stands"> & { readonly shownAt: readonly JsonValue[] }
   >
 >;
 
@@ -897,8 +893,10 @@ export type Redaction = {
 };
 
 /** A copy that could not be made: when it was asked for; why; what that rests on, as `found/redaction` says; the index
- *  of the removal it concerns, `null` for none; and each place where a passage to be removed still stands, by its
- *  extent, for the member to mark too or to let stand. It holds no word of the file. */
+ *  of the removal it concerns, `null` for none; and each place where something of a passage to be removed still stands,
+ *  by its extent, with what stands there (`StillStands` of `found/redaction`), for the member to mark too or to say that it
+ *  stays. So it holds words of the file: it is told to that member alone while they see the document, never leaves the
+ *  team, and goes with the document, with a passage that goes from it, and with their next try. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type CopyRefused = {
   readonly at: Instant;
@@ -906,6 +904,7 @@ export type CopyRefused = {
   readonly detail: RedactRefusal["detail"];
   readonly place: RedactRefusal["place"];
   readonly shownAt: readonly JsonValue[];
+  readonly stands: readonly StillStands[];
 };
 
 /** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
@@ -940,8 +939,8 @@ export const passOverCandidates: Op<
 export type CopyUnchanged = "copy_unchanged";
 
 /** Takes a document, its removals, 1 to 1,000 and together at most 500,000 bytes as JSON in UTF-8, and how the copy is
- *  made, and carries the redaction out, answering it for the member to look at: here, by the redactor, with what
- *  becomes of a passage that stands elsewhere too; or by the member, who brings under an upload of theirs a copy they
+ *  made, and carries the redaction out, answering it for the member to look at: here, by the redactor, with the
+ *  keys of the words, at most 1,000, that the member says stay where they stand elsewhere too (`CopyRefused.stands`); or by the member, who brings under an upload of theirs a copy they
  *  made with a tool of their own, and says what it removes. The copy waits, is no document yet, is judged for safety as
  *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. A copy over its kind's
  *  limit is refused, however it is made, and an upload that is one is dropped. Nothing happens to the original. An
@@ -956,7 +955,7 @@ export const redactDocument: Op<
     readonly document: string;
     readonly removals: readonly Removal[];
     readonly copy:
-      | { readonly made: "here"; readonly shownElsewhere: ShownElsewhere }
+      | { readonly made: "here"; readonly stays: readonly string[] }
       | { readonly made: "by_member"; readonly upload: string };
   },
   Redaction,

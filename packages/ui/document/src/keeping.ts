@@ -63,7 +63,7 @@ import {
   WHOLE_DOCUMENT,
 } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
-import { type Cover, type DocumentView, type Memory, type Reads, turnedIn, turner } from "./seen.ts";
+import { type Cover, type DocumentView, type Memory, type Reads, type Stays, turnedIn, turner } from "./seen.ts";
 
 // ---- outside evidence of when it existed ----
 
@@ -875,7 +875,7 @@ function copyMade(one: Redaction, limitedTo: HeldDocument["limitedTo"]): View {
 function covered(view: DocumentView, { document, capture, limitedTo }: HeldDocument): View | null {
   const { memory, remember, readings, offers } = view;
   if (capture === null || !offers(OPS.redactDocument)) return null;
-  const { covers } = memory;
+  const { covers, stays } = memory;
   return fold(
     "redact",
     "screen.document.redact",
@@ -903,29 +903,20 @@ function covered(view: DocumentView, { document, capture, limitedTo }: HeldDocum
                   }),
                 ),
               ),
-          field({
-            name: "shown-elsewhere",
-            label: "screen.document.shown-elsewhere",
-            takes: { any: [{ value: "allow", words: said("screen.document.shown-elsewhere-allow") }] },
-            choices: "plain",
-          }),
+          stays.length === 0 ? null : staying(view),
+          layout("small", said("screen.document.shown-elsewhere")),
           act(OPS.redactDocument, {
             on: document,
             reason: "none",
-            args: ({ ticked }) =>
+            args: () =>
               covers.length === 0
                 ? { missing: "screen.document.covers-needed" }
                 : {
                     document,
                     removals: covers as readonly Pick<Removal, "place" | "class" | "reason">[],
-                    copy: {
-                      made: "here" as const,
-                      shownElsewhere: ticked("shown-elsewhere").includes("allow")
-                        ? ("allow" as const)
-                        : ("refuse" as const),
-                    },
+                    copy: { made: "here" as const, stays: stays.map(({ key }) => key) },
                   },
-            then: () => remember({ covers: [] }),
+            then: () => remember({ covers: [], stays: [] }),
           }),
           refused === null ? null : copyRefused(view, refused),
           ...redactions.map((one) => copyMade(one, limitedTo)),
@@ -939,7 +930,7 @@ type Refused = NonNullable<Reads["redactions"]["refused"]>;
 /** Why the last copy asked for could not be made: which of the places asked for it concerns, and each place where words
  *  to be covered still stand, which the member can cover too. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
-const copyRefused = (view: DocumentView, { at, why, place, shownAt }: Refused): View =>
+const copyRefused = (view: DocumentView, { at, why, place, shownAt, stands }: Refused): View =>
   together(
     turnedAway(
       said("screen.document.copy-refused"),
@@ -971,6 +962,81 @@ const copyRefused = (view: DocumentView, { at, why, place, shownAt }: Refused): 
             }),
           ),
         ),
+    standing(view, stands, shownAt),
+  );
+
+const wordsOf = ({ says }: Pick<Stays, "says">): View =>
+  says === null ? said("screen.document.stands-untold") : called(quoteOf(says));
+
+/** What can still be read elsewhere, each thing once with its places, and the press by which the member says that it
+ *  stays; and one for all of them together, each of which stands there by its words. */
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+function standing(
+  { memory, remember }: DocumentView,
+  stands: Refused["stands"],
+  shownAt: Refused["shownAt"],
+): View | null {
+  const left = stands.filter(({ key }) => !memory.stays.some((one) => one.key === key));
+  if (left.length === 0) return null;
+  const mayStay = left.filter((one) => one.mayStay);
+  const stay = (those: readonly Stays[]): void =>
+    remember({ stays: [...memory.stays, ...those.map(({ key, says }) => ({ key, says }))] });
+  return together(
+    layout("small", said("screen.document.stands-what")),
+    layout(
+      "sheet",
+      ...left.map((one, index) =>
+        row({
+          key: `stays-${index}`,
+          words: wordsOf(one),
+          beneath: said({ key: "screen.document.stands-places", values: { count: one.many } }),
+          says: placesOf(one.at.flatMap((at) => shownAt[at] ?? [])),
+          end: one.mayStay
+            ? press({
+                key: `stays-${index}`,
+                label: "screen.document.stays",
+                means: "screen.document.stays-means",
+                does: () => stay([one]),
+              })
+            : said("screen.document.stays-not"),
+        }),
+      ),
+    ),
+    mayStay.length < 2
+      ? null
+      : layout(
+          "acts",
+          press({
+            key: "stays-all",
+            label: "screen.document.stays-all",
+            means: "screen.document.stays-all-means",
+            tone: "quiet",
+            does: () => stay(mayStay),
+          }),
+        ),
+  );
+}
+
+/** What the member said stays, each to be taken back. */
+const staying = ({ memory, remember }: DocumentView): View =>
+  together(
+    layout("small", said("screen.document.stays-said")),
+    layout(
+      "sheet",
+      ...memory.stays.map((one, index) =>
+        row({
+          key: `staying-${index}`,
+          words: wordsOf(one),
+          end: press({
+            key: `staying-${index}`,
+            label: "screen.document.stays-drop",
+            means: "screen.document.stays-drop-means",
+            tone: "quiet",
+            does: () => remember({ stays: memory.stays.filter(({ key }) => key !== one.key) }),
+          }),
+        }),
+      ),
+    ),
   );
 const refusedWhy = (why: string): View => {
   const word = foreignCodeWord("@civicsmith/intake-withholding" as never, why);

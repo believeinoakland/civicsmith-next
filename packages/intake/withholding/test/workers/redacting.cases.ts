@@ -23,7 +23,7 @@ import { bytesOf, DUES, stream, TIPS, value, type Who, type World, world } from 
 
 const WORDS = `The plan is by ${NAME}, and by others.`;
 const COVERED = "The plan is by [removed], and by others.";
-const HERE = { made: "here", shownElsewhere: "refuse" } as const;
+const HERE = { made: "here", stays: [] } as const;
 const others: Removal = { place: { at: "page", page: 0 }, class: "other", reason: "It names others." };
 
 const seen = async (w: World, who: Who, document: string) =>
@@ -34,7 +34,9 @@ const made = async (
   w: World,
   who: Who,
   document: string,
-  copy: typeof HERE | { readonly made: "by_member"; readonly upload: string } = HERE,
+  copy:
+    | { readonly made: "here"; readonly stays: readonly string[] }
+    | { readonly made: "by_member"; readonly upload: string } = HERE,
 ) => value(await redact(w, who, document, copy));
 const approve = (w: World, who: Who, redaction: string, copyTo: "team" | "as_original" = "team") =>
   w.ask(who, approveRedaction, { redaction, copyTo, reason: "I looked at it." });
@@ -90,7 +92,8 @@ export const Cases = casesObject({
     const w = await world(state, env, { redactor });
     const document = await w.bring("ann", WORDS);
     const shownAt = [{ paragraph: 4 }];
-    next.refuses = { code: "still_shown", detail: "still_shown", place: 0, shownAt };
+    const stands = [{ key: "jdoe", says: "J. Doe", mayStay: true, at: [0], many: 1 }];
+    next.refuses = { code: "still_shown", detail: "still_shown", place: 0, shownAt, stands };
     assert.deepEqual(await redact(w, "ann", document), { ok: false, code: "still_shown" });
     assert.deepEqual((await told(w, "ann", document)).refused, {
       at: w.now(),
@@ -98,6 +101,7 @@ export const Cases = casesObject({
       detail: "still_shown",
       place: 0,
       shownAt,
+      stands,
     });
     assert.equal((await told(w, "bo", document)).refused, null);
     // A later try that ends for another reason is the last one, and it is not the redactor that refused it.
@@ -106,7 +110,8 @@ export const Cases = casesObject({
     const unchanged = { document, removals: [nothing], copy: HERE };
     assert.equal(await w.refused("ann", redactDocument, unchanged), "copy_unchanged");
     assert.equal((await told(w, "ann", document)).refused, null);
-    const copy = await made(w, "ann", document);
+    const copy = await made(w, "ann", document, { made: "here", stays: ["jdoe"] });
+    assert.deepEqual(next.stays, ["jdoe"]);
     assert.deepEqual(copy.told, { leftOut: ["file_details"], unsought: [], stillShown: [], unread: [], followed: [0] });
     assert.deepEqual(await told(w, "ann", document), { candidates: [], redactions: [copy], refused: null });
   },

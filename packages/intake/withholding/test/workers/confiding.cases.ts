@@ -67,7 +67,7 @@ async function files(w: World, archive: string): Promise<Readonly<Record<string,
 }
 /** A copy with the name taken out, approved for the team. */
 async function covered(w: World, who: Who, document: string, copyTo: "team" | "as_original" = "team") {
-  const asked = { document, removals: [nameIn(PLAN)], copy: { made: "here", shownElsewhere: "refuse" } } as const;
+  const asked = { document, removals: [nameIn(PLAN)], copy: { made: "here", stays: [] } } as const;
   const { redaction } = await w.done(who, redactDocument, asked);
   const { approved } = await w.done(who, approveRedaction, { redaction, copyTo, reason: "I looked at it." });
   return approved?.document ?? assert.fail("not approved");
@@ -259,7 +259,7 @@ export const Cases = casesObject({
     await w.done("ann", redactDocument, {
       document: photo,
       removals: [nameIn(PLAN)],
-      copy: { made: "here", shownElsewhere: "refuse" },
+      copy: { made: "here", stays: [] },
     });
     await w.done("ann", setAsideDocuments, { documents: [archive], reason: "Later." });
     assert.deepEqual(await told("cy", photo), [[DUES], ["custody", "reasons", "receiver", "releases", "setting"]]);
@@ -396,7 +396,7 @@ export const Cases = casesObject({
     const copyOf = async (document: string, from: number, copyTo: "team" | "as_original") => {
       const place = { at: "extent", extent: { part: "whole" }, chars: [from, from + 3] } as const;
       const removals = [{ place, class: "other", reason: "It says too much." }] as const;
-      const copy = { made: "here", shownElsewhere: "refuse" } as const;
+      const copy = { made: "here", stays: [] } as const;
       const { redaction } = await w.done("ann", redactDocument, { document, removals, copy });
       const done = await w.done("ann", approveRedaction, { redaction, copyTo, reason: "I looked at it." });
       return done.approved?.document ?? assert.fail("not approved");

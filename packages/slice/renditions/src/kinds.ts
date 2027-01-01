@@ -144,12 +144,13 @@ export function isPublic(state: RenditionsState, document: Id<string>, seen: rea
   );
 }
 /** Whether a register's kept file is of a public register: kept from the publisher as the register was read, or from a
- *  document that anybody could get, or that whoever gave it, not signed in, says was published at such an address. */
+ *  document that anybody could get, or that whoever gave it, not signed in, says was published at such an address, unless
+ *  what somebody says isn't enough. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
-export function isRegisterPublic(state: RenditionsState, document: Id<string>): boolean {
+export function isRegisterPublic(state: RenditionsState, document: Id<string>, isSaidEnough = true): boolean {
   const { capturing } = state.given;
   const isPublished = (one: Id<string>): boolean =>
-    isPublic(state, one) || arrivalsOf(capturing, one).some(isOpenAddress);
+    isPublic(state, one) || (isSaidEnough && arrivalsOf(capturing, one).some(isOpenAddress));
   return (
     arrivalsOf(capturing, document).some(({ came, from }) => came === "register_part" && from === null) ||
     [document, ...originsOf(state, document)].some(isPublished)

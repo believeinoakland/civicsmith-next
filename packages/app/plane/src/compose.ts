@@ -1377,8 +1377,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       attesting,
       gathering,
       reviewing,
-      // Until it is known, no document counts as public.
-      redactor: redactorOf((document) => renditionsMade !== null && wasPublic(renditionsMade, document)),
+      // Until it is known, no document counts as public, and none does by what somebody says of it.
+      redactor: redactorOf((document) => renditionsMade !== null && wasPublic(renditionsMade, document, "record")),
       forgetters,
       namesAlone,
       resting: RESTING.map(({ name }) => name),

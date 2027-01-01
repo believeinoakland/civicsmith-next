@@ -10,11 +10,16 @@ export type PartKind = "address" | "contact" | "number" | "name";
 export interface ToldPart {
   readonly kind: PartKind;
   readonly says: string;
+  /** The part as it is written in the passage: the same for each other way in which it is looked for. */
+  readonly of: string;
 }
+/** One way to write a part, and the part as the passage has it. */
+type Written = readonly [says: string, of: string];
 export interface PartsTold {
   readonly parts: readonly ToldPart[];
-  /** The last word of each name, in small letters, by which somebody may be meant alone. */
-  readonly surnames: readonly string[];
+  /** The last word of each name, by which somebody may be meant alone, and whether it is a word of the language too or
+   *  too short to tell anybody. */
+  readonly surnames: readonly { readonly says: string; readonly isCommon: boolean }[];
 }
 
 const listed = (words: string): ReadonlySet<string> => new Set(words.split(" "));
@@ -46,6 +51,31 @@ const NO_NAME = listed(
     "confidential attachment enclosure copy original document form schedule act code law rule rules zip box room floor " +
     "suite unit apt apartment what when where who why how",
 );
+/** Last names that are words of the language too, which stand in many a text with a capital. */
+const ALSO_WORDS = listed(
+  "archer ash baker ball banks barber baron barnes bass bay beach bean bear beck bell berry best bird bishop " +
+    "black blade blue bond bones book booth bow bowls branch brand bridge bridges bright brook brooks brown buck " +
+    "bull bush butcher butler camp cannon car carpenter case cash castle chambers chance chase christian church " +
+    "clay close coach coal cook coin cooper corn cotton cox crane cross crow dale dance darling dawn day dean " +
+    "deer dove drew drum duke earl east english face fair fall farmer field fields finch fish fisher flood flower " +
+    "flowers ford forest forester foster fountain fox frank freeman french friend frost fuller gamble garden " +
+    "gardener gates gay german glass glover gold golden good goods grace grant gray green grey grove guy hall " +
+    "hammer hand hands hardy hawk hay head heath hill hills holiday holland holly hood hope horn house hull hunt " +
+    "hunter ice ireland iron ivory ivy jay jewel job jordan joy key kind king kings knight lamb land lane large " +
+    "law lawn lay lemon light little lock long lord love low major march marsh mason may mayo meadows mercer " +
+    "miles mill miller mills mine mint moon moss mount nail nations noble nix oak oaks olive pace page paint " +
+    "painter palm palmer park parker parks parson parsons patch peace peacock pearl penny pepper pike pine piper " +
+    "place plant plummer pole pollard pond pope porter post potter power powers price pride priest prince quick " +
+    "race rain ranger ray read reading reed rice rich ring rivers robin rock rocks rose rush sage sailor sale " +
+    "sales salmon sand sands savage sawyer schools seal shade sharp shepherd shields shore short silver singer " +
+    "small smart smith snow sparks spears speed spice spring stack star stark steel stern stone storm strange " +
+    "street strong summer summers swan sweet swift tailor temple thorn thrasher tiller town towns tower towers " +
+    "trail tree trip trout turner vale valentine victor vine wade waiter walker wall walls war warner waters way " +
+    "weaver weeks well wells west white wild winter winters wise wolf wood woods worth yard york young",
+);
+/** The fewest letters of a last name that tell somebody from chance. */
+const TELLS_LEAST = 4;
+
 /** Small words that stand within a name. */
 const WITHIN_NAME = listed("de del della der den di da dos du la le van von ten ter al bin ibn y e");
 
@@ -91,7 +121,7 @@ const streetOf = (word: string): readonly string[] | undefined =>
   STREETS.find((those) => those.includes(plainOf(word)));
 
 const HOUSE =
-  /(?<![\p{L}\p{N}$€£#.,/-])(\d{1,5}(?:-\d{1,5})?\p{L}?)\s+(?:([NSEW]\.?|[NS]\.?[EW]\.?|(?:North|South)(?:east|west)?|East|West)\s+)?((?:\p{Lu}[\p{L}\p{M}'’-]*\.?|\d{1,3}(?:st|nd|rd|th|ST|ND|RD|TH))(?:\s+\p{Lu}[\p{L}\p{M}'’-]*\.?){0,3})/gu;
+  /(?<![\p{L}\p{N}$€£#.,/-])(\d{1,5}(?:-\d{1,5})?\p{L}?(?:\s?(?:½|¼|¾|1\/[234]|3\/4))?)\s+(?:([NSEW]\.?|[NS]\.?[EW]\.?|(?:North|South)(?:east|west)?|East|West)\s+)?((?:\p{Lu}[\p{L}\p{M}'’-]*\.?|\d{1,3}(?:st|nd|rd|th|ST|ND|RD|TH))(?:\s+\p{Lu}[\p{L}\p{M}'’-]*\.?){0,3})/gu;
 /** What a number that is no house's stands after. */
 const COUNTED =
   /\b(?:page|item|no|nos|number|section|sec|chapter|article|room|lot|line|figure|table|part|day|act|rule|volume|vol|exhibit|phase|district|ward)\.?\s*$/i;
@@ -106,9 +136,10 @@ const NO_STREET = listed(
 );
 const BOX = /\bP\.?\s*O\.?\s*Box\s+\d{1,7}/giu;
 
-/** The town that stands after a street and a comma, or before a state's letters and a postal code. Without a comma it may be
- *  whoever lives there. */
-const TOWN_AFTER = /^,[ \t]*(?:\p{Lu}[\p{L}\p{M}'’-]*[ \t]*){1,3}/u;
+/** The town that stands after a street and a comma, where a state's letters or a postal code follow it, or before both. Without
+ *  them it may be whoever lives there, and is taken for a name where it is written as one. */
+const TOWN_AFTER =
+  /^,[ \t]*(?:\p{Lu}[\p{L}\p{M}'’-]*(?![\p{L}\p{M}'’-])[ \t]*){1,3}?(?=,?[ \t]*(?:[A-Z]{2}(?![\p{L}\p{M}'’])|\d{5}))/u;
 const TOWN = /(?:\p{Lu}[\p{L}\p{M}'’.-]*\s+){0,3}\p{Lu}[\p{L}\p{M}'’.-]*,?\s+[A-Z]{2}\s+\d{5}(?!\d)/gu;
 
 /** Where the word `at` of a street's name ends. */
@@ -118,9 +149,14 @@ function endOf(name: string, words: readonly string[], at: number): number {
   return end;
 }
 
+/** Whether nothing but a comma or a line's end stands on either side of a stretch. */
+const isAlone = (text: string, from: number, to: number): boolean =>
+  /(?:^|[\n,;:])[ \t]*$/.test(text.slice(Math.max(0, from - 20), from)) &&
+  /^[ \t]*(?:$|[\n,;])/.test(text.slice(to, to + 20));
+
 /** The addresses of a text, and the text without those that are surely a street's, and without their towns. */
-function addressesIn(text: string): { readonly addresses: readonly string[]; readonly rest: string } {
-  const out = [...text.matchAll(BOX)].map(([box]) => box);
+function addressesIn(text: string): { readonly addresses: readonly Written[]; readonly rest: string } {
+  const out = [...text.matchAll(BOX)].map(([box]): Written => [box, box]);
   let rest = "";
   let past = 0;
   const leave = (from: number, to: number): void => {
@@ -140,25 +176,32 @@ function addressesIn(text: string): { readonly addresses: readonly string[]; rea
     };
     // One may be called by a side alone: "100 West Street".
     const at = words.findIndex((word, i) => (i > 0 || side !== undefined) && streetOf(word) !== undefined);
+    /** As far as the word `to` of its name, as it stands in the text. */
+    const asWritten = (to: number): string => text.slice(m.index, before + endOf(name, words, to));
     if (at >= 0) {
       leaveTo(at);
       for (const one of sides)
         for (const kind of streetOf(words[at]!)!)
-          out.push([`${number} ${one}`.trim(), ...words.slice(0, at), kind].join(" "));
+          out.push([[`${number} ${one}`.trim(), ...words.slice(0, at), kind].join(" "), asWritten(at)]);
       continue;
     }
     // Of a street whose name doesn't say that it is one the number and the first word tell, unless they count something.
-    if (/^(?:19|20)\d\d$/.test(number) || COUNTED.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+    // A year is no house, but where nothing stands around it and its street.
+    const isYear = /^(?:19|20)\d\d$/.test(number) && !isAlone(text, m.index, m.index + m[0].length);
+    if (isYear || COUNTED.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
     const isShort = words[0]!.replace(/[^\p{L}\p{N}]/gu, "").length < 4 || NO_NAME.has(plainOf(words[0]!));
     if (isShort && (words.length < 2 || NO_NAME.has(plainOf(words[1]!)))) continue;
-    for (const one of sides) out.push(`${number} ${one}${words.slice(0, isShort ? 2 : 1).join(" ")}`);
     const also = words.findIndex((word, i) => i > 0 && ALSO_STREETS.has(plainOf(word)));
+    const told = isShort ? 2 : 1;
+    for (const one of sides)
+      out.push([`${number} ${one}${words.slice(0, told).join(" ")}`, asWritten(Math.max(also, told - 1))]);
     if (also > 0) leaveTo(also);
   }
   for (const [, number, own, kind] of text.matchAll(IN_SMALL) as Iterable<[string, string, string, string]>) {
+    const of = `${number} ${own}${kind}`;
     const words = own.trim().split(/\s+/);
     if (words.some((word) => NO_STREET.has(plainOf(word)))) continue;
-    for (const one of streetOf(kind)!) out.push([number, ...words, one].join(" "));
+    for (const one of streetOf(kind)!) out.push([[number, ...words, one].join(" "), of]);
   }
   return { addresses: out, rest: (rest + text.slice(past)).replace(TOWN, "\n") };
 }
@@ -168,13 +211,16 @@ const PHONE = /(?<![\p{L}\p{N}])(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s./-]{0,2}(\d{3})
 const LOCAL_PHONE = /(?<![\p{L}\p{N}-])(\d{3})[-.](\d{4})(?![\p{L}\p{N}-])/gu;
 const FAR_PHONE = /\+\d[\d\s().-]{7,18}\d/gu;
 
-function contactsIn(text: string): string[] {
+function contactsIn(text: string): Written[] {
   return [
-    ...[...text.matchAll(MAIL)].map(([mail]) => mail),
+    ...[...text.matchAll(MAIL)].map(([mail]): Written => [mail, mail]),
     // One is often written without its area's number too.
-    ...[...text.matchAll(PHONE)].flatMap(([, area, a, b]) => [`${area}-${a}-${b}`, `${a}-${b}`]),
-    ...[...text.matchAll(LOCAL_PHONE)].map(([phone]) => phone),
-    ...[...text.matchAll(FAR_PHONE)].map(([phone]) => phone),
+    ...[...text.matchAll(PHONE)].flatMap(([all, area, a, b]): Written[] => [
+      [`${area}-${a}-${b}`, all],
+      [`${a}-${b}`, all],
+    ]),
+    ...[...text.matchAll(LOCAL_PHONE)].map(([phone]): Written => [phone, phone]),
+    ...[...text.matchAll(FAR_PHONE)].map(([phone]): Written => [phone, phone]),
   ];
 }
 
@@ -186,10 +232,10 @@ const COMMON =
   /^(?:(?:\d{1,2}|\d{4})[-/.]\d{1,2}[-/.](?:\d{4}|\d{1,2})|(?:19|20)\d\d(?:[-/](?:19|20)\d\d|[01]\d[0-3]\d)|\d{5}-\d{4})$/;
 const DIGITS_LEAST = 6;
 
-const numbersIn = (text: string): string[] => [
-  ...[...text.matchAll(CARD)].map(([one]) => one),
-  ...[...text.matchAll(NUMBER)].flatMap(([one]) =>
-    one.replace(/\D/g, "").length < DIGITS_LEAST || COMMON.test(one) ? [] : [one],
+const numbersIn = (text: string): Written[] => [
+  ...[...text.matchAll(CARD)].map(([one]): Written => [one, one]),
+  ...[...text.matchAll(NUMBER)].flatMap(([one]): Written[] =>
+    one.replace(/\D/g, "").length < DIGITS_LEAST || COMMON.test(one) ? [] : [[one, one]],
   ),
 ];
 
@@ -198,7 +244,7 @@ const TOKEN = /[\p{L}\p{M}'’-]+\.?|[^\s\p{L}\p{M}]/gu;
 const BEFORE_LAST = listed("mr mrs ms miss mx dr");
 /** A last name with the first after a comma, as a list has it. */
 const LAST_FIRST =
-  /(?<!\p{Lu}[\p{L}\p{M}'’.-]*[ \t])(?<![\p{L}\p{M}'’-])(\p{Lu}[\p{L}\p{M}'’-]+),[ \t]*(\p{Lu}[\p{L}\p{M}'’-]+)/gu;
+  /(?<!\p{Lu}[\p{L}\p{M}'’.-]*[ \t])(?<!,[ \t]?)(?<![\p{L}\p{M}'’-])(\p{Lu}[\p{L}\p{M}'’-]+),[ \t]*(\p{Lu}[\p{L}\p{M}'’-]+)/gu;
 /** What stands after a town and a comma, but for those of two words. */
 const STATES = listed(
   "alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana " +
@@ -206,9 +252,14 @@ const STATES = listed(
     "nevada ohio oklahoma oregon pennsylvania tennessee texas utah vermont virginia washington wisconsin wyoming usa",
 );
 
-function namesIn(text: string): { readonly names: readonly string[]; readonly surnames: readonly string[] } {
-  const names: string[] = [];
-  const surnames: string[] = [];
+type Surname = PartsTold["surnames"][number];
+const isCommon = (word: string): boolean => word.length < TELLS_LEAST || ALSO_WORDS.has(word.toLowerCase());
+
+function namesIn(text: string): { readonly names: readonly Written[]; readonly surnames: readonly Surname[] } {
+  const names: Written[] = [];
+  const surnames: Surname[] = [];
+  const surname = (says: string, isTown = false): void =>
+    void surnames.push({ says, isCommon: isTown || isCommon(says) });
   let run: string[] = [];
   /** The same with its initials. */
   let full: string[] = [];
@@ -216,24 +267,34 @@ function namesIn(text: string): { readonly names: readonly string[]; readonly su
   let isLed = false;
   const ends = (): void => {
     // In any order, as a list has them; of many words in a row, which may be a heading, each two that touch.
+    const whole = run.join(" ");
     if (run.length === 2 || run.length === 3) {
       for (const [i, one] of run.entries())
-        for (const [j, other] of run.entries()) if (i !== j) names.push(`${one} ${other}`);
-      if (run.length === 3) names.push(run.join(" "));
-    } else for (let i = 1; i < run.length; i++) names.push(`${run[i - 1]} ${run[i]}`);
-    if (full.length > run.length && (run.length > 1 || (run.length === 1 && isLed))) names.push(full.join(" "));
-    if (run.length === 2 || run.length === 3 || (run.length === 1 && isLed))
-      surnames.push(run.at(-1)!.replace(/^.* /, "").toLowerCase());
+        for (const [j, other] of run.entries()) if (i !== j) names.push([`${one} ${other}`, whole]);
+      if (run.length === 3) names.push([whole, whole]);
+    } else
+      for (let i = 1; i < run.length; i++) {
+        const two = `${run[i - 1]} ${run[i]}`;
+        names.push([two, two]);
+      }
+    if (full.length > run.length && (run.length > 1 || (run.length === 1 && isLed))) {
+      const initialed = full.join(" ");
+      names.push([initialed, run.length === 2 || run.length === 3 ? whole : initialed]);
+    }
+    if (run.length === 2 || run.length === 3 || (run.length === 1 && isLed)) surname(run.at(-1)!.replace(/^.* /, ""));
     run = [];
     full = [];
     within = "";
     isLed = false;
   };
   for (const line of text.split("\n")) {
-    for (const [, last, first] of line.matchAll(LAST_FIRST) as Iterable<[string, string, string]>) {
+    for (const m of line.matchAll(LAST_FIRST)) {
+      const [all, last, first] = m as unknown as [string, string, string];
       if ([last, first].some((word) => NO_NAME.has(word.toLowerCase())) || STATES.has(first.toLowerCase())) continue;
-      names.push(`${first} ${last}`, `${last} ${first}`);
-      surnames.push(last.toLowerCase());
+      const of = `${first} ${last}`;
+      names.push([of, of], [`${last} ${first}`, of]);
+      // Before a whole name it may be a town, as in "of Oakland, Nils Hart".
+      surname(last, /^[ \t]+\p{Lu}[\p{L}\p{M}]/u.test(line.slice(m.index + all.length, m.index + all.length + 9)));
     }
     for (const [token] of line.matchAll(TOKEN)) {
       const word = token.replace(/\.$/, "").replace(/['’]s$/u, "");
@@ -282,14 +343,15 @@ export function partsTold(text: string): PartsTold {
   const said = joined.join("");
   const { addresses, rest } = addressesIn(said);
   const { names, surnames } = namesIn(rest);
-  const all: Readonly<Record<PartKind, readonly string[]>> = {
+  const all: Readonly<Record<PartKind, readonly Written[]>> = {
     address: addresses,
     contact: contactsIn(said),
     number: numbersIn(said),
     name: names,
   };
   const parts = (Object.keys(all) as PartKind[]).flatMap((kind) =>
-    [...new Set(all[kind])].map((says): ToldPart => ({ kind, says })),
+    // Of one that is written so in two parts the first stands.
+    [...new Map([...all[kind]].reverse())].reverse().map(([says, of]): ToldPart => ({ kind, says, of })),
   );
-  return { parts, surnames: [...new Set(surnames)].filter((one) => one.length > 2) };
+  return { parts, surnames };
 }

@@ -11,7 +11,7 @@ import type { Asked } from "../places.ts";
 import { bytesOf, concat, decodeAs, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
-import { type Copy, type LeftOuts, type Passages, StillShown } from "../words.ts";
+import { bothStood, type Copy, type LeftOuts, type Passages, StillShown, type Stood } from "../words.ts";
 import { expand, textOf as saidAt, scan } from "../xml.ts";
 import {
   type Area,
@@ -880,9 +880,11 @@ async function provePdf(
     throw unproven("still_hidden");
   // What the walks below add to it isn't the copy's.
   const held = g.objects.numbers();
+  // Pages that show what was removed by something else than words.
   const shownAt = new Set<number>();
-  // All that a reader is shown on a page, as this walk and the reader each give it, but for what stops the copy already.
-  const said = new Map<number, string[]>();
+  // What of it the words of a page show, as this walk and the reader each give them.
+  const said = new Map<number, Stood>();
+  const noted = (i: number, stood: Stood): void => void said.set(i, bothStood(said.get(i), stood));
   const unread: number[] = [];
   // Walked again with the same areas, nothing is left in any; what it would cut refuses the copy.
   const walk = new Walk(g, null);
@@ -893,15 +895,10 @@ async function provePdf(
     const { text: words } = await walkPage(walk, g, page, []);
     // What a page of the copy may show unread is not known to hold nothing of them.
     if (walk.partial) throw unproven("page_unread");
-    if (passages.inShown(words)) shownAt.add(i);
-    const here = passages.inNever(words) || passages.isAlike(words) ? [words] : [];
+    noted(i, passages.standing(words));
     if (walk.pictures > before || UNKNOWN_WORD.test(words)) unread.push(i);
     for (const a of annotationsOf(g, page))
-      for (const one of await wordsOf(g, g.dict(a) ?? {}, SEEN)) {
-        if (passages.isIn(one)) shownAt.add(i);
-        if (passages.inNever(one) || passages.isAlike(one)) here.push(one);
-      }
-    if (here.length > 0) said.set(i, here);
+      for (const one of await wordsOf(g, g.dict(a) ?? {}, SEEN)) noted(i, passages.standing(one, true));
     const cut = cuts.get(i);
     if (!cut) continue;
     if (cut.whole !== null) {
@@ -934,10 +931,9 @@ async function provePdf(
   if (walk.inGlyphs.some((said) => passages.isIn(said))) throw unproven("still_hidden");
   await rest();
   await proveHidden(g, held, walk, passages, rest);
-  await proveReading(g, copy, original, cuts, { shownAt, said }, passages);
-  const still = new StillShown();
-  for (const i of [...new Set([...shownAt, ...said.keys()])].sort((a, b) => a - b))
-    still.note(passages, place(i), said.get(i) ?? [], shownAt.has(i));
+  await proveReading(g, copy, original, cuts, noted, passages);
+  const still = new StillShown(passages);
+  for (const i of g.pages.keys()) still.note(place(i), said.get(i), shownAt.has(i));
   return { still, unread: unread.map(place) };
 }
 
@@ -1081,26 +1077,22 @@ const ENDS: ReadonlySet<string> = new Set(["limit.pdf.work_bytes", "limit.pdf.ob
 export const isCutShort = ({ notes }: PdfReading): boolean =>
   notes.some((note) => note.textLost || (note.code === "over-bound" && ENDS.has(note.key)));
 
-/** The pages that still show a passage removed, and by page what they show that may be read nowhere or is to be told. */
-interface ShownOn {
-  readonly shownAt: Set<number>;
-  readonly said: Map<number, string[]>;
-}
+/** Takes what of all that was removed the words of a page show. */
+type Noted = (page: number, stood: Stood) => void;
 
 // Every page not marked says what it said, to any reader of Civicsmith's.
 async function proveText(
   copy: Uint8Array,
   original: Original,
   cuts: ReadonlyMap<number, PageCut>,
-  shown: ShownOn,
+  noted: Noted,
   passages: Passages,
 ): Promise<void> {
   const read = await readPdf(copy);
   // What a reading didn't come to proves nothing.
   if (!read.ok || isCutShort(read)) throw unproven("copy_differs");
   read.text.pages.forEach((p, i) => {
-    if (passages.inShown(p.text)) shown.shownAt.add(i);
-    if (passages.inNever(p.text) || passages.isAlike(p.text)) shown.said.set(i, [...(shown.said.get(i) ?? []), p.text]);
+    noted(i, passages.standing(p.text));
   });
   const now = await digestsOf(read);
   if (now.some((said, i) => !cuts.has(i) && said !== original.said[i])) throw unproven("copy_differs");
@@ -1113,11 +1105,11 @@ async function proveReading(
   copy: Uint8Array,
   original: Original,
   cuts: ReadonlyMap<number, PageCut>,
-  shown: ShownOn,
+  noted: Noted,
   passages: Passages,
 ): Promise<void> {
   g.release();
-  await proveText(copy, original, cuts, shown, passages);
+  await proveText(copy, original, cuts, noted, passages);
   const asks: { readonly page: number; readonly area: Area }[] = [];
   for (const [i, cut] of cuts) for (const area of emptyIn(cut.areas)) asks.push({ page: i, area });
   if (!asks.length) return;

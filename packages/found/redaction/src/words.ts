@@ -4,8 +4,8 @@
 // "1234" is not found inside "12345"; one of several words is found wherever its letters stand.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { LeftOut, RedactOptions } from "../contract.ts";
-import { partsTold } from "./parts-told.ts";
+import type { LeftOut, RedactOptions, StillStands } from "../contract.ts";
+import { type PartKind, partsTold } from "./parts-told.ts";
 import { bytesOf, decodeAs, latin1 } from "./platform.ts";
 import { Refused, type Room } from "./refusal.ts";
 
@@ -295,17 +295,71 @@ const TELLS_A_HOME = /^\W*\d[\d-]*\p{L}?\W+(?:.*\W)?\p{L}{2}/su;
 /** Of more pieces than any address has, each is looked for by itself. */
 const PIECES_MOST = 12;
 
+/** A text as a reader sees it, and with an address's codes undone where it has any. */
+const foldsOf = (text: string): readonly Folded[] =>
+  /%[0-9a-f]{2}/i.test(text) ? [fold(text), fold(addressed(text))] : [fold(text)];
+
+/** The most letters of a line. What stands within a longer passage that stands elsewhere is asked for by itself too. */
+const WITHIN_MOST = 200;
+
+/** The most characters of a cell or a line that may be a house number or its street. */
+const ACROSS = 80;
+/** Whether a text is a house number and nothing else. */
+const isHouse = (text: string): boolean => /^\s*\d{1,5}(?:-\d{1,5})?\p{L}?\s*$/u.test(text);
+
+/** One thing that was removed and still stands: its key, by which the caller says of every way it is written that it
+ *  stays; what it says, `null` where no words tell; and whether it may stay. */
+interface Standing {
+  readonly key: string;
+  readonly says: string | null;
+  readonly mayStay: boolean;
+}
+/** What a text shows of what was removed: by its key each thing that stops the copy, and whether something is only to be
+ *  told of. */
+export interface Stood {
+  readonly stops: ReadonlyMap<string, Standing>;
+  readonly isTold: boolean;
+}
+const NOTHING: Stood = { stops: new Map(), isTold: false };
+export const bothStood = (one: Stood | undefined, other: Stood): Stood =>
+  one === undefined ? other : { stops: new Map([...one.stops, ...other.stops]), isTold: one.isTold || other.isTold };
+
+/** The most characters told of one. */
+const SAYS_MOST = 120;
+const shortened = (says: string): string => {
+  const words = says.replace(/\s+/g, " ").trim();
+  return words.length <= SAYS_MOST ? words : `${[...words.slice(0, SAYS_MOST)].slice(0, -1).join("")}…`;
+};
+
+/** The key of what no words tell. */
+const UNTOLD = "*";
+/** The most letters of a key that are a passage's own; of a longer one the rest is told by a number made of them all. */
+const KEY_MOST = 64;
+function keyOf(letters: string): string {
+  if (letters.length <= KEY_MOST) return letters;
+  let [a, b] = [0x811c9dc5, 0x1000193];
+  for (let i = 0; i < letters.length; i++) {
+    a = Math.imul(a ^ letters.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b ^ letters.charCodeAt(letters.length - 1 - i), 0x01000193) >>> 0;
+  }
+  return `${letters.slice(0, KEY_MOST)}.${letters.length}.${a.toString(36)}.${b.toString(36)}`;
+}
+
 /** The passages removed from one file, and what is looked for of them. */
 export class Passages {
   private readonly whole = new Needles();
   private readonly allowed = new Needles();
   private readonly runs = new Needles();
   private readonly ownWords = new Needles();
-  /** What somebody may be told by and that doesn't stop a copy where it stands: a name or a number of a long passage, and
-   *  what the caller lets stand so. */
+  /** What somebody may be told by and that the caller lets stand so, which doesn't stop a copy where it stands. */
   private readonly alike = new Needles();
-  /** The last words of the names, looked for where one is written as a name is, with a capital. */
-  private readonly surnames = new Set<string>();
+  /** The last words of the names, looked for where one is written as a name is, with a capital; of each whether it stops
+   *  the copy, as a word of the language or a short one doesn't. */
+  private readonly surnames = new Map<string, { readonly says: string; readonly isFirm: boolean }>();
+  /** What of a passage each needle is a way to write, by the needle's letters. */
+  private readonly called = new Map<string, Omit<Standing, "mayStay"> | string>();
+  /** The keys of the words that the caller says stay. */
+  private readonly stays: ReadonlySet<string>;
   /** Every name, whoever may still read it where. */
   private readonly names = new Needles();
   /** What may be read nowhere else, whatever is allowed. */
@@ -319,6 +373,8 @@ export class Passages {
   /** Places that are pieces of one thing, and what is said at each piece, until they are put together. */
   private readonly together: readonly (readonly number[])[];
   private readonly pieces = new Map<number, Set<string>>();
+  /** What was added last where a reader sees it, and its place. */
+  private last: { readonly place: number; readonly text: string } | null = null;
   private isSettled = false;
 
   /** As `RedactOptions` has each: places by their index, and lists of such. */
@@ -328,7 +384,9 @@ export class Passages {
     homesMayStand = [],
     neverStand = [],
     together = [],
-  }: Pick<RedactOptions, "mayStand" | "namesMayStand" | "homesMayStand" | "neverStand" | "together"> = {}) {
+    stays = [],
+  }: Pick<RedactOptions, "mayStand" | "namesMayStand" | "homesMayStand" | "neverStand" | "together" | "stays"> = {}) {
+    this.stays = new Set(stays);
     this.mayStand = new Set(mayStand);
     this.namesMayStand = new Set(namesMayStand);
     this.homesMayStand = new Set(homesMayStand);
@@ -343,37 +401,55 @@ export class Passages {
   }
 
   /** Adds a passage removed at `place`. One taken from the file's own properties is looked for in hidden parts alone:
-   *  the same name on a page is not what the member asked to have removed. Of a page taken out whole, `isPage`, its names
-   *  and numbers are looked for as a long passage's are. */
+   *  the same name on a page is not what the member asked to have removed. Of a page taken out whole, `isPage`, nobody
+   *  said which address on it was meant. */
   add(place: number, text: string, shown = true, isPage = false): void {
     const piece = this.isSettled || !shown ? undefined : this.pieces.get(place);
     if (piece !== undefined) return void piece.add(text);
     this.seek([place], text, shown);
     this.seekParts(place, text, shown, isPage);
+    if (!shown) return;
+    // A house number and its street are often taken out of two cells, in either order.
+    const { last } = this;
+    this.last = text.length <= ACROSS ? { place, text } : null;
+    if (last === null || this.last === null) return;
+    for (const [one, other] of [
+      [last.text, text],
+      [text, last.text],
+    ] as const)
+      if (isHouse(one) && !isHouse(other))
+        for (const at of new Set([last.place, place]))
+          this.seekParts(at, `${one.trim()} ${other.trim()}`, true, false, "address");
   }
 
   // Looks for what of a passage tells somebody by itself, beside the whole of it. In a part that no reader is shown each
-  // is looked for alike; where a reader is, a name or a number of a long passage is only told of, and what the caller says.
-  private seekParts(place: number, text: string, shown: boolean, isPage: boolean): void {
+  // is looked for alike; where a reader is, what the caller lets stand so is only told of. Of `only` one kind, those.
+  private seekParts(place: number, text: string, shown: boolean, isPage: boolean, only?: PartKind): void {
     const isLong = isPage || (text.match(/\S+/g)?.length ?? 0) > LONG;
     const { parts, surnames } = partsTold(text);
     const mayStand = this.mayStand.has(place);
-    for (const { kind, says } of parts) {
+    for (const { kind, says, of } of parts) {
+      if (only !== undefined && kind !== only) continue;
       const needle = this.needleFor(says);
       if (needle === null) continue;
       if (kind === "name") this.names.add(needle);
       const isHome = kind === "address" || kind === "contact";
-      const isFirm = isHome ? !this.homesMayStand.has(place) : !isLong && !this.namesMayStand.has(place);
       if (!shown) this.ownWords.add(needle);
-      else if (!isFirm) {
+      else if ((isHome ? this.homesMayStand : this.namesMayStand).has(place)) {
         this.runs.add(needle);
         if (!mayStand) this.alike.add(needle);
       } else {
         (mayStand ? this.allowed : this.whole).add(needle);
+        this.call(needle, of);
         if (isHome && !isLong && this.neverStand.has(place)) this.never.add(needle);
       }
     }
-    if (shown && !mayStand) for (const one of surnames) this.surnames.add(fold(one).letters);
+    if (shown && !mayStand && only === undefined)
+      for (const { says, isCommon } of surnames) {
+        const { letters } = fold(says);
+        const isFirm = (!isCommon && !this.namesMayStand.has(place)) || this.surnames.get(letters)?.isFirm === true;
+        this.surnames.set(letters, { says, isFirm });
+      }
   }
 
   // What is looked for of a part, or null where it is too short; what it weighs is taken.
@@ -386,6 +462,16 @@ export class Passages {
     if (![this.whole, this.allowed, this.ownWords, this.alike].some((set) => set.has(letters)))
       this.room?.take(NEEDLE + 2 * letters.length);
     return needleOf(letters, words);
+  }
+
+  private call({ letters }: Needle, of: string): void {
+    if (this.called.has(letters)) return;
+    // In a string of its own, or all of the page that it is from would be held with it; and of a long one no more than is told.
+    const own = (text: string): string => JSON.parse(JSON.stringify(text)) as string;
+    this.called.set(
+      letters,
+      of.length <= SAYS_MOST ? own(of) : { key: keyOf(fold(of).letters), says: own(shortened(of)) },
+    );
   }
 
   // Puts the pieces together, once each is known: the whole of what they are, and what of it tells of a home by itself.
@@ -421,6 +507,7 @@ export class Passages {
     const starts: number[] = [];
     for (let i = 0; i < f.letters.length; i++) if (f.edges[i]) starts.push(i);
     this.room?.take(NEEDLE + 2 * f.letters.length);
+    if (shown) this.call(needleOf(f.letters, starts.length), text);
     if (shown && places.some((place) => this.neverStand.has(place))) this.never.add(needleOf(f.letters, starts.length));
     (!shown ? this.ownWords : places.every((place) => this.mayStand.has(place)) ? this.allowed : this.whole).add(
       needleOf(f.letters, starts.length),
@@ -463,29 +550,88 @@ export class Passages {
     return this.timesIn(text).size > 0;
   }
 
-  /** Whether a removed passage that may not stands in a text a reader is shown. */
-  inShown(text: string): boolean {
-    return this.timesOf([this.whole], text).size > 0;
-  }
-
   /** Whether one that may stands there. */
   inAllowed(text: string): boolean {
     return this.timesOf([this.allowed], text).size > 0;
   }
 
-  /** Whether one that may be read nowhere else stands in a text a reader is shown. */
-  inNever(text: string): boolean {
-    return this.timesOf([this.never], text).size > 0;
+  /** What of all that was removed a text shows where a reader sees it: what stops the copy, and whether anything is only
+   *  to be told of. With `isAside` what may stand in sight stops it too. */
+  standing(text: string, isAside = false): Stood {
+    this.settle();
+    const stops = new Map<string, Standing>();
+    const sets = [this.whole, ...(isAside ? [this.allowed] : [])];
+    if ([...sets, this.never, this.alike, this.surnames].every(({ size }) => size === 0)) return NOTHING;
+    const folds = foldsOf(text);
+    const any = (): boolean => true;
+    for (const { letters } of this.never.timesIn(folds, any).keys()) {
+      const word = this.wordOf(letters);
+      stops.set(word.key, { ...word, mayStay: false });
+    }
+    let isTold = this.alike.isIn(folds, any);
+    // From the longest on: what stands only within another thing that was removed goes with that, but not with a page's words.
+    const here = sets.flatMap((set) => [...set.timesIn(folds, any).keys()].map(({ letters }) => letters));
+    let rest = folds[0]!.letters;
+    for (const letters of here.sort((a, b) => b.length - a.length)) {
+      if (folds.length === 1 && !rest.includes(letters)) continue;
+      if (letters.length <= WITHIN_MOST) rest = rest.replaceAll(letters, " ");
+      const word = this.wordOf(letters);
+      if (stops.has(word.key)) continue;
+      if (this.stays.has(word.key)) isTold = true;
+      else stops.set(word.key, { ...word, mayStay: true });
+    }
+    for (const [letters, many] of this.surnamesIn(text)) {
+      // One within a name that stands there whole is told by that.
+      const timesOf = (one: string): number => one.split(letters).length - 1;
+      if (many <= timesOf(folds[0]!.letters) - timesOf(rest)) continue;
+      const { says, isFirm } = this.surnames.get(letters)!;
+      const key = `~${letters}`;
+      if (isFirm && !this.stays.has(key)) stops.set(key, { key, says, mayStay: true });
+      else isTold = true;
+    }
+    return { stops, isTold };
   }
 
-  /** Whether a text a reader is shown has something of what was removed that doesn't stop the copy: a name or a number of
-   *  a long passage, what the caller lets stand so, or a name's last word by itself. */
-  isAlike(text: string): boolean {
-    this.settle();
+  // How often each name's last word stands in a text, written with a capital.
+  private surnamesIn(text: string): ReadonlyMap<string, number> {
+    const many = new Map<string, number>();
     if (this.surnames.size > 0)
-      for (const [word] of text.matchAll(/\p{Lu}[\p{L}\p{M}'’-]+/gu))
-        if (this.surnames.has(fold(word.replace(/['’]s$/iu, "")).letters)) return true;
-    return this.timesOf([this.alike], text).size > 0;
+      for (const [word] of text.matchAll(/\p{Lu}[\p{L}\p{M}'’-]+/gu)) {
+        const { letters } = fold(word.replace(/['’]s$/iu, ""));
+        if (this.surnames.has(letters)) many.set(letters, (many.get(letters) ?? 0) + 1);
+      }
+    return many;
+  }
+
+  // What a needle is a way to write, and the key by which the caller says of all such ways at once that they stay.
+  private wordOf(letters: string): Omit<Standing, "mayStay"> {
+    const of = this.called.get(letters) ?? letters;
+    if (typeof of !== "string") return of;
+    return { key: keyOf(fold(of).letters), says: of };
+  }
+
+  /** What stands for something removed that no words tell, as a picture that another page shows whole. */
+  get untold(): Standing {
+    return { key: UNTOLD, says: null, mayStay: this.neverStand.size === 0 };
+  }
+  isLeft(key: string): boolean {
+    return this.stays.has(key);
+  }
+
+  /** The end of one text and the beginning of the next, where a house number ends the one and its street may begin the
+   *  other, as two cells of a row have them; else `null`. */
+  static across(before: string | null, now: string): string | null {
+    return before !== null && before.length <= ACROSS && isHouse(before) && !isHouse(now)
+      ? `${before.trim()} ${now.slice(0, ACROSS)}`
+      : null;
+  }
+
+  /** How often more a passage stands over the end of one text and the beginning of the next than in either. */
+  timesAcross(before: string | null, now: string): Times {
+    const joined = Passages.across(before, now);
+    if (joined === null) return new Map();
+    const alone = this.timesIn(now.slice(0, ACROSS));
+    return new Map([...this.timesIn(joined)].flatMap(([w, n]) => (n > (alone.get(w) ?? 0) ? [[w, n] as const] : [])));
   }
 
   /** Whether the name of a font, or what its program or a colour profile says of itself, has a name that was removed. Nothing
@@ -511,8 +657,7 @@ export class Passages {
   private timesOf(sets: readonly Needles[], text: string, own?: ReadonlySet<string>): Times {
     this.settle();
     if (sets.every((set) => set.size === 0)) return new Map();
-    const folds = [fold(text)];
-    if (/%[0-9a-f]{2}/i.test(text)) folds.push(fold(addressed(text)));
+    const folds = foldsOf(text);
     return new Map(sets.flatMap((set) => [...set.timesIn(folds, (w) => !own?.has(w.letters))]));
   }
 
@@ -571,35 +716,53 @@ export interface Copy {
   readonly followed?: readonly number[];
 }
 
-/** Where a copy still shows what was removed, in its own order: each place with whether that stops the copy unless it is
- *  allowed, whether it does all the same, and whether it is only to be told of. */
-export class StillShown {
-  private readonly all: { readonly place: Extent; readonly is: "shown" | "never" | "alike" }[] = [];
+/** The most places a refusal names, and the most words. */
+const PLACES_TOLD = 100;
+const WORDS_TOLD = 200;
 
-  /** Notes what the texts at `place` show; `isShown` says whether a passage stands there that may not. Answers whether
-   *  the place is noted. */
-  note(passages: Passages, place: Extent, texts: readonly string[], isShown: boolean): boolean {
-    const isNever = texts.some((text) => passages.inNever(text));
-    const is = isNever ? "never" : isShown ? "shown" : texts.some((text) => passages.isAlike(text)) ? "alike" : null;
-    if (is !== null) this.all.push({ place, is });
-    return is !== null;
+/** Where a copy still shows what was removed, in its own order: at each place what stops the copy, and the places where
+ *  something is only to be told of. */
+export class StillShown {
+  private readonly passages: Passages;
+  private readonly all: { readonly place: Extent; readonly stops: readonly Standing[] }[] = [];
+
+  constructor(passages: Passages) {
+    this.passages = passages;
+  }
+
+  /** Notes what stands at `place`; `isShown` says that something stands there that may not and that no words in `stood` tell.
+   *  Answers what stops the copy there, `null` where there is nothing to note. */
+  note(place: Extent, stood: Stood = NOTHING, isShown = false): readonly Standing[] | null {
+    const { passages } = this;
+    const stops = [...stood.stops.values()];
+    if (isShown && !passages.isLeft(UNTOLD)) stops.push(passages.untold);
+    if (stops.length === 0 && !stood.isTold && !isShown) return null;
+    this.all.push({ place, stops });
+    return stops;
   }
 
   /** Whether there is no copy for it. */
   stops(allow: boolean): boolean {
-    return this.all.some(({ is }) => is === "never" || (is === "shown" && !allow));
+    return this.all.some(({ stops }) => stops.some(({ mayStay }) => !allow || !mayStay));
   }
 
-  /** The places, where no copy is stopped by them; else a refusal naming those that stop it. */
+  /** The places, where no copy is stopped by them; else a refusal naming those that stop it, and what stands there. */
   settled(allow: boolean): readonly Extent[] {
     if (!this.stops(allow)) return this.all.map(({ place }) => place);
-    const stopping = this.all.filter(({ is }) => is === "never" || (is === "shown" && !allow));
-    throw new Refused(
-      "removal_unproven",
-      "still_shown",
-      null,
-      stopping.slice(0, 100).map(({ place }) => place),
-    );
+    const stopping = this.all.flatMap(({ place, stops }) => {
+      const those = stops.filter(({ mayStay }) => !allow || !mayStay);
+      return those.length === 0 ? [] : [{ place, those }];
+    });
+    const words = new Map<string, Omit<StillStands, "at"> & { readonly at: number[] }>();
+    for (const [i, { those }] of stopping.entries())
+      for (const { key, says, mayStay } of those) {
+        if (!words.has(key) && words.size === WORDS_TOLD) continue;
+        const one = words.get(key) ?? { key, says: says && shortened(says), mayStay, at: [], many: 0 };
+        words.set(key, { ...one, mayStay: one.mayStay && mayStay, many: one.many + 1 });
+        if (i < PLACES_TOLD) one.at.push(i);
+      }
+    const places = stopping.slice(0, PLACES_TOLD).map(({ place }) => place);
+    throw new Refused("removal_unproven", "still_shown", null, places, [...words.values()]);
   }
 }
 

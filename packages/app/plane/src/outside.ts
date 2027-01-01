@@ -82,7 +82,7 @@ export const ownNetwork: FetchStart["ownNetwork"] = async ({ address, method, he
  *  could get it. */
 export const redactorOf =
   (isPublic: (document: Id<string>) => boolean): Redactor =>
-  async (original, read, removals, shownElsewhere) => {
+  async (original, read, removals, stays) => {
     const source = {
       size: original.bytes,
       read: async (offset: number, length: number) => (await read(offset, length)) ?? new Uint8Array(),
@@ -96,13 +96,13 @@ export const redactorOf =
     const neverStand = isOpen
       ? []
       : removals.flatMap((one, at) => (/^(?:home_address|contact)$/.test(one.class) ? [at] : []));
-    const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere, neverStand });
+    const made = await redactFile(source, places, { declaredType: original.mediaType, stays, neverStand });
     if (!made.ok) {
-      const { ok, detail, place, shownAt } = made;
+      const { ok, detail, place, shownAt, stands } = made;
       // Where words still stand in sight the member can cover them there too, and is told so.
       // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
       const code = detail === "still_shown" && shownAt.length > 0 ? "still_shown" : made.code;
-      return { ok, code, detail, place, shownAt: shownAt as unknown as readonly JsonValue[] };
+      return { ok, code, detail, place, shownAt: shownAt as unknown as readonly JsonValue[], stands };
     }
     const { bytes, mediaType, leftOut, unsought, stillShown, unread, followed } = made;
     const value = { bytes, mediaType, leftOut, unsought, stillShown, unread, followed };

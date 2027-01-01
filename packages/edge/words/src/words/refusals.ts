@@ -559,7 +559,7 @@ export const REFUSALS = {
   ],
   still_shown: [
     "Words that were to be covered, or an address, a number or a name among them, also stand elsewhere in the document, so no copy was made.",
-    "Cover each place listed below too, or say that they may stay readable there. In a document that wasn't public, a home address or a way to reach somebody can't stay.",
+    "Cover each place listed below too, or say of the words there that they stay readable. In a document that wasn't public, a home address or a way to reach somebody can't stay.",
   ],
   request_standing: [
     "This request has already moved past the point where that can be done.",

@@ -56,7 +56,7 @@ export async function redactFile(
   } catch (e) {
     if (e instanceof Refused) return e.refusal;
     // A defect here is no reason to give a copy, and says nothing of the file: the copy was not shown to be clean.
-    return { ok: false, code: "removal_unproven", detail: "failed", place: null, shownAt: [] };
+    return { ok: false, code: "removal_unproven", detail: "failed", place: null, shownAt: [], stands: [] };
   }
 }
 

@@ -846,11 +846,12 @@ export const carry: (
  *  more. An address that holds a key or a signature, or by which somebody shares a file of theirs, doesn't count: it lets in
  *  whoever was given it, and whether anybody else knows it can't be told. Nothing else counts: not a member's own browser, an address that somebody states, nor the copy that an archive made beside a
  *  capture, whose bytes nobody compared. A register's kept file was public where it was kept as the register was read
- *  from its publisher, or whoever gave it says at which address it was published. It is asked in the sight of the whole record, so a caller asks it only of a
+ *  from its publisher, or whoever gave it says at which address it was published; with `by` the record alone, what somebody says counts of no
+ *  document. It is asked in the sight of the whole record, so a caller asks it only of a
  *  document it may see. What a member says besides is kept by the package that asked them. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
-export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+export const wasPublic: (renditions: Renditions, document: Id<string>, by?: "record") => boolean = wasPublicImpl;
 
 /** Whether words are the address of a page of the web, as a member gives it (`WhereToGet`), and tell no name or password
  *  by which it opens. */

@@ -54,7 +54,7 @@ import {
   stretchesIn,
 } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
-import { type Copy, type Folded, fold, type LeftOuts, MARK, type Passages, StillShown } from "./words.ts";
+import { bothStood, type Copy, type Folded, fold, type LeftOuts, MARK, Passages, StillShown } from "./words.ts";
 import {
   type Attr,
   bare,
@@ -611,7 +611,8 @@ export async function redactOffice(
   const made = await whole.within((room) => copyOf(bytes, format, asked, passages, leftOut, { whole, room }, yieldNow));
   const { said, kinds, cutPieces, texts, cells, kept, lost, isKept } = made;
   // The copy is read as any file is read, and every element of it held against the original's.
-  const still = new StillShown();
+  const still = new StillShown(passages);
+  let before: string | null = null;
   const shown: Folded[] = [];
   const copied: Piece["kind"][] = [];
   let next = 0;
@@ -623,9 +624,12 @@ export async function redactOffice(
   const hold = async (p: Piece): Promise<void> => {
     copied.push(p.kind);
     // What may stand in sight may not in a comment, a deleted text or a hidden sheet.
-    const isTold = isAside(p) ? passages.isIn(p.text) : passages.inShown(p.text);
-    if (still.note(passages, p.place, [p.text], isTold)) whole.take(TAKEN_WEIGHT);
-    if (isTold ? allow : passages.inAllowed(p.text)) {
+    const own = passages.standing(p.text, isAside(p));
+    const joined = isAside(p) ? null : Passages.across(before, p.text);
+    if (!isAside(p)) before = p.text.length <= TAKEN_WEIGHT ? p.text : null;
+    const stops = still.note(p.place, joined === null ? own : bothStood(own, passages.standing(joined)));
+    if (stops !== null) whole.take(TAKEN_WEIGHT * (1 + stops.length));
+    if ((allow || !stops?.length) && passages.isIn(p.text)) {
       const text = fold(p.text);
       whole.take(3 * text.letters.length);
       shown.push(text);

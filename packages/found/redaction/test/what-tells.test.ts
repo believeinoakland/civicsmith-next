@@ -41,6 +41,10 @@ test("an address, a number and a name of a covered line stop the copy where they
     ["123 SE 4th Avenue, Oakland", "at 123 Southeast 4th Ave."],
     ["100 West Street, Oakland", "at 100 W. Street"],
     ["4 Mast Lane Nils Hart", "Nils Hart came"],
+    ["4 Mast Lane, Nils Hart", "Nils Hart came"],
+    ["12 1/2 Mast Lane, Oakland", "at 12½ Mast Ln."],
+    ["1950 Broadway, Oakland", "at 1950 Broadway"],
+    ["Nils Hart, clerk", "Mr Hart left"],
   ] as const)
     assert.equal(refused(await make(covered, elsewhere)), SHOWN, elsewhere);
   for (const [covered, elsewhere] of [
@@ -49,11 +53,12 @@ test("an address, a number and a name of a covered line stop the copy where they
     ["Filed 05/04/2027, fee $1,250", "On 05/04/2027 he paid $1,250."],
     ["It took 5 days in court, she said", "He spent 5 days in court."],
     ["He lives in Oakland, California", "The Oakland, California port"],
+    ["4 Mast Lane, Walnut Creek, CA 94596", "She left Walnut Creek."],
   ] as const)
     assert.deepEqual(copied(await make(covered, elsewhere)).stillShown, [], elsewhere);
 
-  // A name's last word alone is told of, and stops nothing.
-  const told = copied(await make("Nils Hart", "Mr Hart left. It was hart to heart."));
+  // A name's last word that is a word of the language too is told of, and stops nothing.
+  const told = copied(await make("Nils Rose", "Mr Rose left."));
   assert.deepEqual(
     told.stillShown.map((one) => one.kind === "doc-para" && one.para),
     [1],
@@ -62,6 +67,20 @@ test("an address, a number and a name of a covered line stop the copy where they
   const allow = { shownElsewhere: "allow" } as const;
   assert.equal(copied(await make(home, "I live at 9 Lantern Steps.", allow)).stillShown.length, 1);
   assert.equal(refused(await make(home, "I live at 9 Lantern Steps.", { ...allow, neverStand: [0] })), SHOWN);
+  // One word is answered for at once, however it is written; that it stays is no word for another, nor for the address.
+  const spoken = `${home}, Nils Hart`;
+  const no = await make(spoken, "Nils Hart came. Hart, Nils: 9 Lantern Steps. Mr Hart left.", { neverStand: [0] });
+  assert.deepEqual(!no.ok && [...no.stands].sort((a, b) => (a.key < b.key ? -1 : 1)), [
+    { key: "9lanternsteps", says: "9 Lantern Steps", mayStay: false, at: [0], many: 1 },
+    { key: "nilshart", says: "Nils Hart", mayStay: true, at: [0], many: 1 },
+    { key: "~hart", says: "Hart", mayStay: true, at: [0], many: 1 },
+  ]);
+  const named = "Nils Hart came. Hart, Nils: Mr Hart left.";
+  assert.equal(refused(await make(spoken, named, { stays: ["nilshart"] })), SHOWN);
+  assert.equal(copied(await make(spoken, named, { stays: ["nilshart", "~hart"] })).stillShown.length, 1);
+  const stays = { stays: ["9lanternsteps"] };
+  assert.equal(copied(await make(home, "at 9 Lantern Steps", stays)).stillShown.length, 1);
+  assert.equal(refused(await make(home, "at 9 Lantern Steps", { ...stays, neverStand: [0] })), SHOWN);
   // That binds the address and not the name beside it.
   const both = `Nils Hart, ${home}`;
   assert.equal(copied(await make(both, "Nils Hart came", { ...allow, neverStand: [0] })).stillShown.length, 1);
@@ -70,6 +89,26 @@ test("an address, a number and a name of a covered line stop the copy where they
   assert.equal(copied(await make(both, `${home} is Nils Hart's`, parts)).stillShown.length, 1);
   assert.equal(refused(await make(both, both, parts)), SHOWN);
   assert.equal(refused(await make(both, home, { namesMayStand: [0] })), SHOWN);
+});
+
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+test("a house number and its street in two cells are one address, where they are covered and where they still stand", async () => {
+  const cell = (at: string): Place => ({
+    at: "extent",
+    extent: { kind: "sheet-cell", ref: `csv!${at}`, sheet: "csv", cell: at },
+  });
+  const make = (rows: string, covers: readonly string[], options: RedactOptions = {}) =>
+    redactFile(utf8(rows), covers.map(cell), { declaredType: "text/csv", ...options });
+  const beside = await make("No,Street,Note\n9,Lantern Steps,x\n7,Mast Lane,at 9 Lantern Steps\n", ["A2", "B2"]);
+  const parted = "Home,No,Street\n9 Lantern Steps,9,Lantern Steps\n7 Mast Lane,7,Mast Lane\n";
+  for (const [no, at] of [
+    [beside, "C3"],
+    [await make(parted, ["A2"]), "C2"],
+  ] as const) {
+    assert.equal(refused(no), SHOWN);
+    assert.deepEqual(!no.ok && no.shownAt.map((one) => one.kind === "sheet-cell" && one.cell), [at]);
+  }
+  assert.equal(copied(await make(parted, ["A2"], { stays: ["9lanternsteps"] })).stillShown.length, 1);
 });
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -94,12 +133,13 @@ test("a PDF's copy keeps nothing that the file says of itself, and names the pag
   assert.doesNotMatch(holds(copy.bytes), /Tamblyn|Moorings|A letter|Lantern/);
   assert.ok(copy.leftOut.includes("file_details") && copy.leftOut.includes("hidden_words"));
 
-  // Of a page taken out whole an address stops the copy, and a name is told of.
+  // Of a page taken out whole an address stops the copy, and a name does until it is said to stay.
   const source = { content: line(100, 700, "Vera Colt") + line(100, 600, "31 Capstan Rise") };
   const whole: Place[] = [{ at: "page", page: 0 }];
   const other = (words: string) => pages([source, { content: line(100, 700, words) }]);
   assert.equal(refused(await redactFile(other("at 31 Capstan Rise"), whole)), SHOWN);
-  assert.deepEqual(copied(await redactFile(other("Vera Colt came"), whole)).stillShown, [
+  assert.equal(refused(await redactFile(other("Vera Colt came"), whole)), SHOWN);
+  assert.deepEqual(copied(await redactFile(other("Vera Colt came"), whole, { stays: ["veracolt"] })).stillShown, [
     { kind: "pdf-page", ref: "page 2", page: 1 },
   ]);
 

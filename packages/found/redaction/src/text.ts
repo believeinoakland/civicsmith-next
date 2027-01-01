@@ -15,10 +15,11 @@ import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusa
 import { sayings } from "./said.ts";
 import {
   addTimes,
+  bothStood,
   type Copy,
   type LeftOuts,
   MARK,
-  type Passages,
+  Passages,
   StillShown,
   type Times,
   withoutStretches,
@@ -128,9 +129,15 @@ export async function redactText(
     format === "html"
       ? await room.within((own) => unseenIn(written, passages, again, options, own))
       : new Set<number>();
-  const still = new StillShown();
+  const still = new StillShown(passages);
+  let before: string | null = null;
   again.pieces.forEach(({ text: now, place }, i) => {
-    still.note(passages, place, [says(now)], unseen.has(i) || passages.inShown(says(now)));
+    const shown = says(now);
+    const joined = Passages.across(before, shown);
+    const stood = passages.standing(shown, unseen.has(i));
+    const isUntold = unseen.has(i) && !passages.isIn(shown);
+    still.note(place, joined === null ? stood : bothStood(stood, passages.standing(joined)), isUntold);
+    before = shown;
   });
   if (format === "html") proveHtml(written, passages, again);
   else {
@@ -415,7 +422,13 @@ async function unseenIn(
 // How often the passages of a reading show what was removed.
 function placed(passages: Passages, again: Reading, says: (s: string) => string): Times {
   const times: Times = new Map();
-  for (const p of again.pieces) addTimes(times, passages.timesIn(says(p.text)));
+  let before: string | null = null;
+  for (const p of again.pieces) {
+    const now = says(p.text);
+    addTimes(times, passages.timesIn(now));
+    addTimes(times, passages.timesAcross(before, now));
+    before = now;
+  }
   return times;
 }
 
@@ -529,18 +542,22 @@ async function redactRows(
   if (!again.ok || again.dialect?.delimiter !== read.dialect?.delimiter) throw unproven("copy_differs");
   const now = cellsAt(again);
   if (now.size !== at.size) throw unproven("copy_differs");
-  const still = new StillShown();
+  const still = new StillShown(passages);
   const inCells: Times = new Map();
+  let before: { readonly row: number; readonly says: string } | null = null;
   for (const f of fields) {
     const says = now.get(`${f.row}:${f.column}`) ?? "";
     if (says !== (left.get(f) ?? f.says)) throw unproven("copy_differs");
+    const beside: string | null = before?.row === f.row ? before.says : null;
+    before = { row: f.row, says };
     addTimes(inCells, passages.timesIn(says));
+    addTimes(inCells, passages.timesAcross(beside, says));
+    const joined = Passages.across(beside, says);
+    const stood = passages.standing(says);
     const cell = `${letters(f.column)}${f.row}`;
     still.note(
-      passages,
       { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell },
-      [says],
-      passages.inShown(says),
+      joined === null ? stood : bothStood(stood, passages.standing(joined)),
     );
   }
   // One that stands in the whole more often than in its cells runs over two, or is written in another way.

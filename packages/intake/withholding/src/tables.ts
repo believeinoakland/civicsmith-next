@@ -141,13 +141,15 @@ export const CANDIDATE = table(
   ],
   { key: ["document", "candidate"], bundleColumn: "document" },
 );
-/** Why a member's last try to have a copy made here was refused; for that member alone. */
+/** Why a member's last try to have a copy made here was refused, and what still stood elsewhere, in its words; for that
+ *  member alone. */
 export const COPY_REFUSED = table(
   "copy_refused",
   (t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, why TEXT NOT NULL, detail TEXT, place INTEGER, shown_at TEXT NOT NULL, PRIMARY KEY (document, member))`,
   ],
   { key: ["document", "member"], bundleColumn: "document", exportClass: "never" },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN stands TEXT NOT NULL DEFAULT '[]'`],
 );
 
 // ---- what the package keeps for itself ----

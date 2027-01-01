@@ -170,6 +170,7 @@ const TOO_LARGE: RedactRefusal = {
   detail: "too_large",
   place: null,
   shownAt: [],
+  stands: [],
 };
 /** Looks through a file, and gathers where it tells no headings, where that is asked. */
 const looked = async (
