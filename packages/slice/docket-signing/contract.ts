@@ -675,6 +675,9 @@ export type PrepareRefused =
  *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as
  *    who wrote it or where a photo was taken;
  *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
+ *  - `holds`: of a document a member supplied that goes cleaned, or held nothing to clean, the document and the digest of
+ *    the copy, by which the owner is shown what it holds and no page of it shows (`copyHolds` of `slice/renditions`);
+ *    `null` of any other;
  *  - `publicBy`: who said that anybody can get the original of what goes, and where: the entry says where, and not who;
  *    of the owner's own the owner who signs; `null` where the record shows that it was public, or nobody said so;
  *  - `printed`: what is said of anyone's home in it, and beside a member's word that anybody can get it too, for a document
@@ -688,6 +691,7 @@ export type CarriedCopyTold = {
   readonly signedIn: boolean;
   readonly supplied: boolean;
   readonly cleaned: EntryCopy["as"] | null;
+  readonly holds: { readonly document: Id<string>; readonly copy: Sha256Hex } | null;
   readonly publicBy: PublicBySaid | null;
   readonly printed: HomeDetailsPrinted | null;
 };

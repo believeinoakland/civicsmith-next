@@ -76,7 +76,7 @@ const ordered = (r: readonly number[]): Rect => [
   Math.max(r[1]!, r[3]!),
 ];
 
-function sheetOf(g: Graph, page: number): Sheet {
+export function sheetOf(g: Graph, page: number): Sheet {
   const media = g.numbers(g.inherited(page, "MediaBox"));
   const crop = g.numbers(g.inherited(page, "CropBox"));
   const whole: Rect = media?.length === 4 ? ordered(media) : [0, 0, 612, 792];
@@ -234,7 +234,7 @@ async function walkPage(
 /** Annotations that mark what is beneath them and hide none of it, and the window that one opens. */
 const MARKUP = /^(?:Highlight|Underline|Squiggly|StrikeOut|Popup)$/;
 /** Whether a reader is shown an annotation nowhere: by its flags, or for its place. */
-const isUnseen = (g: Graph, annotation: Entries, sheet: Rect): boolean => {
+export const isUnseen = (g: Graph, annotation: Entries, sheet: Rect): boolean => {
   const r = g.numbers(annotation.Rect);
   if (g.name(annotation.Subtype) === "Popup") return false;
   const [x0, y0, x1, y1] = r?.length === 4 ? ordered(r) : [0, 0, 0, 0];
@@ -245,10 +245,15 @@ const isUnseen = (g: Graph, annotation: Entries, sheet: Rect): boolean => {
 };
 
 /** What a page paints and in which order, with what lies over it: `plain`, without what is in `areas`. */
-async function sightOf(g: Graph, page: number, plain: Uint8Array, areas: readonly Area[]): Promise<Sight> {
+export async function sightOf(
+  g: Graph,
+  page: number,
+  plain: Uint8Array,
+  areas: readonly Area[],
+  walk: Walk = new Walk(g, null),
+): Promise<Sight> {
   const { box: sheet } = sheetOf(g, page);
   const sight = new Sight(g, sheet);
-  const walk = new Walk(g, null);
   await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, [], new Shown(), 0, START, sight);
   sight.ends();
   for (const a of annotationsOf(g, page)) {
@@ -257,7 +262,10 @@ async function sightOf(g: Graph, page: number, plain: Uint8Array, areas: readonl
     const looks = g.dict(d.AP)?.N;
     const s = isStream(g.get(looks)) ? g.get(looks) : g.get(g.dict(looks)?.[g.name(d.AS) ?? ""]);
     const drawn = isStream(s) ? await g.plain(s) : null;
-    if (!drawn || !isStream(s)) continue;
+    if (!drawn || !isStream(s)) {
+      if (isStream(s)) walk.partial = true;
+      continue;
+    }
     // What it draws is fitted from its own box to its place on the page.
     const own = (g.numbers(s.dict.Matrix) ?? SAME) as unknown as Matrix;
     const [x0, y0, x1, y1] = ordered(g.numbers(d.Rect)!);

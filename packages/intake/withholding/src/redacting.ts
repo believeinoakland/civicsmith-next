@@ -348,7 +348,8 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
       as: "waiting_copy",
       document: seen.document,
       copy: redaction,
-      name,
+      // On a device the two must be told apart, or the wrong one is sent on.
+      name: name === null ? null : coveredName(name),
       mediaType,
       fetched: false,
     } as const;
@@ -426,6 +427,10 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     return accept<Made>({ file: ready.value, told: null, ...as });
   }
 }
+/** What a copy with parts covered is called as a file: as the original is, and that it is one. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+const coveredName = (name: string): string => name.replace(/(\.[^.\s/\\]{1,8})?$/, " (parts covered)$1");
+
 /** The most of what the redactor says of a copy that is kept with it. */
 const TOLD_BYTES_MAX = 1_000_000;
 const forgetRefusal = (tx: Transaction, ctx: CallContext, document: string): void =>

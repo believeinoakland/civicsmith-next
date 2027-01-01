@@ -56,7 +56,13 @@ const WHOLE = { kind: "document", ref: "the document" } as const;
 /** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover, or need say
  *  nothing (`free`): only the question on lists is left of a photo marked before, or nothing of it is covered, since
  *  anybody can get it or it is only named. */
-function areasTyped({ typed, chosen, ticked }: Given, of: string, free: boolean, isPublic: boolean) {
+function areasTyped(
+  { typed, chosen, ticked }: Given,
+  of: string,
+  free: boolean,
+  isPublic: boolean,
+  isCoverable: boolean,
+) {
   const sides = SIDES.map((side) => typed(`${of}-${side}`));
   const [shows, reason] = [SHOWS.find((one) => one === chosen(`${of}-shows`)), typed(`${of}-why`).trim()];
   if (ticked(`${of}-nothing`).includes("nothing"))
@@ -66,6 +72,7 @@ function areasTyped({ typed, chosen, ticked }: Given, of: string, free: boolean,
   const isEmpty = shows === undefined && reason === "" && sides.every((one) => one === "");
   if (isPublic && !isEmpty) return missing("screen.document.photo-anybody-area");
   if (free && isEmpty) return [];
+  if (!isCoverable) return missing("screen.document.photo-nothing-needed");
   if (sides.some((one) => one === "") || shows === undefined) return missing("screen.document.area-needed");
   const [x0, y0, x1, y1] = sides.map(Number) as [number, number, number, number];
   return [{ box: [x0, y0, x1, y1], shows, reason: reason === "" ? null : reason }];
@@ -137,13 +144,32 @@ function photoSays({ checked, publicBy, marks, copy }: Shown): View | null {
     : null;
 }
 
+/** Why nothing in a photo can be covered, and the way on. */
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+const uncoverableSays = (why: NonNullable<Shown["uncoverable"]>): View =>
+  layout(
+    "note",
+    sentences(
+      said(codeWord("images", why as Parameters<typeof codeWord<"images">>[1])),
+      said("screen.document.photo-other-file"),
+      said("screen.document.photo-none-covered"),
+    ),
+  );
+
 function opened(view: CeremonyView, document: string): View {
   const of = formOf(view, `area-${document}`);
+  const read = asked(view.readings.photo);
+  // What can't be covered for how it is coded can't be drawn either.
+  const isDrawn = read.is !== "read" || read.value.uncoverable !== "unsupported-jpeg-process";
   return layout(
     "stack",
-    picture(fileAddress("picture", { document, place: WHOLE }), "screen.document.photo-picture"),
-    state(asked(view.readings.photo), (shown) => [
+    isDrawn
+      ? picture(fileAddress("picture", { document, place: WHOLE }), "screen.document.photo-picture")
+      : note("screen.document.photo-not-shown"),
+    state(read, (shown) => [
       photoSays(shown),
+      // One that is public goes into the case as it is, so nothing is asked of it that can't be done.
+      shown.uncoverable === null || shown.publicBy !== null ? null : uncoverableSays(shown.uncoverable),
       shown.publicBy !== null && (shown.copy.is === "made" || shown.copy.is === "cannot")
         ? null
         : small(said(codeWord("renditions.photo-copy-stands.is", shown.copy.is))),
@@ -160,7 +186,9 @@ function opened(view: CeremonyView, document: string): View {
 }
 
 /** Marking a photo that wasn't public, and what is asked of it besides. */
-function marking(view: CeremonyView, document: string, of: string, { checked, marks }: Shown): View {
+function marking(view: CeremonyView, document: string, of: string, shown: Shown): View {
+  const { checked, marks, uncoverable } = shown;
+  const isCoverable = uncoverable === null;
   const hasMark = marks.some(({ withdrawn }) => withdrawn === null);
   const areaFields = [
     field({
@@ -185,12 +213,14 @@ function marking(view: CeremonyView, document: string, of: string, { checked, ma
   return form(
     courtOver(view, OPS.markPhoto),
     ...(hasMark
-      ? [fold(`photo-more-${document}`, "screen.document.photo-more", layout("stack", ...areaFields))]
+      ? isCoverable
+        ? [fold(`photo-more-${document}`, "screen.document.photo-more", layout("stack", ...areaFields))]
+        : []
       : [
-          ...areaFields,
+          ...(isCoverable ? areaFields : []),
           field({
             name: `${of}-nothing`,
-            label: "screen.document.photo-or",
+            label: isCoverable ? "screen.document.photo-or" : "screen.document.photo-look",
             takes: { any: [{ value: "nothing", words: said("screen.document.photo-nothing-here") }] },
             choices: "plain",
           }),
@@ -232,7 +262,7 @@ function marking(view: CeremonyView, document: string, of: string, { checked, ma
           const publicAt = whereTyped(given, of);
           const lists = { yes: true, no: false }[given.chosen(`${of}-lists`) ?? ""] ?? null;
           const free = publicAt !== null || lists === true || (hasMark && checked === "unchecked");
-          const areas = areasTyped(given, of, free, publicAt !== null);
+          const areas = areasTyped(given, of, free, publicAt !== null, isCoverable);
           return "missing" in areas ? areas : ({ document, areas, lists, publicAt } as Taken<"markPhoto">);
         },
         ...told(view, OPS.markPhoto),

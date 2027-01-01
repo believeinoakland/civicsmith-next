@@ -5,8 +5,8 @@ import type { Covered, CoverRefusal, Stripped, StripRefusal } from "../../contra
 import { compress, concat, decompressCapped, latin1 } from "../bytes.ts";
 import { catching, catchingAsync, refused } from "../refusal.ts";
 import { COVER_MAX_BYTES, COVER_MAX_PIXELS, checkAreas, checkCount } from "./geometry.ts";
-import { coverJpeg } from "./jpeg.ts";
-import { coverPng } from "./png.ts";
+import { coverJpeg, jpegToCover } from "./jpeg.ts";
+import { coverPng, pngToCover } from "./png.ts";
 import { bareProfile } from "./profile.ts";
 import { pngChunk, stripImage } from "./strip.ts";
 
@@ -24,6 +24,20 @@ const isPng = (d: Uint8Array): boolean =>
 
 const overBytes = (code: string, size: number) =>
   refused(code, { detail: "bytes", key: "limit.image.cover_bytes", size, bound: COVER_MAX_BYTES });
+
+/** The contract's `whyNotCovered`. */
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+export function whyNotCovered(bytes: Uint8Array): CoverRefusal | null {
+  const judged = catching<{ readonly ok: true }, CoverRefusal>(() => {
+    if (!(bytes instanceof Uint8Array)) throw refused("not-a-coverable-format", { detail: "not-bytes" });
+    if (bytes.length > COVER_MAX_BYTES) throw overBytes("photo-too-large", bytes.length);
+    if (isJpeg(bytes)) jpegToCover(bytes, COVER_MAX_PIXELS);
+    else if (isPng(bytes)) pngToCover(bytes, COVER_MAX_PIXELS);
+    else throw refused("not-a-coverable-format", { detail: "neither-jpeg-nor-png" });
+    return { ok: true };
+  });
+  return judged.ok ? null : judged;
+}
 
 /** The contract's `coverAreas`. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

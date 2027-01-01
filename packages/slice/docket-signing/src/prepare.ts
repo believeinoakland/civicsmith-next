@@ -727,12 +727,13 @@ async function personsIn(state: State, ctx: CallContext, body: EntryBody) {
 }
 /** What is told of the copy an entry carries. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-function copyTold({ carries, entry, printed }: Composed): C.CarriedCopyTold | null {
+function copyTold({ carries, entry, printed, brings }: Composed): C.CarriedCopyTold | null {
   if (carries === null) return null;
   const copy = "captured" in entry.body ? (entry.body.captured?.copy ?? null) : null;
   const isOwnFile = copy === null || (copy.as === "cleaned_copy" && copy.nothingToClean);
   const { signedIn, supplied, publicBy } = carries;
-  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, publicBy, printed };
+  const holds = brings === null || copy?.as !== "cleaned_copy" ? null : { document: brings, copy: copy.copy };
+  return { signedIn, supplied, cleaned: isOwnFile ? null : copy.as, holds, publicBy, printed };
 }
 /** Whether an entry may lead to the original of a copy it carries, and isn't meant to: the very address at which a member
  *  said that anybody can get that, it gives on purpose, and any other may be a link that wasn't open to anybody. A

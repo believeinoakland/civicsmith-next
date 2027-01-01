@@ -12,6 +12,7 @@ import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
+import { GOES_OUT_SCREEN_WORDS } from "./goes-out-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
@@ -14410,6 +14411,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof OUTCOME_SCREEN_WORDS
     | keyof typeof SAID_SO_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
+    | keyof typeof GOES_OUT_SCREEN_WORDS
     | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PAPER_SCREEN_WORDS
@@ -14441,6 +14443,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
   typeof SAID_SO_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
+  typeof GOES_OUT_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
@@ -14468,6 +14471,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...OUTCOME_SCREEN_WORDS,
   ...SAID_SO_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
+  ...GOES_OUT_SCREEN_WORDS,
   ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PAPER_SCREEN_WORDS,
