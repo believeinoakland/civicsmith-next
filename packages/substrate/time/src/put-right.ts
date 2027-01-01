@@ -11,11 +11,13 @@ import type {
   EventRelation,
   EventWithdrawal,
 } from "../contract.ts";
+import { ofAsked, sidesOf } from "./apart.ts";
 import { idsRead } from "./cascade.ts";
 import { parsePutRight } from "./declare.ts";
 import {
   attestationIdSeen,
   attestationsSeen,
+  attestationsTo,
   documentsOnce,
   eventIdOf,
   eventView,
@@ -106,14 +108,14 @@ export function knownAs(state: TimeState, ctx: CallContext, id: string): EventId
   const known = ownIdsOf(state, ctx, id).named(id);
   if (known !== undefined) return known;
   const [asked, event] = [eventIdOf(id), standing(state, id)];
-  const isGone = event !== null && attestationsSeen(state, ctx, event).length === 0;
-  const marked = isGone ? withdrawnSeen(state, ctx, event) : [];
+  const isGone = asked !== null && attestationsTo(state, ctx, asked).length === 0;
+  const marked = isGone ? withdrawnSeen(state, ctx, asked) : [];
   const then = event === null || asked === null || marked.length === 0 ? null : thenOf(state, event, asked, marked);
   if (then !== null && then.rows.length > 0) return then.id;
   return idsSeenBy(state, ctx, id)[0]?.id ?? (id as EventId);
 }
-/** The last withdrawal of what the call could see of a standing event, and the event as it would read it without any: of
- *  all of it that was withdrawn and that the call would see (`marked`), or, where it sees nothing else of it, of what was
+/** The last withdrawal of what the call could see of a standing event, asked for by an id of it, and the event as it would
+ *  read it without any: of all of it that was withdrawn and that the call would see (`marked`), or, where it sees nothing else of it, of what was
  *  the event's that is told (`then`). What was attested after that withdrawal is no part of it, since whoever reads a
  *  paper added later never saw the event so. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -121,6 +123,7 @@ function beforeOf(
   state: TimeState,
   ctx: CallContext,
   event: EventId,
+  asked: EventId,
   marked: readonly Held[],
   then: Then | null,
 ): EventBefore | null {
@@ -129,39 +132,49 @@ function beforeOf(
     .map((row) => withdrawalOf(state, row, event))
     .reduce<EventWithdrawal | null>((a, b) => (a !== null && Date.parse(a.at) > Date.parse(b.at) ? a : b), null);
   if (last === null) return null;
-  const others = marked.filter((row) => !own.includes(row));
+  const isOf = ofAsked(state, ctx, event, asked);
+  const owned = new Set(own.map(({ id }) => id));
+  const others = attestationsSeen(state.asBefore(), ctx, event).filter(
+    ({ id, withdrawn_at }) => !isOf(text(id)) || (withdrawn_at !== null && !owned.has(id)),
+  );
   const later = state
     .rows(
       sql`SELECT id, made_at FROM ${ATTESTATION} WHERE event = ${event} OR id IN (SELECT attestation FROM ${STATED} WHERE event = ${event} UNION SELECT attestation FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation FROM ${RELATION} WHERE from_event = ${event})`,
     )
     .filter((row) => Date.parse(text(row.made_at)) > Date.parse(last.at));
   const before = state.asBefore(new Set([...others, ...later].map(({ id }) => text(id))));
-  const was = eventView(before, ctx, event, true);
+  const was = eventView(before, ctx, event, true, asked);
   if (typeof was === "string") return null;
   const byThen =
     then === null ? {} : { id: then.id, aliases: then.aliases, within: withinSeen(before, ctx, event, then.counts) };
   return { ...whoOf(last), was: asKnown(state, ctx, { ...was, ...byThen }) };
 }
 /** The same of each event that a standing one was made of then, for a call that sees only what was withdrawn of it, so
- *  that a joining since changes nothing; or of that one alone, where the call sees something of it still. */
+ *  that a joining since changes nothing; or of that one alone, where the call sees something of it still, and then of each
+ *  that is another event to the call (`sidesOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function eachBefore(
   state: TimeState,
   ctx: CallContext,
   event: EventId,
 ): readonly { readonly then: Then | null; readonly before: EventBefore }[] {
-  const marked = withdrawnSeen(state, ctx, event);
-  if (marked.length === 0) return [];
-  const then: readonly (Then | null)[] =
-    attestationsSeen(state, ctx, event).length > 0
-      ? [null]
-      : idsRead(state, event).map((id) => thenOf(state, event, id, marked));
-  const met = new Set<string>();
-  return then.flatMap((one) => {
-    if (one !== null && met.has(one.id)) return [];
-    if (one !== null) met.add(one.id);
-    const before = beforeOf(state, ctx, event, marked, one);
-    return before === null ? [] : [{ then: one, before }];
+  const sides = sidesOf(state, ctx, event);
+  const ids = sides?.ids ?? [event];
+  const sideOf = (id: EventId): EventId => sides?.sideOf(id) ?? event;
+  return [...new Set([event, ...ids.map(sideOf)])].flatMap((side) => {
+    const marked = withdrawnSeen(state, ctx, side);
+    if (marked.length === 0) return [];
+    const then: readonly (Then | null)[] =
+      attestationsTo(state, ctx, side).length > 0
+        ? [null]
+        : ids.filter((id) => sideOf(id) === side).map((id) => thenOf(state, event, id, marked));
+    const met = new Set<string>();
+    return then.flatMap((one) => {
+      if (one !== null && met.has(one.id)) return [];
+      if (one !== null) met.add(one.id);
+      const before = beforeOf(state, ctx, event, side, marked, one);
+      return before === null ? [] : [{ then: one, before }];
+    });
   });
 }
 /** Each event that reversed or amended a standing one that the call sees, and of which it sees only what was withdrawn:
@@ -212,15 +225,14 @@ export async function eventPutRightRun(
 ): Promise<Outcome<EventPutRight, "arguments_malformed" | "event_unknown", OffendingItems>> {
   const args = parsePutRight(given);
   if (!args.ok) return args;
-  const event = standing(state, args.value.event);
-  const attested = event === null ? [] : attestationsSeen(state, ctx, event);
-  const seenOnce = event === null ? [] : withdrawnSeen(state, ctx, event);
-  const asked = eventIdOf(args.value.event);
+  const [event, asked] = [standing(state, args.value.event), eventIdOf(args.value.event)];
+  const attested = asked === null ? [] : attestationsTo(state, ctx, asked);
+  const seenOnce = asked === null ? [] : withdrawnSeen(state, ctx, asked);
   if (event === null || asked === null || attested.length + seenOnce.length === 0) return refuse("event_unknown");
   const then = attested.length > 0 ? null : thenOf(state, event, asked, seenOnce);
   const marked = then?.rows ?? seenOnce;
   if (then !== null && marked.length === 0) return refuse("event_unknown");
-  const last = seenOnce.length === 0 ? null : beforeOf(state, ctx, event, seenOnce, then);
+  const last = seenOnce.length === 0 ? null : beforeOf(state, ctx, event, asked, seenOnce, then);
   const toldOf = (before: EventBefore): EventBefore => ({ ...before, was: asTold(state, ctx, before.was) });
   const seen = new Set(attested.map(({ id }) => text(id)));
   const parts = state

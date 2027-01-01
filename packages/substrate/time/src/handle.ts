@@ -29,6 +29,7 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
+import { standingTo } from "./apart.ts";
 import { datedFactOfRun, daysStatedRun, ownDaysRun, statedOrderRun } from "./dated-facts.ts";
 import {
   eventDocumentsRun,
@@ -41,7 +42,7 @@ import {
 } from "./event-reads.ts";
 import {
   attestationIdSeen,
-  attestationsSeen,
+  attestationsTo,
   attestedOnce,
   dateGiven,
   daysPutOffFrom,
@@ -130,14 +131,14 @@ export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
 
 /** What was withdrawn of an event that the call sees no more, as whoever could see it may read; or, `beside`, of one that
- *  it still sees too. */
+ *  it still sees too. One joined since to another that the call sees is told as it was (`sidesOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside = false): readonly EventWithdrawal[] {
   const state = TimeState.of(time).serve();
   const [asked, event] = [eventIdOf(id), standing(state, id)];
   if (asked === null || event === null) return [];
-  const isSeen = attestationsSeen(state, ctx, event).length > 0;
-  const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, event);
+  const isSeen = attestationsTo(state, ctx, asked).length > 0;
+  const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, asked);
   if (marked.length === 0) return [];
   const then = isSeen ? { id: event, rows: marked } : thenOf(state, event, asked, marked);
   return then.rows.map((row) => withdrawalOf(state, row, then.id));
@@ -274,21 +275,21 @@ export function eventsOfDays(
 
 export function eventDetails(time: Time, ctx: CallContext, id: Id<string>): EventDetails | null {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   if (event === null || typeof eventView(state, ctx, event, true) === "string") return null;
   return detailsSeen(state, ctx, event);
 }
 
 export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event | null {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   const view = event === null ? null : eventView(state, ctx, event, true);
   return typeof view === "string" ? null : view;
 }
 
 export function eventOffs(time: Time, ctx: CallContext, id: Id<string>, whole = false): EventOffs | null {
   const state = TimeState.of(time).serve();
-  const event = standing(state, id);
+  const event = standingTo(state, ctx, id);
   return event === null ? null : offsSeen(state, ctx, event, whole);
 }
 

@@ -709,7 +709,7 @@ export const mergeEvents: Op<
 > = acts.mergeEvents;
 
 /** No event of that id was joined into another, or it was parted already, or the call sees nothing of one of the two, and
- *  could see nothing of it: which of these isn't told. */
+ *  could see nothing of it as they were joined: which of these isn't told. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NotJoined = "events_not_joined";
 
@@ -806,7 +806,10 @@ export type EventWithdrawal = PutRightBy & {
 /** Takes an event by any id it has, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
  *  id, to say what became of it, its words to members alone. Whether a paper the call doesn't see still attests it isn't
- *  told, and no act rests on one. With `beside`, of one that it still sees too: to keep for each reader, shown to none. */
+ *  told, and no act rests on one. With `beside`, of one that it still sees too: to keep for each reader, shown to none.
+ *  So it is too, by an id of it, once that event was joined into another that the call sees: to whoever saw nothing of it
+ *  any more as the two were joined it reads as it did then, and `eventOf` knows no event of that id. Where the one kept is
+ *  that one, what was kept by its id before is withheld instead (`knownBy`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventWithdrawn: (
   time: Time,
