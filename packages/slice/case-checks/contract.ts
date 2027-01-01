@@ -247,6 +247,7 @@ import {
   registerDeterminations as registerDeterminationsImpl,
   registerOutwardActs as registerOutwardActsImpl,
 } from "./src/state.ts";
+import { whatWent as whatWentImpl } from "./src/went.ts";
 
 // ---- starting ----
 
@@ -622,6 +623,26 @@ export type CaseMoved = {
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | null) => CaseMoved = whatMovedImpl;
+
+/** What of a prepared case was removed for good since it was prepared: each document, observation, question, imported
+ *  edition and register's file that it states or quotes, by its id, with the ground and the member of the removal where
+ *  that is told (`by`); and `words`, whether something else was that its own project alone holds, as an owner's or a
+ *  reader's words: while a hold covers the project, that goes only on a ground that no hold stops. */
+export type WentOfCase = {
+  readonly things: readonly {
+    readonly of: Id<string>;
+    readonly by: { readonly ground: ExpungeGround; readonly member: Actor } | null;
+  }[];
+  readonly words: boolean;
+};
+/** Takes the handle and a prepared case, and returns at once what of it was removed for good, `null` where what it was
+ *  checked over can't be read. It needs no text, so it tells of a case whose text is locked too: what is removed
+ *  because a document was goes the way that the document went. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const whatWent: (
+  checking: Checking,
+  of: Pick<CaseKept, "draft" | "pins" | "opens" | "evidencePins" | "at">,
+) => WentOfCase | null = whatWentImpl;
 
 /** Takes the handle, the context of the member who prepares or prepared a case, in their session, the case and how far
  *  it was dealt with before, and answers at once, waiting for nothing: every fault of the checks that the last look

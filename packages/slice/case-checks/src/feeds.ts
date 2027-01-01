@@ -7,7 +7,7 @@ import { attributionsChanged } from "@civicsmith/intake-sources";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import { lensMovedAfter } from "@civicsmith/slice-bias";
 import type { MoveTold, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
@@ -63,7 +63,12 @@ export const FEEDS = {
   documents_gone: ({ given }: State, _: Id<string>, after: never) => {
     const { gone, next } = documentsGone(given.withholding, after, PAGE);
     // The position's type is another package's own, which this one doesn't name.
-    const entries: readonly { readonly position: Kept; readonly document: Id<"INFO"> }[] = gone;
+    const entries: readonly {
+      readonly position: Kept;
+      readonly document: Id<"INFO">;
+      readonly ground: ExpungeGround;
+      readonly by: Actor;
+    }[] = gone;
     const on: Kept = next;
     return { entries, next: on };
   },

@@ -60,8 +60,10 @@
 //
 // Rule: the text. It is kept while the case is held or undetermined. From the instant it is neither, or something it
 // quotes was expunged, no read gives it, and the consumer clears it for good. Under a litigation hold on the project or
-// the case it is kept until the hold is released, and still no read gives it, but what an expunging removes that goes
-// on under a hold goes (`registerPreparationHolds`). It leaves with no export.
+// the case it is kept until the hold is released, and still no read gives it. Where something it quotes was itself
+// removed, it goes the way that this went: destroyed where that was, and locked where that was locked, and then as
+// every locked copy goes, a day after the last hold, or once something else that it quotes is destroyed. It leaves with no
+// export.
 
 import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { AsData } from "@civicsmith/intake-file-safety";
@@ -259,7 +261,7 @@ export type RegistrationRefused = "registration_refused";
  *  `whatMoved` of `slice/case-checks` from how far each case was dealt with, and moves that mark only after the case is
  *  dealt with; one whose bearing isn't worked out keeps its mark. It closes a case whose edition is published and was
  *  not closed (`preparedWasPublished`), and has the outcomes told that are still to be (`tellOutcomes`). In the turn in
- *  which it clears a text it asks whether a litigation hold stands. It takes a bounded batch a firing, and wants no
+ *  which it clears a text it asks whether a litigation hold stands, and has one that quotes something removed go as that went. It takes a bounded batch a firing, and wants no
  *  wake while nothing has moved, but once a day for what no feed tells (`now` of `MoveTold`) while any case is held.
  *  Whether a case stands is judged at every read too, so none waits for it. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -280,7 +282,7 @@ export const startCasePreparation: (
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: every case that was
  *  held is void (`put_back`), unless its edition is published, since its text never left and what moved meanwhile can't
  *  be told; the feeds go on past the last position given; and new secrets are drawn, but for those by which digests are
- *  read, which came along. A determination that rested on one reads undetermined until it is prepared again and a
+ *  read, which came along. A determination that rested on one reads undetermined until it is prepared again (`heldNow`) or a
  *  member looks. The composition root registers it with the package that puts a copy back. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer

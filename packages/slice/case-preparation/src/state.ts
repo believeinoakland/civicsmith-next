@@ -17,6 +17,8 @@
 // | | recorded | `prepared` has it, and `drawn_preparation` no more | nothing: preparing again draws another |
 // | A text (`voiding.ts`) | kept and given | the case is held or undetermined | the case is neither: given to nobody from that instant |
 // | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released |
+// | | the same | something it quotes was removed | `goAsWent`, by the consumer: cleared where that was destroyed, or no hold stands in the team; else locked |
+// | | locked | no row, and a locked copy of `kernel/store` | `goAsWent`: destroyed once something it quotes is; else it goes a day after the last hold |
 // | | cleared | no row | nothing: it is for good |
 // | An owner's agreement (`standsBy` of `owners.ts`, by the contract's table) | `asked` | they have answered nothing | `agreeToCase`: agreed; `withholdAgreement`: objects |
 // | | `asked` too | their last act agrees, and something suggested against a claim waits for their decision (`isUndecidedFor`) | an owner's decision, which `slice/citing` keeps: agreed; `withholdAgreement`: objects |

@@ -103,8 +103,8 @@ export const preparationHoldReleased: typeof C.preparationHoldReleased = (prepar
   );
   for (const { preparation } of kept) {
     const held = heldBy(state, project, String(preparation));
-    if (held === null) continue;
-    const { moved } = stateOf(state, held);
-    state.transact(null, project, (tx) => accept(clearText(state, tx, held, moved)));
+    // Of a text that is locked already the copy goes once the last hold did.
+    if (held === null || held.text === null) continue;
+    state.transact(null, project, (tx) => accept(clearText(state, tx, held, null)));
   }
 };

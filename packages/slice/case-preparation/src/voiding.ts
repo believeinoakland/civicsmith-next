@@ -1,7 +1,7 @@
 // How a prepared case comes to be void, written once and for good, and what becomes of its text, which no read gives from
 // that instant.
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { CaseMoved } from "@civicsmith/slice-case-checks";
+import { type Actor, askHoldOf, destroyLocked, isLocked, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type CaseMoved, type WentOfCase, whatWent } from "@civicsmith/slice-case-checks";
 import { type Ended, type Held, stateOf } from "./held.ts";
 import { nextAct, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, ENDED } from "./tables.ts";
@@ -41,17 +41,58 @@ export function toldOf(state: State, held: Held): ReturnType<typeof stateOf> {
   return found;
 }
 
-/** Clears for good the text of a case that has its check no more, and answers whether it is gone; under a litigation
- *  hold, which is asked in this very turn, it is kept, unless something the text quotes was itself removed though the
- *  hold stood (rule: the text). What moved is asked before the commit is opened (`stateOf`), `null` where nobody can
- *  tell. */
+/** Clears for good the text of a case that has its check no more, and answers whether it is gone. Under a litigation hold,
+ *  which is asked in this very turn, it is kept; and where something the text quotes was itself removed it is left to the
+ *  consumer, which has it go the way that this went (`goAsWent`). What moved is asked before the commit is opened
+ *  (`stateOf`), `null` where nobody can tell. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function clearText(state: State, tx: Transaction, held: Held, moved: CaseMoved | null): boolean {
   const { project } = held.draft;
-  if (state.isHeldBack(project, held.as.case) && moved?.expunged !== true) return false;
+  if (state.isHeldBack(project, held.as.case) || moved?.expunged === true) return false;
   dropText(tx, held);
   return true;
+}
+
+type Went = WentOfCase["things"][number];
+const isDestroying = ({ by }: Went): boolean => by !== null && by.ground.ground !== "confidential";
+/** Has the text of a void case go as what it quotes went: for good where any of that was destroyed, and else, while a
+ *  hold stands in the team, into a locked copy. Of one locked already the row by which the consumer goes over it stays as long
+ *  as any copy does, so that one that gives the words of something destroyed since goes too. Where nothing it quotes was
+ *  removed, it stays while a hold covers it. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export async function goAsWent(state: State, held: Held): Promise<void> {
+  const { draft, preparation, text } = held;
+  const { project } = draft;
+  const store = state.store(project);
+  const went = whatWent(state.given.checking, held);
+  const things = went?.things ?? [];
+  const destroyed = things.find(isDestroying);
+  const drop = (also: (tx: Transaction) => void = () => undefined) =>
+    void state.transact(null, project, (tx) => {
+      also(tx);
+      dropText(tx, held);
+      return accept(true);
+    });
+  if (text === null) {
+    if (destroyed?.by != null) {
+      const { ground, member } = destroyed.by;
+      return drop((tx) => destroyLocked(tx, preparation, ground, member));
+    }
+    return isLocked(store, null) ? undefined : drop();
+  }
+  if (went?.words === true) return drop();
+  const follows = destroyed ?? things.find(({ by }) => by !== null) ?? things[0];
+  if (follows === undefined) return state.isHeldBack(project, held.as.case) ? undefined : drop();
+  const { of, by } = follows;
+  const asking = { over: { form: "whole" }, follows: of, ...(by !== null && { ground: by.ground.ground }) } as const;
+  await askHoldOf(store, asking, () =>
+    state.transact(null, project, (tx) => {
+      runIn(tx, sql`DELETE FROM ${CASE_TEXT} WHERE project = ${project} AND preparation = ${preparation}`);
+      return accept(true);
+    }),
+  );
+  if (!isLocked(store, null)) drop();
 }
 export function dropText(tx: Transaction, { draft: { project }, preparation }: Held): void {
   runIn(tx, sql`DELETE FROM ${CASE_TEXT} WHERE project = ${project} AND preparation = ${preparation}`);
