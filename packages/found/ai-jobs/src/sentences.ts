@@ -44,8 +44,15 @@ const LEADS =
 /** A word that states, denies or limits: a line that has one is prose, unless a tab or a bar shows its cells. */
 const STATES =
   /(?<![\p{L}\p{N}])(?:shall|must|may|will|would|can|cannot|[Nn]ot|no|never|[Nn]either|nor|[Uu]nless|[Ii]f|[Ee]xcept|[Pp]rovided|only|is|are|was|were|be|been|has|have|had|that|which|who|\p{L}{2,6}n['’]t)(?![\p{L}\p{N}])/u;
-/** Between two cells stands a tab or a bar. The mark of an item or a section is no cell. */
-const GAP = /\S(?:\t| \| )\s*\S/u;
+/** Such a word at a line's end stands before what it denies or limits, unless it is a cell by itself, as "no" is in a column. */
+const OPENS =
+  /[^\s|] +(?:shall|must|may|will|would|can|cannot|not|no|never|neither|unless|if|except|provided|only|without|when|where|are|be|been|has|have|had|that|which|who|\p{L}{2,6}n['’]t)$/u;
+/** Such a word at a line's beginning, in small letters, goes on with what the line before says, or takes it back. */
+const CARRIES =
+  /^\s*(?:unless|if|except|provided|but|and|or|nor|not|only|until|before|after|without|when|where|that|which|who)(?![\p{L}\p{N}])/u;
+/** Between two cells stands a tab or a bar, with spaces before it where a column is filled up. The mark of an item or a section is
+ *  no cell. */
+const GAP = /\S[^\S\t]*(?:\t| \| )\s*\S/u;
 const MARK =
   /^(?:(?:§{1,2}|(?:[Ss]ection|SECTION|[Ss]ec\.|[Aa]rticle|ARTICLE)\s)\s*\S{1,12}|[^\s\p{L}\p{N}]{1,2}|[([]?[\p{L}\d]{1,4}[.)\]]\S{0,8})\s+/u;
 /** A line is looked at near its ends alone, where it may be very long. */
@@ -82,7 +89,7 @@ function linesIn(text: string): readonly number[] {
     // An item that goes on with its lead's own sentence: "only after", "i. the contract is signed and", "ii. ...".
     const runsOn = /^\s*\S+\s+\p{Ll}/u.test(words) && !/(?:[.!?:;]|[;,] (?:and|or))$/.test(before);
     const isHeading = before.length < filled && NEW.test(words) && !/^\s*\(/.test(words) && !/[,\-–(]$/.test(before);
-    const goesOn = before.endsWith(",") || LEADS.test(before);
+    const goesOn = before.endsWith(",") || LEADS.test(before) || OPENS.test(before) || CARRIES.test(words);
     const isApart = !goesOn && (isRow(n + 1) || (isRow(n) && NEW.test(words) && !/^\s*\(/.test(words)));
     return words.trim() === "" || before === "" || (ITEM.test(words) && !runsOn) || isHeading || isApart ? [from] : [];
   });

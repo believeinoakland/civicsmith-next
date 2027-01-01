@@ -23,6 +23,7 @@ test("each row of a table is a sentence of its own, and so is what stands before
     [ELM, FIR, OAK, "The clerk keeps every bill"],
     // Cells with a tab between them, which may begin with a small letter.
     ["filing fee\t$5", "copying, a page\t$1"],
+    ["| Elm         | $4,100 |", "| Fir Roofing | $3,950 |"],
     ["Exhibit A $4,100.00", "Exhibit B $3,950.00"],
     ["12 March 2051 Elm Paving", "14 March 2051 Fir Roofing"],
     // A cell that goes on in the next line stays with its row.
@@ -42,6 +43,9 @@ test("prose is cut at no line that only ends or begins as a row does", () => {
     "Elm Paving was paid under the first order $4,100.00\nFir Roofing was paid under the second $3,950.00",
     // Two lines with cells, of which the first leads on to the second.
     "Scope\tThe City shall not pay for any part of it to\nElm Paving\tbefore the Council approves the work.",
+    // The same where the first ends in the word that limits, or the second begins with it.
+    "Late work\tThe City shall not pay for any of it unless\nElm Paving\tshows that the Council approved it.",
+    "Late fee for bills\t$25 a day\nunless waived\tby the Council of the City",
   ];
   for (const text of whole) assert.deepEqual(cutOf(text), [text]);
 });
