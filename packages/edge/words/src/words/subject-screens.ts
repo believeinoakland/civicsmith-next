@@ -80,7 +80,7 @@ export const SUBJECT_SCREEN_WORDS = {
     en: "It is changed from now on, with your reason. What rests on it is marked to be looked at.",
   },
   "screen.timeline.unmarked": {
-    en: "What was changed is recorded, but not all that may rest on it could be marked to be looked at. Look at what your team took from this event.",
+    en: "Whatever in a project rests on this is marked there too, a little later. This is said after every such change, whether or not there is anything.",
   },
   "screen.timeline.became": { en: "Say what became of it" },
   "screen.timeline.days-turned": { en: "The first day is after the last. Turn them round." },
