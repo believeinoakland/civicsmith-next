@@ -2255,7 +2255,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1392** [A paper that a member was handed can stand in a case, an event entered by mistake is withdrawn, and the team's own words call nobody corrupt or a liar](rulings/1392.md). 1 January 2027, a session, under Bob's delegation
 - **1393** [The case is walked from its first paper to its withdrawal: it holds together, and what it says wrongly or loses is mended first](rulings/1393.md). 1 January 2027, a session, under Bob's delegation
 - **1394** [Whoever ought to know of something, or to act on it, is told; a case says why it leaves an outcome out; and a figure that its source doesn't have is told as a member's](rulings/1394.md). 1 January 2027, a session, under Bob's delegation
+- **1395** [Nobody is late by a day that isn't in its paper, what went with a withdrawn event is said where a member looks for it, and a figure is tied to its event afterward](rulings/1395.md). 1 January 2027, a session, under Bob's delegation
 - **1401** [No more walks for now: the interface to AI models and the open notices come first, for a clean build](rulings/1401.md). 1 January 2027, Bob
+- **1402** [Addresses, phone numbers and email addresses that an investigation needs are kept in the record, and published only where they are public already and material to the case](rulings/1402.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
