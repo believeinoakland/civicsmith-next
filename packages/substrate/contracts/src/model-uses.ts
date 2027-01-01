@@ -78,12 +78,12 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
   },
   contract_value: {
     purpose:
-      "Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
+      "Read what a contract committed and what was paid under it, from the money facts held now. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so. Of a state to choose, `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: money,
   },
   debt_service: {
     purpose:
-      "Read the debt-service schedule of a debt instrument, from the money facts held. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so.",
+      "Read the debt-service schedule of a debt instrument, from the money facts held. `removed` names a document from which one of the facts, or the event it was found or dated by, was removed, or something that said how settled a figure is, or which facts state one figure, and the day: say so. Of a state to choose, `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
     args: money,
   },
 });

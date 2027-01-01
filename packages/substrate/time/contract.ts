@@ -831,6 +831,11 @@ export const eventsBefore: (time: Time, ctx: CallContext, entity: Id<string>) =>
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventsUndone: (time: Time, ctx: CallContext, event: Id<string>) => readonly EventBefore[] =
   reads.eventsUndone;
+/** A text that is another once events were joined, parted or split, or something of one was withdrawn or brought back: for a
+ *  package above that keeps what it worked out over events, to learn that it is due anew. It tells no event and has no
+ *  order, and may move for what changes nothing there. Internal: shown to nobody. */
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export const eventsMoved: (time: Time) => string = reads.eventsMoved;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by

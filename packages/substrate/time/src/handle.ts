@@ -61,7 +61,7 @@ import { idsSeenBy, knownThrough } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { beforeOfEntity, knownAs, thenOf, undoneTold, withdrawalOf } from "./put-right.ts";
+import { beforeOfEntity, knownAs, lastChange, thenOf, undoneTold, withdrawalOf } from "./put-right.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -149,6 +149,8 @@ export const eventsBefore = (time: Time, ctx: CallContext, entity: Id<string>): 
 
 export const eventsUndone = (time: Time, ctx: CallContext, event: Id<string>): readonly EventBefore[] =>
   undoneTold(TimeState.of(time).serve(), ctx, event);
+
+export const eventsMoved = (time: Time): string => lastChange(TimeState.of(time).serve());
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
   attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];
