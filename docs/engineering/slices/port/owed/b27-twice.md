@@ -1,6 +1,6 @@
 # b27-twice: what a split of two joined events would part is refused, and an event is named only by the ids a call knew
 
-`substrate/time`, with the words of its refusal in `edge/words`, to `ngmcxzp3d`. A member joins two events on the page of one of them, and parts them there again (`ui/subjects`).
+`substrate/time`, with the words of its refusal in `edge/words`, to `ngmcxzp3d`. The screen on which a member joins two events or parts them comes later; until then no page does either.
 
 ## Must act
 

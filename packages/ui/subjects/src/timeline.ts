@@ -46,7 +46,6 @@ import {
   aloneIn,
   askEventsOf,
   askGoes,
-  askHappened,
   type DatedRead,
   eventSaid,
   eventsOn,
@@ -182,7 +181,6 @@ export const timeline: Screen<Reads, Memory> = {
     another: NOWHERE,
     participant: "",
     unmarked: false,
-    turnedSame: [],
     from: "",
     until: "",
     most: MOST,
@@ -216,15 +214,10 @@ export const timeline: Screen<Reads, Memory> = {
           look(OPS.eventPutRight, { event: alone }),
           (right) => ({
             entities: [...correctedIn(right), ...(right.withdrawn === null ? [] : entitiesOf(right.withdrawn.was))],
-            events: right.parted.map(({ event: other }) => other),
           }),
           (right) => askApartOf(correctedIn(right), now),
         ),
         ...(form === "withdraw" && { goes: askGoes(alone, now) }),
-        ...(form === "same" &&
-          whom.chosen !== null && {
-            happened: askHappened(whom.chosen.id, { kinds: null, from: null, to: null }, memory.turnedSame),
-          }),
       }),
       ...(things.some(isEvent) &&
         isLined && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),
