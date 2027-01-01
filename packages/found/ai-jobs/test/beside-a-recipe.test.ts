@@ -98,6 +98,7 @@ test("words that say a choice again aren't taken so where they name another colu
   const cases: readonly (readonly [string, string, string, readonly string[]])[] = [
     ["sum", "A", "of Total", ["take", "of"]],
     ["sum", "A", "total of Total", ["take", "of"]],
+    ["sum", "A", "of B", ["take", "of"]],
     ["sum", "B", "of Total", []],
     ["sum", "B", "the total of Total", []],
     ["last", "D", "the latest in Day", ["take", "of"]],

@@ -82,9 +82,12 @@ export const unaskedOf =
         const own = words.replace(/^(?:(?:grouped|sorted) )?(?:by|per|for each) /, "");
         return names.includes(own) ? [] : back(name);
       }
-      // "sum (of Total)" beside another column: one of the two is wrong, though "total" by itself only says "sum" again.
+      // "sum (of Total)" or "sum (of B)" beside another column: one of the two is wrong, though "total" alone only says "sum" again.
       const last = named(/.*\b(?:of|in)\b(.*)$/is.exec(String(value))?.[1] ?? "");
-      const others = [...headings.values()].map(named).filter((one) => one !== "" && !names.includes(one));
+      const others = [...headings]
+        .flat()
+        .map(named)
+        .filter((one) => one !== "" && !names.includes(one));
       if (others.includes(words) || others.includes(last)) return back(name, "of");
       const again = AGAIN.get(chosen);
       // "sum (total of Paid)": the same again, and the column's own name.
