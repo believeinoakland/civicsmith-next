@@ -29,3 +29,6 @@ PIECE 1 of ai-adjust.md §7 goes in as T3's `days-gone-by.ts`; piece 2 (a table'
 
 # Item 1380 (01:44 UTC; ai-adjust.md redrawn on claude/arch40-inline, soon main). ADDS to item 1375's heading, for T3, and for what T2's result carries.
 No block "What this goes by": a member presses the very thing in the data (a heading, a date, a name, a count) and a small menu opens there. So the function's answer says, for each thing that can be changed, WHERE it stands in the result (which column's heading or cells, which word or number of the sentence above); and the RESULT carries the cells of the day it went by, so that they can be shown and pressed. Piece 1 alone (the day), as before.
+
+# Arch #41, 02:00 UTC, item 1381 (ai-adjust.md §9, on claude/dazzling-mccarthy-z7yq7s, soon main). ADDS to T3's days function.
+For each other column of days it says whether the AMOUNTS change, and not only what comes first (the menu's words will be "The amounts change too").

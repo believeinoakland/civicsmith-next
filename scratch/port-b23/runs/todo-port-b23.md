@@ -47,3 +47,12 @@
 - PORT #43 = session_01RAN5eojbYmvUNd3mXEx7W2, lands claude/br-rest-joint now; I LAND NO CODE before it, and take main in after it, before the next suites that depend on it
 - ARCH #41 = session_01RAN5emhqZu7kEiEgXmz6Ed follows Arch #40: write to it from now on
 - Arch #41: at 42% begin no new piece; hand over before 50% by NEXT-SESSION-PROMPT.md (prompt to Bob)
+- E2 + READ of X/E1: SOUND 39e37f9108 (read-e.md: to merge into sm-b23-jobs-t when T2 is done; then last reader runs ai-exchange, ai-jobs, edge/words). places DRAWER going (b23-places/paper.md, n8qqnrppr step B)
+- T2 BUILT 0dafc3181d, 0 needless; E2 joined; T3+T4 BUILDER (one worker) going on sm-b23-jobs-t; then a READER of T1-T4 who runs the three suites once; then pr.md joined from pr-e1, pr-t1, pr-t2, pr-t3
+- tie-item suites green
+- unfound READ 2: SOUND 40031008ca, suites green, 0 needless; needs main (and Port's joint) taken in with the joined landing. At landing raise notice-plans-day (slice/plans), notice-world-stances (tools/world-stances)
+- tie-item joined into sm-b23-unfound (the landing branch); subjects-1 joins when read. gate DRAWER going (b23-gate/paper.md: F1 for both jobs in their new forms, by what stands on sm-b22-gate)
+- places PAPER ready (b23-places/paper.md, ~265 lines, not urgent); its §8.1 asked of Arch #41; BLIND READER when a slot is free and nothing of more weight waits
+- Arch on places: (a), in b23-places/paper.md. Item 1381 to T3 (told). Item 1382: the searching step of ai-answering.md is ARCH's worker's (claude/arch41-search): not ours
+- subjects-1 SOUND 3fb6918bcf (4 mends read by me), joined into sm-b23-unfound: unfound + tie-item + subjects-1 = ONE landing, READY: bash runs/land-unfound.sh in the background once Port's joint is on main. subjects-2 BUILDER going (sm-b23-subjects2 on it)
+- Port #43: its joint to ci ~02:17, main ~03:00; order kept (mine after it; it tells). Hint: since 1397 readExtent replaces made-up refs: look for them in old cases of due packages
