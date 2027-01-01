@@ -1232,7 +1232,7 @@ const INSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.inbox.remove-says": {
-    en: "Its file, its words and how to reach the sender are destroyed here. Only that something came, and that you removed it, stays. This can never be undone. If your team holds the same file elsewhere, that copy stays, and you are shown each one you can see.",
+    en: "Its file, its words and how to reach the sender are removed here. Only that something came, and that you removed it, stays. This can never be undone. If your team holds the same file elsewhere, that copy stays, and you are shown each one you can see.",
     protected: true,
   },
   "screen.inbox.removed-by": { en: "Removed for good by {member}" },
@@ -1446,7 +1446,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.source.record-withdrawal": { en: "Record that they took it back" },
   "screen.source.recorded-by": { en: "Recorded by {member}" },
   "screen.source.remove": { en: "Remove this for good" },
-  "screen.source.remove-means": { en: "Asks why it has to go, and then destroys what was stored, for everybody." },
+  "screen.source.remove-means": { en: "Asks why it has to go, and then removes what was stored, for everybody." },
   "screen.source.removed": { en: "Removed for good" },
   "screen.source.replaced": { en: "Replaced" },
   "screen.source.replaced-means": { en: "A later entry took its place. This one stays as it was written." },
@@ -3373,7 +3373,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Only if the address itself tells what you searched for. Give the part of it that stays.",
   },
   "screen.document.paid-says": {
-    en: "If this was a result from a service that is paid for or needs an account, mark it. The rest of its address is then destroyed, so that nobody can see what you searched for.",
+    en: "If this was a result from a service that is paid for or needs an account, mark it. The rest of its address is then taken out of the record, so that nobody can see there what you searched for.",
   },
   "screen.document.paid-service": { en: "The service" },
   "screen.document.paid-service-help": { en: "By its name. Never write what you searched for." },

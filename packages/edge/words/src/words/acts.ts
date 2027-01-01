@@ -1787,7 +1787,7 @@ export const WARNED_ACTS = {
   ],
   mark_paid_result: [
     "Mark as a paid result",
-    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. What is cut off is destroyed, and that can never be undone. A mark made by mistake can be taken back here, but the address stays cut.",
+    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. A mark made by mistake can be taken back here, but the address stays cut, and that can never be undone.",
   ],
   record_team: [
     "Record your team",
@@ -1928,7 +1928,7 @@ export const WARNED_ACTS = {
   ],
   remove_row: [
     "Remove this row for good",
-    "The row is destroyed in every file your team keeps of the register, and is never brought in again. A document a member gave that holds it stays. This can never be undone.",
+    "The row is removed from every file your team keeps of the register, and is never brought in again. A document a member gave that holds it stays. This can never be undone.",
   ],
   expunge_guide_words: [
     "Remove these words for good",

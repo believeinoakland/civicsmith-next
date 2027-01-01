@@ -4,8 +4,9 @@ import type { ActPair } from "../bind.ts";
 const SAID =
   "It goes out of sight at once, for everyone, and can't be brought back. If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every removal, whether or not there is such a dispute.";
 
-const isRemoval = (act: string): boolean =>
-  act.startsWith("expunge_") || act === "delete_note" || act === "clear_standing";
+/** Those that aren't called expungings: what goes by them goes the same way, and may leave a locked copy. */
+const OTHERS: ReadonlySet<string> = new Set(["delete_note", "clear_standing", "remove_row", "mark_paid_result"]);
+const isRemoval = (act: string): boolean => act.startsWith("expunge_") || OTHERS.has(act);
 
 /** The acts given, with that sentence after what each of those that remove for good says of itself. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
