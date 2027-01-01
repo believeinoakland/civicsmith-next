@@ -28,6 +28,7 @@ import type {
 } from "../contract.ts";
 import { type Behind, clauseKey, dueInTextOf } from "./behind.ts";
 import { answerFor, type Owed } from "./displaced.ts";
+import { ownIds, wasSeen } from "./event-keys.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
 import { usesRemoved } from "./matched.ts";
 import { passagesRemoved, whyRemoved } from "./removed.ts";
@@ -313,6 +314,7 @@ export type LinkAct = {
 /** The events a power has acts on that the call may see, as known at the instant (or now), each once by the id it stands
  *  under though acts were made on others merged into it since, with the latest act on any of them. */
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function usesSeen(
   state: ObligationsState,
   ctx: CallContext,
@@ -330,8 +332,13 @@ export function usesSeen(
     }
     const event = read.get(named) ?? null;
     if (event === null) continue;
+    const isLinked = Number(row.linked) === 1;
+    // Of two that were joined, what was done of one before that is told to whoever knew that one.
+    const isJoined = event.aliases.some((one) => one.startsWith("EVT-"));
+    const isTold = () => ownIds(state, ctx, named).includes(named) || wasSeen(state, ctx, named, text(row.made_at));
+    if (isJoined && !((isLinked || out.has(event.id)) && isTold())) continue;
     const act = {
-      linked: Number(row.linked) === 1,
+      linked: isLinked,
       by: text(row.author) as Actor,
       at: text(row.made_at) as Instant,
       reason: text(row.reason),
