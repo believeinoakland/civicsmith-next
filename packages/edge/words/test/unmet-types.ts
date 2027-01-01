@@ -1361,7 +1361,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/docket-signing": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
     between_packages: ["LateDisclosures"],
-    // Which of two sentences an owner's To-do says of an outcome that an edition states, each a code of its item.
+    // Which of three sentences an owner's To-do says of an outcome that an edition states, each a code of its item.
     shape: ["CarriedCopyTold", "LateDisclosure"],
   },
   "slice/export": {
@@ -1561,7 +1561,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach", "NoStatement", "Telling"],
+    // What became of an act for a call: `slice/success-records` tells an owner what an edition states of it by that.
+    between_packages: [
+      "ActToCall",
+      "BreachStands",
+      "DeterminationsChanged",
+      "EffectsOfBreach",
+      "NoStatement",
+      "Telling",
+    ],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
