@@ -11,12 +11,10 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { actionOver, type RuleOtherwise } from "@civicsmith/slice-filing-facts";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, TYPE } from "./declare.ts";
 import { type TextSeen, textSeen } from "./eyes.ts";
 import { approvalsHeld, textHeld, textsApproved } from "./held.ts";
-import { latestOf, upon } from "./outgoing.ts";
-import { statementsMoved } from "./placed.ts";
+import { approvalMoved, latestOf } from "./outgoing.ts";
 import { rulesOtherwise } from "./spoken.ts";
 import { isApprovalGood, sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
@@ -60,9 +58,7 @@ function toldOf(state: State, { text, eyes }: TextSeen): readonly { readonly pla
   const [first] = good;
   if (first === undefined) return [];
   // Whoever approved it has a To-do of their own, by the same judges.
-  const moved =
-    !good.some(({ by }) => by === caller) &&
-    (statementsMoved(eyes, of) || good.some(({ basis }) => basisMoved(eyes, upon(eyes, of), basis)));
+  const moved = !good.some(({ by }) => by === caller) && good.some((one) => approvalMoved(eyes, of, one));
   const rules = rulesOtherwise(state, eyes.ctx, of);
   return ([0, 1, 2] as const).flatMap((place) => {
     const code = CODES[place];

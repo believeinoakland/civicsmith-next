@@ -111,7 +111,8 @@
 // told, not even that something is withheld: the project's owners who see it have a To-do (`FILINGS_ITEMS`). The approval
 // stands however it moved, and whoever gave it looks at the text again, and approves it once more, before sending it:
 // `moved` of an approval compares with what stood as that one was given, where `basisMoved` goes by when the version was
-// written, and an event whose withdrawal its giver was told of by then moves it no more.
+// written, and an event withdrawn by then, as its giver was told, moves it no more; to anybody else it goes by when the
+// event was withdrawn. What had moved that its giver may not see moves it on, for whoever sees it.
 //
 // Rule: how a text stands.
 //

@@ -294,10 +294,10 @@ function fileShown(
 export const approvalMoved = (eyes: Eyes, of: VersionOf, held: ApprovalHeld): boolean =>
   held.state === "standing" &&
   sentNow(eyes.state, of.text.text) === null &&
-  (basisMoved(eyes, upon(eyes, of), held.basis) || statementsMoved(eyes, of) || listsGone(eyes, of, held));
+  (basisMoved(eyes, upon(eyes, of), held.basis, held) || statementsMoved(eyes, of) || listsGone(eyes, of, held));
 /** Whether the file of an approval that stands lists as an exhibit what is none now, as a passage that was laid by a slip
- *  and laid anew since, told to a call that may see the file. The file stays as it was approved, and approving once more
- *  makes one without it. */
+ *  and laid anew since, told to a call that may see the file, and all that would be listed now. The file stays as it was
+ *  approved, and approving once more makes one without it. */
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): boolean {
   const { state } = eyes;
@@ -306,7 +306,13 @@ export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): bo
   const whole = Eyes.on(state, state.given.whole(), of.text.action);
   if (file === null || whole === null || !fileSeen(eyes, of, approval, file.rest)) return false;
   if (restsOnWithdrawn(eyes, upon(eyes, of))) return false;
-  const now = new Set(piecesListed(whole, of).map(pieceKey));
+  const listed = piecesListed(whole, of);
+  // Of a passage that the call may not see nothing is told, as that it took the place of another.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const asking = Eyes.on(state, eyes.ctx, of.text.action);
+  const isSeen = (one: PieceNamed) => asking?.sees(one.document) === true || asking?.went(one.document) === "gone";
+  if (!listed.every(isSeen)) return false;
+  const now = new Set(listed.map(pieceKey));
   return file.rest.exhibits.some(({ piece }) => !now.has(pieceKey(piece)));
 }
 /** Who wrote it, as its stamp says it, to a call: an approval names its member by their handle, so their cover is told to
