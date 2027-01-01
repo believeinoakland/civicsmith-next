@@ -8,6 +8,8 @@ Cut out of the material of §24 and §26 of `ai-exchange-design.md` by one who m
 
 ## What a builder takes, and what not
 
+**Wait with the form for large tables (piece B)** until its next words stand here: item [1361](../../../../harvest/rulings/1361.md) changes the conditions, "read" and adds a part. Piece A goes on.
+
 *Decided by Arch #40, 1 January 2027, under item [1315](../../../../harvest/rulings/1315.md). Everything else is taken to the letter.*
 
 1. **Up to 60 rows "names" is offered too,** with "where several rows share that day, all of them are taken": both were tried (part f).
