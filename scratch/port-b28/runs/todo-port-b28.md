@@ -115,3 +115,9 @@
 - 12:53 R-A SOUND, its b6212a34d5 read by me (right), JOINED. Needless now 12 of ours (4 of R-A).
 - raised: dataset-forms FrozenOf (w1, unlinked number)
 - 12:55 DESCRIPTION written (68 rulings; findings.md). JOIN WORKER going in tree sm-b28-joint: revert of b9748019b, near-says, owed pages. HOLD-split-first.md.
+- 12:56 ARCH drafts the folds on b695e54cf3. OWED TO IT once all is joined: new head, rulings changed/added BY NUMBER, rows of For the folds that moved in SENSE.
+- 12:59 F1 SOUND d1415702b7 (read by me: right). Raised: contradiction-acts Pair (w3). OLD-CASE SEARCHERS going: low + slice (trees sm-b28-old-low/-slice, on figures e3ff391be2, which has all but keepers and the screen's revert); ui after the revert. THEN: figures + old-* + keepers into the joint.
+- 13:00 J3 SOUND 03ef7fe70e (1 needless: 13 of ours); NARROW SECOND READER going in sm-b28-keepers (figures merged in by it; seenOrGoneOf of a purged paper; obligations' rests). THEN keepers -> joint.
+- 13:01 ARCH's four points: p19/b28-last/brief.md (1-3) for a LAST MENDER when a place is free; words of events_joined told to the join worker; norms' silence: b28-raised/norms-silent.md.
+- raised: norms InForceAnswer (silence on a withdrawn repeal).
+- 13:01 ARCH: I stand at 45%: finish 1395's JOIN, begin nothing new; PORT B #29 STARTS THE LIST. After 1395: unit 7 (shell, with br-save-once), then 9, 10 by the notices' order.
