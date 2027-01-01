@@ -11,10 +11,11 @@ import {
   type Shape,
   type Values,
 } from "@civicsmith/found-ai-exchange";
-import type { ColumnHolds, Handed, Made, TableRecipe, TableRow, Take } from "../contract.ts";
+import type { ColumnHolds, Handed, Made, NotCarried, TableRecipe, TableRow, Take } from "../contract.ts";
 import { carriedOut, countedTwice, type Out, orderedBy, type Parts } from "./carried-out.ts";
-import { aiWords, Findings, faultsOf } from "./found.ts";
+import { Findings } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
+import { answersOf, besideOf, inOneList } from "./parts.ts";
 import { sentencesOf } from "./sentences.ts";
 import { beneath, type Cell, type CellKind, rangeOf, sumRowsOf, tableOf, totalsIn } from "./table.ts";
 
@@ -258,11 +259,11 @@ export function tableRecipe(
     }
     return found;
   };
-  /** What comes out of a recipe that is whole and has no fault that code finds, or `null`. */
-  function madeBy(values: Values): Out | null {
+  /** What comes out of a recipe that is whole and has no fault that code finds, or why nothing does. */
+  function madeBy(values: Values): Out | NotCarried {
     const parts = partsOf(values);
-    if (parts === null || !elements.every(({ id }) => values.has(id))) return null;
-    if ([...check(values).values()].flat().some(({ code }) => isFlaw(code))) return null;
+    if (parts === null || !elements.every(({ id }) => values.has(id))) return "not_answered";
+    if ([...check(values).values()].flat().some(({ code }) => isFlaw(code))) return "at_fault";
     return carriedOut(table, keptOf(values), parts);
   }
 
@@ -299,7 +300,7 @@ export function tableRecipe(
     ...{ purpose: "result", told: rules.short },
     asks(values) {
       const [parts, out] = [partsOf(values), madeBy(values)];
-      if (parts === null || out === null) return null;
+      if (parts === null || typeof out === "string") return null;
       const made = linesOf(out, values, parts);
       const many = keptOf(values).length;
       const count = `${made.length} ${made.length === 1 ? "line" : "lines"}, from ${many} ${many === 1 ? "row" : "rows"} kept`;
@@ -323,7 +324,7 @@ export function tableRecipe(
     takes(standing, given, unusable) {
       const changed = [...given].filter(([id, value]) => id !== STANDS && standing.get(id) !== value);
       if (given.get(STANDS) !== "no" || changed.length === 0 || unusable.length > 0) return [];
-      return madeBy(new Map([...standing, ...changed])) === null ? [] : [changed.map(([id]) => id)];
+      return typeof madeBy(new Map([...standing, ...changed])) === "string" ? [] : [changed.map(([id]) => id)];
     },
   };
 
@@ -347,87 +348,90 @@ export function tableRecipe(
     check,
     later: beside,
   };
-  return {
-    ...{ ok: true, job },
-    resultOf(outcome) {
-      const came = new Map(outcome.elements.map((one) => [one.id, one] as const));
-      const values: Values = new Map(
-        outcome.elements.flatMap(({ id, value }) => (value === null ? [] : [[id, value] as const])),
+  // A table is always asked about whole.
+  const jobs = elements.length === 0 ? [] : [job];
+  return inOneList(jobs, ([came]) => {
+    const answerOf = answersOf(jobs[0], came);
+    const values: Values = new Map(
+      elements.flatMap(({ id }) => {
+        const { value } = answerOf(id);
+        return value === null ? [] : [[id, value] as const];
+      }),
+    );
+    const partOf = (id: string) =>
+      besideOf(
+        answerOf(id),
+        () => null,
+        (other) => idOf.get(other) ?? other,
       );
-      const partOf = (id: string) => ({
-        faults: faultsOf(
-          came.get(id)?.findings ?? [],
-          () => null,
-          (other) => idOf.get(other) ?? other,
-        ),
-        open: aiWords(came.get(id)?.open ?? null),
-      });
-      const [parts, out, keeps] = [partsOf(values), madeBy(values), keptOf(values)];
-      const placeOf = (letter: string): number | null => (byLetter.has(letter) ? letters.indexOf(letter) : null);
-      const [many, isOneRow] = [rowIds.length, parts?.take === "first" || parts?.take === "last"];
-      /** Whether the rows kept can be told by the cells of one column. */
-      const isNamed =
-        keeps.length === 0 ||
-        keeps.length === many ||
-        columns.some((one) => one.filled === many && one.different === many);
-      const isByLetters =
-        keeps.length > 0 &&
-        out?.is !== "figure" &&
-        byLetter.has(parts?.sort ?? "") &&
-        orderedBy(table, parts?.sort ?? "", keeps) === "letters";
-      const callerOf = (row: string): string => idOf.get(row) ?? row;
-      const { better = [], beside: said = {} } = outcome.later ?? {};
-      const what = parts?.take === "sum" ? "number" : isOneRow ? "day" : null;
-      const isUnread = ({ text, day, amount, isNo }: Cell): boolean =>
-        what !== null && text !== "" && !isNo[what] && (what === "number" ? amount : day) === null;
-      return {
-        columns: letters.map((letter) => ({ holds: oneOf(HOLDS, values.get(letter)), ...partOf(letter) })),
-        rows: rowIds.map((id) => {
-          const value = values.get(id);
-          return { row: callerOf(id), keeps: value === undefined ? null : value === "keep", ...partOf(id) };
-        }),
-        recipe:
-          parts === null
-            ? null
+    const [parts, made, keeps] = [partsOf(values), madeBy(values), keptOf(values)];
+    const [out, notCarried] = typeof made === "string" ? [null, made] : [made, null];
+    const placeOf = (letter: string): number | null => (byLetter.has(letter) ? letters.indexOf(letter) : null);
+    const [many, isOneRow] = [rowIds.length, parts?.take === "first" || parts?.take === "last"];
+    /** Whether the rows kept can be told by the cells of one column. */
+    const isNamed =
+      keeps.length === 0 ||
+      keeps.length === many ||
+      columns.some((one) => one.filled === many && one.different === many);
+    const isByLetters =
+      keeps.length > 0 &&
+      out?.is !== "figure" &&
+      byLetter.has(parts?.sort ?? "") &&
+      orderedBy(table, parts?.sort ?? "", keeps) === "letters";
+    const callerOf = (row: string): string => idOf.get(row) ?? row;
+    const { better = [], beside: said = {} } = came?.later ?? {};
+    const what = parts?.take === "sum" ? "number" : isOneRow ? "day" : null;
+    const isUnread = ({ text, day, amount, isNo }: Cell): boolean =>
+      what !== null && text !== "" && !isNo[what] && (what === "number" ? amount : day) === null;
+    return {
+      columns: letters.map((letter) => ({ holds: oneOf(HOLDS, values.get(letter)), ...partOf(letter) })),
+      rows: rowIds.map((id) => {
+        const value = values.get(id);
+        return { row: callerOf(id), keeps: value === undefined ? null : value === "keep", ...partOf(id) };
+      }),
+      recipe:
+        parts === null
+          ? null
+          : {
+              ...{ group: placeOf(parts.group), take: parts.take, of: placeOf(parts.of) },
+              sort: parts.sort === "result" ? "result" : placeOf(parts.sort),
+              order: parts.order === "none" ? null : parts.order,
+            },
+      parts: {
+        ...{ group: partOf("group"), take: partOf("take"), of: partOf("of") },
+        ...{ sort: partOf("sort"), order: partOf("order") },
+      },
+      came:
+        out === null || out.is === "figure"
+          ? out
+          : out.is === "rows"
+            ? { is: "rows", rows: out.rows.map(callerOf) }
             : {
-                ...{ group: placeOf(parts.group), take: parts.take, of: placeOf(parts.of) },
-                sort: parts.sort === "result" ? "result" : placeOf(parts.sort),
-                order: parts.order === "none" ? null : parts.order,
+                is: "groups",
+                groups: out.groups.map(({ row, figure }) => ({
+                  cell: input.rows[rowIds.indexOf(row)]?.cells[letters.indexOf(parts?.group ?? "")] ?? "",
+                  figure,
+                })),
               },
-        parts: {
-          ...{ group: partOf("group"), take: partOf("take"), of: partOf("of") },
-          ...{ sort: partOf("sort"), order: partOf("order") },
-        },
-        came:
-          out === null || out.is === "figure"
-            ? out
-            : out.is === "rows"
-              ? { is: "rows", rows: out.rows.map(callerOf) }
-              : {
-                  is: "groups",
-                  groups: out.groups.map(({ row, figure }) => ({
-                    cell: input.rows[rowIds.indexOf(row)]?.cells[letters.indexOf(parts?.group ?? "")] ?? "",
-                    figure,
-                  })),
-                },
-        apart:
-          out === null
-            ? []
-            : [
-                ...(isNamed ? [] : (["rows_unnamed"] as const)),
-                ...(isOneRow ? (["first_or_last"] as const) : []),
-                ...(isByLetters ? (["order_by_letters"] as const) : []),
-              ],
-        stands: better.length > 0 || said[STANDS] === undefined ? null : said[STANDS] === "yes",
-        twice:
-          out === null || parts === null
-            ? []
-            : countedTwice(table, { totals, sumRows }, keeps, parts).map(({ row, of }) => ({
-                row: callerOf(row),
-                of: of.map(callerOf),
-              })),
-        unread: rowIds.filter((id) => isUnread(cellOf(id, parts?.of ?? ""))).map(callerOf),
-      };
-    },
-  };
+      notCarried,
+      apart:
+        out === null
+          ? []
+          : [
+              ...(isNamed ? [] : (["rows_unnamed"] as const)),
+              ...(isOneRow ? (["first_or_last"] as const) : []),
+              ...(isByLetters ? (["order_by_letters"] as const) : []),
+            ],
+      stands: better.length > 0 || said[STANDS] === undefined ? null : said[STANDS] === "yes",
+      twice:
+        out === null || parts === null
+          ? []
+          : countedTwice(table, { totals, sumRows }, keeps, parts).map(({ row, letter, of }) => ({
+              row: callerOf(row),
+              column: letters.indexOf(letter),
+              of: of.map(callerOf),
+            })),
+      unread: rowIds.filter((id) => isUnread(cellOf(id, parts?.of ?? ""))).map(callerOf),
+    };
+  });
 }
