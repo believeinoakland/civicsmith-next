@@ -42,3 +42,5 @@
 - 18:31 THE LIST OF 1396+1397 HAS ENDED, all passed, head 5682db2f98. Asked Arch to unlink; then package-keys on filing-facts + filings, push, PR with body.md, merge26 without ids.
 - 18:33 PR 1478 (1396+1397) OPEN at ebd7fd73db, merge26 runs without ids. Arch's unlink is in (cd7x1jvff); needless runs 18. After the merge: number to Arch, one line to Port B #31 (past a3307d65b3: case-judging asking.ts GIVEN, two case files, filings CLAUDE.md, main's documents and tools/canon).
 - 18:34 Handoff and #50's prompt drafted on claude/nifty-cerf-9aflwh (not pushed: main takes no documents before 1478). @@TIME@@ to fill.
+- 18:41 ARCH: I'm at 42%, nothing new. Merge 1478, tell Port B #31 and Arch, handover ready. START #50 ONLY WHEN ARCH WRITES that 1399 is taken up again.
+- 18:55 1478 MERGED (1217b1f19a, 18:53 UTC). Arch and Port B #31 told. Handover: pull request 1479. Then: wait for Arch's word to start #50; NOTHING ELSE.
