@@ -121,6 +121,7 @@ export const computerField = (stands: Computer | null, choose: (computer: Comput
     choices: "plain",
     atOnce: { stands: stands ?? "", choose: (value) => choose(value === "own" ? "own" : "shared") },
   });
+
 /** What kind of thing this browser runs on, as it says itself, or `null` where it doesn't: a phone, a tablet or a
  *  computer, and nothing finer is read of it. A tablet that asks for a computer's pages is told by its touching. */
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before

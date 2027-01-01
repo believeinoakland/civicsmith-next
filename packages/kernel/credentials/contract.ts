@@ -341,9 +341,9 @@ export type SessionIssued = {
   readonly browser: BrowserMark;
 };
 
-/** Takes a handle and a password, whose computer it is (`computer`; a shared one where it is left out), what
- *  kind of thing it is (`device`, a `Device`; not known where it is left out or `null`), and what the browser holds from an earlier sign-in (`browser`; `BrowserMark`), and issues a session for the active member they
- *  name, or refuses alike whatever did not match; paused after too many refusals (`sign_in_paused`). A session ends when
+/** Takes a handle and a password, whose computer it is (`computer`; a shared one where it is left out), what kind of
+ *  thing it is (`device`, a `Device`; not known where it is left out or `null`), and what the browser holds from an
+ *  earlier sign-in (`browser`; `BrowserMark`), and issues a session for the active member they name, or refuses alike whatever did not match; paused after too many refusals (`sign_in_paused`). A session ends when
  *  it was not used for 15 minutes on a shared computer, and for 12 hours on the member's own; and 30 days after sign-in,
  *  however much it is used. A member is told once, and nobody else is, of a browser they never signed in from
  *  (`SECURITY_ITEMS`), but not at their first sign-in of all to this copy. Admitted to a caller with no credential. */
@@ -364,7 +364,8 @@ export const signIn: Op<
 > = signInImpl;
 
 /** One place where the caller is signed in: its session's id, whose computer it is, what kind of thing, `null` where that
- *  wasn't told, since when, when it was last used, to the minute, and whether it is the one that asks. It says no place, address or browser. */
+ *  wasn't told, since when, when it was last used, to the minute, and whether it is the one that asks. It says no place,
+ *  address or browser. */
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 export type SignedIn = {
   readonly session: SessionId;
