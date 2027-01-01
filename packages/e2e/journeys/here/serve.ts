@@ -33,6 +33,8 @@ export type Copy = {
   /** What answers for a program this machine can't run: a function here, or the script of a Worker that stands in for
    *  it. Such a program with nothing here is not bound at all. */
   readonly instead: Readonly<Partial<Record<ProgramName, Service | string>>>;
+  /** Answers in place of the hosting platform's own AI, for the assistant's program; `null` where there is none. */
+  readonly ai: Service | null;
   /** Answers every request that leaves the copy, so that none reaches the network. */
   readonly outside: Service;
   readonly logged: (line: Logged) => void;
@@ -89,6 +91,24 @@ function interfaceOf(read: (place: string) => Promise<Uint8Array | null>, first:
   };
 }
 
+/** The names of a binding that answers for the platform's AI, and of the module that puts it where the program looks. */
+const [AI_HERE, WITH_AI] = ["AI_HERE", "with-ai.js"];
+/** A program's first module, which hands the program what it is bound to with an AI among it, as the platform would. */
+const withAi = (module: string, binding: string, classes: readonly string[]): string => `
+import * as program from "./${module}";
+const given = (env) => ({
+  ...env,
+  ${binding}: {
+    run: (model, inputs, { signal } = {}) =>
+      env.${AI_HERE}.fetch("https://ai.invalid/" + encodeURIComponent(model), {
+        method: "POST", body: JSON.stringify(inputs), signal,
+      }),
+  },
+});
+${classes.map((name) => `export class ${name} extends program.${name} { constructor(ctx, env) { super(ctx, given(env)); } }`).join("\n")}
+export default { fetch: (request, env, ctx) => program.default.fetch(request, given(env), ctx) };
+`;
+
 /** Starts the copy, and answers once every program is up. */
 export async function serve(copy: Copy): Promise<Serving> {
   const read = filesIn(copy.release);
@@ -114,6 +134,8 @@ export async function serve(copy: Copy): Promise<Serving> {
       const buckets: Record<string, string> = {};
       const services: Record<string, unknown> = {};
       const given: Record<string, string> = {};
+      const ai = of.program === "agent" && copy.ai !== null ? of.bindings.find((one) => one.is === "ai") : undefined;
+      if (ai !== undefined && copy.ai !== null) services[AI_HERE] = copy.ai;
       for (const one of of.bindings) {
         const { name } = one;
         if (one.is === "object" && !isContained(of, one)) objects[name] = { className: one.class, useSQLite: true };
@@ -145,6 +167,18 @@ export async function serve(copy: Copy): Promise<Serving> {
       return {
         name: of.program,
         modules: [
+          ...(ai === undefined
+            ? []
+            : [
+                {
+                  ...{ type: "ESModule", path: WITH_AI },
+                  contents: withAi(
+                    of.module,
+                    ai.name,
+                    of.bindings.flatMap((one) => (one.is === "object" ? [one.class] : [])),
+                  ),
+                },
+              ]),
           { type: "ESModule", path: of.module, contents: await text(`${of.program}/${of.module}`) },
           ...(await Promise.all(
             beside.map(async (place) => ({

@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE } from "./papers.ts";
 import type { Service } from "./serve.ts";
+import { OWN_AI, standIn } from "./stand-in.ts";
 
 /** The file by which a walker turns pages of the town's website over to their next version: one address a line, without
  *  its `https://`. */
@@ -15,6 +16,7 @@ export const webOf =
     const url = new URL(request.url);
     appendFileSync(join(folder, "left.txt"), `${new Date().toISOString()} ${request.method} ${url.href}\n`);
     const at = `${url.host}${url.pathname}`;
+    if (at === OWN_AI && request.method === "POST") return standIn(folder)(request);
     const page = SITE[at];
     if (page === undefined || !["GET", "HEAD"].includes(request.method))
       return new Response("There is nothing here.", { status: 404 });

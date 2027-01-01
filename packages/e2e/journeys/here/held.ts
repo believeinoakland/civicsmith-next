@@ -1,6 +1,7 @@
 // A finding of a case that is checked and held, which is the least that a determination may rest on. The walk leaves the
 // case out, but without this nobody can hold an act beside its rules, and the screen `matter` has nothing to open.
-import { type Person, until } from "../test/copy.ts";
+import type { Person } from "../test/copy.ts";
+import { until } from "./until.ts";
 
 const CLAIM = "The contract for the decking was signed before the Selectboard approved it.";
 type Part = { readonly stamp: string };

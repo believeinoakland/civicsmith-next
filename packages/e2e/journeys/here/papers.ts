@@ -6,7 +6,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { INFECTED } from "./helpers.ts";
-import { PAPERS } from "./places.ts";
+import { BRING_PLAIN, BRING_WORDS, BUDGET, fontsOfType1, LARGE, large, POTHOLE } from "./papers-to-bring.ts";
+import { PAPERS, TO_BRING } from "./places.ts";
 
 const page = (title: string, body: string): string =>
   `<html><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:'Liberation Serif'">${body}</body></html>`;
@@ -100,6 +101,39 @@ Between the City of Port Ellery (the Town) and Dray and Sons (the Supplier).
 Signed on 1 September 2026
 For the Town: Tobias Fenn, Harbour Master
 For the Supplier: Wilf Dray`,
+  },
+  // A contract with its award, whose lines were paid at more than was promised.
+  "contract-2025-31": {
+    as: "pdf",
+    words: `
+# Contract No. 2025-31
+
+Between the City of Port Ellery (the Town) and Marlow Rope Works (the Supplier).
+
+Awarded by the Selectboard on 8 December 2025
+
+1. The Supplier shall deliver the mooring lines for 2026.
+
+2. The total price is £4,000.00.
+
+For the Town: Tobias Fenn, Harbour Master
+For the Supplier: Ada Brill`,
+  },
+  // Another man of the Harbour Master's name.
+  "letter-kettle-lane-signs": {
+    as: "pdf",
+    words: `
+Kettle Lane Signs, a private company
+2 October 2026
+
+To the Town Clerk
+
+We put up the new signs at the gate of Pier 7 today. Our bill for £840.00 is with this letter.
+
+Since our names are the same: I have nothing to do with the Harbour Office.
+
+Tobias Fenn
+Director of Kettle Lane Signs since 1 May 2021`,
   },
   "standing-order-14-26": {
     as: "pdf",
@@ -276,21 +310,22 @@ const csv = (rows: readonly (readonly string[])[]): string =>
   `${rows.map((row) => row.map((cell) => (/[",]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell)).join(",")).join("\r\n")}\r\n`;
 
 /** The harbour's estimates, a workbook whose totals are formulas; one total was typed in and is wrong. */
-const ESTIMATES: readonly (readonly (string | number)[])[] = [
+export type Rows = readonly (readonly (string | number)[])[];
+const ESTIMATES: Rows = [
   ["Service", "Ledger", "Year 2025/26", "Year 2026/27", "Change"],
   ["Pier rents", "210-04", 54000, 48000, "=[.D2]-[.C2]"],
   ["Mooring fees", "210-04", 31000, 32500, "=[.D3]-[.C3]"],
   ["Grants", "210-07", 12000, 9000, "=[.D4]-[.C4]"],
   ["Total", "", "=SUM([.C2:.C4])", 91500, "=[.D5]-[.C5]"],
 ];
-const cell = (value: string | number): string => {
+const cellOf = (value: string | number): string => {
   if (typeof value === "number") return `<table:table-cell office:value-type="float" office:value="${value}"/>`;
   if (value.startsWith("=")) return `<table:table-cell table:formula="of:${value}" office:value-type="float"/>`;
   return `<table:table-cell office:value-type="string"><text:p>${value}</text:p></table:table-cell>`;
 };
-const workbook = (rows: typeof ESTIMATES): string =>
+const workbook = (rows: Rows): string =>
   `<?xml version="1.0" encoding="UTF-8"?><office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" office:version="1.2" office:mimetype="application/vnd.oasis.opendocument.spreadsheet"><office:body><office:spreadsheet><table:table table:name="Harbour">${rows
-    .map((row) => `<table:table-row>${row.map(cell).join("")}</table:table-row>`)
+    .map((row) => `<table:table-row>${row.map(cellOf).join("")}</table:table-row>`)
     .join("")}</table:table></office:spreadsheet></office:body></office:document>`;
 
 const mail = (subject: string, day: string, words: string): string =>
@@ -361,7 +396,15 @@ export const SITE: Readonly<Record<string, { readonly type: string; readonly fir
     },
     "www.port-ellery.example/": {
       type: HTML,
-      first: `<!doctype html>${page("Port Ellery", `<h1>City of Port Ellery</h1><p><a href="/roads/potholes">Potholes</a></p>`)}`,
+      first: `<!doctype html>${page("Port Ellery", `<h1>City of Port Ellery</h1><p><a href="/roads/potholes">Potholes</a></p><p><a href="/roads/works">Works on the roads</a></p>`)}`,
+    },
+    "www.port-ellery.example/roads/works": {
+      type: HTML,
+      first: `<!doctype html>${page(
+        "Works on the roads",
+        `<h1>Works on the roads in 2026</h1><p>In 2026, 50 potholes were reported in Tar Lane.</p>
+<p>The list of which pothole is mended first is kept by the Town Clerk, and is given on request.</p>`,
+      )}`,
     },
     "minutes.port-ellery.example/entry/914": {
       type: HTML,
@@ -426,20 +469,21 @@ function scanOf(picture: Uint8Array, wide: number, high: number): Uint8Array {
 
 function made(): void {
   const work = join(PAPERS, "work");
-  rmSync(PAPERS, { recursive: true, force: true });
+  for (const folder of [PAPERS, TO_BRING]) rmSync(folder, { recursive: true, force: true });
+  mkdirSync(TO_BRING, { recursive: true });
   mkdirSync(work, { recursive: true });
-  const office = (to: string, files: readonly string[]) =>
+  const office = (to: string, files: readonly string[], into = PAPERS) =>
     execFileSync(
       "soffice",
-      [`-env:UserInstallation=file://${work}/profile`, "--headless", "--convert-to", to, "--outdir", PAPERS, ...files],
+      [`-env:UserInstallation=file://${work}/profile`, "--headless", "--convert-to", to, "--outdir", into, ...files],
       { stdio: "ignore" },
     );
   const put = (name: string, words: string | Uint8Array): string => {
     writeFileSync(join(work, name), words);
     return join(work, name);
   };
-  const html = (as: string): string[] =>
-    Object.entries(DOCUMENTS)
+  const html = (as: string, of = DOCUMENTS): string[] =>
+    Object.entries(of)
       .filter(([, one]) => one.as === as)
       .map(([name, { words }]) => put(`${name}.html`, page(name, text(words))));
   office("pdf:writer_web_pdf_Export", html("pdf"));
@@ -458,10 +502,21 @@ function made(): void {
   execFileSync("python3", ["-I", "-m", "zipfile", "-c", "clerks-bundle.zip", ...bundle.map((one) => basename(one))], {
     cwd: PAPERS,
   });
+  // ---- what each walker brings in by hand ----
+  office("pdf:writer_web_pdf_Export", html("pdf", BRING_WORDS), TO_BRING);
+  office("docx:MS Word 2007 XML", html("docx", BRING_WORDS), TO_BRING);
+  office("xlsx", [put("budget-2026-27.fods", workbook(BUDGET))], TO_BRING);
+  office("jpg", [put("pothole-tar-lane.svg", POTHOLE)], TO_BRING);
+  for (const [name, words] of Object.entries(BRING_PLAIN)) writeFileSync(join(TO_BRING, name), words);
+  writeFileSync(join(TO_BRING, LARGE), large());
+  const zipped = ["ropes.txt", "gate-hours.txt"];
+  execFileSync("python3", ["-I", "-m", "zipfile", "-c", "from-the-harbour-office.zip", ...zipped], { cwd: TO_BRING });
+  for (const one of zipped) rmSync(join(TO_BRING, one));
+  fontsOfType1(work, TO_BRING);
   rmSync(work, { recursive: true });
 }
 
 if (import.meta.filename === process.argv[1]) {
   made();
-  console.log(PAPERS);
+  console.log(`${PAPERS}\n${TO_BRING}`);
 }

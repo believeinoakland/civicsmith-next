@@ -20,7 +20,9 @@ export async function done(
     const value = said.value as { readonly written?: Said };
     return String(take(value.written ?? (value as Said)));
   }
-  REFUSED.push(`${op} was refused: ${JSON.stringify(said).slice(0, 300)}`);
+  const refusal = `${op} was refused: ${JSON.stringify(said).slice(0, 300)}`;
+  console.log(refusal);
+  REFUSED.push(refusal);
   return "";
 }
 const worded = (words: string) => ({ words, drafted: null });
@@ -54,6 +56,8 @@ export async function recorded(
     "bylaw-1241.docx",
     "clerks-certificate.pdf",
     "contract-2026-14.pdf",
+    "contract-2025-31.pdf",
+    "letter-kettle-lane-signs.pdf",
     "payments-2026.csv",
     "complaint-MC-26-0142.pdf",
     "order-MC-26-0142.pdf",
@@ -74,6 +78,20 @@ export async function recorded(
   const master = await named("office", "Harbour Master");
   const dray = await named("institution", "Dray and Sons");
   const court = await named("institution", "Marlow County Court");
+  const ropes = await named("institution", "Marlow Rope Works");
+  const signs = await named("institution", "Kettle Lane Signs");
+  const decking = await named("contract", "Contract No. 2026-14");
+  const lines = await named("contract", "Contract No. 2025-31");
+  // A second man of the Harbour Master's name, who is told apart by what he does. Of all the organizations only his has a
+  // sector on record.
+  const namesake = await named("person", "Tobias Fenn");
+  const letter = { passage: page("letter-kettle-lane-signs.pdf") };
+  await done(ann, "set_sector", { entity: signs, sector: "company", basis: letter.passage });
+  await done(ann, "record_line", {
+    ...{ kind: "holds", from: namesake, to: signs, role: null, capacity: "officer_or_director", title: "Director" },
+    valid: { valid: { from: "2021-05-01", to: null, precision: "day", zone: "America/Halifax" } },
+    basis: letter,
+  });
   const suit = await named("proceeding", "Orrin v. City of Port Ellery");
   on.person = [fenn];
   on.explore = [dray];
@@ -93,6 +111,20 @@ export async function recorded(
       ...{ kind: "signing", status: "scheduled", passage: signed, directness: "direct", where: null, within: null },
       concerns: [town, dray],
       date: { passage: signed, kind: "signed", value: day("2026-09-01"), method: "read" },
+    },
+    ({ id }) => id,
+  );
+  // One contract has its award on record. That the board approved the other's, the walker records.
+  const award = await done(
+    ann,
+    "hold_event_found",
+    {
+      ...{ kind: "award", status: "scheduled", directness: "direct", where: null, within: null },
+      passage: page("contract-2025-31.pdf"),
+      concerns: [town, ropes, lines],
+      date: {
+        ...{ passage: page("contract-2025-31.pdf"), kind: "adopted", value: day("2025-12-08"), method: "read" },
+      },
     },
     ({ id }) => id,
   );
@@ -165,21 +197,24 @@ export async function recorded(
   const party = (entity: string) => ({
     ...{ stated: true, entity, fund: null, account: null, asWritten: null, identifier: null },
   });
-  // The contract states a price, so it is what was promised and not what was paid.
-  const promised = await done(
-    ann,
-    "record_money_fact",
-    {
-      ...{ figure: "£72,000.00", kind: "payment", phase: "actual", stage: "encumbered", basis: "undetermined" },
-      ...{ adjusts: null, standing: null, debtPart: null, balanceClass: null, buys: null, concerns: [], inquiry: null },
-      period: { period: day("2026-09-01"), fiscal: null },
-      payer: party(town),
-      payee: party(dray),
-      source: { passage: page("contract-2026-14.pdf") },
-      method: "typed",
-    },
-    ({ fact }) => fact,
-  );
+  /** What a contract promises: a price that it states is committed, and not paid. */
+  const committed = (figure: string, on: string, payee: string, concerns: readonly string[], name: string) =>
+    done(
+      ann,
+      "record_money_fact",
+      {
+        ...{ figure, kind: "payment", phase: "actual", stage: "encumbered", basis: "undetermined", concerns },
+        ...{ adjusts: null, standing: null, debtPart: null, balanceClass: null, buys: null, inquiry: null },
+        period: { period: day(on), fiscal: null },
+        payer: party(town),
+        payee: party(payee),
+        source: { passage: page(name) },
+        method: "typed",
+      },
+      ({ fact }) => fact,
+    );
+  const promised = await committed("£72,000.00", "2026-09-01", dray, [decking], "contract-2026-14.pdf");
+  await committed("£4,000.00", "2025-12-08", ropes, [lines, award], "contract-2025-31.pdf");
   const trail = await done(
     ann,
     "create_money_set",
@@ -324,14 +359,7 @@ export async function recorded(
   on.action = [action];
   on.request = [action];
   on.send = [action];
-  const hold = await done(
-    ann,
-    "place_hold",
-    { on: { project }, why: worded("The town may sue over what we ask."), from: null },
-    (said) => (said.hold as Said).hold,
-  );
-  on.hold = [hold];
-  on["hold-notice"] = [hold];
+  // No hold stands, so that what the team has can be removed for good.
   const packet = await done(
     ann,
     "assemble_packet",

@@ -4,12 +4,13 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Person, until } from "../test/copy.ts";
+import { Person } from "../test/copy.ts";
 import { begun } from "./begun.ts";
 import { started } from "./copy.ts";
 import { TYPES } from "./papers.ts";
 import { ADDRESS, CLAIM, PAPERS, PASSWORD, SEED } from "./places.ts";
 import { REFUSED, recorded } from "./record.ts";
+import { until } from "./until.ts";
 import { TURNED } from "./web.ts";
 
 rmSync(SEED, { recursive: true, force: true });
@@ -54,7 +55,7 @@ await fay.does("endorse_administrator", { candidate: { member: "sol" } });
 const ann = await letIn("ann");
 const ben = await letIn("ben");
 await letIn("gil");
-await letIn("cleo");
+const cleo = await letIn("cleo");
 await letIn("dan", ["accounting"]);
 
 // ---- the project and its papers ----
@@ -143,6 +144,11 @@ await begun(
     return documents["the closings' page, as changed"];
   },
 );
+const { project: potholes } = await cleo.does<{ project: string }>("create_project", {
+  name: "Potholes on Tar Lane",
+  sight: null,
+});
+documents["Potholes on Tar Lane"] = potholes;
 writeFileSync(join(SEED, "subjects.json"), JSON.stringify(on, null, 2));
 writeFileSync(join(SEED, "documents.json"), JSON.stringify({ project, ...documents }, null, 2));
 void sol;
