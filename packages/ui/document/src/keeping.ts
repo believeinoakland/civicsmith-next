@@ -662,6 +662,9 @@ const coverFields = ({ coversAdded }: Memory) =>
     page: `cover-page-${coversAdded}`,
   }) as const;
 
+/** What was said of a picture was said of those covered then: with one more to cover it is asked again. */
+const wordsAlone = (stays: Memory["stays"]): Memory["stays"] => stays.filter(({ says }) => says !== null);
+
 /** Adds a place to what is to be covered, of the class and for the reason the member gave, or says what is missing. */
 // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
 function takeCover(
@@ -676,6 +679,7 @@ function takeCover(
     return remember({ coverMissing: "screen.document.cover-needed" });
   remember({
     covers: [...memory.covers, { place, class: kind, reason }],
+    stays: wordsAlone(memory.stays),
     coversAdded: memory.coversAdded + 1,
     coverMissing: null,
   });
@@ -757,6 +761,7 @@ function flagged(
     if (own === "") return remember({ coverMissing: "screen.document.flag-needs-why" });
     remember({
       covers: [...memory.covers, { place: place as Cover["place"], class: kind, reason: own ?? reason }],
+      stays: wordsAlone(memory.stays),
       coversAdded: memory.coversAdded + (own === null ? 0 : 1),
       coverMissing: null,
     });
@@ -898,7 +903,12 @@ function covered(view: DocumentView, { document, capture, limitedTo }: HeldDocum
                       label: "screen.document.cover-drop",
                       means: "screen.document.cover-drop-means",
                       tone: "quiet",
-                      does: () => remember({ covers: covers.filter((_, at) => at !== index) }),
+                      // With nothing left to cover the member begins anew, and no answer lasts for another copy.
+                      does: () =>
+                        remember({
+                          covers: covers.filter((_, at) => at !== index),
+                          stays: covers.length === 1 ? [] : stays,
+                        }),
                     }),
                   }),
                 ),

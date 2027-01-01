@@ -45,6 +45,13 @@ test("an address, a number and a name of a covered line stop the copy where they
     ["12 1/2 Mast Lane, Oakland", "at 12½ Mast Ln."],
     ["1950 Broadway, Oakland", "at 1950 Broadway"],
     ["Nils Hart, clerk", "Mr Hart left"],
+    ["Nils Hart\n9 Lantern Steps\nOakland, CA 94607", "Nils Hart came"],
+    ["Nils Hart Oakland, CA 94607", "Mr Hart left"],
+    ["4 Mast Lane, Nils Hart, MD", "Nils Hart came"],
+    ["Badge: Nils Hart ID 44321", "Mr Hart left"],
+    ["Room 4 Nils Hart\nCourt clerk", "Nils Hart came"],
+    ["Told by April Jones, a clerk", "April Jones came"],
+    ["Told by Nils Ward, a clerk", "Nils Ward came"],
   ] as const)
     assert.equal(refused(await make(covered, elsewhere)), SHOWN, elsewhere);
   for (const [covered, elsewhere] of [
@@ -63,6 +70,12 @@ test("an address, a number and a name of a covered line stop the copy where they
     told.stillShown.map((one) => one.kind === "doc-para" && one.para),
     [1],
   );
+  for (const [covered, elsewhere] of [
+    ["Told by Mr West.", "West came."],
+    ["Jose Garcia Lopez", "Mr Garcia left."],
+    ["Gabriel Jose Garcia Marquez", "Mr Garcia left."],
+  ] as const)
+    assert.equal(copied(await make(covered, elsewhere)).stillShown.length, 1, elsewhere);
   // What may be read nowhere else stops the copy, whatever else is allowed.
   const allow = { shownElsewhere: "allow" } as const;
   assert.equal(copied(await make(home, "I live at 9 Lantern Steps.", allow)).stillShown.length, 1);

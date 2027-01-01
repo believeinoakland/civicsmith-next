@@ -217,6 +217,7 @@ export const Cases = casesObject({
     assert.deepEqual(await redact(w, "bo", document, copy), { ok: false, code: "upload_unknown" });
     const { made: by, told: said, redaction } = await made(w, "ann", document, copy);
     assert.deepEqual([by, said], ["by_member", null]);
+    assert.equal((await told(w, "ann", document)).refused, null);
     assert.deepEqual(
       (await w.done("ann", openUploads, {})).map((one) => one.upload),
       [same.upload],

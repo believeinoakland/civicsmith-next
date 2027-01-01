@@ -352,7 +352,8 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     if (copy.made === "by_member") {
       const spent = spendUpload(given.gathering, tx, ctx, copy.upload);
       if (!spent.ok) return spent;
-    } else forgetRefusal(tx, ctx, args.document);
+    }
+    forgetRefusal(tx, ctx, args.document);
     runIn(
       tx,
       sql`INSERT INTO ${REDACTION} (redaction, n, document, state, removals, made, told, copy, bytes, media_type, by_actor, at) VALUES (${redaction}, ${nextNumber(tx, REDACTION.name)}, ${seen.document}, 'waiting', ${JSON.stringify(args.removals)}, ${copy.made}, ${told === null ? null : JSON.stringify(told)}, ${file.capture}, ${file.bytes}, ${mediaType}, ${ctx.caller}, ${state.instant()})`,

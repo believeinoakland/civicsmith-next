@@ -51,6 +51,10 @@ const NO_NAME = listed(
     "confidential attachment enclosure copy original document form schedule act code law rule rules zip box room floor " +
     "suite unit apt apartment what when where who why how",
 );
+/** Words among those that are first names too, and that are last names too, as in "April Hart" and "Nils Ward". Each is of a
+ *  name where another word of one stands beside it, but not where all of it is in capitals. */
+const FIRST_TOO = listed("april may june august jan");
+const LAST_TOO = listed("west ward lake lane parks judge church law");
 /** Last names that are words of the language too, which stand in many a text with a capital. */
 const ALSO_WORDS = listed(
   "archer ash baker ball banks barber baron barnes bass bay beach bean bear beck bell berry best bird bishop " +
@@ -61,7 +65,7 @@ const ALSO_WORDS = listed(
     "flowers ford forest forester foster fountain fox frank freeman french friend frost fuller gamble garden " +
     "gardener gates gay german glass glover gold golden good goods grace grant gray green grey grove guy hall " +
     "hammer hand hands hardy hawk hay head heath hill hills holiday holland holly hood hope horn house hull hunt " +
-    "hunter ice ireland iron ivory ivy jay jewel job jordan joy key kind king kings knight lamb land lane large " +
+    "hunter ice ireland iron ivory ivy jay jewel job jordan joy judge key kind king kings knight lake lamb land lane large " +
     "law lawn lay lemon light little lock long lord love low major march marsh mason may mayo meadows mercer " +
     "miles mill miller mills mine mint moon moss mount nail nations noble nix oak oaks olive pace page paint " +
     "painter palm palmer park parker parks parson parsons patch peace peacock pearl penny pepper pike pine piper " +
@@ -70,7 +74,7 @@ const ALSO_WORDS = listed(
     "sales salmon sand sands savage sawyer schools seal shade sharp shepherd shields shore short silver singer " +
     "small smart smith snow sparks spears speed spice spring stack star stark steel stern stone storm strange " +
     "street strong summer summers swan sweet swift tailor temple thorn thrasher tiller town towns tower towers " +
-    "trail tree trip trout turner vale valentine victor vine wade waiter walker wall walls war warner waters way " +
+    "trail tree trip trout turner vale valentine victor vine wade waiter walker wall walls war ward warner waters way " +
     "weaver weeks well wells west white wild winter winters wise wolf wood woods worth yard york young",
 );
 /** The fewest letters of a last name that tell somebody from chance. */
@@ -136,11 +140,26 @@ const NO_STREET = listed(
 );
 const BOX = /\bP\.?\s*O\.?\s*Box\s+\d{1,7}/giu;
 
+/** The states' letters, without Idaho's, which stand before the number of a badge or a card too. */
+const STATE =
+  "(?:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)";
 /** The town that stands after a street and a comma, where a state's letters or a postal code follow it, or before both. Without
- *  them it may be whoever lives there, and is taken for a name where it is written as one. */
-const TOWN_AFTER =
-  /^,[ \t]*(?:\p{Lu}[\p{L}\p{M}'’-]*(?![\p{L}\p{M}'’-])[ \t]*){1,3}?(?=,?[ \t]*(?:[A-Z]{2}(?![\p{L}\p{M}'’])|\d{5}))/u;
-const TOWN = /(?:\p{Lu}[\p{L}\p{M}'’.-]*\s+){0,3}\p{Lu}[\p{L}\p{M}'’.-]*,?\s+[A-Z]{2}\s+\d{5}(?!\d)/gu;
+ *  them it may be whoever lives there, and is taken for a name where it is written as one. Letters that stand after a
+ *  name too, as a doctor's do, tell a town only before a postal code. */
+const TOWN_AFTER = new RegExp(
+  `^,[ \\t]*((?:\\p{Lu}[\\p{L}\\p{M}'’-]*(?![\\p{L}\\p{M}'’-])[ \\t]*){1,3}?)(?=,?[ \\t]*(?:(?!MD|PA)${STATE}(?![\\p{L}\\p{M}'’])|(?:${STATE},?[ \\t]+)?\\d{5}(?!\\d)))`,
+  "u",
+);
+const TOWN = new RegExp(
+  `((?:\\p{Lu}[\\p{L}\\p{M}'’.-]*[ \\t]+){0,3}\\p{Lu}[\\p{L}\\p{M}'’.-]*),?[ \\t]+${STATE},?[ \\t]+\\d{5}(?!\\d)`,
+  "gu",
+);
+/** Of the words before a state's letters those that are no town's. Three or more may begin with whoever lives there, as in
+ *  "Nils Hart Oakland, CA", but where the first is one that a town's name begins with. */
+function beforeTown(words: readonly string[]): readonly string[] {
+  if (words.length < 3 || NO_NAME.has(plainOf(words[0]!))) return [];
+  return words.slice(0, words.length === 4 && !/^\p{Lu}\.?$/u.test(words[1]!) ? 2 : -1);
+}
 
 /** Where the word `at` of a street's name ends. */
 function endOf(name: string, words: readonly string[], at: number): number {
@@ -172,7 +191,11 @@ function addressesIn(text: string): { readonly addresses: readonly Written[]; re
     const before = m.index + m[0].length - name.length;
     const leaveTo = (word: number): void => {
       const end = before + endOf(name, words, word);
-      leave(m.index, end + (TOWN_AFTER.exec(text.slice(end, end + 80))?.[0].length ?? 0));
+      // Over a line's end the street's word may be the next line's, and what stands before it somebody's name.
+      if (text.slice(m.index, end).includes("\n")) return;
+      const town = TOWN_AFTER.exec(text.slice(end, end + 80));
+      const isTown = town !== null && beforeTown(town[1]!.trim().split(/[ \t]+/)).length === 0;
+      leave(m.index, end + (isTown ? town[0].length : 0));
     };
     // One may be called by a side alone: "100 West Street".
     const at = words.findIndex((word, i) => (i > 0 || side !== undefined) && streetOf(word) !== undefined);
@@ -203,7 +226,11 @@ function addressesIn(text: string): { readonly addresses: readonly Written[]; re
     if (words.some((word) => NO_STREET.has(plainOf(word)))) continue;
     for (const one of streetOf(kind)!) out.push([[number, ...words, one].join(" "), of]);
   }
-  return { addresses: out, rest: (rest + text.slice(past)).replace(TOWN, "\n") };
+  const left = (rest + text.slice(past)).replace(
+    TOWN,
+    (_, words: string) => `${beforeTown(words.split(/[ \t]+/)).join(" ")}\n`,
+  );
+  return { addresses: out, rest: left };
 }
 
 const MAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
@@ -265,7 +292,24 @@ function namesIn(text: string): { readonly names: readonly Written[]; readonly s
   let full: string[] = [];
   let within = "";
   let isLed = false;
+  let line = "";
+  const isOfName = (word: string): boolean => {
+    const plain = word.toLowerCase();
+    if (!NO_NAME.has(plain)) return true;
+    if (!/^\p{Lu}\p{Ll}/u.test(word)) return false;
+    const [first, second] = run;
+    return (
+      FIRST_TOO.has(plain) ||
+      (LAST_TOO.has(plain) &&
+        (first === undefined ? isLed : second === undefined && !FIRST_TOO.has(first.toLowerCase())))
+    );
+  };
   const ends = (): void => {
+    // A month before a name of three words is no part of it.
+    if (run.length > 3 && FIRST_TOO.has(run[0]!.toLowerCase())) {
+      run.shift();
+      full.shift();
+    }
     // In any order, as a list has them; of many words in a row, which may be a heading, each two that touch.
     const whole = run.join(" ");
     if (run.length === 2 || run.length === 3) {
@@ -282,12 +326,16 @@ function namesIn(text: string): { readonly names: readonly Written[]; readonly s
       names.push([initialed, run.length === 2 || run.length === 3 ? whole : initialed]);
     }
     if (run.length === 2 || run.length === 3 || (run.length === 1 && isLed)) surname(run.at(-1)!.replace(/^.* /, ""));
+    // Of two last names the first is often the one used; of a long name that is all its line says each of the two.
+    const isLong = run.length > 3 && full.join(" ").length >= line.trim().length - 1;
+    for (const at of run.length === 3 ? [-2] : isLong ? [-2, -1] : [])
+      surnames.push({ says: run.at(at)!.replace(/^.* /, ""), isCommon: true });
     run = [];
     full = [];
     within = "";
     isLed = false;
   };
-  for (const line of text.split("\n")) {
+  for (line of text.split("\n")) {
     for (const m of line.matchAll(LAST_FIRST)) {
       const [all, last, first] = m as unknown as [string, string, string];
       if ([last, first].some((word) => NO_NAME.has(word.toLowerCase())) || STATES.has(first.toLowerCase())) continue;
@@ -304,7 +352,12 @@ function namesIn(text: string): { readonly names: readonly Written[]; readonly s
         isLed ||= run.length === 0;
         continue;
       }
-      if (/^\p{Lu}[\p{L}\p{M}'’-]+$/u.test(word) && !NO_NAME.has(word.toLowerCase())) {
+      // Letters after a name, such as a state's or a doctor's, are no part of it.
+      if (run.length > 1 && /^\p{Lu}{2,3}$/u.test(word) && /\p{Ll}/u.test(run.at(-1)!)) {
+        ends();
+        continue;
+      }
+      if (/^\p{Lu}[\p{L}\p{M}'’-]+$/u.test(word) && isOfName(word)) {
         run.push(within + word);
         full.push(within + word);
         within = "";

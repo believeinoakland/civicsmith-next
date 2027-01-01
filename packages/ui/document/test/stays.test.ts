@@ -35,6 +35,9 @@ test("words that still stand elsewhere are answered for one by one or together, 
   assert.ok(said.keys.includes("screen.document.stays-said") && !said.presses.has("stays-all"));
   said.presses.get("staying-0")?.();
   assert.deepEqual(said.kept, [{ stays: [] }]);
+  // With nothing left to cover no answer lasts.
+  said.presses.get("drop-0")?.();
+  assert.deepEqual(said.kept.at(-1), { covers: [], stays: [] });
   assert.deepEqual(said.acts.get("redact_document")?.args({}), {
     document: "INFO-1",
     removals: covers,
