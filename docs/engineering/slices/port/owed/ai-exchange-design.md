@@ -632,3 +632,41 @@ Answer with a JSON list and nothing else. It has one entry for each line of the 
 ```
 
 **The records and the set:** `5d3fab6492915e46779daf55cb7e1fcc76325e39348146ed7a4e6139fa0f5f03`. Its second editions are altered for a test and are nobody's own words. Builders don't open it.
+
+## 28. Luna and Haiku on both sets (1 January 2027)
+
+By item [1360](../../../../harvest/rulings/1360.md): the questions of §26 and §27, each once to each model, in the very words that Opus had been sent.
+
+| | Opus 5.6 | `gpt-6-luna` | `claude-haiku-5-5` |
+|---|---|---|---|
+| Tables right, of 24 | 23 | 20 | 22 |
+| Names to read / "or" and limits / groups, of 8 each | 7 / 8 / 8 | 7 / 5 / 8 | 7 / 7 / 8 |
+| Names sorted right, of 1,600 | 1,600 | 1,600 | 1,585 |
+| Editions: plain changes told, of 29 | 29 | 28 | 24, and 28 with one answer whose form was wrong |
+| Only reworded, and raised all the same, of 36 | 0 | 0 | 0 |
+| Sentences paired, of 65 | 65 | 65 | 53: 5 called gone, 7 in that one answer |
+
+These are single askings of few questions. They rank no model and reach no mark.
+
+**Where the misses come from**
+
+| Cause | Misses |
+|---|---|
+| The question can fairly be taken in two ways, or no column tells what it asks | 3: a status "paid" that the key doesn't ask for; whether "US" is a state; "how many committees" of a table that names none |
+| The form | 2 of Haiku's editions: null stands both for "no sentence stands for it" and for "nothing is otherwise", and was mixed up |
+| Our words | 2: "what to look for" came back as how a name is spelled, and all 15 names sorted wrongly follow from that; and of two swapped headings only the title told |
+| The model | 2: a condition that holds beside an "or" was left out of its second group; an amount "less than that", turned around within a long sentence, which both models missed and Opus saw |
+
+**What it shows of the architecture**
+1. **The split holds.** The AI says what is wanted, and the program does the work: both cheap models come near Opus, on tables of up to 3,000 rows.
+2. **In the editions test, neither raised a sentence that was only reworded.** So what they name can go first in a member's list.
+3. **Of nine causes seven are ours.** The program would have caught four faults by their form (a part that is no column, a mark of the wrong edition, a sentence called gone beside a new one much like it). It can't catch a recipe that is well formed and means something else: there the member is protected by reading in plain words what the recipe does (§24).
+
+**Decided by the session** (item [1361](../../../../harvest/rulings/1361.md)), to be tried on fresh questions with Opus first:
+1. Conditions that hold for every row stand in a list of their own, "always"; those joined by "or" in another, "any". Nothing has to be repeated.
+2. What is to be read is told by what the thing is, and not by its spelling.
+3. An AI can say in one line that no column tells what the question asks. Then nothing is worked out, and the member reads that line.
+4. For editions each answer has its own word: "none", "nothing", "gone". No null.
+5. A sentence called gone that shares half its words with a new one is asked about once more, the two side by side.
+
+**The records:** `097a4e23502dca3d3d4cb5f51147cd65907ac715113fb4e440dd1cd61b0b0386`.
