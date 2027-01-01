@@ -769,7 +769,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     lineSeenBy: (line) => {
       const held = parts.find((one) => one.line === line);
-      return held === undefined ? null : { documents: [held.document as Id<string>], events: [] };
+      return held === undefined ? null : { documents: [held.document as Id<string>], events: [], at: null };
     },
     policies,
     keptFrom,
