@@ -119,12 +119,15 @@ Nothing that leaves the team says "overdue" or "met late" by what a look kept (A
 72. **A table of uses asked for by named powers counts, among the acts linked to none of them, one that uses another power, also where its maker sees that power** (`nwqmzmaqd`). Left out, it made the number one short for whoever sees the act and not the power. The sentence beside the number says just this already. *Tradeoff:* the maker isn't told which of those counted use another power; such acts count toward the limit of 5,000, so a very busy office may be refused a table it had; and a table frozen before keeps its number.
 73. **A table of every power of an office leaves out an act that uses a power of an office that this one was corrected to or from, and is shown only to whoever may see such a power and that use.** *Tradeoff:* whoever can't see it loses the table, though they may not see the act either.
 74. **Which powers a frozen table of uses is of is answered only with those that the caller sees.** *Tradeoff:* they aren't told that there are others.
+75. **A list of calculations marks each whose result rests on a figure that wasn't found, as that one's own page does; an assistant that lists them reads the same mark** (Arch #43). Else a result stood in the list as sure, and only its page said otherwise. This ends item 1394's "a list of calculations doesn't". *Tradeoff:* each item listed is asked of the figures beneath it, so a long list takes longer.
 
 ### What an AI is told, word for word
 - **`read_money_fact`** (Arch #43, 1 January 2027): "`ties` are what members said of the events it belongs to, never what the source says; where dayWithdrawn is given, no event tells its day: say that the day isn't known, and not why."
 - **The three reads of `substrate/money` that explain `inText`:** "`beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one."
 - **`instances_of`:** "`unfound` names figures counted whose amount or day wasn't found in the words cited for them, or for the figure one was read from: say that the total rests on what members entered."
 - **`calculations_of`:** "List calculations, the newest first: those a project focuses on, those that use an input, or every one."
+
+- `calculations_of` of `substrate/analysis`, added at its end: "Where `countsUnfound` is given of one, its result rests on a figure that wasn't found as a member entered it: say so, and never tell the result as a fact."
 
 ## What it doesn't do
 - No screen joins, parts or splits events.
@@ -163,6 +166,8 @@ Nothing that leaves the team says "overdue" or "met late" by what a look kept (A
 - `slice/plans` options: three calls of `optionSeen` say when the option was stated.
 - `ui/projects` projects: the two new ops among those held to their owners'. `ui/subjects`: made-up answers have `undone: []` and `ties: []`.
 - Made-up worlds take one thing given more: `contents` for steps, `time` for projects, `knewEvent` for understanding, also in the worlds of projects, project-journal and aspirations.
+
+- `substrate/analysis` `typed.cases.ts` (of item 1394): a list answers the newest first, and marks the one that counts a figure not found.
 
 ## For the folds
 
@@ -223,6 +228,8 @@ Under `packages/`, the lines as the code stands now. The entry of `substrate/eve
 - **`x6e7zq`**, under what it must show: "what was worked out already, the newest first: all that the member can see, and on a money trail what was worked out from any of its figures".
 - **`8kxkt0`**, a thing it must show: "where a total counts a figure that wasn't found in its words, that the total rests on what members entered".
 - **`e7r034`**, under what it must show: "the acts that the project set beside a rule, and what was worked out for it, each leading to its own page; and, before an owner closes it, that an action, a plan or a milestone is still open, or that this can't be told".
+
+- **`s9p9w3`:** "a list of calculations doesn't" goes (Arch puts it right itself): `substrate/analysis/src/calculations.ts` `calculationsOfRun`, `ui/subjects/src/calculation.ts` `overThis`.
 
 ## Contracts
 - **New:** the package `substrate/event-forms`; `knownBy`, `eventKnownAs`, `keptAt`, `eventsBefore` and `undone` (`substrate/time`); `tieToEvent`, `ties`, `dayWithdrawn` and `beneath` (`substrate/money`); `authorityChain` in `substrate/money-sums`; `withdrawn` of a duty's occurrences and of what measures it (`substrate/obligation-forms`); `unfound` (`slice/projects`); `registerDaysMissing` (`slice/action-dates`); `at` of what a line is seen by (`substrate/organisation-forms`); `knewEvent` (`slice/understanding`); `known` of a held use, whose type `HeldUse` moved to `substrate/obligation-forms`. `optionSeen` (`slice/plans`) takes when the option was stated.
