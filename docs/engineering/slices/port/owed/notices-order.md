@@ -15,7 +15,7 @@ Lines are guesses, tests included. Look at a notice again before you build it, i
 
 **Settled by Arch #46, 1 January 2027** (technical, none of it Bob's words):
 - **Group C is closed but for eight:** the seven on `m99y27` stay open until P2 has built the clause, since none closes on a promise; `nm81ccwwt` until `5fyehr` is worded anew.
-- **`nn913fa1k`** (asking an AI for a paper's amounts, dates and so on): B1 begins with one page on it. If the act is the same whether the work is asked for in today's way or later as a job, the five contracts get it now, all by one form, and nothing is offered. If it isn't, it stays in D.
+- **`nn913fa1k`** (asking an AI for a paper's amounts, dates and so on) stays in D: what an AI brings back as a job doesn't fit today's proposals, so the contracts would open again for the answer. Asking and answer are built together, later; first look then at one small package with one act for seven of the nine kinds.
 - **Landing Y and step 5 of `contact-details.md`** are one landing, later, after `slice/case-facts` is split. P1 doesn't wait for them, and neither begins without Arch's word.
 - **`nj1rr41cy` is Port B's,** in B2. `export`, `contradiction` and `contradiction-acts` are Port's for P1.
 - **`nak7qjn3r`, where no present owner of a case ever knew the act:** the owners read exactly what they would read if the hidden paper didn't exist, and nothing tells them of it. Whoever may see that paper is told on their own pages alone.
@@ -182,7 +182,7 @@ The 92 on `8vc2p7`, `s9p9w3` and `e7r034`, which nobody had read, are in it, all
 
 ## 6. What would open packages again
 
-- **`nn913fa1k`** gives `money`, `norm-binding`, `organisations` and `time` (B1) and `obligations` (B2) an act each. Taken later, it opens all five again.
+- **`nn913fa1k`** opens `money`, `norm-binding`, `organisations`, `time` and `obligations` again when it is built; that is known and accepted.
 - **Landing Y, and "material" in a case** (item [1402](../../../../harvest/rulings/1402.md), step 5 of `contact-details.md`) both change the case's form, as P1 does, and would open some 20 of its packages again. `slice/case-facts`, with 2 bytes left, has to be split before either.
 - **`nwswq7q4f`** changes `substrate/entities`, on which 117 packages stand.
 
