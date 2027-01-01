@@ -2,7 +2,6 @@
 // member's re-evaluation.
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { CascadeEvent } from "@civicsmith/kernel-record";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import {
   type HeldFlagEvent,
@@ -17,7 +16,7 @@ import {
   targetsSeen,
   versionRole,
 } from "@civicsmith/slice-question-keeping";
-import { eventMovesOn, eventMovesSeen } from "@civicsmith/substrate-time";
+import { eventMovesSeen } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { namedBy } from "./now.ts";
 import { legsSeen } from "./show.ts";
@@ -85,36 +84,20 @@ export const movesSeen: typeof C.movesSeen = (reading, ctx, question, instants) 
 export const movesOn: typeof C.movesOn = (reading, question, instants) =>
   heldMovesOn(State.of(reading).given.held, question, instants);
 
-/** Who set a cascade off and says whom it is told to, where sight of its source doesn't settle that. */
-function setOffBy({ cause, source }: CascadeEvent): "time" | "question" | null {
-  if (cause === "date_moved" || cause === "participant_corrected") return "time";
-  return cause === "source_status" && parseId(INQUIRY_ID, source).ok ? "question" : null;
+/** Whether the call may not be told of an event though it sees what that happened to: an act on another question, where
+ *  what that was on is withheld from it; or a day that moved, or a participant corrected, by a paper that it may not see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isUntoldMove(
+  reading: C.QuestionReading,
+  ctx: CallContext,
+  { cause, source, at }: Pick<HeldFlagEvent, "cause" | "source" | "at">,
+): boolean {
+  if (cause === "date_moved" || cause === "participant_corrected")
+    return eventMovesSeen(State.of(reading).given.time, ctx, [{ source, at, cause }])[0] !== "seen";
+  const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
+  return isAct && movesSeen(reading, ctx, source, [at])[0] !== "seen";
 }
-// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-// canon:m3nb22 — A count is a disclosure
-export const flagMovesSeen: typeof C.flagMovesSeen = (reading, ctx, moves) =>
-  moves.map((move) => {
-    const by = setOffBy(move);
-    if (by === null) return "not_asked";
-    const { source, cause, at } = move;
-    const [seen] =
-      by === "time"
-        ? eventMovesSeen(State.of(reading).given.time, ctx, [{ source, cause, at }])
-        : movesSeen(reading, ctx, source, [at]);
-    return seen ?? "withheld";
-  });
-// canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export const flagMovesOn: typeof C.flagMovesOn = (reading, moves) =>
-  moves.map((move) => {
-    const by = setOffBy(move);
-    if (by === null) return [];
-    const { source, cause, at } = move;
-    const [on] =
-      by === "time"
-        ? eventMovesOn(State.of(reading).given.time, [{ source, cause, at }])
-        : movesOn(reading, source, [at]);
-    return on ?? [];
-  });
+export const isFlagEventTold: typeof C.isFlagEventTold = (reading, ctx, event) => !isUntoldMove(reading, ctx, event);
 
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
@@ -131,12 +114,13 @@ export const flagOf: typeof C.flagOf = (reading, ctx, asked) => {
     ctx,
     legs.map((one) => one.held),
   );
-  const moves = flagMovesSeen(reading, ctx, events);
   return accept({
     stamp: stampOf(state.secret(), question.id, events),
-    events: events.map((event, place) => {
-      if (moves[place] === "withheld") return { ...event, through: [], seen: false };
-      const reached = legs.map((one, at) => ({ one, seen: seen[at] })).filter(({ one }) => isReached(event, one.held));
+    events: events.map((event) => {
+      if (isUntoldMove(reading, ctx, event)) return { ...event, through: [], seen: false };
+      const reached = legs
+        .map((one, place) => ({ one, seen: seen[place] }))
+        .filter(({ one }) => isReached(event, one.held));
       const shown = reached.filter((one) => one.seen).map(({ one }) => one);
       return {
         ...event,

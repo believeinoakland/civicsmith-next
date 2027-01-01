@@ -30,7 +30,6 @@
 //   when the live basis was last written, and by whom        `basisWritten` (`history.ts`)
 //   which legs the call may see on a thing                   `legsOn` (`resting.ts`)
 //   which legs an event under the flag reaches               `isReached` (`flag.ts`)
-//   whether a call is told that something came under a flag  `flagMovesSeen` (`flag.ts`), of whoever set it off
 //   the words of others that legs give                       `wordsCited` (`words-cited.ts`)
 //   the letters kept for a search                            `lettersKept` (`letters.ts`), worked out by `walk`
 //

@@ -13,8 +13,7 @@
 // `withheld`, that the question rests on something they may not see, with no id, kind, role or number; the one strength
 // everybody is given counts it all the same. Of a project: nothing, not even in a refusal. No answer depends on whether
 // a hidden project draws on a question. Whether a leg's target is seen is told by `targetsSeen` of
-// `slice/question-keeping` alone, and whether an act on a question is, by its `linesSeen` and `movesSeen`. What came under a flag is told by
-// whoever set the cascade off (`flagMovesSeen`), beside whether the call sees what it happened to.
+// `slice/question-keeping` alone, and whether an act on a question is, by its `linesSeen` and `movesSeen`.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Capturing } from "@civicsmith/intake-capture";
@@ -48,7 +47,7 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { CascadeEvent, RecordHold } from "@civicsmith/kernel-record";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -148,9 +147,8 @@ import {
 } from "./src/declare.ts";
 import { INQUIRY_FIND_FIELDS as INQUIRY_FIND_FIELDSImpl } from "./src/find.ts";
 import {
-  flagMovesOn as flagMovesOnImpl,
-  flagMovesSeen as flagMovesSeenImpl,
   flagOf as flagOfImpl,
+  isFlagEventTold as isFlagEventToldImpl,
   movesOn as movesOnImpl,
   movesSeen as movesSeenImpl,
   settleFlag as settleFlagImpl,
@@ -1354,7 +1352,8 @@ export type FlagStamp = Branded<string, "FlagStamp">;
  *  `slice/question-keeping`); the legs it reaches the question through, each with its version, one whose grade was
  *  read through the thing among them; and whether the call may be told of it: `false` where it may not see what it
  *  happened to, or every leg it reaches is withheld from the call, which is then left out of `through`; and where it
- *  is a move of which `flagMovesSeen` says `withheld`, with no leg in `through`. A move of an edition
+ *  is an act on another question of which `movesSeen` says `withheld`, or a moved day or a corrected participant of which
+ *  `eventMovesSeen` of `substrate/time` does, with no leg in `through`. A move of an edition
  *  reaches the legs on that edition alone, and one superseded those on every edition before the new one. No leg is
  *  given where none is reached: every leg on the case names another edition, or none rests on the thing any longer. */
 // canon:cqpe2q — A cascade flags every direct dependent
@@ -1367,14 +1366,25 @@ export type FlagEvent = HeldFlagEvent & {
 /** A question's flag: its stamp, and every event under it, oldest first. */
 export type QuestionFlag = { readonly stamp: FlagStamp; readonly events: readonly FlagEvent[] };
 /** Takes the handle, the call's context and a question, and returns the record's flag on it, `null` where none stands,
- *  or refuses. It is for `slice/reevaluation` alone, which says what each event means for the finding and leaves out
- *  for its own caller every one not `seen`. */
+ *  or refuses. It is for `slice/reevaluation`, which says what each event means for the finding and leaves out for its
+ *  own caller every one not `seen`; and for `slice/case-checks`, which asks, in a project's own sight, whether what came
+ *  under it may be told to all who read a case. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 export const flagOf: (
   reading: QuestionReading,
   ctx: CallContext,
   question: Id<string>,
 ) => Outcome<QuestionFlag | null, QuestionUnknown> = flagOfImpl;
+/** Takes the handle, the call's context and an event that came under the flag on a question, and answers whether the call
+ *  may be told that it happened: not where `movesSeen` says `withheld` of an act on another question, or `eventMovesSeen`
+ *  of `substrate/time` of a moved day or a corrected participant. That the call sees what it happened to is for the asker.
+ *  It is for what is kept of an event once the flag is gone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isFlagEventTold: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  event: Pick<HeldFlagEvent, "cause" | "source" | "at">,
+) => boolean = isFlagEventToldImpl;
 /** `movesSeen` of `slice/question-keeping`, by this handle, for the packages above that tell a member of a cascade over a
  *  question: takes the handle, the call's context, a question and the instants at which cascades of cause
  *  `source_status` over it were set off, and answers of each, in the order given, whether the call may be told of it.
@@ -1396,28 +1406,6 @@ export const movesOn: (
   question: Id<string>,
   instants: readonly Instant[],
 ) => readonly (readonly Id<string>[])[] = movesOnImpl;
-/** A cascade as it was set off: what it was over, its cause and its instant, as `movesSeen` takes one. */
-export type MoveSetOff = CascadeEvent & { readonly at: Instant };
-/** Takes the handle, the call's context and cascades that brought something under a flag, and answers of each, in the
- *  order given, whether the call may be told that it came: of an event's moved date or a corrected participant as
- *  `eventMovesSeen` of `substrate/time` says, and of an act on a question as `movesSeen` does; and `not_asked` of any
- *  other, which turns on sight of its source alone. Whether that is seen is the asker's to judge, of every one. For
- *  every package that tells a member what came under the record's flag. */
-// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-// canon:m3nb22 — A count is a disclosure
-export const flagMovesSeen: (
-  reading: QuestionReading,
-  ctx: CallContext,
-  moves: readonly MoveSetOff[],
-) => readonly ("seen" | "withheld" | "not_asked")[] = flagMovesSeenImpl;
-/** Takes the handle and cascades as `flagMovesSeen` does, and answers of each the ids of what that turns on: the papers
- *  of a moved date or a corrected participant (`eventMovesOn` of `substrate/time`), what an act on a question was on
- *  (`movesOn`), and none of any other. It applies no sight, and is for a removal alone. */
-// canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export const flagMovesOn: (
-  reading: QuestionReading,
-  moves: readonly MoveSetOff[],
-) => readonly (readonly Id<string>[])[] = flagMovesOnImpl;
 /** The question carries no flag any longer, or another event came under it since it was read. */
 // canon:343836 — A write over a stale base is never silently applied
 export type FlagMoved = "flag_moved";
