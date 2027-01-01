@@ -2222,6 +2222,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1360** [Luna and Haiku are asked the new questions on tables and on two editions, once each](rulings/1360.md). 1 January 2027, Bob
 - **1361** [Five mends of our own words and forms, after Luna and Haiku were asked](rulings/1361.md). 1 January 2027, a session, under Bob's delegation
 - **1362** [Our own faults are mended before an AI is asked, a second round follows once Opus passes, and every area is to come as close to 100% as can be](rulings/1362.md). 1 January 2027, Bob
+- **1363** [Two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed](rulings/1363.md). 1 January 2027, Bob
+- **1364** [The wizard "Set up and claim" names the choice as its page does: "Somewhere else"](rulings/1364.md). 1 January 2027, Bob
+- **1365** [Who stops being an administrator is told so, and so are the administrators who are left](rulings/1365.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
