@@ -18397,6 +18397,9 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
+      '@civicsmith/ui-published':
+        specifier: workspace:*
+        version: link:../published
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

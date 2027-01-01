@@ -11,9 +11,34 @@ export const OUTCOME_SCREEN_WORDS = {
   "screen.case.needs-nothing-rule-waits": {
     en: "Every check was made, and nothing stops this edition. A rule put into it isn't stated yet, since a finding that it rests on isn't published yet.",
   },
+  "screen.case.act-mend": { en: "This is changed on the page of the act, in Matter." },
+  "screen.case.credit-kept-yours": {
+    en: "As in edition {edition}. Choose again for this one: you are asked anew for each edition, and until you choose it stays so.",
+  },
+  "screen.case.needs-nothing-stops": { en: "Every check was made, and nothing stops this edition." },
+  "screen.case.needs-outcome-out": {
+    en: "It leaves out something that was carried to it. Which, and why, stands on this page under",
+  },
+  "screen.case.outcome-left-out": { en: "This edition leaves it out," },
+  "screen.case.outcome-mend": {
+    en: "To change these words, take the outcome back on the page of the act that it is about, in Matter, and carry it again.",
+  },
+  "screen.case.outcome-where": {
+    en: "Each is taken back, or carried again in other words, on the page of the act that it is about, in Matter.",
+  },
+  "screen.case.outcome-no-case": { en: "No case can state this as things stand now," },
+  "screen.case.outcome-to-act": { en: "Open the act" },
+  "screen.case.outcomes": { en: "Outcomes carried to this edition" },
+  "screen.case.outcomes-means": {
+    en: "What got better, was put right or was undone since, which a member carried here for this edition to state.",
+  },
+  "screen.case.outcomes-say": {
+    en: "One goes in by itself once this edition states what it is an outcome of and carries what shows it. Until it is published, each waits here.",
+  },
   "screen.case.rule-after-publication": {
     en: "A rule goes into a case once the finding that it rests on is published. Put it into an edition that is made after that.",
   },
+  "screen.case.rule-in-waits": { en: "Chosen, and not in this edition" },
   "screen.case.rule-next-edition": {
     en: "Its finding is first published with this edition. The rule can go into the next one: publish this one, then put it in.",
   },

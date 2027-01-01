@@ -142,6 +142,7 @@ import type { Bias } from "@civicsmith/slice-bias";
 import type {
   Acknowledged,
   ActFits,
+  CannotGo,
   CaseFault,
   CaseNotice,
   CaseWant,
@@ -915,10 +916,10 @@ export type CarriedInCase = {
 export type StatedInCase = CarriedInCase & {
   /** Why a document may not go for a rule, for the owner's notices alone (`RuleUnstated`), `null` where it may; `not_told`
    *  is said of one that this call may not see, by which the whole reason is `null`. */
-  readonly whyNot: (
-    document: Id<string>,
-    of: RuleOf,
-  ) => Extract<RuleUnstated, { readonly is: "not_publishable" }>["cannotGo"][number]["why"] | "not_told" | null;
+  readonly whyNot: (document: Id<string>, of: RuleOf) => CannotGo | "not_told" | null;
+  /** Why the case can't show an act undone by a document, for the same notices (`OutcomeOut`): it may not go, as a rule's
+   *  may not, or its copy has no grade; `not_told` of one out of the call's sight; `null` where none of these holds. */
+  readonly whyUncarried: (document: Id<string>) => CannotGo | "no_grade" | "not_told" | null;
   readonly shownBy: (evidence: readonly RecordEvidence[]) => readonly ShownBy[];
   readonly finding: (question: QuestionId, sha256: Sha256Hex | null) => string | null;
   readonly accepted: (finding: ImportedFindingRef) => Promise<AcceptedWork | null>;
@@ -990,6 +991,8 @@ export type RulesHad = {
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
  *    state as having followed the rule, or of which it can't show that the act was undone;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
+ *    `whyOut`, of each outcome in `ended`, `unbroken` and `unshown` the one cause that is to be seen to first, and the act
+ *    on whose page it is;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
  *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
  *    is known to bear on a claim, `null` where it is none that counts in the project; the zone in which its days are told, that of its outcome, `null`
@@ -1091,6 +1094,7 @@ export type DeterminationsForCases = {
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
     readonly unbroken: readonly string[];
     readonly unshown: readonly string[];
+    readonly whyOut: readonly Omit<Extract<CaseNotice, { readonly notice: "outcome_left_out" }>, "notice">[];
     readonly acts: readonly {
       readonly determination: Id<string>;
       readonly event: Id<string> | null;

@@ -25,7 +25,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { fileAt } from "./addresses.ts";
-import { fileOf } from "./cites.ts";
+import { fileOf, materialCalled } from "./cites.ts";
 import type { Held } from "./findings.ts";
 import { credited, joined, layer, line, named, sentences, when } from "./parts.ts";
 
@@ -284,7 +284,7 @@ const materialOne = (
   const note = gone === "draft" ? null : (gone.get(at) ?? null);
   return layout(
     "box",
-    strong(held.title === null ? said("screen.published.untitled") : called(held.title)),
+    strong(materialCalled(held)),
     paragraph(line(said(codeWord("case-facts", held.is)), isDocument(held) ? gradeOfCopy(held) : null)),
     note,
     resting === null ? null : fact("screen.published.rule-rests", resting),

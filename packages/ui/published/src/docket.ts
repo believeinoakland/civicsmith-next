@@ -92,11 +92,13 @@ const originalAt = (original: NonNullable<Captured["original"]>, isDeleted: bool
   );
 
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
- *  published and wasn't deleted since; and where anybody can get the original, where the entry says so. */
+ *  published and wasn't deleted since, which of an entry that nobody signed yet it isn't (`isOut`); and where anybody can
+ *  get the original, where the entry says so. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export const capturedAs = (
   { sha256, sealed, copy, origin, grade: letter, archived, carried, original }: Captured,
   isDeleted: boolean,
+  isOut = true,
 ): View =>
   together(
     layout(
@@ -108,7 +110,7 @@ export const capturedAs = (
       ),
     ),
     copy?.as === "photo_copy" ? layout("small", said(photoLabel(copy.covered))) : null,
-    carried && !isDeleted
+    carried && !isDeleted && isOut
       ? layout(
           "links",
           link(fileAt(copy === null ? sha256 : copy.copy), withIcon("document", said("screen.published.open-file"))),
@@ -123,21 +125,21 @@ export const capturedAs = (
     ),
   );
 
-/** What an entry says, by its kind, and whether the copy it carried was deleted since. */
-function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
+/** What an entry says, by its kind; whether the copy it carried was deleted since; and whether the entry is public. */
+function bodyOf(id: string, body: EntryBody, isDeleted: boolean, isOut = true): ViewPart {
   switch (body.kind) {
     case "response":
     case "statement":
       return together(
         paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("public-docket", body.from.who))),
-        capturedAs(body.captured, isDeleted),
+        capturedAs(body.captured, isDeleted, isOut),
       );
     // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
     case "reaction":
       return together(
         paragraph(strong(called(body.from.name))),
         paragraph(said("screen.docket-public.summary"), called(" "), written(body.summary)),
-        capturedAs(body.captured, isDeleted),
+        capturedAs(body.captured, isDeleted, isOut),
       );
     // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
     case "receipt":
@@ -166,13 +168,13 @@ function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
     case "disclosure":
       return together(
         paragraph(written(body.says)),
-        body.captured === null ? null : capturedAs(body.captured, isDeleted),
+        body.captured === null ? null : capturedAs(body.captured, isDeleted, isOut),
       );
     case "outcome":
       return together(
         paragraph(said(codeWord("public-docket", body.outcome)), called(" "), day(body.on)),
         paragraph(written(body.says)),
-        body.captured === null ? null : capturedAs(body.captured, isDeleted),
+        body.captured === null ? null : capturedAs(body.captured, isDeleted, isOut),
       );
     // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
     case "document_deletion":
@@ -244,6 +246,23 @@ const entryOf = (id: string, one: PublishedEntry): View =>
     says: bodyOf(id, one.says.entry.body, one.copyDeleted !== null),
   });
 
+/** An entry that an owner is asked to sign, in the words of this page. */
+// canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
+export const entryToCome = (entry: DocketEntry): View =>
+  layout(
+    "box",
+    paragraph(
+      line(
+        strong(day(entry.date)),
+        entryNamed(entry.entry),
+        said(codeWord("public-docket.entry-body.kind", entry.body.kind)),
+        concerns(entry),
+      ),
+    ),
+    entry.body.shelf === "reactions" ? layout("note", said("screen.docket-public.reactions-say")) : null,
+    bodyOf(entry.case, entry.body, false, false),
+  );
+
 const isReaction = ({ says }: PublishedEntry): boolean => says.entry.body.shelf === "reactions";
 
 /** The entries on the shelves the public sees. */
@@ -283,7 +302,9 @@ const signedAs = (one: PublishedEntry): View =>
     "screen.docket-public.signed-text",
     paragraph(said(codeWord("public-docket", one.delivered)), called(" · "), moment(one.publishedAt)),
     identifier(one.key),
+    layout("small", said("screen.docket-public.signed-entry")),
     toKeep({ text: one.says.text, file: `entry-${one.entry}.txt`, shown: false }),
+    layout("small", said("screen.docket-public.signed-signature")),
     toKeep({ text: one.says.signature, file: `entry-${one.entry}.txt.sig`, shown: false }),
   );
 

@@ -4,6 +4,7 @@ import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { ArrivalUnclear, FilingShown, FilingStated } from "@civicsmith/slice-docket";
 import type { ResponseSuggestion } from "@civicsmith/slice-docket-inbox";
 import type { DeletionAsked, ListingAsked, Placed, WithdrawalAsked } from "@civicsmith/slice-docket-signing";
+import { docketAddress, entryAddress } from "@civicsmith/ui-published";
 import {
   type Address,
   type Ask,
@@ -327,9 +328,9 @@ export const newestIn = (view: DocketView): number => editionsIn(view)[0]?.editi
 
 export const editionSaid = (edition: number): View => said({ key: "screen.published.edition", values: { edition } });
 export const entrySaid = (n: number): View => said({ key: "screen.docket-public.entry", values: { n } });
-/** The public page of one entry (`ui/published` states it). */
-export const entryAt = (of: string, n: number): string => `/public/cases/${encodeURIComponent(of)}/docket/${n}`;
-export const publicDocketOf = (of: string): string => `/public/cases/${encodeURIComponent(of)}/docket`;
+/** The public page of one entry, and of the whole docket, as `ui/published` makes them. */
+export const entryAt = (of: string, entry: number): string => entryAddress({ case: of, entry });
+export const publicDocketOf = docketAddress;
 export const filingAt = (filing: string): string => `/app/docket/${encodeURIComponent(filing)}`;
 
 /** What a filing states, as plain data; `null` where that was removed, or the reader isn't told it. */

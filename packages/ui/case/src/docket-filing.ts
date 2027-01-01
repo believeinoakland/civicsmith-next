@@ -81,8 +81,13 @@ const RECEIPT: readonly PlacingBar[] = ["names_private_person", "tells_home_deta
 const NO_RECEIPT: readonly PlacingBar[] = [
   ...(["document_limited", "document_gone", "source_protected", "sender_withdrew", "expunged"] as const),
 ];
-/** Whether an owner has still to decide on it. */
-const isOpen = ({ stands }: Filing): boolean => stands.is === "to_place" || stands.is === "record_only";
+/** Whether its entry was taken back by a later one: it waits for an owner again, as `slice/docket` has it. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+const isBack = ({ stands }: Filing): boolean => "takenBackBy" in stands && stands.takenBackBy !== null;
+/** Whether an owner may list it, or decline that. */
+const isToPlace = (one: Filing): boolean => one.stands.is === "to_place" || isBack(one);
+/** Whether it can still be changed or taken back. */
+const isOpen = (one: Filing): boolean => isToPlace(one) || one.stands.is === "record_only";
 
 const yes = (is: boolean): View => said(is ? "screen.docket.yes" : "screen.docket.no");
 
@@ -215,6 +220,7 @@ export function filingShown(view: DocketView, one: Filing): View {
             small(byAndWhen(one.stands.by, one.stands.at)),
           )
         : null,
+      isBack(one) ? note("screen.docket.listed-back") : null,
       one.owed ? note("screen.docket.owed-say") : null,
       small(said(codeWord("docket", one.found)), called(" "), said("screen.docket.filed-by"), space, byWhom(one)),
       one.withdrawn === null ? null : note("screen.docket.sender-withdrew-say"),
@@ -315,7 +321,7 @@ export const history = ({ history: all }: Filing): View =>
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export function publishing(view: DocketView, one: Filing): View | null {
-  if (owns(view) !== true || one.stands.is !== "to_place") return null;
+  if (owns(view) !== true || !isToPlace(one)) return null;
   const { filing, bars, withdrawn } = one;
   const whole = bars.length === 0;
   const receipt =
@@ -543,7 +549,7 @@ export function workOn(view: DocketView, one: Filing): View | null {
   const gone = states === null && one.removed !== null;
   const mayTakeBack = isOpen(one) && may && (mine || (one.by === me?.member && !one.owed));
   // A response its sender took back is told of by an entry where the docket owes it.
-  const mayDecline = one.stands.is === "to_place" && mine && !(one.owed && one.withdrawn !== null);
+  const mayDecline = isToPlace(one) && mine && !(one.owed && one.withdrawn !== null);
   const mayRestate = isOpen(one) && may;
   if (!may && !mine) return null;
   return section(

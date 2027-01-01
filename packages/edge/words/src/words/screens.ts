@@ -12658,7 +12658,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.edition-needed": { en: "Choose the edition it is about." },
   "screen.docket.entries-none": { en: "Nothing has been listed on this docket yet." },
   "screen.docket.entry-text": { en: "The entry, whole" },
-  "screen.docket.entry-text-says": { en: "This is exactly what is published." },
+  "screen.docket.entry-text-says": {
+    en: "This is exactly what is published, as Civicsmith writes it. In plain words it stands above.",
+  },
   "screen.docket.file": { en: "File something on this docket" },
   "screen.docket.file-means": {
     en: "For a response, a statement, a reaction, an outcome or a disclosure. It goes on your team's record first.",
