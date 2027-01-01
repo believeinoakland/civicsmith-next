@@ -1,16 +1,16 @@
 // Powers, read as the instruments that grant them as of a date, never whether an act was within one; and the events
 // that use them, linked by members' acts alone, the latest act on an event governing and every earlier kept.
 import { bounds, type DateTime } from "@civicsmith/found-civil-time";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Actor, append, sql } from "@civicsmith/kernel-store";
 import { type AsJson, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
-import { type Event, eventOf } from "@civicsmith/substrate-time";
+import { type Event, eventKnownAs, eventOf, keptAt, knownBy } from "@civicsmith/substrate-time";
 import type { HeldUse, ObligationId, PowerRead, PowerUse } from "../contract.ts";
 import { parseLink, parsePowers, parseUses } from "./declare.ts";
 import { hypothesisFence } from "./fields.ts";
-import { fieldsOf, inForceOn, periodOf, seenHeld, useCount, usesSeen } from "./held.ts";
+import { fieldsOf, inForceOn, periodOf, seenHeld, type UseSeen, useCount, usesSeen } from "./held.ts";
 import { usesRemoved } from "./matched.ts";
 import { dayOf, placeOf } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -113,10 +113,11 @@ function usesOf(
   power: string,
   from: string | null,
   to: string | null,
-): readonly { readonly event: Event; readonly use: PowerUse }[] {
-  const out: { readonly event: Event; readonly use: PowerUse; readonly start: number | null }[] = [];
-  for (const { event, act } of usesSeen(state, ctx, power).values())
-    if (eventIn(placeOf(event), from, to)) out.push({ event, use: { event: event.id, ...act }, start: startOf(event) });
+): readonly (Pick<UseSeen, "event" | "links"> & { readonly use: PowerUse })[] {
+  const out: (Pick<UseSeen, "event" | "links"> & { readonly use: PowerUse; readonly start: number | null })[] = [];
+  for (const { event, act, links } of usesSeen(state, ctx, power).values())
+    if (eventIn(placeOf(event), from, to))
+      out.push({ event, links, use: { event: event.id, ...act }, start: startOf(event) });
   return out.sort((a, b) =>
     a.start === b.start
       ? a.event.id < b.event.id
@@ -199,7 +200,7 @@ export async function linkRun(
   const power = text(held.row.id);
   const latest = usesSeen(state, ctx, power).get(event.value.id);
   if ((latest?.act.linked ?? false) === a.linked) return refuse("act_standing");
-  const at = state.now();
+  const at = keptAt(state.time, ctx, [a.event as Id<string>], state.now());
   const written = inTransaction(state, ctx, (tx) => {
     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${USE_LINK} WHERE obligation = ${power}`);
     const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;
@@ -207,7 +208,8 @@ export async function linkRun(
       append(tx, USE_LINK, {
         obligation: power,
         seq,
-        event: event.value.id,
+        // By the id that its member knew it by, so that they have it still once two events that were joined are parted.
+        event: eventKnownAs(state.time, ctx, a.event as Id<string>),
         linked: a.linked ? 1 : 0,
         reason,
         author: ctx.caller,
@@ -219,6 +221,18 @@ export async function linkRun(
   });
   if (!written.ok) return written;
   return accept({ event: event.value.id, linked: a.linked, by: ctx.caller as Actor, at: at as Instant, reason });
+}
+
+/** By which documents the call knew the event of a use as each link that stands was made, where others were joined into it
+ *  (`HeldUse.known`): who sees only another of them isn't told that it is a use. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function knownIn(
+  state: ObligationsState,
+  ctx: CallContext,
+  { event, links }: Pick<UseSeen, "event" | "links">,
+): Pick<HeldUse, "known"> {
+  if (!event.aliases.some((one) => one.startsWith("EVT-"))) return {};
+  return { known: links.flatMap(({ id, at }) => knownBy(state.time, ctx, id, at)) };
 }
 
 /** The held uses of powers the call may see, of an office or of every one, and of the powers named where any are (one that
@@ -253,7 +267,10 @@ export function heldUsesRead(
     for (const one of usesOf(state, ctx, text(held.row.id), ask.from, ask.to))
       if (one.use.linked)
         found.push({
-          use: { power: text(held.row.id) as ObligationId, office, event: one.event.id, kind: one.event.kind },
+          use: {
+            ...{ power: text(held.row.id) as ObligationId, office, event: one.event.id, kind: one.event.kind },
+            ...knownIn(state, ctx, one),
+          },
           start: startOf(one.event),
         });
   }

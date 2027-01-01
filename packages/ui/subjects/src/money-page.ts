@@ -5,7 +5,6 @@ import type { TeamFiscalYear } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Entity, EntityKind, Page, Removed } from "@civicsmith/substrate-entities";
 import type {
-  AuthorityChain,
   FactLabel,
   FactListed,
   FactRead,
@@ -15,7 +14,7 @@ import type {
   Party,
   SetAct,
 } from "@civicsmith/substrate-money";
-import type { AmountCheck, Reconciled, SumChosenAsked } from "@civicsmith/substrate-money-sums";
+import type { AmountCheck, AuthorityChain, Reconciled, SumChosenAsked } from "@civicsmith/substrate-money-sums";
 import {
   type Ask,
   called,
@@ -55,7 +54,7 @@ import type { EventsRead } from "./timeline-page.ts";
 
 /** The forms of the page. One stands open at a time. */
 export type FormName = "read" | "bring" | "start" | "checks";
-export type WhomKey = "payer" | "payee" | "body" | "concern" | "holder" | "contract" | "of";
+export type WhomKey = "payer" | "payee" | "body" | "concern" | "holder" | "contract" | "of" | "event";
 export type Memory = {
   readonly form: FormName | "";
   /** How many times a form was sent, so that its fields begin blank for the next. */
@@ -71,6 +70,8 @@ export type Memory = {
   readonly settledBy: Looking<Source>;
   /** The figure held already of which that is being said; empty for none. */
   readonly settling: string;
+  /** The figure held already that is being tied to an event, and whom it names, whose events are offered. */
+  readonly tying: { readonly fact: string; readonly of: readonly string[] } | null;
   /** What the member chose for the sums of one check, by the place, the contract and the check that it is chosen for
    *  (`checkKey`). */
   readonly counts: Readonly<Record<string, SumChosenAsked>>;
@@ -106,6 +107,7 @@ export const BEGUN: Memory = {
     holder: NOWHERE,
     contract: NOWHERE,
     of: NOWHERE,
+    event: NOWHERE,
   },
   kind: "",
   phase: "",
@@ -113,6 +115,7 @@ export const BEGUN: Memory = {
   settled: "",
   settledBy: NOWHERE,
   settling: "",
+  tying: null,
   counts: {},
   naming: null,
   beside: [],
@@ -142,6 +145,7 @@ export const cleared = (memory: Memory): Partial<Memory> => ({
   settled: "",
   settledBy: NOWHERE,
   settling: "",
+  tying: null,
 });
 
 /** What was chosen in the form for the sums of a contract is for the answer that stands there: it goes with the contract,
@@ -219,7 +223,7 @@ export type Reads = {
   /** The checks of a contract again, by what the member chose for one of them. */
   readonly [K in `counts-${string}`]?: ChecksRead;
 } & {
-  /** What happened to each that the figure being read names, which that figure may be tied to. */
+  /** What happened to each that the figure being read, or tied, names, which that figure may be tied to. */
   readonly [K in `events-${string}`]?: EventsRead;
 } & {
   /** Each of the two that are compared: neither need stand on the page that the list is turned to. */
@@ -271,8 +275,10 @@ export const askFact = (fact: string, most = SOURCES_MOST, but: readonly string[
   return taken(
     namedWith(
       look(OPS.readFact, { fact }),
-      ({ fact: one, adjustments, standings }) =>
-        factIds([one, ...adjustments, ...standings.map(({ standing }) => ({ ...one, standing }))]),
+      ({ fact: one, adjustments, standings, ties }) => {
+        const ids = factIds([one, ...adjustments, ...standings.map(({ standing }) => ({ ...one, standing }))]);
+        return { ...ids, events: [...(ids.events ?? []), ...ties.map(({ event }) => event)] };
+      },
       (read) => askCalled(others(read), told(read)),
     ),
     ({ beside, ...read }) => ({ ...read, ...calledBy(others(read.given), told(read.given), beside) }),
@@ -419,23 +425,34 @@ export const latest = (acts: readonly SetAct[], fact: string): SetAct | null =>
 
 /** A figure as its source prints it, or in full where it doesn't say how that was. */
 export const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => figure.asRead ?? figureText(figure);
-type Doubted = Pick<FactLabel, "inText">;
-/** What is said at once of an amount that the words cited for it weren't found to give; nothing of any other, nor of one
- *  that cites no passage. */
+/** What is told of whether the words cited give a figure, or the figure that it was read from. */
+export type Doubted = Pick<FactLabel, "inText" | "beneath">;
+/** What is said at once of an amount that the words cited for it weren't found to give, or, of one read from another
+ *  figure, that those of the other weren't; nothing of any other. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export const amountDoubt = ({ inText }: Doubted): View | null =>
-  inText?.amount === false ? said("screen.money.amount-not-found") : null;
+export const amountDoubt = ({ inText, beneath }: Doubted): View | null =>
+  inText?.amount === false
+    ? said("screen.money.amount-not-found")
+    : beneath?.amount === false
+      ? said("screen.money.amount-not-found-beneath")
+      : null;
 /** The same of its year or day, where they name another. */
-export const yearDoubt = ({ inText }: Doubted): View | null =>
-  inText?.period === false ? said("screen.money.year-not-found") : null;
+export const yearDoubt = ({ inText, beneath }: Doubted): View | null =>
+  inText?.period === false
+    ? said("screen.money.year-not-found")
+    : beneath?.period === false
+      ? said("screen.money.year-not-found-beneath")
+      : null;
 /** Both, for a place that gives the amount with its period. */
 export const doubtsOf = (of: Doubted): readonly View[] =>
   [amountDoubt(of), yearDoubt(of)].filter((one) => one !== null);
-/** That a result counts amounts that weren't found, by the labels of what it counts; one not read yet counts for
- *  nothing. */
+/** That a result counts amounts that weren't found, or that were read from such, by the labels of what it counts; one not
+ *  read yet counts for nothing. */
 export function countedDoubt(counted: readonly string[], labels: FactLabels | undefined): ViewPart {
   const ids = new Set(counted);
-  const count = (labels ?? []).filter(({ id, label }) => ids.has(id) && label?.inText?.amount === false).length;
+  const count = (labels ?? []).filter(
+    ({ id, label }) => ids.has(id) && (label?.inText ?? label?.beneath)?.amount === false,
+  ).length;
   return count === 0
     ? null
     : note(count === 1 ? "screen.money.sum-not-found-one" : { key: "screen.money.sum-not-found", values: { count } });

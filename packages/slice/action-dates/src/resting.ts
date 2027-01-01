@@ -1,6 +1,7 @@
 // The words of a proposal that rest on what a machine's run had read: its own, as far as no member made them theirs, and why
-// it was set aside. Such words may rest on another thing than their action, so what is confidential in them is kept while any
-// litigation hold stands in the team, though a member removes what they stand with.
+// it was set aside. Such words may rest on another thing than their action, so what is confidential in them goes by the whole
+// team's holds, though a member removes what they stand with: into a locked copy under any, and where these can't be read,
+// or nothing judges locks (`registerLocks` of `kernel/store`) and one stands, it stays.
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -20,7 +21,8 @@ import { ITSELF, runIn, type State } from "./state.ts";
 import { PROPOSAL, PROPOSED } from "./tables.ts";
 import { accept, jsonOf, must, refuse } from "./values.ts";
 
-/** Why such words stay, `null` where they go too: a hold stands somewhere in the team, or that can't be told. */
+/** Why such words stay, `null` where they go too: a hold that locks nothing stands somewhere in the team, or that
+ *  can't be told. */
 export type Staying = "hold_in_place" | "hold_unknown" | null;
 export const stayingBy = ({ ground }: ExpungeGround, stands: boolean | null): Staying =>
   ground !== "confidential" || stands === false ? null : stands === null ? "hold_unknown" : "hold_in_place";

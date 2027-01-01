@@ -11,6 +11,7 @@ import {
 } from "@civicsmith/slice-understanding";
 import { MONEY_SUMS_PACKAGE, startMoneySums } from "@civicsmith/substrate-money-sums";
 import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
+import { knownBy } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   type ArgsOf,
@@ -62,6 +63,7 @@ const stepsOf = starter("slice-steps", (w) => {
       items: own.items(STEPS_ITEMS),
       inquiries: inquiriesOf(w),
       looks: looksOf(w),
+      contents: contentsOf(w),
       entities: entitiesOf(w),
     }),
   );
@@ -101,6 +103,7 @@ export const understandingOf = starter("slice-understanding", (w) => {
       checks: interestChecksOf(w),
       patterns: patternsOf(w),
       obligations: obligationsOf(w),
+      knewEvent: (ctx, event, at) => knownBy(timeOf(w), ctx, event, at).length > 0,
       stands: standsOutside(w.reader, {}),
     }),
   );

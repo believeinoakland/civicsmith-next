@@ -9,9 +9,10 @@ import { governingLines } from "@civicsmith/substrate-calendar";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { dueAsked } from "@civicsmith/substrate-obligation-forms";
 import { type Line, lineSeenBy, linesConcerning, officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
+import { type EventId, eventOf, knownBy, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
 import type { ObligationFields, OccurrenceTrigger } from "../contract.ts";
 import { attestedIn, isDayIn } from "./behind.ts";
+import { openFirst } from "./event-keys.ts";
 import { withSight } from "./force.ts";
 import { isWithdrawn, limitsOfEvent, limitsOnce } from "./occurrences.ts";
 import { type DatedBy, datedBy, datingSeen } from "./rests.ts";
@@ -162,6 +163,22 @@ export const documentsOfLine = (
   ...(lineSeenBy(state.organisations, line as Id<string>)?.documents ?? []),
   ...dated.flatMap(({ event, governing }) => (governing === null ? [] : attestedIn(state, ctx, event, governing))),
 ];
+
+/** By which documents the call knew each event that bounds a line as the line was recorded, where others were joined into
+ *  that: any one of its ways is enough, and whoever sees those others alone isn't told that there is the line. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function boundsKnown(
+  state: ObligationsState,
+  ctx: CallContext,
+  { line }: LineBy,
+): readonly (readonly (readonly Id<string>[])[])[] {
+  const by = lineSeenBy(state.organisations, line as Id<string>);
+  return (by?.events ?? []).flatMap((id) => {
+    const event = eventOf(state.time, ctx, id);
+    if (event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"))) return [];
+    return [openFirst(state, ctx, knownBy(state.time, ctx, id, by?.at ?? null))];
+  });
+}
 
 /** Whom a line's documents, and those of its events, are limited to. Read with a sight of the whole record. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility

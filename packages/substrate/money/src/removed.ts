@@ -18,8 +18,8 @@ import {
 } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { eventsRemoved } from "@civicsmith/substrate-time";
-import { concernsOf, factSight, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
+import { eventIdsSeen, eventsRemoved, knownBy } from "@civicsmith/substrate-time";
+import { concernsKept, concernsOf, factSight, isEvent, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
 import { text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
@@ -165,12 +165,21 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
 
-/** What the call is told went of the events that these facts concern, by which each is dated. */
+/** What the call is told went of the events that these facts concern, by which each is dated: of one joined into another,
+ *  by an id that the call knew alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] {
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
-  return [...new Set(facts.flatMap(({ id }) => concernsOf(state, text(id))))]
-    .filter((id) => id.startsWith("EVT-"))
-    .flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
+  const events = facts.flatMap(({ id }) =>
+    concernsKept(state, text(id)).flatMap(({ id: kept, at }) => {
+      if (!isEvent(kept)) return [];
+      const event = kept as Id<string>;
+      const [stands] = eventIdsSeen(state.time, ctx, event);
+      if (stands === undefined) return [event];
+      return knownBy(state.time, ctx, event, at).length === 0 ? [] : [stands.id];
+    }),
+  );
+  return [...new Set<Id<string>>(events)].flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
 }
 
 /** What a note on a fact stands on: on parties, where the fact names an entity on either side, or concerns one, or a
@@ -179,7 +188,7 @@ export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonl
 const factAbout = (state: MoneyState, row: Row): NotedField["about"] =>
   [row.payer_entity, row.payer_fund, row.payer_account, row.payee_entity, row.payee_fund, row.payee_account].some(
     (entity) => entity !== null,
-  ) || concernsOf(state, text(row.id)).some((id) => !id.startsWith("EVT-"))
+  ) || concernsOf(state, text(row.id)).some((id) => !isEvent(id))
     ? "party"
     : "other";
 

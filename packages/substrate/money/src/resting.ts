@@ -15,11 +15,11 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Money, MoneyFactId } from "../contract.ts";
-import { boundOf, concernsOf, factRow, tablePassage } from "./facts.ts";
+import { boundOf, concernsOf, factRow, factsNamed, isEvent, tablePassage } from "./facts.ts";
 import { text, textOrNull } from "./shapes.ts";
 import { standingDocuments } from "./standing.ts";
 import { MoneyState, type Standing } from "./state.ts";
-import { CONCERN, FACT, FUND_TYPE, SAME_FACT, SET_ACT, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
+import { CONCERN, EVENT_TIE, FACT, FUND_TYPE, SAME_FACT, SET_ACT, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -86,7 +86,7 @@ class Outside {
     const adjusted = factRow(this.#state, row.adjusts);
     const beneath = adjusted === null || ofOneTable(adjusted, row) ? "apart" : this.source(adjusted);
     if (beneath === "goes") return "loses";
-    const events = concernsOf(this.#state, text(row.id)).filter((id) => id.startsWith("EVT-"));
+    const events = concernsOf(this.#state, text(row.id)).filter(isEvent);
     if (events.some((id) => this.event(id) === "goes")) return "loses";
     if (this.standing(row)) return "loses";
     return beneath === null ? null : "apart";
@@ -165,12 +165,12 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
       if (stands === "goes") left.add(text(act.money_set));
     }
     const events = state
-      .rows(sql`SELECT DISTINCT target FROM ${CONCERN} WHERE target LIKE 'EVT-%'`)
+      .rows(sql`SELECT target FROM ${CONCERN} WHERE target LIKE 'EVT-%' UNION SELECT event FROM ${EVENT_TIE}`)
       .map((row) => text(row.target) as Id<string>)
       .filter((event) => outside.event(event) === "goes");
     // Read whole, since a fact of a table is read with what is said of its standing.
     for (const row of state.rows(
-      sql`SELECT f.* FROM ${FACT} f LEFT JOIN ${FACT} a ON a.id = f.adjusts WHERE (f.id NOT IN (SELECT fact FROM ${WITHDRAWAL}) AND ((a.id IS NOT NULL AND (a.sight_document IS NULL OR a.sight_document IN (SELECT value FROM json_each(${limited})))) OR f.id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(events)}))))) OR json_extract(f.standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})) OR f.id IN (SELECT fact FROM ${STANDING_SAID} WHERE json_extract(standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})))`,
+      sql`SELECT f.* FROM ${FACT} f LEFT JOIN ${FACT} a ON a.id = f.adjusts WHERE (f.id NOT IN (SELECT fact FROM ${WITHDRAWAL}) AND ((a.id IS NOT NULL AND (a.sight_document IS NULL OR a.sight_document IN (SELECT value FROM json_each(${limited})))) OR f.id IN (SELECT value FROM json_each(${listed(factsNamed(state, events))})))) OR json_extract(f.standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})) OR f.id IN (SELECT fact FROM ${STANDING_SAID} WHERE json_extract(standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})))`,
     )) {
       const source = outside.source(row);
       if (source === "goes" || source === "hidden") continue;
@@ -233,7 +233,7 @@ export function factsConcerning(money: Money, targets: readonly Id<string>[]): r
   // with; here it goes by the one named as it was written.
   return state
     .rows(
-      sql`SELECT id, coalesce(sight_document, table_document) AS document, made_at FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(targets)}))) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+      sql`SELECT id, coalesce(sight_document, table_document) AS document, made_at FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamed(state, targets))})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
     )
     .filter((row) => row.document === null || stands(text(row.document), text(row.made_at) as Instant))
     .map((row) => text(row.id) as MoneyFactId);

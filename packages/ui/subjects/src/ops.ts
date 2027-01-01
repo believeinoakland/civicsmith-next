@@ -156,7 +156,6 @@ type Owned = Pick<
     | "acceptMoneyProposal"
     | "actInSet"
     | "attestFigure"
-    | "authorityChain"
     | "createSet"
     | "factLabelsOf"
     | "factsFromPassage"
@@ -171,8 +170,9 @@ type Owned = Pick<
     | "setAsideMoneyProposal"
     | "setsOf"
     | "stateStanding"
+    | "tieToEvent"
   > &
-  Pick<typeof moneySums, "contractChecks" | "reconcile"> &
+  Pick<typeof moneySums, "authorityChain" | "contractChecks" | "reconcile"> &
   Pick<
     typeof datasets,
     | "declareTable"
@@ -433,6 +433,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   tablesHeld: opRef("tables_held"),
   teamFiscalYear: opRef("team_fiscal_year"),
   testify: opRef("testify_resolution"),
+  tieToEvent: opRef("tie_money_to_event"),
   timeline: opRef("timeline"),
   trialEvaluation: opRef("trial_evaluation"),
   unbindWorkbookInput: opRef("unbind_workbook_input"),

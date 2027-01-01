@@ -2,15 +2,12 @@
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
 // sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them. What is due,
 // expected or late is `substrate/calendar`'s. All it holds is team-wide, in the meaning scope.
+//
+// What an event says is told by the items of `substrate/event-forms`, passed on here. Some of their comments tell how an
+// event is held or seen: whoever changes that here changes the comment there in the same pull request.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
-import type {
-  DimensionHold,
-  EndGrades,
-  Grade,
-  RelationshipId,
-  RelationshipKindName,
-} from "@civicsmith/kernel-dimension";
+import type { DimensionHold, Grade, RelationshipId, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
@@ -65,6 +62,21 @@ import type {
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
+import type {
+  Attestation,
+  AttestationId,
+  AttestedBy,
+  DatedFactId,
+  Event,
+  EventId,
+  EventKind,
+  EventRelation,
+  EventRelationKind,
+  EventStatus,
+  Participant,
+  ParticipantId,
+  Role,
+} from "@civicsmith/substrate-event-forms";
 import * as acts from "./src/declare.ts";
 import * as events from "./src/events.ts";
 import { timeExpungedUnderHold as timeExpungedUnderHoldImpl } from "./src/expunged.ts";
@@ -75,6 +87,25 @@ import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
 import * as feed from "./src/relation-feed.ts";
 import * as resting from "./src/resting.ts";
 import { startTime as startTimeImpl } from "./src/start.ts";
+
+// ---- passed on from `substrate/event-forms` ----
+
+export type {
+  Attestation,
+  AttestationId,
+  AttestedBy,
+  DatedFactId,
+  Event,
+  EventId,
+  EventKind,
+  EventRelation,
+  EventRelationKind,
+  EventStatus,
+  Participant,
+  ParticipantId,
+  Role,
+  Where,
+} from "@civicsmith/substrate-event-forms";
 
 // ---- binding ----
 
@@ -391,9 +422,6 @@ export type DatedFactKind =
   | "period_covered"
   | "edited";
 
-/** A dated fact's id. Made only by time. */
-export type DatedFactId = Branded<string, "DatedFactId">;
-
 /** One thing a dated fact was drawn for: what asked for the document, a finding that cites it (an event held from it by
  *  `holdEventFound` among them) or a member's request; the proposal a member took up, told where that proposal answers
  *  no request, or one the call may see, and to the member who took it up; or the member who asked for the date
@@ -498,184 +526,6 @@ export const datesRemoved: Op<
 /** An event's id kind: prefix `EVT`, opaque. */
 export const EVENT_ID: IdKind<"EVT"> = acts.EVENT_ID;
 
-/** An event's id. */
-export type EventId = Id<"EVT">;
-
-/** An event's kind, a closed list. */
-// canon:8mm5c3 — An event's kind is one of a closed list
-export type EventKind =
-  | "meeting"
-  | "vote"
-  | "adoption"
-  | "enactment"
-  | "signing"
-  | "award"
-  | "payment"
-  | "transfer"
-  | "filing"
-  | "order"
-  | "hearing"
-  | "issuance"
-  | "publication"
-  | "statement"
-  | "communication"
-  | "appointment"
-  | "departure"
-  | "inspection"
-  | "discretion"
-  | "waiver"
-  | "assessment"
-  | "renewal"
-  | "termination"
-  | "expiry"
-  | "other";
-
-/** An event's status: a canceled meeting is one event with a status, never a missing event. */
-// canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
-export type EventStatus = "scheduled" | "canceled" | "postponed" | "rescheduled" | "moved_online";
-
-/** An attestation's id, opaque: a count would tell of those resting on documents a caller may not see. Made only by
- *  time. */
-// canon:dcw5xt — An id carries no count and is never issued again
-export type AttestationId = Branded<string, "AttestationId">;
-
-/** What an attestation rests on: a captured document's dated fact, cited and its date never copied, with the passage
- *  that states the happening (its status, a participant or a relation; `null` where the dated fact's own passage does),
- *  which never gives the when; a source's own row with the source's identifier; or a member's testimony with its stated
- *  basis. A captured document attests an event only through a dated fact, drawn first (`recordDatedFacts`, `askForDate`)
- *  or with the event (`holdEventFound`), and a source's row only through `importSourceRows`. What an act takes is
- *  `AttestationGiven`. */
-// canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
-// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-export type AttestedBy =
-  | { readonly datedFact: DatedFactId; readonly passage: CitedPassage | null }
-  | { readonly sourceRow: { readonly system: string; readonly key: string } }
-  | { readonly testimony: { readonly author: Actor; readonly basis: string } };
-
-/** One record's support for an event: its id, what it rests on, whether it states the happening directly or reports
- *  it, its grade, and whether it is the governing one. `unchecked` is of the passage stating the happening; the dated
- *  fact says so of its own. `stale` and `inText` are of the dated fact it rests on, and absent where it rests on none. */
-// canon:5bg7fg — Attestation, of an event
-// canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
-export type Attestation = {
-  readonly id: AttestationId;
-  readonly by: AttestedBy;
-  readonly directness: "direct" | "reported";
-  readonly grade: Grade;
-  readonly governs: boolean;
-  readonly inText?: boolean | null;
-} & Unchecked &
-  Stale;
-
-/** A participant's role, a closed list. There is no payer or payee: the money fact owns its parties. */
-// canon:d5zbg0 — A participant's role is one of a closed list
-// canon:xp1dra — There is no payer or payee role
-export type Role =
-  | "actor"
-  | "organizer"
-  | "mover"
-  | "seconder"
-  | "voted"
-  | "present"
-  | "speaker"
-  | "sender"
-  | "recipient"
-  | "copied"
-  | "signatory"
-  | "decider"
-  | "author"
-  | "implementer"
-  | "party"
-  | "subject";
-
-/** A participant's id, prefix `PAR`, a row kind registered with `kernel/record`, so a finding may cite the
- *  participant it rests on. Made only by time. */
-export type ParticipantId = Branded<string, "ParticipantId">;
-
-/** An entity that took part, with its role, citing the attestation that states it; never text, and never filled in
- *  from who held an office on the date. A vote's value is kept where the document states one. */
-// canon:4q45t8 — Participant, in an event
-// canon:369ryw — A participant is an entity with a role, as a document states it, never text
-// canon:vehp3e — Each participant cites the attestation that states it
-// canon:j67j3p — A participant is never filled in from who held the office on the date
-export type Participant = {
-  readonly id: ParticipantId;
-  readonly entity: EntityId;
-  readonly role: Role;
-  readonly attestation: AttestationId;
-  readonly vote: string | null;
-};
-
-/** A relation between events, a closed list, cited, with no generic "related": a sub-event is `within` a larger one,
- *  and `precedes` is an order a member records only where the dates leave it undetermined. */
-// canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
-// canon:rbda4a — "Precedes" is a cited order a member records only where the dates leave the order undetermined
-export type EventRelationKind =
-  "authorizes" | "answers" | "amends" | "reverses" | "stated_cause" | "precedes" | "within";
-
-/** A relation between two events: its id (opaque), kind and ends, its two grades never combined (its attestation's, and
- *  its ends' governing attestations'), and the attestation it rests on. */
-// canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
-// canon:4gc66g — Cause is stated, never inferred, and a source's stated cause is held as that source's claim
-export type EventRelation = {
-  readonly id: RelationshipId;
-  readonly kind: EventRelationKind;
-  readonly from: EventId;
-  readonly to: EventId;
-  readonly assertion: Grade;
-  readonly ends: EndGrades;
-  readonly attestation: AttestationId;
-};
-
-/** An event: its id, kind and status; its when, derived with precision and zone from the attestation that governs among
- *  those the call may see, as though the event held no other (`null` when none of them states one); where, if known; its
- *  participants; what it concerns; the larger event it is within, as the call may see it (held with the event, where it
- *  sees that event and the attestation stating it, else by a `within` relation through an attestation it may see; where
- *  what the call sees would have an event lie within itself, the statement attested last counts for nothing); its
- *  attestations; and the old identifiers of acts that are its aliases.
- *  `putOff` says that it was put off and its new day is not known, as the call may see it, so that nothing is timed from
- *  the day it holds: its status is `postponed`; or `rescheduled` while its when is not settled to be another day than the
- *  one it held when it was put off. A date its status's attestation states is its when only once that attestation
- *  governs (`chooseGoverning`). An event first held as `rescheduled` was put off from the day it was held with, which
- *  may be the old one; and where the new day was made to govern before the status was set, the status tells it only by
- *  resting on the attestation that states that day.
- *
- *  Its kind, status and where are the latest an attestation the call may see states, and each attests the kind that
- *  whoever added it read: a status only hidden attestations state is `null`, undetermined, and such a where reads as not
- *  known. `kindBy` and `statusBy` are the attestations its kind and its status are read from, so what is derived from
- *  either is shown only to who may see it stated; after a split each may be one the other event holds. `kindBy` is
- *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status.
- *
- *  `removed` tells that something read of the event was removed since, and the day: a day, its kind, its
- *  status, where, what it concerns, the larger event, a relation. `participantsRemoved` tells it of who took part, and, of
- *  what went as confidential, only to whoever could see the document removed too. Each tells only a call that may see all
- *  that it was read in (`removedNotes` of `kernel/passages`), is empty where nothing went, and stays though another
- *  record, or the letter's copy, states the like. */
-// canon:gg86z4 — Event
-// canon:0sqc31 — Nothing is owed for a meeting that did not happen
-// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-// canon:dbfx2f — An event never holds an amount; the amount is a money fact
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export type Event = {
-  readonly id: EventId;
-  readonly kind: EventKind;
-  readonly kindBy: AttestationId | null;
-  readonly status: EventStatus | null;
-  readonly statusBy: AttestationId | null;
-  readonly putOff: boolean;
-  readonly when: AsJson<DateTime> | null;
-  readonly where: Where;
-  readonly participants: readonly Participant[];
-  readonly concerns: readonly Id<string>[];
-  readonly within: EventId | null;
-  readonly attestations: readonly Attestation[];
-  readonly aliases: readonly string[];
-  readonly removed: readonly RemovedNote[];
-  readonly participantsRemoved: readonly RemovedNote[];
-};
-
 /** The kind, status, role or relation kind is not one of its list. */
 export type VocabularyUnknown = "vocabulary_unknown";
 
@@ -690,10 +540,6 @@ export type OrderSettled = "order_settled";
 
 /** No event would remain with an attestation the caller may see. */
 export type SplitEmpty = "split_empty";
-
-/** Where an event took place, as given: an entity (a place or a body's chamber), or the words a document states, or
- *  `null` where not known. */
-export type Where = { readonly entity: EntityId } | { readonly stated: string } | null;
 
 /** What every act that takes an attestation may refuse with. */
 type Attesting =
@@ -829,8 +675,8 @@ export const addParticipant: Op<
   "authored"
 > = acts.addParticipant;
 
-/** Takes a participant, the entity it now resolves to and a reason, and corrects it forward; what depended on it is
- *  noticed through the cascade, and what the cascade could not reach is answered. */
+/** Corrects a participant forward to the entity it now resolves to; what depended on it is noticed through the cascade,
+ *  and what the cascade could not reach is answered. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const correctParticipant: Op<
   { readonly participant: string; readonly entity: string; readonly reason: string },
@@ -839,9 +685,9 @@ export const correctParticipant: Op<
   "authored"
 > = acts.correctParticipant;
 
-/** Takes a participant who took no part and a reason, and withdraws them: they stay, marked with who, when and why
- *  (`eventPutRight`), and count for nothing. What depended on it is noticed as of a correction, and a source's later row
- *  that names them there as before doesn't bring them back. Taken back by `addParticipant`. */
+/** Withdraws a participant who took no part: they stay, marked with who, when and why (`eventPutRight`), and count for
+ *  nothing. What depended on it is noticed as of a correction, and a source's later row that names them there as before
+ *  doesn't bring them back. Taken back by `addParticipant`. */
 export const withdrawParticipant: Op<
   { readonly participant: string; readonly reason: string },
   { readonly participant: Participant; readonly cascade: CascadeReach },
@@ -849,12 +695,12 @@ export const withdrawParticipant: Op<
   "authored"
 > = acts.withdrawParticipant;
 
-/** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
- *  transaction; the absorbed id becomes an alias. What each attestation states of either event stays stated by it. Where
- *  the two state otherwise, the kept event's kind, status, where, when and larger event stand for whoever sees them
- *  stated, and the absorbed one's for whoever sees only those; neither lies within the other any more, nor, as `Event`
- *  has it, within itself. Where the kept event's date moves, or the absorbed one's, whose id gives the kept
- *  one's now, or either is read with somebody more, the cascade is set off (`CascadeReach`). `partEvents` undoes it. */
+/** Merges `absorb` into `keep`, rebuilding the when in the same transaction; the absorbed id becomes an alias. What
+ *  each attestation states of either event stays stated by it. Where the two state otherwise, the kept event's kind,
+ *  status, where, when and larger event stand for whoever sees them stated, and the absorbed one's for whoever sees
+ *  only those; neither lies within the other any more, nor, as `Event` has it, within itself. Where the kept event's
+ *  date moves, or the absorbed one's, whose id gives the kept one's now, or either is read with somebody more, the
+ *  cascade is set off (`CascadeReach`). `partEvents` undoes it. */
 export const mergeEvents: Op<
   { readonly keep: string; readonly absorb: string; readonly reason: string },
   { readonly event: Event; readonly cascade: CascadeReach },
@@ -867,11 +713,11 @@ export const mergeEvents: Op<
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NotJoined = "events_not_joined";
 
-/** Takes an event that was joined into another by mistake, what was added since that is its own (`theirs`: of the ids
- *  that `eventPutRight` gives in `since`) and a reason, and parts the two. Each has again what it had as they were joined,
- *  under its own id: what the call may not see goes along, and isn't told of; a relation that the joining withdrew stands
- *  as it was recorded. What was added since and isn't named stays with the kept one. Either answers `null` where the call
- *  sees nothing of it now. Whatever rests on either is flagged, though neither's date moved. */
+/** Parts an event that was joined into another by mistake, with what was added since that is its own (`theirs`: of the
+ *  ids that `eventPutRight` gives in `since`). Each has again what it had as they were joined, under its own id: what
+ *  the call may not see goes along, and isn't told of; a relation that the joining withdrew stands as it was recorded.
+ *  What was added since and isn't named stays with the kept one. Either answers `null` where the call sees nothing of
+ *  it now. Whatever rests on either is flagged, though neither's date moved. */
 export const partEvents: Op<
   { readonly event: string; readonly theirs: readonly string[]; readonly reason: string },
   { readonly kept: Event | null; readonly parted: Event | null; readonly cascade: CascadeReach },
@@ -880,6 +726,9 @@ export const partEvents: Op<
 > = acts.partEvents;
 
 type PutRightBy = { readonly by: Actor; readonly at: Instant };
+/** The last withdrawal of what the call could see of an event, and the event as the call would read it without any
+ *  withdrawal, leaving out what was attested after that last one. */
+export type EventBefore = PutRightBy & { readonly reason: string; readonly was: Event };
 /** What members put right of an event, as far as the call sees it: each participant corrected or withdrawn, as it stood,
  *  with the one in its place (`null` for none) and why (`null` where the source's own row did it); each event joined into
  *  it that may be parted from it, with its own attestations and what was added since; and each it was parted from. */
@@ -901,20 +750,25 @@ export type EventPutRight = {
   readonly parted: readonly (PutRightBy & { readonly event: EventId; readonly reason: string })[];
   /** Who recorded each attestation that the call sees count. */
   readonly recorded: readonly PutRightBy[];
-  /** The last withdrawal of what the call could see of it, and the event as the call would read it without any. */
-  readonly withdrawn: (PutRightBy & { readonly reason: string; readonly was: Event }) | null;
+  /** What was withdrawn of it, and the event before that. */
+  readonly withdrawn: EventBefore | null;
+  /** The same of each event of which the call sees only what was withdrawn, and which reversed or amended this one by a
+   *  link that the call could see as that was withdrawn, whatever became of the link since. */
+  readonly undone: readonly EventBefore[];
 };
 /** Takes an event, one that `eventWithdrawn` tells of too, and answers it, for members alone. It never says that something of this is hidden. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const eventPutRight: Op<{ readonly event: string }, EventPutRight, ArgumentsMalformed | EventUnknown, "look"> =
   acts.eventPutRight;
 
-/** Takes an event, the attestations that move to a new event and a reason, and splits it, rebuilding both whens in
- *  the same transaction. Where the kept event's date moves, or somebody is read in it no more, the cascade is set off. */
+/** All that the call sees of one of two events that were joined: `partEvents` parts them, and keeps the id of each. */
+export type EventsJoined = "events_joined";
+/** Splits the attestations named off to a new event, rebuilding both whens in the same transaction. Where the kept
+ *  event's date moves, or somebody is read in it no more, the cascade is set off. */
 export const splitEvent: Op<
   { readonly event: string; readonly attestations: readonly string[]; readonly reason: string },
   { readonly kept: Event; readonly split: Event; readonly cascade: CascadeReach },
-  Amending | PartUnknown | SplitEmpty | WhenStale,
+  Amending | PartUnknown | SplitEmpty | EventsJoined | WhenStale,
   "authored"
 > = acts.splitEvent;
 
@@ -940,11 +794,13 @@ export const bringEventBack: Op<
   ArgumentsMalformed | NotAMember | EventUnknown,
   "authored"
 > = acts.bringEventBack;
-/** Who withdrew an attestation as recorded by mistake, when and why; `event` is its id then. */
+/** Who withdrew an attestation as recorded by mistake, when and why; `event` is its id then, and `documents` are those
+ *  that the attestation rests on, none for a testimony: whoever sees them all could see that it was withdrawn. */
 export type EventWithdrawal = PutRightBy & {
   readonly event: EventId;
   readonly attestation: AttestationId;
   readonly reason: string;
+  readonly documents: readonly Id<string>[];
 };
 /** Takes an event by any id it has, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
@@ -957,6 +813,13 @@ export const eventWithdrawn: (
   event: string,
   beside?: boolean,
 ) => readonly EventWithdrawal[] = reads.eventWithdrawn;
+/** Takes an entity, and answers each event that concerned it, or that it took part in, before something that the call
+ *  could see of that event was withdrawn: one that the call sees no more, and one that it still sees in part. For a
+ *  package that goes by the events of an entity, to say what went with one; the words of whoever withdrew it are for
+ *  members alone. In the order of the events' ids. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventsBefore: (time: Time, ctx: CallContext, entity: Id<string>) => readonly EventBefore[] =
+  reads.eventsBefore;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
@@ -1257,23 +1120,22 @@ export const eventPutOffFrom: (
 
 // ---- reads for the packages above ----
 
-/** Takes an event's id from outside, and answers the event, or refuses. */
+/** The event that an id from outside names, with all its aliases. */
 export const eventOf: (
   time: Time,
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = reads.eventOf;
 
-/** Takes an event as a read gave it, and answers the when it gives to what is dated by it. It gives none (`null`) while
- *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
- *  it dated then has no date until a member says otherwise, and another event never stands in for it. */
+/** The when that an event, as a read gave it, gives to what is dated by it: none (`null`) while it is put off and its
+ *  new day not known, and once canceled, since it didn't happen on the day it holds; what it dated then has no date
+ *  until a member says otherwise, and another event never stands in for it. */
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = events.dateGiven;
 
-/** Takes an event's id, and answers the ids that the event goes by: its own first, then
- *  each joined into it, with when it came to be one with each other (`joined`, by that one's id). What was kept by an id
- *  before `since` is of an event that the call didn't see then (`null`: all of it is the call's); `by` says it of each
- *  attestation by its documents, for whoever sees these alone. None for one it never saw. Internal: an id with a `since`
- *  is named to nobody. */
+/** The ids that an event goes by: its own first, then each joined into it, with when it came to be one with each other
+ *  (`joined`, by that one's id). What was kept by an id before `since` is of an event that the call didn't see then
+ *  (`null`: all of it is the call's); `by` says it of each attestation by its documents, for whoever sees these alone.
+ *  None for one it never saw. Internal: an id that it didn't know before any joining (`knownBy`) is named to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIdsSeen: (
   time: Time,
@@ -1285,6 +1147,34 @@ export const eventIdsSeen: (
   readonly since: Instant | null;
   readonly by: readonly { readonly since: Instant | null; readonly documents: readonly Id<string>[] }[];
 }[] = reads.eventIdsSeen;
+
+/** By which documents the call knew an event when something was kept by that id of it: for each attestation by which it
+ *  did, those that the attestation rests on. It knew it before any joining, or by the instant given (`null`: before any
+ *  joining alone). Where there is none, the call is told nothing of what was kept. It goes by what the call saw once, a
+ *  paper withdrawn or gone among it, a purged one by whom it was limited to as time last kept that, so whether the call
+ *  sees the event now is asked beside it. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const knownBy: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+) => readonly (readonly Id<string>[])[] = reads.knownBy;
+
+/** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
+ *  joining; else the first by which it did; else the one that it reads the event under. By it a package writes what a
+ *  member keeps of an event, so that once two are parted again each member has their own still; and by it a kept id is
+ *  answered, so that none is named to who never knew it. One never seen is answered as given. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventKnownAs: (time: Time, ctx: CallContext, id: Id<string>) => EventId = reads.eventKnownAs;
+
+/** When a package holds something as made that a member keeps now of these events, by `eventKnownAs`: the instant given;
+ *  or, where what is kept by that id is told to them only from a joining on, and the clock hasn't passed that, the first
+ *  after it, to the same precision, so that their own act is never hidden from them. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const keptAt: (time: Time, ctx: CallContext, events: readonly Id<string>[], at: Instant) => Instant =
+  reads.keptAt;
 
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
@@ -1382,7 +1272,7 @@ export const eventsListed: (
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = reads.eventListed;
 
 /** What an event concerns, and the larger events it is said to be within (the first is `Event.within`), each once, with
- *  the attestations that state it. */
+ *  the attestations that state it. An event of which the call sees nothing that counts has the id it was stated by. */
 export type EventDetails = {
   readonly concerns: readonly { readonly what: Id<string>; readonly by: readonly AttestationId[] }[];
   readonly within: readonly { readonly what: EventId; readonly by: readonly AttestationId[] }[];

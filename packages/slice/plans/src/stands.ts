@@ -279,7 +279,7 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     const its = own ?? stood.find(({ turnedOn }) => !eyes.turnsOnHiddenCure(turnedOn));
     if (its === undefined) throw new TypeError("plans: a checkpoint is kept with no reading that turned on no cure");
     if (its.judged) return [];
-    const isSeen = its.turnedOn.every((named) => eyes.sees(named, rows));
+    const isSeen = its.turnedOn.every((named) => eyes.sawThen(named, rows, held.asOf));
     if (!isSeen) withheld.note();
     return [{ scenario, phase, day: isSeen ? its.day : null }];
   });

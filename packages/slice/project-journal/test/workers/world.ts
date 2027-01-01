@@ -22,6 +22,7 @@ import {
   UNDERSTANDING_PACKAGE,
 } from "@civicsmith/slice-understanding";
 import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
+import { knownBy } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, type Given, START, starter, value, type World } from "@civicsmith/world";
 import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -35,6 +36,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { interestChecksOf } from "@civicsmith/world/substrate-interest-checks";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { stancesOf } from "@civicsmith/world-stances";
 import { stepsOf } from "@civicsmith/world-stances/reevaluating";
 import {
@@ -106,6 +108,7 @@ const understandingOf = starter("slice-understanding", (w) => {
       hidden: authority.hidden,
       fence: authority.fence as never,
       activeMember: authority.activeMember,
+      knewEvent: (ctx, event, at) => knownBy(timeOf(w), ctx, event, at).length > 0,
       stands: () => () => null,
       everyProject: authority.everyProject,
       demandKinds: w.demandKinds,

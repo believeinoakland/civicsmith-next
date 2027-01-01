@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { CALCULATION_LIST_SCREEN_WORDS } from "./calculation-list-screens.ts";
 import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
@@ -21,13 +22,16 @@ import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
 import { PEOPLE_SCREEN_WORDS } from "./people-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { PROJECT_PAGE_SCREEN_WORDS } from "./project-page-screens.ts";
 import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
+import { TIMELINE_SCREEN_WORDS } from "./timeline-screens.ts";
 import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
+import { WENT_SCREEN_WORDS } from "./went-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -6232,7 +6236,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.close-note": { en: "A note (optional)" },
   "screen.project.close-questions": { en: "Questions it concluded on: {concluded} of {count}" },
   "screen.project.close-says": {
-    en: "What is still open is kept beside your reason. Nothing is deleted, and an owner can open the project again.",
+    en: "What its measure of success still lacks, if it has one, is kept beside your reason. Nothing is deleted, and an owner can open the project again.",
   },
   "screen.project.close-stage": { en: "If you close it now, this is how far it has come:" },
   "screen.project.close-steps": { en: "Some of its steps aren't done." },
@@ -6341,7 +6345,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.project.leaving-only-owner": { en: "Nobody else who is active owns this project." },
   "screen.project.leaving-stays": { en: "What they wrote stays, under their name." },
   "screen.project.leaving-would": { en: "If {member} leaves" },
-  "screen.project.left": { en: "What was still open when it was closed:" },
+  "screen.project.left": { en: "What its measure of success still lacked when it was closed:" },
   "screen.project.left-more": { en: "More was missing than is shown here." },
   "screen.project.left-unkept": { en: "What was still missing when it was closed wasn't kept." },
   "screen.project.lens": { en: "The declared bias it is read through" },
@@ -8849,7 +8853,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.timeline.which-event": { en: "Which event" },
   "screen.timeline.which-source": { en: "What says so" },
   "screen.timeline.which-source-help": {
-    en: "One of the sources of this event. Add another source to it first where none of them says it.",
+    en: "One of the sources of this event. Where none of them names whoever took part, add the passage that does first, by 'Add another source'.",
   },
   "screen.timeline.which-source-needed": { en: "Choose what says so first." },
   "screen.timeline.which-step": { en: "Which step" },
@@ -14409,14 +14413,18 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof PAPER_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof PROJECT_PAGE_SCREEN_WORDS
     | keyof typeof QUESTION_SCREEN_WORDS
     | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
+    | keyof typeof CALCULATION_LIST_SCREEN_WORDS
     | keyof typeof FIGURE_SCREEN_WORDS
     | keyof typeof TIME_SCREEN_WORDS
+    | keyof typeof TIMELINE_SCREEN_WORDS
     | keyof typeof TWICE_SCREEN_WORDS
+    | keyof typeof WENT_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
@@ -14437,14 +14445,18 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof PROJECT_PAGE_SCREEN_WORDS &
   typeof QUESTION_SCREEN_WORDS &
   typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
+  typeof CALCULATION_LIST_SCREEN_WORDS &
   typeof FIGURE_SCREEN_WORDS &
   typeof TIME_SCREEN_WORDS &
+  typeof TIMELINE_SCREEN_WORDS &
   typeof TWICE_SCREEN_WORDS &
+  typeof WENT_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
@@ -14461,14 +14473,18 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...PAPER_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...PROJECT_PAGE_SCREEN_WORDS,
   ...QUESTION_SCREEN_WORDS,
   ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
+  ...CALCULATION_LIST_SCREEN_WORDS,
   ...FIGURE_SCREEN_WORDS,
   ...TIME_SCREEN_WORDS,
+  ...TIMELINE_SCREEN_WORDS,
   ...TWICE_SCREEN_WORDS,
+  ...WENT_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

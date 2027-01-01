@@ -14,7 +14,15 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForceTurns, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
-import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import {
+  type Event,
+  type EventId,
+  eventOf,
+  knownBy,
+  type LimitedTo,
+  limitedTo,
+  seenOrGone,
+} from "@civicsmith/substrate-time";
 import type {
   InForceRead,
   Matter,
@@ -310,17 +318,26 @@ export type LinkAct = {
   readonly reason: string;
 };
 
+/** An event that a power has acts on, with the latest of them; and each that links it since it was last unlinked, by the
+ *  id that it is kept by and when it was made. */
+export type UseSeen = {
+  readonly event: Event;
+  readonly act: LinkAct;
+  readonly links: readonly { readonly id: Id<string>; readonly at: Instant }[];
+};
+
 /** The events a power has acts on that the call may see, as known at the instant (or now), each once by the id it stands
  *  under though acts were made on others merged into it since, with the latest act on any of them. */
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function usesSeen(
   state: ObligationsState,
   ctx: CallContext,
   power: string,
   asOf: string | null = null,
-): ReadonlyMap<EventId, { readonly event: Event; readonly act: LinkAct }> {
+): ReadonlyMap<EventId, UseSeen> {
   const read = new Map<string, Event | null>();
-  const out = new Map<EventId, { readonly event: Event; readonly act: LinkAct }>();
+  const out = new Map<EventId, UseSeen>();
   for (const row of state.rows(sql`SELECT * FROM ${USE_LINK} WHERE obligation = ${power} ORDER BY seq`)) {
     if (asOf !== null && text(row.made_at) > asOf) continue;
     const named = text(row.event);
@@ -330,13 +347,15 @@ export function usesSeen(
     }
     const event = read.get(named) ?? null;
     if (event === null) continue;
-    const act = {
-      linked: Number(row.linked) === 1,
-      by: text(row.author) as Actor,
-      at: text(row.made_at) as Instant,
-      reason: text(row.reason),
-    };
-    out.set(event.id, { event, act });
+    const isLinked = Number(row.linked) === 1;
+    // Of two that were joined, what was done of one before that is told to whoever knew that one.
+    const isJoined = event.aliases.some((one) => one.startsWith("EVT-"));
+    const isTold = () => knownBy(state.time, ctx, named as Id<string>, text(row.made_at) as Instant).length > 0;
+    if (isJoined && !((isLinked || out.has(event.id)) && isTold())) continue;
+    const at = text(row.made_at) as Instant;
+    const act = { linked: isLinked, by: text(row.author) as Actor, at, reason: text(row.reason) };
+    const before = out.get(event.id)?.links ?? [];
+    out.set(event.id, { event, act, links: isLinked ? [...before, { id: named as Id<string>, at }] : [] });
   }
   return out;
 }

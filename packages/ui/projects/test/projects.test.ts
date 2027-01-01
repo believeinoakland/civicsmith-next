@@ -17,6 +17,7 @@ import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
 import * as conflicts from "@civicsmith/slice-contradiction-acts";
 import * as packets from "@civicsmith/slice-counsel-packets";
+import * as determinationsOf from "@civicsmith/slice-determinations";
 import * as inbox from "@civicsmith/slice-docket-inbox";
 import * as docketSigning from "@civicsmith/slice-docket-signing";
 import * as find from "@civicsmith/slice-find";
@@ -37,6 +38,7 @@ import * as stepsOf from "@civicsmith/slice-steps";
 import * as sweeps from "@civicsmith/slice-sweeps";
 import * as understanding from "@civicsmith/slice-understanding";
 import * as scripts from "@civicsmith/slice-wizard-scripts";
+import * as calculations from "@civicsmith/substrate-analysis";
 import * as analysis from "@civicsmith/substrate-analysis-proposals";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as entities from "@civicsmith/substrate-entities";
@@ -73,6 +75,7 @@ test("each op is asked for by its own name", () => {
     },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },
     actions: actionDates.actions,
+    ...{ calculationsOf: calculations.calculationsOf, determinations: determinationsOf.determinations },
     ...{ openReadingProposals: interpretation.openReadingProposals, finds: assistant.finds },
     ...{ openRecommendations: conflicts.openRecommendations, openTheories: packets.openTheories },
     ...{ openSuggestedResponses: inbox.openSuggestedResponses, openFollowProposals: following.openFollowProposals },

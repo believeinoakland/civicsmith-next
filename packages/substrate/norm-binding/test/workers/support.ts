@@ -1030,7 +1030,7 @@ export async function portion(w: World, n: Norm, path: string): Promise<void> {
 /** Holds an event of the kind given, attested by Ann's testimony stating the date given (or none). */
 export async function event(
   w: World,
-  date: string | null = "2026-03-01",
+  date: string | { readonly value: string; readonly precision: "edtf"; readonly zone: string } | null = "2026-03-01",
   kind = "enactment",
   concerns: readonly string[] = [],
 ): Promise<Event> {

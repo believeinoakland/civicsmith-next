@@ -276,6 +276,8 @@ export type Reads = {
   readonly accounts?: ContentPage<ObservationShown>;
   /** What was worked out from what the page is of. */
   readonly over?: CalculationPage;
+  /** The same of a trail, from any of its figures, read once it is known which they are; `null` where it has none. */
+  readonly overFigures?: Reading<CalculationPage> | null;
   readonly set?: MoneySet;
   /** What is suggested for the figures a form is over; and what they come to, tried and not kept. The suggestion is read
    *  once what the form is over is, which is told by itself, and `null` where there is nothing to suggest for. */

@@ -22,7 +22,8 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
-    "@civicsmith/substrate-entities": "workspace:*"
+    "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-event-forms": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",

@@ -46,6 +46,7 @@ import {
   thisMinute,
   UNTOLD,
 } from "./parts.ts";
+import type { WithTold } from "./timeline-named.ts";
 
 /** Asks what an event set off of each duty. */
 export const askGoes = (event: string, now: () => number) => look(OPS.startedByEvent, { event, asOf: thisMinute(now) });
@@ -220,10 +221,11 @@ export type Reads = {
   readonly line?: Bundle<Timeline, Readonly<Record<string, LineAsked>>>;
   readonly subjects?: readonly Label[];
   readonly links?: LinksRead;
-  /** The one event that the address names and nothing else, with the names of what it rests on. */
-  readonly own?: Named<Event>;
+  /** The one event that the address names and nothing else, with the names of what it rests on, and what is
+   *  told of those it names. */
+  readonly own?: WithTold<Event>;
   /** What members put right of that event, or withdrew of it, with the names of whom it names. */
-  readonly right?: Named<EventPutRight>;
+  readonly right?: WithTold<EventPutRight>;
   /** What it set off of each duty, asked for before it is withdrawn. */
   readonly goes?: ReturnType<typeof askGoes> extends Ask<infer T> ? T : never;
   /** The progressions declared, whatever kind each follows. */
@@ -236,8 +238,10 @@ export type Reads = {
   readonly datesWent?: readonly RemovedFrom[];
   /** The events on the timeline of an event, each read whole: those that belong to it are of no one thing. */
   readonly placed?: Named<Timeline>;
-  /** The event chosen in a form, with the names of the documents that say it happened. */
-  readonly behind?: Named<Event>;
+  /** The event chosen in a form, with the names of the documents that say it happened and their words. */
+  readonly behind?: WithTold<Event>;
+  /** What is recorded already from the document chosen in the form that records an event. */
+  readonly near?: Named<SearchAnswer>;
   readonly zone?: string | null;
   readonly source?: SearchAnswer;
   readonly whom?: Found;
@@ -288,6 +292,13 @@ export function knownFrom(readings: object): KnownEvents {
   };
 }
 export const knownIn = ({ readings }: TimelineView): KnownEvents => knownFrom(readings);
+/** An event by an id that the address names: one that was joined into another is read by its old id too, and has the id of
+ *  the one that stands. */
+export function knownAt(view: TimelineView, id: string): Known | undefined {
+  const about = isEvent(id) ? atTimes(view.readings[`about-${id}`]) : undefined;
+  const [event] = about?.is === "read" ? about.value.given.items : [];
+  return about?.is === "read" && event !== undefined ? { event, names: about.value.names } : knownIn(view).all.get(id);
+}
 /** The events of a timeline, by their ids. */
 export const eventsOn = ({ whatTheyDid }: Pick<Timeline, "whatTheyDid">): readonly string[] =>
   whatTheyDid.filter(({ source }) => source === "time").map(({ id }) => id);

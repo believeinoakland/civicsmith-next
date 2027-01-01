@@ -65,6 +65,7 @@ import {
   statesTogether,
   TAKEN_MOST,
 } from "./money-states.ts";
+import { tying } from "./money-tying.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -102,19 +103,33 @@ export type Row = Known &
   };
 const TABLE = "figures";
 
-/** The day it moved: of the event it is tied to, never its accounting period. */
+/** Why no event tells when a figure's money moved, as far as the member can see. */
+type NoDay = "moved-untold" | "moved-withdrawn" | "moved-put-off" | "moved-canceled";
+
+/** The day it moved, never its accounting period: of the first event with a day that it is tied to, the one tied last
+ *  first, where that isn't put off or canceled. Another never stands in for that one, nor for one that was withdrawn.
+ *  Else why there is none; `waiting` where one before it is still being read, or could not be. */
 // canon:cypkr2 — Period, of an amount
-const moved = ({ fact, names }: Row): { readonly event: string; readonly said: View } | null => {
+// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:8ghvb1 — Undetermined is a first-class answer
+function dated({ fact, names }: Row): { readonly day: View } | { readonly none: NoDay } | "waiting" {
+  if (fact.dayWithdrawn === true) return { none: "moved-withdrawn" };
   for (const id of fact.concerns.filter(isEvent)) {
     const event = names.event(id);
-    if (typeof event !== "string" && event.when !== null && !event.putOff)
-      return { event: id, said: link(timelineOf([id]), eventSaid({ event, names: null })) };
+    if (event === "waiting" || event === "unread") return "waiting";
+    if (typeof event === "string" || event.when === null) continue;
+    if (event.status === "canceled") return { none: "moved-canceled" };
+    if (event.putOff) return { none: "moved-put-off" };
+    return { day: link(timelineOf([id]), eventSaid({ event, names: null })) };
   }
-  return null;
+  return { none: "moved-untold" };
+}
+/** Why there is no day, or `null`. */
+const noDay = (row: Row): NoDay | null => {
+  const day = dated(row);
+  return typeof day !== "string" && "none" in day ? day.none : null;
 };
-/** Whether an event it is tied to is still being read, or could not be. */
-const movedUntold = ({ fact, names }: Row): boolean =>
-  fact.concerns.some((id) => isEvent(id) && ["waiting", "unread"].includes(names.event(id) as string));
 /** Why the reading of a figure that a member typed from its document has the letter it has, and what would raise it. */
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 const readingSaid = ({ method, source, attestations }: MoneyFact): ViewPart =>
@@ -159,7 +174,7 @@ const dayHelps = ({ fact }: Row, day: string): View => {
 /** Beneath a figure: what would help with each thing that its source leaves open. A cell says only why, being narrow. */
 function helped(row: Row): ViewPart {
   const { fact } = row;
-  const isOpen = isMoved(row) && moved(row) === null && !movedUntold(row);
+  const isOpen = isMoved(row) && noDay(row) !== null;
   const sides = fact.payer.stated && fact.payee.stated;
   const day = isOpen ? ownDay(row) : null;
   const isToLookFor = !sides || (isOpen && day === null);
@@ -168,7 +183,7 @@ function helped(row: Row): ViewPart {
     : layout(
         "stack",
         sides ? null : note("screen.money.party-helps"),
-        isOpen && day === null ? note("screen.money.moved-helps") : null,
+        isOpen && day === null && fact.withdrawn === null ? note("screen.money.moved-helps") : null,
         isToLookFor ? layout("links", lookIn(row)) : null,
         day === null || fact.withdrawn !== null ? null : dayHelps(row, day),
       );
@@ -203,12 +218,16 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
   {
     heading: "screen.money.column-moved",
     means: "screen.money.column-moved-means",
-    cell: (row) =>
-      !isMoved(row)
-        ? said(row.fact.phase === "actual" ? "screen.money.no-money-yet" : "screen.money.no-money-moved")
-        : (moved(row)?.said ?? (movedUntold(row) ? said("screen.subject.name-waiting") : null)),
-    undetermined: (row) =>
-      !isMoved(row) || moved(row) !== null || movedUntold(row) ? null : said("screen.money.moved-untold"),
+    cell: (row) => {
+      if (!isMoved(row))
+        return said(row.fact.phase === "actual" ? "screen.money.no-money-yet" : "screen.money.no-money-moved");
+      const day = dated(row);
+      return day === "waiting" ? said("screen.subject.name-waiting") : "day" in day ? day.day : null;
+    },
+    undetermined: (row) => {
+      const why = isMoved(row) ? noDay(row) : null;
+      return why === null ? null : said(`screen.money.${why}`);
+    },
   },
   {
     heading: "screen.money.column-stage",
@@ -399,7 +418,7 @@ function authority({ readings, liking }: MoneyView): View {
               ),
             ),
             held ? null : note("screen.money.authority-none"),
-            cut === null ? null : undetermined(said(codeWord("money", cut))),
+            cut === null ? null : undetermined(said(codeWord("money-sums", cut))),
           ),
         ),
         note(LEVELS[level]),
@@ -505,7 +524,8 @@ export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyF
 // canon:8ghvb1 — Undetermined is a first-class answer
 function foundOrNot({ fact }: Row): readonly ViewPart[] {
   const { inText, period, withdrawn } = fact;
-  if (inText === undefined) return [];
+  // One read from another figure cites no words: of its year, what the words of that one lack.
+  if (inText === undefined) return "undetermined" in period ? [yearDoubt(fact)] : [];
   return [
     inText.amount === null ? undetermined(said("screen.money.amount-untold")) : null,
     "undetermined" in period ? yearDoubt(fact) : null,
@@ -534,6 +554,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
     told(row),
     standingsSaid(row, typeof row.stands === "object" ? row.stands.standings : undefined),
     settle(view, fact),
+    tying(view, row, typeof row.stands === "object" ? row.stands.ties : undefined),
     fact.phase === "actual" ? null : note("screen.money.planned"),
     statesOn(row),
     // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it

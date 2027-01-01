@@ -714,7 +714,7 @@ export const Cases = casesObject({
     assert.deepEqual(
       kept.map((one) => [one.item, one.takenOut !== null]),
       [
-        [first.id, true],
+        [second.id, true],
         [second.id, true],
       ],
     );
@@ -738,7 +738,7 @@ export const Cases = casesObject({
       value(
         run(
           tx,
-          sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, author, made_at) SELECT progression, ${longer}, stage, item, author, made_at FROM ${PLACEMENT}`,
+          sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, counted, author, made_at) SELECT progression, ${longer}, stage, item, counted, author, made_at FROM ${PLACEMENT}`,
         ),
       ),
     );

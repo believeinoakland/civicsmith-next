@@ -2,8 +2,9 @@
 // record; a table read in; and the spot-check that sets a count beside what members saw.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
+import type { Calculation, CalculationPage, Workbook } from "@civicsmith/substrate-analysis";
 import type { Table } from "@civicsmith/substrate-datasets";
+import type { MoneySet } from "@civicsmith/substrate-money";
 import {
   type Ask,
   act,
@@ -40,7 +41,14 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { actsOn, askActs, isOfDuty, usesIn } from "./acts-table.ts";
-import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
+import {
+  askAboutRemark,
+  askHow,
+  askWhatColumnsHold,
+  forWhichProject,
+  projectsOf,
+  whereItWaits,
+} from "./calculation-asking.ts";
 import {
   askColumns,
   askMeasure,
@@ -620,14 +628,23 @@ function drawsOver(view: CalculationView, is: Calculation, frames: Frames): View
   );
 }
 
-/** What was worked out from the same thing, each leading to its own page. */
-const overThis = ({ readings, memory, remember, liking }: CalculationView): View =>
+/** What was worked out already, the newest first, each leading to its own page: from the same thing; from any figure of a
+ *  trail; or all that the member can see. */
+const overThis = (
+  { memory, remember, liking }: CalculationView,
+  over: Reading<CalculationPage> | undefined,
+  title:
+    | "screen.calculation.over"
+    | "screen.calculation.over-figures"
+    | "screen.calculation.over-all" = "screen.calculation.over",
+  none: "screen.calculation.over-none" | "screen.calculation.over-all-none" = "screen.calculation.over-none",
+): View =>
   section(
-    "screen.calculation.over",
+    title,
     together(
-      wentIn(atTimes(readings.over), ({ removed }) => removed, liking.language),
+      wentIn(over, ({ removed }) => removed, liking.language),
       state(
-        atTimes(readings.over) ?? { is: "waiting" },
+        over ?? { is: "waiting" },
         ({ items, next }) =>
           together(
             items.some((one) => shareInLine(one) !== null) ? note("screen.calculation.over-measures") : null,
@@ -645,6 +662,7 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
                       ? [dateShown(one.period.value), heldToSaid(one)]
                       : measureInLine(one)),
                     doubtOf(one),
+                    one.countsUnfound === undefined ? null : said("screen.calculation.counts-unfound-one"),
                     chosenInLine(one),
                     removedSaid(wentOf(one), liking.language),
                   ],
@@ -655,7 +673,7 @@ const overThis = ({ readings, memory, remember, liking }: CalculationView): View
           ),
         {
           none: ({ items }) => items.length === 0 && memory.turnedOver.length === 0,
-          empty: note("screen.calculation.over-none"),
+          empty: note(none),
         },
       ),
     ),
@@ -721,7 +739,8 @@ const tableOn = (view: CalculationView): View =>
   });
 /** What stands beneath any table: the work asked for on it, and what was worked out over it. No sample is drawn of acts:
  *  a visit's yes or no to a question of the member's own would be their word on what the office did. */
-const askedAndOver = (view: CalculationView): View => together(askedHere(view, { but: [] }), overThis(view));
+const askedAndOver = (view: CalculationView): View =>
+  together(askedHere(view, { but: [] }), overThis(view, atTimes(view.readings.over)));
 /** Beneath one that was read in, the samples of its rows too. */
 const underTable = (view: CalculationView, table: Table): View =>
   together(
@@ -768,6 +787,21 @@ const comparingOn = (view: CalculationView, table: Table): View =>
     view.memory.form === "ask" ? formsOn(view, { table }) : null,
   );
 
+/** What was worked out from a trail's figures, once it is known which they are. */
+const overFigures = (reading: CalculationView["readings"]["overFigures"]): Reading<CalculationPage> => {
+  const asked = atTimes(reading) ?? { is: "waiting" };
+  return asked.is !== "read" ? asked : (asked.value ?? { is: "waiting" });
+};
+
+/** A trail's figures, with its project, which what is worked out from them is then of; but with none where the member was
+ *  read to take no part in it, since only who does may name it. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+function ofTrail({ readings }: CalculationView, { included, focus }: MoneySet): From {
+  const own = isRead(atTimes(readings.projects));
+  const isOut = own !== null && !projectsOf(own).some(({ value }) => value === focus);
+  return { money: included.map(({ fact }) => fact), focus: isOut ? null : focus };
+}
+
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */
 function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
   const { readings, memory } = view;
@@ -791,14 +825,15 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
               "screen.calculation.work",
               set === null || set.included.length === 0
                 ? note("screen.calculation.trail-empty")
-                : workOut(view, { money: set.included.map(({ fact }) => fact) }),
+                : workOut(view, ofTrail(view, set)),
             ),
             set === null || set.included.length === 0
               ? null
               : together(
                   layout("acts", opens(view, "ask", "screen.calculation.ask")),
-                  memory.form === "ask" ? formsOn(view, { money: set.included.map(({ fact }) => fact) }) : null,
+                  memory.form === "ask" ? formsOn(view, ofTrail(view, set)) : null,
                   askedHere(view, { but: [] }),
+                  overThis(view, overFigures(readings.overFigures), "screen.calculation.over-figures"),
                 ),
           ),
         ),
@@ -816,6 +851,7 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
           view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,
           askedHere(view, { but: [] }),
           proposedOn(view),
+          overThis(view, atTimes(readings.over), "screen.calculation.over-all", "screen.calculation.over-all-none"),
           tablesHeld(view),
           section(
             "screen.calculation.samples",
@@ -834,7 +870,10 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
     // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
     of.of !== "draw"
       ? null
-      : state(sampleOn(view, of.id).drawn, () => [spotCheckOn(view, of.id, framesFound(view)), overThis(view)]),
+      : state(sampleOn(view, of.id).drawn, () => [
+          spotCheckOn(view, of.id, framesFound(view)),
+          overThis(view, atTimes(readings.over)),
+        ]),
   );
 }
 
@@ -878,6 +917,8 @@ export const calculation: Screen<Reads, Memory> = {
     const { source, form, draw } = memory;
     const document = (form === "workbook" ? source.workbook : source.table).chosen?.passage.document ?? null;
     const input = of.of === "table" || of.of === "draw" ? of.id : null;
+    const over = (by: string | readonly string[] | null) =>
+      look(OPS.calculationsOf, { focus: null, input: by, after: after(memory.turnedOver), limit: OVER });
     const sample = of.of === "draw" ? of.id : draw;
     const proposed =
       memory.proposal !== null && "recipe" in memory.proposal.proposal ? memory.proposal.proposal.recipe : null;
@@ -917,14 +958,24 @@ export const calculation: Screen<Reads, Memory> = {
       ...(form === "visit" && {
         accounts: look(OPS.myObservations, { after: after(memory.turnedAccounts), limit: ACCOUNTS }),
       }),
-      ...(of.of === "trail" && { set: look(OPS.readSet, { set: of.id, at: null }) }),
-      ...(input !== null && {
-        over: look(OPS.calculationsOf, { focus: null, input, after: after(memory.turnedOver), limit: OVER }),
+      ...(of.of === "trail" && {
+        set: look(OPS.readSet, { set: of.id, at: null }),
+        overFigures: taken(
+          bundled<MoneySet, { readonly over?: CalculationPage }>(
+            look(OPS.readSet, { set: of.id, at: null }),
+            ({ included }) =>
+              included.length === 0 ? {} : { over: over(included.map(({ fact }) => fact)) as Ask<never> },
+          ),
+          ({ more }) => more.over ?? null,
+        ),
       }),
+      ...((input !== null || of.of === "nothing") && { over: over(input) }),
       ...((of.of === "nothing" || form === "ask" || (form === "bind" && memory.tied === "table")) && {
         tables: askTables(memory.turnedTables),
       }),
-      ...((form === "ask" || form === "table" || form === "remarks") && { projects: look(OPS.ownProjects, {}) }),
+      ...((of.of === "trail" || form === "ask" || form === "table" || form === "remarks") && {
+        projects: look(OPS.ownProjects, {}),
+      }),
       ...(of.of === "nothing" && {
         samples: askSamples(memory.turnedSamples),
         proposed: askProposed(memory.turnedProposed, "open"),

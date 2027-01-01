@@ -47,6 +47,7 @@ export async function frozenStandsRun(
   return accept({ now: sha256(bytesOf(state, composed.value).bytes) === key ? "same" : "differ" });
 }
 
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function actsOfTable(datasets: Datasets, ctx: CallContext, table: TableKey): Outcome<ActsOfTable, TableUnknown> {
   const state = DatasetsState.of(datasets).serve();
   const row = tableRow(state, ctx, table);
@@ -54,6 +55,8 @@ export function actsOfTable(datasets: Datasets, ctx: CallContext, table: TableKe
   if (row === null || frozen === null) return refuse("table_unknown");
   const columns = json<readonly Column[]>(row.columns);
   const { events, rests } = usesOf(state, row);
+  // Of an act that uses several powers, any one may have told the call of it: the others aren't named here.
+  const isPowerSeen = (id: string): id is ObligationId => parseId(OBLIGATION_ID, id).ok && state.sees(ctx, id);
   const names = (column: string): boolean => {
     if (column !== "subject" && column !== "decider") return false;
     const at = columns.findIndex(({ name }) => name === column);
@@ -62,10 +65,7 @@ export function actsOfTable(datasets: Datasets, ctx: CallContext, table: TableKe
   };
   return accept({
     of: frozen.of,
-    obligations:
-      frozen.of === "occurrences"
-        ? [frozen.obligation]
-        : [...new Set(rests.flat(2).filter((id): id is ObligationId => parseId(OBLIGATION_ID, id).ok))],
+    obligations: frozen.of === "occurrences" ? [frozen.obligation] : [...new Set(rests.flat(2).filter(isPowerSeen))],
     acts: events as readonly EventId[],
     columns: columns
       .filter(({ name }) => ALIKE.includes(name) && (name !== "subject_class" || frozen.classBy !== null))

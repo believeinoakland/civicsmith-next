@@ -18,7 +18,9 @@
 // Placed again while it stands, it is answered and nothing is written. Whatever state it is in, each placing and each
 // taking out stays readable (`placingsIn`). A copy put back holds each in the state it had. An event stands once, by
 // the id it stands under in `substrate/time`, though events since merged into it were placed there too. And an item the
-// call may not see is, in every answer, as though it were in none.
+// call may not see is, in every answer, as though it were in none; and so is a placing of an event that was joined to
+// another since, for whoever didn't know that event by then or before it was joined: they read the stage as they did, and
+// may place there what they see.
 
 import type {
   DateTime,
@@ -597,7 +599,7 @@ export type DocumentNotInUse = "document_not_in_use";
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
  *  member's act. An entity of a kind the definition does not follow is an argument not of its type. A stage that holds
  *  one is not refused for an item the caller may not see: both stand, and whoever may see both reads that the stage is
- *  over (`StageReading`). The caller gives their reason, which is kept; `takeOutOfStage` takes it out again. An item
+ *  over (`StageReading`), unless the two are one event. The caller gives their reason, which is kept; `takeOutOfStage` takes it out again. An item
  *  that stands there already is answered, and nothing is written (the head's rule "an item in a stage"). Rung:
  *  reasoned. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
@@ -634,7 +636,8 @@ export type NotPlaced = "not_placed";
  *  whoever may place one, a member in their own session who sees the item. From then on it counts for nothing (the
  *  head's rule "an item in a stage"); its placing and its taking out are both kept, with who, when and why
  *  (`placingsIn`). The stage may be one that the current version no longer has, and the item a document no longer in
- *  use. An item the call may not see that stands there too is neither moved nor told of. Rung: reasoned; `placeInStage`
+ *  use. What stands there too and the call isn't told of is neither moved nor told of, another placing of the same
+ *  event among it. Rung: reasoned; `placeInStage`
  *  places it again. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 export const takeOutOfStage: Op<
@@ -650,8 +653,8 @@ export const takeOutOfStage: Op<
   "authored"
 > = takeOutOfStageImpl;
 
-/** One placing of an item in a stage: the instance's progression and entity, the stage, the item as it was named, who
- *  placed it, when and why (`null` for one made before a reason was asked); and who took it out again, when and why, or
+/** One placing of an item in a stage: the instance's progression and entity, the stage, the item, an event by the id
+ *  it stands under, who placed it, when and why (`null` for one made before a reason was asked); and who took it out again, when and why, or
  *  `null` while it stands. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 export type StagePlacing = {
@@ -666,8 +669,8 @@ export type StagePlacing = {
 };
 
 /** Takes a progression, an entity, a position and a limit (at most 500), and answers a page of every placing made in
- *  that instance, those taken out again among them, in the order placed. One of an item the call may not see is left
- *  out, and nothing says so, a position included; but one of an event that went with a letter's file or with a
+ *  that instance, those taken out again among them, in the order placed. One of an item the call may not see, or of
+ *  which it isn't told (the head), is left out, and nothing says so, a position included; but one of an event that went with a letter's file or with a
  *  document, or of a document that is gone, is told of, on the first page, by `removed`, to a call that could see it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
@@ -686,7 +689,7 @@ export const placingsIn: Op<
 
 /** Takes a document or an event (by any id it answers to), a position and a limit (at most 500), and answers a page of
  *  the stages it stands in, in every instance, by entity, progression and stage; one it was taken out of again is not
- *  among them (`placingsIn` tells it). An item the call may not see is refused as unknown. */
+ *  among them (`placingsIn` tells it), nor is one where the call isn't told of any placing of it. An item the call may not see is refused as unknown. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const placingsOf: Op<
   { readonly item: string; readonly after: string | null; readonly limit: number },
@@ -755,9 +758,9 @@ export const instancesFor: Op<
 > = instancesForImpl;
 
 /** Takes the handle, a call's context and a document's or an event's id (any it answers to), and returns the keys of the
- *  progressions in a stage of which it stands, though it was placed there as an event since merged into it. The context
- *  serves only to know an event's ids: one whose event it may not see is looked for by the id given alone. Internal: it
- *  applies no sight, waits for nothing, and serves the order of work alone. */
+ *  progressions in a stage of which it stands, though it was placed there as an event since merged into it. One where
+ *  the context isn't told of any placing of it is left out, so that the order of a member's work tells of none. Internal:
+ *  it waits for nothing, and serves the order of work alone. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export const progressionsHolding: (
   calendar: Calendar,
