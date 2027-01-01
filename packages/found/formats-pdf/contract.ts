@@ -775,7 +775,16 @@ export interface PageRange {
   readonly maxBytes?: number;
 }
 
-/** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
+/** Where the lines of a page's text stand: for each, as the text's line feeds part it, its rectangle in the page's own
+ *  space, to a thousandth of a point, whatever the page is turned by; `null` for a line of white space. A rectangle goes
+ *  from a quarter of the letters' size under the baseline to three quarters above it, and from the first letter to the
+ *  last, not by their outlines; of a turned line it is the box around that. It may reach past the page's box. `null` in
+ *  place of them all where that of any line isn't known, as in a font that states no widths, or there are over 2,000. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+export type LinesPlaced = readonly (Rect | null)[] | null;
+
+/** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers, with
+ *  where the lines of each of these pages stand (`lines`, in the order of `pages`),
  *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
  *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges
  *  are the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
@@ -791,6 +800,7 @@ export interface PdfRangeReading {
   readonly count: number;
   readonly text: {
     readonly pages: readonly PageText[];
+    readonly lines?: readonly LinesPlaced[];
     readonly undetermined: readonly Marker[];
     readonly counts: { readonly chars: number; readonly undetermined: number };
   };
