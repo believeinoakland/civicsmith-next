@@ -134,7 +134,7 @@ export function lineSeenBy(organisations: Organisations, line: Id<string>): Line
       held: isHeld,
       purged: !isHeld,
       ...(isHeld ? seenBy(row) : tookToSee(row)),
-      at: text(row.made_at) as Instant,
+      at: isHeld ? (text(row.made_at) as Instant) : null,
     };
   }
   const [kept] = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE line = ${line}`);
