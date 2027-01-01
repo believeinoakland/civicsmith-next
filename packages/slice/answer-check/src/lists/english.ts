@@ -846,7 +846,7 @@ export const ENGLISH: WordLists = {
       replies request requests response responses result results review reviews rule rules section sections source sources
       study studies vote votes word words`),
   ]),
-  besideSought: new Set(words("the a an on about of for from by with")),
+  besideSought: new Set(words("the a an on about of for from to by with")),
   lookMade: new RegExp(
     `^(?:the )?(?<where>${WHERE})(?:was|were|have been|has been) (?:looked through|searched)[.,;:]*\\s*$`,
     "u",

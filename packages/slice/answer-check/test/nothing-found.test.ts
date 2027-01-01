@@ -13,7 +13,7 @@ const FINCH = answered({ id: "ENT-finch", kind: "organization", label: "Finch Ho
 /** A question about the body, with a passage that is not about it. */
 const QUESTION = answered(
   {
-    ...{ id: "Q-1", question: "Was Dray and Sons paid?", about: [{ entity: "ENT-dray" }] },
+    ...{ question: "INQ-1", words: "Was Dray and Sons paid?", about: [{ entity: "ENT-dray" }] },
     legs: [{ document: "DOC-4", quote: "The pier is closed." }],
   },
   "DOC-4",
@@ -27,6 +27,7 @@ test("that nothing was found on a body is said where the look for it was empty, 
     ON_DRAY,
     "Nothing was found on Dray.",
     "No contract with Dray and Sons was found in the documents.",
+    "No payment to Dray and Sons was found.",
     "Nothing was found on Dray and Sons in the documents.",
     "The documents were searched, and nothing was found on Dray.",
     "So far nothing about Dray and Sons was found in the files.",
@@ -68,12 +69,19 @@ test("nor is it said where the run read of the body all the same, or its name ma
   const office = answered({ id: "ENT-it", label: "Information Technology", aliases: ["IT"] });
   const hit = { key: "k", document: "DOC-2", excerpt: { text: "was paid to Dray and Sons" } };
   const paid = { id: "FACT-9", payee: "ENT-dray", passages: [{ document: "DOC-3", quote: "paid the vendor" }] };
+  const row = { tableRow: { table: "a".repeat(64), row: "3" } };
+  const fromTable = { id: "MNY-1", payee: { entity: "ENT-dray" }, source: row };
+  const line = { line: "LIN-1", of: "ENT-dray", passages: [{ document: "DOC-3", quote: "runs the office" }] };
+  const sheet = { cells: [{ row: 1, column: 1, text: "Dray and Sons" }], nextRow: null };
   const worlds: Record<string, readonly [string, readonly ReadInRun[]]> = {
     "a later look found it": [ON_DRAY, [...READ, look("content", true, "ENT-dray")]],
     "found by another look": [ON_DRAY, [...READ, look("meaning", true, "ENT-dray")]],
     "a document read names it": [ON_DRAY, [...READ, document("DOC-1", "The Council paid Dray for the pier.")]],
     "an excerpt names it": [ON_DRAY, [...READ, answered({ hits: [hit] }, "DOC-2")]],
     "a payment has it": ["No payment by Dray and Sons was found.", [...READ, answered(paid, "DOC-3")]],
+    "a payment of a table has it": ["No payment to Dray and Sons was found.", [...READ, answered(fromTable, "DOC-3")]],
+    "a line under an id of its own has it": [ON_DRAY, [...READ, answered(line, "DOC-3")]],
+    "a sheet's cell names it": [ON_DRAY, [...READ, answered(sheet, "DOC-3")]],
     "its entry names another": ["Nothing was found on Finch.", [answered(was), NO_DRAY]],
     "two have the name": ["Nothing was found on Smith.", [...smiths, look("content", false, "ENT-1")]],
     "a word like its name": ["Nothing was found on it.", [office, look("content", false, "ENT-it")]],
@@ -88,6 +96,11 @@ test("nor is it said where the run read of the body all the same, or its name ma
   const mixed = "No permit was issued to Finch Holdings, and nothing was found on Dray and Sons.";
   const rests = [words("DOC-5", "No permit was issued to Acme Paving."), EMPTY];
   assert.notEqual(why(says("not_held", mixed, ...rests), [...READ, permit]), null);
+  // What a source says of the lease would be read as said of the body.
+  const lease = document("DOC-6", "It was approved on March 3, 2019.");
+  const joined = "Nothing was found on Dray and Sons, and it was approved on March 3, 2019.";
+  const both = [words("DOC-6", "It was approved on March 3, 2019."), EMPTY];
+  assert.notEqual(why(says("not_held", joined, ...both), [...READ, lease]), null);
 });
 
 test("no look bears it out in words for a field, or in what is proposed", () => {

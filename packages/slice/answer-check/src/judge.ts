@@ -200,13 +200,12 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
   const stated = task === null ? open : statedIn(open, lists, NAMED);
   const absent = allOf(lists.absence, stated);
   if (as === "not_held") {
-    const why = absenceFails(sentence, lists, asking, sources);
+    const why = absenceFails(sentence, lists, asking);
     if (why !== null) return why;
   } else if ((absent.length > 0 || has(lists.nowhere, stated)) && !putBack(absent)) {
     // That a source tells of something absent is that source's to say; that a source doesn't tell of it is a look's.
     const looked =
-      absenceFails(sentence, lists, asking, sources) === null ||
-      (as !== "joins" && stands(sources, { rule: as === "rule" }));
+      absenceFails(sentence, lists, asking) === null || (as !== "joins" && stands(sources, { rule: as === "rule" }));
     if (!looked) return as === "rule" ? "rule_not_read" : "absence_not_looked";
   }
 
@@ -423,15 +422,10 @@ function tiesOnly(sentence: string, lists: WordLists, asking: Asking, back: bool
 }
 
 /** Why it can't be said that something is absent, `null` where it can: one part of the sentence at least says that
- *  nothing was found on a thing whose look came back empty, and each other says that too, that the look was made, or what
- *  the sources say. A look bears out no more than that one closed form, with the thing named whole as its own entry
- *  names it, and with nothing told beside (rule: that nothing was found). */
-function absenceFails(
-  { text, whole }: Sentence,
-  lists: WordLists,
-  asking: Asking,
-  sources: readonly Sources[],
-): SentenceWithheld | null {
+ *  nothing was found on a thing whose look came back empty, and each other says that too, or that the look was made. A
+ *  look bears out no more than that one closed form, with the thing named whole as its own entry names it, and with
+ *  nothing told beside (rule: that nothing was found): what a source says of "it" would be read as said of that thing. */
+function absenceFails({ text, whole }: Sentence, lists: WordLists, asking: Asking): SentenceWithheld | null {
   const { as, rested, readings } = asking;
   // As it is written, since a name that was read is written over by now; what a quote says is its document's.
   const isOver = (at: number): boolean => text[at] === QUOTED || text[at] === NAMED;
@@ -443,15 +437,12 @@ function absenceFails(
     for (const name of names)
       for (let at = placeIn(name, named); at !== null; at = placeIn(name, named))
         named = blank(named, at, at + name.length, NAMED);
-    let from = named.search(/\S/u);
     let absent = false;
     let told: SentenceWithheld | null = null;
     // A list of places is one with what was sought there, so a part is what stands between two statements.
     for (const part of plainly(named)
       .trim()
       .split(/(?<=[,:;]) (?=(?:and|but|no|nothing) )/u)) {
-      const said = seen.slice(from, from + part.length);
-      from += part.length + 1;
       const found = lists.notFound.map((like) => like.exec(part)).find((one) => one !== null) ?? null;
       const made = lists.lookMade.exec(part);
       if (names.length > 0 && found !== null && isOfNamed(found.groups ?? {}, lists)) {
@@ -459,8 +450,6 @@ function absenceFails(
         continue;
       }
       if (names.length > 0 && made !== null && isLookedIn(made.groups?.where, lists)) continue;
-      const how: How = { beside: NO_WORDS, cause: null, rule: false, names: false, asAsked: false };
-      if (sources.length > 0 && borne(said, sources, lists, how)) continue;
       told ??=
         found !== null || made !== null || has(lists.absence, part) || has(lists.nowhere, part)
           ? "absence_not_looked"
