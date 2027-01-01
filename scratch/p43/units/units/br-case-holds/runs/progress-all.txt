@@ -88,3 +88,14 @@
 03:25:50 stopped
 03:29:13 slice/case-checks duty-not-shown FAILED 1
 03:29:13 stopped
+03:31:02 slice/case-checks person-facts passed
+03:32:18 slice/case-checks duty-not-shown passed
+03:32:55 slice/case-checks event-not-shown FAILED 1
+03:32:55 stopped
+03:36:10 slice/case-checks event-not-shown passed
+03:36:38 slice/case-checks form-before passed
+03:37:45 slice/case-checks law-not-shown passed
+03:39:32 slice/case-checks legs FAILED 1
+03:39:32 stopped
+03:40:59 slice/case-checks legs FAILED 1
+03:40:59 stopped

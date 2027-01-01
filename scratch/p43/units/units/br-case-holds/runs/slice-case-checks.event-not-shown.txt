@@ -39,3 +39,5 @@ test at ../../../tools/workers-test/suite.ts:124:17
     remote: true,
     [cause]: undefined
   }
+FAILED: packages/slice/case-checks/test/event-not-shown.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

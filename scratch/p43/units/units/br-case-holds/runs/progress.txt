@@ -1,2 +1,5 @@
-03:31:02 slice/case-checks person-facts passed
-03:32:18 slice/case-checks duty-not-shown passed
+03:43:28 slice/case-checks list-not-shown passed
+03:43:48 slice/case-checks name-told passed
+03:44:17 slice/case-checks not-told passed
+03:44:46 slice/case-checks open-words passed
+03:45:10 slice/case-checks over-archive passed
