@@ -45,6 +45,11 @@ export function fromNamed(from: From): View {
     card: [words],
   });
 }
+type InText = Pick<Extract<From, { readonly fact: unknown }>, "inText">;
+/** That an amount wasn't found in the words cited for it: then it is a member's, and never told as the source's. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+const amountUnfound = ({ inText }: InText): View | null =>
+  inText?.amount === false ? said("screen.money.amount-not-found") : null;
 /** Where a figure of the record comes from, with its grade and what is to be known of it. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 // canon:m0pr7j — A success record may carry figures computed from cited sources
@@ -63,6 +68,7 @@ export function figureShown(
             letter: earned.letter,
             ...("author" in earned && { because: called(earned.author) }),
           });
+  const unfound = "fact" in from ? amountUnfound(from) : null;
   return layout(
     "stack",
     lineApart(fromNamed(from), graded),
@@ -79,6 +85,7 @@ export function figureShown(
           from.why === null ? null : undetermined(said(codeWord("money", from.why))),
           from.otherStates === "none_said" ? null : said(`screen.matter.other-states-${from.otherStates}`),
         ),
+    unfound === null ? null : small(unfound),
     wentFrom(view, removed),
   );
 }
@@ -91,7 +98,11 @@ export const figureAsItWas = ({ from, value }: Pick<FigureRead, "from" | "value"
     ? null
     : {
         from: "fact" in from ? { fact: String(from.fact) } : { calculation: String(from.calculation) },
-        shown: line(value === null ? null : strong(valueShown(value)), fromNamed(from)),
+        shown: line(
+          value === null ? null : strong(valueShown(value)),
+          fromNamed(from),
+          "fact" in from ? amountUnfound(from) : null,
+        ),
       };
 
 type Fact = Answer<"moneyOf">["items"][number];
@@ -129,6 +140,8 @@ function factSaid(things: Things, fact: Fact): View {
       : said(codeWord("calc.standing", standing.standing)),
     otherStates.length === 0 ? null : said("screen.matter.other-states-held"),
     "passage" in source ? documentNamed(things, String(source.passage.document)) : null,
+    amountUnfound(fact),
+    fact.inText?.period === false ? said("screen.money.year-not-found") : null,
   );
 }
 

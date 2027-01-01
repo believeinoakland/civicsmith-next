@@ -24,6 +24,7 @@ import {
   sourceSight,
   withdrawnOf,
 } from "./facts.ts";
+import { inTextOf } from "./in-text.ts";
 import { isGivenAll, unprinted } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
@@ -470,6 +471,7 @@ export class Figures {
           standingRemoved: standingRemoved(this.#state, this.#ctx, row),
           place: state.place,
           laterThan: state.laterThan,
+          ...inTextOf(row),
           ...(isKept ? { membersOnly: true as const } : {}),
         };
       }),

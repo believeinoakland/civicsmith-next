@@ -47,6 +47,9 @@
       "path": "../../fleet/sheet-worker"
     },
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/civil-time"
     },
     {

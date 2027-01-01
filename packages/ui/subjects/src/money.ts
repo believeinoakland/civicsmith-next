@@ -320,6 +320,20 @@ function moneyOn(view: MoneyView, id: string): View {
   );
 }
 
+/** How many figures were included in a trail, and how many of these were withdrawn since, where each was read: the picture
+ *  leaves those out. */
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+function countSaid({ given: { included }, more }: SetRead): View {
+  const read = included.flatMap(({ fact }) => {
+    const one = more[fact];
+    return one?.is === "read" ? [one.value.given.fact] : [];
+  });
+  const withdrawn = read.filter((fact) => fact.withdrawn !== null).length;
+  return read.length < included.length || withdrawn === 0
+    ? said({ key: "screen.money.count", values: { count: included.length } })
+    : said({ key: "screen.money.count-withdrawn", values: { count: included.length, withdrawn } });
+}
+
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 const waysOn = (id: string | null): ViewPart =>
   layout(
@@ -462,11 +476,11 @@ export const moneyTrail: Screen<Reads, Memory> = {
           given === null
             ? "screen.money.title"
             : { thing: called(given.label), card: [said(codeWord("money", given.purpose))] },
-          given === null
+          given === null || set.is !== "read"
             ? null
             : inLine(
                 said(codeWord("money", given.purpose)),
-                said({ key: "screen.money.count", values: { count: given.included.length } }),
+                countSaid(set.value),
                 said({ key: "screen.money.started-by", values: { member: given.by } }),
                 given.reason === null ? null : written(given.reason),
               ),

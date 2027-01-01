@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
@@ -8218,9 +8219,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "because by then the decision that enacted the rule, or the one that ended it, was reversed or amended by a later one, or may have been, so it isn't known whether the rule still stood",
   },
   "screen.due-date.started-by": { en: "What started it" },
-  "screen.due-date.starts-received": { en: "Received by the office on" },
-  "screen.due-date.starts-sent": { en: "Sent on" },
-  "screen.due-date.starts-service": { en: "Served on" },
+  "screen.due-date.starts-received": { en: "Counted from the day given for when the office received it:" },
+  "screen.due-date.starts-sent": { en: "Counted from the day given for when it was sent:" },
+  "screen.due-date.starts-service": { en: "Counted from the day given for when it was served:" },
   "screen.due-date.stated-day": { en: "The day it states" },
   "screen.due-date.stated-in": { en: "Stated in" },
   "screen.due-date.take-back": { en: "Take back" },
@@ -14374,6 +14375,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
+    | keyof typeof FIGURE_SCREEN_WORDS
     | keyof typeof TIME_SCREEN_WORDS
     | keyof typeof TWICE_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
@@ -14393,6 +14395,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
+  typeof FIGURE_SCREEN_WORDS &
   typeof TIME_SCREEN_WORDS &
   typeof TWICE_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
@@ -14408,6 +14411,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...RECIPE_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
+  ...FIGURE_SCREEN_WORDS,
   ...TIME_SCREEN_WORDS,
   ...TWICE_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,

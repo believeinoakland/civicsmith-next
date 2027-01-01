@@ -224,6 +224,7 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
       standing: fact.standing.standing,
       why: "why" in fact.standing ? fact.standing.why : null,
       otherStates: told.length > 0 ? "held" : others.length > 0 ? "withheld" : "none_said",
+      ...(fact.inText === undefined ? {} : { inText: fact.inText }),
     },
     value: isWithdrawn ? null : { figure: fact.figure },
     grade: isWithdrawn ? null : fact.grade.reading,

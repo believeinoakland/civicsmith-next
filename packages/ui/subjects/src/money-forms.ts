@@ -41,6 +41,7 @@ import { checksOn } from "./money-checks.ts";
 import {
   amountOf,
   cleared,
+  doubtsOf,
   hasMoved,
   type MoneyView,
   partySaid,
@@ -406,6 +407,7 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
             const others = toBring(items).map((fact) => ({
               id: fact.id as string,
               figure: called(amountOf(fact)),
+              doubts: doubtsOf(fact),
               words: inLine(
                 said(codeWord("money", fact.kind)),
                 said(codeWord("money", fact.stage ?? fact.phase)),
@@ -425,12 +427,12 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
                   )
                 : layout(
                     "sheet",
-                    ...others.map(({ id, figure, words }) =>
+                    ...others.map(({ id, figure, words, doubts }) =>
                       row({
                         key: id,
                         mark: withIcon("money"),
                         words: strong(link(moneyAt(id), figure)),
-                        beneath: inLine(words, alike.has(id) ? identifier(id) : null),
+                        beneath: inLine(words, alike.has(id) ? identifier(id) : null, ...doubts),
                         says: inOrOut(set, id),
                       }),
                     ),

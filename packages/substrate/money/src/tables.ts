@@ -38,7 +38,8 @@ const table = (
  *  its source and sight; the
  *  position of its withdrawal is then that of its removal, which the feed doesn't tell. A fact from a table holds the
  *  document that its binding named as it was written (`table_document`), by which it is known to be gone though the
- *  binding is answered no more: `null` where none was named, or that wasn't kept. */
+ *  binding is answered no more: `null` where none was named, or that wasn't kept. `in_text` is what was found of the
+ *  amount and the period in the passage that it cites (`FigureInText`), `null` where nobody asked. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -71,6 +72,7 @@ export const FACT = table(
       sql`ALTER TABLE ${t} ADD COLUMN standing_passage TEXT`,
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN table_document TEXT`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN in_text TEXT`],
   ),
 );
 
