@@ -77,7 +77,7 @@ function notRead(given: AnswerSearched["notRead"]): readonly View[] {
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function searchedShown(searched: AnswerSearched): View {
-  const { answers, notAnswered, counted, mayBeMore, read } = searched;
+  const { answers, notAnswered, counted, mayBeMore, withoutDay, read } = searched;
   const unread = notRead(searched.notRead);
   const searchedFor = (byAi: boolean) => searched.words.flatMap((one) => (one.byAi === byAi ? [one.says] : []));
   return layout(
@@ -108,6 +108,9 @@ export function searchedShown(searched: AnswerSearched): View {
       "small",
       sentences(
         said({ key: "screen.assistant.pages-read", values: { pages: read.pages, papers: read.papers } }),
+        withoutDay === null || withoutDay === 0
+          ? null
+          : said({ key: "screen.assistant.papers-dayless", values: { count: withoutDay } }),
         unread.length === 0 ? said("screen.assistant.all-read") : null,
       ),
     ),

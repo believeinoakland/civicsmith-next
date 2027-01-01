@@ -60,6 +60,7 @@ export const Cases = casesObject({
     assert.deepEqual(searched(run), {
       ...{ answers: "all", notAnswered: [], differ: [0, 1], notes: [], counted: null, mayBeMore: false },
       ...{ words: [...OWN, { says: "fee", byAi: true }], read: { pages: 2, papers: 2 } },
+      ...{ days: [], withoutDay: null },
       notRead: {
         ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: null },
         ...{ isBeside: false, isAllSearchable: true },

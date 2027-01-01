@@ -21,6 +21,7 @@ const RESULT: RunResult = {
   ],
   searched: {
     ...{ answers: "all", notAnswered: [], differ: [0, 1], counted: null, mayBeMore: false, words: [] },
+    ...{ days: [], withoutDay: null },
     notes: [
       { at: 0, why: "asks" },
       { at: 1, why: "with_next", ends: 28 },

@@ -876,6 +876,7 @@ import {
   registerHypothesisTest as tiesHypotheses,
 } from "@civicsmith/substrate-ties";
 import {
+  daysStated,
   eventKinds,
   registerHypothesisTest as eventsHypotheses,
   eventsOutside,
@@ -2933,6 +2934,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         (ctx, project, ask) => officeActsWorkStands(officeActs, ctx, project, ask),
       ),
       wordsForgetters: () => wordsForgetters(bound.work),
+      paperDays: (ctx, papers) => daysStated(time, ctx, papers),
     }),
   );
   assistantMade = assistant;

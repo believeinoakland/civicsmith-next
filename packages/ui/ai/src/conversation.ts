@@ -3,10 +3,12 @@
 // cost. What a teammate asked is shown without what was said.
 
 import { actWords, type CodeIn, codeWord, say, type WordKey } from "@civicsmith/edge-words";
+import type { AnswerSearched } from "@civicsmith/slice-answer-check";
 import type { ASSISTANT_LIMITS, WrongBecause } from "@civicsmith/slice-assistant";
 import {
   act,
   called,
+  day,
   facts,
   field,
   figure,
@@ -485,18 +487,31 @@ function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: T
 
 // ---- what it came to ----
 
-/** What a sentence rests on: each thing by its name, with the words quoted on its card; and where it was looked for, with
+/** Where in its paper something stands, as its reader writes that. */
+function addressSaid(address: string): View | null {
+  const [, page] = /^page (\d+)$/.exec(address) ?? [];
+  if (page !== undefined) return said({ key: "screen.document.page", values: { page: Number(page) } });
+  return address === "" ? null : called(address);
+}
+type Days = AnswerSearched["days"];
+/** What a sentence rests on: each thing by its name, with the words quoted on its card, its page, and its paper's day where one is
+ *  told, by the kind of date that gives it, since a meeting's is none of the paper's own; and where it was looked for, with
  *  whether it was found. Beneath one that found nothing stands always what it never counts, whether or not there is any. */
 // canon:jyarfw — The assistant panel
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View | null {
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+function restsShown(rests: Sentence["rests"], { names, known }: Speaking, days: Days = []): View | null {
   const things = rests.flatMap((one) => {
     if (one.on === "held") return [named(one.id, names, known)];
     if (one.on === "look") return [];
     const name = documentCalled(one.document, names);
     const shown = name === null ? said("screen.document.a-document") : called(name);
-    return [thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] })];
+    const paper = thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] });
+    return [line(paper, addressSaid(one.address))];
   });
+  const dated = days
+    .filter(({ document }) => rests.some((one) => one.on === "words" && one.document === document))
+    .map(({ kind, day: at }) => together(said(codeWord("time", kind)), called(": "), day(at), called(".")));
   const looks = [true, false].flatMap((found) => {
     const levels = rests.flatMap((one) => (one.on === "look" && one.found === found ? [one.level] : []));
     if (levels.length === 0) return [];
@@ -511,11 +526,11 @@ function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View 
   return layout(
     "small",
     things.length === 0 ? null : [said("screen.assistant.rests-on"), space, listing(...things), called(". ")],
-    sentences(...looks, ...(isEmpty ? uncounted.map((one) => said(one)) : [])),
+    sentences(...dated, ...looks, ...(isEmpty ? uncounted.map((one) => said(one)) : [])),
   );
 }
-const spokenShown = (sentences: readonly Sentence[], at: Speaking): readonly View[] =>
-  sentences.map((one) => layout("stack", paragraph(spoken(one.words)), restsShown(one.rests, at)));
+const spokenShown = (sentences: readonly Sentence[], at: Speaking, days: Days = []): readonly View[] =>
+  sentences.map((one) => layout("stack", paragraph(spoken(one.words)), restsShown(one.rests, at, days)));
 
 /** That something was left out, and why, each reason once; and of a verdict, where one is stated instead. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -566,7 +581,8 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
       // out, and nothing more but what each sentence is that they still see.
       const { searched = { withheld: true, notes: [] } } = result;
       const { notes } = searched;
-      const shown = spokenShown(namedAlone(result.sentences, notes), at);
+      const days = "withheld" in searched ? [] : searched.days;
+      const shown = spokenShown(namedAlone(result.sentences, notes), at, days);
       const papers = "withheld" in searched ? { differ: [], notes } : searched;
       return layout(
         "stack",

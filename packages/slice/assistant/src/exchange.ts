@@ -33,6 +33,7 @@ import type { Within } from "@civicsmith/slice-find";
 import { refusedEnd } from "./choosing.ts";
 import type { AtWork, Came } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
+import { dayOf, daysTold, daysWith, type PaperDays } from "./paper-days.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
 import { type Hit, keyOf, type PaperRead, type Room, type Searched, searchedFor } from "./searching.ts";
@@ -53,7 +54,8 @@ type LookedThrough = Pick<AnswerSearched, "words" | "read" | "notRead">;
  *  - `search`: the program looks for them, and among what was `left`. Without a new page it ends with the first answer.
  *  - `more`: the question is asked of the new pages, with the sentences of the `first` answer before them.
  *
- *  `left` is `null` where there is nothing to look for: everything went in, or it was looked for. */
+ *  `left` is `null` where there is nothing to look for: everything went in, or it was looked for. `days` are those of the papers of
+ *  both messages. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export type Exchange = {
   readonly stage: "first" | "words" | "search" | "more";
@@ -62,6 +64,7 @@ export type Exchange = {
   /** The message that was last given out, by its id. A reply is read against that one alone. */
   readonly sent: string | null;
   readonly looked: LookedThrough;
+  readonly days: PaperDays;
   readonly left: Left | null;
   readonly words: readonly string[];
   readonly first: { readonly came: AnswerFromRecord; readonly papers: readonly RecordPaper[] } | null;
@@ -81,15 +84,15 @@ const ROOM: Room = {
   sizeOf: (title, text) =>
     title.length + LINE + text.length + NUMBER * ((text.match(/\n|[.!?;:]["')\]]*\s/gu)?.length ?? 0) + 1),
 };
-/** The papers as the job takes them, each page by the address that its quotes are kept by. A paper's own day isn't known. */
-const papersOf = (papers: readonly PaperRead[]): readonly RecordPaper[] =>
+/** The papers as the job takes them, each with its day, and each page by the address that its quotes are kept by. */
+const papersOf = (papers: readonly PaperRead[], days: PaperDays): readonly RecordPaper[] =>
   papers.flatMap(({ document, title, pages }) => {
     const given = pages.flatMap(({ place, text }) =>
       place.ref === undefined
         ? []
         : [{ address: place.ref, page: place.page === undefined ? null : place.page + 1, text }],
     );
-    return given.length === 0 ? [] : [{ id: document, title, day: null, pages: given }];
+    return given.length === 0 ? [] : [{ id: document, title, ...dayOf(days, document), pages: given }];
   });
 const questionOf = (state: State, run: AtWork): string => {
   const asked = askedOf(state, run, run.work.answer)?.asked ?? null;
@@ -239,14 +242,21 @@ async function looksFurther(
   }
   // Where a look was refused, it may be that the run may go on no more, or that something it read went.
   if ((await enters(state, held, step, true)) === null) return "halted";
-  const found = papersOf(further.papers);
+  const before = { asked: papers.map(({ id }) => id), days: kept.days };
+  const days = daysWith(
+    state,
+    ctx,
+    further.papers.map(({ document }) => document),
+    before,
+  );
+  const found = papersOf(further.papers, days);
   const looked = lookedFurther(kept.looked, further, [...papers, ...found]);
   if (found.length === 0) {
     const result = resultOf(state, ctx, run, { ...kept, looked }, came);
     return { came: "done", writes: (tx) => putWords(tx, run, answer, "result", result) };
   }
   const more: Exchange = {
-    ...{ stage: "more", state: null, sent: null, looked, left: null, words: [], first: kept.first },
+    ...{ stage: "more", state: null, sent: null, looked, days, left: null, words: [], first: kept.first },
     papers: [
       ...named.map((paper) => ({ ...paper, pages: found.find(({ id }) => id === paper.id)?.pages ?? [] })),
       ...found.filter(({ id }) => !named.some((paper) => paper.id === id)),
@@ -304,10 +314,15 @@ export async function prepares(
       await comes(state, ctx, held, step, end);
       return "halted";
     }
-    const papers = papersOf(searched.papers);
+    const days = daysWith(
+      state,
+      ctx,
+      searched.papers.map(({ document }) => document),
+    );
+    const papers = papersOf(searched.papers, days);
     const exchange: Exchange = {
       ...{ stage: "first", papers, state: null, sent: null, looked: lookedThrough(searched, papers) },
-      ...{ left: leftBy(searched), words: [], first: null },
+      ...{ days, left: leftBy(searched), words: [], first: null },
     };
     return keeps(state, held, { ctx, run }, exchange);
   });
@@ -452,6 +467,10 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
     one === null ? null : shown.slice(0, at).filter((other) => other !== null).length,
   );
   const isAll = shown.every((one) => one !== null);
+  const shows = came.sentences.flatMap(({ paper }, n) => (shown[n] === null ? [] : [paper]));
+  const read = [...(kept.first?.papers ?? []), ...kept.papers].flatMap(({ id, pages }) =>
+    pages.length > 0 ? [id] : [],
+  );
   return {
     is: "answer",
     sentences: shown.filter((one) => one !== null),
@@ -476,6 +495,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
       }),
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,
+      ...daysTold(kept.days, questionOf(state, run), { shows, read }),
       ...kept.looked,
     },
   };

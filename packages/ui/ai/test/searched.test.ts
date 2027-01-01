@@ -10,6 +10,7 @@ import { answered } from "./given.ts";
 
 const WHOLE: AnswerSearched = {
   ...{ answers: "all", notAnswered: [], differ: [], notes: [], counted: null, mayBeMore: false, words: [] },
+  ...{ days: [], withoutDay: null },
   read: { pages: 2, papers: 1 },
   notRead: {
     ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: 0 },

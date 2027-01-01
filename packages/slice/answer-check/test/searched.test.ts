@@ -34,6 +34,7 @@ const SEARCHED: AnswerSearched = {
   notes: [{ at: 0, why: "asks" }],
   counted: null,
   mayBeMore: false,
+  ...{ days: [], withoutDay: 1 },
   words: [{ says: "bond", byAi: false }],
   read: { pages: 5, papers: 2 },
   notRead: {

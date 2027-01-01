@@ -245,7 +245,7 @@ import type {
   Chosen,
   ProviderTrouble,
 } from "@civicsmith/slice-ai-use";
-import type { AccusingFinder, RunResult } from "@civicsmith/slice-answer-check";
+import type { AccusingFinder, AnswerSearched, RunResult } from "@civicsmith/slice-answer-check";
 import type {
   Bias,
   RemadeElsewhere,
@@ -411,7 +411,9 @@ export type ExploringAccount = {
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
  *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI
  *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. `jobs` are those that may start through the
- *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. */
+ *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. `paperDays`: the one
+ *  day by which each of some papers may be told, with the kind of date that gives it, as the call may see it (`daysStated` of
+ *  `substrate/time`); where it isn't given no paper has one, and nothing is said of that. */
 // canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
@@ -463,6 +465,10 @@ export type AssistantStart = {
   readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
   readonly wordsForgetters: () => ReturnType<typeof wordsForgetters>;
   readonly jobs?: readonly JobName[];
+  readonly paperDays?: (
+    ctx: CallContext,
+    papers: readonly Id<string>[],
+  ) => readonly (Omit<AnswerSearched["days"][number], "document"> | null)[];
   readonly clock: Clock;
   readonly randomness: Randomness;
 };

@@ -20,6 +20,7 @@
 import type { CodeName, Job, Outcome } from "@civicsmith/found-ai-exchange";
 import { anotherAccount as anotherAccountImpl } from "./src/another-account.ts";
 import { carriedOut as carriedOutImpl } from "./src/carried-again.ts";
+import { dayInWords as dayInWordsImpl } from "./src/days.ts";
 import { daysToGoBy as daysToGoByImpl } from "./src/days-gone-by.ts";
 import { forAndAgainst as forAndAgainstImpl } from "./src/for-and-against.ts";
 import { answerFromRecord as answerFromRecordImpl } from "./src/from-record.ts";
@@ -545,15 +546,19 @@ export const carriedOut: (
 
 /** Some of a paper, page by page, in the paper's own order. `id` and `address` are the caller's own, which an AI is never told, and
  *  `page` is the number that a page has in its paper, from 1, or `null` where it has none. `day` is the paper's own as the record
- *  states it, or `null` where it states none: a day on which it came in or was changed is no such day. An AI is told the title, the
+ *  states it, as `dayInWords` writes it, or `null` where it states none: a day on which it came in or was changed is no such day.
+ *  `isMeetingDay`: it is that of a meeting, and the paper's own isn't known; it is then told as such. An AI is told the title, the
  *  day and the numbers of the pages shown, and which pages between two of them it isn't shown: the caller gives numbers only where the
  *  member may know of the pages between. */
 export type RecordPaper = {
   readonly id: string;
   readonly title: string;
   readonly day: string | null;
+  readonly isMeetingDay?: boolean;
   readonly pages: readonly { readonly address: string; readonly page: number | null; readonly text: string }[];
 };
+/** A day, given as YYYY-MM-DD, as an AI is told it: "14 March 2051", so that none is read month first or day first. */
+export const dayInWords: (day: string) => string = dayInWordsImpl;
 /** A sentence, a heading or a table's row of a page, in the page's own words. */
 export type PaperSentence = { readonly paper: string; readonly address: string; readonly text: string };
 /** The same with the other places where it stands word for word, of those that were named. */

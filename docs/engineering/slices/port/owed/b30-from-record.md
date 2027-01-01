@@ -8,7 +8,7 @@ Nothing of its own.
 
 ## Owed by others
 
-- `slice/assistant`, before the offer: a paper's own `day`, which it gives as `null` for now, so that a member isn't told the day beside a sentence. It may be only one that the record states, never the day on which the paper came in.
+Nothing: a paper's own day is given since item 1415 ([`b31-after.md`](b31-after.md)), only as the record states it, never the day on which the paper came in.
 
 ## Must act
 
