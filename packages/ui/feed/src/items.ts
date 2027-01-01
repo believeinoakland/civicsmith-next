@@ -487,6 +487,10 @@ async function workItem(
   const told = await toldOf(state, ctx, held, true);
   if (told === null) return null;
   const { has, isTaken } = told;
+  // One truth for all who are told of it: it is whoever asked's until another takes it, and nobody's only once they
+  // can't act on it any more.
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  const isOf = has === null ? null : ([{ to: "member", member: has }] as const);
   const { says, subject, over, words: own, case: under } = told.asked;
   const isMine = held.asker === ctx.caller;
   const said = isMine ? says : byOther(says);
@@ -509,10 +513,10 @@ async function workItem(
           kind: FEED_ITEMS.workToTake,
           detail: item.summary,
           options: [on(takeAsked, null)],
-          addressed: "all_who_see",
+          addressed: isOf ?? "all_who_see",
         }
       : null;
-  if (has === null) return null;
+  if (isOf === null) return null;
   // Of one marked done it is told what it was, whatever became of a run.
   const run = held.done ? null : await runOf(state, ctx, held, says);
   if (run?.stands === "works") return null;
@@ -534,7 +538,7 @@ async function workItem(
       ...(from !== null && { from }),
     }),
     options,
-    addressed: [{ to: "member", member: has }],
+    addressed: isOf,
   };
 }
 const worksAsked = (state: State) => (ctx: CallContext) => {

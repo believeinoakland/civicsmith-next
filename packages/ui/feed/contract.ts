@@ -1094,7 +1094,10 @@ export const startAssistantOn: Op<
  *  of its own: it is removed there by `expunge_from_assistant`. `others` are the members who gave it to the assistant
  *  besides, each of whom alone can remove it from theirs: only those are named who are in a project it concerns together with
  *  the caller. Whoever shows this says every time that there may be more, since to say it only where there are would tell
- *  of a project hidden from the caller. It asks for the password. */
+ *  of a project hidden from the caller. It asks for the password. Words expunged as confidential while a
+ *  litigation hold stands go out of sight at once all the same, and a locked copy of them stays until a day after the
+ *  last hold in the team has ended; but where nobody but the caller was ever told of them, only if the caller was told
+ *  of a hold and says that they bear on it. Where no locks are registered such an expunging is refused meanwhile. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const expungeAskedWords: Op<
@@ -1142,12 +1145,13 @@ export const FEED_ITEMS: {
    *  or what another did (`by_`). `detail` says why it can't be done any more, else how the assistant's run for it stands,
    *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which
    *  may be `null`; of `by_`, `by`; of `passed_on`, `from`; and, of a run that has ended, `proposed`. Among its options are
-   *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one that is shared, `take_asked`,
-   *  `forward_asked` and `let_go_asked`, as each could be done now. */
+   *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one
+   *  that is shared, `forward_asked` and `let_go_asked`, as each could be done now. */
   // canon:6mjkke — Your queue
   readonly workAsked: ItemKind<AskedSays | AskedSaysOfOther | AskedOver | AskedRunSays | "passed_on">;
   /** Work that another asked for and nobody has taken: to the joined members of a project it concerns, while it can be done.
-   *  A Status item, whose option is `take_asked`. Its values are `by` and `words`, which may be `null`. */
+   *  A Status item, whose option is `take_asked`. It is addressed to whoever asked, who has it until then, and to all who
+   *  see it only where they can't act on it any more. Its values are `by` and `words`, which may be `null`. */
   // canon:6mjkke — Your queue
   // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
   readonly workToTake: ItemKind<AskedSaysOfOther>;

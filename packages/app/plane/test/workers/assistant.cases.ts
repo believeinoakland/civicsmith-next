@@ -229,7 +229,7 @@ export const Cases = casesObject({
         (one) => one.subject.id === question,
       );
       const [wizard = assert.fail("nothing is in the queue")] = (await queue()).filter((one) => one.id !== item.id);
-      assert.deepEqual(await stands(item.id), ["hypotheses", ["start_assistant_on", "take_asked", "forward_asked"]]);
+      assert.deepEqual(await stands(item.id), ["hypotheses", ["start_assistant_on", "forward_asked"]]);
       assert.deepEqual(await stands(wizard.id), ["script", []]);
       assert.equal((await sends("start_assistant_on", { item: wizard.id })).code, "not_for_assistant");
 
@@ -237,7 +237,7 @@ export const Cases = casesObject({
       // shared with the project.
       const kept = { what: { kind: "project", project }, reason: "It names a source." };
       await asks("keep_from_ai", { ...kept, on: true });
-      assert.deepEqual(await stands(item.id), ["hypotheses", ["take_asked", "forward_asked"]]);
+      assert.deepEqual(await stands(item.id), ["hypotheses", ["forward_asked"]]);
       await asks("keep_from_ai", { ...kept, on: false });
 
       await again();

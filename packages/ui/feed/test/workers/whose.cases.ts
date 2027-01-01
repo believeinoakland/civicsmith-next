@@ -1,0 +1,51 @@
+// One request is the same member's to everybody who is told of it.
+import assert from "node:assert/strict";
+import type { WorkRequest } from "@civicsmith/kernel-work";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { TIPS, value } from "@civicsmith/world";
+import { askedOfThing, FEED_ITEMS, letGoAsked, memberRoute, takeAsked } from "../../contract.ts";
+import { type FeedWorld, world } from "./world.ts";
+
+const PIER = "INQ-1";
+const ID = "work-1";
+/** What an item says of whose it is, and what it offers. */
+const told = async (w: FeedWorld, who: string, kind: "workAsked" | "workToTake") =>
+  (await w.ofKind(who, FEED_ITEMS[kind])).map(({ addressed, whose, options }) => [
+    addressed,
+    whose,
+    options.map(({ op }) => op.name),
+  ]);
+
+export const Cases = casesObject({
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  "what one asked is theirs to them and to the others, until somebody takes it; and they aren't offered to take it themselves":
+    async (state, env) => {
+      const w = world(state, env);
+      w.said.questions.set(PIER, { title: "Who let the pier?" });
+      const route = memberRoute(w.said.handle ?? assert.fail("the feed has not started"));
+      const ask = { of: [PIER, TIPS], words: "Look at the pier's lease" };
+      const request = { id: ID, kind: "hypotheses", receiver: "propose_hypothesis", ask, subject: null };
+      value(await route.take(await w.as("bo"), request as never as WorkRequest));
+      const item = `feed-10:${ID}`;
+      const asker = [{ to: "member", member: "bo" }];
+      assert.deepEqual(await told(w, "bo", "workAsked"), [[asker, "mine", ["forward_asked"]]]);
+      assert.deepEqual(await told(w, "ann", "workToTake"), [[asker, null, ["take_asked"]]]);
+      const page = async (who: string) => {
+        const { asked } = await w.done(who, askedOfThing, { of: { kind: "question", id: PIER } });
+        return asked.map(({ with: has, taken, mayTake }) => [has, taken, mayTake]);
+      };
+      assert.deepEqual([await page("bo"), await page("ann")], [[["bo", false, false]], [["bo", false, true]]]);
+
+      await w.done("ann", takeAsked, { item });
+      const taker = [{ to: "member", member: "ann" }];
+      assert.deepEqual(await told(w, "ann", "workAsked"), [[taker, "mine", ["forward_asked", "let_go_asked"]]]);
+      assert.deepEqual([await told(w, "bo", "workAsked"), await told(w, "bo", "workToTake")], [[], []]);
+      await w.done("ann", letGoAsked, { item });
+      assert.deepEqual(await told(w, "ann", "workToTake"), [[asker, null, ["take_asked"]]]);
+
+      // With whoever asked gone it is nobody's, and that is said.
+      w.here.members.set("bo", { ...(w.here.members.get("bo") ?? assert.fail()), active: false });
+      assert.deepEqual(await told(w, "ann", "workToTake"), [["all_who_see", null, ["take_asked"]]]);
+    },
+});
