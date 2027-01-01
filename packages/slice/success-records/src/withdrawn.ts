@@ -15,11 +15,17 @@
 // of it is (`ActToCall`), so `actIs` is asked of each such, and never `eventIs` alone.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
-import { expungedAt } from "@civicsmith/kernel-record";
 import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { type DeterminationId, determinationLine, determinationSight } from "@civicsmith/slice-determinations";
-import { type Event, eventIdsSeen, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+import {
+  eventAttestedOnce,
+  eventIdsSeen,
+  eventKnownAs,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+} from "@civicsmith/substrate-time";
 import { countsIn } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
 import { ownSight } from "./own-acts.ts";
@@ -27,13 +33,21 @@ import type { State } from "./state.ts";
 
 export type EventIs = "counts" | "withdrawn" | "unseen";
 /** Whether what a project reads by the id of an event is another one, which was joined into it once all that the project knew of
- *  it was withdrawn: it is told nothing then of what was kept by that id before, and more was withdrawn for it than of the
- *  other. Of each attestation that it knows the other by, one it sees, one was withdrawn or one is gone. */
-function isOtherSince({ given: { time, record } }: State, own: CallContext, event: string, read: Event): boolean {
-  if (knownBy(time, own, event as Id<string>, null).length > 0) return false;
-  const [{ by } = { by: [] }] = eventIdsSeen(time, own, event as Id<string>);
-  const held = by.filter(({ documents }) => documents.every((one) => expungedAt(record, one) === null));
-  return read.attestations.length + eventWithdrawn(time, own, event, true).length > held.length;
+ *  it was withdrawn: it is told nothing then of what was kept by that id before, and something that was withdrawn for it is
+ *  none of what it knows the other by. What rests on the same documents is seen alike, so of each such it is told by how many
+ *  the event holds: not by what counts now, since a file that gave way takes an attestation from that. */
+function isOtherSince({ given: { time } }: State, own: CallContext, event: string): boolean {
+  const id = event as Id<string>;
+  if (knownBy(time, own, id, null).length > 0) return false;
+  const [known] = eventIdsSeen(time, own, id);
+  const spelled = (documents: readonly string[]): string => JSON.stringify([...documents].sort());
+  const countIn = (all: readonly (readonly string[])[], one: string): number =>
+    all.filter((documents) => spelled(documents) === one).length;
+  const [held, by] = [eventAttestedOnce(time, id), known?.by.map(({ documents }) => documents) ?? []];
+  return eventWithdrawn(time, own, event, true).some(({ documents }) => {
+    const one = spelled(documents);
+    return countIn(held, one) > countIn(by, one);
+  });
 }
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIs = (state: State, project: Id<string>, event: string): EventIs =>
@@ -41,7 +55,7 @@ export const eventIs = (state: State, project: Id<string>, event: string): Event
     const { time, whole } = state.given;
     const own = ownSight(state, project);
     const read = eventOf(time, own, event);
-    if (read.ok) return isOtherSince(state, own, event, read.value) ? "withdrawn" : "counts";
+    if (read.ok) return isOtherSince(state, own, event) ? "withdrawn" : "counts";
     if (read.code === "when_stale") return "counts";
     if (eventWithdrawn(time, own, event).length > 0) return "withdrawn";
     // Of one that the project knew, and by no paper any more, nothing is told by what became of a paper out of its sight.

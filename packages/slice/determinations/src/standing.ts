@@ -170,16 +170,16 @@ export function isActLost({ act: eyes }: Eyes, of: OfAct): boolean {
   return !read.ok && read.code !== "when_stale";
 }
 /** When the last of the papers went by which a call knew that event, `null` where the record doesn't tell it of each, as not
- *  of one purged. Of a document that is held still it is when the file that it was read in gave way: by the first that did
- *  since the determination was made, so never later than it was. */
+ *  of one purged. Of a document it is when the file that it was read in gave way, though the document was held still and only
+ *  removed later: by the first that did since the determination was made, so never later than it was. */
 export function wentAt({ act: { state, ctx } }: Eyes, { event, act }: OfAct): Instant | null {
   const { time, record } = state.given;
   const made = madeAt(state, act);
   const since = Date.parse(made);
-  const went = (document: Id<string>): Instant | null =>
-    expungedAt(record, document) ??
-    originalsGone(record, document).find(({ at }) => Date.parse(at) > since)?.at ??
-    null;
+  const went = (document: Id<string>): Instant | null => {
+    const file = originalsGone(record, document).find(({ at }) => Date.parse(at) > since);
+    return [file?.at, expungedAt(record, document)].flatMap((at) => at ?? []).sort()[0] ?? null;
+  };
   const each = knownBy(time, ctx, event as Id<string>, made).map(
     (papers) => papers.flatMap((one) => went(one) ?? []).sort()[0] ?? null,
   );
