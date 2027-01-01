@@ -116,6 +116,7 @@ import {
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
+  eventIdsSeen as eventIdsSeenImpl,
   eventKinds as eventKindsImpl,
   eventListed as eventListedImpl,
   eventMovesGone as eventMovesGoneImpl,
@@ -768,6 +769,19 @@ export type SplitEmpty = "split_empty";
  *  `null` where not known. */
 export type Where = { readonly entity: EntityId } | { readonly stated: string } | null;
 
+/** What every act that takes an attestation may refuse with. */
+type Attesting =
+  | ArgumentsMalformed
+  | CitationRefused
+  | NotAMember
+  | EventUnknown
+  | PassageUnknown
+  | PartUnknown
+  | TextMalformed
+  | DateMalformed
+  | HypothesisCited
+  | HypothesesUnreadable;
+
 /** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it took
  *  place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation states
  *  them, and holds the event as the member's act. No event is created only to join two readings or to stand for an
@@ -784,19 +798,7 @@ export const holdEvent: Op<
     readonly within: string | null;
   },
   Event,
-  | ArgumentsMalformed
-  | CitationRefused
-  | NotAMember
-  | VocabularyUnknown
-  | PassageUnknown
-  | PartUnknown
-  | EntityUnknown
-  | TextMalformed
-  | EventUnknown
-  | HypothesisCited
-  | HypothesesUnreadable
-  | WhenStale
-  | DateMalformed,
+  Attesting | VocabularyUnknown | EntityUnknown | WhenStale,
   "authored"
 > = holdEventImpl;
 
@@ -820,19 +822,7 @@ export const holdEventFound: Op<
     readonly within: string | null;
   },
   Event,
-  | ArgumentsMalformed
-  | CitationRefused
-  | NotAMember
-  | VocabularyUnknown
-  | PassageUnknown
-  | PartUnknown
-  | EntityUnknown
-  | TextMalformed
-  | EventUnknown
-  | HypothesisCited
-  | HypothesesUnreadable
-  | WhenStale
-  | DateMalformed,
+  Attesting | VocabularyUnknown | EntityUnknown | WhenStale,
   "authored"
 > = holdEventFoundImpl;
 
@@ -844,17 +834,7 @@ export const holdEventFound: Op<
 export const attest: Op<
   { readonly event: string; readonly attestation: unknown },
   Event & { readonly cascade: CascadeReach },
-  | ArgumentsMalformed
-  | CitationRefused
-  | NotAMember
-  | EventUnknown
-  | PassageUnknown
-  | PartUnknown
-  | TextMalformed
-  | DateMalformed
-  | HypothesisCited
-  | HypothesesUnreadable
-  | WhenStale,
+  Attesting | WhenStale,
   "authored"
 > = attestImpl;
 
@@ -889,17 +869,7 @@ export type CascadeReach = {
 export const setWhere: Op<
   { readonly event: string; readonly where: unknown; readonly attestation: unknown },
   Event & { readonly cascade: CascadeReach },
-  | ArgumentsMalformed
-  | CitationRefused
-  | NotAMember
-  | EventUnknown
-  | EntityUnknown
-  | PassageUnknown
-  | PartUnknown
-  | TextMalformed
-  | DateMalformed
-  | HypothesisCited
-  | HypothesesUnreadable,
+  Attesting | EntityUnknown,
   "authored"
 > = setWhereImpl;
 
@@ -922,17 +892,7 @@ export const chooseGoverning: Op<
 export const setStatus: Op<
   { readonly event: string; readonly status: string; readonly attestation: unknown },
   Event & { readonly cascade: CascadeReach },
-  | ArgumentsMalformed
-  | CitationRefused
-  | NotAMember
-  | EventUnknown
-  | VocabularyUnknown
-  | PassageUnknown
-  | PartUnknown
-  | TextMalformed
-  | DateMalformed
-  | HypothesisCited
-  | HypothesesUnreadable,
+  Attesting | VocabularyUnknown,
   "authored"
 > = setStatusImpl;
 
@@ -1044,18 +1004,7 @@ export const splitEvent: Op<
 export const relateEvents: Op<
   { readonly from: string; readonly to: string; readonly kind: string; readonly attestation: unknown },
   EventRelation,
-  | ArgumentsMalformed
-  | CitationRefused
-  | NotAMember
-  | EventUnknown
-  | VocabularyUnknown
-  | PassageUnknown
-  | PartUnknown
-  | OrderSettled
-  | TextMalformed
-  | DateMalformed
-  | HypothesisCited
-  | HypothesesUnreadable,
+  Attesting | VocabularyUnknown | OrderSettled,
   "authored"
 > = relateEventsImpl;
 
@@ -1353,6 +1302,23 @@ export const eventOf: (
  *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
  *  it dated then has no date until a member says otherwise, and another event never stands in for it. */
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+
+/** Takes the handle, the call's context and an event's id, and answers the ids that the event goes by: its own first, then
+ *  each joined into it, with when it came to be one with each other (`joined`, by that one's id). What was kept by an id
+ *  before `since` is of an event that the call sees nothing of (`null`: all of it is the call's); `by` says it of each
+ *  attestation by its documents, for whoever sees these alone. None for one it may not see. Internal: an id with a `since`
+ *  is named to nobody. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventIdsSeen: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+) => readonly {
+  readonly id: EventId;
+  readonly joined: Readonly<Record<string, Instant>>;
+  readonly since: Instant | null;
+  readonly by: readonly { readonly since: Instant | null; readonly documents: readonly Id<string>[] }[];
+}[] = eventIdsSeenImpl;
 
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =

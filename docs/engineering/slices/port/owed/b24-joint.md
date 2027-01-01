@@ -1,4 +1,4 @@
-# `b24-joint`: a date that can't be reckoned is listed, and a file names no law for a day that no paper gives
+# `b24-joint`: a date that can't be reckoned is listed, and a file names no law as what sets a day that no paper gives
 
 ## Must act
 

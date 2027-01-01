@@ -63,12 +63,13 @@ export const Cases = casesObject({
       const count = (words_: RegExp) => text.match(words_)?.length ?? 0;
       return [
         ...[count(/BEGIN:VEVENT/g), count(/can't be found in the words cited for it/g), count(/Due by law/g)],
+        count(/Entered as a day that a law or an order states itself: Ordinance 4\./g),
         made.undated,
       ];
     };
     assert.deepEqual(await read(w, action, unfound), Array(3).fill(["pending", true, "2026-12-24"]));
     assert.deepEqual(await read(w, action, others), Array(6).fill(["pending", false, "2026-12-25"]));
-    assert.deepEqual(await file(), [9, 3, 2, 0]);
+    assert.deepEqual(await file(), [9, 3, 2, 1, 0]);
 
     await w.pass(4 * DAY);
     assert.deepEqual(await read(w, action, unfound), Array(3).fill(["undetermined", true, "2026-12-24"]));
@@ -76,7 +77,7 @@ export const Cases = casesObject({
     const passed = others.map((one) => String(one.clock)).sort();
     assert.deepEqual((await passings(w, action)).sort(), passed);
     assert.deepEqual([...(await told(w)).keys()].sort(), passed);
-    assert.deepEqual(await file(), [0, 0, 0, 3]);
+    assert.deepEqual(await file(), [0, 0, 0, 0, 3]);
     const { next } = (await w.done("ann", readAction, { action })).action;
     assert.equal(next?.isDueUnfound, true);
 

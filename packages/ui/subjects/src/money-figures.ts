@@ -3,7 +3,7 @@
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { MoneyFact, SetAct } from "@civicsmith/substrate-money";
-import type { Reconciled } from "@civicsmith/substrate-money-sums";
+import type { ReconcileDimension, Reconciled } from "@civicsmith/substrate-money-sums";
 import {
   act,
   type Column,
@@ -38,8 +38,10 @@ import {
 import { withdrawnSaid } from "./money-aside.ts";
 import { LEVELS } from "./money-checks.ts";
 import {
+  amountDoubt,
   amountOf,
   type Called,
+  doubtsOf,
   hasMoved,
   isDocument,
   isEvent,
@@ -49,11 +51,22 @@ import {
   periodOf,
   sourceSaid,
   unread,
+  yearDoubt,
 } from "./money-page.ts";
 import { settle, standingBrief, standingSaid, standingsSaid } from "./money-standing.ts";
-import { actKey, oneOrTwo, type Stands, stateBrief, statesOn, statesTogether, TAKEN_MOST } from "./money-states.ts";
+import {
+  actKey,
+  oneOrTwo,
+  periodBrief,
+  type Stands,
+  stateBrief,
+  statesOn,
+  statesTogether,
+  TAKEN_MOST,
+} from "./money-states.ts";
 import { OPS } from "./ops.ts";
 import {
+  AT,
   atTimes,
   dateShown,
   daysOf,
@@ -116,18 +129,47 @@ const lookIn = ({ fact }: Row): ViewPart =>
     ? link(findInDocument(fact.source.passage.document), withIcon("search", said("screen.money.look-in-document")))
     : null;
 
+/** The day that is a figure's whole period, as of a payment read from a row that gives its day; else `null`. */
+const ownDay = ({ fact: { period } }: Row): string | null =>
+  period.period?.precision === "day" ? period.period.value : null;
+/** What to do where no event tells when the money moved and the figure has a day: how the one becomes the other. It is said
+ *  alike where an event tied to it isn't there for the member to see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:cypkr2 — Period, of an amount
+const dayHelps = ({ fact }: Row, day: string): View => {
+  const [side] = [fact.payer, fact.payee].flatMap((party) => (party.stated ? (party.entity ?? []) : []));
+  return together(
+    layout(
+      "note",
+      together(said("screen.money.moved-day-is"), gapless, dateShown(day)),
+      called(". "),
+      said("screen.money.moved-day"),
+    ),
+    layout(
+      "links",
+      link(
+        screenAddress(AT.timeline, { subject: side ?? null }),
+        withIcon("timeline", said("screen.money.moved-record")),
+      ),
+    ),
+  );
+};
+
 /** Beneath a figure: what would help with each thing that its source leaves open. A cell says only why, being narrow. */
 function helped(row: Row): ViewPart {
   const { fact } = row;
   const isOpen = isMoved(row) && moved(row) === null && !movedUntold(row);
   const sides = fact.payer.stated && fact.payee.stated;
+  const day = isOpen ? ownDay(row) : null;
+  const isToLookFor = !sides || (isOpen && day === null);
   return sides && !isOpen
     ? null
     : layout(
         "stack",
         sides ? null : note("screen.money.party-helps"),
-        isOpen ? note("screen.money.moved-helps") : null,
-        layout("links", lookIn(row)),
+        isOpen && day === null ? note("screen.money.moved-helps") : null,
+        isToLookFor ? layout("links", lookIn(row)) : null,
+        day === null || fact.withdrawn !== null ? null : dayHelps(row, day),
       );
 }
 
@@ -176,7 +218,10 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
   {
     heading: "screen.money.column-period",
     means: "screen.money.column-period-means",
-    cell: ({ fact, names }) => periodOf(fact, names),
+    cell: ({ fact, names }) => {
+      const doubt = yearDoubt(fact);
+      return doubt === null ? periodOf(fact, names) : together(periodOf(fact, names), layout("small", doubt));
+    },
     undetermined: ({ fact: { period }, names }) =>
       "undetermined" in period
         ? said(codeWord("money", period.undetermined.why))
@@ -189,7 +234,14 @@ const columns = (withTrail: boolean): readonly [Column<Row>, ...Column<Row>[]] =
     heading: "screen.money.column-amount",
     means: "screen.money.column-amount-means",
     figures: true,
-    cell: ({ fact }) => together(called(amountOf(fact)), layout("small", standingBrief(fact.standing))),
+    cell: ({ fact }) => {
+      const doubt = amountDoubt(fact);
+      return together(
+        called(amountOf(fact)),
+        layout("small", standingBrief(fact.standing)),
+        doubt === null ? null : layout("small", doubt),
+      );
+    },
     sortedBy: ({ fact: { figure } }) =>
       "value" in figure ? Number(figure.value) * (figure.sign === "-" ? -1 : 1) : Number(figure.low),
   },
@@ -447,6 +499,20 @@ export function nextSteps({ readings }: MoneyView, { source, withdrawn }: MoneyF
   );
 }
 
+/** What its row leaves to say, once opened, of whether the words cited give the figure: that it can't be told; the year
+ *  that they don't name, where the row says only that the period is undetermined; and what to do where one wasn't found. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function foundOrNot({ fact }: Row): readonly ViewPart[] {
+  const { inText, period, withdrawn } = fact;
+  if (inText === undefined) return [];
+  return [
+    inText.amount === null ? undetermined(said("screen.money.amount-untold")) : null,
+    "undetermined" in period ? yearDoubt(fact) : null,
+    inText.period === null ? undetermined(said("screen.money.year-untold")) : null,
+    withdrawn === null && [inText.amount, inText.period].includes(false) ? note("screen.money.not-found-help") : null,
+  ];
+}
+
 /** What opens beneath a figure. */
 // canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
 function panel(view: MoneyView, set: string | null, row: Row): View {
@@ -461,6 +527,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
       ? note({ key: "screen.money.period-untold", values: { label: fact.period.fiscal.label } })
       : null,
     cameFrom(row),
+    ...foundOrNot(row),
     withdrawnSaid(fact),
     removedSaid(wentOf(row), view.liking.language),
     told(row),
@@ -474,7 +541,10 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
       : subsection(
           "screen.money.adjustments",
           ...adjustments.map((one) =>
-            together(link(moneyAt(one.id), called(amountOf(one))), gapless, said(codeWord("money", one.kind))),
+            inLine(
+              together(link(moneyAt(one.id), called(amountOf(one))), gapless, said(codeWord("money", one.kind))),
+              amountDoubt(one),
+            ),
           ),
           note("screen.money.adjustments-apart"),
         ),
@@ -529,25 +599,40 @@ const entityLabel = ({ names }: Row, id: string): View => {
   return typeof known === "string" || known === null ? said("screen.subject.no-name") : called(known.label);
 };
 
+const NEVER_DIFFER: ReadonlySet<ReconcileDimension> = new Set(["kind", "phase", "stage", "currency"]);
+/** Whether two figures can never be recorded as one amount, by what `substrate/money` always holds apart: another kind,
+ *  phase, stage or currency, or another way of counting where both state theirs. */
+const neverOne = (told: Reconciled): boolean =>
+  told.consistent === false &&
+  told.differs.some(
+    ({ dimension, a, b }) =>
+      NEVER_DIFFER.has(dimension) || (dimension === "basis" && a !== "undetermined" && b !== "undetermined"),
+  );
+
 /** How two that are set side by side stand as states of a figure: which is the earlier, or why this isn't told; and the
- *  ways to say whether they are one amount. Both are offered wherever nobody has said, also where something tells the two
- *  apart: a member may know better, and the act refuses what can't be. */
+ *  ways to say whether they are one amount. Both are offered wherever nobody has said, also where a period or a side tells
+ *  the two apart, for a member may know better. Of two that can never be one nothing is asked, since nothing is open. */
+// canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-function relatedOn(
-  pair: readonly [string, string],
-  two: readonly Reading<Known>[],
-  related: Reconciled["related"],
-): View {
+function relatedOn(pair: readonly [string, string], two: readonly Reading<Known>[], told: Reconciled): View {
+  const { related } = told;
+  const never = neverOne(told);
+  const isSettled = never && related.figure === "undetermined";
   const known = two.map((one) => (one.is === "read" ? one.value : null));
   const isStanding = known.every((one) => one?.fact.withdrawn === null);
   return layout(
     "stack",
     related.figure === "undetermined"
-      ? undetermined(said(codeWord("money-sums", related.why)))
+      ? never
+        ? note("screen.money.never-one")
+        : undetermined(said(codeWord("money-sums", related.why)))
       : note(codeWord("money-sums", related.figure)),
     related.figure === "one" ? earlierOf(pair, two, related.earlier) : null,
-    isStanding
-      ? layout("acts", ...oneOrTwo("pair", pair, { one: related.figure !== "one", two: related.figure !== "two" }))
+    isStanding && !isSettled
+      ? layout(
+          "acts",
+          ...oneOrTwo("pair", pair, { one: related.figure !== "one" && !never, two: related.figure !== "two" }),
+        )
       : null,
   );
 }
@@ -601,10 +686,16 @@ function compared({ memory, readings, remember, liking }: MoneyView, all: readon
   return subsection(
     "screen.money.compared",
     inLine(...two.map((one) => (one.is === "read" ? called(amountOf(one.value.fact)) : unread(one)))),
+    ...two.map((one) => {
+      const doubts = one.is === "read" ? doubtsOf(one.value.fact) : [];
+      return one.is !== "read" || doubts.length === 0
+        ? null
+        : paragraph(inLine(called(amountOf(one.value.fact)), periodBrief(one.value.fact.period), ...doubts));
+    }),
     state(atTimes(readings.pair) ?? { is: "waiting" }, (told) =>
       together(
         removedSaid(told.removed, liking.language),
-        relatedOn(pair, two, told.related),
+        relatedOn(pair, two, told),
         told.consistent === true
           ? note("screen.money.compared-agree")
           : told.consistent === "undetermined"

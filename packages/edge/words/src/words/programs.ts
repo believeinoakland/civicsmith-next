@@ -495,6 +495,8 @@ export const TEAM_COPY = {
   "lacks.giver_words": "Words that members may read and that may name who gave something are left out.",
   "lacks.waiting_files": "Files still waiting in the inbox are left out.",
   "lacks.earlier_parts": "The locked parts of an earlier copy that was put back are left out, opened or not.",
+  "lacks.held_copies":
+    "Where a locked copy of something removed stays for a litigation hold, it is left out. Until such a hold ends, keep every Civicsmith that it stood in, even once your team's record is in another. This is said of every copy, hold or none.",
   "left_out.private_leads":
     "Leads that members have not shared with a project are left out. Each of these members is told in Civicsmith.",
   "left_out.unstated": "This copy was made before copies said what of members' writing they leave out.",

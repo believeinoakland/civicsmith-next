@@ -22,7 +22,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import type { FactLabels } from "./money-page.ts";
+import { doubtsOf, type FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
   dateShown,
@@ -272,6 +272,9 @@ function connection(told: Told, labels: Reading<FactLabels>): Connection {
             ? presented.letter
             : null,
     card: [
+      ...(isMoney(hop) && labels.is === "read"
+        ? doubtsOf(labels.value.find((one) => one.id === hop.id)?.label ?? {})
+        : []),
       more === null ? null : said(more),
       source === undefined ? null : said("screen.explore.stated"),
       alone ? said("screen.explore.stated-alone") : null,

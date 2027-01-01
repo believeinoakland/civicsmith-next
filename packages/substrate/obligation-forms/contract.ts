@@ -435,7 +435,12 @@ export type DueRead = AsJson<DueDate>;
  *  (`MoneyFact.period.period` is `null`) and it concerns no dated event, the payment is placed nowhere, and the
  *  occurrence it matches reads undetermined for want of a date (`match_undated`). A debt fact on no dated event has no
  *  row in a debt instrument's schedule, and `substrate/contracts` offers no list of such facts, so nothing here dates
- *  it from a schedule. */
+ *  it from a schedule. *
+ *  Once two events were joined, what was matched to the occurrence of either counts for that of the one that stands: the
+ *  latest governs, of those that the call may see. What was matched before is read by whoever sees something of the
+ *  event that it was made of, and what was matched since by whoever sees either. A match taken back takes with it what it
+ *  had corrected: of its own event, and since they were joined of either. Parted again, each has its own.
+ */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:qv9g37 — An exception that lawfully discharges a duty is held with it

@@ -152,9 +152,9 @@ async function step(
     const key = occurrenceKeyOf(id, trigger.kind, trigger.ref);
     if (walk.seen.has(key)) continue;
     walk.seen.add(key);
-    const { match } = governingMatch(state, ctx, id, key, asOf);
-    if (match !== null && matchCame(state, ctx, match, asOf) !== "no") continue;
     const rests = resting.get(trigger.ref) ?? null;
+    const { match } = governingMatch(state, ctx, { obligation: id, trigger, resting: rests }, asOf);
+    if (match !== null && matchCame(state, ctx, match, asOf) !== "no") continue;
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.force, rests, null);
     if (one.none !== null) continue;
     one.unread.forEach(miss);

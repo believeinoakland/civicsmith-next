@@ -6,7 +6,7 @@ import type { DashboardView } from "../src/dashboard-seen.ts";
 import { whoseMove } from "../src/project-actions.ts";
 import { AT, drawn, yes } from "./drawn.ts";
 
-const SAID = ["screen.actions.no-date", "civil-time.uncovered_list", "screen.action.day-not-found"];
+const SAID = ["screen.actions.no-date", "civil-time.uncovered_list", "screen.actions.day-not-found"];
 const DATE = {
   ...{ says: { act: "a-1", words: "Their answer", drafted: null }, removed: [], stands: "undetermined" },
   due: {

@@ -36,6 +36,18 @@ It was held against `main` with 1434; against claude/sm-b23-subjects2 and claude
 
 **What the second walk finds** comes before what is left here, by the same rule: untrue or hidden, then blocked, then from the lowest layer up, each package opened once.
 
+### What the second walk found, and where it goes (1 January 2027, 03:30 UTC; item [1388](../../../../harvest/rulings/1388.md))
+
+| Into | Notices | |
+|---|---|---|
+| Unit 1 | `nygr4g9e9` **weight 1**, `nhxerzkbg` **weight 1**, `nvjre4zx7` with its sister (`isDateUnfound`), `np05e9esh`, `nwkxsg0zd` | A figure or a year that its passage lacks (`s9p9w3` names figures now); a plan's dates, at its head too; a duty met by an event that is then joined |
+| Unit 2 | `nq4ypb7z0`, `nem8qtj4x`, and the same slip of saying that something goes out: `nsspz0hq3`, `nkgp6smfv`, `nx7a8ac1q` | "Another tab" opens in the same one, and the form is lost |
+| Unit 3 | the second part of `ngzzwgsts` **weight 1**; `nx139b0s0`; the text joined to `nk1exhe9k` (`ui/document`) | "The body itself said when this is due" of a day that its paper doesn't give |
+| Unit 4 | the new part of `nsexq9g6s`; `n1sw3n99y`, `nxs9vwebt`, `nb4fhdsha`, `nzpp82m2f` | `substrate/time` in one go: a link without a day, "can't be told yet how this was established" for good, an event entered by mistake |
+| Unit 8 | `n0rhy0qt4`, `nkx8wje3j` | The assistant can't say that nothing is held; a true sentence refused. What would let a wrong quotation through is Bob's |
+| Unit 10, new: single screens, weight 3 | `ngyb7d5hc`, `n4364a34g`, `nsy79769n`, `n0nhwsttd`, `nyhqzt57m`, `n6twwn2r3`, `n4v5zecds`, `n93g8msyj`, `ndr52tnr3`, `n3x6ybnyc`, `ngrrada4w`, `n2nk6rpe5` | With the landing where its package is opened there anyway and the mend is read in time; else with what the rest of the walk finds |
+| Later | `nwswq7q4f` (somebody entered by mistake stays on the list) | Weight 4; its own design |
+
 ## 2. C: in hand (152)
 
 | Branch | All | Notices |

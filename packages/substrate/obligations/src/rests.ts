@@ -44,6 +44,7 @@ import type {
 import { factIn } from "./behind.ts";
 import { evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, idsOfEvent, type Lies, liesTo } from "./condition-read.ts";
+import type { Occurring } from "./event-keys.ts";
 import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, type Held, seenBy, seenHeld } from "./held.ts";
 import { type LineBy, type LinesAbove, lineSeen, linesAbove, linesFound, officeCounted } from "./lines.ts";
@@ -332,16 +333,19 @@ function lateStands(
   const mayDiffer = LATE.has(text(row.state)) || rests.evidence !== null;
   if (told === null || !mayDiffer || !isCut(state, told, ctx)) return true;
   const trigger = json<OccurrenceTrigger>(row.trigger);
+  let of: Occurring = { obligation: text(row.obligation), trigger, resting: null };
   if (trigger.kind === "event") {
     const event = eventOf(state.time, ctx, trigger.ref);
-    const { governing = null, statusBy } = event.ok ? eventRests(state, ctx, event.value) : { statusBy: null };
-    if (governing !== (rests.governing ?? null) || statusBy !== (rests.status ?? null)) return false;
+    const resting = event.ok ? eventRests(state, ctx, event.value) : null;
+    if ((resting?.governing ?? null) !== (rests.governing ?? null)) return false;
+    if ((resting?.statusBy ?? null) !== (rests.status ?? null)) return false;
+    if (event.ok) of = { ...of, trigger: { kind: "event", ref: event.value.id }, resting };
   }
   const named = (lines: readonly LineBy[] | null) => canonical(lines?.map(({ line }) => line) ?? []);
   if (rests.lines !== undefined && named(linesFound(state, ctx, fields, trigger)) !== named(rests.lines)) return false;
   // As of when the change was derived: what has happened since took nothing from what was so then.
   const asOf = text(row.as_of);
-  const { match } = governingMatch(state, ctx, text(row.obligation), text(row.occurrence), asOf);
+  const { match } = governingMatch(state, ctx, of, asOf);
   const came = match === null ? "no" : matchCame(state, ctx, match, asOf);
   const ask = rests.evidence?.ask ?? told.ask;
   const counted =

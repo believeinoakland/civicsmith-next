@@ -58,6 +58,7 @@ import type {
 import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
+import { matchRows, type Occurring, rowsFor } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -65,7 +66,7 @@ import { type Governing, governingOf, matchesOf } from "./matches.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
-import { MATCH, TRANSITION, VERSION } from "./tables.ts";
+import { TRANSITION, VERSION } from "./tables.ts";
 
 /** How many pages of an entity's events a derivation reads before it says it stopped. */
 const EVENT_PAGES_MAX = 10;
@@ -572,21 +573,23 @@ export function matchSeen(state: ObligationsState, ctx: CallContext, match: Name
  *  whole record, and none (`null`) for a reading of who doesn't see it. */
 export type MatchSight = (match: Named) => CallContext | null;
 
-/** The rows of an occurrence's matches, and of what took one back, made on or before the instant, the latest first. */
-const matchRows = (state: ObligationsState, obligation: string, key: string, asOf: string): readonly Row[] =>
-  state.rows(
-    sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND occurrence = ${key} AND made_at <= ${asOf} ORDER BY seq DESC`,
-  );
+/** What governs of an occurrence's matches, by their rows, for a call, whose sight of what each names may be another. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function governingFor(
+  state: ObligationsState,
+  ctx: CallContext,
+  of: Occurring,
+  all: readonly Row[],
+  isSeen: (match: Match) => boolean,
+): Governing {
+  const { rows, corrects } = rowsFor(state, ctx, of, all);
+  return governingOf(rows, isSeen, corrects);
+}
 
 /** What governs an occurrence as known at the instant (`governingOf`), of the matches made on or before it. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-export const governingMatch = (
-  state: ObligationsState,
-  ctx: CallContext,
-  obligation: string,
-  key: string,
-  asOf: string,
-): Governing => governingOf(matchRows(state, obligation, key, asOf), (match) => matchSeen(state, ctx, match));
+export const governingMatch = (state: ObligationsState, ctx: CallContext, of: Occurring, asOf: string): Governing =>
+  governingFor(state, ctx, of, matchRows(state, of, asOf), (match) => matchSeen(state, ctx, match));
 
 /** An occurrence before what was recorded of it is read, which only whoever answers it does. */
 type Untraced = Omit<Occurrence, "transitions">;
@@ -798,7 +801,9 @@ export function deriveOccurrence(
   const until = withdrawnAt !== null && Date.parse(withdrawnAt) < Date.parse(asOf) ? (withdrawnAt as Instant) : asOf;
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
-  const rows = matchRows(state, obligation, key, asOf);
+  // Every match, since one derivation may serve several readings: what each may hear of is asked of each (`datesBy`).
+  const of: Occurring = { obligation, trigger, resting };
+  const rows = matchRows(state, of, asOf);
   const ask: EvidenceAsk = {
     obligation: obligation as ObligationId,
     version,
@@ -817,7 +822,7 @@ export function deriveOccurrence(
    *  be told whether that happened, it isn't known whether it was met. */
   // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
   const datesBy = (own: CallContext, sight: MatchSight, evidence: readonly Measured[]) => {
-    const governing = governingOf(rows, (one) => {
+    const governing = governingFor(state, own, of, rows, (one) => {
       const by = sight(one);
       return by !== null && matchSeen(state, by, one);
     });
