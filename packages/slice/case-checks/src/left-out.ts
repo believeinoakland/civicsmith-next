@@ -27,7 +27,7 @@ import { type ChainMade, findingKey } from "./chain.ts";
 import type { EndFound, withEnds } from "./ended.ts";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
-import { contactsTold } from "./person-facts.ts";
+import { contactsTold, nameTold } from "./person-facts.ts";
 import { hasNameInside, namedWithoutBasis } from "./persons.ts";
 import { addressGiven, standsCarried } from "./quoted.ts";
 import { ownSight } from "./seen.ts";
@@ -298,7 +298,8 @@ class Naming {
     const read = await call(this.#making.state.given.ops, this.#making.ctx, heldDocument, { document: id });
     if (here === null || !read.ok) return null;
     // It is called by its title, or by the address its site served it from, and never by a fingerprint alone.
-    const { name, address } = read.value;
+    const { address } = read.value;
+    const name = nameTold(this.#making, here, read.value.name);
     const title = name ?? (here.source.rests === "no_source" && address !== null ? addressGiven(here, address) : null);
     if (title === null) return null;
     const passage = documentIn(thing);

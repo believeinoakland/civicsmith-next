@@ -31,6 +31,7 @@ import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
+import { nameTold } from "./person-facts.ts";
 import type { Pins } from "./pins.ts";
 import { addressGiven, asCarried } from "./quoted.ts";
 import {
@@ -499,7 +500,7 @@ export function derivedMark(
   const { kind, status, putOff, when, concerns } = event ?? {};
   return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns]]);
 }
-/** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
+/** What a case calls a document in a sentence: its title, where the case may say that; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */
 export async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
   const one = making.stated(document);
@@ -508,5 +509,5 @@ export async function titleOf(making: Making, document: Id<string>): Promise<str
   const { rests, withheld } = one.source;
   const { name, address } = read.value;
   const at = rests === "no_source" && !withheld && address !== null ? addressGiven(one, address) : null;
-  return name ?? at ?? one.stated;
+  return nameTold(making, one, name) ?? at ?? one.stated;
 }

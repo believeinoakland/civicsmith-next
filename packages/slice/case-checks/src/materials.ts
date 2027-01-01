@@ -22,6 +22,7 @@ import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
+import { nameTold } from "./person-facts.ts";
 import { addressGiven, withoutLink } from "./quoted.ts";
 import {
   AUTHOR_UNTOLD,
@@ -337,7 +338,7 @@ async function documentStated(
   const made = {
     ...alike,
     is,
-    title: held.name,
+    title: nameTold(making, one, held.name),
     custody,
     author:
       authority.status === "determined"

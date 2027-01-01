@@ -10,7 +10,7 @@ import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
 import type { DraftFact } from "@civicsmith/slice-case-drafts";
 import { contactsOutside } from "@civicsmith/slice-review-copies";
 import type { Found } from "./checks.ts";
-import { type Making, thingKey } from "./making.ts";
+import { type Making, type Stated, thingKey } from "./making.ts";
 import { accountsOf, type Observed } from "./observed.ts";
 import { calculationIn } from "./once.ts";
 import { saidBy } from "./own-matter.ts";
@@ -58,7 +58,24 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
-/** The same in what members observed, which the case carries whole and in their words: no look covers anything in it. */
+/** A file's name as words: its folders apart, without its ending, and with the signs that stand for blanks as such. */
+const nameRead = (name: string): string => {
+  const words = name.replace(/\.[\p{L}\p{N}]{1,8}$/u, "").replace(/[/\\]/g, "\n");
+  return words.replace(/\s/u.test(name) ? /_/g : /[_-]/g, " ");
+};
+/** The name of a document that wasn't public, or `null` where such a number or address stands in it, as it may in that of a
+ *  file in an archive: no look covers anything in a name. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function nameFree(view: View, name: string, offices: readonly string[]): string | null {
+  const contactsIn = contactsOutside(view, offices);
+  return [name, nameRead(name)].some((one) => contactsIn(one).length > 0) ? null : name;
+}
+/** What the case may call a document by the name it is held under, `null` for none. */
+export const nameTold = ({ state, asked }: Making, { covers }: Stated, name: string | null): string | null =>
+  name === null || covers.publicBy !== null
+    ? name
+    : nameFree(state.given.jurisdiction().view, name, asked.draft.parts.offices.words ?? []);
+/** Those that stand in what members observed, which the case carries whole and in their words: no look covers anything in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function contactsObserved(
   state: State,
