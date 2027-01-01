@@ -8,7 +8,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const GIVEN_SCREEN_WORDS = {
-  // Add, of a file that the member was handed or sent.
+  // Add, of a file that the member was handed or sent, or downloaded.
   "screen.add.gave": { en: "Who gave it to you" },
   "screen.add.gave-office": { en: "An office or a public body" },
   "screen.add.gave-person": { en: "A person" },

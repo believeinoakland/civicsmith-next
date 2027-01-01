@@ -1,4 +1,4 @@
-// Who gave a member the file they add: asked of one that was handed over or sent, with nothing chosen before, and sent with
+// Who gave a member the file they add: asked of one that was handed over, sent or downloaded, with nothing chosen before, and sent with
 // the file. It needs no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -41,7 +41,11 @@ test("a member says whether an office, a person or nobody gave them a file, and 
     missing: "screen.add.office-needed",
   });
   const address = "https://port.example.org/minutes";
-  assert.deepEqual(await told({ cameBy: "downloaded" }, { ...typed, "at-0": address }), {
-    ...{ came: "given", from: "Jane, a friend", where: { address }, gave: "no_one" },
-  });
+  // A link that somebody sent is downloaded too.
+  const at = { ...typed, "at-0": address };
+  assert.deepEqual(await told({ cameBy: "downloaded" }, at), { missing: "screen.add.gave-needed" });
+  for (const gave of ["person", "no_one"])
+    assert.deepEqual(await told({ cameBy: "downloaded", gaveBy: gave }, at), {
+      ...{ came: "given", from: "Jane, a friend", where: { address }, gave },
+    });
 });

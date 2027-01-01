@@ -1,12 +1,13 @@
 // How a case says that a paper a member brought in reached the team: an office gave it, or nobody did; and that nothing
 // the member wrote of it then goes along.
 import assert from "node:assert/strict";
+import { filesInArchive } from "@civicsmith/intake-gathering";
 import type { GivenAs } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINUTE, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { MINUTE, value, type World } from "@civicsmith/world";
+import { bring, gatheringOf } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
-import { composed, drafted, finding, judged, wants } from "./support.ts";
+import { composed, drafted, finding, judged, tarred, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 const JANE = "Jane, a friend";
@@ -15,8 +16,8 @@ const CERTIFICATE = "No vote was taken before 1 September 2026.";
 const TEAM = { member: { level: "team" } };
 
 /** Brings a paper in as handed over by whom the words say, in the hand of somebody the custody notes name. */
-const handed = (w: World, from: string, gave?: GivenAs) =>
-  bring(w, CERTIFICATE, {
+const handed = (w: World, from: string, gave?: GivenAs, file: string | Uint8Array = CERTIFICATE) =>
+  bring(w, file, {
     arrival: {
       came: "given",
       from,
@@ -82,4 +83,22 @@ export const Cases = casesObject({
     assert.equal(custody.length, 2);
     assert.ok(!JSON.stringify(one).includes(before), "the hour at which theirs came");
   },
+
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "a paper that stood in the archive of somebody unnamed, and that an office gave by itself, isn't said to have been cut from any":
+    async (state, env) => {
+      const w = world(state, env);
+      const archive = await handed(w, JANE, "person", tarred({ "certificate.txt": CERTIFICATE }));
+      const { entries } = value(filesInArchive(gatheringOf(w), archive.document, null, 10));
+      const [document] = entries.items.flatMap(({ state: is }) => ("document" in is ? [String(is.document)] : []));
+      await w.pass(90 * MINUTE);
+      assert.equal((await handed(w, CLERK, "office")).document, document);
+      const { one, custody } = await stated(w, document ?? "");
+      assert.deepEqual(one.source, { named: CLERK, basis: "gave_it" });
+      assert.deepEqual(custody, [
+        [{ named: CLERK }, "gave it to the team"],
+        [TEAM, "brought it into the team's record"],
+      ]);
+    },
 });

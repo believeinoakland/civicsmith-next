@@ -97,12 +97,15 @@ export function giveOffice(
 ): void {
   const state = SourcesState.of(sources);
   if (!ownSession(state, ctx)) return;
-  for (const one of originOf(state, document).arrivals) {
-    if (one.document !== document || one.broughtBy !== ctx.caller || one.gave !== "unstated") continue;
-    // What they said of a person isn't undone by what they say of an office elsewhere.
-    if (saidPerson(state, one)) continue;
-    recordGiver(state, ctx, { document, arrived: one.at, giver: { office }, reason: why });
-  }
+  const unsaid = originOf(state, document).arrivals.filter(
+    (one) => one.document === document && one.broughtBy === ctx.caller && one.gave === "unstated",
+  );
+  const [one, more] = unsaid;
+  // Of several, it can't be told which the office gave, and another may be that of a person whom it would leave out.
+  if (one === undefined || more !== undefined) return;
+  // What they said of a person isn't undone by what they say of an office elsewhere.
+  if (saidPerson(state, one)) return;
+  recordGiver(state, ctx, { document, arrived: one.at, giver: { office }, reason: why });
 }
 
 /** What the member who brought an arrival in wrote of it then. Who it is told to has seen the document's receipts. */

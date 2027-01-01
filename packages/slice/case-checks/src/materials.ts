@@ -250,11 +250,11 @@ async function membersStated(
   making: Making,
   one: Stated,
   receipts: readonly Receipt[],
-  told: ReturnType<typeof asItCame>,
+  told: AsItCame,
 ): Promise<readonly object[]> {
   const { withheld, sources, unsaid } = one.source;
   const on = dated(making, withheld);
-  const shown = one.confirmed.accounts.filter(({ inTheCase }) => inTheCase);
+  const shown = one.confirmed.accounts.filter((account) => account.inTheCase && told.isOfIt(account));
   const read =
     shown.length === 0
       ? null
@@ -276,7 +276,7 @@ async function membersStated(
     if (at === undefined) continue;
     const knowsSource = sources.some(({ said }) => said.some((word) => word.by === by && word.knows));
     vouched.push({
-      ...on({ by: "member", credit, signed: signedBy(by, credit), at: told(at) }),
+      ...on({ by: "member", credit, signed: signedBy(by, credit), at: told.when(at) }),
       ...(withheld ? { knowsSource } : {}),
     });
   }
@@ -286,7 +286,7 @@ async function membersStated(
     vouching.add(by);
     const credit = making.creditOf(by);
     const signed = signedBy(by, credit);
-    if (signed !== null) vouched.push(on({ by: "member", credit, signed, at }));
+    if (signed !== null) vouched.push(on({ by: "member", credit, signed, at: told.when(at) }));
   }
   return vouched;
 }
@@ -317,18 +317,18 @@ async function documentStated(
   // Of a document that also came from nobody the case tells that arrival, and nothing of whoever gave it as well.
   if (receipts.some(({ fetch }) => fetch?.signedInAs != null)) making.signedIn.add(one.material);
   const isUnheld = rests === "no_source";
-  const receipt = (isUnheld ? receipts.find((each) => !isGiven(each)) : null) ?? receipts[0];
+  const receipt = (isUnheld ? toldBy(receipts, handed) : null) ?? receipts[0];
   const [authority] = authoritiesHeld(given.provenance, [{ document: one.material, capture: one.own }]);
   if (receipt === undefined || authority == null) return null;
   const on = dated(making, withheld);
-  const told = asItCame(one.source, isGiven(receipt) ? (handed?.at ?? null) : receipt.at);
+  const told = asItCame(one.source, isGiven(receipt) ? handed : receipt);
   const source = withheld ? unnamedStated(making, one) : await namedStated(making, one, receipt);
   if (source === null) return null;
 
   const taking = { who: { member: making.creditOf(receipt.by) }, at: receipt.at };
   const giver = "named" in source ? { named: source.named } : { withheld: true as const, reason: NOT_NAMED };
   const address = withheld || !isUnheld ? null : held.address;
-  const entered = told(held.entered);
+  const entered = told.when(held.entered);
   making.held.set(one.material, { own: one.own, address: held.addressCut ? null : address, entered });
   const custody = !isUnheld
     ? [{ who: giver, did: GAVE, ...(withheld ? { day: null } : { at: null }) }, on({ ...taking, did: TOOK_IN })]
@@ -355,7 +355,7 @@ async function documentStated(
         ? { named: authority.issuer }
         : withheld
           ? { ...undetermined, day: dayOf(authority.at) }
-          : { ...undetermined, asOf: making.moment(told(authority.at)) },
+          : { ...undetermined, asOf: making.moment(told.when(authority.at)) },
     source,
     origin: address === null ? null : addressGiven(one, address),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
@@ -408,10 +408,34 @@ function hopsStated(making: Making, receipt: Receipt): readonly CustodyHop[] {
  *  it, where somebody who may not be named gave it as well: what was done to it before then, and since, can tell when
  *  they did. `null` is of an arrival that the case can't tell. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-const asItCame =
-  ({ timestamps }: Stated["source"], came: Instant | null) =>
-  (at: Instant): Instant =>
-    typeof timestamps === "object" ? (came ?? timestamps.since) : at;
+const asItCame = (
+  { timestamps }: Stated["source"],
+  came: { readonly at: Instant; readonly by: Actor | null } | null,
+): AsItCame => {
+  if (typeof timestamps !== "object") return { when: (at) => at, isOfIt: () => true };
+  const since = came?.at ?? timestamps.since;
+  return { when: () => since, isOfIt: ({ by, at }) => by === came?.by && Date.parse(at) >= Date.parse(since) };
+};
+/** `isOfIt` is whether a signed account of a capture is of the arrival that the case tells: another's, or one signed
+ *  before, is of how somebody else's came, and isn't told. */
+type AsItCame = {
+  readonly when: (at: Instant) => Instant;
+  readonly isOfIt: (account: { readonly by: Actor; readonly at: Instant }) => boolean;
+};
+/** The receipt of the arrival that a case tells, of a document that came from no person: one that nobody gave; else,
+ *  of those that somebody did, one that came as the arrival told did, inside another document or by itself, so that
+ *  nothing is told of how somebody else's came. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+function toldBy(receipts: readonly Receipt[], handed: Stated["source"]["handed"]): Receipt | null {
+  const like = (each: Receipt): boolean => handed !== null && each.hops.some(isOurs) === handed.inside;
+  const since = (each: Receipt): boolean => handed !== null && Date.parse(each.at) >= Date.parse(handed.at);
+  return (
+    receipts.find((each) => !isGiven(each)) ??
+    receipts.find((each) => like(each) && since(each)) ??
+    receipts.find(like) ??
+    null
+  );
+}
 
 /** The custody of what an office gave, or a member took from a public place, as they said: who gave it, and who brought
  *  it in. What the member wrote of it as they did is never repeated, since it may name somebody, but for the office's
@@ -419,15 +443,14 @@ const asItCame =
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 function handedStated(making: Making, { source }: Stated, receipt: Receipt): readonly CustodyHop[] {
-  const { handed, timestamps } = source;
+  const { handed } = source;
   if (handed === null || handed.by === null) return [{ who: "unrecorded", did: "handled it", at: null }];
   const { at, by, office } = handed;
-  // When an archive was opened can tell when somebody who may not be named had sent it.
-  const isTold = typeof timestamps !== "object";
+  // When an archive was opened can tell when somebody who may not be named had sent it; and that it isn't told would
+  // tell that there is one, were it told elsewhere.
   const cut = receipt.hops.toReversed().flatMap((hop): CustodyHop[] => {
     const did = isOurs(hop) ? MADE_BY_US[receipt.route] : undefined;
-    const when = isTold && hop.asserts.at !== null ? making.moment(hop.asserts.at) : null;
-    return did === undefined ? [] : [{ who: { named: US }, did, at: when }];
+    return did === undefined ? [] : [{ who: { named: US }, did, at: null }];
   });
   const took = { who: { member: making.creditOf(by) }, at: making.moment(at) };
   return office === null

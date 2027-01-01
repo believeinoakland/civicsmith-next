@@ -161,7 +161,7 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
   const genuine = genuineNow(state, document);
   if (without !== undefined) {
     const timestamps = areAllNamed ? "any" : { since: without.at };
-    return { rests: "no_source", sources: [], timestamps, genuine, handed: handedOf(impersonal) };
+    return { rests: "no_source", sources: [], timestamps, genuine, handed: handedOf(document, impersonal) };
   }
   return {
     rests: isNamed ? "named" : isUnstated ? "undetermined" : "withheld",
@@ -176,10 +176,12 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
  *  one of them came by itself, as a fetch does, which says more than anybody's word; and of what nobody gave though it
  *  came through the inbox, where somebody put it. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
-function handedOf(impersonal: readonly Behind[]): HandedIn | null {
+function handedOf(document: string, impersonal: readonly Behind[]): HandedIn | null {
   if (impersonal.some(({ statable }) => !statable)) return null;
   const told = impersonal.find(({ gave, throughInbox }) => officeOf(gave) !== null || !throughInbox);
-  return told === undefined ? null : { at: told.at, by: told.broughtBy as Actor | null, office: officeOf(told.gave) };
+  if (told === undefined) return null;
+  const { at, broughtBy, gave } = told;
+  return { at, by: broughtBy as Actor | null, office: officeOf(gave), inside: told.document !== document };
 }
 
 /** A receipt as a package that publishes is given it: never its id, nor its time. */
@@ -216,10 +218,13 @@ export function restsOf(
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export function isSourceUnnamed(sources: Sources, document: Id<string>): boolean {
   const state = SourcesState.of(sources);
-  const { rests } = attributed(state, document, "public");
-  const isPersons = () =>
-    originOf(state, document).arrivals.some((one) => one.gave === "unstated" && saidPerson(state, one));
-  return rests === "withheld" || (rests === "undetermined" && isPersons());
+  const { rests, sources: stated } = attributed(state, document, "public");
+  // Of one nobody named, and beside it an arrival of which nothing is said, a person is known to have given it all the same.
+  if (rests !== "undetermined") return rests === "withheld";
+  return (
+    stated.length > 0 ||
+    originOf(state, document).arrivals.some((one) => one.gave === "unstated" && saidPerson(state, one))
+  );
 }
 
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal

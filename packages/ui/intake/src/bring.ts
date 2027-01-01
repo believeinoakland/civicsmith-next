@@ -63,7 +63,7 @@ const CAME: readonly { readonly value: CameBy; readonly words: Phrase }[] = [
   { value: "sent", words: "screen.add.came-sent" },
   { value: "downloaded", words: "screen.add.came-downloaded" },
 ];
-/** Who gave them what they were handed or sent. */
+/** Who gave them what they were handed or sent, or downloaded. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 const GAVE: readonly { readonly value: GaveBy; readonly words: Phrase }[] = [
@@ -136,8 +136,10 @@ function whence(view: Adding): View | null {
       return together(earlierMissing(view.readings.parts), gave);
     case "downloaded":
       return together(
+        earlierMissing(view.readings.parts),
         layout("note", said("screen.add.downloaded-better")),
-        from,
+        // What was downloaded may have been sent by somebody, as a link to it is.
+        gave,
         field({ name: named(view, "at"), label: "screen.add.downloaded-at", takes: "line" }),
       );
   }
@@ -156,18 +158,15 @@ function arrivalOf(view: Adding, { typed }: Given): Arguments<Arrival> | Missing
     if (attestation === "") return { missing: "screen.add.attestation-needed" };
     return { came: "in_person", madeAt: instantOf(on, clock), deviceOrSetting, custody, attestation };
   }
-  if (view.memory.cameBy === "downloaded") {
-    const address = given("at");
-    // Nobody gave what a website offers to everyone.
-    return from === ""
-      ? { missing: "screen.add.from-needed" }
-      : { came: "given", from, where: address === "" ? null : { address }, gave: "no_one" };
-  }
   const { gaveBy: gave } = view.memory;
   if (gave === null) return { missing: "screen.add.gave-needed" };
   const whom = gave === "office" ? given("office") : from;
   if (whom === "") return { missing: gave === "office" ? "screen.add.office-needed" : "screen.add.from-needed" };
   if (view.memory.cameBy === "sent") return { came: "given", from: whom, where: null, gave };
+  if (view.memory.cameBy === "downloaded") {
+    const address = given("at");
+    return { came: "given", from: whom, where: address === "" ? null : { address }, gave };
+  }
   const custody = given("custody");
   return custody === ""
     ? { missing: "screen.add.custody-needed" }

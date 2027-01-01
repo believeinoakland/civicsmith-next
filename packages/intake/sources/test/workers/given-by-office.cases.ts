@@ -83,7 +83,8 @@ export const Cases = casesObject({
         assert.equal(told.rests, rests, label);
         assert.deepEqual(told.timestamps, timestamps === "since" ? { since: impersonal?.arrived } : timestamps, label);
         const office = impersonal?.kind === "office" ? `${CLERK} (${impersonal.who})` : null;
-        const handed = impersonal === undefined ? null : { at: impersonal.arrived, by: impersonal.who, office };
+        const handed =
+          impersonal === undefined ? null : { at: impersonal.arrived, by: impersonal.who, office, inside: false };
         assert.deepEqual(told.handed, handed, label);
         if (impersonal !== undefined) assert.ok(!JSON.stringify(told).includes("Jane"), label);
       }
@@ -135,6 +136,16 @@ export const Cases = casesObject({
       assert.deepEqual([office(unasked), office(asked)], [CLERK, null]);
       assert.deepEqual([isSourceUnnamed(w.sources, id(unasked)), isSourceUnnamed(w.sources, id(asked))], [false, true]);
       assert.equal((await w.attribution(asked)).rests, "undetermined");
+
+      // Of two arrivals nobody can tell which the words are of; and a person stated for the one isn't named by the other.
+      const twice = await w.bring("ann", "a ledger");
+      const arrived = at(w.clock.now());
+      w.clock.advance(MINUTE);
+      assert.equal(await w.bring("ann", "a ledger"), twice);
+      giveOffice(w.sources, ann, id(twice), said_);
+      assert.deepEqual([office(twice), isSourceUnnamed(w.sources, id(twice))], [null, false]);
+      await stated(w, "ann", twice, "someone_new", arrived);
+      assert.equal(isSourceUnnamed(w.sources, id(twice)), true);
 
       const limited = await w.bring("ann", "a letter", { ...said(CLERK, "office"), limitedTo: [TIPS] });
       const copy = await w.redacted("ann", limited, "a let");

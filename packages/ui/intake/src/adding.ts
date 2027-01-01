@@ -46,7 +46,7 @@ export type Reads = {
 export type Way = "address" | "file" | "saw";
 /** How a member came by a file. */
 export type CameBy = "made" | "handed" | "sent" | "downloaded";
-/** Who gave them what they were handed or sent. */
+/** Who gave them what they were handed or sent, or downloaded. */
 export type GaveBy = NonNullable<Extract<FileStated["arrival"], { readonly came: "given" }>["gave"]>;
 export type Weighed = FileStated["weighing"] & Pick<FileStated, "evidence">;
 

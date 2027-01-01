@@ -482,7 +482,7 @@ export const sourcesOf: Op<
 > = sourcesOfImpl;
 
 /** One statement of who gave an arrival of a document (`recordGiver`): which arrival; the source, and the office, `null`
- *  both for no one;  and who said so, when, and why. */
+ *  both for no one; and who said so, when, and why. */
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
 export type GiverStated = {
   readonly arrived: Instant;
@@ -1122,12 +1122,18 @@ export type Attribution = {
 };
 
 /** The arrival by which a case tells how a document that stands on `no_source` reached the team, where a member brought
- *  it in: when; by whom; and the name of the office that gave it, `null` where the member took it from a public place.
+ *  it in: when; by whom; the name of the office that gave it, `null` where the member took it from a public place; and
+ *  whether it came inside another document, such as the archive it was cut from.
  *  `null` alone where it came by itself as well, as a fetch does, or through the inbox from nobody that is said. Where a
  *  person gave the document too, it is never their arrival, and nothing tells that there was one. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-export type HandedIn = { readonly at: Instant; readonly by: Actor | null; readonly office: string | null };
+export type HandedIn = {
+  readonly at: Instant;
+  readonly by: Actor | null;
+  readonly office: string | null;
+  readonly inside: boolean;
+};
 
 /** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
  *  gave it now, or refuses; for every other class of caller the document is unknown. That the bytes came untold as well
@@ -1158,7 +1164,8 @@ export const restsOf: (
 ) => Outcome<Rests, DocumentUnknown> = restsOfImpl;
 
 /** Takes the handle and a document, and returns whether a person gave it whom the team may not name in public: one
- *  stated, or of whom the member said alone, as they brought it in, that a person gave it. Internal: no sight. */
+ *  stated, though another arrival be still to be said; or of whom the member said alone, as they brought it in, that a
+ *  person gave it. `false` where it stands on `no_source`. Internal: no sight. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export const isSourceUnnamed: (sources: Sources, document: Id<string>) => boolean = isSourceUnnamedImpl;
 
@@ -1169,9 +1176,10 @@ export const isSourceUnnamed: (sources: Sources, document: Id<string>) => boolea
 export const officeGiven: (sources: Sources, ctx: CallContext, document: Id<string>) => string | null = officeGivenImpl;
 
 /** Takes the handle, the context of a member's own act, a document, an office and why the member says so, and records
- *  that the office gave each arrival of that very document which they brought in and of which nothing is said yet, as
+ *  that the office gave the one arrival of that very document which they brought in and of which nothing is said yet, as
  *  `recordGiver` does; and does nothing of any other, nor where they said as they brought it in that a person gave it,
- *  nor where the words can't be an office's. Whether the member may act at all is judged by the package that calls. */
+ *  nor where the words can't be an office's, nor where several of their arrivals are still to be said, since these words
+ *  don't tell which is meant. Whether the member may act at all is judged by the package that calls. */
 // canon:d5fzkw — Source and disclosure
 // canon:hpw9ba — The capturing member is never recorded as the source
 export const giveOffice: (
