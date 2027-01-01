@@ -44,6 +44,7 @@ import {
 import {
   type AttestationRefused,
   addConcerns,
+  attestationIdSeen,
   attestationOfEventSeen,
   datedInOrder,
   entityHeld,
@@ -963,7 +964,9 @@ function seenWhen(state: TimeState, ctx: CallContext, event: EventId): DateTime 
   return typeof view === "string" ? null : (view.when as DateTime | null);
 }
 
-/** Withdraws a standing relation, the withdrawal kept with who, when and why. */
+/** Withdraws a standing relation, the withdrawal kept with who, when and why. One whose attestation or either event the
+ *  call doesn't see is answered as one never held. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function withdrawEventRelationRun(
   state: TimeState,
   ctx: CallContext,
@@ -975,8 +978,14 @@ export async function withdrawEventRelationRun(
   const args = parseWithdrawRelation(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT id FROM ${RELATION} WHERE id = ${args.value.relation} AND withdrawn_at IS NULL`);
-  if (row === undefined) return refuse("part_unknown");
+  const [row] = state.rows(
+    sql`SELECT id, attestation, from_event, to_event FROM ${RELATION} WHERE id = ${args.value.relation} AND withdrawn_at IS NULL`,
+  );
+  const isSeen =
+    row !== undefined &&
+    attestationIdSeen(state, ctx, text(row.attestation)) &&
+    [row.from_event, row.to_event].every((end) => seenStanding(state, ctx, end) !== null);
+  if (!isSeen) return refuse("part_unknown");
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   return inTransaction(state, ctx, (tx) => {

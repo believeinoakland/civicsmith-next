@@ -1007,7 +1007,8 @@ export const relateEvents: Op<
   "authored"
 > = relateEventsImpl;
 
-/** Takes a relation and a reason, and withdraws it, the withdrawal kept. */
+/** Takes a relation and a reason, and withdraws it, the withdrawal kept. One that `relationsOfEvents` wouldn't tell the
+ *  call is `part_unknown`. */
 export const withdrawEventRelation: Op<
   { readonly relation: string; readonly reason: string },
   { readonly relation: RelationshipId },
