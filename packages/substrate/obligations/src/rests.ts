@@ -43,7 +43,7 @@ import type {
   TriggerCondition,
 } from "../contract.ts";
 import { factIn } from "./behind.ts";
-import { evidenceAsOf, matchCame } from "./came.ts";
+import { evidenceAsOf, matchCame, statesAmount } from "./came.ts";
 import { heldAgainst, idsOfEvent, type Lies, liesTo } from "./condition-read.ts";
 import type { Occurring } from "./event-keys.ts";
 import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
@@ -360,7 +360,7 @@ function lateStands(
   // As of when the change was derived: what has happened since took nothing from what was so then.
   const asOf = text(row.as_of);
   const { match } = governingMatch(state, ctx, of, asOf);
-  const came = match === null ? "no" : matchCame(state, ctx, match, asOf);
+  const came = match === null ? "no" : matchCame(state, ctx, match, asOf, { isAmountAsked: statesAmount(fields) });
   const ask = rests.evidence?.ask ?? told.ask;
   const counted =
     came !== "yes" && ask !== undefined
@@ -368,8 +368,10 @@ function lateStands(
       : undefined;
   if (counted?.calculation !== rests.evidence?.calculation) return false;
   if (match === null || came === "no") return rests.match === null || rests.match.isTakenBack === true;
-  // One that may have met it leaves a state standing only where a calculation meets the duty.
-  if (came === "unsure" || came === "withdrawn") return rests.match === null && rests.evidence !== null;
+  // One that may have met it leaves a state standing only where a calculation meets the duty, and in time where what was
+  // matched was withdrawn, or its amount wasn't found.
+  if (came !== "yes")
+    return rests.match === null && rests.evidence !== null && (came === "unsure" || text(row.state) !== "met_late");
   const isSame = match.exception === null && sameMatch(matchRests(match), rests.match);
   return isSame && canonical(matchDate(state, ctx, match).from) === canonical(rests.dated ?? []);
 }

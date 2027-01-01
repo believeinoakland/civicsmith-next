@@ -4,9 +4,9 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { type EventId, eventOf, isDayUnfound } from "@civicsmith/substrate-time";
-import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
+import type { InForceRead, ObligationFields, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
-import { matchCame } from "./came.ts";
+import { matchCame, statesAmount } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
 import { readBy } from "./event-keys.ts";
 import { type Days, forceBehind, forceReader, mayReadEnded } from "./force.ts";
@@ -31,10 +31,16 @@ import type { ObligationsState } from "./state.ts";
  *  doesn't say as of when it was read: the match is to an exception, to something without a day, or to what had happened by
  *  the day that it was met. Of any other the calculation is named beside the match. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-function isByMatch(state: ObligationsState, ctx: CallContext, { match, met, reason }: Occurrence): boolean {
+function isByMatch(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: ObligationFields,
+  { match, met, reason }: Occurrence,
+): boolean {
   if (match === null) return false;
   if (match.exception !== null || reason === "match_undated") return true;
-  if (met === null || matchCame(state, ctx, match, state.now()) !== "yes") return false;
+  const isAmountAsked = statesAmount(fields);
+  if (met === null || matchCame(state, ctx, match, state.now(), { isAmountAsked }) !== "yes") return false;
   return canonical(met) === canonical(matchDate(state, ctx, match).when);
 }
 
@@ -151,7 +157,7 @@ export function standsOnRead(
     }
     // What an exception excuses is so whenever it was due.
     if (!("nothingOwed" in due) && match?.exception == null) takeLines(trigger);
-    if (!("nothingOwed" in due) && !isByMatch(state, ctx, occurrence)) {
+    if (!("nothingOwed" in due) && !isByMatch(state, ctx, fields, occurrence)) {
       const { met, reason } = occurrence;
       const mayCount = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
       const first = countedOf(evidence);
