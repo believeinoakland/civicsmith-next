@@ -142,7 +142,7 @@ Means of 10 stored questions each:
 
 ## 9. Weakest points
 
-1. **The search is unproved.** Today's AIs choose their words anew after each look; here a program guesses once, and an AI once.
+1. **The search** was tried on 200 drawn questions ([the trial](ai-search-trial.md), item [1389](../../../../harvest/rulings/1389.md)): all needed pages in 92 to 93 of 100, and the one common fault mended. It wasn't tried on an Oakland record, nor on members' own words. The step is written, on `claude/arch41-search`.
 2. **A sentence named wrongly in good form isn't caught.** The member sees it beside its paper, and has to notice.
 3. **A letter's "Approve the contract" can read like a decision.** The sentence beside it helps, if the AI names it.
 4. **The line on another amount** may come under most answers on an often amended contract.
