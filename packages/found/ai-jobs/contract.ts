@@ -267,9 +267,8 @@ export const anotherAccount: (
  *  other both. `worded`: another sentence stands for it, in other words. `gone`: nothing stands for it. `new`: a sentence of the
  *  second edition that stands for none of the first. */
 export type WhatWasDone = "same" | "moved" | "worded" | "gone" | "new";
-/** What the program marks where two sentences differ, whatever an AI says of them: a number, also one in words; a day, also a month or a day of the week by its
- *  name; "not" and its
- *  like; "may", "shall" or "must"; "and" or "or". */
+/** What the program marks where two sentences differ, whatever an AI says of them: a number, also one in words; a day, also a
+ *  month or a day of the week by its name; "not" and its like; "may", "shall" or "must"; "and" or "or". */
 export type WordMark = "number" | "day" | "not" | "may_or_must" | "and_or";
 /** Every sentence of both editions, in its own order. A fault's `other` is the edition of the sentence that an answer doesn't go
  *  with, and that sentence is among its quotes. */
