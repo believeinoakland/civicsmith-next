@@ -1385,7 +1385,8 @@ export type OverdueRaised = {
  *  What was raised for an event since canceled or put off, or for an item since taken out of its stage, is left out,
  *  as nothing is overdue for it, and so is what was counted from any other when than the one the call now reads of the
  *  event, as where its date was corrected or is now given by a document the call may not see. It ends there: at once
- *  where the item was taken out, and else as the next scan finds it so, or finds the stage not due that day, the
+ *  where the item was taken out, and else as the next scan finds it so, or finds the stage timed from an item placed
+ *  before it, of which the call has come to read a when, or finds the stage not due that day, the
  *  calendar corrected or disputed. What has ended stays left out for good; and where the stage is overdue again, from
  *  another day or the same, as when the item is placed again (the head's rule "an item in a stage") or its event is on
  *  again, the next scan raises it anew. What stands again before any scan found it otherwise has not ended: it is

@@ -21,6 +21,7 @@ import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
 import { zoneGoverned } from "./local-facts.ts";
 import {
   apart,
+  firstOf,
   foundFor,
   holds,
   type Observed,
@@ -29,7 +30,6 @@ import {
   sameWhen,
   type Told,
   toldOf,
-  wasOff,
   without,
 } from "./observed.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -91,7 +91,7 @@ type Finding = {
 function hold(state: CalendarState, tx: Transaction, day: string, finding: Finding): void {
   const { progression, entity, stage, observed } = finding;
   const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
-  const first = observed.anchors.find((one) => !wasOff(one, () => true));
+  const first = firstOf(observed);
   const beside = observed.held.length + (observed.withdrawn?.length ?? 0);
   const overdue = first?.passed === true && first.norm === undefined && beside === 0 && !observed.excused;
   const derivation =
