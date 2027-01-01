@@ -14,9 +14,8 @@ docs/engineering/slices/SUMMARY.md: thirteen places, line numbers as on main 388
    (The mark *(sessions' decisions)* at the line's end covers it.)
 
 4. Line 70, "**Action.**"
-   After: "and its file no longer says that something changed since it was made *(sessions' decisions)*."
+   After: "and Civicsmith fills in by itself only what every reader of the letter may see *(your ruling)*."
    add:   " Where Civicsmith states in a letter or a packet that an office didn't follow a rule, it says in the same paragraph what put that right: that the office undid the act, by which document of its own, or the later act that followed the rule. Where none of that may be told outside the team, or the event of it was withdrawn as a mistake and nothing else put it right, the breach isn't stated either, and the page says why. What not everybody in the project may see of it changes nothing in the letter; a member who sees it is told before they approve, and a writer who can't see it isn't *(sessions' decisions)*."
-   Mind: the next sentence, "That can be a passage of a document, saying what an office did.", speaks of what Civicsmith fills in. Main has it at this place already, two sentences away from that; if it is moved, move it up to "what every reader of the letter may see *(your ruling)*."
 
 5. Line 83, "- **What a litigation hold covers.**"
    After: "Where a reply in an action prompted it, that whole action is kept."

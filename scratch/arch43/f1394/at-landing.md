@@ -5,3 +5,4 @@ At the landing of 1394, besides the folds:
 - Close with 1394's folds: `nt10naje5` (is `nw0abr6yk`), `nm32ts5mv` (g7b99s now says that a writing without a day of its own isn't set aside).
 - From 1392's folds, to build: unit 2 `nnz9q7yhm` (an unreadable document on the docket isn't told to the signing owner), `njd6rvhbe` (the typed origin of a docket document isn't judged for blaming words); unit 4 `na99jwn4c` (told "a newer edition" though the outcome has moved). Comments: `ng31cwckv` `nxvze7e2v` `nmt8535jd` `n32sxqebn` `n6fsv9y61` `n000ne8jx` `nmwvjr056`.
 - Close njstsv6a8 with 1394 too (rest is n4v5zecds).
+- n8kzxc041 closes with 1396 (a third report of 11:14 UTC), not with 1394. Before closing any, look at each one's newest part again.
