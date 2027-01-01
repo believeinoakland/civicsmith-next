@@ -19,6 +19,7 @@ import type {
 } from "../contract.ts";
 import { provideAdministrators } from "./administrators.ts";
 import { askedOf } from "./asked.ts";
+import { provideCovers } from "./covers.ts";
 import { provideDoors } from "./doors.ts";
 import { provideExpunging } from "./expunge.ts";
 import { keepClaim, provideMembers } from "./members.ts";
@@ -37,6 +38,7 @@ export function startMembers(
   const refused =
     provideMembers(auth, ops) ??
     provideAdministrators(auth, ops) ??
+    provideCovers(auth, ops) ??
     provideDoors(auth, ops) ??
     provideExpunging(auth, ops);
   if (refused !== null) {

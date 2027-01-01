@@ -35,6 +35,7 @@ import { add, capabilitiesOf, digestOf, exec, type MemberRow, Members, workingIn
 import {
   ADDITIONS,
   CLAIM,
+  COVERS,
   EXPERTISE,
   HOSTING,
   INVITATIONS,
@@ -158,7 +159,8 @@ export function recordEvent(
 
 type NewMember = {
   readonly member: Actor;
-  readonly cover: string;
+  /** `null` for the founder, who goes by their own handle. */
+  readonly cover: string | null;
   readonly administrator: boolean;
   readonly founder: boolean;
   readonly capabilities: readonly WorkingCapability[];
@@ -170,10 +172,11 @@ function writeMember(auth: Members, tx: Transaction, made: NewMember): void {
   exec(
     tx,
     sql`INSERT INTO ${MEMBERS} (member, active, cover, administrator, founder, capabilities, invited_by, through,
-      joined_at) VALUES (${made.member}, 1, ${made.cover}, ${made.administrator ? 1 : 0},
+      joined_at) VALUES (${made.member}, 1, '', ${made.administrator ? 1 : 0},
       ${made.founder ? 1 : 0}, ${JSON.stringify(made.administrator ? WORKING : made.capabilities)}, ${made.invitedBy},
       ${made.through}, ${auth.now()})`,
   );
+  if (made.cover !== null) exec(tx, sql`INSERT INTO ${COVERS} (member, cover) VALUES (${made.member}, ${made.cover})`);
   recordEvent(auth, tx, made.member, made.founder ? "claimed" : "enrolled", made.member);
 }
 
@@ -435,6 +438,8 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
               through: live.through,
             });
             if (live.administrator) {
+              // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+              exec(tx, sql`UPDATE ${ADDITIONS} SET cover = NULL WHERE invitation = ${live.invitation}`);
               recordEvent(auth, tx, member, "administrator_added", live.invitedBy);
               awaitNewcomer(auth, tx, member);
             }
@@ -474,7 +479,7 @@ export function provideMembers(auth: Members, pkg: PackageOps): Unprovided | nul
           exec(tx, sql`UPDATE ${CLAIM} SET spent = 1`);
           writeMember(auth, tx, {
             member,
-            cover: member,
+            cover: null,
             administrator: true,
             founder: true,
             capabilities: WORKING,
