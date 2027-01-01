@@ -7,3 +7,5 @@
 **Not tested:** doorOf and eventNames over real packages (the pure test has the names made up); that "none is stated", said before a joining, rests on a way (by reading it can't be told apart: its document must attest the event).
 **No pull request was opened.** ends-read.md's rest and time-paper.md are others'. handle.ts `eventWithdrawn` stands word for word; `knownAs` (put-right.ts) has its own short form of the same test, so whoever mends nd1payden changes both.
 **In this folder** my throwaway scripts (t.py, o.py, p.py, q.py) and ty-* stay: they can go.
+
+**After the first reader (code-read-1.md):** passed by `pnpm once` at the reader's head: app/plane test/event-names.test.ts and test/event-known.test.ts (new: the program's own door over every package), office-acts test/known-statement.test.ts (one case more). doorOf and eventNames over real packages are so tested. Types of app/plane, office-acts and what lies beneath app/plane passed. "To run" stands as it was. origin/main has moved since (#1488 to #1491) and is not merged into claude/sm-b32-read1.
