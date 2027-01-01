@@ -8,6 +8,7 @@
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
+import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
@@ -14462,6 +14463,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.waits-for": { en: "Waits for the next edition of" },
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
+  ...ENTRY_SCREEN_WORDS,
 } as const satisfies Record<string, ScreenWord> & {
   readonly [K in
     | keyof typeof ACTION_SCREEN_WORDS
