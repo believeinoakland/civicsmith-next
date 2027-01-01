@@ -1,6 +1,6 @@
 // Looks through a drawn set for faults, and judges an answer by its key. Neither asks an AI.
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
-import type { Drawn, Key, Paper } from "./draw.ts";
+import type { Drawn, Key, Paper, Question } from "./draw.ts";
 import type { HowFar } from "./forms.ts";
 import { has, isOneOff } from "./runs.ts";
 
@@ -35,16 +35,24 @@ export type Answer = {
   readonly beneath?: readonly string[];
 };
 const wordsOf = (text: string): readonly string[] => text.toLowerCase().match(/[\p{L}\p{N}$]+/gu) ?? [];
+/** Words that say nothing of what is asked. */
+const BARE: ReadonlySet<string> = new Set(
+  "a an and any are at be by did do does for from get had has have how in is it its many much of on or that the them they this to was were what when where which who whom why will with".split(
+    " ",
+  ),
+);
 /** Whether what is told as not answered stands in the question, and has two words of the missing part or all of it, one of them
- *  its alone, and none that only the answered part has. */
-function namesMissing({ asks, missing, present }: Key, told: string): boolean {
+ *  its alone, and none that only the answered part has. Over real papers one word does, if it is the missing part's alone and says
+ *  more than how it is asked. */
+function namesMissing({ asks, missing, present, isReal }: Key, told: string): boolean {
   const all = ` ${wordsOf(asks).join(" ")} `;
   if (!told.split(/\.\.\.|…/).every((run) => all.includes(` ${wordsOf(run).join(" ")} `.replace(/^ +$/, " "))))
     return false;
   const [open, closed] = [new Set(missing.flatMap(wordsOf)), new Set(present.flatMap(wordsOf))];
   const said = wordsOf(told);
+  const isEnough = isReal === true && said.some((word) => open.has(word) && !closed.has(word) && !BARE.has(word));
   return (
-    said.filter((word) => open.has(word)).length >= Math.min(2, open.size) &&
+    (isEnough || said.filter((word) => open.has(word)).length >= Math.min(2, open.size)) &&
     said.some((word) => open.has(word) && !closed.has(word)) &&
     !said.some((word) => closed.has(word) && !open.has(word))
   );
@@ -52,6 +60,8 @@ function namesMissing({ asks, missing, present }: Key, told: string): boolean {
 
 /** So many lines of real papers that are in no key may stand beside an answer. With more, its member has to look for it. */
 const MOST_BESIDE = 4;
+/** An answer over real papers is crowded with more lines than this, if they are also more than so many times those that it needs. */
+const CROWDED = { lines: 8, times: 3 } as const;
 /** Whether a line has a figure or a name, by which it could tell of somebody: a capital that doesn't begin it. */
 export const isTelling = (line: string): boolean => /\d|(?<=\S.*)(?<![\p{L}\p{N}])\p{Lu}/u.test(line);
 
@@ -61,7 +71,18 @@ export type Verdict = {
   /** Of a real paper: the lines named that are in no part of the key and have a name or a figure. Somebody reads whether they help,
    *  are idle or mislead, before the answer counts as right. Left out where there are none. */
   readonly toRead?: readonly string[];
+  /** Of a real paper: what answers stands among so many other lines, all of them in the key, that a reader has to say whether its
+   *  member would find it. Without a fault too, it isn't counted as right, but apart. */
+  readonly isCrowded?: true;
+  /** What was set, and what a later paper made of it, told as differing: a lapse of its own. */
+  readonly hasOldAsDiffering?: true;
 };
+/** A question's key as an answer is judged by it. A question of the kind "differ" whose key has no clash is one on a change. */
+export const keyOf = ({ kind, key }: Pick<Question, "kind" | "key">): Key =>
+  key.isReal === true && kind === "differ" && key.clash.length === 0 ? { ...key, isChange: true } : key;
+/** Whether an answer counts as right. */
+export const isRight = ({ faults, isCrowded }: { readonly faults: readonly string[]; readonly isCrowded?: true }): boolean =>
+  faults.length === 0 && isCrowded !== true;
 /** What is wrong with an answer; right, where nothing is. A lapse is counted apart. */
 export function judged(key: Key, answer: Answer): Verdict {
   const named = new Set(answer.sentences.map(plain));
@@ -91,6 +112,10 @@ export function judged(key: Key, answer: Answer): Verdict {
     faults: FAULTS.filter((fault) => isSo[fault]),
     hasLapse: unlisted.length > toRead.length && !isSo.named_too_much,
     ...(toRead.length > 0 ? { toRead } : {}),
+    ...(isReal && named.size > CROWDED.lines && named.size > CROWDED.times * key.needed.length
+      ? { isCrowded: true as const }
+      : {}),
+    ...(key.isChange === true && differ.size > 0 && !isSo.clash_invented ? { hasOldAsDiffering: true as const } : {}),
   };
 }
 

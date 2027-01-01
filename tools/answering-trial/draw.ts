@@ -33,6 +33,8 @@ export type Key = {
   readonly present: readonly string[];
   /** Lines that may be told as differing, and needn't be: a fair reader could go either way. */
   readonly mayDiffer?: readonly string[];
+  /** Whether those of `mayDiffer` are what was set and what changed it, so that told as differing they are a lapse (`keyOf`). */
+  readonly isChange?: boolean;
   /** Made by hand over real papers. Hardly a line of these is without a name or a figure, and no key lists all that could stand
    *  beside an answer: so a line that is in no part of the key is told to a reader, and is no fault by itself (`toRead`). */
   readonly isReal?: boolean;

@@ -24,6 +24,7 @@ import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
 import type { Drawn, Paper, Question } from "./draw.ts";
 import { pdfOf } from "./pdf.ts";
 import type { Cases, Put, Said, Went } from "./product.cases.ts";
+import { isRight, keyOf } from "./judge.ts";
 import { inLine, linesIn, type Scored, scored, scoredByWay } from "./scored.ts";
 
 /** The most calls that one folder ever makes. It is 0 wherever it is committed: whoever has the leave to ask sets it for the run. */
@@ -254,7 +255,7 @@ async function asks({ id, kind, form, record, asks, key, before, way }: Question
     .filter((one) => one.question === id)
     .sort((one, other) => one.n - other.n)
     .map(({ asked, said }) => ({ asked, reply: said?.text ?? null }));
-  const score = scoredByWay(meant, went.way) ?? scored(key, messages, went.shown as RunResult | null);
+  const score = scoredByWay(meant, went.way) ?? scored(keyOf({ kind, key }), messages, went.shown as RunResult | null);
   results.push({ id, kind, form, record, ...went, ...score });
 }
 try {
@@ -282,9 +283,13 @@ try {
 results.sort((one, other) => (one.id < other.id ? -1 : 1));
 writeFileSync(join(folder, "results.json"), JSON.stringify(results, null, 1));
 const wentOver = results.filter(({ stopped }) => stopped === null);
-const isRight = ({ faults }: { readonly faults: readonly string[] }): boolean => faults.length === 0;
-const faultsOf = (of: Pick<Scored["last"], "faults" | "hasLapse"> | null): string =>
-  of === null ? "-" : `${of.faults.join("+") || "right"}${of.hasLapse ? " (lapse)" : ""}`;
+const faultsOf = (of: Omit<Scored["last"], "answer"> | null): string =>
+  of === null
+    ? "-"
+    : `${of.faults.join("+") || (of.isCrowded ? "crowded" : "right")}${of.hasLapse ? " (lapse)" : ""}${of.hasOldAsDiffering ? " (lapse: what was changed told as differing)" : ""}`;
+/** Crowded and nothing else: neither right nor a fault, until somebody has read it. */
+const isApart = (of: Omit<Scored["last"], "answer"> | null): boolean =>
+  of !== null && of.faults.length === 0 && of.isCrowded === true;
 const readIn = ({ first, last }: Pick<Scored, "first" | "last">): readonly string[] => [
   ...new Set([...(first?.toRead ?? []), ...(last.toRead ?? [])]),
 ];
@@ -305,9 +310,9 @@ const many = (is: (one: Result) => boolean): number => wentOver.filter(is).lengt
 const kinds = [...new Set(results.map(({ kind }) => kind))];
 for (const kind of kinds) {
   const of = wentOver.filter((one) => one.kind === kind);
-  console.log(`${kind}: answer shown right ${of.filter(({ last }) => isRight(last)).length} of ${of.length}`);
+  console.log(`${kind}: answer shown right ${of.filter(({ last }) => isRight(last)).length} of ${of.length}, crowded ${of.filter(({ last }) => isApart(last)).length}`);
 }
 console.log(
-  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}; answers with lines that somebody has to read first ${many((one) => readIn(one).length > 0)}`,
+  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; crowded, for a reader: first reply ${many(({ first }) => isApart(first))}, answer shown ${many(({ last }) => isApart(last))}; what was changed told as differing ${many(({ last }) => last.hasOldAsDiffering === true)}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}; answers with lines that somebody has to read first ${many((one) => readIn(one).length > 0)}`,
 );
 console.log(`${results.length - wentOver.length} not over; ${callsMade()} calls made in all; ${join(folder, "results.json")}`);
