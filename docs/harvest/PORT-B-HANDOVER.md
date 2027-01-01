@@ -16,13 +16,15 @@ For a session that starts with nothing but this repository. Port B #29 (`session
 
 **Newest, as Arch #44 passed it on (1 January 2027, about 15:02 UTC):** "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build." Where older words differ, this goes before them: no walk is run or asked for.
 
+Item 1402 (from Bob by way of Arch #44, 15:16 UTC, not his words): addresses, phone numbers and email addresses that an investigation needs are kept in the record like other information, and published only where they are already public and material to the case. It governs over items 400, 756, 1207 and 1218. Nothing new is built on "never kept"; Arch sends the order once it is mapped.
+
 ## Landed since the last page: item 1395
 
 Units 1, 3 and 5 of Arch's order, with the mend of `standsOn` in it: pull request 1466, final head 1b5bc1336a, merged 15:14 UTC on 1 January 2027. Needless runs of ours: 15.
 
 What follows its landing:
 
-1. **Arch** has its ids (`b28-joint/ids.txt`), what changed and the needless runs. Look that it was told, and that its notices are closed.
+1. **Arch** has its ids (`b28-joint/ids.txt`), what changed and the needless runs. Its folds are in the canon; look that its notices are closed.
 2. **Only after that, raise,** the code looked at first: the three of `b28-figures/left-f1.md`, (a) to (c), of a figure read from one that wasn't found; and `b29-raised/kept-id.md` (weight 1, on `substrate/norms` or `substrate/norm-binding`).
 3. **`nj1rr41cy` stays open:** its second report is met, its first isn't. The words "not built yet" of `2pb6vf` can go (`b29-force/left.md`).
 4. **`readEvent` (`b29-raised/id-stands.md`, weight 4):** who knew one of two joined events is answered under the id of the other, and so learns that there was another. Arch decided its way (b): the answer goes by the id by which the caller knew the event. It is raised on `readEvent` of `substrate/time`; look that it didn't close with 1395. It lands together with the joining screen (C, below).
@@ -86,7 +88,6 @@ The order is Arch's and stands in [`notices-order.md`](../engineering/slices/por
 - **One question asked of a whole rule finds more than a notice:** "what else is kept by an event's id?" found six more packages of ours and six of Port's, two of them untrue of a government. Ask it before the first builder starts, not after the third.
 - **A full contract is split when the second unit needs room:** the types alone went to a package of their own in ten minutes, and eleven shortened sentences fell away.
 - **The needless runs all came from new cases:** made-up data of a wrong shape, ids expected in an order, a guessed count. Readers' new cases too. Say it in every prompt, with the number so far.
-- **Two units that add a case file of one name,** or a rule of one number in a CLAUDE.md, conflict at the join: give each unit its names beforehand.
 
 **By #27**
 - **The search of the old cases against the joined head, by reading alone, found seven sure failures**, one of them in a package that the diff doesn't name (`kernel/authority`). It missed one, in `tool/team-copy`, a case that counts lines by position: search for `slice(` and numbers beside every list that grew. Cut it by tier into three, each in a tree of its own, and give what joins later to a fresh worker. `S/p19/b27-old/brief.md` is the pattern.
@@ -103,9 +104,8 @@ The order is Arch's and stands in [`notices-order.md`](../engineering/slices/por
 **By #25**
 - **Somebody new who holds the finished description against the code, ruling by ruling, found four faults of the code** that no reader of a unit had seen, and a dozen rulings that said something else than the code. Two readers, half each; they shorten it as they go, since GitHub takes 65,536 characters.
 - **Before a unit is begun, look what the other chain's open branches change in the same function,** and not only whose package it is: a mend of `flagOf` was begun here while Port's stood finished.
-- **Shortening a contract loses promises by single words** ("never told as", "was found not to have"): somebody else holds old against new.
+- **Shortening a contract loses promises:** somebody else holds old against new.
 - **A builder of a unit that touches twelve packages fills up four times:** cut it by package on paper, and let each leave a `left.md` that says what stands, what ran and what didn't. `runs/ctx.sh` every quarter hour, not every half.
-- **Seven workers' type checks beside a running suite double its time;** readers near the end of a landing get `--concurrency=1`.
 
 **By #24**
 - **A blind reading that is asked "what is smaller and as true?" cut three papers to a third or a half** (tables and a daily round became one column; a grade became a mark), and never made one worse. Ask it in every blind prompt.
