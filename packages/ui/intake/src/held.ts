@@ -179,7 +179,17 @@ function lookedOver({ readings }: Held, document: string): View {
         ...notInABatch.map((why) => said(codeWord("review.not-in-abatch", why))),
         ...cautions.map((why) => said(codeWord("review", why))),
       ]),
-      layout("small", said(held.grade.letter === "B" ? "screen.held.vouching-says" : "screen.document.vouch-not")),
+      layout(
+        "small",
+        said(
+          held.grade.letter === "B"
+            ? "screen.held.vouching-says"
+            : // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+              held.grade.rests === "in_person"
+              ? "screen.document.vouch-not-made"
+              : "screen.document.vouch-not",
+        ),
+      ),
       layout(
         "acts",
         held.grade.letter !== "B"

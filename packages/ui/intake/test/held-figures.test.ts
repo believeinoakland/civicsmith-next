@@ -46,5 +46,7 @@ test("that a later state can't be told is said only of a document in which someb
   const back = stated(figures.holds, { at: figures.at, reason: "It was of another count." });
   assert.deepEqual([alone(read(stated({ of: "names", names: [] }))), alone(read(back))], [false, false]);
   assert.deepEqual([alone({ is: "waiting" }), alone({ is: "unreached" })], [false, true]);
+  // More was stated than one answer holds, so that there is no figure among it can't be told.
+  assert.equal(alone({ is: "read", value: { items: [], next: "more" } }), true);
   assert.equal(says([brought(COUNT, [])], [], COUNT), false);
 });

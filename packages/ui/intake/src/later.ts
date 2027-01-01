@@ -33,8 +33,8 @@ type Told = readonly (BroughtIn | null)[];
 export type Brought = { readonly given: Told; readonly each: readonly Reading<Stated>[] };
 const untoldOf = (told: Told): readonly string[] =>
   told.flatMap((one) => (one !== null && one.later === null ? [String(one.document)] : []));
-/** The most of what members stated of one document that is looked through for figures. */
-const STATED_READ = 25;
+/** The most of what members stated of one document that is looked through for figures: as much as one answer holds. */
+const STATED_READ = 200;
 /** Asks it of these documents. */
 export const broughtOf = (documents: readonly string[]): Ask<Brought> =>
   each(look(OPS.whyBroughtIn, { documents }), (told) =>
@@ -48,7 +48,8 @@ export function isUntold({ given, each: all }: Brought, document: string): boole
   const stated = all[untoldOf(given).indexOf(document)];
   if (stated === undefined || stated.is === "waiting") return false;
   if (stated.is !== "read") return !(stated.is === "refused" && stated.refusal.code === "document_not_in_use");
-  return stated.value.items.some(({ holds, withdrawn }) => holds.of === "data" && withdrawn === null);
+  const { items, next } = stated.value;
+  return next !== null || items.some(({ holds, withdrawn }) => holds.of === "data" && withdrawn === null);
 }
 
 /** That the figures of a link not brought in are held already, and how settled the document that has them says they are,
