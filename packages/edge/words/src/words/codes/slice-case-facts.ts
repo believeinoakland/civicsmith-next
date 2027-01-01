@@ -114,6 +114,7 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     answer: "the register's answer to a question",
     unrecorded: "not recorded",
     published_it: "because they published it themselves",
+    gave_it: "because it gave the document to the team",
     consent: "because they agreed",
     already_public: "because it is already public",
     timestamp: "A timestamp",

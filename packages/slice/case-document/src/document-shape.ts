@@ -188,6 +188,7 @@ const unnamedSource: Shape<UnnamedSource> = object<UnnamedSource>({
 });
 const namedSource: Shape<NamedSource> = tagged<NamedSource, "basis">("basis", {
   published_it: object({ named: text, basis: word("published_it") }),
+  gave_it: object({ named: text, basis: word("gave_it") }),
   consent: object({ named: text, basis: word("consent") }),
   already_public: object({ named: text, basis: word("already_public"), citation: text }),
 });
