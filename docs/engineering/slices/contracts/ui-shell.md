@@ -60,7 +60,7 @@ Carried from the design as it last stood in the old repository, which is a littl
 | The strip of what can't wait has four readings at most, not five | `zmnsc2` |
 | The menu has light or dark | `va8h7j` |
 | A graph is as big as what stands in it, its rings growing until no thing stands on another; it scrolls, and opens at its center | its letters would be under 13 pixels (`xf3h5z`), and a real person has more connections than the drawing |
-| A graph's lines have a point where they go to, and the legend says so; what several lines join to the center stands at its side; and a chain asked for goes on beneath the rings, to its end | `nq3es252q`: no line showed its direction, several between the same two ran out of sight, and an end more than two steps off was not drawn |
+| A graph's lines have a point where they go to, and the legend says so; what several lines join to the center stands at its side, each line's words nearest to it, in a picture that grows taller first and opens with them in sight; and a chain asked for goes on beneath the rings, to its end | `nq3es252q`: no line showed its direction, several between the same two ran out of sight, and an end more than two steps off was not drawn |
 | "Show me how" and a graph's trail are 40 pixels high, and a list's tick box on a phone has a target of 44 | `2a6xf2` |
 | On a phone each event of two lanes says its heading, and the two headings don't stand together above them | else color alone would say whose an event is (`rv0aqz`, `0rsab6`) |
 | A meter goes past 100% where more was used than the limit, and says that the limit is reached | the drawing stops at 100% and "near the limit", which would be untrue |

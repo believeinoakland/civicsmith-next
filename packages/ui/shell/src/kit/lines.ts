@@ -22,12 +22,16 @@ export type Curve = readonly [start: Point, towards: Point, end: Point];
 /** A step where it is drawn: its line, the middle of its grade, and the middle of its word and that word's baseline. */
 export type Run = { readonly curve: Curve; readonly grade: Point; readonly word: Point };
 
-/** All that is drawn of a graph where it stands: its things by their keys, its steps, and what all of it fills. */
+/** All that is drawn of a graph where it stands: its things by their keys, the one that several lines join to the center,
+ *  its steps, and what all of it fills. */
 export type Picture = {
   readonly bodies: ReadonlyMap<string, Body>;
+  readonly multiple: string | null;
   readonly runs: readonly Run[];
   readonly filled: readonly Box[];
 };
+
+type Laid = Omit<Picture, "bodies" | "multiple">;
 
 /** How far a line stays from what it doesn't join, and what a word or a grade keeps free around it. */
 const [CLEAR, AROUND] = [6, 5];
@@ -45,7 +49,7 @@ const ASIDE = [8, 14, 20];
  *  and those of lines that join the same two, at most. */
 const [BENT_MOST, BENDS, PARALLEL] = [0.9, 0.04, 0.11];
 /** How many times as far apart lines that join the same two are tried, the least first. */
-const SPREADS = [1, 2, 3];
+const SPREADS = [1, 2, 3.5, 5];
 /** Into how many straight pieces a line is taken apart to see what it meets. */
 const PIECES = 16;
 
@@ -99,6 +103,10 @@ const traced = (curve: Curve): Traced => ({
 const crosses = ({ points, within }: Traced, box: Box): boolean =>
   // A line that runs straight across or down fills no box, so its own is given some size.
   meets(grown(within, 1), box) && points.some((to, nth) => nth > 0 && touches(points[nth - 1] as Point, to, box));
+
+/** How far about a place is from a line. */
+const farFrom = ([x, y]: Point, { points }: Traced): number =>
+  Math.min(...points.map(([px, py]) => Math.hypot(px - x, py - y)));
 
 /** What is seen of a line between two things: from where it leaves the one, its words too, to where it meets the other;
  *  or null where too little is. */
@@ -181,7 +189,7 @@ const nearest = (part: number): readonly number[] =>
 
 /** Takes the things where they stand and the steps between them, and returns each step as it is drawn, with what all of
  *  it fills; or null where the things stand too close for that. */
-export function laid(bodies: ReadonlyMap<string, Body>, lines: readonly Line[]): Omit<Picture, "bodies"> | null {
+export function laid(bodies: ReadonlyMap<string, Body>, lines: readonly Line[]): Laid | null {
   const alone = new Set(lines.map(pairOf)).size === lines.length;
   for (const spread of alone ? [1] : SPREADS) {
     const curves = routed(bodies, lines, spread);
@@ -192,11 +200,7 @@ export function laid(bodies: ReadonlyMap<string, Body>, lines: readonly Line[]):
 }
 
 /** The same, for lines that are already laid. */
-function worded(
-  bodies: ReadonlyMap<string, Body>,
-  lines: readonly Line[],
-  curves: readonly Curve[],
-): Omit<Picture, "bodies"> | null {
+function worded(bodies: ReadonlyMap<string, Body>, lines: readonly Line[], curves: readonly Curve[]): Laid | null {
   const traces = curves.map(traced);
   const filled = [
     ...[...bodies.values()].flatMap(filledBy),
@@ -208,8 +212,13 @@ function worded(
     return !filled.some((other) => meets(wide, other)) && !traces.some((one, nth) => nth !== own && crosses(one, wide));
   };
   const runs: Run[] = [];
+  const pairs = lines.map(pairOf);
   for (const [nth, { wide, along }] of lines.entries()) {
     const curve = curves[nth] as Curve;
+    // Of several lines that join the same two, the middle of a word stands nearest to its own.
+    const others = traces.filter((_, other) => other !== nth && pairs[other] === pairs[nth]);
+    const isOwn = (middle: Point): boolean =>
+      others.every((one) => farFrom(middle, traces[nth] as Traced) < farFrom(middle, one));
     const grade = nearest(0.5)
       .map((part) => pointOn(curve, part))
       .find((point) => free(around(point, GRADE_WIDE, GRADE_TALL), nth));
@@ -225,7 +234,7 @@ function worded(
       const side = ny < -0.1 || (ny < 0.1 && nx > 0) ? 1 : -1;
       return [side, -side]
         .map((one): Point => [x + nx * one * off, y + ny * one * off])
-        .find((point) => free(around(point, wide / 2, WORD_TALL), null));
+        .find((point) => isOwn(point) && free(around(point, wide / 2, WORD_TALL), null));
     };
     let word: Point | undefined;
     for (const aside of ASIDE) for (const part of nearest(along)) word ??= beside(part, aside);

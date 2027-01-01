@@ -64,6 +64,11 @@ const NEAR: Point = [240, 144];
 const FAR: Point = [400, 279];
 const GROWN = 1.08;
 const DOWN = 160;
+/** How much taller than wide the rings are tried where several lines join the same two, the least first. */
+const TALLER = [1, 1.5, 2];
+/** How far towards the one that several lines lead to a picture wider than its place opens, at most: the center is still
+ *  in sight on a phone. */
+const TOWARDS = 120;
 /** How far apart those of one ring's thing are fanned, and the widest such a fan opens, in radians. */
 const [FANNED, FAN_MOST] = [0.55, 0.9 * Math.PI];
 /** The most letters of a name under its shape. */
@@ -115,14 +120,19 @@ function clash(one: Body, other: Body): boolean {
   return a[0] < b[2] + FREE && b[0] < a[2] + FREE && a[1] < b[3] + FREE && b[1] < a[3] + FREE;
 }
 
-/** Where each thing stands, by its key, in a picture that many times its least size; and how many rings out one stands, 0
- *  for the center. What neither those rings nor the chain lead to is not drawn. */
+/** Where each thing stands, by its key, in a picture that many times its least size, its rings taller by `tall` still;
+ *  which one several lines join to the center, if any; and how many rings out one stands, 0 for the center. What neither
+ *  those rings nor the chain lead to is not drawn. */
 function placed(
   center: string,
   things: ReadonlyMap<string, Sized>,
   steps: readonly Joined[],
   chain: readonly string[],
-): { bodies: (size: number) => ReadonlyMap<string, Body>; ringOf: (key: string) => number } {
+): {
+  bodies: (size: number, tall: number) => ReadonlyMap<string, Body>;
+  multiple: string | null;
+  ringOf: (key: string) => number;
+} {
   const besides = new Map<string, Set<string>>();
   for (const { from, to } of steps)
     for (const [one, other] of [
@@ -192,17 +202,17 @@ function placed(
     return by;
   };
   const middle: Standing = [center, bodyOf(things.get(center) as Sized, [0, 0], true)];
-  const first = (size: number): readonly Standing[] =>
+  const first = (size: number, tall = 1): readonly Standing[] =>
     ring(
       near.map((key, index) => [key, turned[index] ?? 0]),
-      [NEAR[0] * size, NEAR[1] * size],
+      [NEAR[0] * size, NEAR[1] * size * tall],
     );
   const by = grown(first, [middle]);
-  const second = (size: number, inner: number): readonly Standing[] =>
-    ring(fanned, [NEAR[0] * inner + (FAR[0] - NEAR[0]) * size, NEAR[1] * inner + (FAR[1] - NEAR[1]) * size]);
+  const second = (size: number, inner: number, tall = 1): readonly Standing[] =>
+    ring(fanned, [NEAR[0] * inner + (FAR[0] - NEAR[0]) * size, (NEAR[1] * inner + (FAR[1] - NEAR[1]) * size) * tall]);
   const beyondBy = grown((size) => second(size, by), [middle, ...first(by)]);
-  const bodies = (size: number): ReadonlyMap<string, Body> => {
-    const rings = new Map([middle, ...first(by * size), ...second(beyondBy * size, by * size)]);
+  const bodies = (size: number, tall: number): ReadonlyMap<string, Body> => {
+    const rings = new Map([middle, ...first(by * size, tall), ...second(beyondBy * size, by * size, tall)]);
     const [x] = (rings.get(last) as Body).at;
     const lowest = Math.max(...[...rings.values()].map(({ at: [, y] }) => y));
     // The rest of the chain stands beneath everything else.
@@ -213,6 +223,7 @@ function placed(
   };
   return {
     bodies,
+    multiple: most > 1 ? (near[brought] as string) : null,
     ringOf: (key) => (key === center ? 0 : near.includes(key) ? 1 : down.includes(key) ? 3 + down.indexOf(key) : 2),
   };
 }
@@ -224,8 +235,8 @@ function pictured(
   steps: readonly Joined[],
   chain: readonly string[],
 ): Picture {
-  const { bodies: standing, ringOf } = placed(center, things, steps, chain);
-  const least = standing(1);
+  const { bodies: standing, multiple, ringOf } = placed(center, things, steps, chain);
+  const least = standing(1, 1);
   const lines = steps
     .filter(({ from, to }) => least.has(from) && least.has(to) && from !== to)
     .map((one): Line => {
@@ -234,14 +245,14 @@ function pictured(
       return { ...one, along: 0.5 + 0.12 * outward };
     });
   // The picture grows until every line, word and grade has room of its own. The things keep their size meanwhile, so what
-  // stands in a line's way takes ever less of it.
-  let [size, bodies, found] = [1, least, laid(least, lines)];
-  while (found === null) {
-    size *= GROWN;
-    bodies = standing(size);
-    found = laid(bodies, lines);
-  }
-  return { bodies, ...found };
+  // stands in a line's way takes ever less of it. Several lines to one thing need room above each other, so there it grows
+  // taller first, which is the way that a page scrolls.
+  for (let size = 1; ; size *= GROWN)
+    for (const tall of multiple === null ? [1] : TALLER) {
+      const bodies = standing(size, tall);
+      const found = laid(bodies, lines);
+      if (found !== null) return { bodies, multiple, ...found };
+    }
 }
 
 const shapeOf = (is: GraphThing["is"], r: number): Content => {
@@ -320,7 +331,7 @@ function graphIn(
     );
   // Working it out may take a large graph longer than a member would wait at each redraw, so it is done again only when
   // something it turns on is no longer the same.
-  const { bodies, runs, filled } = kept(JSON.stringify([center, sized, joined, chain]), () =>
+  const { bodies, multiple, runs, filled } = kept(JSON.stringify([center, sized, joined, chain]), () =>
     pictured(center, new Map(sized), joined, chain),
   );
   const drawn = steps.filter(({ from, to }) => bodies.has(from) && bodies.has(to) && from !== to);
@@ -429,6 +440,8 @@ function graphIn(
   const [left, top] = [whole[0] - EDGE, whole[1] - EDGE];
   const [wide, tall] = [whole[2] + EDGE - left, whole[3] + EDGE - top];
 
+  const opens = multiple === null ? 0 : Math.min((bodies.get(multiple) as Body).at[0] / 2, TOWARDS);
+
   const legend = (name: Phrase, means: Phrase, shown: readonly Content[]): Content =>
     element(
       "span",
@@ -466,8 +479,9 @@ function graphIn(
         ];
       }),
     ]),
-    // Where the picture is wider than its place, it opens with the center in the middle.
-    element("div", { class: "gwrap", "data-middle": `${Math.round(-left)} ${center}` }, [
+    // Where the picture is wider than its place, it opens with the center in the middle, or beside what several lines join
+    // to it, so that their words are in sight.
+    element("div", { class: "gwrap", "data-middle": `${Math.round(opens - left)} ${center}` }, [
       element(
         "svg",
         {

@@ -768,7 +768,8 @@ export type GraphShown = {
 /** Draws the center, what is joined to it, what is joined to those, and the chain to its end; what else lies further
  *  out is not drawn until something nearer to it is the center. A line has a point where it goes to, but for one of
  *  `same`, which goes neither way. The more there is, the larger the picture, so that nothing stands on anything else;
- *  it scrolls, and opens at the center. One of the trail or the chain that is not among the things throws. */
+ *  it scrolls, and opens at the center, or next to it where several lines join one thing to it. One of the trail or the
+ *  chain that is not among the things throws. */
 // canon:rv0aqz — What reads at a glance on a dashboard
 export const graph: (given: GraphShown) => View = graphImpl;
 
@@ -1647,11 +1648,11 @@ export type Interface = { readonly go: (address: string) => void; readonly end: 
  *  **Away from the device.** On a member's own, after 30 minutes with nothing done in any of the browser's tabs the
  *  screen is taken away and the session ended; the password brings it back as it was, with what was typed; after 12
  *  hours more it is gone. A page closed or loaded again meanwhile asks for the password alone, and opens at its
- *  address, without what was typed. On a shared one the session ends after 15 minutes. A session that could not be
+ *  address, without what was typed. On a shared one it ends after 15 such minutes. A session that could not be
  *  ended is said to stand, and is ended as soon as it can be.
  *
- *  **What is kept on the device** is nothing of the record: how the member has the page, when something was last done,
- *  for whom it is locked, and, on a member's own, what a screen keeps there for them (`DeviceKept`). */
+ *  **What is kept on the device** is nothing of the record: how the member has the page (`Liking`, the rail, the dock), when something
+ *  was last done, for whom it is locked, and, on a member's own, what a screen keeps there for them (`DeviceKept`). */
 // canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
 // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
 // canon:cagrsg — Your team's page

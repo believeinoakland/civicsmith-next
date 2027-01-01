@@ -72,6 +72,36 @@ test("six lines between the same two lie in view with their words, and each that
   }
 });
 
+// canon:rv0aqz — What reads at a glance on a dashboard
+test("with others around, six lines fit a usual page, and the middle of each one's words stands nearest to it", () => {
+  const word = called("x".repeat(24));
+  const six = Array.from({ length: 6 }, (_, nth) =>
+    nth % 2 === 0
+      ? joined("center", "other", { key: `${nth}`, word })
+      : joined("other", "center", { key: `${nth}`, word }),
+  );
+  const { edges, frame } = pictureOf([...six, ...["a", "b", "c", "d"].map((one) => joined("center", one))]);
+  assert.ok(frame.wide < 915);
+  const drawn = edges.slice(0, 6).map((edge) => {
+    const parts = all(edge);
+    const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0] = numbersIn(parts.find(isOf("hit"))?.attributes["d"]);
+    const words = parts.find(isOf("w"))?.attributes;
+    return {
+      // The words stand on a line 4 pixels under the middle of their height.
+      middle: [Number(words?.["x"]), Number(words?.["y"]) - 4] as const,
+      line: Array.from({ length: 101 }, (_, at): Place => {
+        const part = at / 100;
+        const [a, b, c] = [(1 - part) ** 2, 2 * part * (1 - part), part ** 2];
+        return [a * ax + b * bx + c * cx, a * ay + b * by + c * cy];
+      }),
+    };
+  });
+  for (const [nth, { middle }] of drawn.entries()) {
+    const far = drawn.map(({ line }) => Math.min(...line.map(([x, y]) => Math.hypot(x - middle[0], y - middle[1]))));
+    assert.equal(far.indexOf(Math.min(...far)), nth);
+  }
+});
+
 test("where no two are joined twice and no chain goes on, the first stands above the center as before", () => {
   const { at } = pictureOf(["a", "b", "c", "d"].map((one) => joined("center", one)));
   const [[ax, ay], [bx, by], [cx, cy], [dx, dy]] = ["a", "b", "c", "d"].map((one) => placeOf(at, one)) as [
