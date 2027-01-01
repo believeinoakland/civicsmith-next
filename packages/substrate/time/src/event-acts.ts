@@ -18,7 +18,7 @@ import type {
   ParticipantId,
   Where,
 } from "../contract.ts";
-import { idsOfEvent, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
+import { idsOfEvent, idsRead, type Moved, NOTHING_MOVED, setOff } from "./cascade.ts";
 import { mayAttest } from "./citing.ts";
 import { order } from "./dates.ts";
 import {
@@ -76,7 +76,7 @@ import {
 import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
 import { readersOf } from "./moves-seen.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { keepPieces } from "./pieces.ts";
+import { joiningOf, keepPieces } from "./pieces.ts";
 import { tellRelation } from "./relation-feed.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberReason, memberText, text, textOrNull } from "./shapes.ts";
@@ -809,6 +809,21 @@ export async function mergeEventsRun(
   return reached.ok ? accept({ event: readBack(state, ctx, keep), cascade: reached.value }) : reached;
 }
 
+/** Whether these are all that the call sees of one of two events that were joined: as a new event they would leave behind
+ *  what was kept by the id of their own, which a parting gives back. Of a joining that the call isn't told of, nothing is
+ *  said: to it they are papers of one event. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isParting(state: TimeState, ctx: CallContext, event: EventId, moving: readonly string[]): boolean {
+  const isWhole = (side: readonly string[]): boolean => {
+    const seen = side.filter((id) => attestationOfEventSeen(state, ctx, event, id));
+    return seen.length > 0 && seen.every((id) => moving.includes(id));
+  };
+  return idsRead(state, event).some((id) => {
+    const joining = id === event ? null : joiningOf(state, ctx, id);
+    return joining !== null && (isWhole(joining.own) || isWhole(joining.other));
+  });
+}
+
 /** Splits an event: the attestations named, and the participants and choices resting on them, move to a new event of
  *  the same kind, status, place and concerns, as whatever wasn't withdrawn states them; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
  *  no more, the cascade is set off. */
@@ -824,6 +839,7 @@ export async function splitEventRun(
   | "event_unknown"
   | "part_unknown"
   | "split_empty"
+  | "events_joined"
   | "text_malformed"
   | "when_stale"
 > {
@@ -842,6 +858,7 @@ export async function splitEventRun(
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   if (held.filter((id) => attestationOfEventSeen(state, ctx, event, id)).length <= moving.length)
     return refuse("split_empty");
+  if (isParting(state, ctx, event, moving)) return refuse("events_joined");
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const list = canonicalJson(moving);
