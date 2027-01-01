@@ -84,14 +84,16 @@ const wordsAt = (
 
 // ---- whether the words cited have a name ----
 
-const PLAIN: Readonly<Record<string, string>> = { ß: "ss", æ: "ae", œ: "oe", ø: "o", đ: "d", ð: "d", ł: "l", þ: "th" };
+const PLAIN: Readonly<Record<string, string>> = {
+  ...{ ß: "ss", æ: "ae", œ: "oe", ø: "o", đ: "d", ð: "d", ł: "l", þ: "th", ı: "i" },
+};
 const AS_TWO: Readonly<Record<string, string>> = { ä: "ae", ö: "oe", ü: "ue", ø: "oe", å: "aa" };
 const unmarked = (words: string): string =>
   words
     .toLowerCase()
     .normalize("NFKD")
     .replace(/\p{M}+/gu, "")
-    .replace(/[ßæœøđðłþ]/gu, (letter) => PLAIN[letter] ?? letter);
+    .replace(/[ßæœøđðłþı]/gu, (letter) => PLAIN[letter] ?? letter);
 /** The ways in which one paper or another writes a word: "Müller" as "Muller" or as "Mueller". */
 const WAYS = [
   unmarked,
@@ -108,23 +110,42 @@ const OTHER = /(?=\p{L})[^\p{Script=Latin}\p{Script=Common}]/u;
 const isOtherScript = (text: string, name: string): boolean =>
   (LATIN.test(name) && OTHER.test(text)) || (OTHER.test(name) && LATIN.test(text));
 
-/** Whether the words at a passage have any of somebody's names. `false` only where none of the words of any name is there,
- *  not even within a longer one, and the passage was read whole, by no machine, in the script of each name; `null` where
- *  that can't be told. One word of a name is enough for `true`, since it may be them. */
+/** Words of a name that name nobody, in whatever letters they are written: what joins others, a title, what tells a son
+ *  from his father, and the form of a company. */
+const NOBODYS: ReadonlySet<string> = new Set(
+  "of the and for de mr mrs ms miss mx dr prof rev jr sr ii iii iv inc llc ltd corp plc gmbh".split(" "),
+);
+/** The words of a name that may tell whose it is: none of those, and no short one in small letters beside capitals, as
+ *  "van" in "Ludwig van Beethoven". */
+const tellingIn = (name: string): readonly string[] =>
+  name
+    .normalize("NFC")
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((word) => word.length > 1 && !NOBODYS.has(word.toLowerCase()))
+    .filter((word) => !(/\p{Lu}/u.test(name) && /^\p{Ll}{1,3}$/u.test(word)));
+const SHORT = /^[\p{Script=Latin}\p{N}]{1,3}$/u;
+const NUMBER = /^\p{N}+$/u;
+/** Whether a word of a name stands in a text, one way of writing both. A short one within a longer, as "Ann" in "planned",
+ *  and a number, which may be a day's, can't be told. */
+function standsIn(text: string, word: string): boolean | null {
+  if (!text.replace(/[^\p{L}\p{N}]+/gu, "").includes(word)) return false;
+  if (NUMBER.test(word)) return null;
+  return !SHORT.test(word) || text.split(/[^\p{L}\p{N}]+/u).includes(word) ? true : null;
+}
+
+/** Whether the words at a passage have any of somebody's names. `false` only where none of the words that tell whose a name
+ *  is is there, and the passage was read whole, by no machine, in the script of each name; `null` where that can't be
+ *  told. One such word is enough for `true`, since it may be them. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function hasAName({ items: [unit] }: Words, { extent }: CitedPassage, names: readonly string[]): boolean | null {
   if (unit === undefined) return null;
   const words = `${unit.lead} ${unit.text}`;
-  const found = names.map((name): boolean | null => {
-    const each = WAYS.map((way) => {
-      const text = way(words).replace(/[^\p{L}\p{N}]+/gu, "");
-      const parts = way(name)
-        .split(/[^\p{L}\p{N}]+/u)
-        .filter((part) => part.length > 1);
-      return parts.length === 0 ? null : parts.some((part) => text.includes(part));
-    });
-    if (each.includes(true)) return true;
-    return each.includes(null) || isOtherScript(words, name) ? null : false;
+  const found = names.flatMap((name): readonly (boolean | null)[] => {
+    const telling = tellingIn(name);
+    return [
+      ...(telling.length === 0 || isOtherScript(words, name) ? [null] : []),
+      ...WAYS.flatMap((way) => telling.map((word) => standsIn(way(words), way(word)))),
+    ];
   });
   if (found.includes(true)) return true;
   const isWhole = isOnePlace(unit.place, extent) && !unit.machineRead;

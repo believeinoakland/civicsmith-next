@@ -98,7 +98,8 @@ const isOff = ({ putOff, status }: Event): boolean => putOff || status === "canc
 export const linksAt = (links: readonly RelationRead[], event: string): readonly RelationRead[] =>
   links.filter(({ from, to }) => from === event || to === event);
 
-/** The links of one event on the line, each with its grade, and then the order of the two (`orderTold`). That they could not be read is said once, for all. */
+/** The links of one event on the line, each with its grade, and then the order of the two (`orderTold`). That they could
+ *  not be read is said once, for all. */
 export const linksBeneath = (
   reading: Reading<LinksRead> | undefined,
   known: KnownEvents,

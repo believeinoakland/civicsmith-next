@@ -204,6 +204,16 @@ test("a name is found missing only where no word of any stands in a passage read
   assert.equal(has("Signed: Marsh", ["Tobias Fenn", "Toby Marsh"]), true);
   assert.deepEqual([has("H. Mueller", ["Jürgen Müller"]), has("H. Muller", ["Jürgen Müller"])], [true, true]);
   assert.equal(has("WEISS", ["Łukasz Weiß"]), true);
+  assert.equal(has("Yildiz", ["Yıldız"]), true);
+  // What names nobody doesn't count: what joins, a title, the form of a company.
+  const OF = "Signed on the 14th of December by Mr Marsh of Marsh and Hill, Inc.";
+  for (const one of ["City of Oakland", "CITY OF OAKLAND", "Mr. Tobias Fenn", "Dray and Sons, Inc.", "Ciudad de Lima"])
+    assert.equal(has(OF, [one]), false, one);
+  assert.equal(has("The van was sold", ["Ludwig van Beethoven"]), false);
+  assert.equal(has("By Van, 14 December", ["Van Morrison"]), true);
+  // A short word within a longer, a number, and a name of such words alone can't be told.
+  assert.deepEqual([has("An annual plan", ["Ann Lee"]), has("Signed: Lee", ["Ann Lee"])], [null, true]);
+  assert.deepEqual([has(DATED, ["Station 14"]), has(DATED, ["The Inc"])], [null, null]);
   assert.equal(has("Подписано 14 декабря"), null);
   assert.deepEqual(
     [has(DATED, undefined, { machineRead: true }), has("T. Fenn", undefined, { machineRead: true })],

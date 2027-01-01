@@ -686,16 +686,11 @@ export function marked(
   of: (OfDay & Stale & Unchecked) | undefined,
   ...marks: readonly ViewPart[]
 ): View {
-  const told = (given: (one: OfDay & Stale & Unchecked) => Omit<OfDay & Stale & Unchecked, "grade">) =>
-    of === undefined ? [] : doubtsByDay({ grade: of.grade, ...given(of) });
-  const sentences = told(({ stale, inText }) => ({ ...(stale !== undefined && { stale }), inText: inText ?? true }));
-  const boxes = told(({ unchecked, inText }) => ({
-    ...(unchecked !== undefined && { unchecked }),
-    inText: inText === null ? null : true,
-  }));
+  const [stale = null, unchecked = null, day = null] = of === undefined ? [] : doubtsByDay(of);
+  const isBox = of?.inText === null;
   return together(
-    inLine(line, ...sentences),
-    ...[...marks, ...boxes].flatMap((one) => (one === null ? [] : [gapless, one])),
+    inLine(line, stale, isBox ? null : day),
+    ...[...marks, unchecked, isBox ? day : null].flatMap((one) => (one === null ? [] : [gapless, one])),
   );
 }
 
