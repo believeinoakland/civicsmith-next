@@ -4,6 +4,7 @@ import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { type ActionHeld, actionOf, entryOf } from "@civicsmith/slice-action";
 import {
+  type ActToCall,
   type DeterminationHeld,
   type DeterminationId,
   determinationJudged,
@@ -69,12 +70,16 @@ export function determinationFor(...[sight, id]: Parameters<typeof C.determinati
   const { state, ctx } = Eyes.of(sight);
   return state.once(ctx, `determination judged ${id}`, () => determinationJudged(state.given.determinations, ctx, id));
 }
+/** What became of a determination's act for a call; of one that it may not see, as of an act that it never knew. */
+export function actToReader(sight: C.Sight, id: string): ActToCall {
+  const { state, ctx } = Eyes.of(sight);
+  return determinationSight(state.given.determinations, ctx, id)?.act ?? "unknown";
+}
 /** Whether how a determination's act stood is withheld from a call always, whatever attests that now: it never knew the
  *  event, or what it saw of it was withdrawn. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isActKept(sight: C.Sight, id: string): boolean {
-  const { state, ctx } = Eyes.of(sight);
-  const act = determinationSight(state.given.determinations, ctx, id)?.act ?? "unknown";
+  const act = actToReader(sight, id);
   return act === "unknown" || typeof act === "object";
 }
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
