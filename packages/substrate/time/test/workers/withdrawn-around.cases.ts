@@ -69,7 +69,8 @@ export const Cases = casesObject({
     await wrote(w, withdrawEvent, { event: taken.id, reason }, bo);
     for (const { id } of pair) {
       assert.equal(eventListed(w.time, ann, id), null);
-      assert.equal(eventWithdrawn(w.time, ann, id).length, 2, "asked by either of its ids");
+      const withdrawn = eventWithdrawn(w.time, ann, id).map((one) => one.event);
+      assert.deepEqual(withdrawn, [kept.id, kept.id], "asked by either of its ids, it has the one it goes by");
     }
     const { event: back } = await wrote(w, bringEventBack, { event: kept.id });
     assert.deepEqual(back, joined);

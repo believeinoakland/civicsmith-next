@@ -16,6 +16,7 @@ import { CHANGE, PARTICIPANT, PIECE } from "./tables.ts";
 type Held = Readonly<Record<string, unknown>>;
 /** Who withdrew an attestation as recorded by mistake, when and why. */
 export const withdrawalOf = (row: Held): EventWithdrawal => ({
+  event: text(row.event) as EventId,
   attestation: text(row.id) as AttestationId,
   by: text(row.withdrawn_by) as Actor,
   at: text(row.withdrawn_at) as Instant,

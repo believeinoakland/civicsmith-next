@@ -941,8 +941,12 @@ export const bringEventBack: Op<
   "authored"
 > = acts.bringEventBack;
 /** Who withdrew an attestation as recorded by mistake, when and why. */
-export type EventWithdrawal = PutRightBy & { readonly attestation: AttestationId; readonly reason: string };
-/** Takes an event by any id it goes by, and answers the withdrawn attestations by which the call would see it, where it
+export type EventWithdrawal = PutRightBy & {
+  readonly event: EventId;
+  readonly attestation: AttestationId;
+  readonly reason: string;
+};
+/** Takes an event by any id it has, and answers the withdrawn attestations by which the call would see it, where it
  *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
  *  id, to say what became of it, its words to members alone. Whether a paper the call doesn't see still attests it isn't
  *  told, and no act rests on one. With `beside`, of one that it still sees too: to keep for each reader, shown to none. */

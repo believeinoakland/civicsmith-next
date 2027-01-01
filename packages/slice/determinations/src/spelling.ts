@@ -4,7 +4,7 @@ import { parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 
@@ -43,11 +43,13 @@ export const findingKey = ({ arm, work, finding }: FindingNamed): string => cano
 /** Whether a finding is one the team's own cases publish, whose id is a question of the team's. */
 export const isOurs = (named: FindingNamed): boolean => named.arm !== "accepted";
 
-/** An event is the one its owner reads for the id today, since events are merged; an id it doesn't read is itself. It
- *  is asked for what is so, never for what a call may see. */
-export function eventNow(state: State, event: string): EventId {
-  const read = eventOf(state.given.time, state.given.whole(), event);
-  return read.ok ? read.value.id : (event as EventId);
+/** An event is the one its owner reads for the id today, since events are merged, or read before it was withdrawn, so that
+ *  the id tells nobody whether anything hidden still holds it; an id it doesn't read is itself. It is asked for what is so,
+ *  never for what a call may see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventNow({ given: { time, whole } }: State, event: string): EventId {
+  const read = eventOf(time, whole(), event);
+  return read.ok ? read.value.id : (eventWithdrawn(time, whole(), event)[0]?.event ?? (event as EventId));
 }
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
