@@ -194,6 +194,19 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
 });
 
+/** Which of what `determination_changed` stands for it was. Only an owner who may see all that the case rests on reads
+ *  these: to anybody else the sentence of `determination_changed` names them all and says not which. */
+export const caseChecksRuleMoved = vocabulary<Codes<CheckForms.RuleMoved>>()({
+  worked_out: "What Civicsmith's statement of a rule was worked out from has changed.",
+  cause: "What was said of why a rule wasn't followed has changed.",
+  same_act:
+    "Another determination of an act in this case was made, or has changed, and the case may have to say that it leaves it out.",
+  outcome: "An outcome carried to the case has changed, or one was carried to it or withdrawn.",
+  act_fits:
+    "What the case says of an act fits another act of the record now, or doesn't any more, so it may have to say more to tell the two apart.",
+  list: "A release of Civicsmith corrected the list of questions, or the calendar, by which a rule was worked out.",
+});
+
 /** What a case needs before it can be prepared. */
 export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",

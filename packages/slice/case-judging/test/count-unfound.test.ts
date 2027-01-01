@@ -1,0 +1,108 @@
+// A number under a hundred that stands in a calculation over a figure not found in the words cited for it, and in nothing
+// else: a claim, a title and words on a contradiction may not state it, and what might be shown otherwise is told.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { CaseLeg } from "@civicsmith/slice-case-facts";
+import { wordsToCheck } from "../contract.ts";
+import {
+  ANA,
+  calculation,
+  caseOf,
+  contentLeg,
+  DREDGING,
+  facts,
+  faultsOf,
+  finding,
+  input,
+  instant,
+  MINUTES,
+  MINUTES_ID,
+  target,
+  workbook,
+} from "./support.ts";
+
+const plain = workbook();
+const [RESULT] = plain.workbook.results;
+/** A workbook whose one result is this, over a figure that wasn't found as entered or with no such mark. */
+const counted = (value: string, isUnfound = true) => {
+  assert.ok(RESULT !== undefined);
+  const made = workbook({}, { results: [{ ...RESULT, value }] });
+  return isUnfound ? { ...made, countsUnfound: true as const } : made;
+};
+const on = (calculation: string): CaseLeg => ({
+  ...{ role: "supports", ground: null, facts: facts() },
+  target: target({ kind: "calculation", calculation }),
+});
+const onBook = on(plain.calculation);
+const quoting = (quoted: string) => contentLeg(MINUTES, MINUTES_ID, quoted);
+/** A case of one finding with this claim, on the calculation and a passage. */
+const claiming = (claim: string, { isUnfound = true, quoted = "Permits were given." } = {}): Partial<CaseDocument> => ({
+  calculations: [counted("45", isUnfound)],
+  chain: [finding({ claim, legs: [onBook, quoting(quoted)] })],
+});
+const refused = (over: Partial<CaseDocument>) => faultsOf(caseOf(over), "claim_not_shown");
+const told = (over: Partial<CaseDocument>) => wordsToCheck(caseOf(over)).map(({ says }) => says);
+
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+test("a claim states no count that only a calculation over a figure not found has, however it says it", () => {
+  for (const claim of ["45 permits were given", "About 45 permits were given", "More than 40 permits were given"]) {
+    assert.deepEqual([refused(claiming(claim)), told(claiming(claim))], [[{ finding: "lease" }], []], claim);
+    // Of one whose figures were found the result shows it.
+    assert.deepEqual(refused(claiming(claim, { isUnfound: false })), [], claim);
+  }
+  // A passage that has it is the way out, and so is one from which it may be worked out, of which the owner is told.
+  const shown = claiming("45 permits were given", { quoted: "The clerk gave 45 permits." });
+  assert.deepEqual([refused(shown), told(shown)], [[], []]);
+  const summed = claiming("45 permits were given", { quoted: "The clerk gave 20 permits in May and 25 in June." });
+  assert.deepEqual([refused(summed), told(summed)], [[], ["45"]]);
+  // A count that doesn't stand there is told as ever, and a rule's number is no count.
+  for (const [claim, says] of [
+    ["17 permits were given", "17"],
+    ["Permits were given under section 45", "45"],
+  ] as const)
+    assert.deepEqual([refused(claiming(claim)), told(claiming(claim))], [[], [says]], claim);
+});
+
+test("nor one that such a calculation beneath another finding has, nor does a figure that it was given", () => {
+  const under = finding({
+    ...{ key: "dredging", inquiry: DREDGING, claim: "Permits were given", question: "How many permits were given?" },
+    legs: [onBook, quoting("Permits were given.")],
+  });
+  const onIt: CaseLeg = {
+    ...{ role: "supports", ground: null },
+    facts: facts({ own: { capture: [], connection: [{ kind: "edge", letter: "B" }] } }),
+    target: target({ kind: "inquiry", inquiry: DREDGING }),
+  };
+  const above = finding({ claim: "45 permits were given", legs: [onIt, quoting("Permits were given.")] });
+  const beneath: Partial<CaseDocument> = { calculations: [counted("45")], chain: [above, under] };
+  assert.deepEqual(refused(beneath), [{ finding: "lease" }]);
+
+  const RATE = input({ name: "rate", is: "figure" });
+  assert.ok(RATE.is === "figure" && RATE.carried === true);
+  const figure = { value: "45", sign: "+", precision: "exact" } as const;
+  const by = { ...calculation({ inputs: [input(), { ...RATE, figure }] }), countsUnfound: true as const };
+  const legs = [on(by.calculation), quoting("Permits were given.")];
+  const given = finding({ claim: "45 permits were given", legs });
+  assert.deepEqual(refused({ calculations: [by], chain: [given] }), [{ finding: "lease" }]);
+});
+
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+test("the title and what the publisher says of a contradiction are held to the same", () => {
+  const made = claiming("Permits were given");
+  const check = (over: Partial<CaseDocument>) => faultsOf(caseOf({ ...made, ...over }), "words_not_shown");
+  assert.deepEqual(check({ title: "How 45 permits were given" }), [{}]);
+  assert.deepEqual(check({ title: "How 17 permits were given" }), []);
+  const disclosed = (publisherSays: string): Partial<CaseDocument> => ({
+    contradictions: [
+      {
+        ...{ findings: ["lease"], standing: "not_shown", publisherSays },
+        sides: [{ at: { to: "leg", finding: "lease", leg: 1 }, says: "Permits were given." }],
+        acknowledged: { by: ANA, at: instant() },
+      },
+    ],
+  });
+  assert.deepEqual(check(disclosed("We go by the 45 permits")), [{ contradiction: 0 }]);
+  assert.deepEqual(check(disclosed("We go by the 17 permits")), []);
+});

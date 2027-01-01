@@ -478,6 +478,21 @@ export type MovedCause =
   | "material_deleted"
   | "check_fails";
 
+/** Which of what `determination_changed` stands for it was:
+ *  - `worked_out`: what Civicsmith's statement of a rule was worked out from, or whether it still reads so;
+ *  - `cause`: what was said of why the rule wasn't followed;
+ *  - `same_act`: another determination of the same act was made or changed, which the case may have to name;
+ *  - `outcome`: an outcome was carried to the case, withdrawn or stated anew, or came to hold or not to;
+ *  - `act_fits`: whether what the case says of the act fits another act of the record too;
+ *  - `list`: a release corrected the list or the calendar a rule was worked out by. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export type RuleMoved = "worked_out" | "cause" | "same_act" | "outcome" | "act_fits" | "list";
+/** One of them, with the determination that the case states whose act it is of, `null` where that isn't told. It stands
+ *  beside `determination_changed`, which alone is told to whoever may not see all that the case rests on: which it was
+ *  would tell them that the case states an outcome, or that the record has another act like it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type RuleMovement = { readonly what: RuleMoved; readonly determination: Id<string> | null };
+
 /** What tells that something a check covers moved.
  *  - By a feed, one undone included: `stances` (`projectChangedAfter` of `slice/project-stances`), `questions`
  *    (`questionsChangedAfter` of `slice/inquiry`), `conflicts` (`contradictionsChangedAfter` of `slice/contradiction`),

@@ -504,7 +504,10 @@ export type DocumentCheck =
   | "sentence_framed"
   /** A finding's claim states a quotation, a date, a figure or a name that none of its legs holds, nor what a document
    *  of one says of itself (`textsHeld` of `slice/case-document`). What can't be told of it is no fault (`wordsToCheck`).
-   *  The member concludes on a version that says what its legs show, or that has a leg that shows it. */
+   *  A figure that a calculation with `countsUnfound` was given or came to, and that nothing else shows, can be told,
+   *  however small it is. The member concludes on a version that says what its legs show, or that has a leg that shows
+   *  it; or reads the figure in again from a passage that has it. */
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   | "claim_not_shown"
@@ -931,11 +934,12 @@ export const wordOfOne: (
 
 /** Takes a case document and returns each thing that a claim, the title, an exclusion or words on a contradiction or a
  *  calculation state that nothing they are held to holds, where a program can't tell that it isn't so, with the text and
- *  the words: an amount rounded without saying so, a count under a hundred, an amount that may be added up or a share that
+ *  the words: an amount rounded without saying so; a count under a hundred, but for one that stands among the figures of a
+ *  calculation with `countsUnfound` beneath the claim, the title's findings or those of the contradiction; an amount that may be added up or a share that
  *  may be worked out from what is held; a rule's number; an office by its common name, or a name of which its last word or
  *  its word for an office stands there; a name that another part of the case holds, though for a finding's claim not where
  *  another claim alone does; a day that is given in two places, or a quotation, a day or a figure of what a member
- *  wrote of a calculation; the names of what is said of a calculation, and of a title in capitals, where any word may be
+ *  wrote of a calculation that has no `countsUnfound`; the names of what is said of a calculation, and of a title in capitals, where any word may be
  *  one; anything in an exclusion, or in a claim with a leg on another edition. It refuses nothing: an owner is shown each,
  *  and judges it. A text with something that is refused is not among them. Never throws. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product

@@ -877,6 +877,10 @@ function initialsIn(texts: readonly string[]): ReadonlySet<string> {
   return found;
 }
 
+/** Whether evidence holds a figure: its amount, or one near it where the text says that it isn't given to the last digit. */
+export const figureStands = (figure: Figure, held: readonly Held[]): boolean =>
+  figureHeld(figure, held) || (figure.hedged != null && roundsHeld(figure, held));
+
 /** One thing a text states that nothing it is held to holds. */
 export type Missing =
   | { readonly is: "quotation"; readonly said: string }
@@ -899,7 +903,7 @@ export function allNotHeld(stated: Stated, held: readonly Held[], names: Phrases
       .map((said) => ({ is: "quotation", said }) as const),
     ...stated.dates.filter(({ days }) => !days.some(isDay)).map((one) => ({ is: "date", ...one }) as const),
     ...stated.figures
-      .filter((one) => !figureHeld(one, held) && !(one.hedged != null && roundsHeld(one, held)))
+      .filter((one) => !figureStands(one, held))
       .map((figure) => ({ is: "figure", said: figure.said, figure }) as const),
     ...stated.names
       .filter(({ ways }) => !ways.some((parts) => parts.every(known)))

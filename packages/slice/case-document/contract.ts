@@ -679,10 +679,17 @@ export type DisclosedContradiction = {
  *  how the act is told, when what is said is of its day, or of whether it took place; and so it is where the leg says that an
  *  event met a duty or used a power, by how it tells the event, and at an item of the timeline, by what that says. What the publisher says of it stands in
  *  `publisherSays`. `notInText`, as the record has it: `says` is an amount that the words cited for it were found not to
- *  have, which each form of the page tells as what a member entered. */
+ *  have, which each form of the page tells as what a member entered. `noWords`: the case gives no words of the side, and
+ *  `says` is its own sentence on why, as that the document is out of use or that something in it is covered; the record
+ *  may have the side's words later, and it is the same side then. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export type CarriedSide = { readonly at: Cite; readonly says: string; readonly notInText?: true };
+export type CarriedSide = {
+  readonly at: Cite;
+  readonly says: string;
+  readonly notInText?: true;
+  readonly noWords?: true;
+};
 
 /** A person the case tells of: by name, by title or by both, as its owners chose, `name` being `null` where the case
  *  keeps it inside; and the recorded basis: a documented act, position, tie or interest that bears on a finding; consent;
@@ -1058,7 +1065,9 @@ export type HeldText =
   | { readonly calculation: Id<"CALC"> };
 /** One of them: `texts` show it, and it may use `names` besides. What only `mayShow` holds, and a name that only `mayName`
  *  does, is told to the owner and refused by nothing, as is all (`onlyTold`) of a text of what the case doesn't hold. No
- *  claim is among a claim's `mayName`: it would show its own names. */
+ *  claim is among a claim's `mayName`: it would show its own names. `unfound` shows nothing: it is the figures that each
+ *  calculation with `countsUnfound` which the text's findings rest on, through up to 200 findings beneath too, was given
+ *  and came to, so that a number which stands there and in nothing else is known to be shown by nothing, however small it is. */
 export type TextHeld = {
   readonly is: HeldText;
   readonly text: string;
@@ -1066,6 +1075,7 @@ export type TextHeld = {
   readonly names: readonly string[];
   readonly mayShow: readonly string[];
   readonly mayName: readonly string[];
+  readonly unfound: readonly string[];
   readonly onlyTold: "all" | "names" | "none";
 };
 /** Takes a case document and returns every such text with what it is held to: a claim to its own legs; the title to the

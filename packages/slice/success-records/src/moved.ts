@@ -17,6 +17,7 @@
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { outcomeStands } from "@civicsmith/slice-breach-effects";
+import type { RuleMovement } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases, SlotMoved } from "@civicsmith/slice-case-checks";
 import {
   type DeterminationsChanged,
@@ -48,22 +49,30 @@ type Position = {
   readonly determinations: number | null;
   readonly questions: number | null;
   readonly project: number | null;
-  readonly stood: string;
+  readonly stood: Stood;
 };
-/** Everything a case was given before any position: nothing. */
+/** The mark of each thing a case is given, by what it is: a determination of which it has a rule (`of`), another of the
+ *  same act (`same`), or an outcome carried (`outcome`), with its id. */
+type Stood = Readonly<Record<string, string>>;
 const markOf = (stands: readonly unknown[]): string => sha256(JSON.stringify(stands));
+/** Everything a case was given before any position: nothing. */
 const START: Position = {
   ...{ here: null, determinations: null, questions: null, project: null },
-  stood: markOf([]),
+  stood: {},
 };
 const written = ({ here, determinations, questions, project, stood }: Position): string =>
   JSON.stringify([here, determinations, questions, project, stood]);
+const isStood = (value: unknown): value is Stood =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((one) => typeof one === "string");
 function positionIn(text: string): Position | null {
   try {
     const [here, determinations, questions, project, stood, ...more] = JSON.parse(text) as unknown[];
     const places = [here, determinations, questions, project];
     const isPlace = (one: unknown) => one === null || Number.isSafeInteger(one);
-    if (more.length > 0 || typeof stood !== "string" || !places.every(isPlace)) return null;
+    if (more.length > 0 || !isStood(stood) || !places.every(isPlace)) return null;
     return { here, determinations, questions, project, stood } as Position;
   } catch {
     return null;
@@ -126,14 +135,16 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const told = new Set<string>();
   const breaches = new Set<string>();
   const questions = new Set<string>();
-  const stands: unknown[] = [];
-  let isActOther = false;
+  const stood = new Map<string, string>();
+  /** The breach that each outcome carried is of, where the case has a rule of it. */
+  const ofOutcomes = new Map<string, Id<string>>();
+  const fitsOther = new Set<Id<string>>();
   /** All that the record gives of an act, sealed, since a prepared case keeps it and an act has few days to try; and it looks whether what the case told of it fits another otherwise than then. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
   const actGiven = (determination: string, within: Id<string>, act: Parameters<typeof actNow>[2]) => {
     const { named, fitsAnother } = actNow(state, within, act);
     const its = of.acts.find((one) => one.determination === determination);
-    if (its !== undefined && fitsAnother(its.told, its.zone) !== its.fitted) isActOther = true;
+    if (its !== undefined && fitsAnother(its.told, its.zone) !== its.fitted) fitsOther.add(its.determination);
     return state.sealed("act", JSON.stringify(named));
   };
   // One of another act changes nothing by being made; one of the same act may have to be named as left out.
@@ -143,14 +154,19 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const all = determinationsOnFindings(determinations, project, of.findings, state.within ?? undefined);
   const actOf = ({ event, office }: { readonly event: string; readonly office: string }) =>
     JSON.stringify([event, office]);
-  const acts = new Set(all.flatMap((one) => (chosen.has(one.determination) ? [actOf(one)] : [])));
+  /** The acts of the chosen rules, each with a determination of it that the case states. */
+  const acts = new Map(
+    all.flatMap((one) =>
+      chosen.has(one.determination) ? [[actOf(one), one.determination as Id<string>] as const] : [],
+    ),
+  );
   // One that only an outcome brings in, or whose place another took, is asked for its act by itself.
   for (const id of chosen) {
     if (all.some((one) => one.determination === id)) continue;
     const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
     if (its === undefined) continue;
-    acts.add(actOf(its));
-    stands.push([id, actGiven(id, its.project, its)]);
+    acts.set(actOf(its), its.determination as Id<string>);
+    stood.set(`of ${id}`, markOf([actGiven(id, its.project, its)]));
   }
   for (const one of all) {
     const { determination, standing } = one;
@@ -160,7 +176,8 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
     const isLive = standing.is === "live";
     const act = isLive && chosen.has(determination) ? actGiven(determination, project, one) : null;
-    stands.push([determination, standing.is, isLive ? one.mark : null, act]);
+    const is = chosen.has(determination) ? "of" : "same";
+    stood.set(`${is} ${determination}`, markOf([standing.is, isLive ? one.mark : null, act]));
   }
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;
@@ -176,7 +193,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
       const shownBy = outcomeShownBy(state, one.of).map(thingOf);
       // One that is over by its own record is so whatever its evidence comes to.
       if (shows === "untold" && later === null && gone !== "expunged") return null;
-      stands.push([carried, gone, later, shows, answers, shownBy]);
+      stood.set(`outcome ${carried}`, markOf([gone, later, shows, answers, shownBy]));
       continue;
     }
     const now = outcomeStands(effects, id as Id<"HARM">);
@@ -189,9 +206,13 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     // Of an act undone a case gives the day and the words of its document, which a prepared case keeps.
     const undone = kind === "cure" ? undoingHeld(state, id) : null;
     const words = undone === null ? [] : [state.sealed("undone", JSON.stringify(undone))];
-    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy, ...words]);
+    const marked = [gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy, ...words];
+    stood.set(`outcome ${carried}`, markOf(marked));
+    const breach = (now?.of ?? []).find((one) => chosen.has(one));
+    if (breach !== undefined) ofOutcomes.set(carried, breach as Id<string>);
   }
-  return { stood: markOf(stands), told, breaches, questions, isActOther };
+  const sameAs = new Map(all.map((one) => [one.determination as string, acts.get(actOf(one)) ?? null]));
+  return { stood: Object.fromEntries(stood), told, breaches, questions, fitsOther, ofOutcomes, chosen, sameAs };
 }
 
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -202,7 +223,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   if (from === null) return null;
   const now = standsNow(state, project, of);
   if (now === null) return null;
-  const { stood, told, breaches, questions, isActOther } = now;
+  const { stood, told, breaches, questions, fitsOther, ofOutcomes, chosen, sameAs } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
       sql`SELECT position, did, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
@@ -243,16 +264,33 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     ...under.map(({ question, what, at }) => what !== "flagged" || isFlagTold(state, project, question, at)),
     ...projectChangesSeen(stances, ownSight(state, project), project, positions).map((seen) => seen === "seen"),
   ];
-  const moved =
-    stood !== from.stood ||
-    isActOther ||
-    expunged ||
-    carried.length > 0 ||
-    judged.found.some(
-      ({ determination, did }) =>
-        (TELLS.has(did) && told.has(determination)) || (did === "cure_moved" && breaches.has(determination)),
-    ) ||
-    mayTell.includes(true);
+  const rules = new Map<string, RuleMovement>();
+  /** Notes what moved, and of which determination that the case states. */
+  const move = (what: RuleMovement["what"], of: string | null): void => {
+    const determination = of !== null && chosen.has(of) ? (of as Id<string>) : null;
+    rules.set(JSON.stringify([what, determination]), { what, determination });
+  };
+  for (const key of new Set([...Object.keys(stood), ...Object.keys(from.stood)])) {
+    if (stood[key] === from.stood[key]) continue;
+    const [kind, id = ""] = key.split(" ");
+    if (kind === "of") move("worked_out", id);
+    else if (kind === "same") move("same_act", sameAs.get(id) ?? null);
+    else move("outcome", ofOutcomes.get(id) ?? null);
+  }
+  for (const determination of fitsOther) move("act_fits", determination);
+  for (const { determination, did } of judged.found) {
+    if (did === "cure_moved" && breaches.has(determination)) move("outcome", determination);
+    if (!TELLS.has(did) || !told.has(determination)) continue;
+    if (did === "cause" || did === "cause_expunged") move("cause", determination);
+    else if (chosen.has(determination)) move("worked_out", determination);
+    // Of one that the case has no rule of it is another of the same act, or what an outcome is of.
+    else if (sameAs.get(determination) != null) move("same_act", sameAs.get(determination) ?? null);
+    else move("outcome", null);
+  }
+  const isOfOutcome = here.found.some(({ did, what }) => did === EXPUNGED && words.has(String(what)));
+  if (isOfOutcome || mayTell.includes(true)) move("outcome", null);
+  for (const { what } of carried) move("outcome", ofOutcomes.get(String(what)) ?? null);
+  const moved = expunged || rules.size > 0;
   const next = {
     here: here.next,
     determinations: judged.next,
@@ -260,5 +298,9 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     project: answered.next,
     stood,
   };
-  return { moved, expunged, next: written(next), ...(mayTell.includes(false) ? { again: true } : {}) };
+  return {
+    ...{ moved, expunged, next: written(next) },
+    ...(rules.size > 0 && { rules: [...rules.values()] }),
+    ...(mayTell.includes(false) ? { again: true } : {}),
+  };
 }
