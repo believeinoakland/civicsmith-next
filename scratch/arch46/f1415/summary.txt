@@ -1,0 +1,14 @@
+docs/engineering/slices/SUMMARY.md: three places for item 1415, line numbers as on origin/main 59a5f2d52f. Find each by its words; go from the last to the first. (The line of index.txt goes into HARVEST-MAP.md between those of 1414 and 1416.)
+
+1. Line 54, "The assistant searches no register yet,". Needed: the sentence is untrue once 1415 is on main.
+   Replace: "It can't yet tell a request from a question, take a follow-up, point out another amount for the same contract, or give a paper's day *(sessions' decisions)*."
+   by:      "Each sentence stands with its page and, where the record surely gives one, its paper's day. What the AI says another sentence there replaces or repeats stands last, marked so. A request to write something, known by English words alone, is written as before, and a question may lean on the one before it. Under the answer stands another amount or day that the pages read have for the same contract *(sessions' decisions)*."
+
+2. Same line, behind "9 right but too long, 2 incomplete and 2 misleading."
+   add:     " What they showed is mended since, and no AI has been tried with the mended form yet."
+
+3. Line 48, "**The assistant.**" This one every team sees.
+   After: "so is a true one that puts the matter in other words."
+   add:   " Beneath each sentence of an answer stands what it rests on, with the page *(a session's decision)*."
+
+Nothing of the line breaks (a question was wrongly refused, and isn't now) nor of the quotes that go along.

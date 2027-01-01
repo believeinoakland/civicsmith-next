@@ -1,0 +1,11 @@
+np4amkg8b,n15dnccge
+
+# The first line is for `canon notices-done`; both were raised by the fold of 1407 (cf3kd75nf) on b7szx9. Read at f1a1f981e5, nothing run.
+np4amkg8b (slice/assistant), five things asked, all there:
+- requests go another way: src/requests.ts `isRequest`, src/jobs.ts:32-39 (English alone);
+- a question that follows another: src/jobs.ts:15 `goesOn`, src/former.ts, src/searching.ts:522-535, :585. Only behind a question answered with quotes; the other kinds go the old way, as the entry says now;
+- another amount or day under the same number: found/ai-jobs src/also-beside.ts, called in src/exchange.ts:509-511;
+- each paper's own day handed to the job: src/paper-days.ts, src/exchange.ts:106; given in app/plane src/compose.ts:2937;
+- a sentence held back never alone without a word: src/papers-own.ts:76-86 (`around`, or that it asks or is a row); kept for whoever sees less by slice/answer-check src/without.ts:112-122.
+n15dnccge (ui/ai): page and day, src/conversation.ts:513-540.
+Look before closing whether either has a newer part: the fold of 1415 itself adds none (it owes nobody).
