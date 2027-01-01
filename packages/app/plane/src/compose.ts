@@ -187,6 +187,7 @@ import {
   lastDepartureReader,
   MEMBERS_PACKAGE,
   memberContributesReader,
+  memberSinceReader,
   registerAccessItems,
   registerAdministratorEndedItems,
   registerConfidentialReader,
@@ -1627,6 +1628,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
       organisations,
       linkKey: env.LINK_KEY,
+      memberSince: memberSinceReader(members),
     }),
   );
   kept(registerPeopleExpunged(people, peopleHolds.scheduler));
