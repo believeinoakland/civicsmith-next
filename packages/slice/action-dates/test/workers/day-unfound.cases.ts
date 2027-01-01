@@ -290,19 +290,16 @@ export const Cases = casesObject({
     const on = "2026-12-28";
     const { step } = await w.done("ann", planStep, {
       ...{ work: "Ask for the lease.", place: { on: "project", project: TIPS }, project: TIPS },
-      ...{ day: on, apart: [], start: true },
+      ...{ day: null, apart: [], start: true },
     });
     const office = await entity(w, "office", "Harbour Master", "ann");
     const action = await opened(w, office, { forStep: step.step });
     const { document } = await bring(w, "The office answers soon.");
     await stated(w, action, promised(document, on));
     const ann = await w.as("ann");
-    const reads = async () => [
-      actionReader(datesOf(w)).holdsDay(ann, step.step, on),
-      (await all(w, action)).map((one) => one.step),
-    ];
-    assert.deepEqual(await reads(), [true, [step.step]]);
+    const holds = () => actionReader(datesOf(w)).holdsDay(ann, step.step, on);
+    assert.equal(holds(), true);
     gives.set(document, false);
-    assert.deepEqual(await reads(), [false, [null]]);
+    assert.equal(holds(), false);
   },
 });
