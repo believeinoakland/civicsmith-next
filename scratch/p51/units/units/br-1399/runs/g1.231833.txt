@@ -70,3 +70,4 @@ ran and passed: packages/slice/case-checks/test/undone.test.ts
 ran and passed: packages/slice/case-checks/test/way-by-act.test.ts
 ran and passed: packages/slice/case-judging/test/asked.test.ts
 ran and passed: packages/slice/case-judging/test/asking.test.ts
+ran and passed: packages/slice/case-judging/test/case-file.test.ts
