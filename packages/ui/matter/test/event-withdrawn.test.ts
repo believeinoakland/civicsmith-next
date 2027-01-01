@@ -39,3 +39,10 @@ test("of a rule withheld for another cause nothing tells of a harm or a cure", (
   assert.ok(!says("screen.matter.came-of-act") && !says("screen.matter.cure-undone"));
   assert.ok(!says("screen.matter.event-withdrawn"));
 });
+
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+test("of a cure whose event was withdrawn the later act's page goes on saying that it was linked, and that the event was withdrawn", () => {
+  const change = { breach: "DETR-0", stands: false, because: "event_withdrawn" };
+  const { says } = shown({ cures: [cure({ followed: "DETR-1" }, change)] }, []);
+  assert.ok(says("screen.matter.cures-earlier") && says("screen.matter.event-withdrawn"));
+});
