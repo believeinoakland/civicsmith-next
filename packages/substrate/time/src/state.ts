@@ -8,6 +8,7 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
+  expungedAt,
   heldAndVisible,
   originalsGone,
   type RecordHold,
@@ -177,6 +178,19 @@ export class TimeState {
     return rows.filter(
       (row) => !touched.has(String(row.document)) || !this.wentBefore(String(row.document), row.made_at),
     );
+  }
+
+  /** When what was made of a document at that instant went, with the document itself or with the file that it was read in;
+   *  `null` where neither did, or where the record tells of no instant. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  goneAt(document: string, at: string): Instant | null {
+    const file = originalsGone(this.record, document as Id<string>).find((one) => Date.parse(at) <= Date.parse(one.at));
+    return file?.at ?? expungedAt(this.record, document as Id<string>);
+  }
+
+  /** As who it is asked whether a call saw once what is gone or withdrawn. */
+  askerOnce(ctx: CallContext): CallContext {
+    return ctx;
   }
 
   /** From when the document's present file stands, where another gave way to it; else `null`. */

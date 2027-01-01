@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { EventId, EventKind, TeamDocument, TeamEvent, TeamTime } from "../contract.ts";
+import { standingTo } from "./apart.ts";
 import { plain } from "./dates.ts";
 import {
   attestationSeen,
@@ -43,7 +44,7 @@ function answersSeen(state: TimeState, ctx: CallContext, event: EventId): readon
 // canon:m3nb22 — A count is a disclosure
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: readonly string[]): TeamEvent | null {
-  const event = standing(open, id);
+  const event = standingTo(open, ctx, id);
   if (event === null) return null;
   const seen = attestationsSeen(open, ctx, event);
   if (seen.length === 0) return null;
@@ -128,8 +129,7 @@ export function teamTimeOf(state: TimeState, ctx: CallContext, zones: readonly s
     // By what is open to the team alone, so that whoever asks is told the same.
     // canon:m3nb22 — A count is a disclosure
     withdrawn: once((id) => {
-      const stands = event(id) === null ? standing(open, id) : null;
-      return stands !== null && withdrawnSeen(open, ctx, stands).length > 0;
+      return event(id) === null && withdrawnSeen(open, ctx, id).length > 0;
     }),
   };
 }
