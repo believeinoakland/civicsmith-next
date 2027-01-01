@@ -28,7 +28,7 @@ export async function partEventsRun(
 ): Promise<
   Outcome<
     { readonly kept: Event | null; readonly parted: Event | null; readonly cascade: CascadeReach },
-    "arguments_malformed" | "not_a_member" | "not_joined" | "part_unknown" | "text_malformed",
+    "arguments_malformed" | "not_a_member" | "events_not_joined" | "part_unknown" | "text_malformed",
     OffendingItems
   >
 > {
@@ -39,7 +39,7 @@ export async function partEventsRun(
   if (theirs.length > LIST_MAX) return refuse("arguments_malformed");
   const absorbed = eventIdOf(args.value.event);
   const joining = absorbed === null ? null : joiningOf(state, ctx, absorbed);
-  if (joining === null) return refuse("not_joined");
+  if (joining === null) return refuse("events_not_joined");
   const since = sinceSeen(state, ctx, joining);
   const relations = since.relations.filter(({ id }) => theirs.includes(id));
   const unknown = theirs.filter(

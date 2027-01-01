@@ -112,7 +112,7 @@ export const Cases = casesObject({
     assert.deepEqual(await standing(s, w, ids), before);
     const now = value(await act(w, eventPutRight, { event: taken.id }));
     assert.deepEqual([now.joined, now.parted.map((one) => [one.event, one.reason])], [[], [[kept.id, MISTAKE]]]);
-    refusedWith(await act(w, partEvents, { event: taken.id, theirs: [], reason: MISTAKE }), "not_joined");
+    refusedWith(await act(w, partEvents, { event: taken.id, theirs: [], reason: MISTAKE }), "events_not_joined");
   },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -191,7 +191,7 @@ export const Cases = casesObject({
     const hidden = await held(w, "meeting", { attestation: cited });
     await wrote(w, mergeEvents, { keep: kept.id, absorb: hidden.id, reason: JOINED });
     for (const id of [hidden.id, taken.id, "EVT-2026-zzzzzzzzzzzzzzzz"])
-      refusedWith(await act(w, partEvents, { event: id, theirs: [], reason: MISTAKE }, bo), "not_joined");
+      refusedWith(await act(w, partEvents, { event: id, theirs: [], reason: MISTAKE }, bo), "events_not_joined");
     assert.deepEqual(value(await act(w, eventPutRight, { event: kept.id }, bo)).joined, []);
     w.clock.advance(1000);
     await wrote(w, partEvents, { event: hidden.id, theirs: [], reason: MISTAKE });

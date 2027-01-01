@@ -3585,7 +3585,10 @@ export const REFUSALS = {
   progression_unknown: ["There is no such course of stages, or no such version of it.", "Choose one from the list."],
   recurrence_unknown: ["There is no such repeating date that still stands.", "Reload the page."],
   rule_unknown: ["The places your team works in have no such rule for counting days.", "Choose one from the list."],
-  not_joined: ["No event was joined here that you can part.", "Reload the page. It may have been parted already."],
+  events_not_joined: [
+    "No event was joined here that you can part.",
+    "Reload the page. It may have been parted already.",
+  ],
   split_empty: [
     "One of the two events would be left with nothing that shows it.",
     "Leave at least one source with each.",

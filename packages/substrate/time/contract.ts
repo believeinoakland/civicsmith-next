@@ -987,7 +987,7 @@ export const mergeEvents: Op<
 /** No event of that id was joined into another, or it was parted already, or the call sees nothing of one of the two, and
  *  could see nothing of it: which of these isn't told. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export type NotJoined = "not_joined";
+export type NotJoined = "events_not_joined";
 
 /** Takes an event that was joined into another by mistake, what was added since that is its own (`theirs`: of the ids
  *  that `eventPutRight` gives in `since`) and a reason, and parts the two. Each has again what it had as they were joined,

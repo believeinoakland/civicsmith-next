@@ -16,8 +16,10 @@ import { textTold } from "./told.ts";
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
 const isOut = (tx: Transaction, { proceeding, version }: Row): boolean =>
-  runIn(tx, sql`SELECT 1 AS held FROM ${WITHDRAWAL} WHERE proceeding = ${String(proceeding)} AND version = ${Number(version)}`).length >
-  0;
+  runIn(
+    tx,
+    sql`SELECT 1 AS held FROM ${WITHDRAWAL} WHERE proceeding = ${String(proceeding)} AND version = ${Number(version)}`,
+  ).length > 0;
 
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 export async function withdrawProceedingRun(
