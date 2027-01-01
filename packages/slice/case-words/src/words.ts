@@ -446,6 +446,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.read_at": "Read in {document}, at {place}, labeled {label}: {quoted}",
   "rule.read_by_machine":
     "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",
+  "rule.exact_place": "To check it, look at {place}.",
   "rule.laid_day": "For its day:",
   "rule.laid_votes": "For the count:",
   "rule.laid_marks": "For what kind of document it is:",
@@ -453,8 +454,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.laid_sums": "Every sum of money in that document:",
   "rule.sum_said": "The sum just named is another one, in the team's words: {says}",
   "rule.dated": "It gives {day} as its own day:",
-  "rule.copy_taken": "It gives no day of its own; its copy was taken on {day}.",
-  "rule.undated": "It gives no day of its own.",
+  "rule.copy_taken": "No day is given here as its own; its copy was taken on {day}.",
+  "rule.undated": "No day is given here as its own.",
   "rule.through.unchecked": "Some of its pages were read by a machine and checked by nobody.",
   "rule.through.part": "Not every page of it was read.",
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -486,8 +487,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
   "rule.teams_word":
     "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or was given to the team by it, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
-  "against.had_to_follow": "Against {office}. What it had to do, by {cited_as}: {words}",
-  "against.compared_with": "Against {office}, compared with {cited_as}, and not as something it had to do: {words}",
+  "against.had_to_follow": "Against: {office}. What it had to do, by {cited_as}: {words}",
+  "against.compared_with": "Against: {office}. Compared with {cited_as}, and not as something it had to do: {words}",
   "against.condition": "What was done: {what}",
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   "outcome.success": "{on}. A change for the better: {says}",
@@ -662,6 +663,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
   "contradiction.not_in_text":
     "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
+  "contradiction.not_in_text_beneath":
+    "This amount rests on another figure, and that one was not found in the words cited for it. So it is what a member of the team entered, and not the source's own words.",
   // canon:g2hjvc — The disclosure reaches one level, and says so
   "contradiction.one_level":
     "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
@@ -761,6 +764,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.passage_no_chain": "In {document}, at {place}, labeled {label} (content address {address})",
   "label.place_document": "the whole document",
   "label.place_page": "page {number}, counting the file's first page as 1",
+  "label.place_page_alone": "page {number}",
   "label.place_area": "the area from {x0}, {y0} to {x1}, {y1} in the page's own units",
   "label.place_run": "run {number}, counting the first as 0",
   "label.place_cell": "cell {cell} of sheet {sheet}",

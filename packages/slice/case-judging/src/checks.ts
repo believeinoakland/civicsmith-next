@@ -24,7 +24,6 @@ import {
   capturesOf,
   caseEvidence,
   chainFacts,
-  type HeldText,
   lensFingerprint,
   listsOf,
   type NamedPerson,
@@ -67,7 +66,7 @@ import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn, undoneIn, wo
 import { STATED_CHECKS } from "./rules.ts";
 import { checkSentences } from "./sentences.ts";
 import { blank, ownWords, plain } from "./stated.ts";
-import { unshownOf } from "./untold.ts";
+import { type Unshown, unshownOf } from "./untold.ts";
 import { materialsOf, withheldDigests } from "./withheld.ts";
 
 type Place = Partial<Omit<CheckFault, "check">>;
@@ -121,7 +120,7 @@ class Reading {
   /** The words of a determination or an outcome that what shows them does not bear out, each by its place, with why and
    *  which word it is. */
   readonly worded: readonly { readonly at: Place; readonly faults: readonly SentenceFault[] }[];
-  readonly refused: readonly HeldText[];
+  readonly refused: Unshown["refused"];
   readonly #resolves: (cite: Cite) => boolean;
   readonly #strengths: ReadonlyMap<string, Strength>;
 
@@ -1384,13 +1383,15 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ),
 
   claim_not_shown: ({ refused: texts }) =>
-    texts.flatMap((one) => (typeof one === "object" && "claim" in one ? [{ finding: one.claim }] : [])),
+    texts.flatMap(({ is, says: said }) =>
+      typeof is === "object" && "claim" in is ? [{ finding: is.claim, said }] : [],
+    ),
 
   words_not_shown: ({ refused: texts }) =>
-    texts.flatMap((one): readonly Place[] => {
-      if (one === "title") return [{}];
-      if ("claim" in one) return [];
-      return "calculation" in one ? [{ calculation: one.calculation }] : [one];
+    texts.flatMap(({ is, says: said }): readonly Place[] => {
+      if (is === "title") return [{ said }];
+      if ("claim" in is) return [];
+      return "calculation" in is ? [{ calculation: is.calculation, said }] : [{ ...is, said }];
     }),
 
   sentence_unsupported: inSentences("sentence_unsupported"),
