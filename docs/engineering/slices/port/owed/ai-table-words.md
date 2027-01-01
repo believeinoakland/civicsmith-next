@@ -1,6 +1,6 @@
 # The tried words of the table job
 
-Cut out of the material of §24 and §26 of `ai-exchange-design.md` by one who may see it. **No question, table, heading, name, value or key of the test stands here.** All of it was sent to `claude-opus-5-6` alone, one message to a job, with nothing before it.
+Cut out of the material of §24 and §26 of `ai-exchange-design.md` by one who may see it. **No question, table, heading, name, value or key of the test stands here.** One message went out to a job, with nothing before it.
 
 **Signs.** What stands between ‹ and › varies; everything else is to the letter. A block ends without a line break. "An empty line" is one line break after another. Nothing is escaped: a question, a heading or a cell that itself has a quotation mark or an apostrophe was sent as it is.
 
@@ -8,19 +8,17 @@ Cut out of the material of §24 and §26 of `ai-exchange-design.md` by one who m
 
 ## What a builder takes, and what not
 
-**Wait with the form for large tables (piece B)** until its next words stand here: item [1361](../../../../harvest/rulings/1361.md) changes the conditions, "read" and adds a part. Piece A goes on.
+*Decided by Arch #40, 1 January 2027, items [1361](../../../../harvest/rulings/1361.md) and [1367](../../../../harvest/rulings/1367.md). Parts a to e are the words of the second round (the design's §29), asked of Opus, Luna and Haiku; everything else is taken to the letter.*
 
-*Decided by Arch #40, 1 January 2027, under item [1315](../../../../harvest/rulings/1315.md). Everything else is taken to the letter.*
-
-1. **Up to 60 rows "names" is offered too,** with "where several rows share that day, all of them are taken": both were tried (part f).
-2. **The outer list** is worded as part g proposes, and a flat list is still read as one group.
-3. **"between" under "result"** asks for a list of two: "value": the number, or for "between" a list of two numbers. The tried words say "the number", which is a slip of ours.
-4. **Rows that only add up others** are found by the rule of the builders' paper and not by the test's: that one takes any row with one filled cell for a sum, and adds money with rounding. The line to the AI stays as tried.
-5. **Names to read** are only those in rows that the other conditions leave open, since each is judged by itself. Their ids are as tried.
-6. **The six cells shown** are spread over the column's different cells by a fixed rule, never the first six. A long cell may be cut where the code already does so, with its sign for it.
-7. **A column of more than one sort** is told as "words".
-8. **The system prompt** stays as tried until the rules change once, at the end (item [1316](../../../../harvest/rulings/1316.md)). It is that of a writing step and doesn't suit a recipe; that is noted for then.
-9. Points 2 and 3 are words that no AI was sent. The next set that is asked carries them.
+1. **This form serves tables of every size.** Marking each row (part f) is dropped, and with it a second form to keep. *Tradeoff:* an oddity that shows in one row alone isn't seen by the AI; the member sees the rows.
+2. **A line under "can't"** is shown to the member as the AI's words, and nothing is worked out.
+3. **Which column was taken is told with what it holds,** by the program: the heading and the span ("by “publicdate”, from 2013 to 2020"). Where the table has another column of days, or of numbers, that the recipe doesn't use in that place, it is named with its span beside it. That was the cause of all four misses of the second round.
+4. **Sent back once, since the program can prove it:** a column to group by of which nearly every cell differs, so that no group comes out. "can't" filled and a recipe beside it. A flat list under "any".
+5. **Plain, and not sent back:** null or [[]] for no "or"; a field left out whose value can only be "none" or null.
+6. **Two "read" conditions on one column** are kept apart, each with its own words. "most": 1 beside "first" or "last" gives all that share the day. "names" with its own column under "group" is the same as without.
+7. **Rows that only add up others** are found by the rule of the builders' paper, not by the test's. **Names to read** are only those in rows that the other conditions leave open.
+8. **Cells shown:** of a column of words 12, of others 6, spread over its different cells by a fixed rule and never the first ones.
+9. **The system prompt** stays until the rules change once, at the end (item [1316](../../../../harvest/rulings/1316.md)).
 
 ## The whole message over 60 rows (§26)
 
@@ -55,22 +53,25 @@ T1 is a table of ‹N› rows, of which you are shown the title and what each co
 - ‹QUESTION›: the member's question, whole and as typed, its own question mark or period inside the quotation marks, if it has one.
 - §24 had another sentence in place of the last; §26's is the later one and the one to use.
 
-## b. F1, whole (§26)
+## b. F1, whole (second round, §29)
 
 No example in it comes from a question of the test, so nothing was replaced. Its only examples are general ones ("Neither this nor that", "only the groups whose sum is more than an amount", 5 for "the five largest").
 
 ```text f1
 A recipe says how the rows of a table are made into the answer to a question. It has these parts, each named by one word.
-keep: which rows are kept, in groups of conditions. A condition is a column, a test and a value. A row is kept where it meets all the conditions of at least one group. So conditions that must all hold stand in one group, and conditions joined by "or" stand in groups of their own; a condition that holds beside an "or" is repeated in each of its groups. "Neither this nor that" is one group with two conditions "is not". Without any group every row is kept. The rows are kept before anything is taken of them, so of a first or a last every row is kept among which it is looked for. The tests:
-"is" and "is not": the cell is, or isn't, this value. "is one of": the cell is one of a list of values. "less than", "at most", "more than", "at least": for numbers and days; for days, earlier and later. "between": from the first of two values to the second, both included. "is empty" and "isn't empty": whether the cell holds anything; they have no value. "read": where a row can only be kept by reading the column's values, and not all of them are shown; the value says in words what to look for, and each different value of the column is then read.
+can't: null where the table can answer the question. Where the question asks for something that no column tells, even if that is only one of its conditions, one short line on what that is; the recipe is then left empty, and nothing is worked out. What a heading's abbreviation or a cell's words commonly mean counts as told. Null stands too where the question is hard, where perhaps no row fits, and where the words in a column must be read to tell: for that there is the test "read" below.
+always: the conditions that every kept row meets, all of them. A condition is a column, a test and a value. "Neither this nor that" is two conditions "is not" here.
+any: only for conditions joined by "or": a list of groups, each a list of one or more conditions. A kept row meets all the conditions of at least one group, and those under always as well. So a condition that holds beside an "or" stands once, under always, and isn't repeated in the groups. An "or" inside one condition, as in "10 or more", or inside the one thing that a "read" looks for, as in "roads or bridges", makes no groups. Where no "or" joins conditions, the list is empty: [].
+With no condition at all, every row is kept. The rows are kept first, and only then is anything taken of them; so to be the first or the last is never a condition. The tests:
+"is" and "is not": the cell is, or isn't, this value. "is one of": the cell is one of a list of values. "less than", "at most", "more than", "at least": for numbers and days; for days, "less than" is earlier and "more than" is later. "between": from the first of two values to the second, both included; so a year is "between" its first day and its last. "is empty" and "isn't empty": whether the cell holds anything; they have no value. "read": where a row can only be kept by reading the column's values, and not all of them are shown; the value then tells what the thing looked for is, in a few words, with what belongs to it and what doesn't, and not how its name is spelled. Each different value of the column is then read.
 An empty cell meets "is empty" and no other test, "is not" included.
-group: the column whose equal cells put rows together, or "none" where the rows aren't put into groups.
-take: what is taken of each group, or of all the rows kept where there is no group. "sum": the numbers of one column added up. "count": how many rows there are. "first": the row with the earliest day in one column. "last": the row with the latest day in one column. Where several rows share that day, all of them are taken. "list": every row, as it stands. "names": each different name or word in one column, once, without the empty cells.
+group: the column whose equal cells put rows together, or "none" where the rows aren't put into groups. The group's own cell is given beside what is taken of it.
+take: what is taken of each group, or of all the rows kept where there is no group. "sum": the numbers of one column added up. "count": how many rows there are. "first": the row with the earliest day in one column. "last": the row with the latest day in one column. Where several rows share that day, all of them are taken. "list": every row, as it stands. "names": each different name or word in one column, once, without the empty cells; group is then "none".
 of: for sum, the column that is added up; for first and last, the column of the day; for names, the column of the names; "none" for count and list.
-result: a limit on the sum or the count itself, once it is worked out, such as only the groups whose sum is more than an amount. It has a test and a value. Where there is no such limit, null.
-sort: what the answer is put in order by: "result" for the sum or the number that was worked out, or else a column; "none" where the question asks for no order.
+result: a limit on the sum or the count itself, once it is worked out, such as only the groups whose sum is more than an amount. It has a test and a value, for "between" two values. Where there is no such limit, null.
+sort: what the answer is put in order by: "result" for the sum or the count that was worked out, whether or not it has a limit, and not the column that was added up; or else a column; "none" where the question asks for no order.
 order: "up" for the smallest, the earliest or the letter A at the top, "down" for the largest or the latest at the top; "none" where sort is none.
-most: how many are given at most, counted from the top once they are in order, such as 5 for "the five largest". Where several share the last place, all of them are given. Where all are to be given, null.
+most: how many are given at most, counted from the top once they are in order, such as 5 for "the five largest". Where several share the last place, all of them are given. Where all are to be given, null; so too for the one first or last itself, which take already tells.
 ```
 
 ## c. What is told of the columns (§26)
@@ -130,7 +131,7 @@ no cell empty
 ; all its values: ‹LIST›
 ```
 
-Where it has more than 40, six:
+Where it has more than 40, six, and for a column of words twelve:
 
 ```text cells-some
 ; some of its cells: ‹LIST›
@@ -155,7 +156,7 @@ Where it has more than 40, six:
 ### c3. Which cells are picked, and their order
 
 - At most 40 different: all, in order. Numbers by size, days from the earliest, words and identifiers by their signs' code (capitals before small letters). No limit on the length of a cell was set or tried.
-- More than 40: exactly 6 of the **different** cells, each at most once, drawn by lot without regard to how often a cell stands in the table, and shown in the order drawn. The lot is fixed by the asking's own id and the column's letter, so the same asking gives the same six. It is not the first six, nor the most frequent.
+- More than 40: exactly 6, and for a column of words 12, of the **different** cells, each at most once, drawn by lot without regard to how often a cell stands in the table, and shown in the order drawn. The lot is fixed by the asking's own id and the column's letter, so the same asking gives the same six. It is not the first six, nor the most frequent.
 
 ### c4. The line on rows that only add up others
 
@@ -186,21 +187,22 @@ By its sums, only from the third row on, and all of this must hold:
 
 A cell that is no number counts as 0 in a sum.
 
-## d. The form of the answer, line by line (§26)
+## d. The form of the answer, line by line (second round, §29)
 
 ```text form
 Answer with one JSON object and nothing else, with exactly these fields:
-- "keep": a list of groups, empty where every row is kept; each group is a list of conditions, each of them an object {"column": the letter of a column, "test": one of the tests of F1, "value": the value}. A word is written as its cell has it, a number in figures, a day as YYYY-MM-DD; for "is one of" and "between" the value is a list; for "is empty" and "isn't empty" it is null
+- "can't": null, or the one short line; with a line, "always" and "any" are [], "result" and "most" null, and all the others "none"
+- "always": a list of conditions, or []; each condition is an object {"column": the letter of a column, "test": one of the tests of F1, "value": the value}. A word is written as its cell has it, a number in figures, a day as YYYY-MM-DD; for "is one of" and "between" the value is a list; for "is empty" and "isn't empty" it is null
+- "any": a list of groups, or []; each group is itself a list of such conditions, also where it has only one
 - "group", "of": the letter of a column, or "none"
-- "take": "sum", "count", "first", "last", "list" or "names"
-- "result": {"test": "less than", "at most", "more than", "at least", "is" or "between", "value": the number}, or null
+- "take": "sum", "count", "first", "last", "list" or "names"; "none" only beside a line under "can't"
+- "result": {"test": "less than", "at most", "more than", "at least", "is" or "between", "value": the number, or for "between" a list of two numbers}, or null
 - "sort": the letter of a column, "result" or "none"
 - "order": "up", "down" or "none"
 - "most": a number, or null
 ```
 
 - No sign stands in it: it is the same for every table. "group" and "of" share a line, and no letter is listed.
-- For "between" under "result" it says "the number", though the program of the test could read only a list of two there.
 - Of an answer, what stands from the first "{" to the last "}" was read.
 
 ## e. The second asking, which reads names (§26)
@@ -222,7 +224,7 @@ Answer with one JSON object and nothing else, with exactly these fields:
 ‹ASK2›, the same both times:
 
 ```text names-ask
-A member asks of a table: "‹QUESTION›" For the answer a program keeps rows by what their cell in the column "‹HEADING›" holds. That has to be read. What to look for: "‹WORDS›". Below are ‹K› different values of that column, each with its id. Say of each "keep" where it is what is looked for, and "leave" where it isn't. Go by this alone; the program sees to every other condition of the question.
+A member asks of a table: "‹QUESTION›" For the answer a program keeps rows by what their cell in the column "‹HEADING›" holds. That has to be read. What to look for: "‹WORDS›". Below are ‹K› different values of that column, each with its id. Say of each "keep" where it is what is looked for, and "leave" where it isn't. Go by what to look for alone; the program sees to every other condition of the question.
 ```
 
 ‹VALUES›, one line for each:
@@ -237,6 +239,8 @@ v‹I›: ‹CELL›
 - ‹IDS›: every id of this message, each in quotation marks, with a comma and a space between them: `"v1", "v2", "v3"`.
 - **The form of the answer:** one object with a field for each id, whose value is "keep" or "leave": `{"v1": "keep", "v2": "leave"}`.
 - **Which values:** every different filled cell of the column among all the rows that count, **whether or not the recipe's other conditions leave its row open.** They were mixed by a fixed lot first, and then cut into 60 at a time, the last message with what was left. Each column with the same words was read once, however many groups name it.
+
+**Part f is history:** the form for small tables isn't built (point 1 above).
 
 ## f. Up to 60 rows: each row marked (§24)
 
@@ -270,21 +274,3 @@ Answer with one JSON object and nothing else, with exactly these fields:
 ```
 
 - ‹IDS›: the ids of all rows, in the table's order, each in quotation marks, with a comma and a space between them.
-
-## g. The outer list (§26, decided, never sent)
-
-The program takes a flat list of conditions as one group. The form is also to be worded so that the outer list is plain.
-
-**Tried** (the line of "keep" in part d):
-
-```text keep-tried
-- "keep": a list of groups, empty where every row is kept; each group is a list of conditions, each of them an object {"column": the letter of a column, "test": one of the tests of F1, "value": the value}. A word is written as its cell has it, a number in figures, a day as YYYY-MM-DD; for "is one of" and "between" the value is a list; for "is empty" and "isn't empty" it is null
-```
-
-**UNTRIED, a proposal; no AI was ever sent it:**
-
-```
-- "keep": a list of groups, and each group is itself a list of conditions, so there are always two lists, one inside the other, even where there is only one group or one condition: [[a condition, a condition]] is one group, [[a condition], [a condition]] is two. It is [] where every row is kept. Each condition is an object {"column": the letter of a column, "test": one of the tests of F1, "value": the value}. A word is written as its cell has it, a number in figures, a day as YYYY-MM-DD; for "is one of" and "between" the value is a list; for "is empty" and "isn't empty" it is null
-```
-
-Only its first three sentences differ from the tried line.
