@@ -40,8 +40,8 @@
 // | held | undetermined, or no such prepared case | falls, `check_unread`, while that is so |
 // | held | published | is from then on published, at that edition, by itself, and keeps when it was checked |
 // | published | not withdrawn | stands; a newer one stirs, and a look moves it there |
-// | published | withdrawn, another with the finding isn't | stands by the newest such |
-// | published | withdrawn, as is every other | falls, `edition_withdrawn`, while that is so |
+// | published | withdrawn, another with its claim isn't | stands by the newest such |
+// | published | withdrawn, no such stands | falls, `edition_withdrawn`, while that is so |
 // | accepted | in force since the same instant, its publisher having moved nothing | stands |
 // | accepted | that can't be told, or not since when | falls, `acceptance_unread`, while that is so |
 // | accepted | not in force, suspended, expunged, or in force since another instant | falls, `acceptance_ended`, until a member looks |

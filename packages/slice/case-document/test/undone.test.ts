@@ -18,6 +18,7 @@ import { byRules, told } from "./rules-support.ts";
 import { caseOf, extent, MINUTES, withFacts } from "./support.ts";
 
 const HARM = "HARM-2026-2k7m2p9qa3xtn6bw" as Id<"HARM">;
+const OTHER = "DETR-2026-3k7m2p9qa3xtn6bw" as Id<"DETR">;
 type Undone = Extract<CaseOutcome, { is: "undone" }>;
 const words = fixedWords(CASE_FORMAT);
 const read = (page: number, said: string): WordsRead<Sha256Hex> => ({
@@ -93,6 +94,30 @@ test("at the act and at the finding against its office the undoing is said, and 
   const page2 = readable(caseOf({ ...two, outcomes: [addressed] }));
   assert.ok(page2.includes("Effect: not stated") && !page2.includes("What came of it is not stated."));
   assert.equal(readable(caseOf({ ...two, outcomes: [{ ...UNDONE, breach: other }] })).split(SAID).length - 1, 2);
+  // Of two determinations whose act is told alike, the one without the outcome leads to it, and says nothing is missing of neither.
+  const twice = { determinations: [byRules([told()]), byRules([told()], { determination: OTHER })] };
+  const page3 = readable(caseOf({ ...twice, outcomes: [UNDONE] }));
+  const ALIKE = "What came of an act told in the same words as this one is stated in outcome 1.";
+  assert.equal(page3.split(SAID).length - 1, 2);
+  assert.ok(page3.includes(ALIKE) && !page3.includes("What came of it is not stated."));
+  assert.equal(page3.includes("Effect: not stated"), false);
+});
+
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+test("at the act a later act is told as the later one only where the dates the case gives show it", () => {
+  const { shows: _, dated: __, ...carried } = UNDONE;
+  const cure = { ...carried, is: "cure", curedBy: { determination: 1, norm: 0 } } as const;
+  const on = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+  const of = (later: string): string => {
+    const [first, second] = [byRules([told()]), byRules([told({ is: "followed" })], { determination: OTHER })];
+    const broke = { ...first, act: { ...first.act, when: on("2026-06-03") } };
+    const cured = { ...second, act: { ...second.act, what: "It put the new lease to a vote", when: on(later) } };
+    return writeCaseDocument(caseOf({ determinations: [broke, cured], outcomes: [cure] }));
+  };
+  const UNORDERED = "The dates this case gives do not show that it came after this one";
+  assert.ok(of("2026-07-08").includes("What came of it: another act of the office followed "));
+  assert.equal(of("2026-07-08").includes(UNORDERED), false);
+  assert.ok(of("2026-06-03").includes(UNORDERED));
 });
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

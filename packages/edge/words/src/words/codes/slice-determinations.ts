@@ -64,7 +64,7 @@ export const determinations = vocabulary<Met | Told>()({
   source_moved: "The team that published a finding it rests on withdrew or replaced it since.",
   acceptance_ended: "The acceptance of another team's finding ended, or began anew.",
   acceptance_unread: "The acceptance of another team's finding can't be read right now.",
-  edition_withdrawn: "The published case it rests on was withdrawn.",
+  edition_withdrawn: "Every published edition that states the finding it rests on was withdrawn.",
   finding_reopened: "A question it rests on was reopened, or something under it changed.",
   norm_reads_otherwise: "Something about whether a rule it names applies changed.",
   event_moved: "The act was placed at another date, or who took part in it was corrected.",
@@ -91,7 +91,8 @@ export const determinations = vocabulary<Met | Told>()({
   unanswered: "What the record leaves unanswered",
   why: "Why",
   withdrawn: "The edition was withdrawn.",
-  newer_edition: "The case has a newer edition.",
+  newer_edition:
+    "The case has a newer edition. Where that states the finding too, the outcome moves to it once a member looks again.",
 
   not_live: "The determination doesn't stand now.",
   not_stated: "Civicsmith states no outcome of this rule.",

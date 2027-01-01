@@ -24,6 +24,7 @@ import type {
   ShownBy,
 } from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
+import { cureStands } from "./determinations.ts";
 
 /** What these pieces ask of the case they stand in. `say` puts everything into one line (`sayInOneLine`). */
 export type RuleTeller = {
@@ -339,12 +340,14 @@ export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const cameOfWords = (
   say: Say,
-  { determinations, outcomes }: Pick<CaseDocument, "determinations" | "outcomes">,
+  doc: CaseDocument,
   at: { readonly determination: number; readonly norm: number | null },
 ): readonly string[] =>
-  cameOf(outcomes, at).map(({ place, outcome: { is, on, breach } }) => {
-    const { rules, norms } = determinations[breach.determination] ?? { norms: [] };
-    return say(`determination.came_of.${is}`, {
+  cameOf(doc.outcomes, at, doc.determinations).map(({ place, outcome, isAlike }) => {
+    const { is, on, breach } = outcome;
+    const { rules, norms } = doc.determinations[breach.determination] ?? { norms: [] };
+    const isUnordered = outcome.is === "cure" && cureStands(doc, outcome) !== "after";
+    return say(`determination.came_of.${isAlike ? "alike" : isUnordered ? "cure_order_not_shown" : is}`, {
       on,
       cited_as: (rules ?? norms)[breach.norm]?.citedAs ?? say("label.not_stated"),
       outcome: say("label.cite_outcome", { item: place + 1 }),

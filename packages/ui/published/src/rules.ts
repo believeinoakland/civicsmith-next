@@ -3,6 +3,7 @@
 // is that of the signed text, letter for letter (the words `screen.published.*` that name it).
 
 import { codeWord } from "@civicsmith/edge-words";
+import { compare } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type {
   DocumentLaid,
@@ -17,6 +18,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   AgainstOfficePlace,
   CaseDetermination,
+  CaseOutcome,
   CaseRule,
   DeterminedOn,
   JudgedRef,
@@ -606,6 +608,17 @@ function restsOn(facts: Cited, on: DeterminedOn): View {
 
 const notFollowed = (rule: CaseRule): boolean => !("none" in rule) && rule.worked.states.is === "not_followed";
 
+/** Whether the dates that the case gives show the act that cured to be the later one, as `cureStands` of
+ *  `slice/case-document` has it. */
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+export function isCuredAfter(
+  { determinations }: { readonly determinations?: Facts["determinations"] | null },
+  { breach, curedBy }: Extract<CaseOutcome, { readonly is: "cure" }>,
+): boolean {
+  const [first, later] = [breach, curedBy].map(({ determination }) => determinations?.[determination]?.act.when);
+  return first != null && later != null && compare(later, first) === "after";
+}
+
 /** What the case states that came of an act, or of a rule of it that was not followed, as the signed text says it there:
  *  each outcome that is of it, an undoing with the words of the office's document and the way to it, and the way to where
  *  the outcome stands. `null` where a draft has no outcomes drawn, so that nothing is said to be missing. */
@@ -617,16 +630,18 @@ export function cameShown(
 ): readonly View[] | null {
   const { facts, toRule } = stated;
   if (facts.outcomes == null) return null;
-  return cameOf(facts.outcomes, at).map(({ place, outcome }) => {
+  return cameOf(facts.outcomes, at, facts.determinations ?? []).map(({ place, outcome, isAlike }) => {
     const { determination, norm } = outcome.breach;
     const values = {
       on: outcome.on,
       cited_as: ruleAt(facts, outcome.breach)?.by.citedAs ?? said(codeWord("case-facts", "not_stated")),
       outcome: { key: "screen.published.outcome", values: { item: place + 1 } } as const,
     };
+    const isUnordered = outcome.is === "cure" && !isCuredAfter(facts, outcome);
+    const is = isAlike ? "alike" : isUnordered ? "cure_order_not_shown" : outcome.is;
     return together(
-      said({ key: `screen.published.rule-came_of-${outcome.is}`, values: values as Filling }),
-      outcome.is === "undone" ? layout("small", readAlone(stated, outcome.shows)) : null,
+      said({ key: `screen.published.rule-came_of-${is}`, values: values as Filling }),
+      outcome.is === "undone" && !isAlike ? layout("small", readAlone(stated, outcome.shows)) : null,
       toRule === null || toRule === "named"
         ? null
         : layout(

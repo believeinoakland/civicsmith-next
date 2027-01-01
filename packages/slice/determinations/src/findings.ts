@@ -111,32 +111,35 @@ export function fellBy<Arm extends Pin["arm"]>(
   return rows.filter(([, falls]) => falls(pin, now)).map(([cause]) => cause);
 }
 
-/** A finding at an edition as it stands: whether it was withdrawn, and the newest edition there is. */
+/** A finding at an edition as it stands: whether it was withdrawn, the newest edition there is, and what it claims. */
 function atEdition(state: State, at: EditionRef, finding: QuestionId) {
   const read = findingAt(state.given.publication, at, finding);
   if (!read.ok) return read;
   const { withdrawn, newest } = read.value.standing;
-  return accept({ isWithdrawn: withdrawn, newest: newest ?? at.edition });
+  return accept({ isWithdrawn: withdrawn, newest: newest ?? at.edition, claim: read.value.claim });
 }
 type PublishedPin = Extract<Pin, { readonly arm: "published" }>;
-/** The pin at the newest edition of its case that has the finding and isn't withdrawn, or `null` where there is none. */
-function newestWith(state: State, pin: PublishedPin): PublishedPin | null {
+/** The pin at the newest edition of its case that has the finding and isn't withdrawn, or `null` where there is none; given a
+ *  `claim`, the newest in which the finding says just that, since a question may be concluded otherwise between two. */
+function newestWith(state: State, pin: PublishedPin, claim: string | null): PublishedPin | null {
   const { publication } = state.given;
   for (const { edition, standing } of [...editionsOf(publication, pin.at.case)].reverse()) {
     if (edition === pin.at.edition && !standing.withdrawn) return pin;
     const at = { case: pin.at.case, edition };
     // When a held case was checked is said of the edition it became alone.
-    if (!standing.withdrawn && findingAt(publication, at, pin.finding).ok) return { ...pin, at, checkedAt: null };
+    const its = standing.withdrawn ? null : findingAt(publication, at, pin.finding);
+    if (its?.ok && (claim === null || its.value.claim === claim)) return { ...pin, at, checkedAt: null };
   }
   return null;
 }
 /** A published finding as an outcome rests on it now: at the edition it was pinned at, until that is withdrawn; then, while another
- *  edition of the case that has the finding stands, at the newest such. */
+ *  edition of the case stands in which the finding says the same, at the newest such. One that says something else takes its
+ *  place at a member's look alone. */
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 function standingIn(state: State, pin: PublishedPin): PublishedPin {
   const own = atEdition(state, pin.at, pin.finding);
-  return own.ok && own.value.isWithdrawn ? (newestWith(state, pin) ?? pin) : pin;
+  return own.ok && own.value.isWithdrawn ? (newestWith(state, pin, own.value.claim) ?? pin) : pin;
 }
 /** What an acceptance reads now, and what its publisher did. */
 const acceptance = (state: State, ref: ImportedFindingRef): NowOf["accepted"] => {
@@ -211,7 +214,7 @@ export const pinAnew: PinAnew = (state, given, isSeen) => {
   if (pin.arm === "held") return pinned(pin);
   if (pin.arm === "published") {
     if (!isSeen) return pinned(pin);
-    const its = newestWith(state, pin) ?? pin;
+    const its = newestWith(state, pin, null) ?? pin;
     const edition = atEdition(state, its.at, its.finding);
     return pinned(edition.ok ? { ...its, newest: edition.value.newest } : its);
   }

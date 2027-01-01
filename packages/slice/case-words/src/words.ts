@@ -362,6 +362,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.came_of.undone":
     "What came of it: the office undid the act. Its own document of {on}, by the team's word, shows it ({outcome}).",
   "determination.came_of.cure": "What came of it: another act of the office followed {cited_as} ({outcome}).",
+  "determination.came_of.cure_order_not_shown":
+    "What came of it: another act of the office followed {cited_as}. The dates this case gives do not show that it came after this one, and that it did is the team's word ({outcome}).",
+  "determination.came_of.alike": "What came of an act told in the same words as this one is stated in {outcome}.",
   "determination.came_of.harm_addressed":
     "What came of it where {cited_as} was not followed: harm that was addressed ({outcome}).",
   "force.not_in_force": "It was not in force on the date of the act: {because}",

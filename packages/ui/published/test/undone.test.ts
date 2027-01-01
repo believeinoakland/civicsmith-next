@@ -46,3 +46,38 @@ test("at the act the undoing is told with the office's words and the way to it, 
   assert.ok(open(null).includes('"details"') && !open({ outcome: 0, times: 1 }).includes('"details"'));
   assert.ok(open({ outcome: 0, times: 1 }).includes("outcome-0-1"));
 });
+
+// canon:gvzb94 — An action uses five kinds of link, from a closed list
+test("an act told alike is led to by the outcome alone, and a later act is told as later only by the dates given", () => {
+  const act = { what: "It signed the lease", office: "The Port Board", when: null };
+  const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
+  const cure = {
+    is: "cure",
+    on: "2026-08-01",
+    breach: { determination: 0, norm: 0 },
+    curedBy: { determination: 1, norm: 0 },
+  };
+  const at = (determination: number, acts: readonly object[]) => {
+    const determinations = acts.map((one) => ({ act: one, norms: [], rules: [{ citedAs: "P.E.B.L. § 21" }] }));
+    const facts = { findings: [], chain: [], materials: [], determinations, outcomes: [cure] };
+    const stated = {
+      facts,
+      corrected: [],
+      gone: new Set(),
+      published: true,
+      printing: false,
+      shown: null,
+      toRule: null,
+    };
+    return keysIn(together(...(cameShown(stated as never, { determination, norm: null }) ?? [])));
+  };
+  const other = { ...act, what: "It put the new lease to a vote" };
+  assert.ok(at(0, [act, other]).includes("screen.published.rule-came_of-cure_order_not_shown"));
+  const dated = [
+    { ...act, when: day("2026-06-03") },
+    { ...other, when: day("2026-07-08") },
+  ];
+  assert.ok(at(0, dated).includes("screen.published.rule-came_of-cure"));
+  assert.deepEqual(at(1, dated), []);
+  assert.ok(at(2, [act, other, act]).includes("screen.published.rule-came_of-alike"));
+});

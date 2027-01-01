@@ -57,5 +57,13 @@ export const Cases = casesObject({
     assert.deepEqual(await reads(), ["edition_withdrawn", 3]);
     await found.publish({ of: first.case });
     assert.deepEqual(await reads(), ["live", 4]);
+
+    // An edition in which the finding says something else holds it up by no means but a member's look.
+    await found.publish({ of: first.case }, "It was put to a vote after all");
+    await withdraw(4);
+    assert.deepEqual(await reads(), ["edition_withdrawn", 3]);
+    await w.pass(SECOND);
+    assert.ok((await looked(w, id)).ok);
+    assert.deepEqual(await reads(), ["live", 5]);
   },
 });

@@ -2,7 +2,6 @@
 // discloses, the bias it was made under, and everything else its signed text states.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { compare } from "@civicsmith/found-civil-time";
 import type { CaseOutcome } from "@civicsmith/slice-case-document";
 import type { CaseMoment, RiskTier, TimelineItem } from "@civicsmith/slice-case-facts";
 import {
@@ -35,7 +34,7 @@ import { account, type Cited, citeCalled, documentCalled, findingCalled, numberO
 import type { Facts } from "./facts.ts";
 import { notInIt } from "./left-out.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isEarlier, partSaid, readAlone, ruleCalled, type Shown } from "./rules.ts";
+import { isCuredAfter, isEarlier, partSaid, readAlone, ruleCalled, type Shown } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -527,14 +526,10 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
     return one.how === null
       ? [broke, recorded]
       : [broke, layout("small", said(codeWord("case-document", one.how))), recorded];
-  const [first, later] = [one.breach, one.curedBy].map(
-    ({ determination }) => facts.determinations?.[determination]?.act.when ?? null,
-  );
-  const isAfter = first != null && later != null && compare(later, first) === "after";
   return [
     broke,
     rule("screen.published.outcome-cured_by", one.curedBy),
-    ...(isAfter ? [] : [layout("small", said("screen.published.outcome-order_not_shown"))]),
+    ...(isCuredAfter(facts, one) ? [] : [layout("small", said("screen.published.outcome-order_not_shown"))]),
     recorded,
   ];
 }

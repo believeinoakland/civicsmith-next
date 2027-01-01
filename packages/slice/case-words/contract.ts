@@ -455,7 +455,7 @@ export type FixedWordKey =
   | "determination.set_by"
   | "determination.effect"
   | "determination.effect_not_stated"
-  | `determination.came_of.${"undone" | "cure" | "harm_addressed"}`
+  | `determination.came_of.${"undone" | "cure" | "cure_order_not_shown" | "harm_addressed" | "alike"}`
   | "rule.named"
   | "rule.named_portion"
   | "rule.words"
@@ -719,17 +719,24 @@ export type NotCounted = "says_nothing" | "not_from_body" | "days" | "unsettled"
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const notCountedAs: Readonly<Record<NotReadCode, NotCounted>> = notCountedAsImpl;
 
-/** An outcome of a case that is of an act beside a rule, and its `place` among the outcomes, from zero. */
-export type CameOf<O> = { readonly place: number; readonly outcome: Extract<O, { readonly breach: unknown }> };
+/** An outcome of a case that is of an act beside a rule, and its `place` among the outcomes, from zero. `isAlike` is one of
+ *  another determination, whose act and office the case tells in the same words: it may be one act, which the case
+ *  doesn't say. */
+export type CameOf<O> = {
+  readonly place: number;
+  readonly outcome: Extract<O, { readonly breach: unknown }>;
+  readonly isAlike: boolean;
+};
 /** Takes the outcomes that a case states, and a determination by its place, with a rule of it or with `null` for the whole
- *  act, and returns those that came of it: of a rule, those that are of that rule, and any by which the office undid the
- *  act. Whoever tells of the act, or of a finding against the office by it, says these there, and that what came of it
- *  isn't stated only where there are none. */
+ *  act, and the determinations, and returns those that came of it: of a rule, those that are of that rule, and any by
+ *  which the office undid the act. Whoever tells of the act, or of a finding against the office by it, says these there,
+ *  and that what came of it isn't stated only where there are none. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const cameOf: <O extends { readonly is: string }>(
   outcomes: readonly O[],
   at: { readonly determination: number; readonly norm: number | null },
+  determinations: readonly { readonly act: { readonly what: string; readonly office: string } }[],
 ) => readonly CameOf<O>[] = cameOfImpl;
 
 /** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the
