@@ -27,7 +27,7 @@ import {
 } from "./action-seen.ts";
 import { askHeld, type Looking, type Passage } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { documentsNamed } from "./outgoing.ts";
+import { askOutside, documentsNamed, type Outside } from "./outgoing.ts";
 import { type Bundle, bundled, type Labels, maybe, valueOf } from "./parts.ts";
 import { type ApartReads, askApart } from "./told-apart.ts";
 
@@ -43,6 +43,7 @@ export type Before = Answer<"beforePreparing">;
 
 type Held = Answer<"heldDocument">;
 type Documents = { readonly [document: `document:${string}`]: Held };
+type CalledOut = { readonly [Part in keyof Outside]: Answer<"calledOutside"> };
 
 export type TextReads = {
   /** The action, and what tells each of its partners from another of its name, where there is more than one. */
@@ -72,14 +73,15 @@ type Given = Bundle<Before, Documents & { readonly labels?: Labels }>;
  *  keep it from being approved; and whether words that a member pasted hold it. */
 export type Shown = Bundle<
   Answer<"readOutgoing">,
-  Documents & {
-    readonly labels?: Labels;
-    readonly before?: Given;
-    readonly judging?: Answer<"beforeApproving">;
-    readonly compared?: Answer<"compareCopy">;
-    /** The work that members asked for about it. */
-    readonly askedWork: AskedRead;
-  }
+  Documents &
+    CalledOut & {
+      readonly labels?: Labels;
+      readonly before?: Given;
+      readonly judging?: Answer<"beforeApproving">;
+      readonly compared?: Answer<"compareCopy">;
+      /** The work that members asked for about it. */
+      readonly askedWork: AskedRead;
+    }
 >;
 
 /** What a member has said of a sentence and not kept yet. */
@@ -191,7 +193,6 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
       one.blanks,
       [
         ...one.exhibits.map(({ piece }) => String(piece.document)),
-        ...one.approvals.flatMap(documentsNamed),
         ...one.passageElsewhere.map(String),
         ...one.statements.flatMap(({ from }) => from.map(String)),
         ...one.signatories.flatMap(({ held }) =>
@@ -200,6 +201,10 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
       ],
       one.signatories.map(({ of }) => String(of)),
     ),
+    ...askOutside([
+      ...one.exhibits.map(({ piece }) => String(piece.document)),
+      ...one.approvals.flatMap(documentsNamed),
+    ]),
     ...(one.sent === null &&
       one.version === one.latest && {
         judging: refreshed(look(OPS.beforeApproving, { text })),

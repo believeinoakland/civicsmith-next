@@ -5,19 +5,24 @@
 import { codeWord, say } from "@civicsmith/edge-words";
 import type { FaceLine } from "@civicsmith/slice-filings";
 import {
+  type Ask,
   called,
   day,
   expunged,
   identifier,
+  look,
   moment,
   type Phrase,
+  type Reading,
+  refreshed,
   said,
   together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
 import type { DueTold } from "./due.ts";
-import type { Answer } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { valueOf } from "./parts.ts";
 import type { Approval, Exhibit } from "./text-seen.ts";
 
 /** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
@@ -75,6 +80,45 @@ export function dueBits(told: DueTold): Printed {
     ...(nth === 0 ? [] : [word("screen.letter.or")]),
     { day: String((one as { readonly value: string }).value).slice(0, 10) },
   ]);
+}
+
+type CalledOutside = Answer<"calledOutside">;
+/** What documents are called in words that leave the team, as it was read, so many at a time. */
+export type Outside = { readonly [part: `outside:${number}`]: Reading<CalledOutside> | undefined };
+/** The most that one asking takes (`FILINGS_PAGE_MAX` of `slice/filings`). */
+const AT_ONCE = 200;
+/** Asks it of each of these, once. */
+export function askOutside(documents: readonly string[]): {
+  readonly [part: `outside:${number}`]: Ask<CalledOutside>;
+} {
+  const all = [...new Set(documents)];
+  return Object.fromEntries(
+    Array.from({ length: Math.ceil(all.length / AT_ONCE) }, (_, nth) => [
+      `outside:${nth}`,
+      refreshed(look(OPS.calledOutside, { documents: all.slice(nth * AT_ONCE, (nth + 1) * AT_ONCE) })),
+    ]),
+  );
+}
+const partsOf = (read: object): readonly Reading<CalledOutside>[] =>
+  Object.entries(read).flatMap(([key, part]) => (key.startsWith("outside:") && part !== undefined ? [part] : []));
+/** What of it is still to come, or can't be had; `undefined` once all was read. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function outsideToCome(read: Outside): Reading<unknown> | undefined {
+  const parts = partsOf(read);
+  return parts.length === 0 ? { is: "waiting" } : parts.find(({ is }) => is !== "read");
+}
+/** What a document is called there: its file's name, else its address; `null` where neither may be told, or isn't known. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function outsideNamed(read: Outside, id: string): string | null {
+  const one = partsOf(read)
+    .flatMap((part) => valueOf(part) ?? [])
+    .find(({ document }) => document === id);
+  if (one === undefined) return null;
+  const { name, address, linkKept } = one;
+  return (
+    name ??
+    (linkKept && address !== null ? plain({ key: "screen.letter.link-kept", values: { site: address } }) : address)
+  );
 }
 
 /** What a document is called. */
@@ -254,16 +298,18 @@ export function fileText(approval: Approval, named: Named, isRequest = false): s
   ];
   return inParts(parts);
 }
-/** The documents that such a file names. */
-export const documentsNamed = ({ file }: Pick<Approval, "file">): readonly string[] =>
-  file === null
+/** The documents that such a file names, or what is left of it. */
+export function documentsNamed({ file, left }: Pick<Approval, "file" | "left">): readonly string[] {
+  const of = file ?? left;
+  return of === null
     ? []
     : [
-        ...file.exhibits.map(({ piece }) => String(piece.document)),
-        ...file.lines.flatMap((one) =>
+        ...of.exhibits.map(({ piece }) => String(piece.document)),
+        ...of.lines.flatMap((one) =>
           one.line === "contestable" ? one.exhibits.map(({ document }) => String(document)) : [],
         ),
       ];
+}
 /** The parts of a file, each with its lines, those with none left out. */
 export const inParts = (parts: readonly (readonly string[])[]): string =>
   parts
