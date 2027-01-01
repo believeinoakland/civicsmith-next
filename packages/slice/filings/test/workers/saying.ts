@@ -47,15 +47,23 @@ export async function revise(w: World, text: string, now: string, { who = "ann",
   const given = more.fills?.act === undefined ? null : await givenTo(w, action, purpose, who);
   return (await w.done(who, reviseText, { text, seen, states: says(now, { given, ...more }) })).text;
 }
+/** A reason for each sentence that an approver is asked about and gave none for yet. */
+export async function staying(w: World, text: string, who: Who = "ann") {
+  const { stays } = await w.done(who, beforeApproving, { text });
+  const why = { words: "We know it from our own work.", drafted: null };
+  return stays.flatMap(({ sentence, said }) => (said === null ? [{ sentence, why }] : []));
+}
 export async function approve(w: World, text: string, who: Who = "ann") {
+  const stays = await staying(w, text, who);
   const { seen } = await readAs(w, text, who);
-  return w.done(who, approveText, { text, seen, credit: { level: "team" } });
+  return w.done(who, approveText, { text, seen, credit: { level: "team" }, stays });
 }
 /** What a member is told would refuse their approval, checked against what the act itself answers: the first of it. */
 export async function refusals(w: World, text: string, who: Who = "ann") {
   const { refusedFor } = await w.done(who, beforeApproving, { text });
   const { seen } = await readAs(w, text, who);
-  const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" } });
+  const stays = await staying(w, text, who);
+  const answer = await w.ask(who, approveText, { text, seen, credit: { level: "team" }, stays });
   const [first] = refusedFor;
   assert.equal(answer.ok ? undefined : answer.code, first?.code);
   if (!answer.ok && first !== undefined) {

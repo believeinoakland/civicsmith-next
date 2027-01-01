@@ -1,9 +1,11 @@
 // A text as it is read: listed, whole at one version, and how it read (`TextSeen`), which an act that revises or
 // approves it gives back.
 
+import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { passageText } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
 import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
@@ -18,6 +20,7 @@ import {
   determinationWhole,
   disclosedBy,
   findingsUnder,
+  isActWithdrawn,
   noticesFor,
   pieceKey,
   thingsOf,
@@ -31,6 +34,7 @@ import { passageElsewhere } from "./as-sent.ts";
 import { basisMoved, basisSeen, type RestsUpon, restsOnWithdrawn } from "./basis.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
+import { slotsDrawn } from "./derive.ts";
 import { Eyes, type TextSeen, textSeen } from "./eyes.ts";
 import { blanksGiven } from "./from-record.ts";
 import {
@@ -59,9 +63,21 @@ import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.t
 import { notCurrent, placedFrom, placedIn, placedShown, statementsMoved } from "./placed.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { sentencesRead, sentencesShown } from "./sentences.ts";
-import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
+import { digestsTold, fingerprintsTold, isApprovalGood, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
-import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
+import { staysShown } from "./stays.ts";
+import {
+  accept,
+  asJson,
+  blanksIn,
+  holdsPrinted,
+  isQuoted,
+  jsonOf,
+  limitOf,
+  refuse,
+  sentenceKey,
+  wordsOf,
+} from "./values.ts";
 
 /** What a version rests on. */
 export const upon = (eyes: Eyes, of: VersionOf): RestsUpon => ({
@@ -88,9 +104,7 @@ export function seenNow(eyes: Eyes, of: VersionOf): C.TextSeen {
 /** What a text shows in a list, of one of its versions. */
 export function listedAt(eyes: Eyes, { text, version }: VersionOf): C.TextListed {
   const { state, action } = eyes;
-  const standing = approvalsHeld(state, text.text).filter(
-    (one) => one.version === version.version && one.state === "standing",
-  );
+  const standing = approvalsHeld(state, text.text).filter((one) => isApprovalGood(state, one, version));
   const sent = sentNow(state, text.text);
   return {
     ...{ text: text.text, action: text.action, project: text.project, purpose: text.purpose },
@@ -126,14 +140,21 @@ export async function textsRun(state: State, ctx: CallContext, args: ArgsOf<type
 
 /** The blanks that stand in a version's words, filled, or open with why. One that the record could fill by now is the
  *  member's to fill, by a next version. */
-function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[], claims: ClaimsRead) {
+function blanksShown(
+  eyes: Eyes,
+  { version }: VersionOf,
+  names: readonly string[],
+  claims: ClaimsRead,
+): C.OutgoingShown["blanks"] {
   const held = new Map<string, ReturnType<typeof fillsHeld>[number]>(
     fillsHeld(eyes.state, version).map((one) => [one.blank, one] as const),
   );
   if (eyes.action === null) return [];
   const asking = Eyes.on(eyes.state, eyes.ctx, eyes.action.action);
   const open = names.every((name) => held.has(name)) || asking === null ? [] : blanksGiven(asking, claims);
-  return names.map((name): BlankFilled => {
+  return names.map((name): C.OutgoingShown["blanks"][number] => {
+    // A quotation stands in the words while it is held, so its blank is there to be named only once it is gone.
+    if (isQuoted(name)) return { name, value: null, ...removedFrom(eyes.state, version.act, name) };
     const filled = held.get(name);
     const blank = name as C.BlankName;
     if (filled === undefined) {
@@ -257,9 +278,12 @@ function fileShown(
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   const isSent = sentNow(eyes.state, of.text.text)?.version === of.version.version;
   const fallen = isSent ? null : notCurrent(eyes, of);
-  if (fallen !== null && text !== null) {
-    if (fallen.untold) eyes.withheld = true;
-    return { ...none, gone: fallen.untold ? "withheld" : "statement_moved" };
+  if (text !== null && statementsMoved(eyes, of) && !isSent) return { ...none, gone: "statement_moved" };
+  // One that fell by what this call may not see goes to nobody either, and that alone is said: the owners who may see why
+  // are told (`owners-told.ts`).
+  if (text !== null && fallen !== null) {
+    eyes.withheld = true;
+    return { ...none, gone: "withheld" };
   }
   if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
   return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
@@ -312,6 +336,7 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
       matterStake,
     },
     replaced: held.state === "replaced",
+    stays: staysShown(eyes, of.version, approval),
     takenBack: ended === null || why === null ? null : { at: ended.at, why },
   };
 }
@@ -420,6 +445,11 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
       statementsMoved(eyes, of),
       approvalsHeld(state, text.text).some((one) => one.version === version.version && listsGone(eyes, of, one)),
     ].includes(true),
+    movedBy:
+      restsOnWithdrawn(eyes, upon(eyes, of)) ||
+      placedIn(state, version).some((one) => isActWithdrawn(eyes.sight, one.determination))
+        ? ("event_withdrawn" as const)
+        : null,
     seen: seenNow(eyes, of),
   };
   return { ...shown, sentences: await sentences, withheld: eyes.withheld };
@@ -445,15 +475,38 @@ export async function readOutgoingRun(state: State, ctx: CallContext, args: Args
   return text === null ? refuse("text_unknown") : accept({ text });
 }
 
+/** The letters that hold words of a document, as far as a call sees them: whether each was sent, and whether an approval of
+ *  its latest version counts. Of any other nothing is said, and whoever shows this says that there may be one. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function lettersQuotingRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.lettersQuoting>) {
+  const document = parseId(INFORMATION_ID, args.document);
+  if (!document.ok || !heldAndVisible(state.given.record, ctx, document.value).ok)
+    return refuse("document_unknown", { items: [args.document as Id<string>] });
+  const texts = new Set(slotsDrawn(state, "passage", [document.value]).map(({ text }) => text));
+  return accept({
+    letters: [...texts].flatMap((id) => {
+      const seen = textSeen(state, ctx, id);
+      if (seen === null || seen.eyes.tells(document.value)) return [];
+      const { text } = seen;
+      const { version } = latestOf(state, text);
+      const approved = approvalsHeld(state, text.text).some((one) => isApprovalGood(state, one, version));
+      return [{ text: text.text, action: text.action, sent: sentNow(state, text.text) !== null, approved }];
+    }),
+  });
+}
+
 // canon:h9ewz1 — Each matter records what the team wants of it, in its own words, and shows a plain state
 export const textsOfAction: typeof C.textsOfAction = (handle, ctx, action) => {
   const state = State.of(handle);
   if (Eyes.on(state, ctx, action) === null) return [];
   return textsHeld(state, action).map(({ text, purpose }) => {
     const sent = sentNow(state, text);
+    const versions = versionsHeld(state, text);
+    const isGood = (one: ApprovalHeld) => versions.some((version) => isApprovalGood(state, one, version));
     return {
       ...{ text, purpose },
-      approvedAt: approvalsHeld(state, text).find((one) => one.state === "standing")?.at ?? null,
+      approvedAt: approvalsHeld(state, text).find((one) => isGood(one))?.at ?? null,
       sent: sent === null ? null : { entry: sent.entry, at: sent.at },
     };
   });

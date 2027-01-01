@@ -1695,8 +1695,8 @@ export const REFUSALS = {
     "Read it again as it now stands, then decide.",
   ],
   breach_withheld: [
-    "Something that this rests on is withheld from you, so you aren't told all of what the evidence shows here.",
-    "Ask somebody on the project who may see it to do this.",
+    "Something that this rests on is withheld from you, or the event of the act was withdrawn, so you aren't told all of what the evidence shows here.",
+    "If the act's page says that its event was withdrawn, bring that back first. Else ask somebody on the project who may see it to do this.",
   ],
   already_escalated: ["This is being escalated already.", "Open that escalation, and go on there."],
   breach_ended: [
@@ -2327,6 +2327,10 @@ export const REFUSALS = {
   ],
   action_over: ["This action has ended.", "Reopen it, or begin a new one."],
   answer_day_missing: ["The letter names no day by which you ask for an answer.", "Choose a day."],
+  passage_removed: [
+    "This letter quotes a document that was removed for good.",
+    "Write the next version without that quotation.",
+  ],
   blank_open: ["The letter still has blanks to fill.", "Fill in each one named here."],
   blank_unknown: ["The letter has a blank Civicsmith does not recognize.", "Choose blanks from the list."],
   counsel_drafts: ["At this risk, your lawyer writes and files.", "Prepare a packet for them instead."],
@@ -2375,6 +2379,10 @@ export const REFUSALS = {
   sentence_unknown: [
     "The letter has no such sentence, or one is named twice.",
     "Read it again as it now stands, then decide.",
+  ],
+  sentence_stay_unsaid: [
+    "A figure, a day, a name or a quotation in the letter is in nothing that its sentence cites.",
+    "Say why the sentence stays as it is, or change the letter. Each is named here.",
   ],
   sentence_unresolved: [
     "A sentence that was pointed out has not been dealt with.",

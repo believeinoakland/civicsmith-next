@@ -37,13 +37,24 @@ import {
   SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, STATEMENT, textOf } from "./values.ts";
+import {
+  filled,
+  isQuoted,
+  jsonOf,
+  jsonOrNull,
+  keyedFingerprint,
+  type Print,
+  partsFilled,
+  STATEMENT,
+  textOf,
+  unquoted,
+} from "./values.ts";
 
 // ---- acts and their words ----
 
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
  *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
- *  emptied for another's sake, which no page shows. */
+ *  emptied for another's sake, which no page shows; and an approval `stays_why.<place>`, why a sentence stays. */
 export type Did = "text_written" | "approved" | "approval_taken_back" | "sent" | "signed_by_partner";
 export const SLOTS = Object.freeze({
   text_written: ["words"],
@@ -55,6 +66,7 @@ export const SLOTS = Object.freeze({
 export const fillSlot = (blank: string): string => `fill.${blank}`;
 export const staysSlot = (blank: string, place: number): string => `stays.${blank}.${place}`;
 export const whySlot = (mark: number): string => `mark.${mark}.why`;
+export const stayWhySlot = (place: number): string => `stays_why.${place}`;
 export const reasonSlot = (mark: number, reason: number): string => `mark.${mark}.reason.${reason}`;
 
 export type ActHeld = {
@@ -88,7 +100,7 @@ export class Writing {
   readonly act: C.FilingsActId;
   readonly at: Instant;
   private readonly tx: Transaction;
-  private readonly bundle: string;
+  readonly bundle: string;
   constructor(state: State, tx: Transaction, ctx: CallContext, did: Did, bundle: string) {
     this.act = state.drawn() as C.FilingsActId;
     this.at = state.instant();
@@ -97,11 +109,19 @@ export class Writing {
     add(tx, ACT, { act: this.act, bundle, did, by_actor: ctx.caller, at: this.at });
   }
   gives(slot: string, words: string, drafted: DraftMark | null = null): void {
-    const { act, bundle, tx } = this;
-    const mark = drafted === null ? null : JSON.stringify(drafted);
-    add(tx, SAID, { act, slot, bundle, drafted: mark });
-    runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${bundle}, ${words})`);
+    givesIn(this.tx, this, slot, words, drafted);
   }
+}
+/** Keeps the words of a slot of an act. */
+export function givesIn(
+  tx: Transaction,
+  { act, bundle }: { readonly act: string; readonly bundle: string },
+  slot: string,
+  words: string,
+  drafted: DraftMark | null = null,
+): void {
+  add(tx, SAID, { act, slot, bundle, drafted: drafted === null ? null : JSON.stringify(drafted) });
+  runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${bundle}, ${words})`);
 }
 
 // ---- texts ----
@@ -179,7 +199,7 @@ export type PassageHeld = {
   readonly key: string;
 };
 export type FillHeld = {
-  readonly blank: C.BlankName;
+  readonly blank: C.BlankName | C.QuotedName;
   readonly from: Extract<BlankFilled, { readonly value: string }>["from"];
   /** The acts of its action whose words it holds, so that it goes with them. */
   readonly acts: readonly ActionActId[];
@@ -244,7 +264,7 @@ export function fillsKept(state: State, of: Pick<VersionHeld, "text" | "version"
       sql`SELECT f.*, w.words FROM ${FILL} f LEFT JOIN ${WORDS} w ON w.act = ${of.act} AND w.slot = ${fillSlot("")} || f.blank WHERE f.outgoing = ${of.text} AND f.version = ${of.version} ORDER BY f.blank`,
     )
     .map((row) => ({
-      ...{ blank: row.blank as C.BlankName, from: jsonOf(row.source), acts: jsonOf(row.acts) },
+      ...{ blank: row.blank as FillHeld["blank"], from: jsonOf(row.source), acts: jsonOf(row.acts) },
       through: jsonOf(row.through),
       passages: passages.get(String(row.blank)) ?? [],
       value: textOf(row.words),
@@ -273,6 +293,15 @@ export function emptiedAt(state: State, act: string, slot: string): Instant | nu
   );
   return row === undefined ? null : (String(row.at) as Instant);
 }
+/** A version's words as their member gave them, the blanks standing in them: each quotation in its place, and the blank it
+ *  stood in where it is gone; `null` once the words are expunged. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function wordsGiven(state: State, of: VersionHeld): string | null {
+  const words = said(state, of.act, "words")?.words ?? null;
+  if (words === null) return null;
+  const quoted = fillsHeld(state, of).filter((one) => isQuoted(one.blank));
+  return filled(words, new Map(quoted.map(({ blank, value }) => [blank, value])));
+}
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
  *  they are is `said`'s to say. */
 export const wordsFilled = (state: State, of: VersionHeld): string | null => wordsWith(state, of, () => true);
@@ -288,14 +317,24 @@ export const writtenBy = (
   fills: readonly { readonly blank: string; readonly value: string | null }[],
 ): ReadonlyMap<string, string | null> =>
   new Map([...fills.map(({ blank, value }) => [blank, value] as const), [STATEMENT, ""] as const]);
-/** The same with the blanks standing that hold a passage of a document. */
-export const wordsSearched = (state: State, of: VersionHeld): string | null =>
-  wordsWith(state, of, (one) => passagesIn(one).length === 0);
-function wordsWith(state: State, of: VersionHeld, which: (one: FillHeld) => boolean): string | null {
+/** The same with the blanks standing that hold a passage of a document, and a sign of leaving out in the place of every
+ *  quotation: of which document one is may be found only later, when the copy a search reads can be changed by nobody. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function wordsSearched(state: State, of: VersionHeld): string | null {
+  const isLeftOut = (one: FillHeld) => isQuoted(one.blank);
+  const words = wordsWith(state, of, (one) => passagesIn(one).length === 0 || isLeftOut(one), isLeftOut);
+  return words === null ? null : unquoted(words);
+}
+function wordsWith(
+  state: State,
+  of: VersionHeld,
+  which: (one: FillHeld) => boolean,
+  isLeftOut: (one: FillHeld) => boolean = () => false,
+): string | null {
   const words = said(state, of.act, "words")?.words ?? null;
   if (words === null) return null;
   const fills = fillsHeld(state, of).filter(which);
-  return filled(words, new Map(fills.map(({ blank, value }) => [blank, value])));
+  return filled(words, new Map(fills.map((one) => [one.blank, isLeftOut(one) ? "…" : one.value])));
 }
 
 /** A version's words in their order, with a place wherever a blank's value is gone; `null` once the words are expunged. */
@@ -318,11 +357,13 @@ export type ReasonHeld = {
    *  proposal, which alone holds it. */
   readonly phrase: string | null;
 };
+/** What a sentence cites, with the edition that the member gave where it was kept at a newer one (`TextCite`). */
+export type CiteKept = Cited & { readonly movedFrom?: number };
 export type MarkHeld = {
   readonly mark: number;
   readonly sentence: string;
   readonly as: StatedAs;
-  readonly cites: readonly Cited[];
+  readonly cites: readonly CiteKept[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
   readonly resolved: "stands" | null;
   /** The reasons that stood as it was resolved. */
@@ -344,6 +385,7 @@ export function marksHeld(state: State, of: Pick<VersionHeld, "text" | "version"
         cites: cites.filter(mine).map((one) => ({
           on: { [String(one.form)]: one.named } as unknown as CiteHeld,
           thing: one.thing as Id<string>,
+          ...(one.moved_from === null ? {} : { movedFrom: Number(one.moved_from) }),
         })),
         resolved: textOf(row.resolved) as MarkHeld["resolved"],
         covered: covered.filter(mine).map((one) => ({

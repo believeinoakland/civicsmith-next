@@ -9623,6 +9623,9 @@ importers:
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
+      '@civicsmith/slice-case-judging':
+        specifier: workspace:*
+        version: link:../case-judging
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content
@@ -9741,9 +9744,6 @@ importers:
       '@civicsmith/slice-case-drafts':
         specifier: workspace:*
         version: link:../case-drafts
-      '@civicsmith/slice-case-judging':
-        specifier: workspace:*
-        version: link:../case-judging
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation

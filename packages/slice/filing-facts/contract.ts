@@ -111,6 +111,7 @@ import type {
   DeterminationId,
   Determinations,
   DeterminationUnknown,
+  FindingAsked,
   FindingPin,
   NormShown,
   NoStatement,
@@ -167,6 +168,7 @@ import {
   accountOf as accountOfImpl,
   actionOver as actionOverImpl,
   actionWhole as actionWholeImpl,
+  citedNow as citedNowImpl,
   citeSeen as citeSeenImpl,
   determinationFor as determinationForImpl,
   determinationRead as determinationReadImpl,
@@ -342,6 +344,14 @@ export const versionPublished: (
   facts: FilingFacts,
   rests: Extract<RestsOnHeld, { readonly from: "published" }>,
 ) => string | null = versionPublishedImpl;
+/** Takes a finding as somebody would cite it, and returns it at the newest edition of its case that stands, where the
+ *  finding claims the same there, and else as it was given, with how that edition has it (`newer`): `otherwise`, or
+ *  `without` it. What isn't published, or of which no edition stands, is returned as it was given. At once; no sight. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const citedNow: (
+  facts: FilingFacts,
+  asked: FindingAsked,
+) => { readonly asked: FindingAsked; readonly newer: "otherwise" | "without" | null } = citedNowImpl;
 
 /** What a sentence cites, by its id: a finding by its pin, from which alone what it is now is told. */
 export type CiteHeld =
@@ -562,12 +572,15 @@ export const wordsOf: (
 
 // ---- a sentence, and what it cites ----
 
-/** What a sentence rests on, as it is read (`TextCiteAsked` of `slice/filings`). `withheld` stands once for all that a sentence cites and the call may not see, however many:
+/** What a sentence rests on, as it is read (`TextCiteAsked` of `slice/filings`). `movedFrom` is there where a member cited a
+ *  published finding at an edition that isn't the newest, and it was kept at the newest that claims the same (`citedNow`):
+ *  the edition that they gave, which the page names, since no citation goes to another edition unsaid. `withheld` stands once for all that a sentence cites and the call may not see, however many:
  *  the place of that sentence, from zero, in the version read. Given back with a sentence of the next version it keeps
  *  them there as they were, unseen; not given back, they are dropped. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
 export type TextCite =
-  | { readonly finding: RestsOn }
+  | { readonly finding: RestsOn; readonly movedFrom?: number }
   | { readonly determination: DeterminationId }
   | { readonly entry: EntryId }
   | { readonly withheld: number };
@@ -576,20 +589,29 @@ export type TextCite =
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
-/** What the check finds in a sentence, and of which words. */
+/** What the check finds in a sentence, and of which words: of one of fact that is borne out by nothing it cites, or cites
+ *  nothing (`sentence_unsupported`), the first figure, day, name or quotation in it that something would have to hold
+ *  (`lacks` of `SentenceChecked`), `null` for none. */
 export type FaultShown = {
   readonly code: SentenceFault["code"] | "language_unread" | "document_unread";
   readonly said: string | null;
 };
-/** A sentence to check: its words with the blanks filled, how it is stated, and what it cites. */
+/** A sentence to check: its words with the blanks filled, how it is stated, and what it cites; and words that whoever asks
+ *  takes as shown (`shown`), by which nothing is borne out, and which `lacks` passes over. */
 export type SentenceAsked = {
   readonly words: string;
   readonly as: StatedAs;
   readonly cites: readonly Cited[];
+  readonly shown?: readonly string[];
 };
-/** What the check finds of a sentence, as far as the call may see what it cites; `whole`, whether that is all of it, and
- *  else the check can't be made for this call. */
-export type SentenceChecked = { readonly faults: readonly FaultShown[]; readonly whole: boolean };
+/** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact, the first figure,
+ *  day, name or quotation in it that is neither in what it cites nor in what is taken as shown, `null` for none and of any
+ *  other; `whole`, whether the call may see all that it cites, and else the check can't be made for this call. */
+export type SentenceChecked = {
+  readonly faults: readonly FaultShown[];
+  readonly lacks: string | null;
+  readonly whole: boolean;
+};
 /** The one check of sentences against what they cite, by which a case's account is held to its evidence (`checkSentences` of
  *  `slice/case-judging`): a text's and a member's own words go through it alike (rule: what a member asked). It waits, so
  *  whoever writes on it asks in the transaction whether what is cited stands. It reads English alone: `unreadIn` says of
@@ -611,7 +633,8 @@ export const primaryOf: (language: string) => string = primaryOfImpl;
 /** One point of an account, put together from the record without any AI: what was done, by which office; what the norm
  *  requires; what Civicsmith states of the two (`statement`), where it can be given; how they sit; what the breach did; or
  *  what is still uncertain. Each is quoted from the record, with what would be cited for it and its
- *  grade, where it has one. */
+ *  grade, where it has one. A published finding is cited at the edition that may be cited now (`citedNow`), and not at
+ *  all where that has it `otherwise` or is `without` it (`newer`). */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export type AccountPoint = {
@@ -619,6 +642,7 @@ export type AccountPoint = {
   readonly says: string;
   readonly cites: readonly TextCite[];
   readonly grade: Grade | null;
+  readonly newer?: "otherwise" | "without";
 };
 /** Something shown once as a text is prepared, never on its face and never a refusal: a legal fact that bears on the
  *  kind, or, once the member says that the text names a pending measure or a candidate, the rule on campaign spending,

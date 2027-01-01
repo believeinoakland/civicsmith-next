@@ -215,7 +215,11 @@ export const PARSE = {
     ...{ action: orNull(text), project: orNull(text), unsent: flag, after: orNull(text), limit: number },
   }),
   beforeApproving: parser<ArgsOf<typeof C.beforeApproving>>({ text }),
-  approveText: parser<ArgsOf<typeof C.approveText>>({ text, seen: text, credit }),
+  approveText: parser<ArgsOf<typeof C.approveText>>({
+    ...{ text, seen: text, credit },
+    stays: listOf(fields({ sentence: text, why: reason })),
+  }),
+  lettersQuoting: parser<ArgsOf<typeof C.lettersQuoting>>({ document: text }),
   takeBackApproval: parser<ArgsOf<typeof C.takeBackApproval>>({ text, version: number, reason }),
   recordTextSent: parser<ArgsOf<typeof C.recordTextSent>>({
     ...{ text, version: number, document: text },
@@ -304,6 +308,8 @@ export const takeBackApproval: typeof C.takeBackApproval = act(
 );
 export const recordTextSent: typeof C.recordTextSent = act("record_text_sent", PARSE.recordTextSent, "reversible");
 export const recordSignatory: typeof C.recordSignatory = act("record_signatory", PARSE.recordSignatory, "reversible");
+/** It is asked by whoever is about to remove a document, so no model is told of it. */
+export const lettersQuoting: typeof C.lettersQuoting = look("letters_quoting", PARSE.lettersQuoting, null);
 /** A copy that somebody shows is a member's to look into, so no model is told of it. */
 export const compareCopy: typeof C.compareCopy = look("compare_copy", PARSE.compareCopy, null);
 /** It is asked for a file that a member takes away to send, so no model is told of it. */

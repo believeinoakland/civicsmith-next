@@ -8,12 +8,12 @@ import type * as C from "../contract.ts";
 import { basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, recordTextSent, TYPE, takeBackApproval } from "./declare.ts";
 import { type Eyes, textSeen } from "./eyes.ts";
-import { type ApprovalHeld, approvalsHeld, fileHeld, textsApprovedBy } from "./held.ts";
+import { type ApprovalHeld, approvalsHeld, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
 import { latestOf, listsGone, upon } from "./outgoing.ts";
 import { OTHERWISE } from "./owners-told.ts";
 import { statementsMoved } from "./placed.ts";
-import { sentNow } from "./standing.ts";
+import { isApprovalGood, sentNow } from "./standing.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -39,17 +39,14 @@ function reminded(state: State, eyes: Eyes, of: VersionOf): ApprovalHeld | null 
   const { text, version } = of;
   if (eyes.action === null || actionOver(eyes.action) || sentNow(state, text.text) !== null) return null;
   const mine = approvalsHeld(state, text.text).find(
-    (one) => one.by === eyes.ctx.caller && one.version === version.version && one.state === "standing",
+    (one) => one.by === eyes.ctx.caller && isApprovalGood(state, one, version),
   );
   return mine ?? null;
 }
 function itemOf(eyes: Eyes, of: VersionOf, held: ApprovalHeld) {
   const { approval, at, by, basis } = held;
   const { text, project, action } = of.text;
-  // Of a file emptied since, what filled it is gone, and it can be sent no more as it was approved.
-  const emptied = (fileHeld(eyes.state, { approval }, of.version)?.text ?? null) === null;
-  const moved =
-    basisMoved(eyes, upon(eyes, of), basis) || statementsMoved(eyes, of) || emptied || listsGone(eyes, of, held);
+  const moved = basisMoved(eyes, upon(eyes, of), basis) || statementsMoved(eyes, of) || listsGone(eyes, of, held);
   const code = moved ? "approved_basis_moved" : "approved_unsent";
   const says = { code, values: {} } as const;
   return {

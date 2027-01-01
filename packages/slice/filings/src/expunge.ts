@@ -82,6 +82,7 @@ import {
   REMOVAL,
   SAID,
   SIGNATURE,
+  STAY,
   WORDS,
 } from "./tables.ts";
 import {
@@ -365,6 +366,16 @@ function forgetSentences(
     for (const reason of covered.keys())
       take(tx, WORDS, { act, slot: reasonSlot(mark, reason), bundle: outgoing }, why);
   }
+  for (const row of state.rows(sql`SELECT * FROM ${STAY} WHERE outgoing = ${outgoing} AND version = ${version}`)) {
+    if (left.has(String(row.sentence)) || String(row.sentence).startsWith(OF_NONE)) continue;
+    const place = Number(row.place);
+    take(tx, STAY, { act: String(row.act), place, outgoing }, why);
+    add(tx, STAY, {
+      ...{ act: String(row.act), place, outgoing, version, sentence: `${OF_NONE}${place}`, missing: "" },
+      ...{ stated: String(row.stated), cites: String(row.cites) },
+      ...{ said_act: String(row.said_act), said_slot: String(row.said_slot) },
+    });
+  }
   let isGone = false;
   for (const one of proposalsHeld(state, outgoing)) {
     const { proposal, says } = one;
@@ -490,14 +501,14 @@ function followRemoved(
 // ---- a member's act here ----
 
 type Named = { readonly act: string } | { readonly proposal: string };
-/** The slots in which an act gave words. An approval's are its file: the stake beside it is the project's, and goes as
+/** The slots in which an act gave words. An approval's are its file, and why a sentence stays: the stake beside it is the project's, and goes as
  *  that is expunged where it was declared. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 const slotsOf = (state: State, { act, did }: ActHeld): readonly Slot[] =>
   state
     .rows(sql`SELECT slot FROM ${SAID} WHERE act = ${act}`)
     .map(({ slot }) => ({ act, slot: String(slot) }))
-    .filter(({ slot }) => did !== "approved" || slot === "file");
+    .filter(({ slot }) => did !== "approved" || slot !== "stake");
 /** All that goes with an act: with a version of a text, each approved file of it, which has its words whole. */
 function slotsWith(state: State, held: ActHeld): readonly Slot[] {
   const own = slotsOf(state, held);
