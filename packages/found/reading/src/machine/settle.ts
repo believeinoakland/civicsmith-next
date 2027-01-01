@@ -29,6 +29,7 @@ interface Read {
   readonly kept?: readonly number[];
   readonly stood?: readonly PageStood[];
   readonly lines?: readonly OcrLine[];
+  readonly places?: StoredPiece["places"];
   readonly unread?: readonly Unread[];
   readonly notes?: readonly Note[];
   readonly structure?: StoredPiece["structure"];
@@ -71,7 +72,7 @@ const digestOf = async (given: Classifiable | null): Promise<Digested> =>
 
 /** The reading with this piece waiting to be stored. The state is given as it stands with the piece read. */
 export async function landed(reading: Reading, read: Read): Promise<Reading> {
-  const { units, pages = [], stood = [], lines = [], unread = [], notes = [] } = read;
+  const { units, pages = [], stood = [], lines = [], places = [], unread = [], notes = [] } = read;
   const { structure, beside } =
     read.structure === undefined ? nextBeside(reading) : { structure: read.structure, beside: reading.beside };
   const classify =
@@ -91,6 +92,7 @@ export async function landed(reading: Reading, read: Read): Promise<Reading> {
       kept,
       stood,
       lines,
+      places,
       chain: chainOf(reading),
       unread,
       notes,

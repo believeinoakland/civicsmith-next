@@ -43,7 +43,8 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { handed, line, memberNamed, orNull, projectNamed, type Standings, space } from "./parts.ts";
+import { asked, done, handed, line, memberNamed, orNull, projectNamed, type Standings, space } from "./parts.ts";
+import { type TiesRead, theirTies } from "./ties.ts";
 
 /** What an administrator's screen reads. */
 export type AdministratorReads = {
@@ -55,6 +56,8 @@ export type AdministratorReads = {
   readonly ballots: readonly AdministratorBallot[];
   /** The links by an administrator that were used lately, on anybody's account. */
   readonly linksUsed: readonly AdministratorLinkUsed[];
+  /** The ties of the member whose page this is, or whose were asked for. */
+  readonly ties: TiesRead;
   /** What pauses if the member asked about leaves. */
   readonly pauses: { readonly given: Answer<"memberPauses">; readonly each: Standings };
 };
@@ -63,9 +66,13 @@ export type MemberMemory = {
   readonly reset: { readonly member: string; readonly link: string; readonly lapses: string } | null;
   /** The member whose leaving is being looked at. */
   readonly leaving: string | null;
+  /** The member whose ties were asked for in the roster. */
+  readonly ties: string | null;
+  /** Who stopped being an administrator by a vote given on this visit. */
+  readonly removed: string | null;
 };
 /** The screen, as far as one member's part needs it. */
-export type Administering = Pick<ScreenView<unknown, MemberMemory>, "me" | "memory" | "remember"> & {
+export type Administering = Pick<ScreenView<unknown, MemberMemory>, "address" | "me" | "memory" | "remember"> & {
   readonly readings: { readonly [K in keyof AdministratorReads]?: Reading<AdministratorReads[K] | undefined> };
 };
 /** A reading that is asked for whoever is shown it. */
@@ -83,11 +90,16 @@ export const standing = ({ active, administrator }: Pick<RosterEntry, "active" |
 export const WORKING: readonly WorkingCapability[] = ["contribute", "publish", "create_projects"];
 export const capabilitiesTicked = (all: readonly string[]): readonly WorkingCapability[] =>
   WORKING.filter((one) => all.includes(one));
-/** The boxes for what somebody may do, none ticked but those the record holds already. */
-export const mayDo = (name: string, holds: readonly Capability[] = []): View =>
+/** The boxes for what somebody may do: those the record holds are ticked, and for somebody not yet a member contributing,
+ *  which is the default of an invitation, to be seen and changed before it is made. */
+// canon:bx2yc3 — What they may do
+// canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+export const mayDo = (name: string, holds: readonly Capability[] = ["contribute"]): View =>
   field({
     name,
     label: "screen.setup.may",
+    help: "screen.setup.may-help",
     takes: { any: WORKING.map((one) => ({ value: one, words: said(codeWord("authority", one)) })) },
     choices: "plain",
     held: holds,
@@ -269,12 +281,15 @@ function voting(view: Administering, { member: who, administrator }: RosterEntry
     const mayAct = open === undefined ? !isSelf : open.tally.awaited.some((one) => one === view.me?.member);
     return together(
       open === undefined ? null : waiting(open),
+      administrator ? layout("note", said("screen.members.removal-hosting")) : null,
       isSelf && open !== undefined && mayAct ? layout("note", said("screen.members.stop-administering-says")) : null,
       !mayAct
         ? null
         : administrator
           ? act(OPS.voteAdministratorRemoval, {
               ...(isSelf && { label: "screen.members.stop-administering" as const }),
+              // canon:z6c0h1 — Removing an administrator also means replacing the hosting credential
+              then: ({ written: { removed } }) => (removed ? view.remember({ removed: who }) : undefined),
               // canon:xnd1m9 — A removal is recorded with the deciders and a reason
               reason: "asked",
               args: ({ reason }) => ({ member: who, reason }),
@@ -305,10 +320,16 @@ const linksUsed = (view: Administering, who: string): View =>
         );
   });
 
+/** What is still to be done once a vote has removed an administrator, since they may still hold the hosting account. */
+// canon:z6c0h1 — Removing an administrator also means replacing the hosting credential
+export const removedSaid = (member: string): View =>
+  done({ key: "screen.members.removed", values: { member } }, said("screen.members.removed-hosting"));
+
 function administering(view: Administering, one: RosterEntry, administrators: number): View {
   if (!one.administrator)
     return subsection(
       "screen.members.administering",
+      view.memory.removed === one.member ? removedSaid(one.member) : null,
       layout("note", said(administrators > 1 ? "screen.members.endorse-all" : "screen.members.endorse-alone")),
       linksUsed(view, one.member),
       voting(view, one),
@@ -438,6 +459,24 @@ function wayBackIn(view: Administering, { member: who, administrator }: RosterEn
   );
 }
 
+// ---- their ties ----
+
+/** The ties a member declared, asked for one member at a time. */
+// canon:656s3h — Your ties
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+const tiesOf = ({ address, memory, readings, remember }: Administering, who: string): View =>
+  together(
+    layout("note", said("screen.members.ties-says")),
+    who === (address.subject ?? memory.ties)
+      ? theirTies(asked(readings.ties))
+      : press({
+          label: "screen.members.ties-show",
+          means: "screen.members.ties-show-means",
+          tone: "quiet",
+          does: () => remember({ ties: who }),
+        }),
+  );
+
 // ---- the whole ----
 
 /** How a member came to be one. */
@@ -481,6 +520,7 @@ export function oneMember(view: Administering, one: RosterEntry, administrators:
             }),
           ),
     ),
+    subsection("screen.members.ties", tiesOf(view, who)),
     subsection(
       "screen.members.expertise",
       expertise.length === 0

@@ -13,6 +13,7 @@ import type {
   TeamZone,
   WantedPlace,
 } from "@civicsmith/kernel-instance";
+import type { HostingHolder } from "@civicsmith/kernel-members";
 import type { AssistantReach, OwnersAi } from "@civicsmith/slice-ai-accounts";
 import type { KeptAway } from "@civicsmith/slice-ai-catalog";
 import type { DomainAsked, DomainCheck, DomainClaim, IdentitySettings } from "@civicsmith/slice-public-read";
@@ -60,6 +61,7 @@ import {
   AT,
   type Computer,
   computerField,
+  deviceHere,
   handleTyped,
   newPassword,
   newPasswordFields,
@@ -82,6 +84,7 @@ type Reads = OfficeReads & {
   readonly kept?: KeptAway;
   readonly ai?: OwnersAi;
   readonly roster?: readonly RosterEntry[];
+  readonly holder?: HostingHolder | null;
 };
 type Memory = OfficeMemory & {
   readonly computer: Computer | null;
@@ -94,7 +97,6 @@ type Memory = OfficeMemory & {
   readonly place: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
   readonly unasked: DomainAsked<DomainClaim>["unasked"];
-  readonly holder: string | null;
   /** Who must still agree to the administrator proposed here, while nobody is invited yet. */
   readonly awaited: readonly string[] | null;
   /** The secrets of links made here, each shown the one time they are answered. */
@@ -155,6 +157,7 @@ function claiming({ address, memory, remember, device }: Setup): View {
           ),
       ...newPasswordFields("screen.entry.password"),
       computerField(computer, (chosen) => remember({ computer: chosen })),
+      claimed ? null : layout("small", said("screen.setup.claim-does")),
       act(OPS.signIn, {
         args: ({ typed }) => {
           const handle = memory.claimed ?? handleTyped(typed("handle"));
@@ -162,7 +165,9 @@ function claiming({ address, memory, remember, device }: Setup): View {
           if (handle === "") return { missing: "screen.join.handle-needed" };
           const password = newPassword(typed);
           if (typeof password !== "string") return password;
-          return computer === null ? { missing: "screen.entry.device-needed" } : { handle, password, computer };
+          return computer === null
+            ? { missing: "screen.entry.device-needed" }
+            : { handle, password, computer, device: deviceHere() };
         },
         first: async (args, { typed }, send) => {
           if (!claimed) {
@@ -770,7 +775,7 @@ const administrators = (view: Setup): View => {
     8,
     "screen.setup.administrators",
     "screen.setup.administrators-why",
-    count > 1 && memory.holder !== null ? "done" : "optional",
+    count > 1 && value(view.readings.holder) !== null ? "done" : "optional",
     together(
       field({
         name: "holder",
@@ -784,9 +789,10 @@ const administrators = (view: Setup): View => {
           typed("holder").trim() === ""
             ? { missing: "screen.setup.holder-needed" }
             : { holder: typed("holder").trim() },
-        then: ({ written: made }) => remember({ holder: made.holder }),
       }),
-      memory.holder === null ? null : saved(written(memory.holder)),
+      state((view.readings.holder ?? { is: "waiting" }) as Reading<HostingHolder | null>, (held) =>
+        held === null ? null : saved(written(held.holder)),
+      ),
       // canon:6trghc — Setup recommends a second administrator once
       state(read(view, "roster"), () =>
         layout("note", said(count > 1 ? "screen.setup.second-agreed" : "screen.setup.second-says")),
@@ -817,10 +823,15 @@ const administrators = (view: Setup): View => {
 };
 
 const CAPABILITIES: readonly WorkingCapability[] = ["contribute", "publish", "create_projects"];
+/** The boxes for what somebody invited may do. Contributing, the default, is ticked, to be seen and changed. */
+// canon:bx2yc3 — What they may do
+// canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 const mayDo = (name: string): View =>
   field({
     name,
     label: "screen.setup.may",
+    help: "screen.setup.may-help",
+    held: ["contribute"],
     takes: {
       any: CAPABILITIES.map((one) => ({ value: one, words: said(codeWord("authority", one)) })),
     },
@@ -851,6 +862,8 @@ const members = (view: Setup): View => {
       memory.member === null
         ? null
         : handed(view, handedAddress("invitation", memory.member), "screen.setup.link-made"),
+      // canon:cxqzk2 — Enabling the key or link warns once that anyone let through sees shared work
+      layout("note", said("screen.setup.let-in-sees")),
       fold(
         "join-link",
         "screen.setup.join-link",
@@ -953,7 +966,6 @@ export const setup: Screen<Reads, Memory> = {
     place: null,
     named: null,
     unasked: null,
-    holder: null,
     awaited: null,
     administrator: null,
     member: null,
@@ -976,6 +988,7 @@ export const setup: Screen<Reads, Memory> = {
           kept: look(OPS.keptFromAi, { project: null }),
           ai: look(OPS.ownersAi, { of: { kind: "team" } }),
           roster: look(OPS.roster, {}),
+          holder: look(OPS.hostingHolder, {}),
           ...officeAsks(memory),
         }
       : {},

@@ -9,7 +9,7 @@ import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { FollowingPage } from "@civicsmith/slice-follow-readings";
 import type { Follow } from "@civicsmith/slice-following";
 import type { Look, NamedRequest, RequestFields, Watch } from "@civicsmith/slice-operations";
-import type { OperationsPage, PauseHeld } from "@civicsmith/slice-standing-acts";
+import type { ActEntry, OperationsPage, PauseHeld } from "@civicsmith/slice-standing-acts";
 import type { DueAct, LinkPassed, Sweep, SweepFields, SweepRun } from "@civicsmith/slice-sweeps";
 import {
   type Ask,
@@ -82,6 +82,8 @@ type Reads = {
   readonly sweep: WithProjects<Sweep>;
   readonly looks: OperationsPage<Look>;
   readonly runs: OperationsPage<SweepRun>;
+  /** What was done to the sweep, the newest first, which alone still has who put one in force that was stopped. */
+  readonly history: OperationsPage<ActEntry>;
   /** What the run that is looked into passed over. */
   readonly passed: OperationsPage<LinkPassed>;
 };
@@ -760,6 +762,7 @@ export const watched: Screen<Reads, Memory> = {
         ? {
             sweep: withProjects(look(OPS.readSweep, { sweep: subject }), itsProject),
             saving,
+            history: look(OPS.actHistory, { act: subject, after: null, limit: MOST }),
             runs: look(OPS.sweepRuns, { sweep: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
             ...(memory.passed !== null && {
               passed: look(OPS.sweepPassedOver, {

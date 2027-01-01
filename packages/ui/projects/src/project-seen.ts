@@ -45,6 +45,8 @@ export type Reads = {
   readonly published: Answer<"listCases">;
   readonly selection: Beside<Answer<"selection">, Answer<"heldDocument"> | Answer<"labelsOf">>;
   readonly marks: Answer<"projectMarks">;
+  /** The ties that members told the project of, with whom or what each is to. */
+  readonly ties: Beside<Answer<"disclosedTies">, Answer<"labelsOf">>;
   readonly team: Answer<"readTeamPage">;
   readonly milestones: Answer<"milestones">;
   readonly steps: Answer<"steps">;
@@ -152,6 +154,8 @@ export type ProjectView = ScreenView<Reads, Memory>;
 export const PAGE = 20;
 export const GAPS = 5;
 export const MOST = 200;
+/** The most names asked for at once. */
+const NAMED = 500;
 
 const isDocument = (id: string): boolean => id.startsWith("INFO-");
 export const EVERY_STATE = ["open", "concluded", "deferred", "dismissed", "left"] as const;
@@ -244,6 +248,11 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       namesOf(items.map(({ selected }) => String("piece" in selected ? selected.piece.document : selected.record))),
     ),
     marks: look(OPS.projectMarks, { project }),
+    ties: each(refreshed(look(OPS.disclosedTies, { project })), (all) =>
+      all.length === 0
+        ? []
+        : [look(OPS.labelsOf, { ids: [...new Set(all.map(({ entity }) => String(entity)))].slice(0, NAMED) })],
+    ),
     team: look(OPS.readTeamPage, {}),
     milestones: refreshed(look(OPS.milestones, page(memory.milestonesOn))),
     steps: look(OPS.steps, { which: { of: "project", project }, states: null, after: null, limit: MOST }),

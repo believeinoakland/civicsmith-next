@@ -20,6 +20,24 @@ export function overlap(a: Rect, b: Rect): boolean {
     Math.min(Math.max(a[from], a[to]), Math.max(b[from], b[to]));
   return meet(0, 2) && meet(1, 3);
 }
+/** How far inside its own edges a line may end and still be taken for whole, of its shorter side: two readers set its
+ *  edges apart by a hair, and lines set close reach into each other. */
+const SPARE = 1 / 4;
+/** How a line stands in a rectangle of its page: in it, with what of its own rectangle lies there; across its edge; or out
+ *  of it. */
+export function standsIn(line: Rect, place: Rect): { readonly part: Rect } | "across" | "out" {
+  const [own, at] = [line, place].map(
+    ([a, b, c, d]): Rect => [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)],
+  ) as [Rect, Rect];
+  const spare = SPARE * Math.min(own[2] - own[0], own[3] - own[1]);
+  const core: Rect = [own[0] + spare, own[1] + spare, own[2] - spare, own[3] - spare];
+  const isIn = (one: Rect): boolean => one[0] >= at[0] && one[1] >= at[1] && one[2] <= at[2] && one[3] <= at[3];
+  if (isIn(own)) return { part: line };
+  if (!isIn(core)) return overlap(core, at) ? "across" : "out";
+  return {
+    part: [Math.max(own[0], at[0]), Math.max(own[1], at[1]), Math.min(own[2], at[2]), Math.min(own[3], at[3])],
+  };
+}
 /** The cells of a sheet a place covers, as a rectangle whose far edges are past the last. */
 export const cellsOf = (place: Extent): Rect | null =>
   place.kind === "sheet-cell" ? gridOf(place.cell) : place.kind === "sheet-range" ? gridOf(place.range) : null;

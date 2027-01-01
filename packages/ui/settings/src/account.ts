@@ -221,11 +221,12 @@ const signedIn = ({ readings }: Account): View =>
       state(readings.signIns, (all) =>
         layout(
           "sheet",
-          ...all.map(({ session, computer, since, used, here }) =>
+          ...all.map(({ session, computer, device, since, used, here }) =>
             row({
               key: session,
               mark: withIcon("subject"),
               words: [
+                device === null ? null : [said(codeWord("credentials", device)), called(" · ")],
                 said(codeWord("credentials", computer)),
                 here ? [space, tag("screen.account.here", { as: "good" })] : null,
               ],

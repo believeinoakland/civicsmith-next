@@ -15,6 +15,7 @@ import {
   paragraph,
   row,
   said,
+  screenAddress,
   section,
   state,
   strong,
@@ -27,7 +28,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { byAndWhen, CALCULATION, courtBefore, courtBeforeAny, line, orNull } from "./parts.ts";
+import { AT, byAndWhen, CALCULATION, courtBefore, courtBeforeAny, line, orNull, space } from "./parts.ts";
 import { removingWords } from "./project-removing.ts";
 import { from, isIn, isOwner, type ProjectView, projectOf } from "./project-seen.ts";
 
@@ -224,30 +225,42 @@ export const outlook = (view: ProjectView): View =>
 // ---- the ways on ----
 
 /** What else the team keeps for this project, each at an address that leads back to it, and then what stands on pages of
- *  the team's. */
+ *  the team's. A timeline is of whom the objective is about: while it names nobody that the reader can see, that is said. */
+// canon:ncvm6t — The member opens the timeline for a project, person, proceeding or contract
 export const ways = (view: ProjectView): View => {
   const project = projectOf(view.address);
   const { work } = view.readings;
   const about = work.is === "read" ? (work.value.objective?.scope.about ?? []) : [];
+  const isUntold = about.length === 0;
   const way = (to: string, icon: Parameters<typeof withIcon>[0], words: Phrase): View =>
     link(to, withIcon(icon, said(words)));
   return section(
     "screen.project.work",
-    layout(
-      "links",
-      about.length === 0
-        ? null
-        : way(
-            `/app/timeline/${about.map((one) => encodeURIComponent(one)).join(",")}`,
-            "timeline",
-            "screen.timeline.title",
-          ),
-      way(from("money", project), "money", "screen.money.title"),
-      way(from("registers", project), "document", "screen.registers.title"),
-      way(from("leads", project), "hint", "screen.leads.title"),
-      way(CALCULATION, "finding", "screen.project.calculations"),
-      way("/app/proceeding", "status", "screen.project.proceedings"),
-      way("/app/standard", "standard", "screen.project.standards"),
+    together(
+      layout(
+        "links",
+        isUntold
+          ? null
+          : way(
+              `/app/timeline/${about.map((one) => encodeURIComponent(one)).join(",")}`,
+              "timeline",
+              "screen.timeline.title",
+            ),
+        way(from("money", project), "money", "screen.money.title"),
+        way(from("registers", project), "document", "screen.registers.title"),
+        way(from("leads", project), "hint", "screen.leads.title"),
+        way(CALCULATION, "finding", "screen.project.calculations"),
+        way("/app/proceeding", "status", "screen.project.proceedings"),
+        way("/app/standard", "standard", "screen.project.standards"),
+      ),
+      work.is === "read" && isUntold
+        ? layout(
+            "small",
+            said("screen.project.timeline-needs"),
+            space,
+            link(screenAddress(AT.objective, { subject: project }), said("screen.project.open-objective")),
+          )
+        : null,
     ),
     { means: "screen.project.work-means" },
   );

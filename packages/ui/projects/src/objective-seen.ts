@@ -149,7 +149,8 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       ({ items }) => labels(items.flatMap(({ entities }) => entities.map(String)).slice(0, 500)),
     ),
     contacts: look(OPS.contacts, { aspiration: null, after: null, limit: MOST }),
-    goals: look(OPS.goals, { under: null, state: null, after: pageAt(memory.goalsOn), limit: PAGE }),
+    // Which of them this objective serves is told by each goal alone, so as many are read as one read gives.
+    goals: look(OPS.goals, { under: null, state: null, after: pageAt(memory.goalsOn), limit: MOST }),
     court: look(OPS.courtNotice, {}),
     noticed: noticedIn(project, ["open"], pageAt(memory.noticedOn)),
     ...(memory.decidedOn !== null && {

@@ -264,7 +264,7 @@ test("where what a browser keeps can't be read, its removal, a key's file and a 
 
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 test("each sign-in can be ended, the one that asks by signing out here", () => {
-  const signIn = { computer: "own", since: AT, used: AT };
+  const signIn = { computer: "own", device: null, since: AT, used: AT };
   const all = [
     { ...signIn, session: "a", here: true },
     { ...signIn, session: "b", here: false },

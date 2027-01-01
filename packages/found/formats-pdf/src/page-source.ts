@@ -602,6 +602,10 @@ async function pageOf(
   for (const k in page) if (!PAGE_DROPPED_KEYS.has(k)) pageMap[k] = page[k]!;
   for (const k of PAGE_INHERITED_KEYS)
     if (pageMap[k] === undefined && inherited[k] !== undefined) pageMap[k] = inherited[k]!;
+  // That something may be laid over the page is told to whoever reads where its words stand, and not what.
+  const { Annots: laid } = page;
+  if (withoutPictures && laid != null && !(isArr(laid) && laid.items.length === 0))
+    pageMap.Annots = { t: "arr", items: [null] };
   // Neither keeps a page from being read for its text: a reader supplies a box, and a page with nothing on it is blank.
   need(withoutPictures || pageMap.MediaBox !== undefined, "no-media-box");
   need(withoutPictures || pageMap.Contents !== undefined || pageMap.Resources !== undefined, "page-without-content");
