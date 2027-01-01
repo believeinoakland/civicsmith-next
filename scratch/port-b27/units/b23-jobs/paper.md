@@ -1,6 +1,6 @@
 # Unit "jobs": a table's recipe and two editions in their final words (drawn 1 January 2027)
 Drawn at /home/user/sm-b22-replies 7e6e6a6bcc. No test run, no AI asked, no test set opened. Paths without a folder are in `packages/found/ai-jobs/`.
-**TW** = `docs/engineering/slices/port/owed/ai-table-words.md`, **EW** = `ai-edition-words.md` beside it; both are on main (1426). **R** = `/tmp/claude-0/s/286097304737/scratchpad/p19/b22-tables/paper-read.md`. TW and EW govern, then this page, then R where this page names it. Items 1359, 1361, 1367.
+**TW** = `docs/engineering/slices/port/owed/ai-table-words.md`, **EW** = `ai-edition-words.md` beside it; both are on main (1426). **R** = `/tmp/claude-0/s/112028982551/scratchpad/p19/b22-tables/paper-read.md`. TW and EW govern, then this page, then R where this page names it. Items 1359, 1361, 1367.
 `JOBS_OFFERED` stays `[]`, `3axwg0` closed, the 24 rules as they are; what an AI is told over its question is `rules.work` (TW point 9, EW point 5).
 ## 1. What there is, what goes
 | There is | What becomes of it |

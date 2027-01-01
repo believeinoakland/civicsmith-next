@@ -1,1 +1,3 @@
 - 08:33 #27 began. Scratch taken over, Arch #42 and Port #46 told. Joint 1736f3e9ea (unfound2 in); waiting for match's reader and cure's builder on #26's machine.
+- 08:32 Four workers going: old cases low / slice / ui (trees /home/user/sm-b27-old-<x>, branches claude/sm-b27-old-<x>, notes p19/b27-old/<x>.md, NO tests), and the description (p19/b27-joint/pr.md, findings.md, ids.txt). #26 told: it leaves claude/sm-b26-joint alone, #27 joins match and cure. If no word from #26 by 10:35 UTC, take both over from GitHub.
+- THEN: join match, cure, old-*; search the old cases against those two's diff; types over all; biome, package-keys, merged --dry-run; the list (filings, ui/action last); v0sc9r's title: write to Arch before the PR.
