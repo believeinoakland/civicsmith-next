@@ -50,3 +50,12 @@
 - 15:05 body.md mended by Arch's three points. Port B's two w3 notices on ours before the joining screen (item 1400): slice/case-check-forms RuleUnshown, slice/case-drafts DraftEvent: later. Arch unlinks y8zgab, 07m27g, hpvkta, xcm3zz from g137f4 before our PR.
 - 15:10 slice/case-checks' pass was never kept (rules-moved held "moved.cases.ts"): renamed rules-changed, on -c. ncxmcpcwh has one more report (looking.ts itsFile, day in UTC; stays open). 1398's ui/* pushed on claude/sm-b29-rest 3a918419e7, not read yet: Port B #30 names the head.
 - 15:11 PAGE after-1399/page.md done: 279 open, 171 after 1395-1400, 96 after (a)-(d)+comments (69 AI). (e) is held by BOB'S word (1113). To Arch.
+- 15:11 Page sent to Arch with recommendations (X next, Y last, e untouched). STARTED: a reader who settles the looks and writes the comments' words (after-1399/looks.md).
+- 15:12 ARCH on the page: after-1399/arch.md. STARTED: a worker closing the 2+10 and following the possible flaw. X is #49's.
+- 15:15 1395 ON MAIN (36f66183b0), taken into -c (a3307d65b3). THE ONE LIST BEGAN: types, cure-beside, owners-told, then groups.txt (91 packages, 11 groups). NOBODY TOUCHES /home/user/br-joint-1396-c. 1398's head: claude/sm-b29-rest e6728407c6 (ui/action not read yet).
+- 15:16 ITEM 1402 (Bob, addresses: kept in the record, published only if already public and material): quoted in br-1399/task.md. 1396+1397 land as they stand.
+- 15:18 LOOKS settled (after-1399/looks.md; comments.patch.md = the patch of 19 contracts, for X). Ten close: the closing worker does it.
+- 15:19 Port B is #30: session_01RAN5enP5jFdVedtms9pbW8; tell it when 1396+1397 are on main.
+- 15:19 1399-a slices BUILT f23988fd65 (2 avoidable). STARTED its reader 1. Then small-counts.md on top (case-checks), then step U of builder 1.
+- 15:20 Items 1403, 1404, 1405 (Bob, viewer): quoted in br-1399/task.md. 1405's part goes into 1399 once Arch's map comes.
+- 15:23 19 NOTICES CLOSED by reading (after-1399/closed.md). Small counts: holds (nbn2tmtjf case w2, nfngpj2vz letter); drawn br-1399/small-counts.md; (a) public list ok, (b) letter points out: asked Arch, built so unless no. NEXT: a builder for it after builder 2 (shares filing-facts) and reader of 1399-a (shares case-checks).
