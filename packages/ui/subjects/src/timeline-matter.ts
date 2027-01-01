@@ -337,7 +337,7 @@ function followingThrough({ memory, remember, readings, go }: TimelineView, { ke
 
 /** For each thing on the timeline, the progressions declared that follow its kind and that it isn't shown to be followed
  *  through: a link each to its steps. Nothing where none is declared for any of them. */
-function toFollow({ readings }: TimelineView, instances: Page<Instance>): ViewPart {
+function toFollow({ memory, readings }: TimelineView, instances: Page<Instance>): ViewPart {
   const [declared, subjects] = [atTimes(readings.progressions), atTimes(readings.subjects)];
   if (declared === undefined || declared.is === "waiting" || subjects?.is !== "read") return null;
   // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -367,7 +367,7 @@ function toFollow({ readings }: TimelineView, instances: Page<Instance>): ViewPa
       layout("links", ...open.map(({ key, name }) => link(timelineOf([id], key), withIcon("timeline", called(name))))),
     ]),
     // Of the things followed already only one page was read, so one may be offered that stands on another.
-    instances.next === null ? null : note("screen.timeline.follow-some"),
+    instances.next === null && memory.turnedFlows.length === 0 ? null : note("screen.timeline.follow-some"),
     next === null ? null : note("screen.timeline.progressions-cut"),
   );
 }

@@ -156,6 +156,10 @@ test("something is offered the progressions declared for its kind that it isn't 
   const leads = (key: string): number => text.split(`"/app/timeline/ENT-1/${key}"`).length - 1;
   assert.deepEqual(["renewal", "award", "any", "hiring"].map(leads), [1, 1, 1, 0]);
   assert.equal(says("screen.timeline.follow-through"), 1);
+  const SOME = "screen.timeline.follow-some";
+  const offers = (memory: Partial<Memory>) =>
+    ofLease({ flows, progressions: yes({ items: all, next: null }) }, memory).says(SOME);
+  assert.deepEqual([offers({}), offers({ turnedFlows: ["renewal ENT-1"] })], [0, 1]);
   assert.equal(ofLease({ flows, progressions: UNREAD }).says("screen.timeline.progressions-unread"), 1);
   const flow: DefinitionRead = {
     ...{ key: "award" as DefinitionRead["key"], name: "An award", follows: ["contract"], stages: [], version: 1 },
