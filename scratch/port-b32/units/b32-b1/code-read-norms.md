@@ -10,7 +10,8 @@
 | 5 | `undoneOn` takes events | Right: `norm-binding` has only the events of an adoption, and a list of its own would come apart |
 | 6 | `readNorm` silent on a withdrawn vote | Right: it lists adoptions as recorded and never said that one was reversed |
 | 7 | A norm of before, an expunging, a file that gave way, a page read by a machine, some lines of a page | Absent, absent and gone from the row, absent, not known, looked for in the whole page |
-| 8 | Lists of ALL, whole comparisons | None found that breaks: no test outside `norms` has a target with a threshold in the form searched, none asks an in-force op after a withdrawal. By search, not by opening every test |
+| 8 | Lists of ALL, whole comparisons | None breaks. Cases with a target in `policies` (detail, reads) and `standards` (detail, reads) compare the detail or parts of it. The one old case that asks `bindsAt` after a withdrawal (`norm-binding` event-withdrawn) takes `.answer` alone. Searched by name and pattern; the test files of all 50 users weren't opened one by one |
+| 8a | `targetsOf` of `policies` lists targets with their limits and not the mark | Nobody asks it but its own tests, and it gives the norm's id. Left. `policies_in_family` and the like of `standards` hand the field on, and their purposes don't explain it (`read_policy`, `read_standard` and `norms_in` do): weight 1, left |
 | 9 | A case in app/plane that the slot is filled | Not worth it: the start throws if the slot is refused, and a missing line would be seen in the diff of one line |
 | 10 | The comments on holds (organisations, people) | Held against organisations' expunge.ts and kernel/store's holds.ts: true. People's code not opened by me |
 
