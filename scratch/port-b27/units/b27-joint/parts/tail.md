@@ -29,7 +29,7 @@
 - `ndepy6ha9`: its first report is met (the cover in a letter's stamp); its second comes with the part on cures above.
 - `nsexq9g6s` (1-5); `n5q042jw6` (3-9 on this page, 4-4, 4-15); `nx139b0s0` (2-9 is met); `ncxmcpcwh`; `n4v5zecds` (closing a project); `n9kwmdb60` (the list of what a copy holds unseen); `n3njz16vz` (3-6); `nm8gz75pf`; `neb56w8ns`; `n6ba6t6mm`; `nt7b9fd44`. Not begun: `npeghwa7q`.
 
-**Raised on the way, open:** `nt4h5t8z2`, `nh7r4h4vq`, `na46ng2d3`, `ngmcxzp3d`, `n2b587d4h`, `n8ggec39y`, `nfg5my6xm`, `ngg1kns3a`. The links from Case to an edition lead nowhere yet, and nobody is told when a cure that an edition states has ended since.
+**Raised on the way, open:** `nt4h5t8z2`, `nh7r4h4vq`, `na46ng2d3`, `ngmcxzp3d`, `n2b587d4h`, `n8ggec39y`, `nfg5my6xm`, `ngg1kns3a`, `nqt8arjt3`. The links from Case to an edition lead nowhere yet, and nobody is told when a cure that an edition states has ended since.
 
 ## What was run
 @RUN@

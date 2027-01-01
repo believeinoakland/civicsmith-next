@@ -1,4 +1,4 @@
-# An event recorded by mistake is withdrawn, nobody is called late for it, a paper handed over no longer holds a case back, and no copy pairs a cover name with a handle (item 1392)
+# An event recorded by mistake is withdrawn, nobody is called late for it, a paper handed over no longer holds a case back, and no copy pairs a cover name with a handle in the open (item 1392)
 
 One landing: Port B's withdrawal of events with eight smaller units, and Port's item 1392, the findings of the first two walks of the case, in six branches and what followed them.
 
