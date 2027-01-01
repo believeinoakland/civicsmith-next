@@ -206,3 +206,8 @@
 - 06:00 withdraw commit 4 code done b99c3425bb; BUILDER 4 going (merges joint afc5387621+ and withdraw-ui; commit 5, cases, law's page). LANDS AFTER 1390. Then two readers, Port #45 reads its lines
 - 06:08 history read 1 sound as mended a4d40fb04a; READER 2 going
 - 06:06 TYPES GREEN (228). THE LIST HAS BEGUN: part 1 = found/* + intake/* (runs/list-1390.sh 1 ...; log $S/list-1.log). Then 2 substrate, 3 slice, 4 ui/edge/tool/app; last: slice/action-dates, ui/subjects, projects, find, home
+- 06:09 single SOUND 0b8c877b89 (reader's mends being read by me); join after list part 1
+- 06:14 DESCRIPTION whole: b24-joint/pr.md 59,475 chars, ids.txt 39, left.md "To run, final" (3 groups). Joint f24e2a78ea. Suites part 2 queued behind part 1 (log list-2.log). NOT closed: nefa6r4ma nbpaxtmm3 nfcx4qwyt nsexq9g6s (walk's new reports) nf0p5q7fz
+- AFTER LANDING raise: b24-joined/notice-split, b24-figures/notice-tie-to-event, b24-rows/notice-or, b24-figures/notice-vouched-figure, b24-joint/notice-two-cells
+- ARCH: at ~42% begin nothing new: I am at ~43%: only the landing + withdraw builder now, then hand over to #26
+- 06:22 history SOUND 959bbffb8b (9be3d00474 read by me), single SOUND. Both put together in tree sm-b25-single at 01d38abdf4; types there -> types-last.log; then joint ff to it when list part 2 ends; pr.md 61,4xx chars, rulings to 184, ids 41

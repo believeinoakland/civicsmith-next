@@ -10,5 +10,6 @@
 ## To run (at the joint)
 packages/ui/subjects packages/ui/find packages/ui/projects packages/ui/home packages/edge/words
 Passed already by `pnpm once`, each once: subjects/test/of-what, find/test/taken-back, projects/test/known, home/test/vote-on-you.
-Mended unrun: find/test/find.test.ts (the ops' names now take `slice/content`).
+Mended unrun: find/test/find.test.ts (the ops' names now take `slice/content`); projects/test/projects.test.ts (the same with `lines_of`).
+The four ran once more after the reader's mends and the merge of the joint, and passed (read-1.md).
 `ui/find` has a new dependency, `slice/content` (package.json, tsconfig.json, one link in pnpm-lock.yaml).

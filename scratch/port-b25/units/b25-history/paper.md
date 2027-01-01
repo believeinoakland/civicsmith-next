@@ -3,7 +3,7 @@
 (The code was written while this was worked out; the table was held against the built code, and the cases marked * ran.)
 
 **The rule.** A call is told of a day only by what it may see, or saw as it went. So:
-- **The line** "a date passed" (day D, kept in `deed`) is told where the date's day isn't kept from the call, and it may see, or saw as it went, each paper by which the event gave its day then, that of its status too. A mark on the action tells of the same lines. The line keeps those papers (`day_by`). Nothing says that a line was left out: not the page's length, not `next`, not the number in an act's id.
+- **The line** "a date passed" (day D, kept in `deed`) is told where the date's day isn't kept from the call, and it may see, or saw as it went, each paper by which the event gave its day then, that of its status too where one before it had put the event off. A mark on the action tells of the same lines. The line keeps those papers (`day_by`). Nothing says that a line was left out: not the page's length, not `next`, not the number in an act's id.
 - **The item** goes by the call's own reading alone: its own last day is over. It waits for no line. Its key and instant are those of the last line that it is told of, else its own last day and the instant after that.
 
 | Case | Line | Count, next | Item: comes, key, instant | The page beside it |
@@ -20,8 +20,8 @@
 | Cited passage hidden, which gives the day * | told | counted | yes; D; the line's | the day, basis `withheld` |
 | Cited passage hidden, which lacks the day or is gone * | none | not counted | none | no day, `withheld` |
 | Cited passage gone, to one who saw it * | stays | counted | none: nobody can look it up | the day, marked |
-| Event put off by a paper all see, on again by a hidden one | none | not counted | none | no day, undetermined |
-| The day's paper seen, the status ("held") by a hidden one | none | not counted | yes; D; the instant after D | day D, overdue |
+| Event put off by a paper all see, on again by a hidden one * | none | not counted | none | no day, undetermined |
+| The day's paper seen, its only status by a hidden one * | told | counted | yes; D; the line's | day D, overdue |
 | Own day, the other side's * | told | counted | yes | the day |
 | Event joined with another | by the papers kept with the line | as the line | by the day read now | the day read now |
 | Event parted from its paper * (line) | the same: still none to who may not see it | as the line | by the day read now | the day read now |
