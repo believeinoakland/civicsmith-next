@@ -4,6 +4,6 @@ A duty and a law's page say what went with an event that was withdrawn, and what
 
 ## Must act
 
-- `substrate/obligation-forms` * -> none: `withdrawn` of `MeasuredEvidence` and of `Occurrences` are both absent where there is nothing; `substrate/analysis` gives the first, and `substrate/obligations` and `ui/subjects` read them, in the same pull request.
-- `substrate/obligations` * -> none: comments alone; `event_withdrawn` was a reason before.
+- `substrate/obligation-forms` * -> none: `withdrawn` of `MeasuredEvidence` and of `Occurrences` are both absent where there is nothing; `substrate/analysis` gives the first, and `substrate/obligations` and `ui/subjects` read them, in the same pull request; `HeldUse` came here from `substrate/obligations`, which exports it still, and its `known` is absent where no event was joined: `substrate/datasets` reads it in the same pull request, and `substrate/patterns` and `substrate/office-acts` ask live, for the reader alone.
+- `substrate/obligations` * -> none: comments, and `HeldUse` taken from `substrate/obligation-forms`; `event_withdrawn` was a reason before.
 - `substrate/calendar` * -> none: comments alone: a placing is told to whoever knew its event by the id it was placed by.
