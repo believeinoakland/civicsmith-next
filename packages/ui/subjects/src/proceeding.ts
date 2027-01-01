@@ -124,6 +124,7 @@ function partiesOn(view: ProceedingView, id: string, { given, names }: Read): Vi
         ? null
         : layout("sheet", ...unsure.map(({ party, line }) => rowOf({ party, line, role: line.role }))),
       truncated ? note("screen.proceeding.parties-cut") : null,
+      parties.length + unsure.length === 0 ? null : note("screen.proceeding.parties-wrong"),
       layout("acts", opens(view, "party", "screen.proceeding.add-party")),
       view.memory.form === "party" ? section("screen.proceeding.add-party", aParty(view, id)) : null,
     ),
@@ -534,12 +535,13 @@ export const proceeding: Screen<Reads, Memory> = {
   memory: BEGUN,
   asks: (
     { subject },
-    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from },
+    { source, reported, whom, law, near, numbered, turned, turnedFollows, turnedDecisions, form, from },
     _me,
     _beside,
     now,
-  ) =>
-    ({
+  ) => {
+    const court = whom.forum.chosen?.id ?? numbered.forum;
+    return {
       kinds: askKinds(),
       ...(subject === null
         ? {
@@ -551,9 +553,17 @@ export const proceeding: Screen<Reads, Memory> = {
               limit: LISTED,
             }),
             facets: look(OPS.proceedings, { forum: null, kind: null, after: null, limit: FACETS }),
+            ...(near !== "" && { near: lookForWhom(near, ["proceeding"], now) }),
           }
         : {
             places: askPlaces(),
+            ...((numbered.number !== "" || form === "correct") &&
+              court !== null && {
+                sameCourt: named(
+                  look(OPS.proceedings, { forum: court, kind: null, after: null, limit: FACETS }),
+                  ({ items }) => ({ entities: items.map(({ proceeding }) => proceeding) }),
+                ),
+              }),
             entity: look(OPS.readEntity, { entity: subject }),
             read: named(look(OPS.readProceeding, { proceeding: subject, at: null }), ({ facet, parties }) => {
               const lines = [...parties.parties, ...parties.undetermined];
@@ -647,10 +657,11 @@ export const proceeding: Screen<Reads, Memory> = {
         WHOM.flatMap((key) =>
           whom[key].words === "" || whom[key].chosen !== null
             ? []
-            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key, from))]],
+            : [[`whom-${key}`, lookForWhom(whom[key].words, kindsOf(key, from), now)]],
         ),
       ),
-    }) as ReturnType<Screen<Reads, Memory>["asks"]>,
+    } as ReturnType<Screen<Reads, Memory>["asks"]>;
+  },
   draw: (view) => {
     const id = view.address.subject;
     if (id === null) return listed(view);

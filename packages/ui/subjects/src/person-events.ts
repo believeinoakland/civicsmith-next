@@ -7,6 +7,7 @@ import {
   type Ask,
   called,
   layout,
+  link,
   look,
   row,
   said,
@@ -37,6 +38,7 @@ import {
   removedSaid,
   sortOf,
   type Turned,
+  timelineOf,
   today,
   wentIn,
 } from "./parts.ts";
@@ -149,7 +151,7 @@ export const eventsOn = ({ entity, more, view }: Part): View =>
                   key: event.id,
                   mark: withIcon("timeline"),
                   words: [
-                    strong(said(codeWord("time", event.kind))),
+                    strong(link(timelineOf([event.id]), said(codeWord("time", event.kind)))),
                     ...roles.flatMap(({ role, vote }) => [
                       called(" · "),
                       said(codeWord("time.role", role)),

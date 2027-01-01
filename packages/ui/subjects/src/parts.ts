@@ -108,6 +108,7 @@ export const ELSEWHERE = {
   registers: "/app/registers",
   spotChecks: "/app/help/spot-checks",
   standards: "/app/standard",
+  ties: "/app/ties",
 } as const;
 
 // ---- what went ----

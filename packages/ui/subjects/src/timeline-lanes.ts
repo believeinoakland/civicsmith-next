@@ -51,11 +51,14 @@ import {
   wordFor,
 } from "./parts.ts";
 import { whenIt } from "./person-events.ts";
+import { linksBeneath, linksUnread } from "./timeline-links.ts";
 import {
+  aloneIn,
   becameOf,
   type DatedRead,
   eventSaid,
   type FactAsked,
+  isTurnedRound,
   type Known,
   type KnownEvents,
   knownIn,
@@ -65,6 +68,7 @@ import {
   MOST,
   type Reads,
   recorded,
+  shownBy,
   type TimelineView,
 } from "./timeline-page.ts";
 
@@ -200,9 +204,11 @@ function saysOf(
   known: KnownEvents,
   item: TimelineItem,
   others: number,
-  { liking, now }: Pick<TimelineView, "liking" | "now">,
+  { liking, now, readings, address }: TimelineView,
 ): ViewPart {
   const whole = known.all.get(item.id);
+  // Of an event on its own page the links stand there by themselves, each with what it rests on.
+  const isAlone = aloneIn(shownBy(address.subject, address.within)) === item.id;
   return together(
     inLine(
       cameFrom(item),
@@ -215,6 +221,9 @@ function saysOf(
     others === 0
       ? null
       : layout("small", undetermined(said({ key: "screen.timeline.order-others", values: { count: String(others) } }))),
+    ...(item.source !== "time" || isAlone ? [] : linksBeneath(atTimes(readings.links), known, item.id)).map((link) =>
+      layout("small", link),
+    ),
     item.source === "time" ? followed(item) : null,
   );
 }
@@ -357,8 +366,11 @@ function covering({ memory, remember }: TimelineView): View {
 export function lanesOn(view: TimelineView): View {
   const { memory, remember, readings, liking } = view;
   const known = knownIn(view);
+  // Nothing is asked for days written the wrong way round, so nothing is said to be there or not.
+  if (isTurnedRound(memory)) return together(note("screen.timeline.days-turned"), covering(view));
   return together(
     daysShown(memory),
+    linksUnread(atTimes(readings.links)),
     state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
       const { whatTheyDid, whatWeDid, refused, removed } = line.given;
       const placed = (items: readonly TimelineItem[]): readonly TimelineItem[] =>

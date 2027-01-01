@@ -7,7 +7,6 @@ import type { Follow } from "@civicsmith/slice-following";
 import type { Register } from "@civicsmith/slice-register-list";
 import type {
   ConcernedDocument,
-  DeclaredRelation,
   DocumentId,
   Entity,
   EntityKind,
@@ -24,12 +23,13 @@ import type { Candidate, ClaimsOn, IdentityCluster, PersonFact } from "@civicsmi
 import type { Derived } from "@civicsmith/substrate-ties";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
-import type { Law, Looking, Source, Whom } from "./choosing.ts";
+import type { Found, Law, Looking, Source, Whom } from "./choosing.ts";
 import type { RulesRead } from "./due-rules.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
 import type { GraphRead } from "./person-graph.ts";
+import type { Relations } from "./person-stated.ts";
 
 /** The places of the page where a passage is chosen, and those where somebody or something is. */
 export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside" | "duty" | "names" | "sector";
@@ -119,7 +119,8 @@ export type OutsideRead = { readonly outside: readonly Outside[] } & Removed;
 /** What is asked about whom the page is about, once it is known what they are. */
 export type More = {
   readonly lines: Named<LinesRead>;
-  readonly relations: Named<readonly DeclaredRelation[]>;
+  /** What somebody declared, with the passages attached to it. */
+  readonly relations: Relations;
   readonly documents: Named<Page<ConcernedDocument> & Removed>;
   /** The first of the same documents, however the list is turned, for how many they are. */
   readonly count: Page<ConcernedDocument> & Removed;
@@ -175,7 +176,7 @@ export type Reads = {
   }[];
   readonly toFollow?: Named<Extract<Follow["subject"], { readonly of: "register_query" }>>;
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer } & {
-  readonly [K in WhomKey as `whom-${K}`]?: Page<Entity>;
+  readonly [K in WhomKey as `whom-${K}`]?: Found;
 };
 export type PersonView = ScreenView<Reads, Memory>;
 

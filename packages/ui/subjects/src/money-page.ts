@@ -31,7 +31,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import { type Found, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import {
   type Bundle,
@@ -210,7 +210,7 @@ export type Reads = {
   readonly "team-year"?: TeamFiscalYear;
   readonly source?: SearchAnswer;
   readonly "settled-by"?: SearchAnswer;
-} & { readonly [K in WhomKey as `whom-${K}`]?: Page<Entity> } & {
+} & { readonly [K in WhomKey as `whom-${K}`]?: Found } & {
   /** The figures of each thing that was the graph's center. */
   readonly [K in `flow-${string}`]?: Named<FactsListed>;
 } & {
