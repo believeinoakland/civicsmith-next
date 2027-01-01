@@ -26,7 +26,7 @@ import {
   parseFactsRemoved,
   parseMoneyOf,
 } from "./declare.ts";
-import { factSeen, factsNamingParty, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
+import { factSeen, factsNamingParty, factView, figureOf, isUnquoted, seenRow, tiesOf, withdrawnOf } from "./facts.ts";
 import { Figures, figuresSaid, mayBeOneAmong, mayBeOneOfAll } from "./figures.ts";
 import { inTextOf } from "./in-text.ts";
 import { refused } from "./judge.ts";
@@ -151,7 +151,7 @@ export async function readFactRun(
     states: new Figures(state, ctx, [id]).held(id),
     mayBeOne: mayBeOneOfAll(state, ctx, row),
     standings: standingsSaid(state, ctx, id),
-    ties: [],
+    ties: tiesOf(state, ctx, id),
     removed: besideRemoved(state, ctx, row),
   });
 }

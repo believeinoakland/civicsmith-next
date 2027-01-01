@@ -1,5 +1,5 @@
-// The feed of facts recorded and withdrawn, for the packages above. A fact's row holds the position of its recording
-// and of its withdrawal, each written in the transaction of the act, so both travel with the fact in an export. What
+// The feed of what is done to facts, for the packages above. A fact's row holds the position of its recording and of its
+// withdrawal, and a tie to an event its own, each written in the transaction of the act, so all travel in an export. What
 // was done before there was a feed holds none: it is numbered from 1 as it is read, in the order done. Nothing is added
 // to it, so each keeps its number, and all stand before any position the clock gives.
 import type { Instant } from "@civicsmith/kernel-grammar";
@@ -7,7 +7,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FactChanged, FactPosition, Money, MoneyFactId } from "../contract.ts";
 import { LIST_MAX, text } from "./shapes.ts";
 import { MoneyState, runIn } from "./state.ts";
-import { FACT, WITHDRAWAL } from "./tables.ts";
+import { EVENT_TIE, FACT, WITHDRAWAL } from "./tables.ts";
 
 /** How many positions one millisecond holds: more than are ever taken in one, so that no position runs ahead of the
  *  clock, which a copy put back starts from. */
@@ -24,7 +24,7 @@ const FIRST_OF_CLOCK = 1e12;
 export function nextPosition(state: MoneyState, tx: Transaction): number {
   const [row] = runIn(
     tx,
-    sql`SELECT max(coalesce((SELECT max(position) FROM ${FACT}), 0), coalesce((SELECT max(withdrawn_position) FROM ${FACT}), 0)) AS last`,
+    sql`SELECT max(coalesce((SELECT max(position) FROM ${FACT}), 0), coalesce((SELECT max(withdrawn_position) FROM ${FACT}), 0), coalesce((SELECT max(position) FROM ${EVENT_TIE}), 0)) AS last`,
   );
   return Math.max(Number(row?.last) + 1, positionAt(state.nowMs()));
 }
@@ -40,7 +40,7 @@ export function factsChangedAfter(
   const changes = MoneyState.of(money)
     .serve()
     .rows(
-      sql`SELECT position, fact, did, at FROM (SELECT row_number() OVER (ORDER BY at, did, fact) AS position, fact, did, at FROM (SELECT id AS fact, 'recorded' AS did, made_at AS at FROM ${FACT} WHERE ${from} < ${FIRST_OF_CLOCK} AND position IS NULL UNION ALL SELECT f.id, 'withdrawn', w.made_at FROM ${WITHDRAWAL} w JOIN ${FACT} f ON f.id = w.fact WHERE ${from} < ${FIRST_OF_CLOCK} AND f.withdrawn_position IS NULL) UNION ALL SELECT position, id, 'recorded', made_at FROM ${FACT} WHERE position > ${from} UNION ALL SELECT f.withdrawn_position, f.id, 'withdrawn', w.made_at FROM ${FACT} f JOIN ${WITHDRAWAL} w ON w.fact = f.id WHERE f.withdrawn_position > ${from}) WHERE position > ${from} ORDER BY position LIMIT ${Math.max(0, Math.min(limit, LIST_MAX))}`,
+      sql`SELECT position, fact, did, at FROM (SELECT row_number() OVER (ORDER BY at, did, fact) AS position, fact, did, at FROM (SELECT id AS fact, 'recorded' AS did, made_at AS at FROM ${FACT} WHERE ${from} < ${FIRST_OF_CLOCK} AND position IS NULL UNION ALL SELECT f.id, 'withdrawn', w.made_at FROM ${WITHDRAWAL} w JOIN ${FACT} f ON f.id = w.fact WHERE ${from} < ${FIRST_OF_CLOCK} AND f.withdrawn_position IS NULL) UNION ALL SELECT position, id, 'recorded', made_at FROM ${FACT} WHERE position > ${from} UNION ALL SELECT f.withdrawn_position, f.id, 'withdrawn', w.made_at FROM ${FACT} f JOIN ${WITHDRAWAL} w ON w.fact = f.id WHERE f.withdrawn_position > ${from} UNION ALL SELECT position, fact, 'tied', made_at FROM ${EVENT_TIE} WHERE position > ${from}) WHERE position > ${from} ORDER BY position LIMIT ${Math.max(0, Math.min(limit, LIST_MAX))}`,
     )
     .map((row) => ({
       position: Number(row.position) as FactPosition,

@@ -19,7 +19,7 @@ import {
 import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { eventsRemoved } from "@civicsmith/substrate-time";
-import { concernsOf, factSight, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
+import { concernsOf, factSight, isEvent, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
 import { text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
@@ -169,7 +169,7 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] {
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   return [...new Set(facts.flatMap(({ id }) => concernsOf(state, text(id))))]
-    .filter((id) => id.startsWith("EVT-"))
+    .filter(isEvent)
     .flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
 }
 
@@ -179,7 +179,7 @@ export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonl
 const factAbout = (state: MoneyState, row: Row): NotedField["about"] =>
   [row.payer_entity, row.payer_fund, row.payer_account, row.payee_entity, row.payee_fund, row.payee_account].some(
     (entity) => entity !== null,
-  ) || concernsOf(state, text(row.id)).some((id) => !id.startsWith("EVT-"))
+  ) || concernsOf(state, text(row.id)).some((id) => !isEvent(id))
     ? "party"
     : "other";
 

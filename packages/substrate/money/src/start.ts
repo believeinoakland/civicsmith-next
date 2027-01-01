@@ -33,6 +33,7 @@ import { attestFigureRun, recordFactRun, withdrawFactRun, writeFactsFromTableRun
 import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
 import { stateStandingRun } from "./standing.ts";
 import { MoneyState } from "./state.ts";
+import { tieToEventRun } from "./tying.ts";
 
 type Run<T extends JsonValue, C extends string> = (
   state: MoneyState,
@@ -80,6 +81,7 @@ export function startMoney(
     provide(D.withdrawFact, withdrawFactRun),
     provide(D.attestFigure, attestFigureRun),
     provide(D.stateStanding, stateStandingRun),
+    provide(D.tieToEvent, tieToEventRun),
     provide(D.sayWhetherSame, sayWhetherSameRun),
     provide(D.writeFactsFromTable, writeFactsFromTableRun),
     provide(D.readFact, readFactRun),
