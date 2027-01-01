@@ -113,12 +113,16 @@ export const named =
     return { documents: [...documents], things: [...things], work: [...work.values()] };
   };
 
-/** The same of what the team has published, or of what came published from elsewhere: whose work it was once is told to
- *  everyone, so it is of no project's own, nor of what a document that is gone was limited to. */
+/** The same of what the team has published, or of what came published from elsewhere, as an AI is given it: as any
+ *  stranger reads it. What is published is anybody's, whatever it names, a question limited to a project kept from AI
+ *  too; so of no thing that it names is the record asked, and it is of no project's own. The documents that it names are
+ *  judged as any other's are. That a team keeps all from AI ends the run before it reads. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export const namedInPublic =
   (known: Known) =>
-  (asked: JsonValue, answered: JsonValue = null): WordsOf => {
-    const { documents, things } = named(known)(asked, answered);
-    return { documents, things: things.filter((id) => !parseId(INFORMATION_ID, id).ok), work: [] };
-  };
+  (asked: JsonValue, answered: JsonValue = null): WordsOf => ({
+    documents: named(known)(asked, answered).documents,
+    things: [],
+    work: [],
+  });

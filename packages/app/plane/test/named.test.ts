@@ -77,3 +77,12 @@ test("so are words that name such a paper outright; a norm's are of each project
 test("what is published is of no project's own, whatever a paper that it names was limited to", () => {
   assert.deepEqual(namedInPublic(KNOWN)({}, [HELD, LIMITED]), { documents: [HELD], things: [], work: [] });
 });
+
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+test("a question that a published case names is no thing that the record is asked of, as it is in any other answer", () => {
+  const QUESTION = id("INQ-2026-aaaaaaaaaaaaaaaa");
+  const known: Known = { ...KNOWN, isHeld: (one) => one === HELD || one === QUESTION };
+  const edition = { findings: [{ question: QUESTION }], documents: [HELD] };
+  assert.deepEqual(named(known)({}, edition), { documents: [HELD], things: [QUESTION], work: [] });
+  assert.deepEqual(namedInPublic(known)({}, edition), { documents: [HELD], things: [], work: [] });
+});
