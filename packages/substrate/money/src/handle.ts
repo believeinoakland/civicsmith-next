@@ -10,7 +10,6 @@ import type { AsJson, CitedPassage, EntityId, Page } from "@civicsmith/substrate
 import {
   dateGiven,
   type Event,
-  eventOf,
   type TimelineAsk,
   type TimelineItem,
   type TimelineSource,
@@ -29,14 +28,24 @@ import type {
   SlotClosed,
 } from "../contract.ts";
 import { MONEY_FACT_ID } from "./declare.ts";
-import { concernsSeen, factRow, factSeen, factSight, factView, flowEnd, sourceSight, withdrawnOf } from "./facts.ts";
+import {
+  concernsTold,
+  factRow,
+  factSeen,
+  factSight,
+  factsNamedTo,
+  factView,
+  flowEnd,
+  sourceSight,
+  withdrawnOf,
+} from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
 import { askedRemoved, datesRemoved, factsRemoved, oneEach } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
-import { CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
+import { FACT, WITHDRAWAL } from "./tables.ts";
 
 /** The most facts one page of the listing holds. */
 const LISTED_MAX = 1000;
@@ -149,7 +158,7 @@ export function flowKind(money: Money): RelationshipKindName {
 
 /** The when an amount is placed at, of the events its fact concerns in the order it names them: the first dated one
  *  governs, and while that one is put off and its new day not known, or once it is canceled, none does; another event
- *  never stands in. */
+ *  never stands in, nor for one withdrawn for the call (`concernsTold`). */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function dateOf(events: readonly Event[]): AsJson<DateTime> | null {
   const governing = events.find((event) => event.when !== null);
@@ -160,10 +169,9 @@ function dateOf(events: readonly Event[]): AsJson<DateTime> | null {
 const dayOf = (when: AsJson<DateTime>): string => when.value.slice(0, 10);
 
 /** The facts that nobody withdrew, by id, that concern any of the ids or name it as a party. */
-function laneRows(state: MoneyState, over: readonly string[]): readonly Row[] {
-  const ids = new Set<string>();
+function laneRows(state: MoneyState, ctx: CallContext, over: readonly string[]): readonly Row[] {
+  const ids = new Set<string>(factsNamedTo(state, ctx, over));
   for (const target of over) {
-    for (const row of state.rows(sql`SELECT fact FROM ${CONCERN} WHERE target = ${target}`)) ids.add(text(row.fact));
     for (const row of state.rows(
       sql`SELECT id FROM ${FACT} WHERE payer_entity = ${target} OR payee_entity = ${target} OR payer_fund = ${target} OR payee_fund = ${target}`,
     ))
@@ -185,16 +193,11 @@ export function moneyLane(money: Money): TimelineSource {
     const served = state.serve();
     const stands = served.standing();
     const items: TimelineItem[] = [];
-    for (const row of laneRows(served, ask.over)) {
+    for (const row of laneRows(served, ctx, ask.over)) {
       const id = text(row.id);
       if (!factSeen(served, ctx, row, stands)) continue;
-      const concerns = concernsSeen(served, ctx, id);
-      const when = dateOf(
-        concerns
-          .filter((target) => target.startsWith("EVT-"))
-          .map((target) => eventOf(served.time, ctx, target))
-          .flatMap((event) => (event.ok ? [event.value] : [])),
-      );
+      const { seen: concerns, events, isDayWithdrawn } = concernsTold(served, ctx, id);
+      const when = isDayWithdrawn ? null : dateOf(events);
       if (when !== null && ((ask.from !== null && dayOf(when) < ask.from) || (ask.to !== null && dayOf(when) > ask.to)))
         continue;
       const source = json<FactSource>(row.source);
@@ -221,7 +224,7 @@ export function moneyLane(money: Money): TimelineSource {
     const served = state.serve();
     if (bundlesGaveWay(served.record, ctx).size === 0) return [];
     const stands = served.standing();
-    const rows = laneRows(served, over);
+    const rows = laneRows(served, ctx, over);
     const seen = rows.filter((row) => factSeen(served, ctx, row, stands));
     return oneEach([
       ...askedRemoved(served, ctx, rows),

@@ -5,14 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { Instance } from "@civicsmith/substrate-calendar";
-import {
-  factOf,
-  factsConcerning,
-  factsWent,
-  type MoneyFact,
-  type MoneyFactId,
-  moneyOf,
-} from "@civicsmith/substrate-money";
+import { factsWent, type MoneyFact, type MoneyFactId, moneyOf, standingFactsOn } from "@civicsmith/substrate-money";
 import { summable } from "@civicsmith/substrate-money-sums";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
@@ -88,12 +81,10 @@ async function amountJudged(
   wanted: C.AmountWanted,
 ): Promise<AmountJudged> {
   const { money } = state.given;
-  const facts = factsConcerning(money, [entity, ...stages.flatMap(({ placed }) => placed)])
-    .flatMap((id) => {
-      const fact = factOf(money, ctx, id);
-      return fact.ok ? [fact.value] : [];
-    })
-    .filter((fact) => isCountedFor(wanted, fact));
+  const concerning = [entity, ...stages.flatMap(({ placed }) => placed)];
+  const facts = standingFactsOn(money, ctx, { concerning, phase: null, stage: null }).facts.filter((fact) =>
+    isCountedFor(wanted, fact),
+  );
   const from = facts.map(({ id }) => id);
   type Untold = Extract<AmountRead, { readonly total: null }>;
   let removed: readonly RemovedNote[] = [];

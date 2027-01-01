@@ -5,6 +5,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import {
   ATTESTATION,
   CONCERN,
+  EVENT_TIE,
   EXPUNGED,
   FACT,
   FUND_TYPE,
@@ -25,6 +26,7 @@ export const MONEY_READINGS: OwnerReadings = Object.freeze({
   tables: Object.freeze({
     [FACT.name]: SAYS_NOTHING,
     [CONCERN.name]: SAYS_NOTHING,
+    [EVENT_TIE.name]: SAYS_NOTHING,
     [WITHDRAWAL.name]: SAYS_NOTHING,
     [ATTESTATION.name]: SAYS_NOTHING,
     [STANDING_SAID.name]: SAYS_NOTHING,

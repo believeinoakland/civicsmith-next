@@ -1362,6 +1362,10 @@ export const ACTS = {
     "The figure stays as it is, and what was said before stays readable.",
   ],
   switch_detector: ["Switch this check on or off", "It holds for this project."],
+  tie_money_to_event: [
+    "Tie this figure to an event",
+    "The event dates it from now on, as your word and not the source's. It can be taken back.",
+  ],
   withdraw_money_fact: ["Withdraw this figure", "It stays readable, marked as withdrawn, and is never counted."],
   write_money_from_table: [
     "Enter figures from this table",

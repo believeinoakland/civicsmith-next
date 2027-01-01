@@ -6,7 +6,7 @@ import { type Walked, walk } from "@civicsmith/substrate-traverse";
 import type { SumsState } from "./state.ts";
 
 /** A walk's refusal that only a defect can cause: only kinds that are registered are walked, from a node it checked. */
-function walked(state: SumsState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
+export function walked(state: SumsState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
   const answer = walk(state.traverse, ctx, ask);
   if (!answer.ok) throw new TypeError(`money-sums: a walk over registered kinds was refused (${answer.code})`);
   return answer.value;
