@@ -108,11 +108,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   follow_flow: {
     purpose:
-      "Follow money from one entity to others, payment by payment, each hop cited. `removed` names a document from which something this rests on was removed, and the day: say so, since a payment may be missing.",
+      "Follow money from one entity to others, each hop cited. A hop is a figure of money that may only be planned or committed, so never call it a payment by this alone: read its stage and period by `read_money_fact`, with the hop's `id`. `undetermined` stands on a hop whose period lies before the moment asked, or isn't known. `removed` names a document from which something this rests on was removed, and the day: say so, since a hop may be missing.",
     args: record("The flow.", {
       from: text("The entity id it starts from."),
       to: orNull(text("The entity id it must reach; null for every flow within the depth.")),
-      at: text("A moment in the accounting period followed, as YYYY-MM-DDTHH:MM:SSZ."),
+      at: text("The moment asked, as YYYY-MM-DDTHH:MM:SSZ."),
       depth: orNull(whole("The most hops; null for the usual depth.", { least: 1, most: 10 })),
     }),
   },

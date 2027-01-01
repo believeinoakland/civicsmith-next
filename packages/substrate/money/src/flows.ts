@@ -227,7 +227,7 @@ export async function authorityChainRun(
   });
 }
 
-/** Follows flows from an entity, as of a moment within the period followed: traverse's walk over the flow kind alone. */
+/** Follows flows from an entity, as of a moment: traverse's walk over the flow kind alone. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
 export async function followFlowRun(
   state: MoneyState,
