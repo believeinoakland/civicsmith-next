@@ -22,6 +22,8 @@ export const Cases = casesObject({
       const { document: page } = await capture(w, "https://port.example.gov/paid", text);
       const unfound = await paid(w, page, "$100");
       const onward = await paid(w, page, "$100", unfound);
+      // Nobody asked the words cited whether they have this one.
+      const part = await paid(w, page, "$40", unfound);
       const typed = { value: "3", sign: "+", precision: "exact", asRead: "3" };
       const calculation = await calculated(w, {
         question: "How many more times did it ask than it was paid?",
@@ -29,7 +31,7 @@ export const Cases = casesObject({
         kind: "difference",
         inputs: [
           { name: "a", ref: { figure: typed, cites: first(page) } },
-          { name: "b", ref: { moneyFacts: [onward] } },
+          { name: "b", ref: { moneyFacts: [onward, part] } },
         ],
       });
       const question = await onCalculation(w, calculation);
@@ -52,7 +54,10 @@ export const Cases = casesObject({
           of !== null && "fact" in of ? [[of.fact, amountEntered, periodEntered]] : [],
         ),
       );
-      assert.deepEqual(marks, [[onward, true, true]]);
+      assert.deepEqual(marks, [
+        [onward, true, true],
+        [part, undefined, true],
+      ]);
       assert.equal(one.countsUnfound, true);
     },
 });

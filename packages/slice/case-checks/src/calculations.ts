@@ -35,7 +35,7 @@ import {
   type TypedInText,
 } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
-import { factOf } from "@civicsmith/substrate-money";
+import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
 import { ownSightOfRules } from "./seen.ts";
@@ -148,19 +148,29 @@ async function calculationStated(
 }
 
 type Listed = NonNullable<Held["results"]["figures"]>[number]["listed"][number];
+/** An amount's digits and currency, one the same as another however either was printed. */
+const amountOf = ({ figure }: Pick<MoneyFact, "figure">): string => {
+  const ends = "low" in figure ? [figure.low, figure.high] : [`${figure.sign === "-" ? "-" : ""}${figure.value}`];
+  return canonicalJson([figure.currency ?? null, ...ends.map(Number)]);
+};
 /** What of a figure is a member's word and not its source's: of a money fact, its amount or its year or day where the
- *  words cited for it, or for the fact that it was read from, were read whole and have it not. Nothing is said of one that
- *  the project's own sight lacks. */
+ *  words cited for it, or for the fact that it was read from, were read whole and have it not. Of that other fact's words
+ *  nobody asked after an amount or a year that it hasn't, so nothing is said of one that differs; nor of a fact that the
+ *  project's own sight lacks. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 function enteredOf(making: Making, { of }: Listed): Pick<FigureTold, "amountEntered" | "periodEntered"> {
   let entered: Pick<FigureTold, "amountEntered" | "periodEntered"> = {};
+  let own: MoneyFact | null = null;
   let at = of !== null && "fact" in of ? of.fact : null;
   while (at !== null) {
     const fact = factOf(making.state.given.money, making.ctx, at);
     if (!fact.ok) break;
-    const { inText, source } = fact.value;
-    if (inText?.amount === false) entered = { ...entered, amountEntered: true };
-    if (inText?.period === false) entered = { ...entered, periodEntered: true };
+    const { inText, source, period } = fact.value;
+    own ??= fact.value;
+    if (inText?.amount === false && amountOf(fact.value) === amountOf(own))
+      entered = { ...entered, amountEntered: true };
+    if (inText?.period === false && canonicalJson(asJson(period)) === canonicalJson(asJson(own.period)))
+      entered = { ...entered, periodEntered: true };
     at = "fact" in source ? source.fact : null;
   }
   return entered;
