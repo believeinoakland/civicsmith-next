@@ -310,7 +310,7 @@ test("of a rule whose answers are withheld the page tells no outcome, no reading
   for (const told of [
     "screen.matter.reads-",
     "outcomes-had",
-    "72000",
+    "72,000",
     "not_followed",
     "screen.matter.asked-for-it",
     "INQ-2",
@@ -1271,7 +1271,7 @@ test("harm is added only while the rule wasn't followed, stays after, and can th
     ),
   );
   assert.ok(unknown.says("screen.matter.parts-undetermined"));
-  assert.ok(!unknown.text.includes('"0 USD"'));
+  assert.ok(!unknown.text.includes('"$0"'));
 });
 
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled

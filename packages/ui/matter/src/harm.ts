@@ -45,10 +45,8 @@ export type Part = Harm["parts"][number];
 // ---- one part ----
 
 /** What an amount is counted in. */
-const unitOf = (measure: Part["measure"]): View => {
+const unitOf = (measure: Exclude<Part["measure"], { readonly in: "money" }>): View => {
   switch (measure.in) {
-    case "money":
-      return called(measure.currency);
     case "time":
       return said(codeWord("breach-effects", measure.unit));
     case "people":
@@ -57,12 +55,12 @@ const unitOf = (measure: Part["measure"]): View => {
       return wordsOf(measure.each);
   }
 };
-const between = (least: string, most: string, measure: Part["measure"]): View =>
-  together(
-    called(figureText(least === most ? { value: least } : { low: least, high: most })),
-    called(" "),
-    unitOf(measure),
-  );
+function between(least: string, most: string, measure: Part["measure"]): View {
+  const figure = least === most ? { value: least } : { low: least, high: most };
+  return measure.in === "money"
+    ? called(figureText({ ...figure, currency: measure.currency }))
+    : together(called(figureText(figure)), called(" "), unitOf(measure));
+}
 /** How much, and where that isn't known, why; never as nothing. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 const amountOf = ({ extent, measure }: Part): View =>
