@@ -18,6 +18,7 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.queue.see-question": { en: "See the question" },
   "screen.queue.see-standard": { en: "See the rule" },
   "screen.queue.see-standing": { en: "See the standing question" },
+  "screen.queue.see-watched": { en: "See the watched address" },
   "screen.queue.vote-on-you": {
     en: "This vote is about you. If you don't want it, there is nothing to do: whoever doesn't vote counts as against it.",
   },
@@ -26,11 +27,17 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.person.candidate-nothing": { en: "nothing recorded that you can see" },
   "screen.person.candidate-there": { en: "On the other:" },
   "screen.person.connections-money": {
-    en: "No connection is drawn from here. But money is recorded that names this, as who paid it, who received it or what it is about.",
+    en: "No connection is drawn from here. But there is money in the record that names this.",
   },
   "screen.person.connections-money-unread": {
     en: "No connection is drawn from here. Whether money is recorded on this could not be read just now.",
   },
+  "screen.person.fact-on": { en: "That day as a date" },
+  "screen.person.fact-on-help": {
+    en: "Needed only where the fact above isn't written as 2022-03-15, 2022-03 or 2022. Write it in that form, only as exact as the document is. Without it, no page can tell who was alive on a day.",
+  },
+  "screen.person.fact-on-is": { en: "As a date:" },
+  "screen.person.fact-on-none": { en: "Its day isn't given as a date." },
   "screen.person.names-act": { en: "Say that it means them" },
   "screen.person.names-basis": { en: "How you know that it means them" },
   "screen.person.names-look": { en: "Look for the name in Find" },
@@ -61,7 +68,7 @@ export const SUBJECT_SCREEN_WORDS = {
   "screen.person.tie-yours": { en: "A tie of your own to them goes on Your ties" },
   "screen.subject.added-on": { en: "added" },
   "screen.subject.posts-more": { en: "and more" },
-  "screen.subject.posts-recorded": { en: "posts recorded, held now or before:" },
+  "screen.subject.posts-recorded": { en: "posts recorded, of any time:" },
   "screen.subject.when-held": { en: "When this held:" },
   "screen.subject.who-waiting": { en: "who they are today is still being read" },
   "screen.proceeding.near": {
@@ -138,7 +145,7 @@ export const SUBJECT_SCREEN_WORDS = {
   },
   "screen.calculation.days-instead-take": { en: "Take them over these days" },
   "screen.calculation.periods-mixed": {
-    en: "These figures don't all lie in one period of the kind chosen, so they can't be added up over it.",
+    en: "These figures are of more than one period, so they can't be added up as you chose.",
   },
   "screen.calculation.acts-overdue": {
     en: "the day had passed, and nothing held met it when the table was made",

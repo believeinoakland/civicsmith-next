@@ -142,6 +142,20 @@ test("a birth is of its day and never held from one day to another, and of a nam
     ],
   );
 
+  const day = (value: string, from: string | null) => {
+    const one = { ...fact("death"), value, valid: { valid: { from, to: null, precision: "day" } } } as PersonFact;
+    const { says } = part(factsOn, { facts: named([one]) });
+    return [says("screen.person.fact-on-is"), says("screen.person.fact-on-none")];
+  };
+  assert.deepEqual(
+    [day("20 September 2026", "2026-09-20"), day("20 September 2026", null), day("2026-09-20", "2026-09-20")],
+    [
+      [1, 0],
+      [0, 1],
+      [0, 0],
+    ],
+  );
+
   const stating = (kind: string) =>
     part(
       (one) => addStatement(one),
@@ -151,18 +165,21 @@ test("a birth is of its day and never held from one day to another, and of a nam
         source: { ...person.memory.source, state: { words: "", chosen: SOURCE } },
       },
     );
-  const sent = (kind: string, value: string) =>
+  const sent = (kind: string, value: string, on = "") =>
     (
       stating(kind)
         .of(OPS.recordPersonFact)[0]
         ?.args({
-          typed: (name: string) => ({ "person-0-value": value, "person-0-from": "2020-01-01" })[name] ?? "",
+          typed: (name: string) =>
+            ({ "person-0-value": value, "person-0-from": "2020-01-01", "person-0-on": on })[name] ?? "",
           chosen: () => null,
         }) as { readonly valid: unknown }
     ).valid;
   assert.equal(stating("birth").says("screen.subject.since-field"), 0);
   assert.equal(stating("name").says("screen.subject.since-field"), 1);
   assert.deepEqual(sent("birth", "1970-05-01"), { valid: { from: "1970-05-01", to: null, precision: "day" } });
+  const inWords = { valid: { from: "2026-09-20", to: null, precision: "day" } };
+  assert.deepEqual(sent("death", "20 September 2026", "2026-09-20"), inWords);
   assert.deepEqual(sent("death", "in May 1970"), { valid: { from: null, to: null, precision: "day" } });
   assert.deepEqual(sent("name", "T. Fenn"), { valid: { from: "2020-01-01", to: null, precision: "day" } });
 });

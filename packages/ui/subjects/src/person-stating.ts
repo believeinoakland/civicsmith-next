@@ -279,9 +279,11 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
           if (chosen === undefined) return first;
           const value = given.typed(`${key}-value`).trim();
           if (value === "") return { missing: "screen.person.fact-value-needed" };
-          // A birth or a death is of the day that it gives: who was alive on a date is read of that.
+          // Who was alive on a date is read of the day alone, and never of the words: where these aren't themselves a date,
+          // such as "20 September 2026", the member gives it beside them.
+          const on = given.typed(`${key}-on`).trim();
           const held = isOneDayOf(one)
-            ? heldFor(DATE.test(value) ? value : "", "")
+            ? heldFor(on === "" && DATE.test(value) ? value : on, "")
             : heldFor(given.typed(`${key}-from`), given.typed(`${key}-to`));
           if ("missing" in held) return held;
           const source = memory.source.state.chosen;
@@ -350,7 +352,14 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
       : together(
           fields(chosen),
           "line" in chosen && chosen.line === "acts_for" ? lookAtSector(memory.whom.state.chosen) : null,
-          isOneDayOf(chosen) ? null : dates(key),
+          isOneDayOf(chosen)
+            ? field({
+                name: `${key}-on`,
+                label: "screen.person.fact-on",
+                help: "screen.person.fact-on-help",
+                takes: "line",
+              })
+            : dates(key),
           word
             ? field({
                 name: `${key}-by`,

@@ -10,7 +10,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 export const FIND_SCREEN_WORDS = {
   "screen.find.a-record": { en: "A record" },
   "screen.find.account-back": { en: "{member} took this back on" },
-  "screen.find.account-unread": { en: "Whether the member took this back isn't read yet." },
+  "screen.find.account-unread": { en: "Whether the member took this back hasn't been read." },
   "screen.find.answered": { en: "This was answered" },
   "screen.find.any-of-them": { en: "What follows holds at least one of them." },
   "screen.find.any-of-your-words": { en: "What follows holds at least one of your words." },
@@ -760,7 +760,7 @@ export const FIND_SCREEN_WORDS = {
   },
   "screen.explore.not-named": { en: "something with no name in the record yet" },
   "screen.explore.money-on-it": {
-    en: "No connection is drawn from here by the kinds you follow, on that day. But money is recorded that names this, as who paid it, who received it or what it is about.",
+    en: "No connection is drawn from here by the kinds you follow, on that day. But there is money in the record that names this.",
   },
   "screen.explore.money-unread": {
     en: "No connection is drawn from here by the kinds you follow, on that day. Whether money is recorded on this could not be read just now.",
