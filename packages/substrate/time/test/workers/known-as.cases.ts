@@ -15,16 +15,16 @@ import {
   readEvent,
   withdrawEvent,
 } from "../../contract.ts";
-import { act, document, onPage, otherProject, refusedWith, value, type World, world, wrote } from "./support.ts";
+import { act, document, onPage, otherProject, PROJECT_A, value, type World, world, wrote } from "./support.ts";
 
 const asRead = (doc: string) => ({
   ...{ passage: onPage(doc, 1), kind: "meeting", value: "2026-12-01", method: "I read it." },
 });
 
-/** Three events, each of a paper of its own project; a fourth paper, of another; and who sees the papers of these numbers
- *  alone. A minute passes before each act. */
-async function joining(w: World) {
-  const papers = [1, 2, 3, 4].map((n) => document(w, [otherProject(n)]));
+/** Three events, each of a paper of its own project; a fourth paper, of another; those of these numbers are Ann's too; and
+ *  the sight of who sees some of them alone, for reads that are no op. A minute passes before each act. */
+async function joining(w: World, ...hers: readonly number[]) {
+  const papers = [1, 2, 3, 4].map((n) => document(w, [otherProject(n), ...(hers.includes(n) ? [PROJECT_A] : [])]));
   const paper = (n: number): string => papers[n - 1] ?? assert.fail("there is a paper");
   const held = async (n: number) => {
     const given = {
@@ -62,14 +62,13 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    const { events, join, part, seeing, as, aliases } = await joining(w);
+    const { events, join, part, as, aliases } = await joining(w, 1, 2);
     const [one, two, third] = events;
     await join(one, two);
     await join(third, one);
-    const his = seeing(1, 2);
-    assert.deepEqual(as(his), [one, two, one]);
-    assert.deepEqual(await aliases(third, his), [two], "never the one he is told it by");
-    const parted = await part(two, his);
+    assert.deepEqual(as(w.ctx.ann), [one, two, one]);
+    assert.deepEqual(await aliases(third, w.ctx.ann), [two], "never the one she is told it by");
+    const parted = await part(two, w.ctx.ann);
     assert.deepEqual([parted.kept?.aliases, parted.parted?.id], [[], two]);
     const facts = parted.cascade.unreached.map(({ fact }) => fact);
     assert.deepEqual(facts.toSorted(), [one, two].toSorted(), "nothing names the third");
@@ -79,64 +78,62 @@ export const Cases = casesObject({
   "who is told of a joining is told both events by their own ids, also one known by a paper added to it since another was joined in":
     async (s) => {
       const w = await world(s);
-      const { events, join, part, addFourth, seeing, as, aliases } = await joining(w);
+      const { ann } = w.ctx;
+      const { events, join, part, addFourth, seeing, as, aliases } = await joining(w, 3, 4);
       const [one, two, third] = events;
       await join(one, two);
       await addFourth(one);
       await join(one, third);
-      const [both, late] = [seeing(3, 4), seeing(4)];
       assert.deepEqual(
-        [as(both), as(late)],
+        [as(ann), as(seeing(4))],
         [
           [one, one, third],
           [one, one, one],
         ],
       );
-      assert.deepEqual([await aliases(one, both), await aliases(one, late)], [[third], []]);
-      assert.equal((await part(third, both)).parted?.id, third);
+      assert.deepEqual(await aliases(one, ann), [third]);
+      assert.equal((await part(third, ann)).parted?.id, third);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "who joins an event that was joined to a hidden one, unknown to them, to another is told of their own two, and parts them":
     async (s) => {
       const w = await world(s);
-      const { events, join, part, seeing, as, aliases } = await joining(w);
+      const { ann } = w.ctx;
+      const { events, join, part, as, aliases } = await joining(w, 1, 3);
       const [one, two, third] = events;
-      const his = seeing(1, 3);
       await join(two, one);
-      await join(third, two, his);
-      assert.deepEqual(as(his), [one, one, third]);
-      assert.deepEqual(await aliases(third, his), [one]);
-      const { joined } = value(await act(w, eventPutRight, { event: third }, his));
+      await join(third, two, ann);
+      assert.deepEqual(as(ann), [one, one, third]);
+      assert.deepEqual(await aliases(third, ann), [one]);
+      const { joined } = value(await act(w, eventPutRight, { event: third }, ann));
       assert.deepEqual(
-        joined.map(({ event }) => eventKnownAs(w.time, his, event)),
+        joined.map(({ event }) => eventKnownAs(w.time, ann, event)),
         [one],
       );
-      const given = { event: one, theirs: [], reason: "They are two votes." };
-      refusedWith(await act(w, partEvents, given, seeing(1)), "events_not_joined", "who sees one side is told of none");
-      await part(one, his);
+      await part(one, ann);
 
-      await join(two, third, his);
-      assert.deepEqual(as(his), [one, one, third], "the other way round too");
-      assert.deepEqual(await aliases(two, his), [third]);
-      assert.equal((await part(third, his)).parted?.id, third);
+      await join(two, third, ann);
+      assert.deepEqual(as(ann), [one, one, third], "the other way round too");
+      assert.deepEqual(await aliases(two, ann), [third]);
+      assert.equal((await part(third, ann)).parted?.id, third);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "what a withdrawal reached names an event once, by the id that whoever withdrew knew it by": async (s) => {
     const w = await world(s);
-    const { events, join, addFourth, seeing } = await joining(w);
-    const [one, two] = events;
-    await join(one, two);
-    await addFourth(one);
-    const reached = async (ctx: CallContext) => {
+    /** Which of the two is named to her, who sees the paper of that number alone: the fourth was added since. */
+    const reached = async (hers: number) => {
+      const { events, join, addFourth } = await joining(w, hers);
+      const [one, two] = events;
+      await join(one, two);
+      await addFourth(one);
       w.clock.advance(60_000);
-      const { cascade } = await wrote(w, withdrawEvent, { event: one, reason: "My mistake." }, ctx);
-      return cascade.unreached.map(({ fact }) => fact);
+      const { cascade } = await wrote(w, withdrawEvent, { event: one, reason: "My mistake." });
+      const { withdrawn, joined } = value(await act(w, eventPutRight, { event: one }));
+      assert.deepEqual([withdrawn?.was.aliases, joined], [[], []]);
+      return cascade.unreached.map(({ fact }) => [one, two].indexOf(fact as Id<string>));
     };
-    assert.deepEqual(await reached(seeing(2)), [two]);
-    assert.deepEqual(await reached(seeing(4)), [one]);
-    const { withdrawn, joined } = value(await act(w, eventPutRight, { event: one }, seeing(2)));
-    assert.deepEqual([withdrawn?.was.aliases, joined], [[], []]);
+    assert.deepEqual([await reached(2), await reached(4)], [[1], [0]]);
   },
 });

@@ -28,13 +28,8 @@ export const Cases = casesObject({
       await wrote(w, mergeEvents, { keep: open, absorb: hidden, reason: "One act." });
       later(w, 1);
       const { id: after } = await wrote(w, stateOfAct, of(open, "The roof leaks."), bo);
-      assert.deepEqual(
-        [...statementKnownBy(w.acts, ann, [before, after])],
-        [
-          [before, [[paper]]],
-          [after, [[document], [paper]]],
-        ],
-      );
+      const known = statementKnownBy(w.acts, ann, [before, after]);
+      assert.deepEqual([known.get(before), known.get(after)], [[[paper]], [[document], [paper]]]);
       assert.deepEqual([...statementKnownBy(w.acts, bo, [after])], [[after, [[document]]]]);
     },
 
