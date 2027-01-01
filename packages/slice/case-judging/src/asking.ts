@@ -157,9 +157,11 @@ const TAIL = `(?:${SINCE})*`;
 const SOMEBODY = `(?:(?!(?:${RELATIVE}|${HELPERS}|${PAST}|about|for|\\p{L}+ing)${NO_LETTER})[\\p{L}\\p{Nd}'-]+ ?){1,6}`;
 const NOT = "(?:has|have|had|did|does|do|could|can|would|will)(?:n't| not| never)|cannot|never";
 const REPLY =
-  "(?:answer(?:ed)?|repl(?:y|ied)|respon(?:d|ded)|(?:write|written|wrote|come|came|get|got|hear|heard) back)";
+  "(?:answer(?:ed)?|repl(?:y|ied)|respon(?:d|ded)|(?:write|written|wrote|hear|heard) back|(?:come|came|get|got) back to us)";
 const NO_REPLY = "no (?:answer|reply|response|word)";
 const TO_IT = "(?: (?:the|this|that|our|either|any) (?:question|letter|request)s?| to (?:it|them))?";
+/** Whom the team may be sent on to. `It pointed us to the payment` says that there was one. */
+const SENT_ON = `(?:(?!(?:about|as|at|by|from|in|of|on|that|with)${NO_LETTER})[\\p{L}'-]+ ){0,5}(?:agency|archive|assessor|attorney|auditor|authority|board|bureau|city|clerk|commission|committee|company|council|counsel|county|court|department|director|lawyer|library|manager|mayor|ministry|office|officer|police|port|registrar|registry|secretary|site|solicitor|state|town|treasurer|website)s?`;
 /** What may stand in a report beside what was asked: what the team did to ask, and that no answer came. Nothing that
  *  answers is among them, and neither is a denial of anything else: `nobody disputes it` says that it is so. */
 const PLAIN = new RegExp(
@@ -173,12 +175,24 @@ const PLAIN = new RegExp(
     `we (?:are|were) (?:still )?waiting(?: for (?:an?|the|their|its) (?:answer|reply|response))?${TAIL}`,
     `${NO_REPLY}(?: (?:from|by) ${SOMEBODY})? ?(?:(?:has |had )?(?:come|came|followed|arrived)|(?:was|has been) (?:given|received|sent))?${TAIL}`,
     `(?:it|this|that|which|both|they|these|the (?:question|matter|answer)) ${IS_OPEN}${TAIL}`,
-    `${SOMEBODY}(?:(?:has|have) )?(?:referred|sent|directed|pointed) us (?:back )?to ${SOMEBODY}${TAIL}`,
+    `${SOMEBODY}(?:(?:has|have) )?(?:referred|sent|directed|pointed) us (?:back )?to ${SENT_ON}${TAIL}`,
   ].join("|")})$`,
   "iu",
 );
 /** Another of the things looked for: `leases, contracts and receipts`. */
-const ANOTHER_THING = /^(?!yes$)(?:(?:an?|any|other) \p{Ll}+|\p{Ll}{2,}s)$/u;
+const ANOTHER_THING = /^(?!(?:yes|success|exists|was|has|does)$)(?:(?:an?|any|other) \p{Ll}+|\p{Ll}{2,}s)$/u;
+
+/** The words by which a part of `PLAIN` tells that nothing is known or that no answer came. Where what was asked has the
+ *  same word, the part answers it: `whether the 12 gates were open, and they are open`. */
+const TELLS_BY = [
+  ...[/(?<!\p{L})open/iu, /kn[eo]w/iu, /clear/iu, /decided/iu, /answer/iu, /(?<!\p{L})show/iu, /settled/iu],
+  ...[/(?<!\p{L})(?:told|tell)/iu, /(?<!\p{L})repl(?:y|ied|ies)/iu, /respon[ds]/iu, /(?<!\p{L})(?:say|said)/iu],
+  ...[/(?<!\p{L})hear/iu, /(?<!\p{L})learn/iu, /(?<!\p{L})back(?!\p{L})/iu],
+];
+/** The question itself can't be what was asked about. */
+const OF_THE_QUESTION = /^the (?:question|matter|answer) /iu;
+const answersIt = (part: string, asked: string): boolean =>
+  !OF_THE_QUESTION.test(part) && TELLS_BY.some((word) => word.test(part) && word.test(asked));
 
 // ---- a sentence read ----
 
@@ -215,15 +229,19 @@ class Read {
       kept.push(this.words.slice(from, start));
       from = end;
     }
-    return [...kept, this.words.slice(from)]
-      .join(" , ")
+    return this.#written([...kept, this.words.slice(from)].join(" , "));
+  }
+  #written(words: string): string {
+    return words
       .replaceAll("\uE002", ",")
       .replaceAll("\uE003", ".")
       .replace(/\uE000(\d+)\uE001/g, (_, place: string) => this.quotation(place));
   }
 
-  /** Whether the sentence says nothing but the stretches given and what `PLAIN` lists. */
-  isReport(said: readonly Stretch[], hasThing: boolean): boolean {
+  /** Whether the sentence says nothing but the stretches given and what `PLAIN` lists, which answers nothing of the words
+   *  asked. */
+  isReport(said: readonly Stretch[], words: readonly Stretch[], hasThing: boolean): boolean {
+    const asked = this.#written(words.map(([start, end]) => this.words.slice(start, end)).join(" , "));
     let from = 0;
     const others: string[] = [];
     for (const [start, end] of [...said].sort(([a], [b]) => a - b)) {
@@ -232,7 +250,10 @@ class Read {
     }
     others.push(this.words.slice(from));
     return others.every((one) =>
-      one.split(PARTS).every((part) => PLAIN.test(part.trim()) || (hasThing && ANOTHER_THING.test(part.trim()))),
+      one.split(PARTS).every((each) => {
+        const part = each.trim();
+        return (PLAIN.test(part) && !answersIt(part, asked)) || (hasThing && ANOTHER_THING.test(part));
+      }),
     );
   }
 }
@@ -339,7 +360,11 @@ function askedIn(read: Read): Reports {
 }
 
 const isAllReport = (read: Read, asked: Reports, unfound: Reports): boolean =>
-  read.isReport([...asked.whole, ...unfound.whole], asked.hasThing || unfound.hasThing);
+  read.isReport(
+    [...asked.whole, ...unfound.whole],
+    [...asked.words, ...unfound.words],
+    asked.hasThing || unfound.hasThing,
+  );
 
 /** What a sentence says beside the words that it says the team asked or looked for, such as the day it asked on; `null`
  *  where it says so of nothing, or says anything that is no report, as in `We asked whether 12 boats left, and the clerk
