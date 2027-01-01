@@ -41,4 +41,31 @@ export const Cases = casesObject({
     assert.deepEqual(await told("bo"), [true, true, [own]]);
     assert.deepEqual((await told("ann"))[2], [own, theirs]);
   },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what is laid once the two are one is told to who lays it, though the one goes by the id of the act whose papers went":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of } = await begun(w, contract("£48,000"));
+      const price = (document: string) => laying(w, document, "signed_contract", 1, [0]);
+      const again = (total: string) => bring(w, `Signed on 3 March 2026 again.\n\nThe total price is ${total}.`);
+      const { document: note } = await bring(w, "The award is of 3 March 2026.");
+      const twin = { ...of, event: await eventOn(w, note, "2026-03-03") };
+      const { laid: theirs } = await laid(w, twin, "over_limit", await price((await again("£49,000")).document));
+      const { document: hidden } = await bring(w, "The award of 3 March 2026 was noted.");
+      await eventAlso(w, twin.event, hidden, "2026-03-03");
+      await limit(w, hidden, [DUES]);
+      await w.pass(SECOND);
+      await expunge(w, note);
+      await w.pass(SECOND);
+      await w.done("ann", mergeEvents, { keep: twin.event, absorb: of.event, reason: "They are one signing." });
+      await w.pass(SECOND);
+      const told = async (who: Who) =>
+        questionOf(await read(w, twin, who), "over_limit")?.laid.map(({ laid: one }) => one);
+      assert.deepEqual([await told("bo"), await told("ann")], [[], [theirs]]);
+
+      const { laid: his } = await laid(w, twin, "over_limit", await price((await again("£47,000")).document), "bo");
+      await w.pass(SECOND);
+      assert.deepEqual([await told("bo"), await told("ann")], [[his], [theirs, his]]);
+    },
 });

@@ -3,7 +3,7 @@
 // paper, when it was done is told nothing of it: the norm reads as withheld to it (`isWithheld`), and what was laid, left
 // out, asked and said there is left out. So is one that had no paper left of that event as the two were joined: that they
 // were would tell it that somebody sees a paper of it still.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { expungedAt } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
@@ -21,33 +21,46 @@ export const isJoined = (state: State, event: string): boolean =>
     const read = eventOf(state.given.time, state.given.whole(), event);
     return !read.ok || read.value.aliases.some((one) => one.startsWith("EVT-"));
   });
-/** Each paper's loss counts by its removal or the withdrawal of what it attested, the first of its documents to go taking it
- *  along. One of which the record doesn't tell when it went, as one purged, or that it isn't there, counts as there still. */
+/** By which papers the call knew an event by this id, as `knownBy` of time tells it, less each that it had lost as the event
+ *  was joined to what it reads by the id now: another that it never knew may have been joined to it before. One is lost by
+ *  its removal or the withdrawal of what it attested, the first of its documents to go taking it along. Where the record
+ *  doesn't tell when it went, as of one purged, or that it isn't there, it counts as there still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function papersLeft(state: State, sight: CallContext, event: string, at: Instant | null) {
+  const { time, record } = state.given;
+  const id = idOf(event);
+  const knew = knownBy(time, sight, id, at);
+  const its = eventIdsSeen(time, sight, id).find((one) => one.id === event);
+  const read = eventDocuments(time, sight, event);
+  if (knew.length === 0 || its === undefined || !read.ok) return knew;
+  const isSeen = (papers: readonly Id<string>[]): boolean => papers.every((one) => read.value.includes(one));
+  const met = its.by.flatMap(({ since, documents }) =>
+    since !== null && isSeen(documents) ? [Date.parse(since)] : [],
+  );
+  const joined = Object.values(its.joined).map((one) => Date.parse(one));
+  const since = Math.max(...joined.filter((one) => one <= Math.min(...met)));
+  const withdrawn = eventWithdrawn(time, sight, event, true);
+  return knew.filter((papers) => {
+    if (isSeen(papers)) return true;
+    const taken = withdrawn.filter(({ documents }) => papers.every((one) => documents.includes(one)));
+    const went = [...papers.flatMap((one) => expungedAt(record, one) ?? []), ...taken.map((one) => one.at)];
+    return went.every((one) => Date.parse(one) > since);
+  });
+}
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventLost: typeof C.eventLost = (handle, sight, event) => {
-  const { time, record } = State.of(handle).given;
-  const id = idOf(event);
-  const joined = eventIdsSeen(time, sight, id).find((one) => one.id === event)?.joined ?? {};
-  const read = eventDocuments(time, sight, event);
-  const knew = knownBy(time, sight, id, null);
-  if (Object.keys(joined).length === 0 || !read.ok || knew.length === 0) return false;
-  const since = Math.min(...Object.values(joined).map(Date.parse));
-  const withdrawn = eventWithdrawn(time, sight, event, true);
-  return knew.every((papers) => {
-    if (papers.every((one) => read.value.includes(one))) return false;
-    const taken = withdrawn.filter(({ documents }) => papers.every((one) => documents.includes(one)));
-    const went = [...papers.flatMap((one) => expungedAt(record, one) ?? []), ...taken.map(({ at }) => at)];
-    return went.some((at) => Date.parse(at) <= since);
-  });
+  const state = State.of(handle);
+  return (
+    knownBy(state.given.time, sight, idOf(event), null).length > 0 && papersLeft(state, sight, event, null).length === 0
+  );
 };
-/** Whether the call knew the event of a spelling by the id that it has there, before any joining or by an instant, and hadn't
- *  lost it by the joining (`eventLost`). */
+/** Whether the call knew the event of a spelling by the id that it has there, before any joining or by an instant, by a
+ *  paper that it hadn't lost by the joining: what is done once the two are one is told to whoever sees the one. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function knewPair(state: State, ctx: CallContext, pair: string, at: string): boolean {
   const held = pairNamed(state, pair);
   if (ctx === state.given.whole() || held === null || !isJoined(state, held.event)) return true;
-  const isKnown = knownBy(state.given.time, ctx, held.event, at as Instant).length > 0;
-  return isKnown && !eventLost(state as unknown as C.NormAnswers, ctx, held.event);
+  return papersLeft(state, ctx, held.event, at as Instant).length > 0;
 }
 /** The same of what a member's act did. */
 export function knewAct(state: State, ctx: CallContext, act: string): boolean {
