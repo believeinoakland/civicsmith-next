@@ -19,6 +19,7 @@ import { derive } from "./derive.ts";
 import {
   documentsIn,
   fillSlot,
+  givesIn,
   type MarkHeld,
   markKey,
   type ReasonHeld,
@@ -124,16 +125,9 @@ export function keepVersion(
     starter_born: kept.starterBorn ? 1 : 0,
     basis: kept.basis,
   });
-  for (const { name, value, from, acts, through, passages, states = [] } of kept.fills) {
-    act.gives(fillSlot(name), value);
-    add(tx, FILL, {
-      ...{ outgoing: text, version, blank: name },
-      ...{ source: JSON.stringify(from), acts: JSON.stringify(acts), through: JSON.stringify(through) },
-    });
-    const documents = documentsIn({ from });
-    const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
-    keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
-    for (const [place, { documents: from, pieces, ...of }] of states.entries())
+  for (const one of kept.fills) {
+    keepFill(state, tx, { text, version, act: act.act }, one);
+    for (const [place, { documents: from, pieces, ...of }] of (one.states ?? []).entries())
       add(tx, OUTGOING_STATEMENT, {
         ...{ outgoing: text, version, place, ...of },
         ...{ documents: JSON.stringify(from), pieces: JSON.stringify(pieces) },
@@ -142,6 +136,22 @@ export function keepVersion(
   for (const [mark, one] of kept.marks.entries()) keepMark(tx, act, { text, version, mark }, one);
   followText(state, tx, ctx, text);
   return version;
+}
+/** Keeps what fills a blank of a version, in a slot of the version's act. */
+export function keepFill(
+  state: State,
+  tx: Transaction,
+  { text, version, act }: { readonly text: string; readonly version: number; readonly act: C.FilingsActId },
+  { name, value, from, acts, through, passages }: BlankKept,
+): void {
+  givesIn(tx, { act, bundle: text }, fillSlot(name), value);
+  add(tx, FILL, {
+    ...{ outgoing: text, version, blank: name },
+    ...{ source: JSON.stringify(from), acts: JSON.stringify(acts), through: JSON.stringify(through) },
+  });
+  const documents = documentsIn({ from });
+  const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
+  keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
 }
 /** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own. */
 export function keepPassages(

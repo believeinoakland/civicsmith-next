@@ -107,6 +107,26 @@ export const quotedName = (place: number): C.QuotedName => `quoted_${lettersOf(p
 const lettersOf = (place: number): string =>
   `${place < 26 ? "" : lettersOf(Math.floor(place / 26) - 1)}${String.fromCharCode(97 + (place % 26))}`;
 export const isQuoted = (name: string): name is C.QuotedName => /^quoted_[a-z]+$/.test(name);
+/** A pair of quotation marks with what stands between them, one pair within another among it; and a mark that opens a
+ *  paragraph's quotation which only a later paragraph closes. */
+const QUOTED =
+  /“(?:[^“”]|“[^“”]*”)*”|“[^“”\n]*(?=\n|$)|„[^„“”]*[“”]|«(?:[^«»]|«[^«»]*»)*»|(?<!\d)"[^"]*"|(?<![\p{L}\p{N}])‘(?:[^‘’]|’(?=\p{L}))*’(?!\p{L})|(?<![\p{L}\p{N}])'(?=\p{L})(?:[^'\n]|'(?=\p{L}))*'(?!\p{L})/gu;
+export type Stretch = { readonly from: number; readonly to: number };
+/** What stands within the marks of each quotation of words, from a place on. */
+export const quotationsIn = (words: string, { from, to }: Stretch): readonly Stretch[] =>
+  [...words.slice(from, to).matchAll(QUOTED)].map(({ 0: all, index }) => ({
+    from: from + index + 1,
+    to: from + index + all.length - (/[“”»"’']$/u.test(all) && all.length > 1 ? 1 : 0),
+  }));
+/** Words with a sign of leaving out in the place of all that stands between quotation marks. */
+export function unquoted(words: string): string {
+  let [said, at] = ["", 0];
+  for (const { from, to } of quotationsIn(words, { from: 0, to: words.length })) {
+    said += `${words.slice(at, from)}…`;
+    at = to;
+  }
+  return said + words.slice(at);
+}
 /** Words with the blanks that have a value filled, in one pass, so that a blank within a value stays as it is. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 export const filled = (words: string, values: ReadonlyMap<string, string | null>): string => {

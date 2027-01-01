@@ -47,6 +47,7 @@ import {
   partsFilled,
   STATEMENT,
   textOf,
+  unquoted,
 } from "./values.ts";
 
 // ---- acts and their words ----
@@ -99,7 +100,7 @@ export class Writing {
   readonly act: C.FilingsActId;
   readonly at: Instant;
   private readonly tx: Transaction;
-  private readonly bundle: string;
+  readonly bundle: string;
   constructor(state: State, tx: Transaction, ctx: CallContext, did: Did, bundle: string) {
     this.act = state.drawn() as C.FilingsActId;
     this.at = state.instant();
@@ -108,11 +109,19 @@ export class Writing {
     add(tx, ACT, { act: this.act, bundle, did, by_actor: ctx.caller, at: this.at });
   }
   gives(slot: string, words: string, drafted: DraftMark | null = null): void {
-    const { act, bundle, tx } = this;
-    const mark = drafted === null ? null : JSON.stringify(drafted);
-    add(tx, SAID, { act, slot, bundle, drafted: mark });
-    runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${bundle}, ${words})`);
+    givesIn(this.tx, this, slot, words, drafted);
   }
+}
+/** Keeps the words of a slot of an act. */
+export function givesIn(
+  tx: Transaction,
+  { act, bundle }: { readonly act: string; readonly bundle: string },
+  slot: string,
+  words: string,
+  drafted: DraftMark | null = null,
+): void {
+  add(tx, SAID, { act, slot, bundle, drafted: drafted === null ? null : JSON.stringify(drafted) });
+  runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${bundle}, ${words})`);
 }
 
 // ---- texts ----
@@ -308,20 +317,24 @@ export const writtenBy = (
   fills: readonly { readonly blank: string; readonly value: string | null }[],
 ): ReadonlyMap<string, string | null> =>
   new Map([...fills.map(({ blank, value }) => [blank, value] as const), [STATEMENT, ""] as const]);
-/** The same with the blanks standing that hold a passage of a document, and a sign of leaving out in a quotation's place. */
-export const wordsSearched = (state: State, of: VersionHeld): string | null =>
-  wordsWith(state, of, (one) => passagesIn(one).length === 0 || isQuoted(one.blank), "…");
+/** The same with the blanks standing that hold a passage of a document, and a sign of leaving out in the place of every
+ *  quotation: of which document one is may be found only later, when the copy a search reads can be changed by nobody. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function wordsSearched(state: State, of: VersionHeld): string | null {
+  const isLeftOut = (one: FillHeld) => isQuoted(one.blank);
+  const words = wordsWith(state, of, (one) => passagesIn(one).length === 0 || isLeftOut(one), isLeftOut);
+  return words === null ? null : unquoted(words);
+}
 function wordsWith(
   state: State,
   of: VersionHeld,
   which: (one: FillHeld) => boolean,
-  quoted: string | null = null,
+  isLeftOut: (one: FillHeld) => boolean = () => false,
 ): string | null {
   const words = said(state, of.act, "words")?.words ?? null;
   if (words === null) return null;
   const fills = fillsHeld(state, of).filter(which);
-  const valueOf = ({ blank, value }: FillHeld) => (quoted !== null && isQuoted(blank) ? quoted : value);
-  return filled(words, new Map(fills.map((one) => [one.blank, valueOf(one)])));
+  return filled(words, new Map(fills.map((one) => [one.blank, isLeftOut(one) ? "…" : one.value])));
 }
 
 /** A version's words in their order, with a place wherever a blank's value is gone; `null` once the words are expunged. */

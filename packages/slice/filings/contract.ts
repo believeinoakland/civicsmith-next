@@ -152,15 +152,16 @@
 //
 // A quotation is a passage too: what a member typed between quotation marks, where its letters and digits stand together in
 // a document that its own sentence cites, or that fills a blank of that sentence, as its writer sees it when they write the
-// version; each part of one that leaves words out, where one document has them all. Found in several documents it goes with
-// any. Nothing that is merely like one is taken for it, nor the words of a finding, a determination, a case or an account.
+// version; each part of one that leaves words out, where one document has them all; and the same quotation wherever else it
+// stands in the text and in its earlier versions. Found in several documents it goes with any. Nothing that is merely like one is taken for it, nor the words of a finding, a determination, a case or an account.
 // The member reads and gives it back as their own words. Within what fills a blank it takes the whole value along.
 //
 // Once that document is held no more, the passage is shown to nobody and no version with it is approved
 // (`passage_removed`); in the place of a quotation a blank stands (`QuotedName`), which no version may take over. Soon after it goes from every version and approved file, sent ones too, by the same act and on its
 // ground, the way that the document went: for good, or into a locked copy. The rest stays, with the place where it was
 // and the day it went; and so does what a member wrote, though it says the same, what was only known by the document,
-// as a day, and a norm's citation. A search finds a passage in its document alone.
+// as a day, and a norm's citation. A search finds a passage in its document alone. No search finds what stands between
+// quotation marks in a text, since its document may be known only later.
 //
 // It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
 // its sending is recorded later, and is asked for again each day that a file out of reach stops it. It goes wherever it

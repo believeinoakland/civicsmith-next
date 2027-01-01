@@ -283,7 +283,7 @@ function fileShown(
     eyes.withheld = true;
     return { ...none, gone: "withheld" };
   }
-  // Where a statement fell by what this call may not see, nothing tells it so: the owners who may see it are told.
+  // Where a statement fell by what this call may not see, the file is as it was: the owners who may see it are told.
   if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
   return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
 }

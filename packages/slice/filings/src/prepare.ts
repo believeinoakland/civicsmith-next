@@ -18,7 +18,7 @@ import { blanksGiven, givenSeen, passagesGiven } from "./from-record.ts";
 import { documentsIn, fillsHeld, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
 import { withViews } from "./opinion.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
-import { withQuotations } from "./quoted.ts";
+import { quotedEarlier, withQuotations } from "./quoted.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -206,7 +206,8 @@ async function versionWritten<K extends string>(
       const cites = marks.value.marks.flatMap((one) => one.cites);
       const basis = basisNow(state, { action: action.action, cites, answerBy });
       const quoting = { words: words.words, fills, marks: marks.value.marks, language };
-      const quoted = withQuotations(now.value.eyes, { ...quoting, before: now.value.before?.version ?? null });
+      const quoted = withQuotations(now.value.eyes, { ...quoting, text: now.value.before?.text.text ?? null });
+      quotedEarlier(state, tx, text, quoted.fills);
       const version = keepVersion(state, tx, ctx, text, {
         ...{ ...again.value.kept, words: { ...words, words: quoted.words }, fills: quoted.fills },
         ...{ marks: marks.value.marks, basis },

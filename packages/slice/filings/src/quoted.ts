@@ -5,28 +5,31 @@
 
 import { passageParts } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { readBefore } from "@civicsmith/kernel-passages";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { contentNamed } from "@civicsmith/slice-content";
+import type { QuotedName } from "../contract.ts";
 import { Quotable } from "./accusing.ts";
 import { bareWords } from "./cutting.ts";
 import type { Eyes } from "./eyes.ts";
-import { documentsIn, type FillHeld, fillsHeld, passagesIn, type VersionHeld, writtenBy } from "./held.ts";
+import { documentsIn, fillsHeld, fillsKept, passagesIn, said, versionsHeld, writtenBy } from "./held.ts";
 import { sentencesAt } from "./splitting.ts";
-import { filledAt, isQuoted, quotedName, STATEMENT, sentenceKey, spelled } from "./values.ts";
-import type { BlankKept, MarkKept } from "./write.ts";
+import { runIn, type State } from "./state.ts";
+import { WORDS } from "./tables.ts";
+import {
+  filledAt,
+  isQuoted,
+  quotationsIn,
+  quotedName,
+  STATEMENT,
+  type Stretch,
+  sentenceKey,
+  spelled,
+} from "./values.ts";
+import { type BlankKept, keepFill, keepPassages, type MarkKept } from "./write.ts";
 
-type Stretch = { readonly from: number; readonly to: number };
 type Document = Id<string>;
 
-/** A pair of quotation marks with what stands between them, one pair within another among it; and a mark that opens a
- *  paragraph's quotation which only a later paragraph closes. */
-const QUOTED =
-  /“(?:[^“”]|“[^“”]*”)*”|“[^“”\n]*(?=\n|$)|„[^„“”]*[“”]|«(?:[^«»]|«[^«»]*»)*»|(?<!\d)"[^"]*"|(?<![\p{L}\p{N}])‘(?:[^‘’]|’(?=\p{L}))*’(?!\p{L})|(?<![\p{L}\p{N}])'(?=\p{L})(?:[^'\n]|'(?=\p{L}))*'(?!\p{L})/gu;
-/** What stands within the marks of each quotation of words, from a place on. */
-const quotationsIn = (words: string, { from, to }: Stretch): readonly Stretch[] =>
-  [...words.slice(from, to).matchAll(QUOTED)].map(({ 0: all, index }) => ({
-    from: from + index + 1,
-    to: from + index + all.length - (/[“”»"’']$/u.test(all) && all.length > 1 ? 1 : 0),
-  }));
 /** What a member leaves out of a quotation, or puts into it, and a blank that stands open in it. */
 const NOT_QUOTED = /\[[^\]\n]*\]|…|\.{3,}|\.(?: \.){2,}|\{\{.*?\}\}/gsu;
 /** The parts of a stretch around what is cut from it, those without a letter or a digit left out. */
@@ -68,9 +71,57 @@ function textsOf({ state, ctx }: Eyes, [document, pieces]: readonly [Document, Q
   });
 }
 
+/** A part of a quotation, with the documents whose passage it is. */
+type Found = { readonly part: Stretch; readonly of: readonly Document[] };
+/** What is found of a quotation, by what tells of its parts whose each is: those parts; or, where it is none, what is
+ *  found of the quotations within it. */
+function foundIn(
+  words: string,
+  quotation: Stretch,
+  ofEach: (parts: readonly Stretch[], quotation: Stretch) => readonly (readonly Document[])[],
+): readonly Found[] {
+  const parts = saidIn(words, quotation);
+  const each = ofEach(parts, quotation);
+  const found = parts.flatMap((part, at): readonly Found[] => {
+    const of = [...new Set(each[at] ?? [])];
+    return of.length === 0 ? [] : [{ part, of }];
+  });
+  return found.length > 0 ? found : quotationsIn(words, quotation).flatMap((one) => foundIn(words, one, ofEach));
+}
+/** Passages that the text is known to quote, each by its words (`told`). */
+type Known = readonly { readonly said: string; readonly of: readonly Document[] }[];
+const ofKnown = (known: Known, words: string, { from, to }: Stretch): readonly Document[] => {
+  const mine = told(words.slice(from, to));
+  return known.flatMap((one) => (one.said === mine ? one.of : []));
+};
+/** Words with what was found in them set apart, in blanks named from the place `first` on; and by the name of each other
+ *  blank in whose value some of it stands the documents of that. */
+function setApart(open: string, laid: ReturnType<typeof filledAt>, found: readonly Found[], first: number) {
+  const { words, spans, opens, closes } = laid;
+  const quoted: (BlankKept & { readonly name: QuotedName })[] = [];
+  const within = new Map<string, readonly Document[]>();
+  let [said, from] = ["", 0];
+  for (const { part, of: documents } of found) {
+    for (const span of spans.filter((one) => meets(one, part)))
+      within.set(span.blank, [...new Set([...(within.get(span.blank) ?? []), ...documents])]);
+    for (const mine of around(words, part, spans)) {
+      const name = quotedName(first + quoted.length);
+      const value = words.slice(mine.from, mine.to);
+      const passages = [{ of: documents, bare: bareWords(value) }];
+      quoted.push({ name, value, from: { changed: documents }, acts: [], through: [], passages });
+      said += `${open.slice(from, opens(mine.from))}{{${name}}}`;
+      from = closes(mine.to);
+    }
+  }
+  return { words: said + open.slice(from), quoted, within };
+}
+const meets = (one: Stretch, other: Stretch): boolean => one.from < other.to && other.from < one.to;
+const allOf = (words: string): readonly Stretch[] => quotationsIn(words, { from: 0, to: words.length });
+
 /** A version's words and its fills, each quotation of a document that its sentence cites, or that fills a blank of that
- *  sentence, in a blank of its own. Where it is of several documents it goes with any of them. Where a member gives back
- *  what the version before quoted it is of the same document, though they may not see that themself. At once. */
+ *  sentence, in a blank of its own, and the same quotation wherever else it stands. Where it is of several documents it
+ *  goes with any of them. Where a member gives back what an earlier version quoted it is of the same document, though they
+ *  may not see that themself. At once. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function withQuotations(
   eyes: Eyes,
@@ -79,12 +130,14 @@ export function withQuotations(
     readonly fills: readonly BlankKept[];
     readonly marks: readonly MarkKept[];
     readonly language: string;
-    readonly before: VersionHeld | null;
+    /** The text, `null` for one that begins. */
+    readonly text: string | null;
   },
 ): { readonly words: string; readonly fills: readonly BlankKept[] } {
-  const { words: open, fills, marks, language, before } = of;
-  const { words, spans, opens, closes } = filledAt(open, writtenBy(fills.map((one) => ({ ...one, blank: one.name }))));
-  const all = quotationsIn(words, { from: 0, to: words.length });
+  const { words: open, fills, marks, language, text } = of;
+  const laid = filledAt(open, writtenBy(fills.map((one) => ({ ...one, blank: one.name }))));
+  const { words, spans } = laid;
+  const all = allOf(words);
   if (all.length === 0) return { words: open, fills };
 
   const { state } = eyes;
@@ -92,7 +145,6 @@ export function withQuotations(
   // Words that composing changed where a blank meets them stand at other places than are told here: all cites count then.
   const isSpelled = spelled(words) === words;
   const sentences = sentencesAt(state, words, language);
-  const meets = (one: Stretch, other: Stretch) => one.from < other.to && other.from < one.to;
   const documentsFor = (quotation: Stretch) => {
     const mine = sentences.filter((one) => !isSpelled || meets(one, quotation));
     const quotable = new Quotable(eyes, "naming");
@@ -106,47 +158,67 @@ export function withQuotations(
     }
     return quotable.named;
   };
-  const quotedBefore = (before === null ? [] : fillsHeld(state, before)).flatMap((one) =>
-    isQuoted(one.blank) && one.value !== null ? [{ said: told(one.value), of: passagesIn(one) }] : [],
+  const before: Known = (text === null ? [] : versionsHeld(state, text)).flatMap((version) =>
+    fillsHeld(state, version).flatMap((one) =>
+      isQuoted(one.blank) && one.value !== null ? [{ said: told(one.value), of: passagesIn(one) }] : [],
+    ),
   );
-  const given = (part: Stretch): readonly Document[] => {
-    const said = told(words.slice(part.from, part.to));
-    return quotedBefore.flatMap((one) => (one.said === said ? one.of : []));
-  };
-  type Found = { readonly part: Stretch; readonly of: readonly Document[] };
-  const foundIn = (quotation: Stretch): readonly Found[] => {
-    const parts = saidIn(words, quotation);
+  const ofCited = (parts: readonly Stretch[], quotation: Stretch): readonly (readonly Document[])[] => {
     const said = parts.map((one) => told(words.slice(one.from, one.to)));
     const documents = parts.length === 0 ? [] : documentsFor(quotation);
-    const holding = documents.filter((one) => {
+    const holding = documents.flatMap((one) => {
       const texts = textsOf(eyes, one);
-      return said.every((part) => texts.some((text) => text.includes(part)));
+      return said.every((part) => texts.some((each) => each.includes(part))) ? [one[0]] : [];
     });
-    const found = parts.flatMap((part): readonly Found[] => {
-      const its = [...new Set([...holding.map(([document]) => document), ...given(part)])];
-      return its.length === 0 ? [] : [{ part, of: its }];
-    });
-    return found.length > 0 ? found : quotationsIn(words, quotation).flatMap(foundIn);
+    return parts.map((part) => [...holding, ...ofKnown(before, words, part)]);
   };
-
-  const found = all.flatMap(foundIn);
-  const quoted: BlankKept[] = [];
-  let [said, from] = ["", 0];
-  const filling = new Map<string, readonly Document[]>();
-  for (const { part, of: documents } of found) {
-    for (const span of spans.filter((one) => meets(one, part)))
-      filling.set(span.blank, [...(filling.get(span.blank) ?? []), ...documents]);
-    for (const mine of around(words, part, spans)) {
-      const name = quotedName(quoted.length);
-      const value = words.slice(mine.from, mine.to);
-      const passages = [{ of: documents, bare: bareWords(value) }];
-      quoted.push({ name, value, from: { changed: documents }, acts: [], through: [], passages });
-      said += `${open.slice(from, opens(mine.from))}{{${name}}}`;
-      from = closes(mine.to);
+  const cited = all.flatMap((one) => foundIn(words, one, ofCited));
+  const here: Known = cited.map(({ part, of }) => ({ said: told(words.slice(part.from, part.to)), of }));
+  const found = all.flatMap((one) =>
+    foundIn(words, one, (parts, quotation) =>
+      ofCited(parts, quotation).map((of, at) => {
+        const part = parts[at];
+        return of.length > 0 || part === undefined ? of : ofKnown(here, words, part);
+      }),
+    ),
+  );
+  const { quoted, within, ...apart } = setApart(open, laid, found, 0);
+  return { words: apart.words, fills: [...fills.map((one) => quoting(one, within.get(one.name) ?? [])), ...quoted] };
+}
+/** Sets apart in the versions before what a text is found to quote only now, as where its sentence cited nothing yet, so
+ *  that it goes from those too. Each reads as it did. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function quotedEarlier(state: State, tx: Transaction, text: string, now: readonly BlankKept[]): void {
+  const quoted = now.filter(({ name }) => isQuoted(name));
+  for (const version of quoted.length === 0 ? [] : versionsHeld(state, text)) {
+    const open = said(state, version.act, "words")?.words ?? null;
+    if (open === null) continue;
+    // What was written before a document's file gave way was of that file, and is emptied as such.
+    const known: Known = quoted.map(({ value, passages = [] }) => ({
+      said: told(value),
+      of: passages.flatMap((one) => one.of).filter((one) => !readBefore(state.given.record, one, version.at)),
+    }));
+    const fills = fillsKept(state, version);
+    const laid = filledAt(open, writtenBy(fills));
+    const found = allOf(laid.words).flatMap((one) =>
+      foundIn(laid.words, one, (parts) => parts.map((part) => ofKnown(known, laid.words, part))),
+    );
+    const first = fills.filter(({ blank }) => isQuoted(blank)).length;
+    const { words, quoted: more, within } = setApart(open, laid, found, first);
+    for (const one of fills) {
+      const { blank, value, from, passages } = one;
+      const documents = (isQuoted(blank) ? [] : (within.get(blank) ?? [])).filter(
+        (it) => !passagesIn(one).includes(it),
+      );
+      if (value === null || documents.length === 0) continue;
+      const kept = { ...one, name: blank, value, passages: passages.map(({ of }) => ({ of, bare: "" })) };
+      const anew = quoting(kept, documents);
+      if (anew !== kept) keepPassages(state, tx, { text, version: version.version, blank }, anew.passages ?? []);
     }
+    if (more.length === 0) continue;
+    for (const one of more) keepFill(state, tx, { text, version: version.version, act: version.act }, one);
+    runIn(tx, sql`UPDATE ${WORDS} SET words = ${words} WHERE act = ${version.act} AND slot = 'words'`);
   }
-  const kept = fills.map((one) => quoting(one, [...new Set(filling.get(one.name) ?? [])]));
-  return { words: said + open.slice(from), fills: [...kept, ...quoted] };
 }
 /** A value that fills a blank, with a quotation in it: no blank stands within a value, so it goes whole with the document,
  *  as a passage that a member changed does. One that the record filled with passages goes with those already. */
@@ -159,5 +231,3 @@ function quoting(one: BlankKept, documents: readonly Document[]): BlankKept {
   const of = [...new Set([...before, ...documents])];
   return { ...one, from: isOwn ? { changed: of } : from, passages: [{ of, bare: bareWords(value) }] };
 }
-/** Whether what fills a blank is a quotation in the member's own words, of which no page names a blank. */
-export const isQuotation = ({ blank }: Pick<FillHeld, "blank">): boolean => isQuoted(blank);

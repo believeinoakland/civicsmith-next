@@ -362,7 +362,7 @@ export const Cases = casesObject({
         [await read("ann"), await read("bo")],
         [
           ["moved", "statement_moved", true, false],
-          // The file stays as she approved it, since anything else would tell bo that something moved.
+          // The file stays as she approved it; the statement beside it says only that something is withheld.
           [null, null, false, true],
         ],
       );
