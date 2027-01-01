@@ -17,7 +17,15 @@ import type * as C from "../contract.ts";
 import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
 import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
-import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
+import {
+  actionWhole,
+  citedNow,
+  claimOf,
+  determinationRead,
+  determinationWhole,
+  importedKey,
+  restsOf,
+} from "./rests.ts";
 import { actionSeen, Eyes } from "./sight.ts";
 import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
@@ -106,7 +114,13 @@ class Account {
         : rests.from === "held" && !this.eyes.sees(rests.finding)
           ? null
           : claimOf(this.eyes.state, rests);
-    return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
+    if (claim === null) return [];
+    const point = { point: "finding", says: claim, grade: null } as const;
+    if (rests.from !== "published") return [{ ...point, cites: [{ finding: rests }] }];
+    const { asked, newer } = citedNow(this.eyes.state, { from: "published", ...rests.at, finding: rests.finding });
+    if (newer !== null) return [{ ...point, cites: [], newer }];
+    const edition = asked.from === "published" ? asked.edition : rests.at.edition;
+    return [{ ...point, cites: [{ finding: { ...rests, at: { ...rests.at, edition } } }] }];
   }
   /** What the breaches that stand did, and what of that isn't known. What was recorded of one that the evidence doesn't
    *  show any more is no harm that anybody did. */

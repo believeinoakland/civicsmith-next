@@ -4,7 +4,7 @@ import { passageParts } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
-import { checkSentences, type SentenceFault } from "@civicsmith/slice-case-judging";
+import { checkSentences } from "@civicsmith/slice-case-judging";
 import { findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
@@ -321,14 +321,29 @@ export async function checked(
   });
   const asked = sentences.map((one) => stated(one, () => null));
   const again = sentences.map((one) => stated(one, (cite) => ("determination" in cite.on ? NEITHER : null)));
+  // A sentence of fact is also held to nothing, in the place of each cite that there isn't, for what is then missing.
+  const nothing = sentences.map((one) => {
+    const mine = stated(one, () => evidence([]));
+    return mine.cites.length > 0 ? mine : { ...mine, cites: [placed(evidence([]))] };
+  });
   const against = {
     of: (cite: { readonly to: string }) => ("item" in cite ? (parts[Number(cite.item)] ?? null) : null),
     names: namesFor(eyes),
   };
   const faults = checkSentences(asked, against);
+  const lacks = new Map(
+    checkSentences(nothing, against).flatMap(({ code, sentence, said }) =>
+      code === "sentence_fact_not_cited" ? [[sentence, said] as const] : [],
+    ),
+  );
   const departs = checkSentences(again, against).filter((one) => one.code === "sentence_contradicted");
   return sentences.map((one, at) => {
-    const mine = [...faults, ...departs].filter(({ sentence }) => sentence === at).map(told);
+    const mine = [...faults, ...departs]
+      .filter(({ sentence }) => sentence === at)
+      .map(({ code, said }) => ({
+        code,
+        said: code === "sentence_unsupported" && one.as === "fact" ? (lacks.get(at) ?? said) : said,
+      }));
     const found: C.FaultShown[] = [...new Map(mine.map((each) => [JSON.stringify(each), each] as const)).values()];
     const asked = unreadIn === "all" || one.as === "fact";
     if (found.length === 0 && asked && primaryOf(language) !== "en")
@@ -342,4 +357,3 @@ export async function checked(
     };
   });
 }
-const told = ({ code, said }: SentenceFault): C.FaultShown => ({ code, said });
