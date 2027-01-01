@@ -164,6 +164,15 @@ Answer with one JSON object and nothing else, with exactly these fields:
 - "not_answered": with "some", the words of the question that no line answers, or for which the sum or count is missing, copied from the question, with " ... " between two places; otherwise ""
 ```
 
+Only where there is a question before this one (item 1415), this stands behind the question, in both places, with an empty line before and after it. The line on the lines shown is left out where none of them stands in this message:
+
+```text
+Before this, the member asked:
+‹FORMER QUESTION›
+The lines shown for it: ‹P1.4, P3.2›.
+Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Only the member's question is to be answered: name one of those lines again only if it answers that one too.
+```
+
 The question for other words:
 
 ```text
@@ -174,6 +183,8 @@ The search finds words only as they are written. Which other words might an offi
 Answer with one JSON object and nothing else, with exactly this field:
 - "words": a list of the words or short phrases, each in quotation marks
 ```
+
+Only where there is a question before this one (item 1415), `Before this, the member asked: ‹FORMER QUESTION›` stands on a line behind the question, and the last sentence on the words is "Use no number, name or fact that these questions don't have."
 
 **The eight cases by these words**
 

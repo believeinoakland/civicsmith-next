@@ -136,10 +136,11 @@
 // transaction. What a stretch that is over still sends is counted and dropped, but for a proposal that went out. A step
 // given in twice is answered twice alike, and done once. Of two answers to one wait one goes on.
 //
-// Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question without an
-// earlier turn that doesn't begin as a request to write something goes another way: the program searches and reads, as the run and by its door, and keeps each look as one of
-// an AI's; the AI is handed one message and names sentences, and is asked again by `found/ai-exchange` alone; and the
-// answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
+// Rule: a question asked as a job. Where `answer_from_record` may start (`AssistantStart.jobs`), a question that doesn't
+// begin as a request to write something goes another way, where no turn stands before it or the last one was such a question too,
+// was answered with quotes and may be told (that turn alone goes along): the program searches and reads, as the run and by its door,
+// and keeps each look as one of an AI's; the AI is handed one message and names sentences, and is asked again by
+// `found/ai-exchange` alone; and the answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
 // begun again goes on from what is held, and searches anew only where something of that went.
 //
 // Rule: what a refusal tells. What was wrong goes as a fact (`RefusalFact` of `kernel/ops`): which bound and its most,
@@ -545,13 +546,15 @@ export const startAssistant: (
 
 // ---- what a member asks for ----
 
-/** The most characters of one text asked or typed, and of a conversation given back; the most runs one member may have
+/** The most characters of one text asked or typed, and of a conversation given back, the papers' words that go with a turn of it
+ *  included; the most of such quotes in one turn; the most runs one member may have
  *  open at once, those that wait included and those that read for a standing question not; and the days a run's
  *  credential lasts, but for one that reads for a standing question, after which a run that still waits ends. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
 export const ASSISTANT_LIMITS: {
   readonly words: 20_000;
   readonly before: 200_000;
+  readonly quotes: 20;
   readonly open: 10;
   readonly days: 7;
 } = ASSISTANT_LIMITSImpl;

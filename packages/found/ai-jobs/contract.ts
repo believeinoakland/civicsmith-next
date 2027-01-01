@@ -586,12 +586,22 @@ export type AnswerFromRecord = Part & {
   /** Whether the question asks for what no number of pages settles, as "which", "every" and "the latest" do. */
   readonly mayBeMore: boolean;
 };
+/** What the same member asked just before, and what they were shown for it, in the papers' own words. A question may lean on it, as
+ *  by "it". */
+export type FormerQuestion = {
+  readonly question: string;
+  readonly quotes: readonly { readonly paper: string; readonly text: string }[];
+};
 /** Which sentences of these pages answer a member's question. The AI writes no answer: it names lines by their numbers, and the
  *  program sets their words. It is one message and is never cut: what doesn't fit is refused.
  *
  *  `before`: what the same question came to on other pages. Its sentences are shown first, so that they can be named again or beside
  *  a new one that differs; each one's paper is among `papers`, with no page where it has no new one. The result is then that of
- *  both: what either named stands, and how far it all answers is the second's. */
+ *  both: what either named stands, and how far it all answers is the second's.
+ *
+ *  `former`: the question before this one, where there is one. An AI is told its words and, by their numbers, those lines of this very
+ *  message that were shown for it; a quote that is no line here is told to nobody. Only the new question is answered: nothing of a
+ *  result goes by the former one. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const answerFromRecord: (
   handed: Handed,
@@ -599,6 +609,7 @@ export const answerFromRecord: (
     readonly question: string;
     readonly papers: readonly RecordPaper[];
     readonly before: AnswerFromRecord | null;
+    readonly former?: FormerQuestion | null;
   },
 ) => Made<AnswerFromRecord> = answerFromRecordImpl;
 
@@ -624,13 +635,13 @@ export const alsoBeside: (
 }[] = alsoBesideImpl;
 
 /** Words for a second search, eight at most. They are the AI's own, and are marked as such where a member is shown by what was
- *  searched. One with a figure that the question doesn't have isn't among them. */
+ *  searched. One with a figure that no question has isn't among them. */
 export type OtherWords = Part & { readonly words: readonly AiWords[] };
 /** Which other words an office's papers might have for what was asked. `notAnswered` is the part left open, as `AnswerFromRecord`
- *  has it; where it is empty, the whole question is. */
+ *  has it; where it is empty, the whole question is. `former` is the question before this one, which it may lean on. */
 export const otherWords: (
   handed: Handed,
-  input: { readonly question: string; readonly notAnswered: readonly string[] },
+  input: { readonly question: string; readonly notAnswered: readonly string[]; readonly former?: string | null },
 ) => Made<OtherWords> = otherWordsImpl;
 
 /** The numbers that contracts and cases go by in a text, each once and as it stands there: letters with figures, or figures

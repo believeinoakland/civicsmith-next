@@ -34,6 +34,7 @@ import type { Within } from "@civicsmith/slice-find";
 import { refusedEnd } from "./choosing.ts";
 import type { AtWork, Came } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
+import { type Former, formerIn } from "./former.ts";
 import { dayOf, daysTold, daysWith, type PaperDays } from "./paper-days.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
@@ -99,10 +100,18 @@ const questionOf = (state: State, run: AtWork): string => {
   const asked = askedOf(state, run, run.work.answer)?.asked ?? null;
   return asked?.is === "ask" ? asked.words : "";
 };
+/** The question before, where the run has one: kept with what it was asked, and gone with that turn. */
+const formerOf = (state: State, run: AtWork): Former | null =>
+  formerIn(askedOf(state, run, run.work.answer)?.asked ?? null);
 const handed = () => ({ rules: { work: exchangeTold() }, digest: sha256 });
 /** The question to the papers of a run, made anew from what it keeps, which is the same each time. */
 function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "papers" | "first">) {
-  const made = answerFromRecord(handed(), { question: questionOf(state, run), papers, before: first?.came ?? null });
+  const before = formerOf(state, run);
+  const quotes = (before?.quotes ?? []).map(({ document, quote }) => ({ paper: document, text: quote }));
+  const made = answerFromRecord(handed(), {
+    ...{ question: questionOf(state, run), papers, before: first?.came ?? null },
+    former: before === null ? null : { question: before.question, quotes },
+  });
   if (!made.ok) throw new TypeError("assistant: a message that was filled to its size is too large");
   return made;
 }
@@ -111,6 +120,7 @@ function wordsAsked(state: State, run: AtWork, { first }: Pick<Exchange, "first"
   const made = otherWords(handed(), {
     question: questionOf(state, run),
     notAnswered: first?.came.notAnswered ?? [],
+    former: formerOf(state, run)?.question ?? null,
   });
   if (!made.ok) throw new TypeError("assistant: a question that was asked already is too large");
   return made;
@@ -236,7 +246,8 @@ async function looksFurther(
   try {
     const by = recordLooks(state, ctx, held, run);
     const left = kept.left ?? { unread: [], read: [] };
-    further = await searchedFurther(questionOf(state, run), kept.words, left, withinOf(run), by, room, mayLook);
+    const former = formerOf(state, run)?.question ?? null;
+    further = await searchedFurther(questionOf(state, run), kept.words, left, withinOf(run), by, room, mayLook, former);
   } catch (error) {
     if (error instanceof Moved) return "halted";
     throw error;
@@ -300,7 +311,10 @@ export async function prepares(
   return once(state, `search ${run.n} ${answer} ${step}`, async () => {
     let searched: Searched;
     try {
-      searched = await searchedFor(questionOf(state, run), withinOf(run), recordLooks(state, ctx, held, run), ROOM);
+      const by = recordLooks(state, ctx, held, run);
+      const former = formerOf(state, run);
+      const before = former === null ? null : { ...former, left: by.left };
+      searched = await searchedFor(questionOf(state, run), withinOf(run), by, ROOM, before);
     } catch (error) {
       if (error instanceof Moved) return "halted";
       throw error;
@@ -388,7 +402,7 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
 function isShown(state: State, run: AtWork, word: string): boolean {
   // The check tells of the first sentence alone that fails, and what is no phrase isn't what was asked for.
   if (/[.!?;:]\s/u.test(word)) return false;
-  const asked = [questionOf(state, run)];
+  const asked = [questionOf(state, run), formerOf(state, run)?.question ?? ""];
   const why = checkJoiningWords(word, { read: [], asked, accuses: state.given.accuses });
   return why === null || why === "language_unlisted" || why === "rests_on_nothing";
 }

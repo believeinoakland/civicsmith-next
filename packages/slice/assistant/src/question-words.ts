@@ -102,8 +102,8 @@ export function soughtIn(question: string): readonly Sought[] {
     });
   };
   take(/["“]([^"“”]+)["”]/g, ([, words = ""]) => {
-    if (hasWord(words))
-      add({ kind: "quoted", says: words, query: phrase(words.trim().split(/\s+/).slice(0, QUOTED).join(" ")) });
+    const one = quotation(words);
+    if (one !== null) add(one);
     return true;
   });
   for (const { as, at } of WRITTEN)
@@ -150,6 +150,18 @@ export function soughtIn(question: string): readonly Sought[] {
     if (!LITTLE.has(word)) add({ kind: "word", says: word, query: beginning(word) });
   return [...found.values()];
 }
+
+/** What a question is searched by together with the one before it, each thing once and the question's own first. */
+export function soughtInBoth(question: string, former: string | null): readonly Sought[] {
+  const own = soughtIn(question);
+  const more = former === null ? [] : soughtIn(former);
+  return [...own, ...more.filter(({ query }) => !own.some((one) => one.query === query))];
+}
+/** Words that stood in a paper, by their first ones; `null` where there is none in them. */
+export const quotation = (words: string): Sought | null =>
+  hasWord(words)
+    ? { kind: "quoted", says: words, query: phrase(words.trim().split(/\s+/).slice(0, QUOTED).join(" ")) }
+    : null;
 
 /** A word or a short phrase that an AI thought of: all its words, by their beginnings, on one page; `null` where none of them
  *  finds anything by itself. */

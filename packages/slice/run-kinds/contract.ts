@@ -226,11 +226,19 @@ export type RunOver = RunContext;
  *  It is told only where its run was the caller's own and over the same thing as this one, or over no project; where
  *  that run's project, if it had one, is not kept from AI; and where every document that run is recorded to have read
  *  may still be read in this one. Any other turn is left out, and `RunQuoted.leavesOut` of `slice/assistant` says how
- *  many are. */
+ *  many are.
+ *
+ *  `quotes`: the papers' words that an answer of the assistant's rested on, each with its document. They only say where to look: a run
+ *  that is asked as a job searches them anew, and no AI is told of one that it doesn't find there. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
-export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: string; readonly run: string };
+export type SaidBefore = {
+  readonly by: "member" | "assistant";
+  readonly words: string;
+  readonly run: string;
+  readonly quotes?: readonly { readonly document: string; readonly quote: string }[];
+};
 /** What a member asks for. Each is one part, by `ASKED_PARTS`, the field's own (`DraftField`) or its kind's
  *  (`WorkTaken`).
  *

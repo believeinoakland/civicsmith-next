@@ -201,10 +201,10 @@ export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
 // ---- what was said before, as it is given back ----
 
 type SaidBefore = Extract<Asked["asked"], { readonly is: "ask" }>["before"][number];
-/** The most characters of a conversation given back, and of one text typed. */
-export const MOST = { before: 200_000, words: 20_000 } as const satisfies Pick<
+/** The most characters of a conversation given back, and of one text typed; and the most quotes that go with a turn of it. */
+export const MOST = { before: 200_000, words: 20_000, quotes: 20 } as const satisfies Pick<
   typeof ASSISTANT_LIMITS,
-  "before" | "words"
+  "before" | "words" | "quotes"
 >;
 
 /** What the assistant said in a turn, as plain words, blank where it said nothing. */
@@ -222,6 +222,14 @@ function wordsOf(result: Result | null): string {
     default:
       return "";
   }
+}
+/** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. */
+function quotesOf(result: Result | null): NonNullable<SaidBefore["quotes"]> {
+  if (result?.is !== "answer") return [];
+  const all = result.sentences.flatMap(({ rests }) =>
+    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
+  );
+  return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()].slice(0, MOST.quotes);
 }
 /** What the reader wrote as they asked. In the interview that is what they answered, which stands as the last thing said
  *  before the next question was asked for. */
@@ -255,7 +263,8 @@ export function interviewed(turns: readonly Turn[]): readonly Turn[] {
 }
 
 /** What was said over the same thing, the oldest first, and how many of the oldest turns are left out since no more than
- *  so much may be given back, each thing said being one. `room` is how much may be. */
+ *  so much may be given back, each thing said being one. `room` is how much may be. The quotes of an answer go along
+ *  with the newest turn alone: where that one has none, or nothing of it is left here, no earlier one passes for it. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export function saidBefore(
   turns: readonly Turn[],
@@ -264,16 +273,22 @@ export function saidBefore(
 ): { readonly before: readonly SaidBefore[]; readonly cut: number } {
   const all = turns
     .filter(({ shown }) => isOver(shown.over, over))
-    .map(({ shown: { run }, asked, isAgain, came }): readonly SaidBefore[] =>
-      [
+    .map(({ shown: { run }, asked, isAgain, came }, nth): readonly SaidBefore[] => {
+      const quotes = nth === 0 ? quotesOf(came?.result ?? null) : [];
+      return [
         { by: "member" as const, words: isAgain ? "" : wordsAsked(asked), run },
-        { by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
-      ].filter(({ words }) => words !== ""),
-    )
+        {
+          ...{ by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
+          ...(quotes.length === 0 ? {} : { quotes }),
+        },
+      ].filter(({ words }) => words !== "");
+    })
     .filter((said) => said.length > 0);
   let left = room;
   const tooLong = all.findIndex((said) => {
-    left -= said.reduce((sum, { words }) => sum + words.length, 0);
+    left -= said
+      .flatMap(({ words, quotes = [] }) => [words, ...quotes.flatMap(({ document, quote }) => [document, quote])])
+      .reduce((sum, words) => sum + words.length, 0);
     return left < 0;
   });
   const fits = tooLong === -1 ? all.length : tooLong;
