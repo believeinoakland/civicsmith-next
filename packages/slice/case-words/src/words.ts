@@ -851,6 +851,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.calculation": "Calculation {calculation}",
   "label.calculation_question": "What it works out: {question}",
   "label.calculation_counts": "What it counts: {counts}",
+  // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  "label.calculation_counts_unfound":
+    "At least one figure this rests on was not found as entered in the words cited for it. The result rests on what a member of the team entered.",
   "label.calculation_population": "Counted out of: {population}",
   "label.calculation_definition": "How the measure is defined: {definition}",
   "label.calculation_period": "Over the period: {when}",
@@ -893,6 +896,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Its amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
   "label.figure_period_entered":
     "Its year or day was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
+  "label.figure_amount_untold": "It is not known whether the words cited for this figure give it.",
+  "label.figure_period_untold": "It is not known whether the words cited for this figure give its year or day.",
   "label.figure_left_out": "{figure}. Its period: {period}. Its standing: {standing}. Left out: {why}",
   "over.day": "each day",
   "over.week": "each week",
@@ -948,7 +953,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.input_not_included":
     "Input {name}. No fingerprint of it is stated, since what it holds could be found from one by trying.",
   "label.input_figure": "It is {figure}",
-  "label.input_as_read": "As it was written where it was read: {text}",
+  "label.input_as_read": "As a member of the team entered it: {text}",
   "label.input_people": "Its rows are people.",
   "label.input_read_from": "Read from: {documents}",
   "label.results": "Result: {results}",

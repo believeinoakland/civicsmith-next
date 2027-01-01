@@ -230,6 +230,9 @@ const figureCarried = object<Carried<"figure">>({
   figure,
   sha256: digest,
   carried: yes,
+  inText: orAbsent(
+    object<NonNullable<Carried<"figure">["inText"]>>({ amount: orNull(flag), period: orAbsent(orNull(flag)) }),
+  ),
 });
 const notCarried = object<NotCarried>({
   ...anyInput,
@@ -396,6 +399,7 @@ const calculationFields = {
   method,
   recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
   disclosed: orNull(text),
+  countsUnfound: orAbsent(yes),
 };
 const recipeForm = object<RecipeCalculation>({
   ...calculationFields,
