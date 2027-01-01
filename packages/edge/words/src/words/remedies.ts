@@ -8,7 +8,7 @@ import type { REFUSALS } from "./refusals.ts";
 
 /** A reading is frozen, so its words are changed by another one. */
 const CONCLUDED_WORDS =
-  "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.";
+  "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”, and not “the manager lied” but what the manager said and what the record shows. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.";
 
 export const REMEDIES = {
   conclude_for_project: { words_accuse: CONCLUDED_WORDS },
