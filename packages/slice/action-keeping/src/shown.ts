@@ -125,8 +125,8 @@ function followedLater(eyes: Eyes, { norm, portion, by }: CureShown): Thanked | 
   return [{ determination: later.determination, ...toldOf(one) }];
 }
 /** For a kind that thanks, what for (`ThanksFor`). `null` too where that turns on what is withheld from the call: a
- *  determination or a success that it may not see, or a norm whose answers it may not, since any of these may be what fits
- *  first, or what keeps an act from being thanked for. */
+ *  determination or a success that it may not see, a norm whose answers it may not, or a cure whose event was withdrawn,
+ *  since any of these may be what fits first, or what keeps an act from being thanked for. */
 // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 function thanksFor(
@@ -135,7 +135,8 @@ function thanksFor(
   determinations: readonly DeterminationHeld[],
 ): C.ThanksFor | null {
   const told = determinations.map((judged) => ({ ...judged, isTold: eyes.isToldWhole(judged) }));
-  const cures = told.flatMap(({ curedBy }) => curedBy.filter(({ stands }) => stands));
+  const linked = told.flatMap(({ curedBy }) => curedBy);
+  const cures = linked.filter(({ stands }) => stands);
   const complies = told.flatMap(
     ({ isTold, ...judged }): Thanked =>
       isTold && judged.standing.is === "live" && !breaks(judged)
@@ -144,7 +145,9 @@ function thanksFor(
             .map((one) => ({ determination: judged.determination, ...toldOf(one) }))
         : [],
   );
-  const later = cures.map((cure) => followedLater(eyes, cure));
+  // One whose event was withdrawn for the call is as one that it isn't told of: nobody showed that there was no cure.
+  const withdrawn = linked.flatMap(({ because }) => (because === "event_withdrawn" ? [null] : []));
+  const later = [...cures.map((cure) => followedLater(eyes, cure)), ...withdrawn];
   const followed = [...complies, ...later.flatMap((each) => each ?? [])];
   // An action may rest on a breach and on the later act that cured it, which is one thing to thank for.
   const norms = [...new Map(followed.map((one) => [`${one.determination} ${one.norm} ${one.portion}`, one])).values()];
