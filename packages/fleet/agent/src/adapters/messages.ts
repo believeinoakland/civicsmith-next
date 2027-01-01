@@ -217,14 +217,9 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
     const call = left.shift();
     return { ...block, id: call?.id, name: nameBack(text(block.name)), input: call?.takes ?? {} };
   };
-  const isNothing = (block: Fields): boolean => block.type === "text" && text(block.text).trim() === "";
-  const isThought = ({ type }: Fields): boolean => type === "thinking" || type === "redacted_thinking";
-  // What was thought after such a text is bound to it, and the provider refuses it where that text is missing. So none
-  // of it is sent back either, now or later.
-  const from = blocks.findIndex(isNothing);
   const sendable = untilSaid(
     blocks
-      .filter((block, at) => !isNothing(block) && !(from >= 0 && at > from && isThought(block)))
+      .filter((block) => block.type !== "text" || text(block.text).trim() !== "")
       .map((block) => (block.type === "tool_use" ? callBack(block) : block)),
     "thinking",
     "redacted_thinking",
