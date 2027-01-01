@@ -13,7 +13,7 @@ import { type CaseDocument, type Cite, listsOf } from "@civicsmith/slice-case-do
 import type { Credit, RegisterExtract } from "@civicsmith/slice-case-facts";
 import type { StatedFault } from "../contract.ts";
 import { textsOf } from "./hour.ts";
-import { outcomesOf, rulesOf, statedFault, wordsOf } from "./of-rules.ts";
+import { outcomesOf, rulesOf, statedFault, undoneIn, wordsOf, wordsUndoing } from "./of-rules.ts";
 
 /** What holds no member's words of its own: a place, a time, a figure, a name a member is credited by, what a register
  *  states, and what Civicsmith works out. */
@@ -198,6 +198,8 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].keeper[].laid": "other",
   "determinations[].rules[].answers[].keeper[].of.as": "other",
   "determinations[].rules[].answers[].keeper[].of.dated": "other",
+  "determinations[].rules[].answers[].keeper[].of.had.handed.from": "fact",
+  "determinations[].rules[].answers[].keeper[].of.had.handed.on": "other",
   "determinations[].rules[].answers[].keeper[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].keeper[].shows.words": "quoted",
   "determinations[].rules[].answers[].keeper[].sums.each[].read.words": "quoted",
@@ -210,6 +212,8 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].laid[].laid": "other",
   "determinations[].rules[].answers[].laid[].of.as": "other",
   "determinations[].rules[].answers[].laid[].of.dated": "other",
+  "determinations[].rules[].answers[].laid[].of.had.handed.from": "fact",
+  "determinations[].rules[].answers[].laid[].of.had.handed.on": "other",
   "determinations[].rules[].answers[].laid[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].laid[].shows.words": "quoted",
   "determinations[].rules[].answers[].laid[].sums.each[].read.words": "quoted",
@@ -221,12 +225,16 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].looks[].held[].named[].words": "quoted",
   "determinations[].rules[].answers[].looks[].held[].of.as": "other",
   "determinations[].rules[].answers[].looks[].held[].of.dated": "other",
+  "determinations[].rules[].answers[].looks[].held[].of.had.handed.from": "fact",
+  "determinations[].rules[].answers[].looks[].held[].of.had.handed.on": "other",
   "determinations[].rules[].answers[].looks[].held[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].looks[].listed[].begins": "other",
   "determinations[].rules[].answers[].looks[].listed[].days[].day": "other",
   "determinations[].rules[].answers[].looks[].listed[].days[].read.words": "quoted",
   "determinations[].rules[].answers[].looks[].listed[].of.as": "other",
   "determinations[].rules[].answers[].looks[].listed[].of.dated": "other",
+  "determinations[].rules[].answers[].looks[].listed[].of.had.handed.from": "fact",
+  "determinations[].rules[].answers[].looks[].listed[].of.had.handed.on": "other",
   "determinations[].rules[].answers[].looks[].listed[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].looks[].listed[].reaches": "other",
   "determinations[].rules[].answers[].looks[].listed[].year.words": "quoted",
@@ -247,6 +255,11 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].leftOut[].question": "other",
   "determinations[].rules[].leftOut[].says": "reason",
   "determinations[].rules[].list.list": "other",
+  // What an open word of the rule comes to is told as fact, with what shows it, and the pieces are the rule's own.
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  "determinations[].rules[].open.says[].says": "fact",
+  "determinations[].rules[].open.unsettledOn": "other",
+  "determinations[].rules[].open.words[]": "other",
   "determinations[].rules[].overriddenBy[]": "other",
   "determinations[].rules[].part.key": "other",
   "determinations[].rules[].part.notLookedAt[]": "other",
@@ -328,8 +341,10 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "materials[].title": "quoted",
   "materials[].travels.citedAs": "other",
   "materials[].travels.howToRead": "fact",
+  "outcomes[].dated.words": "quoted",
   "outcomes[].on": "other",
   "outcomes[].says": "fact",
+  "outcomes[].shows.words": "quoted",
   "people[].beside": "reason",
   "people[].name": "other",
   "people[].title": "fact",
@@ -408,6 +423,9 @@ function givenBy(document: CaseDocument): () => readonly string[] {
         .map(({ words }) => words),
       ...questions.flatMap(({ quotes }) => quotes),
     ]),
+    ...undoneIn(document)
+      .flatMap(wordsUndoing)
+      .map(({ words }) => words),
   ];
   const length = held.reduce((sum, one) => sum + one.length, 0);
   let left = LOOKED_THROUGH;

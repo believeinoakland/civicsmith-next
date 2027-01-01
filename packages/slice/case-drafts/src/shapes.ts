@@ -1,5 +1,6 @@
 // The shapes case-drafts' arguments have, read from outside. A reader checks only what each argument is; what it holds
 // is judged by the act itself.
+import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { type Outcome, parseSha256 } from "@civicsmith/kernel-grammar";
 import { parseDraftMark } from "@civicsmith/kernel-work";
@@ -64,12 +65,45 @@ const as = word("fact", "opinion", "question", "own_reason", "commentary", "narr
 const sentences = list(record({ text, cites, as, framedBy: orNull(statement) }));
 const proposed = list(record({ text, cites: list(cite), as, framedBy: orNull(statement) }));
 
+const optionally =
+  (name: string, check: Check, of: Check): Check =>
+  (value) => {
+    if (!isObject(value) || !Object.hasOwn(value, name)) return of(value);
+    const { [name]: its, ...rest } = value;
+    return check(its) && of(rest);
+  };
+/** What may show a statement on a rule's open words. */
+const showing = either(
+  record({ to: word("finding"), question: text }),
+  record({ to: word("leg"), question: text, leg: text }),
+  record({ to: word("material"), document: text, capture: orNull(digest) }),
+  record({ to: word("calculation"), calculation: text }),
+  record({ to: word("timeline"), occurrence: text }),
+);
+const open = record({
+  words: list(text),
+  says: list(
+    record({
+      is: word("can_be_read", "did", "office_reads", "written_by", "gained", "bore"),
+      says: text,
+      cites: list(either(showing, record({ keep: record({ in: whole, cite: whole }) }))),
+    }),
+  ),
+  unsettledOn: orNull((value) => typeof value === "string" && isCalendarDate(value)),
+});
+
 const WORDS: Readonly<Record<Exclude<DraftPart, (typeof SENTENCE_PARTS)[number]>, Check>> = {
   title: text,
   area: text,
   addressed: record({ to: text, for: text }),
   findings: list(either(record({ role, question: text }), record({ role, key: text }))),
-  rules: list(either(record({ determination: text, norm: text, portion: orNull(text) }), record({ key: text }))),
+  rules: list(
+    optionally(
+      "open",
+      orNull(open),
+      either(record({ determination: text, norm: text, portion: orNull(text) }), record({ key: text })),
+    ),
+  ),
   timeline_out: list(either(record({ event: text }), record({ key: text }))),
   left_out: record({ sentences, exclusions: list(record({ key: orNull(text), what: text, why: text })) }),
   disclosures: list(

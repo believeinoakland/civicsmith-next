@@ -381,6 +381,7 @@ const inputFigures: Shape<InputFigures> = object<InputFigures>({
     ),
   }),
   chosen: orNull(figuresChosen),
+  workedOut: orAbsent(yes),
 });
 
 const termsForm = { counts: text, population: orNull(text), definition: orNull(text), measuresOn: orNull(dateTime) };

@@ -6,7 +6,7 @@ import { documentsGone } from "@civicsmith/intake-withholding";
 import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerRun, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { askHold, sql, type Transaction } from "@civicsmith/kernel-store";
+import { askHold, askHoldOf, sql, type Transaction } from "@civicsmith/kernel-store";
 import { dropLater } from "./arriving.ts";
 import { dropOldDays } from "./bounds.ts";
 import { clearItem } from "./cleared.ts";
@@ -44,35 +44,41 @@ function clearsAt(state: InboxState, now: number): number | null {
 }
 
 /** Takes from each item whose document is gone everything its sender gave. The act that removed the document asked the
- *  litigation hold of it and left its tombstones; the item says the same of itself. */
+ *  litigation hold of it and left its tombstones; the item says the same of itself, and goes the way that one went:
+ *  nothing stops it here. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-function followGone(state: InboxState): boolean {
+async function followGone(state: InboxState): Promise<boolean> {
   const { gone } = documentsGone(state.given.withholding, gonePlace(state), BATCH);
-  for (const { position, document, ground, by, at, remains } of gone)
-    state.write(null, (tx) => {
-      for (const row of runIn(tx, sql`SELECT item FROM ${ITEM} WHERE document = ${document} AND expunged IS NULL`)) {
-        const item = String(row.item);
-        runIn(tx, sql`DELETE FROM ${CONTENT} WHERE item = ${item}`);
-        markRemoved(tx, item, { ground, by, at });
-        sayChanged(tx, item);
-      }
-      for (const capture of remains?.waits ?? [])
-        writeRemoval(state, tx, {
-          was: { document },
-          ground,
-          by,
-          at,
-          hold: "none",
-          reason: null,
-          capture,
-        });
-      setPlace(tx, "gone", position);
-    });
+  for (const { position, document, ground, by, at, remains } of gone) {
+    const asking = { over: { form: "whole" }, ground: ground.ground, follows: document } as const;
+    await askHoldOf(state.given.store, asking, () =>
+      state.write(null, (tx) => {
+        for (const row of runIn(tx, sql`SELECT item FROM ${ITEM} WHERE document = ${document} AND expunged IS NULL`)) {
+          const item = String(row.item);
+          runIn(tx, sql`DELETE FROM ${CONTENT} WHERE item = ${item}`);
+          markRemoved(tx, item, { ground, by, at });
+          sayChanged(tx, item);
+        }
+        for (const capture of remains?.waits ?? [])
+          writeRemoval(state, tx, {
+            was: { document },
+            ground,
+            by,
+            at,
+            hold: "none",
+            reason: null,
+            capture,
+          });
+        setPlace(tx, "gone", position);
+      }),
+    );
+  }
   return gone.length > 0;
 }
 
-/** Clears what was discarded long enough ago, unless any hold stands or none can be asked about. */
+/** Clears what was discarded long enough ago, unless none can be asked about a hold; while one stands a locked copy stays. */
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 async function clearDiscards(state: InboxState): Promise<boolean> {
@@ -148,7 +154,7 @@ function tidy(state: InboxState): boolean {
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 async function clear(state: InboxState): Promise<boolean> {
-  const gone = followGone(state);
+  const gone = await followGone(state);
   const cleared = await clearDiscards(state);
   const tidied = tidy(state);
   const dropped = await dropFiles(state);

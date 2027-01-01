@@ -15,15 +15,18 @@ import {
   type Event,
   type EventWindow,
   eventDetails,
+  eventListed,
   eventsConcerning,
   eventsRemoved,
 } from "@civicsmith/substrate-time";
 import type { ChainMade } from "./chain.ts";
 import { daySaid, isTime } from "./cited.ts";
+import { isAnother } from "./event-apart.ts";
 import type { EventHere, Stated } from "./making.ts";
 import { citeKey, type Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
 import { EVENT_STANDS, EVENTS, PUT_OFF, publishedSaid } from "./said.ts";
+import { ownSightOfRules } from "./seen.ts";
 import { eventsOut } from "./timeline-out.ts";
 
 type Timeline = CaseDocument["timeline"];
@@ -107,6 +110,29 @@ function statedBy(
   return { said: [dated, ...said], of: new Set(links.map(({ entity }) => entity)) };
 }
 
+type Told = {
+  readonly event: Event;
+  readonly isOwn: boolean;
+  readonly status: NonNullable<Event["status"]>;
+  readonly told: NonNullable<ReturnType<typeof statedBy>>;
+};
+/** An event as the documents of the case tell it: as the call has it, a document that is limited to other projects and that
+ *  the case carries included; or, where something outside the case gives its day or how it stands to the call, as the
+ *  project's own papers have it, as every owner does who may not see that. What tells it otherwise is said besides
+ *  (`rule-apart.ts`). `null` where neither is told by documents of the case. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function toldAs(making: Making, event: Event, about: ReadonlySet<string>): Told | null {
+  const { state, project } = making;
+  const own = eventListed(state.given.time, ownSightOfRules(state, project), event.id);
+  const as = (one: Event | null): Told | null => {
+    const told = one === null || one.status === null ? null : statedBy(making, one, about);
+    if (one === null || one.status === null || told === null) return null;
+    return { event: one, isOwn: own !== null && !isAnother(state, own, one), status: one.status, told };
+  };
+  return as(event) ?? as(own);
+}
+
 /** Every place of a document of the case by which an event is held: where a paper gives its day, and where it states what
  *  happened. */
 const heldAt = (making: Making, { attestations }: Event): EventHere["from"] =>
@@ -126,10 +152,13 @@ const heldAt = (making: Making, { attestations }: Event): EventHere["from"] =>
 export function timelineStated(making: Making, chain: ChainMade): Timeline | null {
   const { given } = making.state;
   const about = new Set<string>();
-  for (const { question } of chain.pins) {
+  const asked: { readonly finding: string; readonly about: ReadonlySet<string> }[] = [];
+  for (const { question, role } of chain.pins) {
     const read = questionOf(given.inquiries, making.ctx, question);
     if (!read.ok) return null;
-    for (const subject of read.value.about) if ("entity" in subject) about.add(subject.entity);
+    const its = read.value.about.flatMap((subject) => ("entity" in subject ? [String(subject.entity)] : []));
+    for (const one of its) about.add(one);
+    if (role !== null) asked.push({ finding: question, about: new Set(its) });
   }
   const events = new Map<string, { readonly event: Event; readonly about: Map<string, string | null> }>();
   for (const id of about) {
@@ -152,17 +181,18 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
   }
   const out = new Set(eventsOut(making.asked).map(making.eventNow));
   const theyDid: (Placed & { readonly here: EventHere })[] = [];
-  for (const { event, about } of events.values()) {
-    making.restsOnLeft({ event: event.id }, event.removed);
-    const told = event.status === null ? null : statedBy(making, event, new Set(about.keys()));
-    if (event.status === null || told === null) making.rests.leftOut.events += 1;
+  for (const { event: read, about } of events.values()) {
+    making.restsOnLeft({ event: read.id }, read.removed);
+    const its = toldAs(making, read, new Set(about.keys()));
+    if (its === null) making.rests.leftOut.events += 1;
     else {
+      const { event, isOwn, status, told } = its;
       const when = dateGiven(event) as DateTime | null;
       const kind = EVENTS[event.kind];
       const { said, of } = told;
       const names = new Set([...about].flatMap(([id, label]) => (label === null || !of.has(id) ? [] : [label])));
       const what = [kind, ...(names.size > 0 ? [`concerning ${[...names].join(", ")}`] : [])].join(", ");
-      const stands = event.putOff ? PUT_OFF : EVENT_STANDS[event.status];
+      const stands = event.putOff ? PUT_OFF : EVENT_STANDS[status];
       const item = { when, what: `${what}${stands}.`, source: { material: said[0].stated } };
       theyDid.push({
         id: event.id,
@@ -170,7 +200,8 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
         item,
         here: {
           ...{ id: event.id, item, plain: `${kind}${stands}.` },
-          ...{ isOut: out.has(event.id), from: heldAt(making, event), saidBy: said.map(({ stated }) => stated) },
+          finding: asked.find((one) => [...about.keys()].some((id) => one.about.has(id)))?.finding ?? null,
+          ...{ isOwn, isOut: out.has(event.id), from: heldAt(making, event), saidBy: said.map(({ stated }) => stated) },
         },
       });
     }

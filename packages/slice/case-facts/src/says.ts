@@ -17,6 +17,7 @@ import {
   type Worked,
 } from "@civicsmith/found-rule-questions";
 import type { ActSaid } from "../contract.ts";
+import { grouped, moneyWords } from "./money-words.ts";
 
 // Every mark that is drawn as a double quotation mark or can be taken for one; the single ones, of which two together
 // are drawn as a double; and what may stand between two unseen. They are listed and not asked of the runtime by property,
@@ -47,13 +48,11 @@ const joined = (all: readonly string[], last: "and" | "or"): string =>
   all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${last} ${all.at(-1)}`;
 const daysWords = (days: readonly string[]): string => joined(days.map(dayWords), "and");
 
-/** An amount as a reader writes it: "$72,000", "EUR 72,000", "5%", "40 acres". */
+/** An amount as a reader writes it: "$72,000", "£72,000", "5%", "40 acres". */
 function amount(signed: string, { unit, currency }: Figure): string {
-  const [whole = "", part] = signed.replace("-", "").split(".");
-  const digits = `${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${part === undefined ? "" : `.${part}`}`;
-  const money = currency === undefined ? digits : currency === "USD" ? `$${digits}` : `${currency} ${digits}`;
-  const minus = signed.startsWith("-") ? "-" : "";
-  return `${minus}${money}${unit === undefined ? "" : unit === "percent" ? "%" : ` ${unit}`}`;
+  const plain = `${signed.startsWith("-") ? "-" : ""}${grouped(signed.replace("-", ""))}`;
+  const amounts = currency === undefined ? plain : moneyWords(signed, currency);
+  return `${amounts}${unit === undefined ? "" : unit === "percent" ? "%" : ` ${unit}`}`;
 }
 // canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
 function figureWords(figure: Figure): string {
@@ -100,6 +99,11 @@ function questionSaid(question: RuleQuestion, { says, blanks }: Saying): string 
   return `${question.asks} ${reads ?? "The evidence shows that it is so."}`;
 }
 
+/** That a no rests on a paper that an office handed to the team: the team's word, which Civicsmith didn't find itself. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+const handedSaid = ({ calls, from, on }: Worked["reads"][number]["handed"][number]): string =>
+  `This rests on a paper that the team says it was given, and that Civicsmith didn't fetch from the office itself: ${calls}, given by ${quoted(from)} on ${dayWords(on)}. One member says so, and another has looked at the paper and agrees.`;
+
 /** The questions whose days a day is counted from. */
 function countedFrom(from: DayFrom): readonly string[] {
   if (from.the === "question") return [from.question];
@@ -127,6 +131,16 @@ const OWN_TEST: ReadonlySet<NotReadCode> = new Set([
   "calendar_unsettled",
 ] as const);
 
+/** What would tell it: that a document was brought which doesn't tell it surely, and, of the kinds that weren't, what is
+ *  needed. */
+function toTell(calls: readonly string[], brought: readonly string[]): readonly string[] {
+  const needed = calls.filter((one) => !brought.includes(one));
+  return [
+    ...(brought.length > 0 ? [`Brought, without telling it surely: ${joined(brought, "and")}.`] : []),
+    ...(needed.length > 0 ? [`Needed to tell: ${joined(needed, "or")}.`] : []),
+  ];
+}
+
 /** That what would answer a question is held, in words that nothing is read from. */
 const unreadWords = ({ asks }: RuleQuestion): string =>
   `A sentence that would answer this holds words that can't be read surely: ${asks}`;
@@ -151,8 +165,7 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
     if (why.includes("words_unknown")) return [said, unreadWords(question)];
     // What was laid for it answers but for something else, so none of its documents is what lacks.
     if (why.every((code) => TOLD_APART.has(code))) return [said];
-    const calls = joined([...new Set(question.settledBy.map((one) => one.calls))], "or");
-    return [`${said} Needed to tell: ${calls}.`];
+    return [[said, ...toTell([...new Set(question.settledBy.map((one) => one.calls))], read.brought)].join(" ")];
   });
   return said.length > 0 ? said : ["The day that this is held against can be counted in more ways than one."];
 }
@@ -195,9 +208,7 @@ function neededWords(list: RuleList, worked: Worked, { needs, why, days, calls }
       ? []
       : days.length > 0 && absence !== null
         ? [`Needed to tell: ${absence.each.calls} of ${daysWords(days)}.`]
-        : calls.length > 0
-          ? [`Needed to tell: ${joined(calls, "or")}.`]
-          : []),
+        : toTell(calls, worked.reads.find((one) => one.question === question.question)?.brought ?? [])),
   ];
 }
 
@@ -261,7 +272,12 @@ export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): st
     `The act, in the team's words: ${quoted(act.what)}. The office, in the team's words: ${quoted(act.office)}.`,
     ...sayings(list, worked).map((one) => {
       const question = asked.get(one.question);
-      return question === undefined ? null : questionSaid(question, one);
+      if (question === undefined) return null;
+      // Each way that a keeper's writing shows is a no. It stands with that sentence, so no letter can cut it out, and each
+      // question that rests on one paper says so.
+      const read =
+        one.says === question.says.no ? worked.reads.find((its) => its.question === one.question) : undefined;
+      return [questionSaid(question, one), ...(read?.handed ?? []).map(handedSaid)].join(" ");
     }),
     ...states.bothWays.map(
       (key) => `The evidence answers this in two ways, and the outcome is the same by each: ${asked.get(key)?.asks}`,

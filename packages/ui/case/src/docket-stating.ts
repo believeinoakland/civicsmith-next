@@ -2,7 +2,8 @@
 // suggested, or a filing stated anew; and what the op is given from it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CameNamed, FiledWhere, FilingKind, FilingStated, HomeDetailsPrinted } from "@civicsmith/slice-docket";
+import type { CameNamed, FiledWhere, FilingKind, FilingStated } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted } from "@civicsmith/slice-docket-documents";
 import {
   type Choice,
   called,
@@ -64,10 +65,15 @@ export type Preset = {
   readonly drafted?: Extract<FilingStated, { kind: "outcome" }>["drafted"];
 };
 
-const chosenAt = ({ memory }: DocketView, { at, chosen }: Preset): Chosen => ({ ...chosen, ...memory.stating[at] });
+/** What a form is drawn from: what was chosen in it, and the way to choose. */
+type Filled = Pick<DocketView, "memory" | "remember">;
+const chosenAt = ({ memory }: Pick<Filled, "memory">, { at, chosen }: Preset): Chosen => ({
+  ...chosen,
+  ...memory.stating[at],
+});
 /** One of several to choose from, whose choice may bring more fields. */
 function pick(
-  view: DocketView,
+  view: Filled,
   preset: Preset,
   what: string,
   given: { readonly label: Phrase; readonly help?: Phrase; readonly one: readonly Choice[]; readonly menu?: true },
@@ -86,7 +92,8 @@ function pick(
     },
   });
 }
-const nameOf = (view: DocketView, preset: Preset, what: string): string => `${formOf(view, preset.at)}-${what}`;
+const nameOf = (view: Pick<Filled, "memory">, preset: Preset, what: string): string =>
+  `${formOf(view, preset.at)}-${what}`;
 const words = (
   view: DocketView,
   preset: Preset,
@@ -146,7 +153,7 @@ const finderIn = (view: DocketView, at: string): Parameters<typeof findingDocume
         ...{ looked: { at, words: to.looked }, documents: { ...documents, [at]: to.document } },
         // What was said of one document, as that anybody can get it, says nothing of another.
         ...(to.document?.id !== documents[at]?.id && {
-          stating: { ...stating, [at]: { ...stating[at], printed: "" } },
+          stating: { ...stating, [at]: { ...stating[at], printed: "", printedHome: "" } },
         }),
       }),
   };
@@ -280,6 +287,7 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
       ? words(view, preset, "summary", "screen.docket.summary", "screen.docket.summary-help")
       : pick(view, preset, "home", {
           label: "screen.docket.home",
+          help: "screen.docket.home-help",
           one: (["none", "not_to_show"] as const).map((value) => ({
             value,
             words: said(codeWord("docket.home-details", value)),
@@ -318,10 +326,10 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
 type Where = Extract<HomeDetailsPrinted, { readonly is: "public" }>["where"];
 export const gotAt = (where: Where): string => ("address" in where ? where.address : where.office);
 /** What a document of the team's own prints of where a person lives, by the member's reading; or where anybody can get it,
- *  so that nothing it prints holds it. */
+ *  and what of that stands in it all the same. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const printedField = (view: DocketView, preset: Preset): View =>
+export const printedField = (view: Filled, preset: Preset): View =>
   together(
     pick(view, preset, "printed", {
       label: "screen.docket.printed",
@@ -335,10 +343,16 @@ export const printedField = (view: DocketView, preset: Preset): View =>
       ? [
           placeField(view, preset, "address", "screen.case.home-public-at", "screen.case.home-public-at-help"),
           placeField(view, preset, "office", "screen.case.home-public-office"),
+          pick(view, preset, "printedHome", {
+            label: "screen.docket.printed-home",
+            help: "screen.docket.printed-home-help",
+            one: HOMES.map((value) => ({ value, words: said(codeWord("docket.home-details-public", value)) })),
+          }),
         ]
       : []),
   );
-const placeField = (view: DocketView, preset: Preset, what: "address" | "office", label: Phrase, help?: Phrase): View =>
+const HOMES = ["none", "covered", "to_cover"] as const;
+const placeField = (view: Filled, preset: Preset, what: "address" | "office", label: Phrase, help?: Phrase): View =>
   field({
     name: nameOf(view, preset, what),
     label,
@@ -347,9 +361,20 @@ const placeField = (view: DocketView, preset: Preset, what: "address" | "office"
     ...(what === "office" && { most: MOST.office }),
     ...(preset.starts?.[what] !== undefined && { starts: preset.starts[what] }),
   });
+/** What was said of anyone's home in a document of the team's own, beside a word that anybody can get it too. */
+export const printedSaid = (printed: HomeDetailsPrinted): ReturnType<typeof said> =>
+  printed.is !== "public"
+    ? said(codeWord("docket.home-details-printed", printed.is))
+    : printed.home
+      ? said(codeWord("docket.home-details-public", printed.home))
+      : said("screen.docket.printed-home-unsaid");
 /** What was chosen of it, `null` for nothing yet; an address goes before an office. */
-export const printedIn = (view: DocketView, preset: Preset, { typed }: Given): HomeDetailsPrinted | null | Missing => {
-  const is = chosenAt(view, preset).printed;
+export const printedIn = (
+  view: Pick<Filled, "memory">,
+  preset: Preset,
+  { typed }: Pick<Given, "typed">,
+): HomeDetailsPrinted | null | Missing => {
+  const { printed: is, printedHome } = chosenAt(view, preset);
   if (is === "none" || is === "covered" || is === "to_cover" || is === "private_list") return { is };
   if (is !== "public") return null;
   const [address, office] = [
@@ -357,7 +382,9 @@ export const printedIn = (view: DocketView, preset: Preset, { typed }: Given): H
     typed(nameOf(view, preset, "office")).trim(),
   ];
   if (address === "" && office === "") return missing("screen.docket.printed-where-needed");
-  return { is, where: address === "" ? { office } : { address } };
+  const home = HOMES.find((one) => one === printedHome);
+  if (home === undefined) return missing("screen.docket.printed-home-needed");
+  return { is, where: address === "" ? { office } : { address }, home };
 };
 export { document as documentField };
 
@@ -505,6 +532,7 @@ export function beginsAs(states: FilingStated): Begins {
       chosen: {
         ...(states.kind === "outcome" && { outcome: states.outcome }),
         ...(states.printed !== null && { printed: states.printed.is }),
+        ...(states.printed?.is === "public" && states.printed.home && { printedHome: states.printed.home }),
       },
       starts: {
         says: states.says,

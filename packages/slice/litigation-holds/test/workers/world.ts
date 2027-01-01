@@ -250,6 +250,7 @@ const started = starter("slice-litigation-holds", (w) => {
   const own = w.holds(LITIGATION_HOLDS_PACKAGE);
   const { authority } = w;
   const { preparing } = preparationOf(w);
+  const alone = new Map<string, Actor>();
   const holds = value(
     startLitigationHolds({
       store: own.store,
@@ -279,6 +280,7 @@ const started = starter("slice-litigation-holds", (w) => {
       activeMember: authority.activeMember,
       demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction(),
+      aloneIn: (project) => alone.get(project) ?? null,
       whole: w.whole,
       clock: w.clock,
       randomness: w.randomness,
@@ -297,11 +299,13 @@ const started = starter("slice-litigation-holds", (w) => {
     }),
   );
   value(registerRemovedUnderHold(holds, "slice-litigation-holds", holdsExpungedUnderHold(holds)));
-  return { holds, texts, gone, feed };
+  return { holds, texts, gone, feed, alone };
 });
 export const holdsOf = (w: World) => started(w).holds;
 /** The bundles that stand in for the texts of `slice/filings`, each with the action it is for. */
 export const textsOf = (w: World) => started(w).texts;
+/** Whose own matter alone a project has been since it was made, by its id. */
+export const aloneOf = (w: World) => started(w).alone;
 /** What stands in for another package's feed: what it removed under a hold, in order. */
 export const goneOf = (w: World) => started(w).gone;
 /** Whether that feed, which is read before this package's own, can't be read. */
@@ -334,8 +338,10 @@ export async function placed(
   on: HoldOnAsked,
   from: HoldFromAsked | null = null,
   who: Who = "ann",
+  tell: readonly Who[] = [],
 ): Promise<LitigationHoldId> {
-  return (await w.done(who, placeHold, { on, why: words("They threaten to sue."), from })).hold.hold;
+  const dispute = words("The lease of the pier.");
+  return (await w.done(who, placeHold, { on, why: words("They threaten to sue."), from, dispute, tell })).hold.hold;
 }
 export const release = (w: World, hold: string, who: Who = "ann") =>
   w.done(who, releaseLitigationHold, { hold, why: words("It was settled.") });

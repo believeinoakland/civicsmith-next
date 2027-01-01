@@ -229,15 +229,18 @@ export function overSeen(state: State, ctx: CallContext, over: RunContext): "see
   const letIn = gate(state.given.stances, ctx, over.item);
   return letIn.ok ? (letIn.value.reads === "opened" ? "opened" : "seen") : null;
 }
+/** Whether whoever sees what a run is over sees the run too: where its kind is shared, and it is not over the record
+ *  alone. */
+export const isShared = (run: Run): boolean => kindOf(run).shared && run.over.kind !== "record";
 /** As whom a call sees a run, or `null`: its member, and the run itself, whose credential acts for them; or a teammate,
- *  where its kind is shared, it is not over the record alone, and they see now what it is over. */
+ *  where it is shared, and they see now what it is over. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export function seenAs(state: State, ctx: CallContext, run: Run): "member" | "teammate" | null {
   if (run.run === null || run.work?.state === "opening") return null;
   if (ctx.run !== null) {
     if (ctx.run.id === run.run) return "member";
   } else if (run.member !== null && ctx.class === "interface" && ctx.caller === run.member) return "member";
-  if (!kindOf(run).shared || run.over.kind === "record") return null;
+  if (!isShared(run)) return null;
   return overSeen(state, ctx, run.over) === null ? null : "teammate";
 }
 /** The only way to a run for a call: one it may not see is not there for it. */

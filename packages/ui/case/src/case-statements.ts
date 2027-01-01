@@ -2,6 +2,7 @@
 // out or added.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { DraftSentence, DraftStatedAs } from "@civicsmith/slice-case-drafts";
 import {
   field,
@@ -136,28 +137,36 @@ function changing(
   );
 }
 
+const OF_OPEN = /^determinations\[\d+\]\.rules\[\d+\]\.open\.says\[\d+\]\.says$/;
 const PLACE = /^(?:statements\.([a-z_]+)|(account))\[\d+\]\.text$/;
 /** The part of the case in which a text stands that seems to be marked wrongly, by the path the check gives; `null` for
- *  any that is no sentence. */
+ *  any that is neither a sentence nor said of a rule's open words. */
 export function placeOfText(path: string): Phrase | null {
+  if (OF_OPEN.test(path)) return codeWord("case-drafts", "open_says");
   const [, statement, account] = PLACE.exec(path) ?? [];
   const part = (statement ?? account) as Told | "left_out" | undefined;
   return part === undefined ? null : codeWord("case-document", part);
 }
-/** That a sentence seems to be marked as what it isn't, and why, for an owner, by the last check of the case as a whole. */
+type Seems = Extract<CaseWant, { readonly want: "marking_confirmed" }>["seems"][number];
+/** That a text seems to be marked as what it isn't, and why, for an owner, by the last check of the case as a whole. */
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
-function seemsMarked(view: CaseView, part: Told | "left_out", { text, as }: DraftSentence): View | null {
+function seemsShown(view: CaseView, isIt: (one: Seems) => boolean): View | null {
   const want = valueIn(view.readings.check)?.given.wants.find((one) => one.want === "marking_confirmed");
-  const one = want?.seems.find((each) => {
-    const [, statement, account] = PLACE.exec(each.at) ?? [];
-    return (statement ?? account) === part && each.says === text && each.as === as;
-  });
+  const one = want?.seems.find(isIt);
   return one === undefined
     ? null
     : small(
         sentences(said("screen.case.marking-hint"), ...one.why.map((why) => said(codeWord("case-judging.seems", why)))),
       );
 }
+const seemsMarked = (view: CaseView, part: Told | "left_out", { text, as }: DraftSentence): View | null =>
+  seemsShown(view, (each) => {
+    const [, statement, account] = PLACE.exec(each.at) ?? [];
+    return (statement ?? account) === part && each.says === text && each.as === as;
+  });
+/** The same of a statement on a rule's open words. */
+export const openSeems = (view: CaseView, says: string): View | null =>
+  seemsShown(view, (each) => OF_OPEN.test(each.at) && each.says === says);
 
 type Wrap = (sentences: readonly unknown[]) => unknown;
 const bare: Wrap = (sentences) => (sentences.length === 0 ? null : sentences);

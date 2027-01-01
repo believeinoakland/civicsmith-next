@@ -2,7 +2,7 @@
 // the calendar are those of Port Ellery, the made-up place of tests.
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { writesSoFar } from "@civicsmith/kernel-store";
+import { type Actor, writesSoFar } from "@civicsmith/kernel-store";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -53,6 +53,8 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       organisations: organisationsOf(w),
       contribute: authority.contribute,
       joined: authority.joined,
+      activeMembers: () => [...w.here.members].flatMap(([name, one]) => (one.active ? [name as Actor] : [])),
+      isSourceUnnamed: (document) => unnamed.get(w)?.(document) === true,
       jurisdiction: () => w.jurisdiction(),
       view: () => {
         beforeEach.get(w)?.();
@@ -69,6 +71,9 @@ export const answersOf = starter("slice-norm-answers", (w) => {
 
 /** The days for which the team holds a correction of the calendar, of a world whose test names some. */
 export const correctedDays = new WeakMap<object, readonly string[]>();
+
+/** Which documents a person gave whom the team doesn't name, in a world whose test says so. */
+export const unnamed = new WeakMap<object, (document: string) => boolean>();
 
 /** What a test has done before each norm is worked out, as to stop the work there. */
 export const beforeEach = new WeakMap<object, () => void>();

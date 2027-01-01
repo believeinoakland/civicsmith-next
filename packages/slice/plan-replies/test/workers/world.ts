@@ -181,6 +181,7 @@ export const actionsOf = starter("the packages of actions", (w) => {
       caseDrafts: draftsOf(w),
       preparing: preparingOf(w),
       cases: () => null,
+      aloneIn: () => null,
     }),
   );
   const dates = value(

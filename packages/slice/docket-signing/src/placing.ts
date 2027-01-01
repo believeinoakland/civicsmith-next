@@ -15,14 +15,8 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import {
-  type EntryDid,
-  entryMoved,
-  type FilingId,
-  filingFor,
-  type PublicBySaid,
-  type StopsPlacing,
-} from "@civicsmith/slice-docket";
+import { type EntryDid, entryMoved, type FilingId, filingFor, type StopsPlacing } from "@civicsmith/slice-docket";
+import type { PublicBySaid } from "@civicsmith/slice-docket-documents";
 import {
   appendDocketEntry,
   type ClearedEntry,

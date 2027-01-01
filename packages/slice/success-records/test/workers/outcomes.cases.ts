@@ -204,7 +204,8 @@ export const Cases = casesObject({
   },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  "a cure by which the office undid the act is carried into no case, since a case has no words for it": async (
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  "a cure by which the office undid the act is carried too, dated by its document, and holds while it stands": async (
     state,
     env,
   ) => {
@@ -213,7 +214,10 @@ export const Cases = casesObject({
     const { piece: undone } = await canceled(w, { on: "2024-08-04", by: its.office });
     const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
     const { cure } = await w.done("ann", linkCure, linking);
-    assert.deepEqual([cure.stands, await why(w, its, { cure: cure.cure })], [true, "nothing_to_carry"]);
+    const one = await carried(w, its, { cure: cure.cure });
+    assert.deepEqual([one.on, one.shownBy, one.holds], ["2024-08-04", [{ piece: undone }], true]);
+    await w.done("ann", endCure, { cure: cure.cure, why: says("It is of another contract.") });
+    assert.deepEqual([await holds(w, its), await why(w, its, { cure: cure.cure })], [[false], "nothing_to_carry"]);
   },
 
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act

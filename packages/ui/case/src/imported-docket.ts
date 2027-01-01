@@ -124,6 +124,7 @@ function watching(view: ImportedView, of: Case): View {
               means: "screen.imported-case.watch-means",
               ...(!isMine && !isOpen && { tone: "primary" as const }),
               on: isOpen,
+              ...(!isOpen && { opens: [OPS.watchDocket] }),
               does: () => remember({ open: isOpen ? null : "watch" }),
             }),
             act(OPS.readDocketNow, { args: () => ({ imported }), ...told(view, OPS.readDocketNow) }),

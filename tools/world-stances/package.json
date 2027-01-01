@@ -16,6 +16,7 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-docket-documents": "workspace:*",
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",

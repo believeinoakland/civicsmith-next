@@ -35,7 +35,15 @@ import { accept, must, refuse } from "./outcome.ts";
 import { beside } from "./part-on.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { forceOn, provisionsOf, type Said, type Says } from "./provisions.ts";
-import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
+import {
+  adoptionsMadeBy,
+  bindingRemoved,
+  held,
+  listRemoved,
+  oneEach,
+  outsideHeldAt,
+  outsideHeldOf,
+} from "./removed.ts";
 import { calendarDate, json, text, textOrNull } from "./shapes.ts";
 import { adoptionEvents, adoptionStart, standing } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
@@ -680,6 +688,15 @@ export function adoptionsOf(
     ),
   );
 }
+
+/** The standing adoptions made by one of these norms, whatever they adopt. */
+// canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
+export const adoptionsBy: typeof C.adoptionsBy = (bindings, ctx, norms) => {
+  const state = BindingState.of(bindings).serve();
+  return adoptionsMadeBy(state, norms)
+    .filter((row) => rowSeen(state, ctx, "adoption", row))
+    .map((row) => text(row.id) as C.BindingFactId);
+};
 
 /** The same that may hold for a body on a day: its own, and then those of the bodies above it; none that had ended, and of
  *  each other whether it may have. */

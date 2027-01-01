@@ -5,12 +5,15 @@
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, OpName } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import {
   type Actor,
   askHold,
+  askHoldOf,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
+  type HoldAsking,
   type HoldFound,
   type Row,
   sql,
@@ -27,7 +30,7 @@ import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { type ExpungeAsked, parseExpunge } from "./parsing.ts";
 import { restsFor } from "./read.ts";
-import { inSession, type Run, runAt, runFor } from "./runs.ts";
+import { inSession, isShared, type Run, runAt, runFor } from "./runs.ts";
 import { requestOf, runIn, State } from "./state.ts";
 import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, RUN, UNWATCHED, WORDS } from "./tables.ts";
 import { accept, asText, lineOf, orNothing, refuse } from "./values.ts";
@@ -40,6 +43,20 @@ const WHOLE = { form: "whole" } as const;
  *  on anything at all can be asked of it. */
 export const holdOver = ({ project }: Pick<Run, "project">): HoldFound["over"] =>
   project === null ? WHOLE : { form: "bundle", bundle: project };
+/** What is asked of a run's rows as its member removes what they named: the words of one over no project are theirs
+ *  alone, unless it is shared. Of one over a project that they see no more the whole team is asked, so that no hold on that is told them. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const askingOf = (
+  run: Run,
+  { ground, by }: Act,
+  { sight: { projects } }: Pick<CallContext, "sight">,
+  named: string,
+): HoldAsking => ({
+  over: run.project === null || projects === "all" || projects.includes(run.project) ? holdOver(run) : WHOLE,
+  ground: ground.ground,
+  ...(run.project === null && run.member === by && !isShared(run) ? { own: { member: by, thing: named } } : {}),
+});
+type Act = Pick<ExpungingWith, "ground" | "by">;
 
 /** Expunges the rows of a key, and answers whether there were any. */
 export function removes(
@@ -72,23 +89,32 @@ export function keepExpunged(
   );
 }
 
-/** Has the web's part of a removal done: once with an answer of the hold's, and then for each thing that this left, with
- *  what the hold says of that, each in a transaction of its own; and answers by what any of it was kept. */
+/** Has the web's part of a removal done: once as it is asked, and then for each thing that this left, which is no longer
+ *  anybody's own, with what the hold says of that, each in a transaction of its own; and answers by what any of it was
+ *  kept. Whose act it is may see one of these no more, and no hold on it is told them then. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export async function removesWeb(
   state: State,
-  { ground, by }: Pick<ExpungingWith, "ground" | "by">,
-  over: HoldFound["over"],
+  { ground, by }: Act,
+  { own, ...asking }: HoldAsking,
   forgets: (tx: Transaction, expunging: ExpungingWith) => Outcome<WebForgotten, Kept>,
+  ctx: CallContext | null = null,
 ): Promise<Kept | null> {
   const asked = new Set<string>();
-  const ask = [over];
+  const ask = [asking.over];
   let kept: Kept | null = null;
   for (let next = ask.shift(); next !== undefined; next = ask.shift()) {
     const name = next.form === "whole" ? "" : next.bundle;
     // What was asked of once and is left all the same stays by that answer.
     if (asked.has(name)) continue;
     asked.add(name);
-    const went = await askHold(state.given.store, next, (hold: HoldAnswer) =>
+    const unseen =
+      ctx !== null &&
+      next !== asking.over &&
+      next.form === "bundle" &&
+      !heldAndVisible(state.given.record, ctx, next.bundle).ok;
+    const whose = own !== undefined && next === asking.over ? { own } : {};
+    const went = await askHoldOf(state.given.store, { ...asking, over: next, unseen, ...whose }, (hold: HoldAnswer) =>
       state.transact(by, (tx) => forgets(tx, { ground, by, hold })),
     );
     if (went.ok) ask.push(...went.value.left);
@@ -191,8 +217,10 @@ export function removesTurns(
  *  by what a hold says of that one's project. It answers by what any of it was kept. */
 async function removesGivenBack(
   state: State,
-  { ground, by }: Pick<ExpungingWith, "ground" | "by">,
+  ctx: CallContext,
+  { ground, by }: Act,
   id: string,
+  named: string,
   reason: string,
 ): Promise<Kept | null> {
   let kept: Kept | null = null;
@@ -201,7 +229,7 @@ async function removesGivenBack(
     const run = runAt(state, Number(n));
     const asked = run === null ? null : (askedOf(state, run, 1)?.asked ?? null);
     if (run === null || asked === null || !("before" in asked) || !asked.before.some(said)) continue;
-    const went = await askHold(state.given.store, holdOver(run), (hold) =>
+    const went = await askHoldOf(state.given.store, askingOf(run, { ground, by }, ctx, named), (hold) =>
       state.transact(by, (tx): Outcome<boolean, Kept> => {
         const now = runAt(state, run.n);
         const removed = now === null ? accept(false) : removesTurns(state, tx, now, said, { ground, by, hold });
@@ -298,13 +326,15 @@ async function removesAll(
   state: State,
   ctx: CallContext,
   what: ExpungeAsked["what"],
-  { n, run: id, project }: Run,
-  { ground, by }: Pick<ExpungingWith, "ground" | "by">,
+  of: Run,
+  { ground, by }: Act,
   reason: string,
 ): Promise<Outcome<NotRemoved | null, NotRemoved>> {
   const { store } = state.given;
-  const over = holdOver({ project });
-  const removed = await askHold(store, over, (hold) =>
+  const { n, run: id } = of;
+  const named = "run" in what ? what.run : what.find;
+  const asking = askingOf(of, { ground, by }, ctx, named);
+  const removed = await askHoldOf(store, asking, (hold) =>
     state.transact(ctx, (tx): Outcome<boolean, NotRemoved> => {
       const now = judge(state, ctx, what);
       if (!now.ok) return now;
@@ -317,10 +347,10 @@ async function removesAll(
   if (id === null) return accept(null);
   // What of it was given back elsewhere, and what it had of the web, go last, so that the act, given again after a stop,
   // finds what is left of them.
-  const given = await removesGivenBack(state, { ground, by }, id, reason);
-  const kept = await removesWeb(state, { ground, by }, over, (tx, expunging) =>
-    forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging),
-  );
+  const given = await removesGivenBack(state, ctx, { ground, by }, id, named, reason);
+  const forgets = (tx: Transaction, expunging: ExpungingWith) =>
+    forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging);
+  const kept = await removesWeb(state, { ground, by }, asking, forgets, ctx);
   return accept(given ?? kept);
 }
 

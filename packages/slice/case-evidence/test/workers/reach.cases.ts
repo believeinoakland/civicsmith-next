@@ -177,7 +177,7 @@ export const Cases = casesObject({
         ...{ kind: "derived_connection", id: met.id, relationship: metBy, from: met.from, to: met.to },
         ...met.derivation,
       } as never;
-      const behind = async (who: "ann" | "bo") => C.connectionBehind(evidenceOf(w), await w.as(who), target);
+      const behind = async (who: "ann" | "bo") => C.connectionBehind(evidenceOf(w), await w.as(who), TIPS, target);
       const ann = value(await behind("ann"));
       assert.deepEqual([...ann.documents].sort(), [report, kept].sort());
       assert.deepEqual(ann.is === "duty_met" && [ann.by, ann.event, ann.undocumented, ann.withheld], [
@@ -188,6 +188,10 @@ export const Cases = casesObject({
       ]);
       const bo = await behind("bo");
       assert.equal(bo.ok ? "seen" : bo.code, "connection_unseen");
+      // Of a case of the project that has both, by its own papers; of one that lacks the event's, by what the call sees.
+      const mine = value(C.connectionBehind(evidenceOf(w), await w.as("ann"), MINE, target));
+      assert.deepEqual(mine, { ...ann, ofProject: true });
+      assert.equal(ann.is === "duty_met" && ann.ofProject, false);
     },
 
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
@@ -289,7 +293,7 @@ export const Cases = casesObject({
         return w.done("ann", chooseMention, { connection, end, reference: named(of.letter, para) } as never);
       };
       const read = async (target: never) => {
-        const behind = value(C.connectionBehind(evidenceOf(w), await w.as("ann"), target));
+        const behind = value(C.connectionBehind(evidenceOf(w), await w.as("ann"), TIPS, target));
         return behind.is === "named_alike" ? behind : assert.fail(behind.is);
       };
       await says(of.other, 0);

@@ -567,6 +567,20 @@ export function putOffInZone(kept: string, row: string, was: string, zone: strin
   return canonicalJson({ days: read(days), after, said: Object.fromEntries(before) } as unknown as JsonValue);
 }
 
+/** What a status keeps, as JSON, without what attestations of another act gave or stated, as once two are parted that
+ *  were one when it was recorded: neither was ever put off from the other's day. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export function putOffWithout(kept: string, isOther: (by: string) => boolean): string {
+  const { days, after, said } = json<PutOff>(kept);
+  const own = (given: readonly DayGiven[]) => given.filter(({ by }) => !isOther(by));
+  const before = Object.entries(said).filter(([, { by }]) => !isOther(by));
+  const left = new Set(before.map(([seq]) => Number(seq)));
+  const stays = (numbers: readonly number[]) => numbers.filter((seq) => left.has(seq));
+  const held = before.map(([seq, one]) => [seq, { ...one, days: one.days && own(one.days), after: stays(one.after) }]);
+  const now = { days: own(days), after: stays(after), said: Object.fromEntries(held) };
+  return canonicalJson(now as unknown as JsonValue);
+}
+
 /** The day an event was put off from by a status that kept this, as the call may see it; `null` where, for it, the event
  *  held none. A limited document's date is told neither by the answer nor by a change in it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility

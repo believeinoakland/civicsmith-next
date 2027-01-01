@@ -7,7 +7,7 @@ import { type ConsumerRun, type ConsumerSpec, parsePhase } from "@civicsmith/ker
 import {
   abandonFile,
   acquireClaim,
-  askHold,
+  askHoldOf,
   type Claim,
   deletePublishedFile,
   type HoldAnswer,
@@ -150,10 +150,18 @@ export async function dropUpload(kernel: Kernel, { case: of, edition }: EditionR
   return !upload.ok || (await abandonFile(kernel.start.files, upload.value)).ok;
 }
 
-/** Records, the first time, that something deleted goes while a hold stands or can't be asked. */
+/** Records, the first time, that something deleted goes while a hold stands or can't be asked. Once a judge of locks is
+ *  registered, the store doesn't tell whether one stands, and it is recorded at every deletion, hold or none, that this
+ *  isn't known: whoever keeps the holds looks which stood then. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function noteHold(kernel: Kernel, tx: Transaction, { by, what }: Owed, { stands }: HoldAnswer): void {
-  if (stands === false) return;
+function noteHold(
+  kernel: Kernel,
+  tx: Transaction,
+  { by, what }: Owed,
+  { stands }: HoldAnswer,
+  isJudged: boolean,
+): void {
+  if (stands === false && !isJudged) return;
   const told = kernel.one(
     sql`SELECT 1 AS told FROM ${REMOVED_UNDER_HOLD} WHERE by_case = ${by.case} AND by_entry = ${by.entry}`,
   );
@@ -162,17 +170,17 @@ function noteHold(kernel: Kernel, tx: Transaction, { by, what }: Owed, { stands 
     "document" in what
       ? what.document.map(({ at, material }) => ({ from_edition: at.edition, material }))
       : [{ from_edition: 0, material: "" }];
-  const hold = stands === null ? "unknown" : "in_place";
+  const hold = stands === true && !isJudged ? "in_place" : "unknown";
   const at = kernel.now();
   for (const one of from) add(tx, REMOVED_UNDER_HOLD, { by_case: by.case, by_entry: by.entry, ...one, hold, at });
 }
 
 /** Asks the hold, and records one that stands under the key that signed the deletion. */
 const underHold = (kernel: Kernel, owed: Owed): Promise<void> =>
-  askHold(kernel.start.store, { form: "whole" }, (hold) => {
+  askHoldOf(kernel.start.store, { over: { form: "whole" }, ground: owed.ground.ground }, (hold, isJudged) => {
     must(
       kernel.write(keyAsActor(owed.key), (tx): Outcome<true, never> => {
-        noteHold(kernel, tx, owed, hold);
+        noteHold(kernel, tx, owed, hold, isJudged);
         return accept(true);
       }),
       "that something deleted goes under a hold",

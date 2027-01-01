@@ -63,7 +63,9 @@ export const itsWords = (path: readonly string[]): boolean => {
   const isOfRecord =
     ["materials", "leftOut"].includes(part ?? "") ||
     path.includes("standard") ||
-    (part === "determinations" && (within === "rules" || within === "norms"));
+    (part === "determinations" && (within === "rules" || within === "norms")) ||
+    // What a document says to show an act undone.
+    (part === "outcomes" && (within === "shows" || within === "dated"));
   return !isOfRecord && isItsWords(path);
 };
 

@@ -32,7 +32,9 @@
 // rule by rule; what is said of one follows from the evidence, whole. One prepared goes by the choice it was prepared
 // with. A rule left out that points the other way than one that is stated is judged in the rounds as well, and its papers
 // are only judged: they are never carried, and wanted of nobody. Each is judged as it would be were the rule put in, so
-// one of which only passages might go, or of which that can't be told, holds that rule back, and no other.
+// one of which only passages might go, or of which that can't be told, holds that rule back, and no other. What the owners
+// say of a rule's open words (`DraftOpen` of `slice/case-drafts`) stands beside it where the case gives its words, brings no
+// paper, and is judged like the case's sentences; that a case prepared says it otherwise than the draft does now is no fault.
 //
 // What a case states of a rule and which documents it carries turn on each other. So before
 // it is composed that is settled, in rounds that state nothing and tell nobody anything:
@@ -188,12 +190,13 @@ import type {
 import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { Contradictions } from "@civicsmith/slice-contradiction";
-import type { Docket } from "@civicsmith/slice-docket";
+import type { DocketDocuments } from "@civicsmith/slice-docket-documents";
 import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { Looks } from "@civicsmith/slice-looks";
 import type { Network } from "@civicsmith/slice-network";
+import type { NormAnswers } from "@civicsmith/slice-norm-answers";
 import type { OpenedTo, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { PublicRead } from "@civicsmith/slice-public-read";
@@ -203,6 +206,7 @@ import type { Registers } from "@civicsmith/slice-registers";
 import type { Renditions } from "@civicsmith/slice-renditions";
 import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
+import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { LikeCases } from "@civicsmith/substrate-like-cases";
 import type { Money } from "@civicsmith/substrate-money";
@@ -278,11 +282,12 @@ export type CaseChecksStart = {
   readonly caseDrafts: CaseDrafts;
   readonly copies: ReviewCopies;
   readonly docketSigning: DocketSigning;
-  readonly filings: Docket;
+  readonly docketDocuments: DocketDocuments;
   readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
   readonly stances: ProjectStances;
+  readonly answers: NormAnswers;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
   readonly citing: Citing;
@@ -310,6 +315,7 @@ export type CaseChecksStart = {
   readonly norms: Norms;
   readonly bindings: NormBindings;
   readonly standards: Standards;
+  readonly calendar: Calendar;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
   readonly cover: CoverReader;
@@ -330,7 +336,7 @@ export type CaseChecksStart = {
 
 /** Takes what this package is given; gives `slice/review-copies` its composer (`registerDraftComposer`), by which a
  *  review copy shows the evidence of a draft and what is missing from it, and `slice/docket-signing` what a case signed
- *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`), `slice/docket` what a
+ *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`), `slice/docket-documents` what a
  *  document holds of a standard that is sold (`registerSoldTexts`), by the judgment a case is held to, and
  *  `substrate/norms` what tells of documents' texts (`registerTextsRead`); provides every op below; and returns the
  *  handle, or refuses. Called once, by the composition root, after `startCaseEvidence` of `slice/case-evidence`. It has
@@ -372,12 +378,15 @@ export type NotAskedAgain = "not_asked_again";
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
  *    publisher's words on it, if any, are the draft's. So too, by its `EndUnshown` and without any such words, that
  *    something not open to all the project tells otherwise whether, or when, the law behind a cited duty had ended,
- *    or, by its `RuleUnshown`, whether a rule that the case speaks of was in force or bound the office;
+ *    or, by its `RuleUnshown`, whether a rule that the case speaks of was in force or bound the office, or when an act
+ *    or an event was, or that it took place;
  *  - a document a relied-on finding rests on of whose capture the case can't show all that would confirm it (`Lacking`
  *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
  *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
  *    made is one like any other. It is taken only once that was asked for again (`readyEvidence`); a timestamp that
- *    waits for a day to end counts as asked, and so does an archive's copy nobody had asked for;
+ *    waits for a day to end counts as asked, and so does an archive's copy nobody had asked for. A timestamp over the
+ *    archive file that the document was cut from is enough where that file goes with the case, and nothing where it
+ *    doesn't, as where another file of it holds the text of a standard that is sold;
  *  - in a member's own matter, that nothing in the case as it was shown is about a private person the matter concerns.
  *
  *  Or takes `personFacts`: that what was found (`PersonFactFound` of `slice/case-check-forms`) and the case's own words
@@ -573,16 +582,22 @@ export type CaseMoved = {
  *  shipped no more (`ruleFiles`) is `determination_changed`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
- *  again. Six don't say so much:
+ *  again. Seven don't say so much:
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or one held irreconcilable
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it. That something not open to all the project
- *    tells the end of a cited duty's law otherwise (`EndUnshown`), or how a rule stood (`RuleUnshown`), is in no feed
- *    either: `conflict_moved` once it does no more, and nothing where it only tells another day. Of a rule it is
- *    `untold` once the two differ otherwise than as the case was composed, since such a conflict may have come to be;
+ *    tells a cited duty otherwise (`EndUnshown`), or a rule, an act or an event (`RuleUnshown`), is in no feed either:
+ *    of any but a duty `conflict_moved` once it is told otherwise and wasn't as the case was composed, or is no more; of a duty
+ *    `conflict_moved` once nothing tells its law or its day otherwise any more, and `untold` at any other change of that,
+ *    since such a conflict may have come to be. Of what a finding beneath the case's own cites that is told to nobody, as
+ *    the case discloses no conflict of it.
+ *  - *What was recorded of a standard that the project's own sight doesn't see:* nothing, since whether it makes a
+ *    difference is asked so; `untold` where it is a norm whose text the case may have. And of a calculation that the project
+ *    reads, only how it stands by that sight is asked: that something else moved it is told to nobody. Nor is a line
+ *    between bodies that this sight doesn't see, or that leads from no body whose law a leg names.
  *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.
@@ -827,10 +842,11 @@ export const registerOutwardActs: (
 export type RecordEvidence =
   { readonly piece: PieceNamed } | { readonly question: QuestionId } | { readonly calculation: Id<"CALC"> };
 /** What of the record may carry a rule's outcome into this case, asked at once.
- *  - `mayGo`: `false` for a document held back from that rule, or from all; `true` for one that wasn't reached yet, which
+ *  - `mayGo`: `false` for a document held back from that rule, or from all, by which alone it is asked of what shows an act
+ *    undone (`null`), since that holds back nothing of the breach; `true` for one that wasn't reached yet, which
  *    is reached and judged before anything is composed.
  *  - `listed`: the fingerprint by which the case lists a document and the letter that its `Material` states of its
- *    capture, not lowered where its source is withheld; `null` where the case doesn't list it.
+ *    capture, not lowered where its source is withheld, with whether it is; `null` where the case doesn't list it.
  *  - `asCarried`: words read in a document as they stand in what travels of it: the same; or those of the part they stand
  *    in, with what is covered marked; `waits` while its copy or its text isn't there yet; and `null` where they can't be
  *    given, as where the copy leaves that part out, or an area of the photo is covered.
@@ -839,6 +855,8 @@ export type RecordEvidence =
  *    are of a text not known to be free and no finding relies on that passage, or they have what may be an address or a
  *    telephone number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as
  *    `mayGo` does.
+ *  - `shows`: whether the case carries something that shows it for its own findings, whatever its rules bring: a document
+ *    that a finding cites or rests on, or a finding of its own.
  *  - `toldAs`: how the case tells of a person whom its draft lists, by any name the record holds of them: their name, the
  *    title its owners chose, or both; `null` for anybody it doesn't list, who stands by the record's own name. It tells
  *    nothing of whether the case has a basis for them.
@@ -848,10 +866,11 @@ export type RecordEvidence =
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
 export type CarriedInCase = {
-  readonly mayGo: (document: Id<string>, of: RuleOf) => boolean;
+  readonly mayGo: (document: Id<string>, of: RuleOf | null) => boolean;
+  readonly shows: (evidence: RecordEvidence) => boolean;
   readonly listed: (
     document: Id<string>,
-  ) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null } | null;
+  ) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null; readonly isUnnamed?: true } | null;
   readonly asCarried: (read: WordsRead<Id<string>>) => WordsRead<Id<string>> | "waits" | null;
   readonly ruleWords: (
     norm: Id<string>,
@@ -905,11 +924,13 @@ export type RulesHad = {
  *  - `couldBring` gives every document that the chosen rules could bring, by which `registerDeterminations` fills the slot of
  *    `slice/case-evidence` (`registerRuleEvidence`).
  *  - `settles` answers at once, and alike for whoever prepares the case, of each rule that it would state: `brings`, the
- *    documents that the statement of an outcome names and, beside an outcome, those of the rule's own words; and
- *    `holdBack`, those by which it can't be stated as they travel (rule: the rules of a case). It asks `mayGo` of every
+ *    documents that the statement of an outcome names and, beside an outcome, those of the rule's own words, and the document that shows an act undone; and
+ *    `holdBack`, those by which it can't be stated as they travel (rule: the rules of a case), `isUnnamed` for one that an
+ *    office is said to have handed over while the case doesn't name its source. It asks `mayGo` of every
  *    document that the outcome, how the rule stood, of which bodies the office is part, or what is said of the act rests
  *    on. Of a determination that no finding of the case rests on, and that only an outcome carried names, it answers only
- *    while that outcome goes: where the breach, or the later act of a cure, isn't chosen or doesn't read so as stated,
+ *    while that outcome goes: where the breach, or the later act of a cure, isn't chosen or doesn't read so as stated, where the case can't show the
+ *    act of one undone, or where it would carry nothing that shows the outcome (`shows`, and what is brought),
  *    nothing of it is stated or brought. `states` is as `offices` takes it. `null` where something can't be told, when
  *    the part is unread. Beside these, where the case states of an act that a rule was followed or not followed, it asks
  *    `mayGo` and `asCarried` of the papers of each rule of that act that isn't chosen and points the other way; they hold
@@ -942,7 +963,7 @@ export type RulesHad = {
  *    its outcome was worked out from;
  *    `unmentioned`, what was left out of a question and is not mentioned in the case;
  *    `unbroken`, the outcomes carried whose breach the case doesn't state as one, and the cures whose later act it doesn't
- *    state as having followed the rule;
+ *    state as having followed the rule, or of which it can't show that the act was undone;
  *    `unshown`, the outcomes left out since the case carries nothing that shows them, though the record holds what does;
  *    `acts`, of each determination stated, the documents that give what is told of its act beside its kind and day, for
  *    whoever has a document's words left out of a copy; the event that its act is, by which one left out of the timeline
@@ -1016,7 +1037,7 @@ export type DeterminationsForCases = {
     within?: CallContext,
   ) => {
     readonly brings: readonly RuleEvidence[];
-    readonly holdBack: readonly (RuleOf & { readonly document: Id<string> })[];
+    readonly holdBack: readonly (RuleOf & { readonly document: Id<string>; readonly isUnnamed?: true })[];
   } | null;
   readonly read: (
     ctx: CallContext,

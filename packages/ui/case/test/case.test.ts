@@ -325,6 +325,7 @@ test("what was found of where a person lives says that it stays covered, and wha
       unheaded: [{ at: {} }],
       readsStreets: false,
       notLookedThrough: null,
+      holds: null,
     },
     ...{ checked: null, copy: null, cannot: null },
   };

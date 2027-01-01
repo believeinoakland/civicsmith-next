@@ -14,7 +14,7 @@ import type {
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
 import type { Say } from "@civicsmith/slice-case-words";
-import type { AgainstOfficeStated, CaseRule, RulesLeftOut, ShownBy } from "../contract.ts";
+import type { AgainstOfficeStated, CaseRule, OpenTells, OpenWords, RulesLeftOut, ShownBy } from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
 
 /** What these pieces ask of the case they stand in. `say` puts everything into one line (`sayInOneLine`). */
@@ -62,7 +62,7 @@ const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: 
   });
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-const readAlone = (teller: RuleTeller, read: Read): Item =>
+export const readAlone = (teller: RuleTeller, read: Read): Item =>
   item(
     readAt(teller, read),
     teller.unnamed(read.passage.document) ? [paragraph(teller.say("rule.source_unnamed"))] : [],
@@ -80,8 +80,8 @@ const calledIn = ({ titled }: RuleTeller, { calls }: Asked, { as, document }: Do
 const readThrough = ({ say }: RuleTeller, through: ReadThrough | null): readonly string[] =>
   through === null || through === "whole" ? [] : [say(`rule.through.${through}`)];
 
-/** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself,
- *  and its day. */
+/** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself, or
+ *  by whom the team says it was given, and its day. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): readonly (string | Item)[] {
   const { say } = teller;
@@ -95,6 +95,10 @@ function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): read
   return [
     ...(teller.unnamed(of.document) ? [say("rule.source_unnamed")] : []),
     ...(of.had === "from_body" ? [say("rule.had_from_body")] : []),
+    // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+    ...(typeof of.had === "string"
+      ? []
+      : [say("rule.had_handed", { from: of.had.handed.from, day: of.had.handed.on })]),
     ...readItem(teller, say("rule.laid_marks"), of.marks),
     ...day,
   ];
@@ -259,12 +263,34 @@ export const partLine = (say: Say, part: ListPart | null): string =>
     ? say("rule.whole")
     : say("rule.part", { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") });
 
+/** In which order the statements on a rule's open words are told: how they can be read and who wrote them, then what the
+ *  office did beside how it reads them, so that neither side stands far from the other, and who gained and who bore the cost. */
+const OPEN_TELLS: Readonly<Record<OpenTells, number>> = {
+  ...{ can_be_read: 0, written_by: 1, did: 2, office_reads: 3, gained: 4, bore: 5 },
+};
+/** What the team says of the words that a rule leaves open: whose words these are, then each statement with what shows
+ *  it, and that how the office reads them isn't told, where it isn't. */
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+function openItem({ say, shown }: RuleTeller, { words, says, unsettledOn }: OpenWords): Item {
+  const isReadingTold = says.some(({ is }) => is === "office_reads");
+  return item(say("rule.open", { words: words.map((one) => `“${one}”`).join("; ") }), [
+    paragraph(say("rule.open.whose")),
+    list([
+      ...[...says]
+        .sort((a, b) => OPEN_TELLS[a.is] - OPEN_TELLS[b.is])
+        .map((one) => item(say(`rule.open.${one.is}`, { says: one.says }), [paragraph(shown(one.shownBy))])),
+      ...(isReadingTold ? [] : [say("rule.open.no_reading")]),
+      ...(unsettledOn === null ? [] : [say("rule.open.unsettled", { day: unsettledOn })]),
+    ]),
+  ]);
+}
+
 /** One rule of a determination. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
   const { say } = teller;
-  const { words, heldIn, inForce, binding, rows } = rule;
+  const { words, heldIn, inForce, binding, rows, open } = rule;
   const held = [...new Set(heldIn.map((one) => one.document))].map(teller.document);
   return item(calledBy(say, rule), [
     list([
@@ -289,6 +315,7 @@ export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
             : [paragraph(say("determination.done", { says: did.says })), paragraph(teller.shown(did.shownBy))],
         ),
       ),
+      ...(open === undefined ? [] : [openItem(teller, open)]),
       ...("none" in rule ? [] : outcomeLines(teller, rule)),
     ]),
   ]);

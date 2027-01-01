@@ -8,8 +8,9 @@ import { beginOwnBrowserFetch } from "@civicsmith/intake-member-sign-ins";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, MINE, TIPS } from "@civicsmith/world-docket";
+import { ARCHIVE, COVERED_ARCHIVE } from "@civicsmith/world-docket/cases";
 import { type ArrivalShown, arrivalsToName, type CameNamed, fileToDocket } from "../../contract.ts";
-import { ARCHIVE, COVERED_ARCHIVE, type World, world } from "./world.ts";
+import { type World, world } from "./world.ts";
 
 const PICTURE = Uint8Array.from(
   atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),

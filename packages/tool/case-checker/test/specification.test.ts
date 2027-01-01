@@ -49,6 +49,7 @@ const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTh
 ];
 const SHOWN = { says: "a", shownBy: [{ notCarried: true }] } as const;
 const REF = { determination: 0, norm: 0 } as const;
+const READ = { passage: { document: MINUTES, extent: PAGE_3 }, words: "a", text: "own" } as const;
 const CARRIED = { on: "2026-09-01", ...SHOWN, carriedBy: { level: "team" }, carriedAt: instant() } as const;
 /** What a determination and each kind of outcome state. */
 const THING = { name: "b", numbers: [{ scheme: "s", value: "1" }] };
@@ -119,6 +120,7 @@ const JUDGED: readonly (CaseDetermination | CaseOutcome)[] = [
     how: "remedied",
   },
   { ...CARRIED, is: "cure", breach: REF, curedBy: REF },
+  { ...CARRIED, is: "undone", breach: REF, shows: READ, dated: READ },
 ];
 const TEXT = caseFileSpecification("civicsmith-case/1");
 const says = (word: string): boolean => TEXT.includes(word);

@@ -2,24 +2,29 @@
 // test of it states, files and brings in.
 import assert from "node:assert/strict";
 import type { InformationId } from "@civicsmith/intake-capture";
-import { beginUpload, captureAddress, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { recordGiver, recordWithdrawal } from "@civicsmith/intake-sources";
-import { approveRedaction, redactDocument, redactionsOf, registerRestingReader } from "@civicsmith/intake-withholding";
-import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { parseStoreName, purge, type Transaction, transact } from "@civicsmith/kernel-store";
+import {
+  DOCKET_DOCUMENTS_PACKAGE,
+  registerSoldTexts,
+  type SoldTextKnown,
+  type SoldTextReader,
+  startDocketDocuments,
+} from "@civicsmith/slice-docket-documents";
 import type { EditionRef, EntryBody } from "@civicsmith/slice-public-docket";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   aboveOf,
   actor,
   type World as Beneath,
-  bytesOf,
   type CallerName,
   startBeneathDocket,
   value,
 } from "@civicsmith/world-docket";
-import { OFFICE, published } from "@civicsmith/world-docket/cases";
+import { fetchedAt, OFFICE, published, redacted } from "@civicsmith/world-docket/cases";
 import { nextEntry, placeEntry } from "@civicsmith/world-published/publishers";
 import {
   DOCKET_PACKAGE,
@@ -31,25 +36,11 @@ import {
   fileToDocket,
   type RestsHeld,
   readFiling,
-  registerSoldTexts,
   restingReader,
-  type SoldTextKnown,
-  type SoldTextReader,
   startDocket,
 } from "../../contract.ts";
 
-const ABOVE = aboveOf([DOCKET_PACKAGE, MEMBER_SIGN_INS_PACKAGE]);
-
-const unpacked = (base64: string): Uint8Array => Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));
-/** An archive of two letters; the same with a street covered in the first; and the words of the second, which both
- *  hold alike. */
-export const ARCHIVE = unpacked(
-  "UEsDBBQAAAAAAAAAIlzSlZf9OwAAADsAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IDEyIEVsbSBTdHJlZXQgYW5kIHRoZSBsZWFzZSBpcyB3cm9uZy4KUEsDBBQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAb3RoZXIudHh0VGhlIHNlY29uZCBsZXR0ZXIgaW4gdGhlIGFyY2hpdmUgc2F5cyB0aGF0IHRoZSBsZWFzZSBpcyBmaW5lLgpQSwECFAMUAAAAAAAAACJc0pWX/TsAAAA7AAAACgAAAAAAAAAAAAAAgAEAAAAAbGV0dGVyLnR4dFBLAQIUAxQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAAAAAAAAAAACAAWMAAABvdGhlci50eHRQSwUGAAAAAAIAAgBvAAAAyAAAAAAA",
-);
-export const COVERED_ARCHIVE = unpacked(
-  "UEsDBBQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IFtjb3ZlcmVkXSBhbmQgdGhlIGxlYXNlIGlzIHdyb25nLgpQSwMEFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAABvdGhlci50eHRUaGUgc2Vjb25kIGxldHRlciBpbiB0aGUgYXJjaGl2ZSBzYXlzIHRoYXQgdGhlIGxlYXNlIGlzIGZpbmUuClBLAQIUAxQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAAAAAAAAAAACAAQAAAABsZXR0ZXIudHh0UEsBAhQDFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAAAAAAAAAAAAAIABXwAAAG90aGVyLnR4dFBLBQYAAAAAAgACAG8AAADEAAAAAAA=",
-);
-export const UNCOVERED = "The second letter in the archive says that the lease is fine.\n";
+const ABOVE = aboveOf([DOCKET_DOCUMENTS_PACKAGE, DOCKET_PACKAGE, MEMBER_SIGN_INS_PACKAGE]);
 
 type Kind = FilingStated["kind"];
 type Of<K extends Kind> = Extract<FilingStated, { readonly kind: K }>;
@@ -106,7 +97,14 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
   const w: Beneath = await startBeneathDocket(state, env, { above: ABOVE, resting: [DOCKET_PACKAGE.name] });
   const { publicDocket, ...gives } = w.gives;
   const { store, ops } = w.holds(DOCKET_PACKAGE);
-  const docket = value(startDocket({ ...gives, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }));
+  const documents = startDocketDocuments({
+    ...gives,
+    docket: publicDocket,
+    record: w.recordOf(DOCKET_DOCUMENTS_PACKAGE),
+  });
+  const docket = value(
+    startDocket({ ...gives, documents, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }),
+  );
   const known = new Map<string, SoldTextKnown>();
   const nothing = { heldBack: false, whole: false, lookWith: [], lacking: null };
   const whose = new Map<string, string | readonly string[]>();
@@ -115,7 +113,7 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
       whose.set(one.document, "case" in one ? one.case : one.sentHere());
       return known.get(one.document) ?? nothing;
     });
-  value(registerSoldTexts(docket, reads));
+  value(registerSoldTexts(documents, reads));
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   await w.open();
   const { finding: _, ...edition } = await published(w);
@@ -185,51 +183,6 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     letters += 1;
     return `Dear team, this is letter ${letters} about the lease.\n`;
   };
-  async function fetchedAt(address: string): Promise<InformationId> {
-    const outcome = await w.done("ann", captureAddress, {
-      address,
-      page: "as_served",
-      weighing: { classification: "fact", criticality: "supporting" },
-      purpose: { question: null, project: null },
-      archiveSave: "declined",
-      signIn: null,
-    });
-    assert.ok(outcome.outcome === "captured");
-    await w.settle();
-    return outcome.document as InformationId;
-  }
-  async function redacted(
-    document: string,
-    removes: "security" | "identity",
-    copy: string | Uint8Array,
-  ): Promise<InformationId> {
-    const bytes = typeof copy === "string" ? bytesOf(copy) : copy;
-    const { upload } = await w.done("ann", beginUpload, {
-      sha256: sha256(bytes),
-      bytes: bytes.length,
-      name: typeof copy === "string" ? "copy.txt" : "copy.zip",
-      mediaType: null,
-      arrival: { came: "given", from: "made by hand", where: null },
-      evidence: "document",
-      letter: "B",
-      weighing: { classification: "fact", criticality: "supporting" },
-      purpose: { question: null, project: null },
-      limitedTo: null,
-    } as never);
-    await w.done("ann", putUploadPart, { upload, index: 0, bytes });
-    const place = { at: "metadata", field: "Author" } as const;
-    const removals = [{ place, class: removes, reason: "it is not for everybody" }];
-    await w.done("ann", redactDocument, { document, removals, copy: { made: "by_member", upload } });
-    await w.settle();
-    const { redactions } = await w.done("ann", redactionsOf, { document });
-    const [made] = redactions;
-    assert.ok(made !== undefined);
-    const approve = { redaction: made.redaction, copyTo: "team", reason: "the rest can be read" } as const;
-    const approved = await w.done("ann", approveRedaction, approve);
-    assert.ok(approved.approved !== null);
-    return approved.approved.document;
-  }
-
   async function purged(document: string): Promise<void> {
     const target = { form: "bundle", bundle: document as Id<string> } as const;
     value(await purge(w.store, value(parseStoreName("oakland-team")), target));
@@ -268,8 +221,9 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     shown,
     filing,
     letter,
-    fetchedAt,
-    redacted,
+    fetchedAt: (address: string) => fetchedAt(w, address),
+    redacted: (document: string, removes: "security" | "identity", copy: string | Uint8Array) =>
+      redacted(w, document, removes, copy),
     purged,
     above,
     placed,

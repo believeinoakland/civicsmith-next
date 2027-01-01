@@ -42,6 +42,8 @@ export type Ruled = {
   readonly brings: readonly Brought[];
   /** Those by which it can't be stated as they travel. */
   readonly holdBack: readonly D[];
+  /** Those of them that an office is said to have handed over, and whose source the case doesn't name. */
+  readonly unnamed: readonly D[];
   /** Every document asked about. */
   readonly asked: ReadonlySet<D>;
   /** What lacks for an outcome, by all that counts in the project. */
@@ -230,6 +232,25 @@ export function asking(state: State, held: DeterminationHeld, norm: NormShown, c
  *  turns on, and how the act compares; by which steps is no part of it. */
 const comesTo = ({ states }: { readonly states: object }): string =>
   canonicalJson({ ...states, restsOn: null, bothWays: null } as JsonValue);
+/** The papers that members say an office handed to the team, and whose source the case doesn't name, by which nothing may be
+ *  stated: by whom and on what day one was given would tell of whoever gave it. Of a statement, those that it goes by so;
+ *  where there is none, those that it lacks for that. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+function handedUnnamed({ answers }: NormShown, statement: Statement | null, can: CarriedInCase): readonly D[] {
+  const stands = answers
+    .flatMap(({ laid }) => laid)
+    .filter(({ is, handed }) => is === "stands" && handed?.agreed != null);
+  const lacking = stands
+    .filter(({ handed }) => handed?.closed === "source_unnamed")
+    .flatMap(({ documents }) => documents.flatMap(({ document }) => document ?? []));
+  const used = (statement?.from.answers ?? [])
+    .flatMap(({ keeper }) => keeper)
+    .flatMap(({ of }) =>
+      typeof of.had !== "string" && can.listed(of.document)?.isUnnamed === true ? [of.document] : [],
+    );
+  return [...new Set(statement === null ? lacking : used)].sort();
+}
 /** One rule of a determination, by its place there, as this case can state it; `null` for one that is held no more, which
  *  nobody can name. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -259,7 +280,7 @@ export function ruled(
     };
   };
   const plain = { of, norm, asked, lacks, isWarned: false, waits: false, statement: null, reads: null } as const;
-  const nothing = { ...plain, brings: [], holdBack: [] };
+  const nothing = { ...plain, brings: [], holdBack: [], unnamed: [] };
   const unstated = (more: Partial<Ruled> = {}): Ruled => {
     const none = whyUntold(norm, lacks, more.waits === true);
     // Nobody can read its words by what counts here, so there are none to give.
@@ -288,12 +309,14 @@ export function ruled(
       return { ...nothing, rule: { ...named(null), none, overriddenBy } };
     return unstated();
   }
-  if (statement === null) return unstated();
+  const unnamed = handedUnnamed(norm, statement, can);
+  if (statement === null) return unstated({ holdBack: unnamed, unnamed });
 
   const walk = new Walk(can, statement.from.by.place);
   const from = walk.asked(statement.from);
   const actShownBy = statement.actShownBy.map(walk.dated);
   const dated = statement.datedBy.map(({ document, read: one }) => ({ document, read: walk.dated(one) }));
+  if (unnamed.length > 0) return unstated({ holdBack: [...new Set([...walk.lost, ...unnamed])].sort(), unnamed });
   if (walk.lost.size > 0) return unstated({ holdBack: [...walk.lost].sort() });
   const comes = statement.worked.states.is;
   const does = { statement, reads: comes, brings: broughtBy(state, norm, statement) };

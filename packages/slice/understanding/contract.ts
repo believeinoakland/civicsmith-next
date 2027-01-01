@@ -890,12 +890,13 @@ export const reviseNote: Op<
   "authored"
 > = reviseNoteImpl;
 /** Takes one of the caller's notes and removes it for good, leaving no sign that it was kept. What was made from it
- *  stays. It asks for the password. Rung: terminal; it can never be undone. */
+ *  stays. It asks for the password. `hold_unknown` comes only where locks are registered (`registerLocks` of
+ *  `kernel/store`). Rung: terminal; it can never be undone. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const deleteNote: Op<
   { readonly note: string },
   { readonly deleted: true },
-  ArgumentsMalformed | NotASession | NoteUnknown,
+  ArgumentsMalformed | NotASession | NoteUnknown | HoldUnknown,
   "authored"
 > = deleteNoteImpl;
 /** What is said to have been made is not held, or the call may not see it. */

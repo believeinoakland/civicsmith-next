@@ -9,8 +9,9 @@ import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
 import type { DraftFact } from "@civicsmith/slice-case-drafts";
 import { contactsOutside } from "@civicsmith/slice-review-copies";
+import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import type { Found } from "./checks.ts";
-import { type Making, thingKey } from "./making.ts";
+import { type Making, type Stated, thingKey } from "./making.ts";
 import { accountsOf, type Observed } from "./observed.ts";
 import { calculationIn } from "./once.ts";
 import { saidBy } from "./own-matter.ts";
@@ -39,10 +40,12 @@ export const factStood = ({ key, fact, why, cites }: DraftFact) => ({
 
 /** Where a member words a calculation, or a column of it is named. */
 const WORDED: ReadonlySet<string> = new Set(["question", "terms", "methodNote", "disclosed"]);
-/** What no reader takes for words, though its digits may run as those of a telephone number do: a digest or an id
- *  anywhere, and a calculation's figure. One with a plus before it is written as a number with its country's code. */
+/** What no reader takes for words, though its digits may run as those of a telephone number do: a digest, an id, a
+ *  finding's key (`findingKey`) or a duty's as it fell due anywhere, and a calculation's figure. One with a plus before it
+ *  is written as a number with its country's code. */
 const isCode = (text: string, path: readonly string[]): boolean =>
-  /^(?:[\da-f]{64}|[A-Z]{2,}-\d{4}-[a-z\d]{16})$/.test(text) ||
+  /^(?:[\da-f]{64}|[A-Z]{2,}-\d{4}-[a-z\d]{16}|[a-z]{2,}-\d{4}-[a-z\d]{16}|q-[\da-f]{24})$/.test(text) ||
+  isOccurrenceKey(text) ||
   (path[0] === "calculations" &&
     !WORDED.has(path[1] ?? "") &&
     path.at(-1) !== "name" &&
@@ -58,7 +61,29 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
-/** The same in what members observed, which the case carries whole and in their words: no look covers anything in it. */
+/** A file's name as words: its folders apart, without its ending, with the signs that stand for blanks as such, and with what
+ *  is run together set apart, as in "1221OakStreet". */
+const nameRead = (name: string): string => {
+  const words = name
+    .replace(/\.[\p{L}\p{N}]{1,8}$/u, "")
+    .replace(/[/\\]/g, "\n")
+    .replace(/%20/g, " ");
+  const apart = words.replace(/\s/u.test(name) ? /_/g : /[_.+-]/g, " ");
+  return apart.replace(/(?<=\p{Ll}|\p{N})(?=\p{Lu}\p{Ll})/gu, " ");
+};
+/** The name of a document that wasn't public, or `null` where such a number or address stands in it, as it may in that of a
+ *  file in an archive: no look covers anything in a name. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function nameFree(view: View, name: string, offices: readonly string[]): string | null {
+  const contactsIn = contactsOutside(view, offices);
+  return [name, nameRead(name)].some((one) => contactsIn(one).length > 0) ? null : name;
+}
+/** What the case may call a document by the name it is held under, `null` for none. */
+export const nameTold = ({ state, asked }: Making, { covers }: Stated, name: string | null): string | null =>
+  name === null || covers.publicBy !== null
+    ? name
+    : nameFree(state.given.jurisdiction().view, name, asked.draft.parts.offices.words ?? []);
+/** Those that stand in what members observed, which the case carries whole and in their words: no look covers anything in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function contactsObserved(
   state: State,

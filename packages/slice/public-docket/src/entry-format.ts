@@ -27,6 +27,7 @@ import {
   type Fields,
   flag,
   isRow,
+  leftOut,
   none,
   object,
   ordinal,
@@ -71,7 +72,14 @@ const copy: Shape<EntryCopy> = tagged<EntryCopy, "as">("as", {
   photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: orNull(digest), covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
 });
-const captureFields: Fields<EntryCapture> = {
+/** Where anybody can get an original: a page of the web, which a reader's page may link to, or an office. */
+const original = (value: unknown, at: string): string | null =>
+  isRow(value) && Object.hasOwn(value, "office") ? atOffice(value, at) : atAddress(value, at);
+const atOffice = object({ office: text });
+const atAddress = object({
+  address: when<string>((value) => typeof value === "string" && /^https?:\/\/[^\s/?#@]+([/?#]\S*)?$/iu.test(value)),
+});
+const captureFields: Fields<Omit<EntryCapture, "original">> = {
   sha256: digest,
   sealed: flag,
   copy: orNull(copy),
@@ -80,7 +88,8 @@ const captureFields: Fields<EntryCapture> = {
   archived: orNull(text),
   carried: flag,
 };
-const capture = object<EntryCapture>(captureFields);
+const mayPoint = { ...captureFields, original: leftOut<NonNullable<EntryCapture["original"]>>(original) };
+const capture = object<EntryCapture>(mayPoint);
 const captureSent = object<CapturedAsSent>({ ...captureFields, sealed: word(false), copy: none, carried: word(true) });
 
 const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
@@ -96,7 +105,7 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
     ...listed,
     from: fromStanding,
     received: day,
-    captured: object({ ...captureFields, carried: word(true) }),
+    captured: object({ ...mayPoint, carried: word(true) }),
   }),
   reaction: object({
     kind: word("reaction"),
@@ -147,9 +156,11 @@ const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof Do
   body,
 });
 
-/** A copy that is not the captured file has its original's fingerprint sealed; one that is, or no copy, has it plain. */
+/** A copy that is not the captured file has its original's fingerprint sealed; one that is, or no copy, has it plain. And
+ *  where the original can be got is said only beside a file that is carried. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function capturedMisjoined({ sha256, sealed, copy, carried }: EntryCapture): string | null {
+function capturedMisjoined({ sha256, sealed, copy, carried, original: its }: EntryCapture): string | null {
+  if (its !== undefined && !carried) return "body.captured.original";
   if (copy === null) return sealed && carried ? "body.captured.sealed" : null;
   if (!carried) return "body.captured.carried";
   const isItself = copy.as === "cleaned_copy" && copy.nothingToClean;

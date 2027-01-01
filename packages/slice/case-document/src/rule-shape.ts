@@ -8,6 +8,7 @@ import type {
   AskedNothing,
   Day,
   DocumentLaid,
+  Handed,
   Laid,
   ListPart,
   Missing,
@@ -39,7 +40,17 @@ import {
   type WhyNoneStated,
   type WhyUntold,
 } from "@civicsmith/slice-case-facts";
-import type { CaseRule, JudgedRef, ReadBefore, RuleRow, RulesLeftOut, SaidAndShown } from "../contract.ts";
+import type {
+  CaseRule,
+  JudgedRef,
+  OpenTells,
+  OpenWords,
+  ReadBefore,
+  RuleRow,
+  RulesLeftOut,
+  SaidAndShown,
+  ShownHere,
+} from "../contract.ts";
 import {
   chosen,
   count,
@@ -59,6 +70,7 @@ import {
   tagged,
   text,
   word,
+  yes,
 } from "./shape.ts";
 
 const has = (row: Readonly<Record<string, unknown>>, name: string): boolean => Object.hasOwn(row, name);
@@ -73,7 +85,10 @@ const why = oneOf<NotReadCode>({
   text_unchecked: true,
   read_in_part: true,
   not_that_document: true,
+  kind_not_shown: true,
   not_from_body: true,
+  handing_unsaid: true,
+  handing_unagreed: true,
   says_nothing: true,
   says_several: true,
   says_both: true,
@@ -108,32 +123,44 @@ const why = oneOf<NotReadCode>({
 const through = oneOf<ReadThrough>({ whole: true, unchecked: true, part: true });
 
 /** The shape of words read in a document, by the shape of an extent. */
-const wordsIn = (extent: Shape<Extent>): Shape<WordsRead<Sha256Hex>> =>
+export const wordsIn = (extent: Shape<Extent>): Shape<WordsRead<Sha256Hex>> =>
   object<WordsRead<Sha256Hex>>({
     passage: object({ document: digest, extent }),
     words: text,
     text: oneOf<WordsRead["text"]>({ own: true, checked: true, machine: true }),
   });
 
+const had = oneOf<Extract<DocumentLaid["had"], string>>({ from_body: true, otherwise: true });
+/** The same of what the keeper wrote, which alone counts as handed to the team too: as two members said, and never as one
+ *  did to whom nobody agreed. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+const keptHad: Shape<DocumentLaid["had"]> = chosenText<Extract<DocumentLaid["had"], string>, { handed: Handed }>(
+  had,
+  object({ handed: object<Handed>({ from: text, on: day, agreed: yes }) }),
+);
+
 function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
-  const of: Shape<DocumentLaid<Sha256Hex>> = object<DocumentLaid<Sha256Hex>>({
-    document: digest,
-    as: text,
-    marks: list(read),
-    copy: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
-    had: oneOf<DocumentLaid["had"]>({ from_body: true, otherwise: true }),
-    dated: orNull(day),
-  });
-  const laid: Shape<Laid<Sha256Hex>> = object<Laid<Sha256Hex>>({
-    laid: text,
-    of,
-    shows: read,
-    day: orNull(read),
-    votes: orNull(object({ inFavor: read, against: read, present: orNull(read) })),
-    elsewhere: list(read),
-    through: orNull(through),
-    sums: orNull(object({ each: list(object({ read, said: orNull(text) })), through })),
-  });
+  const ofHad = (had: Shape<DocumentLaid["had"]>): Shape<DocumentLaid<Sha256Hex>> =>
+    object<DocumentLaid<Sha256Hex>>({
+      document: digest,
+      as: text,
+      marks: list(read),
+      copy: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
+      had,
+      dated: orNull(day),
+    });
+  const laidAs = (of: Shape<DocumentLaid<Sha256Hex>>): Shape<Laid<Sha256Hex>> =>
+    object<Laid<Sha256Hex>>({
+      laid: text,
+      of,
+      shows: read,
+      day: orNull(read),
+      votes: orNull(object({ inFavor: read, against: read, present: orNull(read) })),
+      elsewhere: list(read),
+      through: orNull(through),
+      sums: orNull(object({ each: list(object({ read, said: orNull(text) })), through })),
+    });
+  const of = ofHad(had);
   const looked: Shape<RecordLooked<Sha256Hex>> = object<RecordLooked<Sha256Hex>>({
     looked: text,
     listed: list(
@@ -142,7 +169,12 @@ function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
     held: list(object({ day, of, through, named: list(read) })),
     terms: list(object({ term: text, read })),
   });
-  return object<RuleAnswer>({ question: text, laid: list(laid), looks: list(looked), keeper: list(laid) });
+  return object<RuleAnswer>({
+    question: text,
+    laid: list(laidAs(of)),
+    looks: list(looked),
+    keeper: list(laidAs(ofHad(keptHad))),
+  });
 }
 
 // ---- how the rule stood, and what was worked out ----
@@ -212,6 +244,8 @@ const questionRead: Shape<QuestionRead> = object<QuestionRead>({
   missing: days,
   gave: list(object({ by: text, why, sentences: list(text) })),
   outranked: list(text),
+  brought: list(text),
+  handed: list(object({ calls: text, from: text, on: day })),
 });
 const missing: Shape<Missing> = object<Missing>({ needs, why: list(why), days, calls: list(text) });
 const because: Shape<AskedNothing> = chosenText(
@@ -277,13 +311,38 @@ const nothing: Shape<readonly RuleRow[]> = (value, at) =>
   !Array.isArray(value) ? at : value.length === 0 ? null : `${at}[0]`;
 
 const part: Shape<ListPart | null> = orNull(object<ListPart>({ key: text, speaksOf: text, notLookedAt }));
+/** One piece of the rule at least, since of no words nothing can be said. */
+const pieces: Shape<readonly string[]> = (value, at) =>
+  Array.isArray(value) && value.length === 0 ? at : list(text)(value, at);
+// canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+const openShape = (shownHere: Shape<ShownHere>): Shape<OpenWords> =>
+  object<OpenWords>({
+    words: pieces,
+    says: list(
+      object({
+        is: oneOf<OpenTells>({
+          can_be_read: true,
+          did: true,
+          office_reads: true,
+          written_by: true,
+          gained: true,
+          bore: true,
+        }),
+        says: text,
+        shownBy: list(shownHere),
+      }),
+    ),
+    unsettledOn: orNull(day),
+  });
 /** The shape of a rule, by those of the parts it shares with the rest of the document. */
 export function ruleShape(
   extent: Shape<Extent>,
   binding: Shape<StandardBinding>,
   saidAndShown: Shape<SaidAndShown>,
   at: Shape<JudgedRef>,
+  shownHere: Shape<ShownHere>,
 ): Shape<CaseRule> {
+  const open = openShape(shownHere);
   const read = wordsIn(extent);
   const by: Shape<RuleReadBy> = object<RuleReadBy>({
     corrected: days,
@@ -345,7 +404,15 @@ export function ruleShape(
     const { before, worked } = value as CaseRule & OutcomeTold;
     return before?.reads === worked.states.is ? `${at}.before.reads` : null;
   };
-  return (value, at) => {
+  /** What the team says of a rule's open words stands beside any of these forms, where the rule's words are given. */
+  const beside = (whole: Shape<unknown>): Shape<CaseRule> => {
+    return (value, at) => {
+      if (!isRow(value) || !has(value, "open")) return whole(value, at);
+      const { open: said, ...rule } = value;
+      return whole(rule, at) ?? open(said, `${at}.open`) ?? (value["words"] === null ? `${at}.open` : null);
+    };
+  };
+  return beside((value, at) => {
     if (!isRow(value)) return at;
     if (!has(value, "none")) return (has(value, "before") ? otherwise : stated)(value, at);
     const code = value["none"];
@@ -354,7 +421,7 @@ export function ruleShape(
     return (
       none[code as WhyNoneStated](value, at) ?? (value["words"] === null ? nothing(value["rows"], `${at}.rows`) : null)
     );
-  };
+  });
 }
 
 /** The rules left out though they point the other way. */

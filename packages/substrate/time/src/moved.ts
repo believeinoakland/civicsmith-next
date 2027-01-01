@@ -231,7 +231,7 @@ export const movedEvent = (
 };
 
 /** Runs an act on one event in the transaction, and sets off the cascade over it, once, where the act moved its date for
- *  anybody; answers what the act did, and, where what the caller sees tells of it, what was reached. */
+ *  anybody, and over what else it did (`also`); answers what the act did, and, where what the caller sees tells of it, what was reached. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:tnxf4b — The removal of cited material is never silent
 export function telling<T>(
@@ -240,11 +240,15 @@ export function telling<T>(
   ctx: CallContext,
   event: EventId,
   act: () => T,
+  also: (done: T) => readonly Moved[] = () => [],
 ): { readonly done: T; readonly cascade: CascadeReach } {
   settleFirst(state, tx, ctx, event);
   const was = dateHeld(tx, event);
   const done = act();
-  const moved = movedEvent(idsOfEvent(tx, event), movedSince(state, tx, ctx, was, dateHeld(tx, event)));
+  const moved = [
+    ...movedEvent(idsOfEvent(tx, event), movedSince(state, tx, ctx, was, dateHeld(tx, event))),
+    ...also(done),
+  ];
   return { done, cascade: moved.length === 0 ? NOTHING_MOVED : setOff(state, tx, ctx, moved) };
 }
 

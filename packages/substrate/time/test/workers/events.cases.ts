@@ -529,7 +529,8 @@ export const Cases = casesObject({
       assert.deepEqual(merged.cascade, {
         flagged: [onAbsorbed],
         named: [],
-        unreached: [{ fact: absorb.id, why: "other_scope" }],
+        // The absorbed one's day is another now, and the kept one is read with Sam.
+        unreached: [absorb.id, keep.id].map((fact) => ({ fact, why: "other_scope" })),
       });
       assert.deepEqual(
         value(await act(w, readEvent, { event: absorb.id })).id,
@@ -573,7 +574,12 @@ export const Cases = casesObject({
     assert.equal(split.split.when?.value, "2026-12-08");
     assert.equal(split.split.participants.length, 1);
     assert.equal(split.kept.participants.length, 0);
-    assert.deepEqual(split.cascade, { flagged: [], named: [], unreached: [] });
+    const unreached = [{ fact: held.id, why: "other_scope" }];
+    assert.deepEqual(
+      split.cascade,
+      { flagged: [], named: [], unreached },
+      "no day moved, and Sam is read there no more",
+    );
     refusedWith(
       await act(w, splitEvent, { event: held.id, attestations: [held.attestations[0]?.id], reason: "x" }),
       "split_empty",

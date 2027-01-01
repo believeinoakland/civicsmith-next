@@ -110,7 +110,7 @@ import type {
   GroundIncomplete,
   HoldInPlace,
   HoldUnknown,
-  OwnerLocked,
+  OwnerGiven,
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
@@ -253,7 +253,7 @@ export const startSources: (
  *  meanwhile among them; but a knock's sender is its giver for good, whatever was stated here meanwhile. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-export const sourcesLocked: (sources: Sources) => OwnerLocked<CallContext> = sourcesLockedImpl;
+export const sourcesLocked: (sources: Sources) => OwnerGiven<CallContext> = sourcesLockedImpl;
 
 // ---- a source ----
 

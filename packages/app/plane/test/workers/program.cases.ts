@@ -14,8 +14,11 @@ import { Strangers } from "../../src/strangers.ts";
 import {
   AssistantDesk,
   CLAIM,
+  FRAMED,
+  findingNothing,
   HOME,
   holding,
+  member,
   OPERATOR,
   PASSWORD,
   RELEASE,
@@ -32,78 +35,6 @@ const fileOf = (ask: Awaited<ReturnType<typeof started>>["ask"], kind: string, a
   ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, {
     headers: { "sec-fetch-dest": "iframe", ...headers },
   });
-
-/** What stands in for the fleet's scanner, which finds nothing in any file. */
-async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<Response> {
-  const request = new Request(given, init);
-  if (new URL(request.url).pathname !== "/scan")
-    return Response.json({ ok: false, code: "route-unknown", build: null });
-  const { targets } = (await request.json()) as { readonly targets: readonly { readonly digest: string }[] };
-  const now = new Date().toISOString();
-  const verdicts = targets.map(({ digest }) => ({
-    result: "clean",
-    digest,
-    tool: "clamav",
-    engine: "clamav",
-    engineFamily: ["clamav"],
-    engineVersion: "1.0",
-    signatures: { main: 1, daily: 2, bytecode: 3, published: now },
-    definitionsAt: null,
-    scannedAt: now,
-    latencyMs: 5,
-    reference: null,
-  }));
-  return Response.json({ ok: true, verdicts });
-}
-
-const FRAMED = { "content-type": "application/x-civicsmith-ask" };
-/** Starts the program for a team's founder, with a scanner that finds nothing, and answers what does an op as a member,
- *  the founder unless another's cookie is given, and what brings the team a file of text. */
-async function member(state: DurableObjectState, env: Parameters<typeof started>[1]) {
-  const { post, store } = await started(state, env, {
-    CLAIM,
-    PROFILES: '["oakland-alameda"]',
-    FILE_SCANNER: { fetch: findingNothing } as never,
-  });
-  const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
-  assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
-  const enter = async (handle: string): Promise<string> => {
-    const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
-    return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-  };
-  const fay = await enter("fay");
-  const does = async <T>(op: string, args: object, file: string | null = null, cookie = fay): Promise<T> => {
-    const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
-    const said = await told(
-      file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
-    );
-    assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
-    const value = said.value as { readonly written?: unknown };
-    return (value.written ?? value) as T;
-  };
-  const bring = async (name: string, bytes: string) => {
-    const { upload } = await does<{ upload: string }>("begin_upload", {
-      sha256: createHash("sha256").update(bytes).digest("hex"),
-      bytes: bytes.length,
-      name,
-      mediaType: null,
-      arrival: { came: "given", from: "a clerk at the counter", where: null },
-      evidence: "document",
-      letter: "B",
-      weighing: { classification: "fact", criticality: "supporting" },
-      purpose: { question: null, project: null },
-      limitedTo: null,
-    });
-    await does("put_upload_part", { upload, index: 0 }, bytes);
-    const { document } = await does<{ document: string }>("finish_upload", { upload });
-    const isRead = async () => {
-      const { state } = await does<{ state: { text: string; complete?: string } }>("text_of", { document });
-      return state.text === "read" && state.complete === "whole";
-    };
-    return { document, isRead };
-  };
-  return { post, store, fay, enter, does, bring };
-}
 
 type Written<T> = { readonly written: T };
 

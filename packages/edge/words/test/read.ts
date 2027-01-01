@@ -327,6 +327,12 @@ export const READ_AS: Readonly<
   "slice/public-read": {
     "public-read": ["DomainVerdict"],
   },
+  // What keeps a document off a docket is among what keeps its filing off it, `PlacingBar` of `slice/docket`.
+  "slice/docket-documents": {
+    docket: ["DocumentBar"],
+    "docket.home-details-printed": ["HomeDetailsPrinted"],
+    "docket.look-told": ["LookTold"],
+  },
   "slice/public-docket": {
     refusal: ["CaseUnknown", "EditionUnknown", "EntryUnknown", "PositionUnknown"],
   },
@@ -608,6 +614,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   lists_unsaid: ["slice/case-evidence", "slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
   mark_unknown: ["slice/renditions"],
+  member_not_active: ["kernel/credentials", "slice/litigation-holds"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],

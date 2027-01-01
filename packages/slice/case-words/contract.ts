@@ -114,6 +114,7 @@ export type FixedLabel =
   | "attested_signed"
   | "attested_team"
   | "attested_timestamp"
+  | "attested_timestamp_container"
   | "attested_timestamp_day"
   | "author"
   | "bar"
@@ -211,7 +212,11 @@ export type FixedLabel =
   | "grade"
   | "grade_against_bar"
   | "ground_statement"
+  | "held_beyond"
   | "held_in"
+  | "held_only"
+  | "held_unlooked"
+  | "held_unplaced"
   | "hop"
   | "hop_day"
   | "hunch"
@@ -451,6 +456,12 @@ export type FixedWordKey =
   | "rule.words_not_given"
   | "rule.states"
   | "rule.requires"
+  // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them
+  | "rule.open"
+  | `rule.open.${"can_be_read" | "did" | "office_reads" | "written_by" | "gained" | "bore"}`
+  | "rule.open.whose"
+  | "rule.open.no_reading"
+  | "rule.open.unsettled"
   | "rule.question"
   | "rule.quote"
   | "rule.open_way"
@@ -458,6 +469,7 @@ export type FixedWordKey =
   | "rule.laid"
   | "rule.source_unnamed"
   | "rule.had_from_body"
+  | "rule.had_handed"
   | "rule.read_at"
   | "rule.read_by_machine"
   | "rule.laid_day"
@@ -511,10 +523,14 @@ export type FixedWordKey =
   | `rule.left_out.${LeftOutTold["why"]}`
   | `against.${"had_to_follow" | "compared_with"}`
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | `outcome.${"success" | "harm_addressed" | "cure"}`
+  | `outcome.${"success" | "harm_addressed" | "cure" | "undone"}`
+  | "outcome.recorded"
   | "outcome.carried_by"
   | "outcome.breach"
   | "outcome.cured_by"
+  | "outcome.undone_by"
+  | "outcome.undone_dated"
+  | "outcome.undone_is_not"
   // canon:8ghvb1 — Undetermined is a first-class answer
   | "outcome.order_not_shown"
   | "outcome.judged"
@@ -599,6 +615,7 @@ export type FixedWordKey =
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
   | "capture.cut_from_served"
   | "capture.co_attested_timestamp"
+  | "capture.co_attested_timestamp_container"
   | "capture.co_attested_archive"
   | "capture.self_attested_no_timestamp"
   | "capture.self_attested_no_archive"
@@ -666,7 +683,7 @@ export type FixedWordKey =
   | "thinking.never_relied_on"
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-  | `contradiction.${"in_tension" | "explained" | "held_irreconcilable" | "not_shown" | "rule_not_shown"}`
+  | `contradiction.${"in_tension" | "explained" | "held_irreconcilable" | "not_shown" | "rule_not_shown" | "event_not_shown"}`
   | "contradiction.not_carried"
   // canon:g2hjvc — The disclosure reaches one level, and says so
   | "contradiction.one_level"

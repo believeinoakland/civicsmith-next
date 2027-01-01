@@ -55,17 +55,27 @@ export async function finding(
 }
 export const entityOf = async (w: World, kind: "body" | "institution" | "office", label: string) =>
   (await w.done("ann", createEntity, { kind, label, aliases: [] })).entity;
-/** A duty by a law held in a document, as the one time that it fell due. */
-export async function dutyIn(w: World, document: string): Promise<ArgsOf<typeof citeLeg>["rests"]> {
-  const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
-  const { id: norm } = await w.done("ann", declareNorm, {
-    ...{ citation: "Port Ellery Municipal Code 1.01", kind: "ordinance", issuer: { name: "City of Port Ellery" } },
+/** A law held in a document, by whoever issued it. */
+export async function lawIn(
+  w: World,
+  document: string,
+  { citation, issuer }: { readonly citation: string; readonly issuer: object },
+): Promise<string> {
+  const { id } = await w.done("ann", declareNorm, {
+    ...{ citation, kind: "ordinance", issuer },
     held: { state: "text", text: [{ document, extent: paragraph(0) }] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: { stated: false }, end: { stated: false } },
     reason: "It is what the port is measured by.",
     ...{ basis: null, supersedes: null, inquiry: null, restrictedTo: null, detail: null },
   } as never);
+  return id;
+}
+/** A duty by a law held in a document, as the one time that it fell due. */
+export async function dutyIn(w: World, document: string): Promise<ArgsOf<typeof citeLeg>["rests"]> {
+  const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
+  const law = { citation: "Port Ellery Municipal Code 1.01", issuer: { name: "City of Port Ellery" } };
+  const norm = await lawIn(w, document, law);
   const { obligation } = await w.done("ann", declareObligation, {
     clause: "each year",
     fields: {

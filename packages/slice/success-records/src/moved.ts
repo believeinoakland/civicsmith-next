@@ -6,7 +6,7 @@
 // | It is told of | By |
 // |---|---|
 // | a determination of which the case has a rule, another on its findings of the same act, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; of one with a rule of the case, all that the record gives of its act, and whether what the case told of it (`acts`) fits another act, where it didn't before, or no more; `determinationsChangedAfter` |
-// | a cure carried | whether it stands, what is held of what shows it, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
+// | a cure carried | whether it stands, what is held of what shows it, and the mark of both its determinations, or, of an act undone, of its breach's, with the words and the day of the document that shows it; `determinationsChangedAfter`, of its breach |
 // | a harm carried | its latest statement, whether it stands, what is held of what shows it, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |
 // | an outcome carried, withdrawn, stated or expunged | the feed here |
@@ -34,6 +34,7 @@ import { restsNow, showsOtherwise } from "./own-acts.ts";
 import type { Happened, State } from "./state.ts";
 import { replacedBy } from "./successes.ts";
 import { FEED } from "./tables.ts";
+import { undoingHeld } from "./undone.ts";
 import { writtenIn } from "./words.ts";
 
 type Slot = DeterminationsForCases["movedAfter"];
@@ -172,7 +173,10 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     // What showed it may have gone, by which it is stated no more.
     const shownBy = outcomeShownBy(state, one.of).map(thingOf);
     const same = now?.statement === statement;
-    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy]);
+    // Of an act undone a case gives the day and the words of its document, which a prepared case keeps.
+    const undone = kind === "cure" ? undoingHeld(state, id) : null;
+    const words = undone === null ? [] : [state.sealed("undone", JSON.stringify(undone))];
+    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy, ...words]);
   }
   return { stood: markOf(stands), told, breaches, questions, isActOther };
 }

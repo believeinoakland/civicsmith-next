@@ -73,6 +73,7 @@ import {
   type SearchOutcome,
   type SelfAttested,
   type ShownGenuine,
+  type StampedContainer,
   type StandardAccess,
   type StandardBinding,
   type TimelineItem,
@@ -111,12 +112,13 @@ import type {
   SaidAndShown,
   Sentence,
   ShownBy,
+  ShownHere,
   Stakes,
   StatementKind,
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
-import { ruleShape, rulesNamed } from "./rule-shape.ts";
+import { ruleShape, rulesNamed, wordsIn } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -465,6 +467,18 @@ const attestationForms = (
 const atMoment = attestationForms({ at: moment });
 const memberAttestation = atMoment.member as Shape<MemberAttestation>;
 const attestation: Shape<Attestation> = tagged<Attestation, "by">("by", atMoment);
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+const stampedContainer: Shape<StampedContainer> = object<StampedContainer>({
+  by: word("timestamp"),
+  over: word("container"),
+  authority: text,
+  at: moment,
+  token: digest,
+});
+/** Who vouches for a document with which a container travels: a timestamp may then be over that one. */
+const besideContainer: Shape<Attestation> = chosen<Attestation>((row) =>
+  has(row, "over") ? (stampedContainer as Shape<Attestation>) : attestation,
+);
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 const { archive: _, ...byDay } = attestationForms({ day }, { knowsSource: flag });
 const attestationByDay: Shape<AttestationByDay> = tagged<AttestationByDay, "by">("by", byDay);
@@ -585,11 +599,11 @@ const fromWithheld = object({
   archivedCopy: none,
   earlierTimestamp,
 });
-const fromNamed = object({
+const fromNamed = (attests: Shape<Attestation>) => ({
   ...documentFields,
   custody: list(hop),
   author,
-  attestations: list(attestation),
+  attestations: list(attests),
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   selfAttested: orNull(object<SelfAttested>({ by: credit, at: moment, reason: text })),
   source: namedSource,
@@ -597,6 +611,11 @@ const fromNamed = object({
   cutFromServed: flag,
   archivedCopy: orNull(text),
 });
+const named = object(fromNamed(attestation));
+const namedInContainer = object(fromNamed(besideContainer));
+/** Whether a container travels with a document, so that whoever reads the case can hold a timestamp to it. */
+const hasContainer = ({ travels: how }: Readonly<Record<string, unknown>>): boolean =>
+  isRow(how) && how["as"] === "whole" && typeof how["container"] === "string";
 const accountFields = { ...materialFields, is: word("observation"), author: none, origin: none, archivedCopy: none };
 const observation = object({
   ...accountFields,
@@ -614,7 +633,8 @@ const relayed = object({
 const material: Shape<Material> = (value, at) => {
   if (!isRow(value)) return at;
   const isWithheld = isRow(value["source"]) && has(value["source"], "withheld");
-  if (value["is"] !== "observation") return (isWithheld ? fromWithheld : fromNamed)(value, at);
+  if (value["is"] !== "observation")
+    return (isWithheld ? fromWithheld : hasContainer(value) ? namedInContainer : named)(value, at);
   // The member whose account it is stands first among those who vouch for it.
   return (
     (isWithheld ? relayed : observation)(value, at) ??
@@ -673,6 +693,13 @@ const shownBy: Shape<readonly ShownBy[]> = list(
   ),
 );
 const saidAndShown: Shape<SaidAndShown> = object({ says: text, shownBy });
+const shownHere: Shape<ShownHere> = tagged<ShownHere, "to">("to", {
+  finding: showing.finding,
+  leg: showing.leg,
+  material: showing.material,
+  calculation: showing.calculation,
+  timeline: showing.timeline,
+});
 const cause: Shape<SaidAndShown | "not_established"> = (value, at) =>
   value === "not_established" ? null : saidAndShown(value, at);
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
@@ -745,7 +772,7 @@ const determination: Shape<CaseDetermination> = chosen<CaseDetermination>((row) 
     ? object({
         ...determinationFields,
         norms: noNorms,
-        rules: list(ruleShape(extent, binding, saidAndShown, judged)),
+        rules: list(ruleShape(extent, binding, saidAndShown, judged, shownHere)),
         effect: orNull(saidAndShown),
       })
     : object({ ...determinationFields, norms: list(normJudged) }),
@@ -775,6 +802,11 @@ const outcome: Shape<CaseOutcome> = tagged<CaseOutcome, "is">("is", {
     ),
   }),
   cure: object({ ...carriedFields, is: word("cure"), breach: judged, curedBy: judged }),
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  undone: object({
+    ...carriedFields,
+    ...{ is: word("undone"), breach: judged, shows: wordsIn(extent), dated: wordsIn(extent) },
+  }),
 });
 
 // ---- what the case discloses ----

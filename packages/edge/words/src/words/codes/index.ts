@@ -176,10 +176,9 @@ import {
   docketFilingActDid,
   docketFilingStandsIs,
   docketHomeDetails,
-  docketHomeDetailsPrinted,
-  docketLookTold,
   docketPressureKind,
 } from "./slice-docket.ts";
+import { docketHomeDetailsPrinted, docketHomeDetailsPublic, docketLookTold } from "./slice-docket-documents.ts";
 import {
   docketSigning,
   docketSigningDeletionToldOwnWords,
@@ -515,6 +514,7 @@ export const VOCABULARIES = {
   "docket.filing-act.did": docketFilingActDid,
   "docket.home-details": docketHomeDetails,
   "docket.home-details-printed": docketHomeDetailsPrinted,
+  "docket.home-details-public": docketHomeDetailsPublic,
   "docket.look-told": docketLookTold,
   "docket.pressure-kind": docketPressureKind,
   "docket-signing": docketSigning,

@@ -71,8 +71,8 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const cited = new Set<string>();
   const askedOf = new Set<string>();
   const digestOf = (one: string) => (one === document ? paper.sha256 : sha256(one));
-  const mayGo = (one: D, rule?: RuleOf) =>
-    askedOf.add(one).size > 0 && !kept.has(one) && (rule === undefined || !kept.has(keptFrom(rule.norm, one)));
+  const mayGo = (one: D, rule: RuleOf | null) =>
+    askedOf.add(one).size > 0 && !kept.has(one) && (rule === null || !kept.has(keptFrom(rule.norm, one)));
   const asCarried = (read: Read): Read => {
     const covered = covers.get(read.passage.document);
     return covered === undefined ? read : { ...read, words: read.words.replaceAll(covered, "█████") };
@@ -81,10 +81,12 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     mayGo,
     listed: (one) => (brought.has(one) ? { sha256: digestOf(one), copy: "B" } : null),
     asCarried,
+    shows: (one) =>
+      cites.all || ("question" in one ? one.question === question : "piece" in one && one.piece.document === document),
     toldAs: (person) => titles.get(person) ?? null,
     ruleWords: (norm) => {
       const passages = value(normOf(normsOf(w), w.whole(), norm as never)).passages.map(({ passage }) => passage);
-      if (passages.map((one) => mayGo(one.document as D)).includes(false)) return null;
+      if (passages.map((one) => mayGo(one.document as D, null)).includes(false)) return null;
       const words = passages.flatMap((one) => {
         const read = passageText(textKeepingOf(w), w.whole(), one.document as D, one.extent as never);
         return read.ok ? read.value.parts.map((part) => part.text) : [];

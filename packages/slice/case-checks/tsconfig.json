@@ -67,6 +67,9 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
@@ -77,6 +80,9 @@
     },
     {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligation-forms"
     },
     {
       "path": "../../substrate/obligations"
@@ -127,7 +133,7 @@
       "path": "../contradiction"
     },
     {
-      "path": "../docket"
+      "path": "../docket-documents"
     },
     {
       "path": "../docket-signing"

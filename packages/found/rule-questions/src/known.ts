@@ -99,17 +99,28 @@ const WORDS: Readonly<Record<Purpose, { readonly words: readonly string[]; reado
       "to a date uncertain",
     ),
   },
-  // A letter that speaks of a meeting, an item or a motion tells of that one alone.
-  kept: { words: split("vote votes that between"), said: phrases("at any meeting", "at no meeting") },
+  // A letter that speaks of a meeting, an item or a motion tells of that one alone. Its words of time are known only as a
+  // part of a form whose meaning is settled (`kept-days.ts`). A vote that none of the list's phrases holds is another.
+  kept: {
+    words: ["that"],
+    said: phrases("at any meeting", "at no meeting", "at any time", "on it"),
+  },
   dayOf: { words: [...HEADED, ...OFFICES, ...FILED], said: phrases("approved minutes", "city hall") },
 };
 
+/** What a day or a number is named with: "the 10 March 2026 resolution". */
+export const THING = "(?:contract|agreement|resolution|ordinance|matter|bill)";
 /** Small words that are no letters of a number ("contract not 24-118"). */
 const SMALL =
   "(?:not|nor|or|if|but|per|till|each|only|with|by|for|from|upon|over|than|less|past|save|when|then|to|on|at|in|of|and|the|is|was|as)";
 /** An act's or a paper's number, a count of votes, an hour, and an item's number at the start of a line. */
 const IDS = whole(
   String.raw`items\s+\p{N}{1,3}(?:\s*(?:to|through|and|–|-)\s*\p{N}{1,3})+|(?:(?:no|number|item|items|res|ord|cons|cb|file|contract|agreement|resolution|ordinance|order|complaint|request|bill)(?!\p{L})\.?\s*(?:no(?!\p{L})\.?\s*)?[:#]?\s*)(?:(?!${SMALL}\s)\p{L}{1,4}[ -]?)?\p{N}[\p{L}\p{N}.-]*|\p{N}{2,}-\p{N}{2,}|\p{N}{4,6}\s+c\.?m\.?s|c\.m\.s|cb|res`,
+);
+/** The same in a keeper's writing, where a number that may be years, months or days ("2025-26", "01-2026", "03-10") is an
+ *  act's only right after a word that says so. */
+const KEPT_IDS = whole(
+  String.raw`(?:(?:${THING}|order|file|res|ord)(?!\p{L})\.?\s*(?:(?:no\.?|number)\s*)?[:#]?\s*|(?:no\.|number)\s*)(?:(?!fy|cy)\p{L}{1,4}-)?\p{N}[\p{L}\p{N}.-]*|(?!(?:\p{N}{2}|\p{N}{4})-(?:19|20)\p{N}{2}(?!\p{N}))\p{N}{2,}-\p{N}{3,}|\p{N}{4,6}\s+c\.?m\.?s|c\.m\.s|cb|res`,
 );
 const TALLY = whole(
   String.raw`(?:ayes?|noes?|nays?|yes|no|no\s+votes?|abstain(?:ed)?|abstentions?|absent|excused|recused|present)\s*[:,–—-]?\s*\p{N}{1,3}|\p{N}{1,2}\s*(?:-|–|to)\s*\p{N}{1,2}(?:\s*-\s*\p{N}{1,2})?|\p{N}{1,3}\s+votes?\s+to\s+\p{N}{1,3}|\p{N}{1,2}\s+(?:ayes?|noes?|nays?|absent|excused|recused)`,
@@ -388,8 +399,10 @@ export function mayGive(text: string, kind: "figure" | "day", called: boolean): 
 
 /** Words after which a line's end ends nothing. */
 const GOES_ON = whole(
-  "a an the this that of for in on at to with by and or nor not no never be been was were is are has have had if unless " +
-    "until when while as from after before than per which who",
+  split(
+    "a an the this that of for in on at to with by and or nor not no never be been was were is are has have had if " +
+      "unless until when while as from after before than per which who",
+  ).join("|"),
   "iu",
 ).source;
 const HANGS = new RegExp(`(?:${GOES_ON}|[,:(&/–—-])\\s*$`, "iu");
@@ -528,7 +541,8 @@ export function isKnown(text: string, purpose: Purpose, own: Own, covers: readon
     seen(TALLY);
   }
   if (purpose === "undone") seen(DAY_ALONE);
-  for (const r of [WORDS[purpose].said, IDS, HOURS, NUMBERED]) seen(r);
+  const numbers = purpose === "kept" ? [KEPT_IDS] : [IDS, HOURS];
+  for (const r of [WORDS[purpose].said, ...numbers, NUMBERED]) seen(r);
   const rest = chars.join("");
   if (/[^\p{L}\p{N}\p{M}\s.,:;()'’–—\-#*•·&]/u.test(rest)) return false;
   const words = SETS.get(purpose) as ReadonlySet<string>;

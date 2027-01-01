@@ -3,6 +3,7 @@
 import type { BundleType } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { DOCKET_PACKAGE, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_DOCUMENTS_PACKAGE, startDocketDocuments } from "@civicsmith/slice-docket-documents";
 import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-import-keeping";
@@ -71,6 +72,17 @@ export const stepsOf = starter("slice-steps", (w) => {
   );
 });
 
+/** What says whether a document may go out on a published case's docket. */
+export const docketDocumentsOf = starter("slice-docket-documents", (w) => {
+  const { gives, own } = givenOf(w);
+  return startDocketDocuments({
+    ...gives,
+    ...own(DOCKET_DOCUMENTS_PACKAGE),
+    sources: sourcesOf(w),
+    attesting: attestingOf(w),
+    docket: gives.publicDocket,
+  });
+});
 /** A published case's docket, as its owners keep it. */
 export const docketOf = starter("slice-docket", (w) => {
   const { gives, own } = givenOf(w);
@@ -80,7 +92,7 @@ export const docketOf = starter("slice-docket", (w) => {
       ...own(DOCKET_PACKAGE),
       jurisdiction: w.jurisdiction,
       sources: sourcesOf(w),
-      attesting: attestingOf(w),
+      documents: docketDocumentsOf(w),
       docket: gives.publicDocket,
     }),
   );

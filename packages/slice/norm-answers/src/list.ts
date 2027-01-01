@@ -22,7 +22,7 @@ import type * as C from "../contract.ts";
 import { actHeld, type Days, dayBeside } from "./act.ts";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
-import { isKeptFrom, keptOf } from "./kept.ts";
+import { isKeptDay, isKeptFrom, keptOf } from "./kept.ts";
 import { onceIn } from "./once.ts";
 import {
   ANY_DAY,
@@ -164,7 +164,11 @@ export function partOfDocuments(state: State, within: CallContext | null, { proj
 }
 /** The bodies whose records a list may name: the office, as it reads today, and each body it is part of on the act's
  *  day, at any remove. A project that has no day for the act has the office alone. */
-function bodiesOf(state: State, within: CallContext | null, { project, event, office }: Pair) {
+function bodiesOf(
+  state: State,
+  within: CallContext | null,
+  { project, event, office }: Pick<Pair, "project" | "event" | "office">,
+) {
   const { entities, organisations, whole } = state.given;
   const zone = zoneOf(state);
   const days = zone === null ? null : actHeld(state, within, { project, event }, zone).days;
@@ -207,7 +211,7 @@ function listRead(
 export function listOf(
   state: State,
   within: CallContext | null,
-  pair: Pair,
+  pair: Rule & Pick<Pair, "event">,
 ): ListHeld | { readonly none: C.NotStated } {
   const rule = ruleWords(state, within, pair);
   if (rule === null) return { none: "words_unread" };
@@ -352,10 +356,10 @@ function uncountedOf(
       .filter(({ withdrawn }) => withdrawn === null)
       .map(({ id, source }) => ({ id, documents: documentsIn(source) }));
   };
+  const isKept = (norm: string) => isKeptFrom(state, project, norm);
   const all = norms.flatMap((norm) => [
-    ...mayEndHeld(state, norm),
-    ...started(norm),
-    ...known(norm),
+    ...mayEndHeld(state, norm).filter((one) => !isKeptDay(one, isKept)),
+    ...(isKept(norm) ? [] : [...started(norm), ...known(norm)]),
     ...undoneHeld(state, norm).flatMap(({ relation, event, documents, next, link }) => [
       { id: relation, documents },
       { id: event, documents: null },
@@ -728,17 +732,18 @@ export function boundOn(
     ),
     ...[...seen.values()].flatMap((by) => by?.events ?? []),
   ]);
+  const kept = keptOf(state, project, [
+    ...norms,
+    // Another edition of one, whose adoption is a sign that an earlier one ended, may have been adopted by such a norm too.
+    ...([...norms].flatMap((one) => [...idsIn(mayEndHeld(state, one), "STD")]) as NormId[]),
+  ]);
   const without = new Set<string>([
     ...[...norms].filter((one) => !isHere(one)),
-    ...keptOf(state, project, [
-      ...norms,
-      // Another edition of one, whose adoption is a sign that an earlier one ended, may have been adopted by such a norm too.
-      ...([...norms].flatMap((one) => [...idsIn(mayEndHeld(state, one), "STD")]) as NormId[]),
-    ]),
+    ...kept,
     ...[...seen].flatMap(([line, by]) => (by !== null && counts(by.documents) ? [] : [line])),
     ...[...events].filter((event) => !counts(eventDocuments(state, event))),
     ...leads.value.flatMap(({ facts, reversals }) => [
-      ...facts.filter(({ document }) => !counts([document])).map(({ fact }) => fact),
+      ...facts.filter(({ fact, document }) => !kept.has(fact) && !counts([document])).map(({ fact }) => fact),
       ...reversals.filter(({ documents }) => !counts(documents)).map(({ relation }) => relation),
     ]),
     // Where the version that the later vote enacted doesn't count here, nothing here tells what that vote left of this one.
@@ -824,10 +829,10 @@ function lawsCited(state: State, citation: string): readonly Norm[] {
   ).filter((norm) => numbers.every((one) => norm.citation.includes(one)));
 }
 /** Each norm or portion that holds a law of the list whole, by its words alone, as the rule itself is found. */
-function holdingLaw(
+export function holdingLaw(
   state: State,
   within: CallContext | null,
-  { project, office }: Pair,
+  { project, office }: Pick<Rule, "project" | "office">,
   law: RuleList["laws"][number],
 ): readonly Rule[] {
   const { norms, whole } = state.given;
@@ -971,18 +976,27 @@ function timeDocuments(state: State, project: string, norm: string): readonly st
     ]),
   ];
 }
-/** The other norms by which it is told whether one held on an act's days: the versions before and after it, and what its own
- *  answers name. */
-function besideIt(state: State, norm: string, days: Days | null): readonly string[] {
+/** The other norms by which it is told whether one held on an act's days: the versions before and after it, what its own
+ *  answers name, and each other version that counts here and doesn't surely begin later: that one had ended by then, which
+ *  the answer names no more, is what lets this one decide. */
+// canon:9zvv73 — Two versions that both cover a date are answered undetermined, naming both, and the later is not preferred
+// canon:tnxf4b — The removal of cited material is never silent
+function besideIt(state: State, within: CallContext | null, rule: Rule, days: Days | null): readonly string[] {
+  const { project, norm } = rule;
   const { norms, whole } = state.given;
-  const held = normHeld(state, norm as NormId);
+  const held = normHeld(state, norm);
   const { supersedes = null, supersededBy = null } = held.ok ? held.value : {};
-  const turns = forceTurnsHeld(state, { norm: norm as NormId, path: null });
+  const turns = forceTurnsHeld(state, { norm, path: null });
   const answers = (days === null ? [] : daysToAsk(days, turns.ok ? [turns.value] : [])).flatMap((date) => [
-    versionHeld(state, { norm: norm as NormId, path: null, date }),
-    forceHeld(state, { norm: norm as NormId, path: null, date }),
+    versionHeld(state, { norm, path: null, date }),
+    forceHeld(state, { norm, path: null, date }),
   ]);
-  return [...idsIn([supersedes, supersededBy, answers], "STD")];
+  const isLater = (one: NormId, last: string): boolean => {
+    const reason = aloneOn(state, within, { project, norm: one, portion: null }, last)?.reason;
+    return reason !== undefined && "excludedBy" in reason && reason.excludedBy === "start";
+  };
+  const rivals = days === null ? [] : versionsHere(state, within, rule).filter((one) => !isLater(one, days.last));
+  return [...idsIn([supersedes, supersededBy, answers, rivals], "STD")];
 }
 
 /** The documents by which it is told whether a portion, or any of a whole norm, was overridden: of each override, of the norm
@@ -1028,8 +1042,12 @@ export function ruleDocuments(
   const { project, norm, office } = pair;
   const laws = list.laws.flatMap((law) => holdingLaw(state, within, pair, law));
   const isKept = (one: string) => isKeptFrom(state, project, one);
-  const withVersions = (of: readonly string[]) =>
-    [...new Set(of.flatMap((one) => [one, ...besideIt(state, one, days)]))]
+  const withVersions = (of: readonly NormId[]) =>
+    [
+      ...new Set<string>(
+        of.flatMap((one) => [one, ...besideIt(state, within, { ...pair, norm: one, portion: null }, days)]),
+      ),
+    ]
       .filter((one) => !isKept(one))
       .flatMap((one) => timeDocuments(state, project, one));
   // What overrides a rule displaces it for the office by binding it.

@@ -143,14 +143,13 @@ import type {
   FilingKind,
   FilingSettled,
   FilingUnknown,
-  HomeDetailsPrinted,
   NothingThere,
   PlacingBar,
   PositionMalformed,
-  PublicBySaid,
   TextMalformed,
   TodayReader,
 } from "@civicsmith/slice-docket";
+import type { HomeDetailsPrinted, PublicBySaid } from "@civicsmith/slice-docket-documents";
 import type { Inquiries, PersonNamed } from "@civicsmith/slice-inquiry";
 import type {
   CaseUnknown,
@@ -645,9 +644,10 @@ export type PrepareRefused =
  *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as
  *    who wrote it or where a photo was taken;
  *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
- *  - `publicBy`: who said that anybody can get what goes, and where, so that nothing it tells of people keeps it back,
+ *  - `publicBy`: who said that anybody can get the original of what goes, and where: the entry says where, and not who;
  *    of the owner's own the owner who signs; `null` where the record shows that it was public, or nobody said so;
- *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for a response and a
+ *  - `printed`: what is said of anyone's home in it, and beside a member's word that anybody can get it too, for a document
+ *    of the team's own; `null` for a response and a
  *    statement, of which the filing says it (`HomeDetails`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -662,10 +662,10 @@ export type CarriedCopyTold = {
 };
 
 /** A stretch of an entry's words that reads as a telephone number or a street address: which of the two, in which of
- *  its texts, `name` being whom it is from, and the words themselves. */
+ *  its texts, `name` being whom it is from and `original` where anybody can get the original, and the words themselves. */
 export type ContactTold = {
   readonly is: ContactPlace["is"];
-  readonly in: "says" | "reason" | "summary" | "holder" | "name" | "origin";
+  readonly in: "says" | "reason" | "summary" | "holder" | "name" | "origin" | "original";
   readonly words: string;
 };
 
@@ -697,14 +697,15 @@ export type ContactTold = {
  *  - `copy`: what is told of the copy it carries, or `null` for none;
  *  - `pointsToOriginal`: whether where its document came from, or its copy in a public archive, as the entry gives
  *    them, may show the original, though the entry carries a copy in which something may be left out, a redacted copy
- *    or a file cut from one too (`slice/docket`'s `HomeDetailsPrinted`, `covered`): the owner may say where it came
+ *    or a file cut from one too (`HomeDetailsPrinted` of `slice/docket-documents`, `covered`): the owner may say where it came
  *    from in other words, for a filing by `restateFiling`. Of a file cut from a redacted archive it stays so once the
  *    original is expunged, but where a document still held shows that the original held the same file; and once the
  *    redacted archive is, it is `true` of every such file, since which archive was the original isn't known then. Where
  *    a redacted archive was made from another, the original is the one that the first was made from, and it is `true`
  *    too once any copy between is expunged. An archive expunged that wasn't the team's own copy alone, since it had
  *    come in another way too, leaves nothing to tell that by, and gives no warning. Of a file cut from an archive the
- *    owner may not see it is always `true`, so that it tells nothing of that archive. It is `false` of a response, which
+ *    owner may not see it is always `true`, so that it tells nothing of that archive. It is `false` where the address
+ *    it gives is the very one at which a member said that anybody can get the original (`publicBy`), and of a response, which
  *    goes as it was sent; of a statement too, but for one fetched signed in, or of which that can't be told, since only
  *    such a one may be a copy the team made (`slice/docket`'s `CopyNotFitting`); of a reaction, whose entry links the
  *    original always; and where no document is stated. */

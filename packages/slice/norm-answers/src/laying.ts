@@ -1,6 +1,7 @@
 // Laying something before a question, and trying what it would read as. A member says which document, which kind and which
 // piece, and never what it comes to. An act judges first, waits for what must be waited for, and judges again in the
 // transaction that writes.
+import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { accusingUnlessGiven, type RuleQuestion, readLaid } from "@civicsmith/found-rule-questions";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -121,8 +122,8 @@ export function questionIn(working: Working, question: string): RuleQuestion | n
   const asked = working.list.list.questions.find((one) => one.question === question);
   return asked === undefined || asked.takes.kind === "judgment" || asked.takes.kind === "open" ? null : asked;
 }
-const isDay = (day: string): boolean =>
-  /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
+/** A whole day of the calendar, as a case holds one: "2026-02-30" is none. */
+export const isDay = (day: string): boolean => isCalendarDate(day);
 function isLookFormed({ takes }: RuleQuestion, lays: Extract<C.LaidAsked, { lays: "look" }>): boolean {
   const absence = "absence" in takes ? takes.absence : null;
   if (absence === null || lays.listed.length === 0) return false;
@@ -302,7 +303,7 @@ export function keepAct(
   state: State,
   tx: Transaction,
   { eyes, pair }: Named,
-  did: "lay" | "leave_out" | "say_of_sums" | "ask",
+  did: "lay" | "leave_out" | "say_of_sums" | "ask" | "say_handed" | "agree_handed" | "take_back_handed",
   drafted: DraftMark | null,
 ): string {
   const act = state.drawn();

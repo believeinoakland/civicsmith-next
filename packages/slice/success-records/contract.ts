@@ -114,6 +114,16 @@
 // day stands beside those: `when` is `null` where the governing one is another. Where two outcomes go by different days it
 // is called by its kind alone. A document may go here where it may for any rule of the determination, its passages apart.
 //
+// Rule: an act undone in a case. A cure by which the office undid the act (`undone` of `CaseOutcome`) is never told as a
+// rule followed. A case that states the breach gives the words of the office's document that show it, and those that give
+// its day (`undoingOf` of `slice/breach-effects`), and brings that document. It gives neither, and the owner is told
+// (`unbroken`), where the document may not go or has no capture letter, its words can't be read there or a machine read
+// them and nobody checked them, what travels shows nothing of it, or its day isn't one day, given by these words alone and
+// after the last on which the act may have been by that rule. The breach is stated all the same. Where the document counts in
+// the project and the call that prepares the case may not see it, and nothing else keeps the undoing out, the case waits for
+// an owner who may (`unseen`). One that another project alone holds counts for nothing: the case is the same for every
+// owner, and only who may see the document is told that the case can't show it (`unbroken`).
+//
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
 //
@@ -533,8 +543,7 @@ export type AlreadyCarried = "already_carried";
  *  the rule, any more; or no document that the record holds shows it any more. So a harm or a cure is carried only while
  *  the rule reads `not_followed`: a case states no breach by a determination that was replaced (`outcome_unsupported` of
  *  `slice/case-judging`). Once the evidence shows that there was no breach, one that waits holds no more, and no case tells
- *  of it. Nor is a cure one by which the office undid the act: the form of a case has no words for it yet, and it is never
- *  told as a rule followed. */
+ *  of it. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export type NothingToCarry = "nothing_to_carry";

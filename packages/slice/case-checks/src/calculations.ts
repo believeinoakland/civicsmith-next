@@ -24,6 +24,7 @@ import { coveredText } from "@civicsmith/slice-renditions";
 import {
   type CalculationForCase,
   type ComputedOver,
+  calculationForCase,
   calculationRemoved,
   type EvaluationSettings,
   type GradeFacts,
@@ -34,6 +35,8 @@ import {
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { citeKey, type Making } from "./making.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
+import { ownSightOfRules } from "./seen.ts";
+import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
 type Calculation = Id<"CALC">;
@@ -95,6 +98,7 @@ async function calculationStated(
 
   const { counts, population, definition, measuresOn, figures: chosen } = calculation.terms;
   const { figures, transfersBetweenFunds: transfers, apart } = calculation.results;
+  const worked = new Set(calculation.inputs.flatMap(({ name, ref }) => ("calculation" in ref ? [name] : [])));
   const carries = new Set(inputs.flatMap(({ name, carried }) => (carried === true ? [name] : [])));
   return {
     calculation: id,
@@ -119,9 +123,11 @@ async function calculationStated(
       ? {}
       : {
           // Of an input the case doesn't carry, one left out whole among them, no figure is listed.
-          figures: figures.map((one) =>
-            carries.has(one.input) ? one : { ...one, listed: [], leftOut: { ...one.leftOut, listed: [] } },
-          ),
+          figures: figures.map((one) => ({
+            ...one,
+            ...(carries.has(one.input) ? {} : { listed: [], leftOut: { ...one.leftOut, listed: [] } }),
+            ...(worked.has(one.input) ? { workedOut: true } : {}),
+          })),
         }),
     resultKey: calculationKey(recipe, inputs, calculation.method),
     workbook: null,
@@ -140,7 +146,24 @@ function rested(making: Making, { id, status }: Held, inputs: readonly Calculati
     if (digest !== null) making.files.push({ sha256: digest, calculation: id, is: "input" });
   making.places.set(citeKey({ to: "calculation", calculation: id }), { to: "calculation", calculation: id });
   const mark = standingMark(making.state.given.analysis, id);
-  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale" });
+  const here = calculationHere(making.state, making.project, id);
+  making.rests.calculations.push({ calculation: id, mark, stale: status === "stale", here });
+}
+
+/** The mark of how a calculation stands as the project's own sight reads it: its note, what its checks came to, whether it
+ *  reads otherwise than it was computed over, and its workbook's bindings, notes and checks; `null` where that has no such one. By `standingMark`,
+ *  which goes by the whole record, some time after, an input that only a paper not open to all the project moves would be
+ *  told to its owners, and one that reads again as before wouldn't be. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function calculationHere(state: State, project: Id<string>, id: string): Sha256Hex | null {
+  const read = calculationForCase(state.given.analysis, ownSightOfRules(state, project), id);
+  if (!read.ok && read.code !== "calculation_stale") return null;
+  const { calculation = null, workbook = null } = read.ok ? read.value : {};
+  // The notes and checks of a workbook are told at once by its mark alone, and that an input reads otherwise by the status.
+  const checks = workbook === null ? null : standingMark(state.given.analysis, id as Calculation, true);
+  const stands = calculation === null ? read.ok : [calculation.status, calculation.methodNote, workbook, checks];
+  return state.under(project, `calculation ${id} ${canonicalJson(asJson(stands))}`);
 }
 
 /** The publisher's words on a workbook that wasn't recomputed, or that nobody could wholly. */

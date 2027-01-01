@@ -147,10 +147,35 @@ export const ITEMS = {
     name: "About a litigation hold",
     says: {
       hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
+      locked_under_hold:
+        "{by} removed something that a litigation hold covers, as given in confidence. It is out of sight for everyone, and a locked copy that nobody can open stays until the hold ends.",
+      left_with_copy:
+        "What may have been locked for this hold stayed in the Civicsmith that the copy was taken from. Don't delete that one before the dispute is over.",
       removed_under_hold:
         "{by} removed something for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that.",
       removed_by_unsaid:
         "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
+    },
+  },
+  dispute_unsaid: {
+    name: "A litigation hold that no sentence tells of",
+    says: {
+      dispute_unsaid:
+        "Say what this dispute is about, and who has to be told. Until then you aren't asked whether what only you see bears on it, and a locked copy of what you remove stays.",
+    },
+  },
+  asked_to_keep: {
+    name: "You are asked to keep what you have",
+    says: {
+      asked_to_keep:
+        "You are asked to keep what you have about: {about}. When you remove something that only you see, you are asked whether it bears on this. Changing a note keeps nothing of what stood there before. A standing question of yours that has ended is cleared on its day, and you aren't asked. {by} placed a litigation hold for it, and you were told on {since}.",
+    },
+  },
+  dispute_over: {
+    name: "A dispute is over",
+    says: {
+      dispute_over:
+        "You were asked to keep what you have about: {about}. That is over, and you needn't keep it for this any more.",
     },
   },
   credit_asked: {

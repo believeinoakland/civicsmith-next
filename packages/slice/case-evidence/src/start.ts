@@ -81,8 +81,8 @@ export const registerRuleEvidence: typeof C.registerRuleEvidence = (evidencing, 
 export const reachOf: typeof C.reachOf = (evidencing, ctx, asked) => reachIn(State.of(evidencing), ctx, asked);
 export const materialBehind: typeof C.materialBehind = (evidencing, material) =>
   behindOf(State.of(evidencing), material, "any");
-export const connectionBehind: typeof C.connectionBehind = (evidencing, ctx, target) =>
-  connectionIn(State.of(evidencing), ctx, target);
+export const connectionBehind: typeof C.connectionBehind = (evidencing, ctx, project, target) =>
+  connectionIn(State.of(evidencing), ctx, project, target);
 export const dutyBehind: typeof C.dutyBehind = (evidencing, ctx, project, asked) =>
   dutyIn(State.of(evidencing), ctx, project, asked);
 export const amountsBehind: typeof C.amountsBehind = (evidencing, ctx, occurrence) =>

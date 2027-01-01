@@ -16,7 +16,7 @@ import {
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { idOf } from "./held.ts";
-import { reaching } from "./reach.ts";
+import { judged } from "./judge.ts";
 import { holdFor, pressureFor, pressureSeenHere } from "./sight.ts";
 import { add, drawnId, partRefused, State, workRefused } from "./state.ts";
 import type { Did } from "./states.ts";
@@ -35,7 +35,7 @@ function goingOf(state: State, ctx: CallContext, named: Named): Outcome<Going, U
   const found = ((): Going | null => {
     if ("hold" in named) {
       const hold = holdFor(state, ctx, named.hold, "look");
-      return hold && { thing: hold.hold, project: hold.project, of: ["placed", "released", "notice"] };
+      return hold && { thing: hold.hold, project: hold.project, of: ["placed", "released", "notice", "told"] };
     }
     if ("pressure" in named) {
       const held = pressureSeenHere(state, ctx, named.pressure);
@@ -104,8 +104,14 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
   if (ground.ground === "lawful_demand" && !state.given.demandKinds().includes(ground.demandKind))
     return refuse("demand_kind_unlisted");
   if (ground.ground === "confidential") {
-    const reach = reaching(state);
-    const held = all.find((one) => wordsOf(state, one).length > 0 && reach(one.thing).length > 0);
+    const held = all.find(
+      (one) =>
+        wordsOf(state, one).length > 0 &&
+        judged(state, {
+          over: { form: "bundle", bundle: one.thing },
+          ...{ about: [], own: null, ground: ground.ground },
+        }) === "covered",
+    );
     if (held !== undefined) return refuse("hold_in_place", concerning(held.thing));
   }
   const by = { act: drawnId(state), by: ctx.caller, ground, reason: reason.value };

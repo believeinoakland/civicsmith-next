@@ -8,6 +8,7 @@ import {
   type Claim,
   deleteFile,
   fileSize,
+  isLocked,
   putFile,
   readFile,
   releaseClaim,
@@ -46,8 +47,10 @@ async function removed(state: State, capture: Sha256Hex, mayGo: () => boolean): 
     releaseClaim(state.given.store, claimed);
   }
 }
-/** Whether a row wants a digest's bytes: a file's, or a part's of one that still needs it. */
+/** Whether a digest's bytes are wanted: by a file's row, by a part's of one that still needs it, or by a locked copy of
+ *  what was removed while a litigation hold stood. */
 function isWanted(state: State, capture: Sha256Hex): boolean {
+  if (isLocked(state.given.store, capture)) return true;
   const file = fileOf(state, capture);
   if (file !== null && file.state !== "going") return true;
   const [part] = state.rows(

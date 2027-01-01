@@ -7,7 +7,7 @@ import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import { type DeterminationHeld, type Evidence, type NormShown } from "@civicsmith/slice-determinations";
-import { daysGiven, type LaidShown } from "@civicsmith/slice-norm-answers";
+import { daysGiven, keptHere, type LaidShown } from "@civicsmith/slice-norm-answers";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import {
   adoptionsOf,
@@ -101,6 +101,12 @@ function daysAt(
   return daysToAsk(span, turns?.ok ? [turns.value] : []);
 }
 const standard = (norm: NormId): RestedOn => ({ kind: "standard", norm, portion: null });
+/** What a policy that others keep to themselves says counts for nothing in the project, though its paper be open: neither it
+ *  nor what it does is named, nor whether its papers may be shown asked, so that no copy leaves a determination out by it. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+type Kept = ReturnType<typeof keptHere>;
+const keptIn = (state: State, project: Id<string>): Kept =>
+  keptHere(state.given.answers, project, state.within ?? undefined);
 
 /** What a version itself says of when it was in force: its period, what the version rests on, and the day its copy is
  *  current through. */
@@ -129,11 +135,13 @@ const LAWS: readonly Norm["kind"][] = ["statute", "regulation", "ordinance"];
  *  and what says that a vote that enacted it, or that ended it, was taken back, with the next version where that enacted one. `asRule`: something is judged by the whole, so what was done to any portion counts (`InForceAsk`). */
 function versionRests(
   state: State,
+  kept: Kept,
   norm: NormId,
   portion: NormShown["portion"],
   span: Span,
   asRule = false,
 ): readonly RestedOn[] | null {
+  if (kept.is(norm)) return [];
   const { given } = state;
   const { norms } = given;
   const whole = given.whole();
@@ -144,8 +152,9 @@ function versionRests(
   // whether one lies in the other it is told, since a paper too many does no harm.
   const isLaw = LAWS.includes(read.value.kind);
   const acting = relations.value.filter(
-    ({ to }) =>
+    ({ from, to }) =>
       to.norm === norm &&
+      !kept.is(from.norm) &&
       (to.path === null || (portion === null ? asRule : portionRelation(portion, to.path, isLaw) !== "apart")),
   );
   return together([
@@ -155,19 +164,19 @@ function versionRests(
       effective !== null && "event" in effective ? eventRests(state, effective.event) : [],
     ]),
     ...takenBack(norms, whole, norm).flatMap(({ event, documents, next, link }) => {
-      const its = next === null ? null : normOf(norms, whole, next);
+      const its = next === null || kept.is(next) ? null : normOf(norms, whole, next);
       return [
         documents.map((document) => ({ document })),
         eventRests(state, event),
         its === null ? [] : its.ok ? statedRests(state, its.value) : null,
-        link === undefined ? [] : [standard(link)],
+        link === undefined || kept.is(link) ? [] : [standard(link)],
       ];
     }),
     ...on.flatMap((one) =>
       one.ok
         ? [
             papers(...one.value.knownThrough.map(({ source }) => source)),
-            ...one.value.laterVersions.map((later) => statedRests(state, later)),
+            ...one.value.laterVersions.filter(({ id }) => !kept.is(id)).map((later) => statedRests(state, later)),
           ]
         : [null],
     ),
@@ -186,17 +195,20 @@ function stoodRests(
   asRule: boolean,
 ): readonly RestedOn[] | null {
   const { norms, whole } = state.given;
+  const kept = keptIn(state, project);
+  if (kept.is(norm)) return [];
   const dates = portion === null && !asRule ? [] : daysAt(state, norm, portion, span, asRule);
   const over = dates.map((date) => overridesAt(norms, whole(), { norm, path: portion, date }));
   const bearing = over
     .flatMap((all) => (all.ok ? all.value : []))
+    .filter(({ override }) => !kept.is(override.by.norm))
     .map(({ override, own, ends }) => {
       const counts = (all: readonly RestedOn[] | null) => countingIn(state, project, all)?.length === all?.length;
       const rests = together([
         papers(override.cites),
-        versionRests(state, override.by.norm, override.by.path, span),
+        versionRests(state, kept, override.by.norm, override.by.path, span),
         ...ends.map(({ by }) =>
-          "event" in override.until ? eventRests(state, by) : versionRests(state, by as NormId, null, span),
+          "event" in override.until ? eventRests(state, by) : versionRests(state, kept, by as NormId, null, span),
         ),
       ]);
       const isOver = own === "not_in_force" || ends.some(({ ended }) => ended === "yes");
@@ -205,7 +217,7 @@ function stoodRests(
     });
   return together([
     ...(over.some(({ ok }) => !ok) ? [null] : []),
-    versionRests(state, norm, portion, span, asRule),
+    versionRests(state, kept, norm, portion, span, asRule),
     ...bearing,
   ]);
 }
@@ -293,8 +305,11 @@ function bindingRests(
   if (!factsNamed(norm.binds.restsOn as readonly BindingBasis[]).every((one) => found.has(one))) return null;
   const { incorporates } = roleKinds(norms);
   const leading = new Set<NormId>(turns.value.map(({ norm: one }) => one));
+  const kept = keptIn(state, project);
+  const theirs = kept.among([...new Set(turns.value.flatMap(({ norm: one, laws }) => [one, ...laws]))]);
+  const leads = turns.value.filter(({ norm: one }) => !kept.is(one));
   return together(
-    turns.value.flatMap(({ norm: by, facts, laws, provisions, events, reversals }) => {
+    leads.flatMap(({ norm: by, facts, laws, provisions, events, reversals }) => {
       const adoptions = adoptionsOf(bindings, given.whole(), by);
       if (!adoptions.ok) return [null];
       const its = adoptions.value.flatMap(({ adoption }) =>
@@ -302,11 +317,11 @@ function bindingRests(
       );
       const taking = relationsAt(norms, given.whole(), by, "referential");
       return [
-        ...[by, ...laws].map((one) => versionRests(state, one, null, span)),
+        ...[by, ...laws].map((one) => versionRests(state, kept, one, null, span)),
         ...provisions.flatMap(({ norm: one, path }) => [
           stoodRests(state, project, one, path, span, path === null),
           ...followedBy(state, one, daysAt(state, one, path, span, path === null)).map((other) =>
-            versionRests(state, other, null, span),
+            versionRests(state, kept, other, null, span),
           ),
         ]),
         // The norms it takes in are among those told of here, and the passage that does so is its own.
@@ -317,13 +332,13 @@ function bindingRests(
               ),
             )
           : null,
-        its.flatMap(({ act }) => ("norm" in act ? [standard(act.norm)] : [])),
-        papers(...facts),
+        its.flatMap(({ act }) => ("norm" in act && !kept.is(act.norm) ? [standard(act.norm)] : [])),
+        papers(...facts.filter(({ fact }) => !theirs.has(fact))),
         ...events.map((event) => eventRests(state, event)),
         // That a vote was taken back is said by a letter of its own.
         reversals.flatMap(({ documents }) => documents.map((document) => ({ document }))),
         // Where the vote that did so enacted the next version, this tells what became of the one before.
-        ...reversals.map(({ next }) => (next === null ? [] : versionRests(state, next, null, span))),
+        ...reversals.map(({ next }) => (next === null ? [] : versionRests(state, kept, next, null, span))),
       ];
     }),
   );

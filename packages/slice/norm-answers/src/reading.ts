@@ -9,6 +9,7 @@ import type * as C from "../contract.ts";
 import { countsHere, type Eyes, isGone, isSeen, tellsWords, toldOf } from "./counts.ts";
 import { formOf, listNamed } from "./form.ts";
 import { goneSince } from "./gone.ts";
+import { handedKept, handedShown } from "./handed.ts";
 import { asLaid } from "./laid.ts";
 import { named } from "./named.ts";
 import { eachNotedOf } from "./noted-row.ts";
@@ -75,7 +76,8 @@ export const bearingOnAny = (working: Working): readonly string[] =>
 /** Whether anything that counts, or by its going holds something, is withheld from the call. */
 export function isWithheld(state: State, eyes: Eyes, working: Working): boolean {
   const all = bearingOnAny(working);
-  return !tellsAll(toldOf(state, eyes, all), all);
+  const kept = handedKept(state, eyes, working.rows);
+  return all.some((document) => kept.has(document)) || !tellsAll(toldOf(state, eyes, all), all);
 }
 
 // ---- one question ----
@@ -91,15 +93,16 @@ function readsAs(working: WorkedOut, { laid, question }: LaidRow): C.ReadsAs | n
   const read = readLaid(working.asked.list, question, one, working.asked.by);
   return (read.ok ? { value: read.value, day: read.day } : { why: read.why }) as C.ReadsAs;
 }
-function laidShown(state: State, working: WorkedOut, row: LaidRow): C.LaidShown {
+function laidShown(state: State, eyes: Eyes, working: WorkedOut, question: RuleQuestion, row: LaidRow): C.LaidShown {
   const { slots } = row;
   const isLook = row.lays === "look";
   const counts = slots.map(({ document }) => countsHere(state, null, working.pair.project, document));
   const isRemoved = slots.every(({ gone, document }) => gone !== null || isGone(state, document));
   const isAway = isLook ? !counts.includes(true) : counts.includes(false);
+  const is = isRemoved ? "removed" : row.gaveWay !== null ? "gave_way" : isAway ? "not_now" : "stands";
   return {
     laid: row.laid as C.LaidId,
-    is: isRemoved ? "removed" : row.gaveWay !== null ? "gave_way" : isAway ? "not_now" : "stands",
+    is,
     lays: row.lays,
     documents: slots.map(({ document, as }) => ({ document: document as Id<string>, as })),
     pieces: piecesNamed(slots.flatMap(({ pieces }) => [...pieces.values()])),
@@ -110,6 +113,7 @@ function laidShown(state: State, working: WorkedOut, row: LaidRow): C.LaidShown 
     ),
     ...actOf(state, row.act),
     brought: null,
+    handed: is === "stands" ? handedShown(state, eyes, working, question, row) : null,
   };
 }
 const shownBy = (state: State, act: string): readonly PieceAsked[] =>
@@ -142,7 +146,9 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, question: R
     ...outRows.flatMap(documentsOfLeftOut),
     ...removedRows.map(({ document }) => document),
   ];
-  const told = toldOf(state, eyes, all);
+  // One whose handing over would tell of a source to this call is none that it is told of.
+  const kept = handedKept(state, eyes, rows);
+  const told = new Set([...toldOf(state, eyes, all)].filter((document) => !kept.has(document)));
   const isOut = new Set(outRows.map(({ laid }) => laid));
   const read = working.worked?.reads.find((one) => one.question === key) ?? null;
   const last = removedRows.filter(({ document }) => told.has(document) && isGone(state, document)).at(-1)?.at;
@@ -160,14 +166,17 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, question: R
             one.slots.map(({ document }) => document),
           ),
       )
-      .map((one) => laidShown(state, working, one)),
+      .map((one) => laidShown(state, eyes, working, question, one)),
     leftOut: outRows
       .filter((one) => tellsAll(told, documentsOfLeftOut(one)))
       .map((one) => {
         const row = outOf(one);
         const { by, at } = actOf(state, one.act);
         return {
-          what: row === undefined ? { document: one.document as Id<string> } : { laid: laidShown(state, working, row) },
+          what:
+            row === undefined
+              ? { document: one.document as Id<string> }
+              : { laid: { ...laidShown(state, eyes, working, question, row), handed: null } },
           why: one.why,
           checked: one.checked,
           says: wordsOf(state, eyes, one.act),

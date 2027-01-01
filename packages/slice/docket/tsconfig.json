@@ -13,9 +13,6 @@
       "path": "../../found/jurisdictions"
     },
     {
-      "path": "../../intake/attestations"
-    },
-    {
       "path": "../../intake/capture"
     },
     {
@@ -50,6 +47,9 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../docket-documents"
     },
     {
       "path": "../public-docket"

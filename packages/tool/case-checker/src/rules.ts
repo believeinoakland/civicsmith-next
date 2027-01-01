@@ -45,9 +45,16 @@ function documentsOf(rule: CaseRule, isAll: boolean): ReadonlySet<Sha256Hex> {
 }
 /** Every document a rule names. */
 export const namedBy = (rule: CaseRule): ReadonlySet<Sha256Hex> => documentsOf(rule, true);
-/** Every document in which a rule of the case says that something stands or doesn't. */
-export const documentsOfRules = ({ determinations }: CaseDocument): ReadonlySet<Sha256Hex> =>
-  new Set(determinations.flatMap(({ rules = [] }) => rules.flatMap((rule) => [...documentsOf(rule, false)])));
+/** The document that shows an act undone, none for any other outcome. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const documentsUndoing = (one: CaseDocument["outcomes"][number]): readonly Sha256Hex[] =>
+  one.is === "undone" ? [...new Set([one.shows, one.dated].map(({ passage }) => passage.document))] : [];
+/** Every document in which a rule of the case, or an outcome, says that something stands or doesn't. */
+export const documentsOfRules = ({ determinations, outcomes }: CaseDocument): ReadonlySet<Sha256Hex> =>
+  new Set([
+    ...determinations.flatMap(({ rules = [] }) => rules.flatMap((rule) => [...documentsOf(rule, false)])),
+    ...outcomes.flatMap(documentsUndoing),
+  ]);
 
 /** The lists and the profiles out of the case file, each held to the digest it is named by. */
 export async function partsOf(file: OpenCaseFile, most: number): Promise<StatedParts> {

@@ -12,7 +12,7 @@ const looking = {
 };
 const shown = {
   ...{ document: "INFO-1", shown: "x", found: [], marked: [], lists: null, unread: [], unheaded: [] },
-  ...{ readsStreets: true, notLookedThrough: null, checked: null, copy: null, cannot: null },
+  ...{ readsStreets: true, notLookedThrough: null, holds: null, checked: null, copy: null, cannot: null },
 };
 
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -53,4 +53,25 @@ test("of every covered copy of a PDF it is said that where a line ends can still
   const both = says("pdf", listed);
   assert.deepEqual([both[0], both.length], [always, 3]);
   assert.deepEqual(says("docx", []), []);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("the names of the files in an archive stand in the look through it, and that not all are known where that is so", () => {
+  const of = (holds: object | null) =>
+    at(
+      {
+        standing: standing("owner"),
+        check: beside(checked({ wants: [want] })),
+        home: yes({ ...shown, publicBy: null, holds }),
+      },
+      { looking },
+    );
+  const name = "letters/Kim Lee, 12 Elm Street.pdf";
+  const said = ({ view, keys }: ReturnType<typeof of>) => [
+    ...["screen.case.home-holds", "screen.case.home-holds-part"].map((key) => keys.includes(key)),
+    JSON.stringify(view).includes(name),
+  ];
+  assert.deepEqual(said(of({ names: [name], whole: true })), [true, false, true]);
+  assert.deepEqual(said(of({ names: [name], whole: false })), [true, true, true]);
+  assert.deepEqual(said(of(null)), [false, false, false]);
 });

@@ -77,11 +77,24 @@ const entryAt = ({ within }: Address): number | null =>
 /** Where something was taken from: a way to it, where that is an address of the web. */
 const leading = (from: string): View => (/^https?:\/\/\S+$/i.test(from) ? link(from, identifier(from)) : called(from));
 
+/** Where anybody can get the original of what an entry carries, as the team says; and what the copy here then covers,
+ *  while there is one. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+const originalAt = (original: NonNullable<Captured["original"]>, isDeleted: boolean): View =>
+  together(
+    paragraph(
+      said("screen.docket-public.original-at"),
+      called(" "),
+      "address" in original ? leading(original.address) : called(original.office),
+    ),
+    isDeleted ? null : layout("small", said("screen.docket-public.original-covered")),
+  );
+
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
- *  published and wasn't deleted since. */
+ *  published and wasn't deleted since; and where anybody can get the original, where the entry says so. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-const capturedAs = (
-  { sha256, sealed, copy, origin, grade: letter, archived, carried }: Captured,
+export const capturedAs = (
+  { sha256, sealed, copy, origin, grade: letter, archived, carried, original }: Captured,
   isDeleted: boolean,
 ): View =>
   together(
@@ -100,6 +113,7 @@ const capturedAs = (
           link(fileAt(copy === null ? sha256 : copy.copy), withIcon("document", said("screen.published.open-file"))),
         )
       : null,
+    original === undefined ? null : originalAt(original, isDeleted),
     layout(
       "small",
       said(sealed ? "screen.published.fingerprint-sealed" : "screen.published.fingerprint"),

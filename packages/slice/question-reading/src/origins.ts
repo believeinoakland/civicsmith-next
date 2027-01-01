@@ -171,14 +171,27 @@ const ISSUERS = 100;
 /** What an issuer known by name alone is told apart from an entity by. */
 const BY_NAME = "name:";
 const LINES = 200;
+/** The lines by which a body is part of another or acts for one, as a sight has them, whatever their days, and whether
+ *  they are all told. */
+function linesAbove(state: State, sight: CallContext, owner: PackageName, body: Id<string>) {
+  const lines: { readonly id: string; readonly to: Id<string> }[] = [];
+  let whole = true;
+  for (let after: NeighboursCursor | null = null; ; ) {
+    const ask = { node: body, kinds: ABOVE, at: null, after, limit: LINES };
+    const page: NeighboursPage = must(neighbours(state.given.dimensions, sight, owner, ask), "a body's lines");
+    for (const { id, from: under, to } of page.items) if (under === body) lines.push({ id, to });
+    whole &&= page.hub === null;
+    if (page.next === null) return { lines, whole };
+    after = page.next;
+  }
+}
 /** Who issued a law, and every body that one is part of or acts for, and whether they are all told. They are read of the
  *  dimension that keeps lines, by the names it keeps for its readers, since its ops refuse the call that sees the whole
  *  record. The day the law was made isn't compared with the days a line held, so what a line leads to is never
  *  certain. */
 function issuersOf(state: State, issuer: Norm["issuer"]): { readonly from: readonly From[]; readonly whole: boolean } {
   if (!("entity" in issuer)) return { from: [from("issuer", `${BY_NAME}${issuer.name}`)], whole: false };
-  const { dimensions } = state.given;
-  const owner = ownerOf(dimensions, PART_OF);
+  const owner = ownerOf(state.given.dimensions, PART_OF);
   const found = new Set<Id<string>>([issuer.entity]);
   let whole = owner !== null;
   for (const node of owner === null ? [] : found) {
@@ -186,17 +199,9 @@ function issuersOf(state: State, issuer: Norm["issuer"]): { readonly from: reado
       whole = false;
       break;
     }
-    for (let after: NeighboursCursor | null = null; ; ) {
-      const ask = { node, kinds: ABOVE, at: null, after, limit: LINES };
-      const page: NeighboursPage = must(
-        neighbours(dimensions, state.whole, owner as PackageName, ask),
-        "a body's lines",
-      );
-      for (const line of page.items) if (line.from === node) found.add(line.to);
-      whole &&= page.hub === null;
-      if (page.next === null) break;
-      after = page.next;
-    }
+    const above = linesAbove(state, state.whole, owner as PackageName, node);
+    for (const { to } of above.lines) found.add(to);
+    whole &&= above.whole;
   }
   return { from: [...found].map((one) => from("issuer", one, null, one !== issuer.entity)), whole };
 }
@@ -302,9 +307,11 @@ function upstream(state: State, legs: readonly LegTraced[]): readonly Upstream[]
 /** What of these legs' origins could change and be changed back, as it went: by each document they are taken from, every
  *  issuer it was said to have, one after the other, `null` for none that could be told; by each calculation, the mark
  *  of how it stands; and by each body that issued a law or stands above one that did, the mark of the lines that put it
- *  under another. The rest is only ever added to, or its owner's feed tells of it. */
+ *  under another. The rest is only ever added to, or its owner's feed tells of it. With a `sight`, the last two are as that
+ *  has them, so that what it may not see moves neither, and of these what came and went between two looks isn't told. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export function movesOf(state: State, legs: readonly LegTraced[]): readonly unknown[] {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function movesOf(state: State, legs: readonly LegTraced[], sight: CallContext | null): readonly unknown[] {
   const { given, whole } = state;
   const taken = legs.map((leg) => takenFrom(state, leg));
   const documents = [...new Set(taken.flatMap((one) => one.documents))].sort();
@@ -322,15 +329,45 @@ export function movesOf(state: State, legs: readonly LegTraced[]): readonly unkn
   const refs = (of: OriginKind) => [
     ...new Set(taken.flatMap((one) => one.from.flatMap(({ kind, ref }) => (kind === of ? [ref] : [])))),
   ];
-  const stand = refs("calculation")
-    .sort()
-    .map((id) => [id, standingMark(given.analysis, id as CalculationId)]);
+  const calculations = refs("calculation").sort();
+  if (sight !== null) {
+    const issuers = taken.flatMap((one) =>
+      one.from.flatMap(({ kind, ref, undetermined }) =>
+        kind === "issuer" && !undetermined && !ref.startsWith(BY_NAME) ? [ref as Id<string>] : [],
+      ),
+    );
+    return [issued, calculations.map((id) => [id, standsTo(state, sight, id)]), linesTo(state, sight, issuers)];
+  }
+  const stand = calculations.map((id) => [id, standingMark(given.analysis, id as CalculationId)]);
   // A line recorded and since withdrawn is between one of these and another body, so the marks of these tell of it.
   const under = refs("issuer")
     .filter((ref) => !ref.startsWith(BY_NAME))
     .sort()
     .map((body) => [body, linesAboveMark(given.organisations, body as Id<string>)]);
   return [issued, stand, under];
+}
+/** How a calculation stands to a sight, `null` where it has no such one. A workbook's notes and checks are told by its mark
+ *  alone, and that an input reads otherwise by how the sight reads it. */
+function standsTo(state: State, sight: CallContext, id: string): readonly unknown[] | null {
+  const read = orNull(calculationForCase(state.given.analysis, sight, id));
+  if (read === null) return null;
+  const { status, methodNote } = read.calculation;
+  const mark = read.workbook === null ? null : standingMark(state.given.analysis, id as CalculationId, true);
+  return [status, methodNote, mark];
+}
+/** Every line to a sight that leads up from one of these bodies, step after step. */
+function linesTo(state: State, sight: CallContext, bodies: readonly Id<string>[]): readonly string[] {
+  const owner = ownerOf(state.given.dimensions, PART_OF);
+  const found = new Set(bodies);
+  const all: string[] = [];
+  for (const body of owner === null ? [] : found) {
+    if (found.size > ISSUERS) break;
+    for (const { id, to } of linesAbove(state, sight, owner as PackageName, body).lines) {
+      all.push(id);
+      found.add(to);
+    }
+  }
+  return [...new Set(all)].sort();
 }
 
 // ---- which legs are independent evidence beside each other ----

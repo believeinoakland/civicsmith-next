@@ -18,8 +18,10 @@ import {
   outcomesOf,
   type Read,
   type RuleWithOutcome,
+  ruleAt,
   rulesOf,
   statedFault,
+  undoneIn,
 } from "./of-rules.ts";
 
 /** The checks in the order of the contract. */
@@ -78,12 +80,12 @@ export function readStatedParts(document: CaseDocument, text: (path: string) => 
 
 const asJson = (value: unknown): string => canonicalJson(value as JsonValue);
 
-/** Whether a rule is stated, but for what an earlier edition read of it, as whoever prepares a case states it from the same: its questions and what is said of them,
+/** Whether a rule is stated, but for what an earlier edition read of it and what the team says of its open words, as whoever prepares a case states it from the same: its questions and what is said of them,
  *  how it stood and in what order, the ids and the order of what was laid, the outcome, and Civicsmith's sentences. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 function isStatedSo(
-  { rows: _, before: __, ...rule }: RuleWithOutcome,
+  { rows: _, before: __, open: ___, ...rule }: RuleWithOutcome,
   act: { readonly what: string; readonly office: string },
   list: RuleList,
   place: Jurisdiction,
@@ -144,6 +146,14 @@ function isReachShown({ of, days, begins, reaches }: Listed, own: readonly strin
   return last !== undefined && begins === read[0] && reaches <= last && made !== undefined && reaches <= made;
 }
 
+/** Whether words that give a day count for something: a member's own account and a copy without a letter don't. */
+function countsFor({ text, passage }: Read, materials: ReadonlyMap<Sha256Hex, Material>): boolean {
+  const material = materials.get(passage.document);
+  return (
+    text !== "machine" && (material === undefined || (material.is !== "observation" && material.captureGrade !== null))
+  );
+}
+
 /** The documents whose words or whose day the case doesn't bear out, with the question each was laid before, and `null`
  *  for the act's. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -156,16 +166,8 @@ function* daysUnshown(
   const { act, actShownBy, dated } = by;
   const daysOf = once((words: string) => daysIn(words, place).map(({ day }) => day));
   const copied = once((document: Sha256Hex) => copyDays(materials.get(document)));
-  /** The days that words give which count for something: a member's own account and a copy without a letter don't. */
   const given = (reads: readonly Read[]): readonly (string | null)[] =>
-    reads
-      .filter(({ text, passage }) => {
-        const material = materials.get(passage.document);
-        return (
-          text !== "machine" && (material === undefined || (material.is !== "observation" && material.captureGrade))
-        );
-      })
-      .flatMap(({ words }) => daysOf(words));
+    reads.filter((one) => countsFor(one, materials)).flatMap(({ words }) => daysOf(words));
   const ofAct = given(actShownBy);
   const isActShown =
     act === null
@@ -210,7 +212,8 @@ export function checkStated(document: CaseDocument, parts: StatedParts): readonl
   for (const { of: rule, ...at } of rulesOf(document)) {
     const act = document.determinations[at.determination]?.act;
     const { words } = rule;
-    if (rule.rows.some(({ requires }) => words === null || !termStands(words, requires)))
+    const pieces = [...rule.rows.map(({ requires }) => requires), ...(rule.open?.words ?? [])];
+    if (pieces.some((one) => words === null || !termStands(words, one)))
       faults.push(statedFault("rule_words_differ", at));
     if (!hasOutcome(rule) || act === undefined) continue;
     // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
@@ -225,6 +228,15 @@ export function checkStated(document: CaseDocument, parts: StatedParts): readonl
     const { text, printings } = list.rule;
     if (words === null || ![text, ...printings].some((one) => sameRuleText(one, words)))
       faults.push(statedFault("rule_words_differ", at));
+  }
+  // By its own words a document that shows an act undone is of one day too, read as the days of the rule are.
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  for (const one of undoneIn(document)) {
+    const place = parts.places.get(ruleAt(document, one.breach)?.by.place.sha256 ?? ("" as Sha256Hex));
+    if (place === undefined) continue;
+    const days = countsFor(one.dated, materials) ? daysIn(one.dated.words, place).map(({ day }) => day) : [];
+    if (days.length === 0 || !days.every((day) => day === one.on))
+      faults.push(statedFault("determination_overstated", { material: one.dated.passage.document }));
   }
   faults.push(...accusingFaults(document));
   const once = [...new Map(faults.map((one) => [JSON.stringify(one), one])).values()];

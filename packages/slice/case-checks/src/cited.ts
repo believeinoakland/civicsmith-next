@@ -6,7 +6,7 @@ import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
 import { passageText } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, instantAt, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { call } from "@civicsmith/kernel-ops";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { amountsBehind, type ConnectionBehind, connectionBehind, dutyBehind } from "@civicsmith/slice-case-evidence";
@@ -26,10 +26,13 @@ import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } fro
 import { dutyEnded, type Obligation, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import { datedFactOf, dateGiven, type Event, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
-import { endedStated, endOwn } from "./ended.ts";
+import { dueTo, dutyApart, endedStated, endOwn, setRunning } from "./ended.ts";
+import { eventApartKept } from "./event-apart.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { measuredPin } from "./measured.ts";
+import { nameTold } from "./person-facts.ts";
+import type { Pins } from "./pins.ts";
 import { addressGiven, asCarried, standsCarried } from "./quoted.ts";
 import {
   ASKED_ON,
@@ -50,7 +53,7 @@ import {
   UNTOLD_HERE,
   WITHDRAWN,
 } from "./said.ts";
-import { ownSight } from "./seen.ts";
+import { ownSightOfRules } from "./seen.ts";
 import type { State } from "./state.ts";
 import { accessOf, passagesOnly } from "./unfree.ts";
 import { asJson } from "./values.ts";
@@ -218,8 +221,8 @@ export function bindingStated(
   const ask = { norm, path: portion, body: body.id };
   const bound = binds(given.bindings, making.ctx, { ...ask, date: day });
   const leads = turnsOn(making.state, ask);
-  const pin = leads === null ? null : measuredPin(making.state, making.project, norm, body.id, leads);
-  if (!bound.ok || leads === null || pin === null) return null;
+  if (!bound.ok || leads === null) return null;
+  const pin = measuredPin(making.state, making.project, norm, body.id);
   // It is kept, so that whatever makes the norm bind otherwise is found.
   if (!making.rests.measured.some((one) => one.norm === pin.norm && one.body === pin.body))
     making.rests.measured.push(pin);
@@ -276,8 +279,8 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 /** One occurrence of an obligation, read as of the instant the case is prepared. One whose law or order ended first, by
  *  what is open to all the project, never fell due: no day is given of it, as of one whose event was canceled, and that it
  *  ended is said with what shows it. One that was excused keeps the day it was due. One
- *  that only something not open to all the project takes away, its law having ended before the day that set it running, is
- *  stated as the project's own papers have it (`dutyBehind` of `slice/case-evidence`), beside that conflict (`endOwn`). */
+ *  that only something not open to all the project takes away, or gives another day, is stated as the project's own papers
+ *  have it (`dutyBehind` of `slice/case-evidence`), beside that conflict (`endOwn`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
@@ -309,21 +312,24 @@ export async function occurrenceStated(
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
   const duty = held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`;
   const own = await endOwn(making, target, at, asOf, { source: held.fields.source, duty });
-  derivedPinned(making, target, at, own !== null);
+  // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
+  // law's or order's, so a published case never tells it as the day on which something was due. The event it is counted
+  // from is asked of the project's own papers, where they have it, as the duty is.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isCounted = by.kind === "event" && !("date" in basis && basis.date !== null);
+  const eventTo = (sight: CallContext) => eventListed(making.state.given.time, sight, by.ref as Id<string>);
+  const setOff = isCounted ? (eventTo(ownSightOfRules(making.state, making.project)) ?? eventTo(making.ctx)) : null;
+  const isUnfound = isDueUnfound === true || (setOff !== null && isDayUnshown(making, setOff));
+  const stated = own === null && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null;
+  derivedPinned(making, target, at, { ended: own !== null, by: setRunning(read.value), due: stated });
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
   const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
-  // An uncertain day, between several, is no one day; and one that the passage cited for it was found not to give is no
-  // law's or order's, so a published case never tells it as the day on which something was due.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isCounted = by.kind === "event" && !("date" in basis && basis.date !== null);
-  const setOff = isCounted ? eventListed(making.state.given.time, making.ctx, by.ref as Id<string>) : null;
-  const isUnfound = isDueUnfound === true || (setOff !== null && isDayUnshown(making, setOff));
   return {
     duty,
     owedBy,
     owedTo,
-    due: own === null && !isUnfound && "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: stated,
     heldIn,
     ...ended,
   };
@@ -333,14 +339,16 @@ export async function occurrenceStated(
 
 type OnConnection = Extract<LegRests, { readonly connection: unknown }>;
 /** A connection the record derives: that two documents name one thing, or that an event met a duty or used a power. One
- *  it derives no more is to be cited otherwise. */
+ *  it derives no more is to be cited otherwise. An event that the project's own papers tell is stated by these, whoever
+ *  asks, beside the conflict with a record not shown where another paper tells it otherwise (`eventApartKept`). */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export async function connectionStated(
   making: Making,
   target: Of<"derived_connection">,
   at: At,
 ): Promise<OnConnection | null> {
-  const read = connectionBehind(making.state.given.evidencing, making.ctx, target);
+  const read = connectionBehind(making.state.given.evidencing, making.ctx, making.project, target);
   if (!read.ok) {
     if (read.code === "connection_underived") citedAgain(making, at);
     return null;
@@ -351,7 +359,10 @@ export async function connectionStated(
   const said = behind.is === "named_alike" ? await namingSaid(making, behind) : await dutySaid(making, behind, at);
   if (heldIn === null || said === null || behind.withheld) return null;
   derivedPinned(making, target, at);
-  if (behind.is !== "named_alike") making.eventsBehind.add(behind.event);
+  if (behind.is !== "named_alike") {
+    making.eventsBehind.add(behind.event);
+    if (behind.ofProject) eventApartKept(making, at, behind, said.to);
+  }
   return { target: behind.target, connection: { ...said, heldIn } };
 }
 type Behind<Is extends ConnectionBehind["is"]> = Extract<ConnectionBehind, { readonly is: Is }>;
@@ -372,11 +383,11 @@ async function namingSaid(making: Making, { target, through, rule }: Behind<"nam
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 async function dutySaid(
   making: Making,
-  { is, obligation, event, by, undocumented }: Behind<"duty_met" | "power_used">,
+  { is, obligation, event, by, undocumented, ofProject }: Behind<"duty_met" | "power_used">,
   at: At,
 ): Promise<Said | null> {
   const held = await dutyHeld(making, obligation, at);
-  const happened = eventSaid(making, event, at);
+  const happened = eventSaid(making, event, at, ofProject);
   if (held === null || happened === null) return null;
   const { modality, obligor, performance } = held.fields;
   const whose = labelOf(making, obligor);
@@ -416,13 +427,22 @@ function isDayUnshown(making: Making, { when, attestations }: Event): boolean {
   return isDayUnfound(time, making.ctx, { when, attestations: carried });
 }
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
- *  whether it was canceled or put off; `null` for one whose standing isn't known. A day that nothing
- *  in the case gives (`isDayUnshown`) isn't known. */
+ *  whether it was canceled or put off; `null` for one whose standing isn't known. As the project's own papers have it
+ *  where they tell what the leg rests on (`ofProject`). A day that nothing in the case gives (`isDayUnshown`) isn't known. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function eventSaid(making: Making, id: string, at: At): { readonly words: string; readonly isUnheld: boolean } | null {
-  const { time } = making.state.given;
-  const event = eventListed(time, making.ctx, id as Id<string>);
-  legLeft(making, at, event?.removed);
+function eventSaid(
+  making: Making,
+  id: string,
+  at: At,
+  ofProject: boolean,
+): { readonly words: string; readonly isUnheld: boolean } | null {
+  const { state, project, ctx } = making;
+  const [mine, own] = [ctx, ownSightOfRules(state, project)].map((sight) =>
+    eventListed(state.given.time, sight, id as Id<string>),
+  );
+  // What went is told to the owner as their own sight has it, and is no part of the case.
+  legLeft(making, at, mine?.removed);
+  const event = (ofProject ? own : mine) ?? null;
   if (event === null || event.status === null) return null;
   const when = isDayUnshown(making, event) ? null : dateGiven(event);
   const on = when === null ? null : daySaid(making, when);
@@ -444,19 +464,25 @@ function eventSaid(making: Making, id: string, at: At): { readonly words: string
 
 export const citedAgain = (making: Making, { question, leg }: At): void =>
   making.want({ want: "cited_again", finding: question as never, leg });
+/** What a case states of a cited duty: whether its law or order had ended, what set it running, and the day it was due. */
+type DutyStated = { readonly ended: boolean } & Pick<Parameters<typeof dutyApart>[2], "by" | "due">;
 /** Keeps how a thing that the record derives stood, by which it is known later to stand so. */
 function derivedPinned(
   making: Making,
   target: Of<"derived_connection" | "occurrence">,
   { question, leg }: At,
-  ended = false,
+  { ended, by, due }: DutyStated = { ended: false, by: null, due: null },
 ): void {
   const { state, project, rests } = making;
-  rests.derived.push({ question, leg, target, ended, mark: derivedMark(state, project, { target, ended }) });
+  const mark = derivedMark(state, project, { target, ended, by });
+  const apart = target.kind === "occurrence" ? dutyApart(state, project, { ...target, by, due }, dayOf(making)) : null;
+  rests.derived.push({ question, leg, target, ended, mark, by, apart });
 }
 /** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
- *  derived no more, rests on other documents, or its duty or its event reads otherwise, or, of a duty said to have ended
- *  (`ended`), on what day, by what is open to all the project; `null` where that can't be told. It is made under the
+ *  derived no more, rests on other documents, or its duty or its event reads otherwise, all by what is open to all the
+ *  project where that has them, or, by that, the day of the event that set a duty running (`by`), the day it was due, as by a
+ *  line between offices that tells by whose closed days it is counted, or, of one said to have ended (`ended`), its last;
+ *  `null` where that can't be told. It is made under the
  *  project's secret: days are few, and could be tried against a plain digest. What went of it with a letter's old file is
  *  no part of it: that is one call's. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -464,33 +490,42 @@ function derivedPinned(
 export function derivedMark(
   state: State,
   project: Id<string>,
-  { target, ended }: { readonly target: Of<"derived_connection" | "occurrence">; readonly ended: boolean },
+  { target, ended, by }: Pick<Pins["derived"][number], "target" | "ended" | "by">,
 ): Sha256Hex | null {
   const { given } = state;
-  const [whole, own] = [given.whole(), ownSight(state, project)];
+  const [whole, own] = [given.whole(), ownSightOfRules(state, project)];
   const today = instantAt(given.clock.now(), "second").slice(0, 10);
   const marked = (value: unknown) => state.under(project, `derived ${canonicalJson(asJson(value))}`);
   const dutyStands = (id: string) => {
     const read = obligationOf(given.obligations, whole, id, today);
     return read.ok ? [read.value.version, read.value.withdrawn] : null;
   };
+  // Only where it is so, so that no other mark made before differs.
+  const dayUnfound = (event: Event) => (isDayUnfound(given.time, whole, event) ? ["day not found"] : []);
   if (target.kind === "occurrence") {
     const { obligation } = target;
-    return marked([dutyStands(obligation), ended ? dutyEnded(given.obligations, own, obligation, today) : null]);
+    const over = ended ? dutyEnded(given.obligations, own, obligation, today) : null;
+    const set = by?.event == null ? null : eventListed(given.time, own, by.event as Id<string>);
+    const held = obligationOf(given.obligations, own, obligation, today);
+    const due = by === null || ended || !held.ok ? null : dueTo(state, own, held.value.fields, by);
+    // The form before says nothing of an event nor of a day it was due.
+    const its = by === null ? [] : [set && [set.status, set.putOff, set.when, ...dayUnfound(set)], due];
+    return marked([dutyStands(obligation), over, ...its]);
   }
-  const read = connectionBehind(given.evidencing, whole, target);
+  // One that the project's own papers don't have rests on a paper of the case that not all the project may see.
+  const mine = connectionBehind(given.evidencing, own, project, target);
+  const read = mine.ok ? mine : connectionBehind(given.evidencing, whole, project, target);
   if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;
   if (read.value.is === "named_alike") {
     const { removed: _, ...stands } = read.value;
     return marked(stands);
   }
-  const event = eventListed(given.time, whole, read.value.event);
+  const event = eventListed(given.time, read.value.ofProject ? own : whole, read.value.event);
   const { kind, status, putOff, when, concerns } = event ?? {};
-  // Only where it is so, so that no other mark made before differs.
-  const isUnfound = event !== null && isDayUnfound(given.time, whole, event) ? ["day not found"] : [];
-  return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns, ...isUnfound]]);
+  const unfound = event === null ? [] : dayUnfound(event);
+  return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns, ...unfound]]);
 }
-/** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
+/** What a case calls a document in a sentence: its title, where the case may say that; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */
 export async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
   const one = making.stated(document);
@@ -499,5 +534,5 @@ export async function titleOf(making: Making, document: Id<string>): Promise<str
   const { rests, withheld } = one.source;
   const { name, address } = read.value;
   const at = rests === "no_source" && !withheld && address !== null ? addressGiven(one, address) : null;
-  return name ?? at ?? one.stated;
+  return nameTold(making, one, name) ?? at ?? one.stated;
 }

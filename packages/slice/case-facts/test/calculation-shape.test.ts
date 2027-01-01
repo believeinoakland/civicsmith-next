@@ -106,6 +106,7 @@ test("a calculation carries what was chosen of its figures and those behind its 
       listed: [],
       leftOut: { count: 1, listed: [{ of: null, period: null, standing: "preliminary", why: "other_standing" }] },
       chosen,
+      workedOut: true,
     },
   ];
   const carried = { ...one, terms: { ...one.terms, figures: chosen }, figures };
@@ -115,6 +116,7 @@ test("a calculation carries what was chosen of its figures and those behind its 
   const hidden = { ...one.inputs[0], figure: null, sha256: null, carried: { notCarried: "a".repeat(64) } };
   assert.equal(at({ ...carried, inputs: [hidden, ...one.inputs.slice(1)] }), "figures[0].listed");
   assert.equal(at({ ...carried, figures: [figures[1], figures[1]] }), "figures[1].input");
+  assert.equal(at({ ...carried, figures: [{ ...figures[1], workedOut: false }] }), "figures[0].workedOut");
   const book = everyCalculation().find(({ workbook }) => workbook !== null);
   assert.equal(at({ ...book, terms: { ...book?.terms, figures: chosen } }), "terms.figures");
 });

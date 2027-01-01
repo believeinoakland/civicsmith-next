@@ -2,11 +2,18 @@
 // asked once in a call and found again until anything is written, since every working of a norm goes by the same answers,
 // whichever documents may go. What counts in a project, or may go, is judged of them by whoever asks, and is no part of it.
 import type { PortionPath } from "@civicsmith/found-passages";
-import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
+import { digestsOf, documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { adoptionsOf, bindingTurnsOn, bindsWithout, bodiesAbove, mayEndBy } from "@civicsmith/substrate-norm-binding";
+import {
+  adoptionsBy,
+  adoptionsOf,
+  bindingTurnsOn,
+  bindsWithout,
+  bodiesAbove,
+  mayEndBy,
+} from "@civicsmith/substrate-norm-binding";
 import {
   endOn,
   inForce,
@@ -124,6 +131,9 @@ export const adoptionsHeld = (state: State, norm: NormId) =>
     const read = adoptionsOf(state.given.bindings, state.given.whole(), norm);
     return read.ok ? read.value.map(({ adoption }) => adoption) : [];
   });
+/** The standing adoptions that a norm made, whatever it adopted. */
+export const adoptionsMadeHeld = (state: State, norm: NormId) =>
+  onceHeld(state, named("adopts", norm), () => adoptionsBy(state.given.bindings, state.given.whole(), [norm]));
 /** Every body that a line leads to from an office, whatever its days, with the lines on every way there. */
 const aboveHeld = (state: State, office: EntityId) =>
   onceHeld(state, named("above", office), () => {
@@ -204,6 +214,9 @@ export const transportHeld = (state: State, document: Id<string>) =>
   onceHeld(state, named("transport", document), () =>
     transportOf(state.given.capturing, state.given.whole(), document),
   );
+/** The digest of a document's file as it is held now, `null` for none. */
+export const digestHeld = (state: State, document: Id<string>): string | null =>
+  onceHeld(state, named("digest", document), () => digestsOf(state.given.capturing, [document]).get(document) ?? null);
 export const enteredHeld = (state: State, document: Id<string>): string | null =>
   onceHeld(state, named("entered", document), () => {
     const [facts = null] = documentFacts(state.given.capturing, [document]);

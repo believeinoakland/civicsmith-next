@@ -89,9 +89,10 @@ function readied(view: CaseView): View | null {
   );
 }
 
+type RuleOf = ReturnType<typeof statedHere>[number]["rule"];
 /** Every document by whose fingerprint what is stated of a rule was worked out; none for a rule of which no outcome is
  *  stated. */
-function documentsOf(rule: ReturnType<typeof statedHere>[number]["rule"]): ReadonlySet<string> {
+function documentsOf(rule: RuleOf): ReadonlySet<string> {
   const found = new Set<string>();
   const gather = (value: unknown): void => {
     if (typeof value !== "object" || value === null) return;
@@ -104,14 +105,32 @@ function documentsOf(rule: ReturnType<typeof statedHere>[number]["rule"]): Reado
 }
 /** Which of the rules that the case states rest on a document; and, for an owner alone, that nothing else brings it. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-function restedOn(stated: ReturnType<typeof statedHere>, sha256: string, isAlone: boolean): View | null {
+function restedOn(
+  stated: ReturnType<typeof statedHere>,
+  undone: readonly RuleOf[],
+  sha256: string,
+  isAlone: boolean,
+): View | null {
   const its = stated.filter(({ rule }) => documentsOf(rule).has(sha256));
-  return its.length === 0 && !isAlone
+  return its.length === 0 && undone.length === 0 && !isAlone
     ? null
     : small(
         sentences(
+          undone.length === 0
+            ? null
+            : together(
+                said("screen.case.document-undoing"),
+                called(" "),
+                joined(
+                  undone.map((rule) => ruleCalled(rule.citedAs, rule.portion)),
+                  "; ",
+                ),
+                called("."),
+              ),
           its.length === 0
-            ? said("screen.case.document-of-rules")
+            ? undone.length > 0
+              ? null
+              : said("screen.case.document-of-rules")
             : together(
                 said("screen.case.document-of-rule"),
                 called(" "),
@@ -124,6 +143,17 @@ function restedOn(stated: ReturnType<typeof statedHere>, sha256: string, isAlone
           isAlone ? said("screen.case.document-of-rules-alone") : null,
         ),
       );
+}
+
+/** The rules not followed by an act that a document shows undone, as the case states that. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+function undoneBy(view: CaseView, sha256: string): readonly RuleOf[] {
+  const { outcomes, determinations } = evidenceOf(view) ?? {};
+  return (outcomes ?? []).flatMap((one) => {
+    if (one.is !== "undone" || one.shows.passage.document !== sha256) return [];
+    const rule = determinations?.[one.breach.determination]?.rules?.[one.breach.norm];
+    return rule === undefined ? [] : [rule];
+  });
 }
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
@@ -171,10 +201,11 @@ export function documents(view: CaseView, draft: Draft): View {
                     travels.as === "photo_copy"
                       ? said(travels.covered ? "screen.published.photo-covered" : "screen.published.photo-as-taken")
                       : null,
+                    travels.as === "whole" && travels.container != null ? said("screen.published.archive-goes") : null,
                   ),
                   says: layout(
                     "stack",
-                    restedOn(stated, one.sha256, brought.has(document)),
+                    restedOn(stated, undoneBy(view, one.sha256), one.sha256, brought.has(document)),
                     knowsNow(view, draft, one),
                     isText ? lookingAt(view, document, "documents") : null,
                   ),

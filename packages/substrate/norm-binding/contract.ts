@@ -213,6 +213,7 @@ import type {
 } from "@civicsmith/substrate-norms";
 import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
 import {
+  adoptionsBy as adoptionsByImpl,
   adoptionsFor as adoptionsForImpl,
   adoptionsOf as adoptionsOfImpl,
   bindingTurnsOn as bindingTurnsOnImpl,
@@ -869,6 +870,16 @@ export const adoptionsOf: (
   body?: EntityId,
 ) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
 
+/** Takes the handle, the call's context and norms, and answers the ids of the standing adoptions that one of these made,
+ *  whatever norm each adopts, oldest first, as far as the call may see each: for whoever leaves out all that a norm says,
+ *  since another edition's adoption is named by nothing that was asked of the one adopted before. */
+// canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
+export const adoptionsBy: (
+  bindings: NormBindings,
+  ctx: CallContext,
+  norms: readonly NormId[],
+) => readonly BindingFactId[] = adoptionsByImpl;
+
 /** A body that another is part of, as it is read today (rule: one body); `part`, whether it is so on the day asked about,
  *  or that can't be told; and `lines`: where it is so, those that show it, on every way of which each step is known; else
  *  every line of each step on a way there, but of one that doesn't hold on the day. */
@@ -1046,8 +1057,13 @@ export const bindsWithout: (
 
 /** Something by which a norm may have ended, moved or given way, by the id that `uncounted` of `InForceAsk` and `without` of
  *  `bindsWithout` take; and the documents that show it, every one of which has to count for it to count: `null` for an
- *  event, whose own are `substrate/time`'s to tell. */
-export type MayEnd = { readonly id: Id<string>; readonly documents: readonly Id<string>[] | null };
+ *  event, whose own are `substrate/time`'s to tell. `of`: where it only gives a day, the norms whose day, or whose act's,
+ *  that is, so that whoever leaves all of those out needn't ask of it; empty for a thing that stands for itself. */
+export type MayEnd = {
+  readonly id: Id<string>;
+  readonly documents: readonly Id<string>[] | null;
+  readonly of: readonly NormId[];
+};
 
 /** Takes norms, and answers at once all of these for them, each once. Of each norm and of what supersedes it, step
  *  after step: every relation that ends, changes or moves it, by its own letter alone, and the norm that does; every

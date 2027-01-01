@@ -31,7 +31,7 @@ import type { OfCase } from "./feeds.ts";
 import { legRests, type Unmeasured } from "./legs.ts";
 import type { Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
-import { versionHeld } from "./seen.ts";
+import { ownSightOfRules, versionHeld } from "./seen.ts";
 
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 /** A question's key in the case: its id, in the words and hyphens a key may hold. It names a folder of the file. */
@@ -238,6 +238,7 @@ export async function chainStated(
     ),
   );
   const resting: Omit<FindingPin, "offices">[] = [];
+  const sight = ownSightOfRules(making.state, making.project);
   const unmeasured = new Map<string, FindingUnmeasured>();
   let isWhole = whole && making.reach.findings.every(({ version, seen }) => version !== null && seen);
   for (const [id, one] of findings) {
@@ -253,7 +254,7 @@ export async function chainStated(
       role: chosen.get(id)?.role ?? null,
       key: findingKey(id),
       opens: own.ok ? (own.value.limitedTo === null ? [] : [own.value.limitedTo]) : [[]],
-      origins: originsMark(given.reading, { question: one.question, version: one.version, stands }),
+      origins: originsMark(given.reading, { question: one.question, version: one.version, stands }, sight),
     });
     making.places.set(JSON.stringify(["finding", id]), { to: "finding", finding: findingKey(id) });
     one.legs.forEach(({ leg }, at) => {

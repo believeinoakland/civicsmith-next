@@ -2,7 +2,7 @@
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { askHold, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
+import { askHoldOf, type ExpungeGround, expunge, sql } from "@civicsmith/kernel-store";
 import { TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { type ArgsOf, ASPIRATION_ID, GOAL_ID } from "./declare.ts";
@@ -17,6 +17,7 @@ import {
   NEWEST_FIRST,
   nextOf,
   pageOf,
+  readsThinking,
   runIn,
   State,
   writtenBy,
@@ -93,7 +94,13 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<"e
   // Words are kept with the project they were written in, and that is the bundle a hold is asked of where all are one's.
   const [project, ...others] = once(first.value.map((act) => act.project));
   const over = others.length > 0 || project === undefined ? null : project;
-  return askHold(state.given.store, over === null ? { form: "whole" } : { form: "bundle", bundle: over }, (hold) =>
+  // Words on a link are read by some who don't see its project in full, and a hold on that may not be told them.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const asking = {
+    over: over === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: over } as const),
+    ...{ ground: ground.ground, unseen: over !== null && !readsThinking(ctx, over) },
+  };
+  return askHoldOf(state.given.store, asking, (hold) =>
     state.transact(ctx, (tx) => {
       const acts = judge();
       if (!acts.ok) return acts;

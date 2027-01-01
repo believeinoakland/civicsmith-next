@@ -166,7 +166,7 @@ import { CASE_DRAFTS_ITEMS as CASE_DRAFTS_ITEMSImpl } from "./src/items.ts";
 import { READING_BOUNDS as READING_BOUNDSImpl } from "./src/limits.ts";
 import { REVIEW_COPIES_READINGS as REVIEW_COPIES_READINGSImpl } from "./src/readings.ts";
 import { reviewCopiesRebuild as reviewCopiesRebuildImpl } from "./src/rebuild.ts";
-import { copiesResting as copiesRestingImpl } from "./src/resting.ts";
+import { copiesResting as copiesRestingImpl, wasLetOut as wasLetOutImpl } from "./src/resting.ts";
 import {
   registerDraftComposer as registerDraftComposerImpl,
   startReviewCopies as startReviewCopiesImpl,
@@ -441,11 +441,11 @@ export const drawCopy: Op<
 export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
 
 /** That something of the draft's own words is covered in the copy a reader outside is shown, and in its file: the part;
- *  which sentence of it, or which entry of its list, from 0, and which text of that, by its name in `DraftWords`
+ *  which sentence of it, or which entry of its list, from 0, and which text of that, or which list of texts, by its name in `DraftWords`
  *  (`entry` is `null` in a part that is no list), or `null` for a part that is one text; and why. `contact`: a
  *  telephone number or a street address stands there, told by its form and not among the draft's `offices`, and it
  *  alone is covered. `name_inside`: the name of somebody whom the draft tells of by title alone stands there, or one word
- *  of it by itself with a capital, which may be another's; and it alone is covered, or a telephone number too. `not_shown`: the sentence cites something that may not be shown now, or of which
+ *  of it by itself with a capital, which may be another's; and it alone is covered, or a telephone number too. `not_shown`: the sentence, or a statement on a rule's open words, cites something that may not be shown now, or of which
  *  that can't be told, or which names stay inside can't be, and no more is said. The last covers the text whole. A member
  *  rewords it, takes the cite out, or writes `offices`. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -506,7 +506,8 @@ export type CopyWords = {
  *  alone, because the member who drew the copy could not see them. `began` says which parts began as a machine's draft.
  *  `removed` are the parts of a published draft that were expunged, whose words are `null` here; `readDraft` of
  *  `slice/case-drafts` says how. `unshown` are the parts somebody wrote whose words stand only within the evidence, the
- *  words on what is disclosed and why a person is named, while that part of it is not drawn. `covered` says what of the
+ *  words on what is disclosed, why a person is named and what is said of a rule's open words, while that part of it is
+ *  not drawn. `covered` says what of the
  *  draft's words a reader outside is not shown: in a member's copy the words stand whole beside it, and in theirs, and
  *  in its file, `COVER_MARK` stands there. `changed` is the date of the copy: when it last changed in any way, and
  *  never in which.
@@ -535,7 +536,7 @@ export type ReviewCopy = {
   readonly absent: readonly FindingRole[];
   readonly began: readonly MachineDraft[];
   readonly removed: readonly DraftPart[];
-  readonly unshown: readonly ("disclosures" | "people")[];
+  readonly unshown: readonly ("disclosures" | "people" | "rules")[];
   readonly covered: readonly WordsCovered[];
   readonly changed: Instant;
 };
@@ -1077,6 +1078,11 @@ export const saidExpunged: (
  *  holds evidence that states it. What the drafts' own words cite, `draftsResting` of `slice/case-drafts` tells. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const copiesResting: (copies: ReviewCopies) => RestingReader = copiesRestingImpl;
+
+/** Takes the handle and a project, and returns whether a copy of any of its drafts was ever let out to a reader by a
+ *  grant, ended or not, for the composition root to tell litigation holds that others saw something of the project. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const wasLetOut: (copies: ReviewCopies, project: Id<string>) => boolean = wasLetOutImpl;
 
 // ---- what members are told ----
 

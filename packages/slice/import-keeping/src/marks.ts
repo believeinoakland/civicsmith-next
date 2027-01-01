@@ -184,20 +184,15 @@ const forgetSet = (tx: Transaction, holds: string): void => {
 };
 
 /** Ends every act's mark on each file known to hold one of these digests, whatever else it holds. The mark stays to
- *  tell its act so. It answers whether there was any. */
+ *  tell its act so. It answers which files those were, for the caller to let go of. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function endHolding(state: HeldState, tx: Transaction, digests: Iterable<string>): boolean {
+export function endHolding(tx: Transaction, digests: Iterable<string>): readonly string[] {
   const which = JSON.stringify([...digests]);
   const ended = runIn(
     tx,
     sql`UPDATE ${MARK} SET gone = 1 WHERE gone = 0 AND (sha IN (SELECT value FROM json_each(${which})) OR holds IN (SELECT holds FROM ${CARRIED} WHERE digest IN (SELECT value FROM json_each(${which})))) RETURNING sha`,
   );
-  mayDrop(
-    state,
-    tx,
-    ended.map((row) => String(row.sha)),
-  );
-  return ended.length > 0;
+  return ended.map((row) => String(row.sha));
 }
 
 /** Hands a file put for an act over to an edition: its size and checksum, or `null` where a document it holds was

@@ -1199,11 +1199,12 @@ export const calculationRemoved: (analysis: Analysis, ctx: CallContext, of: stri
  *  `null` for one not held. A check is a second member's or a recompute, one kept with a workbook's acceptance among
  *  them. An input is found to read otherwise by the hourly pass, or as a duty is judged, whoever may see the cause,
  *  and again where that lifts its mark; until the pass `calculationForCase` alone says so. What was done and undone
- *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. Internal: it applies no sight,
- *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a
- *  package that keeps one lets it leave in no export but the team's own copy. */
+ *  since, a binding withdrawn or a mark lifted, leaves it another than it was at first. With `besideInputs` no
+ *  input moves it: a sight tells that. Internal: it applies none, and is told to nobody; its holder could find by
+ *  trial how much was done, so it leaves in the team's own copy alone. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = handle.standingMark;
+export const standingMark: (analysis: Analysis, calculation: CalculationId, besideInputs?: true) => string | null =
+  handle.standingMark;
 
 // ---- workbooks ----
 

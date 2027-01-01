@@ -88,6 +88,8 @@ type Resting = Pick<
   | "offices"
   | "measured"
   | "rulesStood"
+  | "actsStood"
+  | "eventsStood"
   | "norms"
   | "sets"
   | "rows"
@@ -114,12 +116,16 @@ export type TeamsWork = {
   readonly publisherRemoved: boolean;
 };
 /** An event of what they did that a document of the case dates: by its id, as the timeline tells it, and by its kind
- *  alone; whether its owners left it out; each place of a document of the case by which it is held; and the documents
+ *  alone; the first finding put forward whose question is about whom it concerns, `null` where only one beneath is; whether
+ *  it is told as the project's own papers have it, and not by one of the case that is limited to other projects; whether
+ *  its owners left it out; each place of a document of the case by which it is held; and the documents
  *  that give its day, its kind, how it stands and whom it concerns. */
 export type EventHere = {
   readonly id: Id<string>;
   readonly item: TimelineItem & { readonly source: { readonly material: Sha256Hex } };
   readonly plain: string;
+  readonly finding: string | null;
+  readonly isOwn: boolean;
   readonly isOut: boolean;
   readonly from: readonly { readonly document: string; readonly capture: Sha256Hex; readonly extent: Extent }[];
   readonly saidBy: readonly Sha256Hex[];
@@ -141,6 +147,8 @@ export class Making {
     offices: [],
     measured: [],
     rulesStood: [],
+    actsStood: [],
+    eventsStood: [],
     norms: [],
     sets: [],
     rows: [],
@@ -194,10 +202,11 @@ export class Making {
   readonly actsFrom = new Map<string, ReadonlySet<string>>();
   /** What each cited duty whose law or order ended rests on for that (`ended.ts`). */
   readonly ended: EndedDuty[] = [];
-  /** Each cited duty of whose law's end something that not all the project may see tells otherwise (`ended.ts`). */
+  /** Each cited duty of which something that not all the project may see tells otherwise whether, or when, it was owed
+   *  (`ended.ts`), and each connection of which it does so of the event (`event-apart.ts`). */
   readonly endsApart: EndApart[] = [];
-  /** Each leg on a standard as it was measured, and each rule of which something that not all the project may see tells
-   *  otherwise whether it was in force or bound the office (`rule-apart.ts`). */
+  /** Each leg on a standard as it was measured, and each rule, or act judged by one, of which something that not all the
+   *  project may see tells otherwise how it stood, or when it was (`rule-apart.ts`). */
   readonly measuredLegs: MeasuredLeg[] = [];
   readonly rulesApart: LawApart[] = [];
   /** The events of what they did, those left out among them, in the order of their days; and each event that a cited duty
@@ -348,6 +357,8 @@ export class Making {
   }
   drafted = (): readonly MachineDraft[] => [...this.#drafted.values()];
 
+  /** The documents that the case carries, by id: those of its pins. */
+  carried = (): ReadonlySet<string> => new Set<string>(this.reach.materials.map(({ material }) => material));
   /** The documents the case reaches, by which it is judged whether a change bears on it. */
   materialPins(): readonly MaterialPin[] {
     return this.reach.materials.map(({ material, behind }) => ({
