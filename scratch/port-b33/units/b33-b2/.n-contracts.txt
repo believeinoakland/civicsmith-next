@@ -1,0 +1,7 @@
+nrkkjfmbe  requirement  dk2vmd  Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits  (open)
+  change cbgxrb72h: Harvest map §6 item 1395: where what was worked out is listed, whose a total from a money trail is, and what a choice between sources says of a figure that wasn't found, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses.
+    body now:
+      Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses. Beside each money figure it says what of it, or of the figure it was read from, wasn't found in the words cited. Such a figure can be chosen all the same.
+  cited at: packages/substrate/contracts/contract.ts (MoneyWaitsOn), packages/substrate/contracts/test/workers/reads.cases.ts (Cases.what is chosen for one answer goes to the money reader as it was given, and what it says of the sums comes back whole)

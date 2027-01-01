@@ -1,0 +1,15 @@
+nz0gy96na  flaw  explore  (open)
+  from: report by vm:4986 2027-01-01T03:32:30.541Z; report by vm:17955 2027-01-01T14:55:43.729Z
+      On ui/find `explore`, kind flaw. Weight 3. Second internal walk, story 1 (1-11), 1 January 2027, on main c8aa3b89c5; seen with a picture, and read in the code.
+      Every sum in Explore connections is "A figure of money", so five chains read exactly alike: "Dray and Sons ← A figure of money ← City of Port Ellery", and five lines so named in the picture. Nothing tells which sum it is, or whether it was paid, only committed or adopted; the words lead nowhere, and "Show each step's source" names the document alone. Nothing untrue is said, but a promise can't be told from a payment.
+      Way: People > Dray and Sons > Explore connections, with Money among the kinds.
+      Should: the amount, how far it had gone and its period on the step, with the way to the figure (cn5er6, dpybr6), as the picture on the page of Dray and Sons itself has it: "£72,000 · Committed · September 1, 2026".
+      Cause: src/explore-kinds.ts:148 words a step of `money_flow` by its kind alone, and src/explore-chains.ts:74, `stepSaid`, draws that. ui/subjects src/person-graph.ts:168 to 181 has the words, and says "a figure of money" only where the figure can't be read.
+      
+      On ui/find `explore`, kind flaw.
+      
+      **Third walk, beside A-6. Weight 3. Found by reading, not seen on a screen.** Explore connections offers no question to begin from or go to, though the code means to.
+      Cause: src/explore-seen.ts:288 asks the lanes `subjects, documents, team`, and `offeredIn` (src/choosing.ts:106) keeps of `team` the hits of type `inquiry`. `search` finds the team's questions in the lane `question_reading` (slice/question-reading registers its records there; ui/find src/parts.ts:379 names it), whose hits are `records`. Nothing registers questions with the lane `team` (app/plane src/compose.ts:3137 to 3150 has no text of slice/inquiry), so no hit there is ever of the type `inquiry`.
+      Should: the lane `question_reading` is asked, and its records are offered as questions. test/taken-back.test.ts:29 makes up a hit of `team` of type `inquiry`, which slice/find never gives.
+      
+      Found beside the third walk, 1 January 2027, by reading alone, on claude/br-joint-1396 5b10c67f5f, where it stands, and in no test.

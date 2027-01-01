@@ -21,3 +21,12 @@
 - TO RAISE after 1418's notices are closed: b33-raised/kept-since.md on substrate/time knownBy; b33-raised/knew-pair.md on slice/norm-answers knewPair (Port told).
 - BUILDERS: 1 (claude/sm-b33-ownday, on the joint) and 2 (claude/sm-b33-panel, on rows 2fbdf018d). B2's drawer still going.
 - 23:27 ARCH: n30maq06q (published case on a project kept from AI) HELD till Bob's answer; builder 1 told. 1418's head to Arch once more when 1399 is in.
+- 23:30 ARCH: hold on n30maq06q LIFTED (item 1421; arch-answers.md 6).
+- 23:32 B2: list.md + paper-1.md (units 1-3) drawn. BLIND READER of 1-3 (blind-1.md) and DRAWER of pages (draw-2.md) going. Four run: builders 1, 2 of B3, these two.
+- 23:32 1418 wide types at c2ed6d424: see line above in todo? exit 0 if 'types 0'
+- 23:33 1418 wide types OK (134, 0 failed). ARCH on B2: ng31cwckv, nqq16ja2k, nb6vty59d close once the blind reader looked wider (name them then); n03m4ys80 -> raise a flaw on expungeMemberWords, built apart (5qbxm3: out of sight at once, one constant sentence, a locked copy); analysis-proposals yes; units 1-3 on 1418's head, parked; B3 lands first. ITEM 1422 (Bob): "Again, a project non hidden can be read by an AI, as can any other of the team's work.": widen nothing yet, narrow nothing.
+- 23:33 RAISED on expungeMemberWords (b33-raised/member-words.md). To draw when a slot is free: how kernel/members locks a copy (who keeps locked copies for the other packages?), apart from B2.
+- 23:34 Port #51 builds P1 on c3cede3f2. Its point (a LOST act whose id is the one kept answers like one never known; weight 3) goes with kept-since.md into ONE drawing of time, with the page that joins events (B2 unit 7): b33-raised/port-lost-kept.md §4.4. Not in 1418.
+- 23:34 PANEL BUILT 874ec8ff9; its READER going (b33-b3/code-read-2.md), mends left-2.md's three too.
+- 23:35 ARCH (Bob asks what holds B2): begin nj1rr41cy and nk11dd1v5 as soon as a worker is free: briefs b33-b2/judge-redraw.md, acts-draw.md. Landing order: 1399, 1418, B3, B2. NEXT SLOTS in order: builders of B2 units 1,2 (after paper-1-read), judge-redraw, acts-draw.
+- 23:36 ARCH HELD 1418: weight 5 in obligations + others: b33-held/mend.md (mender, as soon as the B2 drawer stops), then b33-held/read.md, then 1399+main in, due.mjs, types, one line to Arch, LIST WITHOUT A FURTHER LINE. Raise after: same-day.md, unasked-limit.md.
