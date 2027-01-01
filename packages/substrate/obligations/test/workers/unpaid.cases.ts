@@ -44,7 +44,7 @@ async function owing(s: DurableObjectState, now: string, dueOn: string) {
     return one;
   };
   return {
-    ...{ w, obligation, performance, read },
+    ...{ w, obligation, read },
     paid: (figure: string, on: string, restricted = false, source?: { readonly fact: MoneyFactId }) =>
       payment(w, clerk, vendor, figure, [], restricted, { period: day(on), fiscal: null }, source),
     /** Matches it to these at the instant, and answers what it then is, and why. */
