@@ -4,6 +4,7 @@ Two events joined by mistake can be parted again, somebody who took no part can 
   `eventMovesSeen` may be asked by the cause too, since a parting or a joining can set off two over one event.
 - **slice/determinations**, **slice/success-records**: they ask by the cause, so that whoever read a day is told that it moved, though who took part is known only by a paper hidden from them. Nothing tells that there is such a paper.
 - **substrate/judgments**: `withdrawProceeding`, `proceedingPutRight`. The list of proceedings leaves a withdrawn one out; every other read answers it as before; a correction has it stand again.
+- **"Filed"** is a kind of dated fact (item 1385, `gfac3f`): a member may record from a document the day on which it was filed (**substrate/time**, **edge/words**, **ui/find**). It is never counted as the day the paper was made or given out, since a paper may be filed long after.
 - **edge/words**: the three acts, two refusals, and three sentences made true (two causes of a flag, and `schema_refused`).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

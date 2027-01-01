@@ -57,9 +57,15 @@ With it:
 - Whatever rests on such a paper says so at the question's own sentence, in a letter and a published case alike: that the team says it was given the paper, by whom, on what day, and that two members vouch for it. No member is named. A word that nobody agreed to leaves the team nowhere.
 - The two words are of one paper, one act and one rule, and of the very file that was looked at. They fall where they are taken back, said anew or removed for good, or the file is another. While the paper is limited to another project they count for nothing and are told to nobody who isn't told of the paper.
 - Matter shows who said what, asks for the second look, and has the form.
+- **How far its words reach.** "By", "as of", "on or before" and "through" a day take that day in, unless an hour follows it; "before", "until" and "to" a day don't surely, so of these the day must be later than the last one asked about. A span, "from 1 May 2017 to 1 September 2026" or "between" two days, counts only where it covers every day asked about, from the first to the last: "from" takes its day in, "between" neither, unless "inclusive" stands there. Where a gap is left, or the first day isn't known, it shows nothing, and the page says why. No certificate reaches past the day it was signed. "Since" a day, and "from" one "to date", reach to the day the certificate was signed; "for the period" is read as a span. An hour alone, years as "2025-26", and spans that may be of two acts count for nothing, and where the days can't be told it says so.
 - A certificate reads before it is laid as it will once it is. A paper of whose kind nobody has pointed at the words says that. An unclear outcome names what was brought and doesn't tell surely, and asks only for what wasn't brought.
 
-*Decided by a session:* whoever gave a word takes it back, and any member may take back that of one who left; the words stand when a member leaves or the team shrinks; nobody can vouch for a paper whose source the team doesn't name, a case states nothing by one whose source it withholds, and its owners are told which; a handed-over paper counts only as the keeper's writing.
+*Decided by a session:* whoever gave a word takes it back, and any member may take back that of one who left; the words stand when a member leaves or the team shrinks; nobody can vouch for a paper whose source the team doesn't name, a case states nothing by one whose source it withholds, and its owners are told which; a handed-over paper counts only as the keeper's writing; which words of a certificate take a day in, as told above, the doubtful ones always against it.
+
+## 8. Small things with it
+- Four buttons of a case's pages say which act they open, so that a guide's "Show me where" finds them.
+- A review copy whose readers aren't known says of itself what every working screen says: "not public · seen only inside your team" (item 1372).
+- For the tests alone: `tools/world-answers` is new, since what `tools/world-determinations` starts rests on the prepared cases.
 
 ## Tradeoffs
 - A wrong or forged paper that two members vouch for can carry a statement about an office; every reader sees on whose word it stands.
@@ -69,6 +75,7 @@ With it:
 
 ## For the canon (Arch)
 - `g7b99s`: "(Not built yet: until then only what was fetched from the keeper's own site counts.)" goes. To add: "Whoever gave such a word takes it back, and any member that of one who has left. Both stand when a member leaves or the team shrinks, and fall where the file is another. A paper whose source the team doesn't name can't be vouched for so. What shows that something was done never counts by being handed over."
+- `g7b99s`, to add: "A certificate that names a day or a span of days counts only where its words surely cover every day asked about, and never past the day it was signed."
 - `6mfsp9`, `vkn739`, `k8jkfx`, `ks0v6g`, `4wkpe7`: "(not built yet)" goes.
 - `1g7jyk`, to add: "That nothing settles the words is the team's own word, with its day. Where the case doesn't tell how the office reads them, it says so."
 - `1g7jyk` with `1ps0f1`, to add: "A statement on open words that says in its own words what somebody knew, wanted or hid is shown to the publisher before signing, to correct or confirm."
@@ -103,7 +110,7 @@ Until now any hold in the team stopped the removal of everything that belongs to
 
 New tables only; no data is brought over.
 
-**Nobody learns of a hold by removing something of their own** on a project, a text or a document that they don't see: an asking says so (`unseen`), and the thing is locked and never refused. A matter of which a copy was let out for review (`wasLetOut` of `slice/review-copies`), and a text that was sent, are nobody's alone. A step that is deleted and a cost taken back leave a locked copy too.
+**Nobody learns of a hold by removing something of their own** on a project, a text or a document that they don't see: an asking says so (`unseen`), and the thing is locked and never refused. A matter of which a copy was let out for review (`wasLetOut` of `slice/review-copies`), and a text that was sent, are nobody's alone. A step that is deleted and a cost taken back leave a locked copy too, and the button that deletes a step says so. Words said on no document, or on one that whoever removes them doesn't see, never count as one member's own.
 
 **An AI's words** are asked of with the hold on what they stand on, in `citing`, `guides`, `plan-replies`, `counsel-packets` and `steps`.
 
@@ -111,7 +118,7 @@ New tables only; no data is brought over.
 
 **One reader of locked copies** (`nameLockedReader`, `lockedRemovals`, `lockedRows` of `kernel/store`) for taking them out for a lawyer (item 1363). Nobody is named yet, so nobody can read one: no op, screen or export reaches it. Only the composition root can name one, once. It gets no value of a table whose rows never leave, unless that table was named with it.
 
-**Must act:** nobody now. Whoever calls `place_hold` gives the two new arguments.
+**Must act:** nobody (`docs/engineering/slices/port/owed/br-hold-subject.md`). Whoever calls `place_hold` gives the two new arguments.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

@@ -1,3 +1,16 @@
+# br-undo: "filed" (1 January 2027, for Port #43; item 1385, `gfac3f`); newest, over all below where they differ
+Two commits on a30445fe4d, pushed (head f8564628cf). No test has run. Types of substrate/time, edge/words, ui/find, ui/subjects, ui/projects, ui/matter, slice/breach-effects, slice/contradiction, intake/interpretation; biome; parse.mjs; key lists: clean. time's contract 99,501 bytes.
+
+**Built:** `filed` in `DatedFactKind` and `DATED_FACT_KINDS` (the parser of what is given, of proposals, the search's field and the assistant's shape all read that list); its word "Filed"; the choice in ui/find's form for a date a document states (src/recording.ts, a list of its own that the type check doesn't hold to time's). No table checks the kind, so no migration.
+**Not taken for the day a paper was made:** `MADE` in time's dated-facts.ts (`statedOrder`, `ownDaysOf`) and in slice/breach-effects' undoing.ts are lists of what counts, and leave it out, as `received` is; the contract of `statedOrder` names the kinds that count, so it stays true.
+**Left as it was, by choice:** substrate/people's `DOCUMENT_DATES` (identity.ts:209), which takes `received` for a document's date where there is no better, doesn't take `filed`: a paper that states only that has no date there. slice/contradiction takes whatever one date a document states, and names its kind. intake/interpretation: no reader gives a filing day.
+**ui/subjects:** nothing changed; it reads the word by the kind.
+**Case:** time test/filed.test.ts (workers/filed.cases.ts). No older case holds a whole list of the kinds.
+**Only its writer has read:** both commits (some 50 lines, the case among them).
+**Suites it adds:** intake/interpretation, slice/breach-effects, slice/contradiction (they name `DatedFactKind`; by `canon merged --dry-run`). The rest that name it were due already, ui/find among them, whose src is now changed too. ui/matter and ui/projects: due already.
+**Notices:** `njtpakgw0` is NOT met whole: of its point 1 only "filed"; its points 2 to 7 and the one place for day and passage are Port B's. Put into ids-final.txt: `ny1av408t` (time, `gfac3f`). `nx56nczkc` (intake/interpretation, `gfac3f`) asks nothing of its code: the coordinator may close it with this.
+**Owed before the pull request:** the branch has no unit page with `## Must act` (docs/engineering/slices/port/owed/), so the merge would raise "who must act is not stated" on substrate/time and on substrate/judgments, for the whole unit and not only this. Its line for this part: "- `substrate/time` `DatedFactKind` -> none: `filed` is one kind more, and no reader takes it for the day a paper was made." ui/subjects' line (section 8 of design.md) is for whoever lands it to word.
+
 # br-undo: fourth reading (1 January 2027, for Port #43); governs over all below
 Commits d14be406bd and the one after it ("a correction whose cascade was kept without its cause") on 07df4bd0ab, pushed. No test has run. Types, biome, parse.mjs clean.
 
