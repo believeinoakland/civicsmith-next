@@ -5,6 +5,7 @@
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, OpName } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import {
   type Actor,
   askHold,
@@ -90,12 +91,14 @@ export function keepExpunged(
 
 /** Has the web's part of a removal done: once as it is asked, and then for each thing that this left, which is no longer
  *  anybody's own, with what the hold says of that, each in a transaction of its own; and answers by what any of it was
- *  kept. */
+ *  kept. Whose act it is may see one of these no more, and no hold on it is told them then. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export async function removesWeb(
   state: State,
   { ground, by }: Act,
   { own, ...asking }: HoldAsking,
   forgets: (tx: Transaction, expunging: ExpungingWith) => Outcome<WebForgotten, Kept>,
+  ctx: CallContext | null = null,
 ): Promise<Kept | null> {
   const asked = new Set<string>();
   const ask = [asking.over];
@@ -105,8 +108,13 @@ export async function removesWeb(
     // What was asked of once and is left all the same stays by that answer.
     if (asked.has(name)) continue;
     asked.add(name);
+    const unseen =
+      ctx !== null &&
+      next !== asking.over &&
+      next.form === "bundle" &&
+      !heldAndVisible(state.given.record, ctx, next.bundle).ok;
     const whose = own !== undefined && next === asking.over ? { own } : {};
-    const went = await askHoldOf(state.given.store, { ...asking, over: next, ...whose }, (hold: HoldAnswer) =>
+    const went = await askHoldOf(state.given.store, { ...asking, over: next, unseen, ...whose }, (hold: HoldAnswer) =>
       state.transact(by, (tx) => forgets(tx, { ground, by, hold })),
     );
     if (went.ok) ask.push(...went.value.left);
@@ -340,9 +348,9 @@ async function removesAll(
   // What of it was given back elsewhere, and what it had of the web, go last, so that the act, given again after a stop,
   // finds what is left of them.
   const given = await removesGivenBack(state, ctx, { ground, by }, id, named, reason);
-  const kept = await removesWeb(state, { ground, by }, asking, (tx, expunging) =>
-    forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging),
-  );
+  const forgets = (tx: Transaction, expunging: ExpungingWith) =>
+    forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging);
+  const kept = await removesWeb(state, { ground, by }, asking, forgets, ctx);
   return accept(given ?? kept);
 }
 
