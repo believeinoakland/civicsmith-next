@@ -79,7 +79,8 @@
 //
 // | Of a determination | Is read | Where the call may not see it |
 // |---|---|---|
-// | the event, the office, the findings, the norms by name; what an earlier edition read of a rule; the rows, the cause and the outcomes carried with what shows them, as far as the case would state them | by the whole record's read, each that is still held asked of `thingsSeen` for the call, and a determination of another project of `gate` | the case waits for an owner who may (`unseen`); what is gone is kept from nobody, whoever could see it as it went |
+// | the event, and every norm where there is none | by what all of the project see (`determinationJudged`) | the case waits for an owner who knew it, also once nothing attests it any more; to one who knew it and sees it no more it is given |
+// | the office, the findings, the norms by name; what an earlier edition read of a rule; the rows, the cause and the outcomes carried with what shows them, as far as the case would state them | by the whole record's read, each that is still held asked of `thingsSeen` for the call, and a determination of another project of `gate` | the case waits for an owner who may (`unseen`); what is gone is kept from nobody, whoever could see it as it went |
 // | how a norm reads, by which documents, and how it stood | by what counts in the project alone, with `mayGo`, by which a document that the call may not see is one that may not go | the rule reads as one of which nothing is stated, for the same reason as to every owner, and `why` of `unstated` is `null` |
 // | when the act was, its kind and who took part | by the next rule | nothing is said of it, and no `unseen` for what attests it |
 //
@@ -93,6 +94,13 @@
 // it may not see (`seesAct` of `determinationSight`): the determination's own page withholds from it which act that is, and so
 // the case waits for an owner who knew it. Whoever did, and states the case, states the act by what the project's papers say
 // of the one event, as of any: neither a paper that may not go, nor that there were two, stands in what they publish.
+//
+// An act that nothing attests which all of the project see stands in a case as if nothing attested it, whoever prepares it
+// and whoever sees another paper of it: no event, and no outcome of a rule; no harm or cure of it goes, and no later
+// determination that only who sees such a paper can have made takes its place or moves a prepared case. So whatever
+// becomes of such a paper moves nothing here. Where no present owner ever knew the act, each reads what they would read if
+// that paper didn't exist, and the case waits, to all of them, until the rule is taken out; who may see the paper is told
+// of it on their own pages, the determination's, and not by the case.
 //
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
@@ -172,6 +180,9 @@
 // had it joined with another. So where none of the case's owners knew it, as where its paper was limited to another project
 // before it was removed, nobody is told. Telling all of them then would tell each that something out of their sight moved,
 // and, as owners come and go, which of them knew the act.
+//
+// What the record bears out again is answered as that (`OutcomeStands`), only where it is known and nothing of it is
+// withheld from the owner, so that what was told of it can be told to be over.
 //
 // So is a cure told whose later act reads undetermined, or was known to the owner by papers that are gone so; and an act
 // undone, a harm put right or a success once every paper that showed it was removed for good. An owner from whom something

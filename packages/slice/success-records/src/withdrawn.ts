@@ -14,7 +14,7 @@ import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { type DeterminationId, determinationLine, determinationSight } from "@civicsmith/slice-determinations";
-import { eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import { countsIn } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
 import { ownSight } from "./own-acts.ts";
@@ -29,6 +29,8 @@ export const eventIs = (state: State, project: Id<string>, event: string): Event
     const read = eventOf(time, own, event);
     if (read.ok || read.code === "when_stale") return "counts";
     if (eventWithdrawn(time, own, event).length > 0) return "withdrawn";
+    // Of one that the project knew, and by no paper any more, nothing is told by what became of a paper out of its sight.
+    if (knownBy(time, own, eventKnownAs(time, own, event as Id<string>), null).length > 0) return "counts";
     return eventWithdrawn(time, whole(), event, true).length > 0 ? "unseen" : "counts";
   });
 /** How what a cure goes by was withdrawn, as the project may be told it: of a cure judged in another, which not all of this
@@ -51,6 +53,34 @@ export const inLine = (state: State, determination: string) =>
 /** The event of a determination's act. */
 export const eventOfAct = (state: State, determination: string): string | null =>
   inLine(state, determination)?.event ?? null;
+/** Whether a case of a project has nothing of the event of a determination's act: nothing that all of the project sees attests
+ *  it any more, or ever did. It is as `heldFor` has it, and asks nothing of how the determination stands. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isActLost = (state: State, project: Id<string>, determination: string): boolean =>
+  onceInCall(state.given.ops, state.within, `act lost ${JSON.stringify([project, determination])}`, () => {
+    const own = ownSight(state, project);
+    const act = determinationSight(state.given.determinations, own, determination)?.act ?? "unknown";
+    if (act !== "unknown") return act !== "seen";
+    const event = eventOfAct(state, determination);
+    const read = event === null ? null : eventOf(state.given.time, own, event);
+    return read?.ok === false && read.code !== "when_stale";
+  });
+/** Whether a call never knew the act of a determination by the event named there: then it is told that something is out of its
+ *  sight, always, and so not when that was removed. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isActUnknown = ({ given: { determinations } }: State, ctx: CallContext, determination: string): boolean =>
+  (determinationSight(determinations, ctx, determination)?.act ?? "unknown") === "unknown";
+/** The line of a determination as all of a project are told it: without those made since the papers went by which it knew the
+ *  act, which only who sees another paper can have made. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function lineIn(state: State, project: Id<string>, determination: string): readonly string[] {
+  const { determinations } = state.given;
+  const line = determinationLine(determinations, determination as Id<string>, state.within ?? undefined).map(
+    (one) => one.determination,
+  );
+  const told = determinationSight(determinations, ownSight(state, project), line[0])?.line;
+  return told === undefined ? line : line.filter((one) => told.includes(one));
+}
 /** How the act of a determination that a published edition states is told to one call, and the one place where that is
  *  judged, by what the project and the call may see and by nothing else (`ActToCall`), so that whatever a paper out of the
  *  call's sight holds of it, or held, the call reads the same at the same time: that it was `withdrawn`, where the project
@@ -178,6 +208,21 @@ export function outcomeGone(state: State, project: Id<string>, { kind, id }: Sub
   const [one] = isOwnGone ? [own] : holdingBack(state, project, { determination: breach, norm, portion });
   if (one === undefined) return null;
   return { event: one.event, is: cureIs(state, project, one), by: one };
+}
+/** Of which act of a harm or a cure carried a case of a project has nothing (`isActLost`), the breach's or the later one's;
+ *  `null` for neither, and where an event was withdrawn, which is told first. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function outcomeLost(state: State, project: Id<string>, of: Subject): "breach" | "later" | null {
+  const { effects, whole } = state.given;
+  if (of.kind === "success" || outcomeGone(state, project, of) !== null) return null;
+  const read = of.kind === "addressed" ? consequenceOf(effects, whole(), of.id) : cureOf(effects, whole(), of.id);
+  if (!read.ok) return null;
+  const breach = "breach" in read.value ? read.value.breach : read.value.determination;
+  if (isActLost(state, project, breach)) return "breach";
+  const isLater = "by" in read.value && typeof read.value.by === "object" && "followed" in read.value.by;
+  return isLater && isActLost(state, project, (read.value.by as { readonly followed: string }).followed)
+    ? "later"
+    : null;
 }
 /** The same of a cure's own event alone, whatever became of the act's. */
 export function cureGone(

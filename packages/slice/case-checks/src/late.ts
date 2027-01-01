@@ -99,7 +99,7 @@ export const lateDisclosuresOf =
       if (over === null) found.push(null);
       for (const one of over ?? []) {
         if (one === null) found.push(null);
-        else {
+        else if (!("stands" in one)) {
           found.push(outcomeLate(one));
         }
       }

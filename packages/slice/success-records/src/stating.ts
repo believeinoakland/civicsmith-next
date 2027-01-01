@@ -13,12 +13,7 @@ import {
   type SaidAndShown,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import {
-  type DeterminationHeld,
-  determinationSight,
-  type NormShown,
-  type RestsOnHeld,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, type NormShown, type RestsOnHeld } from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
@@ -27,11 +22,11 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { type ActApart, actShownBy, actTold } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { isHeld, isKeptFrom, stillHeld } from "./held.ts";
-import { heldWhole, onFindingsHeld, pieceHeld } from "./once.ts";
+import { heldFor, onFindingsHeld, pieceHeld } from "./once.ts";
 import { asking, isUntold, type Ruled, ruled } from "./ruling.ts";
 import { COMPUTED, DONE, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
-import { actIs } from "./withdrawn.ts";
+import { actIs, isActUnknown } from "./withdrawn.ts";
 
 type Accepted = Extract<DeterminedOn, { readonly from: "accepted" }>;
 /** Another team's finding as the case states it, `null` where it can't be told. */
@@ -89,7 +84,7 @@ export function* onFindings(state: State, project: Id<string>, of: RulesAsked, i
       yield { determination, is: "waits" } as const;
       continue;
     }
-    const held = heldWhole(state, determination);
+    const held = heldFor(state, project, determination);
     if (held === null) yield { determination, is: "unread" } as const;
     else if (restsHere(state, isStated, of, held.rests).length === 0) continue;
     else if (standing.is === "live" && actIs(state, project, determination) !== "counts")
@@ -153,12 +148,14 @@ export const isMade = (made: Made): made is Determined => typeof made === "objec
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export class Determining {
   readonly #state: State;
+  readonly #project: Id<string>;
   readonly #can: CarriedInCase;
   readonly #chosen: ReadonlySet<string>;
   readonly #known = new Map<string, Made>();
   readonly #listed: Listed | undefined;
   /** `listed`: under which digest each document would stand in the case, where it isn't asked how it does. */
-  constructor(state: State, can: CarriedInCase, chosen: readonly RuleOf[], listed?: Listed) {
+  constructor(state: State, project: Id<string>, can: CarriedInCase, chosen: readonly RuleOf[], listed?: Listed) {
+    this.#project = project;
     this.#listed = listed;
     this.#state = state;
     this.#can = can;
@@ -178,7 +175,7 @@ export class Determining {
   #made(id: Id<string>): Made {
     const [state, can] = [this.#state, this.#can];
     const { entities, whole } = state.given;
-    const read = heldWhole(state, id);
+    const read = heldFor(state, this.#project, id);
     if (read === null) return "unread";
     const norms = read.norms.filter(({ norm, portion }) =>
       this.#chosen.has(ruleKey({ determination: id, norm, portion })),
@@ -239,10 +236,11 @@ function isKeptOf(
   beside: readonly NormShown[],
   isCaused: boolean,
 ): boolean {
-  // Of an event that the call didn't know before that was joined to one it sees, the case would tell it that the two are one.
+  // Who never knew the act by that event waits always, whatever attests it now or did: what the case would say, or that it
+  // says nothing any more, would tell of a paper. Where a call knew it and sees it no more, the case has it only by what all
+  // of the project see, which is asked of below.
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  const sight = determinationSight(state.given.determinations, ctx, determination);
-  if (act.event !== null && isHeld(state, act.event) && sight?.seesAct !== true) return true;
+  if (isActUnknown(state, ctx, determination)) return true;
   const rows = beside.flatMap((one) => one.rows);
   const things = [
     act.event,

@@ -272,6 +272,10 @@ export async function readRun(state: State, ctx: CallContext, { success }: { rea
   return read.ok ? accept({ success: read.value }) : read;
 }
 
+/** An event by an id that the call knew it by, so that who wasn't told that two were joined finds what they found before. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const eventKnown = ({ given: { time } }: State, ctx: CallContext, id: unknown): string =>
+  eventKnownAs(time, ctx, String(id) as Id<string>);
 /** An event by the one id it has now, since two found to be one keep both; one withdrawn since has it still. */
 const eventIdOf = ({ given: { time, whole } }: State, id: unknown): string => {
   const held = eventOf(time, whole(), id);
@@ -293,7 +297,7 @@ export async function listRun(
   const from = orderAfter(state, LIST, asked.after);
   if (!from.ok) return from;
   const limit = limitOf(asked.limit, DETERMINATIONS_PAGE_MAX);
-  const event = asked.about === null ? null : eventIdOf(state, asked.about);
+  const event = asked.about === null ? null : eventKnown(state, ctx, asked.about);
   const reads = new Map<string, Showing["reads"] | null>();
   const items: C.SuccessShown[] = [];
   const BATCH = 200;
@@ -309,7 +313,7 @@ export async function listRun(
       if (
         asked.about !== null &&
         about.id !== asked.about &&
-        !(about.kind === "event" && eventIdOf(state, about.id) === event)
+        !(about.kind === "event" && eventKnown(state, ctx, about.id) === event)
       )
         continue;
       const shown = successShown(state, ctx, held, how);

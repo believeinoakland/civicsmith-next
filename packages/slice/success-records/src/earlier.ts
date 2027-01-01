@@ -8,7 +8,7 @@ import type { CaseDocument, ReadBefore } from "@civicsmith/slice-case-document";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsOf } from "@civicsmith/slice-publication";
-import { heldWhole } from "./once.ts";
+import { heldFor } from "./once.ts";
 import type { State } from "./state.ts";
 
 /** An outcome as an edition stated it last: of which rule and part of it, by the determination that it names, and of which
@@ -35,12 +35,14 @@ export const statedKey = (
 /** A case's editions as they were signed, the newest first, each read as it is asked for. */
 export class Editions {
   readonly #state: State;
+  readonly #project: Id<string>;
   readonly #case: Id<"CASE"> | null;
   readonly #read = new Map<number, CaseDocument>();
   readonly #acts = new Map<string, string>();
   readonly #numbers: readonly number[];
-  constructor(state: State, of: Id<"CASE"> | null) {
+  constructor(state: State, project: Id<string>, of: Id<"CASE"> | null) {
     this.#state = state;
+    this.#project = project;
     this.#case = of;
     const all = of === null ? [] : editionsOf(state.given.publication, of);
     this.#numbers = all.map(({ edition }) => edition).sort((one, other) => other - one);
@@ -107,7 +109,7 @@ export class Editions {
   actOf(id: Id<string>): string {
     const known = this.#acts.get(id);
     if (known !== undefined) return known;
-    const read = heldWhole(this.#state, id);
+    const read = heldFor(this.#state, this.#project, id);
     const act = read === null ? JSON.stringify([id]) : actKey(read);
     this.#acts.set(id, act);
     return act;
