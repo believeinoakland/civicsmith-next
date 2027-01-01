@@ -41,6 +41,7 @@ import {
   named,
   note,
   pager,
+  placeSaid,
   type Turned,
   UNTOLD,
 } from "./parts.ts";
@@ -375,5 +376,5 @@ export function restsOn({ by }: Event["attestations"][number], names: Names): Vi
     );
   if (by.passage === null) return said("screen.person.event-by-date");
   const { document, extent } = by.passage;
-  return inLine(documentSaid(names, document), extent.kind === "document" ? null : called(extent.ref));
+  return inLine(documentSaid(names, document), extent.kind === "document" ? null : placeSaid(extent));
 }

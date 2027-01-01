@@ -111,6 +111,7 @@ import {
   note,
   noticed,
   passageNamed,
+  placeSaid,
   powerAt,
   removedSaid,
   standardAt,
@@ -936,7 +937,7 @@ function working(view: DueView, event: string | null): View {
                   ? null
                   : inLine(
                       documentName(memory.cited.document),
-                      memory.cited.passage.extent.kind === "document" ? null : called(memory.cited.passage.extent.ref),
+                      memory.cited.passage.extent.kind === "document" ? null : placeSaid(memory.cited.passage.extent),
                     ),
               ),
               removedSaid(told.removed, view.liking.language),

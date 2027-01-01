@@ -42,6 +42,7 @@ import {
   note,
   pager,
   passageNamed,
+  placeSaid,
   removedSaid,
   sortOf,
   UNTOLD,
@@ -230,7 +231,7 @@ const naming = ({ entity, more, view }: Part): View =>
                   together(
                     said({ key: "screen.person.by-name", values: { name: matched } }),
                     called(", "),
-                    called(reference.passage.extent.ref),
+                    placeSaid(reference.passage.extent),
                   ),
                   ...doubtsOf(strongest),
                   disputed === null
@@ -299,7 +300,7 @@ function mayName({ entity, more, view }: Part): View {
             mark: withIcon("document"),
             words: [strong(name), dot, written(`“${reference.text}”`)],
             beneath: [
-              called(reference.passage.extent.ref),
+              placeSaid(reference.passage.extent),
               link(`/app/document/${encodeURIComponent(document)}`, said("screen.person.read-it")),
               ...doubtsOf(one),
               memory.unmatched.includes(key) ? said("screen.person.still-unmatched") : null,

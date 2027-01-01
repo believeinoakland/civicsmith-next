@@ -27,7 +27,7 @@ import {
 import { chooseSource, chooseWhom, type Source } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, DATE, dateGiven, dayDoubt, ELSEWHERE, inLine, note, wentApart, zoneIn } from "./parts.ts";
+import { atTimes, DATE, dateGiven, dayDoubt, ELSEWHERE, inLine, note, placeSaid, wentApart, zoneIn } from "./parts.ts";
 import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
 
 /** Every kind of event there is, for a field that offers them. */
@@ -207,7 +207,7 @@ function evidence(
                           words: inLine(
                             dayTold(one.value),
                             said(codeWord("time", one.kind)),
-                            one.passage.extent.kind === "document" ? null : called(one.passage.extent.ref),
+                            one.passage.extent.kind === "document" ? null : placeSaid(one.passage.extent),
                             dayDoubt(one.inText),
                           ),
                         })),

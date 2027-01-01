@@ -12,7 +12,7 @@ import { calculation } from "../src/calculation.ts";
 import type { Source } from "../src/choosing.ts";
 import { moneyTrail } from "../src/money.ts";
 import { OPS } from "../src/ops.ts";
-import type { Names } from "../src/parts.ts";
+import { type Names, placeSaid } from "../src/parts.ts";
 import { proceeding } from "../src/proceeding.ts";
 import { timeline } from "../src/timeline.ts";
 import { becameOf, type Memory } from "../src/timeline-page.ts";
@@ -162,6 +162,12 @@ test("a decision's links to rules stand under it at its case, each with its with
       [0, 1],
     ],
   );
+});
+
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+test("cells of a file with no sheets are said by themselves, and any other place as its reader names it", () => {
+  const said = (sheet: string) => keysIn(together(placeSaid({ ref: `${sheet}!A1:C3`, sheet, range: "A1:C3" })));
+  assert.deepEqual([said("csv"), said("Budget")], [["screen.document.cells"], []]);
 });
 
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation

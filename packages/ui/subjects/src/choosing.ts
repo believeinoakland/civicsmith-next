@@ -28,7 +28,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, documentName, entityThing, inLine, kindWord, note } from "./parts.ts";
+import { AT, documentName, entityThing, inLine, kindWord, note, placeSaid } from "./parts.ts";
 
 /** What is looked for in one place of a screen, and what was chosen of it. */
 export type Looking<T> = { readonly words: string; readonly chosen: T | null };
@@ -190,7 +190,7 @@ export const sourceShown = ({ passage, document, excerpt }: Source): View =>
     excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
     inLine(
       documentName(document),
-      passage.extent.kind === "document" ? said("screen.subject.whole-document") : called(passage.extent.ref),
+      passage.extent.kind === "document" ? said("screen.subject.whole-document") : placeSaid(passage.extent),
     ),
   );
 
@@ -237,7 +237,7 @@ export const chooseSource = (given: {
             name: documentName(document),
             card: [said("screen.subject.document-card")],
           }),
-          passage.extent.kind === "document" ? null : together(called(", "), called(passage.extent.ref)),
+          passage.extent.kind === "document" ? null : together(called(", "), placeSaid(passage.extent)),
         ),
         excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
       ),

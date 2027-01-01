@@ -43,6 +43,7 @@ import {
   inLine,
   moneyAt,
   note,
+  placeSaid,
   removedSaid,
   timelineOf,
   today,
@@ -493,7 +494,7 @@ export function datedOn(view: TimelineView): View {
                 end: gradeOf(fact.grade),
                 beneath: [
                   documentIn(more, fact.passage.document),
-                  fact.passage.extent.kind === "document" ? null : called(fact.passage.extent.ref),
+                  fact.passage.extent.kind === "document" ? null : placeSaid(fact.passage.extent),
                   ...doubtsOf(fact),
                 ],
               }),

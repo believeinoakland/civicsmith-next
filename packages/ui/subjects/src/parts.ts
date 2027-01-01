@@ -607,12 +607,28 @@ export function placed(
     ? passage
     : { ...passage, unchecked: { within: one.within, level: one.level, why: one.why } };
 }
+/** What the readers call the one table of a file that has no sheets (`found/formats`): no name of the file's own. */
+const ONLY_TABLE = "csv";
+/** Where in a document a passage is, in words: as the document's reader names the place, but cells of a file with no
+ *  sheets by themselves. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function placeSaid(extent: {
+  readonly ref: string;
+  readonly sheet?: string;
+  readonly range?: string;
+  readonly cell?: string;
+}): View {
+  const cells = extent.range ?? extent.cell;
+  return extent.sheet === ONLY_TABLE && cells !== undefined
+    ? said({ key: "screen.document.cells", values: { cells } })
+    : called(extent.ref);
+}
 /** A passage: its document, and where in it, or that this could not be checked. */
 export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>
   inLine(
     extent.kind === "document"
       ? documentNamed(names, document)
-      : together(documentNamed(names, document), called(", "), called(extent.ref)),
+      : together(documentNamed(names, document), called(", "), placeSaid(extent)),
     ...doubtsOf(held),
   );
 
