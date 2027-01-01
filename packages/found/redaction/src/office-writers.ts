@@ -13,6 +13,18 @@ const INITIALS = "A";
 
 const localOf = (a: Attr): string => a.name.slice(a.name.indexOf(":") + 1);
 
+/** Whether a field in Word, by its instruction, draws one of the file's properties. With these gone a program would draw it
+ *  empty, in a page's head as soon as the copy is opened. */
+const OF_FILE =
+  /^\s*(?:TITLE|SUBJECT|AUTHOR|KEYWORDS|COMMENTS|LASTSAVEDBY|DOCPROPERTY|INFO|CREATEDATE|SAVEDATE|PRINTDATE|EDITTIME|REVNUM|TEMPLATE)(?![a-z])/i;
+/** A field's instruction that no program draws anew: it goes on showing what it showed. */
+const AS_SHOWN = "ADDIN";
+/** A store of values that no file has: a box that repeats a property keeps the words it shows. */
+const NO_STORE = "{00000000-0000-0000-0000-000000000000}";
+/** An OpenDocument field that draws one of the file's properties. */
+const ODF_OF_FILE =
+  /^text:(?:title|subject|description|keywords|initial-creator|creator|(?:creation|modification|print)-(?:date|time)|printed-by|editing-(?:duration|cycles)|user-defined|template-name)$/;
+
 /** What an attribute that names a writer says in the copy, or null for any other. */
 function insteadOf(e: Element, a: Attr): string | null {
   const local = localOf(a);
@@ -22,6 +34,7 @@ function insteadOf(e: Element, a: Attr): string | null {
   if (local === "initials") return INITIALS;
   // Where the list of a letter sent to many lies, and how it is asked.
   if (local === "val" && /^(?:connectString|query|udl)$/.test(e.local)) return "";
+  if (e.local === "dataBinding" && local === "storeItemID") return NO_STORE;
   // The folder a workbook was last saved in.
   if (e.local === "absPath" && local === "url") return "";
   if (isWriter && /^(?:userId|providerId)$/.test(local)) return "None";
@@ -47,7 +60,8 @@ function leadingTo(type: string, target: string): string | null {
   return target.split(/[\\/]/).at(-1) || "about:blank";
 }
 
-/** Gives every writer of the package one name, and takes out where the file lay. */
+/** Gives every writer of the package one name, takes out where the file lay, and leaves what a field drew of the file's
+ *  properties as the page shows it. */
 export async function forgetWriters(parts: Parts, leftOut: LeftOuts): Promise<void> {
   const leading = new Map<string, Map<string, string>>();
   for await (const r of relationships(parts)) {
@@ -67,9 +81,18 @@ export async function forgetWriters(parts: Parts, leftOut: LeftOuts): Promise<vo
           if (x.close > x.open && m.source.slice(x.open, x.close) !== instead) e.put(x.open, x.close, instead);
           continue;
         }
+        // What it shows stands there as plain text. The element stays one, by which others after it are found.
+        if (ODF_OF_FILE.test(x.name) && x.close > x.open) {
+          e.put(x.from, x.open, "<text:span>");
+          e.put(x.close, x.to, "</text:span>");
+          continue;
+        }
+        if (x.local === "instrText" && OF_FILE.test(m.source.slice(x.open, x.close))) e.put(x.open, x.close, AS_SHOWN);
         const leads = ids?.get(valueOf(m, x, "Id") ?? "");
         for (const a of x.attrs) {
-          const instead = leads !== undefined && a.name === "Target" ? leads : insteadOf(x, a);
+          const isField =
+            x.local === "fldSimple" && localOf(a) === "instr" && OF_FILE.test(m.source.slice(a.from, a.to));
+          const instead = isField ? AS_SHOWN : leads !== undefined && a.name === "Target" ? leads : insteadOf(x, a);
           if (instead !== null && a.to > a.from && m.source.slice(a.from, a.to) !== instead)
             e.put(a.from, a.to, escapeXml(instead));
         }

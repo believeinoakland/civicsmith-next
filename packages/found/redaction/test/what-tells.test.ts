@@ -149,6 +149,30 @@ test("a PDF's copy keeps nothing that the file says of itself, and names the pag
   assert.doesNotMatch(holds(copied(await redactFile(hand, [area(0, 99, 90, 300, 103)])).bytes), /Colt/);
 });
 
+test("what a field drew of an office file's properties stays on the page, as plain text, when these go", async () => {
+  const run = "<w:r><w:t>City of Oakland</w:t></w:r>";
+  const part = (type: string) => `<w:r><w:fldChar w:fldCharType="${type}"/></w:r>`;
+  const fields = [
+    `<w:fldSimple w:instr=" TITLE \\* MERGEFORMAT ">${run}</w:fldSimple>`,
+    `${part("begin")}<w:r><w:instrText> DOCPROPERTY Title </w:instrText></w:r>${part("separate")}${run}${part("end")}`,
+  ];
+  const words = fields.map((field) =>
+    changed(fixture("report.docx"), { "word/header1.xml": (s) => s.replace(run, () => field) }),
+  );
+  const open = changed(fixture("report.odt"), {
+    "styles.xml": (s) => s.replace(">City of Oakland<", "><text:title>City of Oakland</text:title><"),
+  });
+  for (const [file, name] of [
+    ...words.map((one) => [one, "word/header1.xml"] as const),
+    [open, "styles.xml"] as const,
+  ]) {
+    const head = textOf(unzip(copied(await redactFile(file, [para(2)])).bytes)[name]!);
+    assert.match(head, />City of Oakland</);
+    assert.doesNotMatch(head, /TITLE|DOCPROPERTY|text:title/);
+  }
+});
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("a Word file's copy keeps no property and no writer's name, and a web page's no title", async () => {
   const file = changed(fixture("report.docx"), {
     "word/document.xml": (s) =>
