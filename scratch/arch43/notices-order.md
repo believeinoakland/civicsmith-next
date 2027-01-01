@@ -54,7 +54,7 @@ First what is untrue of a government, a court or a person, in public before insi
 | In hand, 1394: br-doubt | `nbqd1rn2n` `nvsfk24j6`, and `nafr6ka9x`, which its reader mended too (e5c6eea1f8) |
 | In hand, Port B: claude/sm-b27-twice, lands with unit 3 | `ngmcxzp3d` `nybq1g0jq` |
 
-- **`n018fy9zm` may not close whole.** Its second report, a case that carries a calculation as stale for up to an hour, has no mend that I found: `moved.ts` still compares marks alone. Look before closing; what is left goes into unit 2.
+- `n018fy9zm` closes whole: `calculationHere` in `slice/case-checks` goes by what a calculation reads, and no longer by its mark.
 - `nnvftvyn6`, `nz2qgyrmp` and `njb2cmjg2` don't close with br-hold-follows, and aren't in its `ids.txt`: the first two are comments (group C), the third waits for the lawyer's act (group D).
 
 ## 3. C: a comment alone (27)
@@ -109,4 +109,4 @@ Each was held against claude/br-next by a search of the code; whoever closes it 
 
 **Met in part, and the rest stands in its unit:** `n5q042jw6`: left are 3-9 and 4-4, and what its parts 2 to 5 ask, where I didn't look. `n3njz16vz`: the size alone. `njz8zvetm`: the second report alone. `n9kwmdb60`: the sentence is there. `ncxmcpcwh`: part 1 is met; of parts 2 to 5 I didn't look. `n4v5zecds`: 6-5 is met. `n6twwn2r3`: F30 and F31 are met; left are F29 in part and 6-9. `n0nhwsttd`: 4-12 and F9 are met. `n3x6ybnyc`: 1-8 alone. `njtpakgw0`: parts 1, 2 (with sm-b27-twice), 3, 4 and 6 are built; left are 5, 2-17 and the source that names whoever took part; at 2-3 and 2-9 I didn't look. `ndv3ngsqk`: its first report is met.
 
-**Not looked up in the code,** and taken as the notice has it: units 9 and 10 but for what is said there; of unit 2 all but `n018fy9zm`, where I go by Arch's and the builders' lists; of unit 4 `n3c0gjmjc` and `n2r9zd00w`; of unit 7 all but `ngg1kns3a` and `n2nk6rpe5`; of unit 8 `nmyakq5ef` and `n2j1syav7`; and all of group D.
+**Not looked up in the code,** and taken as the notice has it: units 9 and 10 but for what is said there; of unit 2 I go by Arch's and the builders' lists; of unit 4 `n3c0gjmjc` and `n2r9zd00w`; of unit 7 all but `ngg1kns3a` and `n2nk6rpe5`; of unit 8 `nmyakq5ef` and `n2j1syav7`; and all of group D.
