@@ -109,6 +109,65 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, obligation, AFTER), ["undetermined", "event_withdrawn"]);
   },
 
+  // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a payment isn't late by a later event of its own since the first was withdrawn; but a duty whose next instalment is still to come is overdue":
+    async (s) => {
+      const w = await world(s);
+      at(w, BEFORE);
+      const [clerk, vendor] = [await entity(w), await entity(w, "institution", "Harbour Waste Co.")];
+      const sent = async (on: string) => (await event(w, "communication", on, [clerk])).id;
+      const [paid, cleared, next] = [await sent("2026-02-16"), await sent("2026-03-10"), await sent("2026-04-10")];
+      const first = await payment(w, clerk, vendor, "$1,000.00", [paid, cleared]);
+      const second = await payment(w, clerk, vendor, "$1,000.00", [next]);
+      const duty = async (payment: (typeof first)[]) => {
+        const performance = { act: "pay the hauler", moneyFacts: [first, second], reaches: [] };
+        const obligation = await declared(w, fields(clerk, await norm(w), { performance, due }));
+        await wrote(w, matchOccurrence, (await matching(w, obligation))({ payment }));
+        return obligation;
+      };
+      const [once, twice] = [await duty([first]), await duty([first, second])];
+      assert.deepEqual(
+        [await told(w, once, AFTER), await told(w, twice, AFTER)],
+        [
+          ["met", null],
+          ["overdue", null],
+        ],
+      );
+      await wrote(w, withdrawEvent, { event: paid, reason });
+      assert.deepEqual(await told(w, once, AFTER), ["undetermined", "event_withdrawn"]);
+      assert.deepEqual(await told(w, twice, AFTER), ["overdue", null]);
+      await wrote(w, bringEventBack, { event: paid });
+      await wrote(w, withdrawEvent, { event: cleared, reason });
+      assert.deepEqual(await told(w, once, AFTER), ["met", null]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "whoever never saw the event that dated a payment is told that it was met, and nothing of its being withdrawn":
+    async (s) => {
+      const w = await world(s);
+      at(w, BEFORE);
+      const [clerk, vendor] = [await entity(w), await entity(w, "institution", "Harbour Waste Co.")];
+      const attestation = { datedFact: await heldFact(w, "2026-02-16", PROJECT_A), passage: null };
+      const held = { kind: "communication", status: "scheduled", where: null, concerns: [clerk], within: null };
+      const { id } = await wrote(w, holdEvent, { ...held, attestation }, w.ctx.ada);
+      const booked = { period: day("2026-02-10"), fiscal: null };
+      const fact = await payment(w, clerk, vendor, "$1,000.00", [id], false, booked);
+      const performance = { act: "pay the hauler", moneyFacts: [fact], reaches: [] };
+      const obligation = await declared(w, fields(clerk, await norm(w), { performance, due }));
+      await wrote(w, matchOccurrence, (await matching(w, obligation))({ payment: [fact] }));
+      await wrote(w, withdrawEvent, { event: id, reason });
+      for (const second of ["00", "02"]) {
+        at(w, `2026-03-20T13:00:${second}Z`);
+        await firePass(w);
+      }
+      const changes = async (ctx: CallContext) => {
+        const asked = { obligation, occurrence: null, knownOn: null, after: null, limit: 50 };
+        return value(await transitionsFor(w.obligations, ctx, asked)).items.map(({ state }) => state);
+      };
+      assert.deepEqual([await changes(w.ctx.ann), await changes(w.ctx.bo)], [["undetermined"], ["met"]]);
+    },
+
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -189,10 +248,10 @@ export const Cases = casesObject({
       };
       await passes("2026-02-17T13:00");
       at(w, AFTER);
-      await wrote(w, withdrawEvent, { event: id, reason }, eve);
+      await wrote(w, withdrawEvent, { event: id, reason });
       await passes("2026-03-20T13:00");
-      assert.deepEqual(await changes(w.ctx.ann), ["met first_derived"]);
-      assert.deepEqual(await changes(eve), ["met first_derived", "undetermined source_changed"]);
+      assert.deepEqual(await changes(w.ctx.ann), ["met first_derived", "undetermined source_changed"]);
+      assert.deepEqual(await changes(eve), ["met first_derived"]);
       assert.deepEqual(await changes(w.ctx.bo), ["pending first_derived", "overdue due_passed"]);
     },
 });

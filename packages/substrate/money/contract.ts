@@ -1196,10 +1196,13 @@ export const factsWent: (
     | { readonly party: EntityId },
 ) => readonly RemovedNote[] = together.factsWent;
 
-/** Whether a fact concerns an event that was withdrawn for the call (`eventWithdrawn` of `substrate/time`), which
- *  `concerns` leaves out, so that its day isn't known. */
+/** Each event of a fact withdrawn for the call, which `concerns` leaves out: when, and what it names before. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export const concernsWithdrawn: (money: Money, ctx: CallContext, fact: MoneyFactId) => boolean =
+export const concernsWithdrawn: (
+  money: Money,
+  ctx: CallContext,
+  fact: MoneyFactId,
+) => readonly { readonly event: EventId; readonly at: Instant; readonly before: readonly Id<string>[] }[] =
   together.concernsWithdrawn;
 
 /** A position in the feed of facts recorded and withdrawn. Positions only increase, and those given to what is done

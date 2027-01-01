@@ -438,7 +438,8 @@ export type DueRead = AsJson<DueDate>;
  *  One dated by its accounting period alone counts from the first day of that.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
- *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined
+ *  canceled, else by its own accounting period; and by no date where one that it concerns before such an event, or with no
+ *  such event, was withdrawn (`event_withdrawn`). Its limit: where money holds that period undetermined
  *  (`MoneyFact.period.period` is `null`) and it concerns no dated event, the payment is placed nowhere, and the
  *  occurrence it matches reads undetermined for want of a date (`match_undated`). A debt fact on no dated event has no
  *  row in a debt instrument's schedule, and `substrate/contracts` offers no list of such facts, so nothing here dates

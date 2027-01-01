@@ -13,6 +13,7 @@ import {
   event,
   fireOnce,
   heldDuty,
+  hiddenEvent,
   later,
   looked,
   occurrenceOf,
@@ -32,6 +33,46 @@ const pass = async (w: World) => {
   await fireOnce(w);
 };
 
+/** A total, accepted as what met a duty, of two payments alike but for their events: one of spring that everybody sees,
+ *  and the one given. Answers how a call is told it, and, of each thing that makes it stale to some, whether it is a doubt. */
+async function paidTwice(w: World, other: string) {
+  const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
+  const spring = (await event(w, "meeting", day("2025-04-01"))).id;
+  const paid = (on: string) => payment(w, town, vendor, "$900.00", false, { concerns: [on] });
+  const moneyFacts = [await paid(spring), await paid(other)];
+  const { obligation } = await heldDuty(w);
+  const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
+  const [one = assert.fail("the duty derives one occurrence")] = (await looked(w, occurrencesOf, { obligation, ...at }))
+    .occurrences;
+  const { key: occurrence, trigger, due } = one;
+  const of: EvidenceAsk = {
+    obligation: obligation as ObligationId,
+    version: 1,
+    occurrence,
+    trigger,
+    due,
+    rule: null,
+  };
+  const { id } = await wrote(w, createCalculation, {
+    question: "What was paid?",
+    terms: {
+      ...{ counts: "what was paid", population: null, definition: null, measuresOn: day("2026-02-20") },
+      figures: null,
+    },
+    ...{ period: YEAR, kind: "total", inputs: [{ name: "paid", ref: { moneyFacts } }], recipe: null },
+    ...{ threshold: null, methodNote: null, evidenceOf: [{ obligation, occurrence }], focus: null },
+  });
+  await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
+  const evidenceFor = (ctx: CallContext) => value(occurrenceEvidence(w.analysis)(ctx, of)).evidence[0];
+  return {
+    read: (ctx: CallContext) => {
+      const evidence = evidenceFor(ctx);
+      return [value(gradeFactsOf(w.analysis, ctx, id)).status, evidence?.current, evidence?.meets];
+    },
+    doubts: () => (evidenceFor(w.ctx.scheduler)?.stalings ?? []).flatMap((one) => (one.stands ? ["meets" in one] : [])),
+  };
+}
+
 export const Cases = casesObject({
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
@@ -39,49 +80,39 @@ export const Cases = casesObject({
   "a calculation that is stale since an event was withdrawn that told two of its payments apart counts for its duty still, and doesn't say whether that was met":
     async (s) => {
       const w = await world(s);
-      const [town, vendor] = [await entity(w, "body", "Town of Ellery"), await entity(w, "institution", "Acme Paving")];
-      const spring = (await event(w, "meeting", day("2025-04-01"))).id;
       const summer = (await event(w, "meeting", day("2025-06-01"))).id;
-      const paid = (on: string) => payment(w, town, vendor, "$900.00", false, { concerns: [on] });
-      const moneyFacts = [await paid(spring), await paid(summer)];
-
-      const { obligation } = await heldDuty(w);
-      const at = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
-      const [one = assert.fail("the duty derives one occurrence")] = (
-        await looked(w, occurrencesOf, { obligation, ...at })
-      ).occurrences;
-      const { key: occurrence, trigger, due } = one;
-      const of: EvidenceAsk = {
-        obligation: obligation as ObligationId,
-        version: 1,
-        occurrence,
-        trigger,
-        due,
-        rule: null,
-      };
-      const { id } = await wrote(w, createCalculation, {
-        question: "What was paid?",
-        terms: {
-          ...{ counts: "what was paid", population: null, definition: null, measuresOn: day("2026-02-20") },
-          figures: null,
-        },
-        ...{ period: YEAR, kind: "total", inputs: [{ name: "paid", ref: { moneyFacts } }], recipe: null },
-        ...{ threshold: null, methodNote: null, evidenceOf: [{ obligation, occurrence }], focus: null },
-      });
-      await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
-      const read = (ctx: CallContext) => {
-        const [evidence] = value(occurrenceEvidence(w.analysis)(ctx, of)).evidence;
-        return [value(gradeFactsOf(w.analysis, ctx, id)).status, evidence?.current, evidence?.meets];
-      };
+      const { read } = await paidTwice(w, summer);
       await pass(w);
-      assert.deepEqual(read(w.ctx.ann), ["unchecked", true, null]);
+      assert.deepEqual(read(w.ctx.ann), ["agrees", true, null]);
       await wrote(w, withdrawEvent, { event: summer, reason: "I read the wrong line." });
       await pass(w);
       assert.deepEqual(read(w.ctx.ann), ["stale", true, null]);
       assert.deepEqual(read(w.ctx.scheduler), ["stale", true, null]);
       await wrote(w, bringEventBack, { event: summer });
       await pass(w);
-      assert.deepEqual(read(w.ctx.ann), ["unchecked", true, null]);
+      assert.deepEqual(read(w.ctx.ann), ["agrees", true, null]);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m3nb22 — A count is a disclosure
+  "whoever never saw the event that was withdrawn is told of the calculation as before, and whoever did is told of a doubt":
+    async (s) => {
+      const w = await world(s);
+      const summer = (await hiddenEvent(w, "meeting", "2025-06-01")).id;
+      const { read, doubts } = await paidTwice(w, summer);
+      await pass(w);
+      assert.deepEqual(read(w.ctx.ann), ["agrees", true, null]);
+      assert.deepEqual([read(w.ctx.bo), doubts()], [["stale", false, null], [false]]);
+      await wrote(w, withdrawEvent, { event: summer, reason: "I read the wrong line." });
+      await pass(w);
+      assert.deepEqual(read(w.ctx.ann), ["stale", true, null]);
+      assert.deepEqual(
+        [read(w.ctx.bo), doubts()],
+        [
+          ["stale", false, null],
+          [false, true],
+        ],
+      );
     },
 
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence

@@ -8,7 +8,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DueDate, LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
-import { factOf } from "@civicsmith/substrate-money";
+import { concernsWithdrawn, factOf } from "@civicsmith/substrate-money";
 import type { Norm } from "@civicsmith/substrate-norms";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import { eventOf, type LimitedTo } from "@civicsmith/substrate-time";
@@ -157,7 +157,10 @@ function limitsOfMatches(
     const own = match.event === null ? limitsOfFacts(state, whole, facts) : byEvent(match.event);
     const dating = facts.flatMap((id) => {
       const fact = factOf(state.money, whole, id);
-      return fact.ok ? fact.value.concerns.filter((one) => one.startsWith("EVT-")).flatMap(byEvent) : [];
+      // One that was withdrawn for everybody is none of what the fact concerns, and dates it for nobody who could see it.
+      const withdrawn = concernsWithdrawn(state.money, whole, id).map(({ event }) => event);
+      const concerned = fact.ok ? fact.value.concerns.filter((one) => one.startsWith("EVT-")) : [];
+      return [...concerned, ...withdrawn].flatMap(byEvent);
     });
     const within = withSight(whole, own.flat());
     if (matchSeen(state, whole, match) && !matchSeen(state, within, match)) untold.add(namedIn(match));
