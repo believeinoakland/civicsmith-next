@@ -32,12 +32,14 @@ import {
   state,
   strong,
   tag,
+  taken,
   together,
   undetermined,
   type View,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { notRead } from "./find-in-found.ts";
 import { countIn, covered, hitsOf, isSearched, nothing, warned, widened } from "./find-results.ts";
 import type { FoundNamed } from "./find-seen.ts";
 import { everyChosen, everyField, keepFields, keptAs, oftenAs } from "./keeping.ts";
@@ -74,6 +76,7 @@ const QUESTIONS = 100;
 const NAMED = 50;
 
 type Kept = Answer<"standingQuestions">["items"][number];
+type Lacked = { readonly search: Answer<"search"> } | { readonly found: Answer<"findInThis"> };
 type News = Answer<"standingNews">["items"][number];
 
 type Reads = {
@@ -82,6 +85,8 @@ type Reads = {
   readonly found: FoundNamed;
   readonly counts: Answer<"countMatches">;
   readonly kept: Answer<"standingQuestions">;
+  /** What the same search looks through now, of a question whose last look couldn't go through everything. */
+  readonly lacked: Lacked;
   /** The member's questions, as many as are read at once, by which what turned up says which it answers. */
   readonly named: Answer<"standingQuestions">;
   readonly news: {
@@ -100,6 +105,8 @@ type Memory = {
   /** What was kept by the last act, and what is being changed. */
   readonly keeping: Kept | null;
   readonly changing: string | null;
+  /** The question of which it is shown what can't be looked through, with what it asks. */
+  readonly lacking: Pick<Kept, "question" | "ask"> | null;
   readonly turned: Turned;
   readonly told: Turned;
 };
@@ -116,6 +123,12 @@ const askOf = (words: string, { allOfThem }: Memory) => ({
   join: allOfThem ? ("all" as const) : null,
 });
 
+/** Makes a kept question's search once more, for what it can't look through: what it finds isn't shown. */
+const lackedBy = (ask: Kept["ask"]): Ask<Lacked> =>
+  "search" in ask
+    ? taken(look(OPS.search, { ask: ask.search, after: null, limit: 1 }), (search): Lacked => ({ search }))
+    : taken(look(OPS.findInThis, { ask: ask.findInThis, after: null, limit: MANY }), (found): Lacked => ({ found }));
+
 function asks(address: Address, memory: Memory) {
   const words = wordsOf({ address, memory });
   const ask = askOf(words, memory);
@@ -127,6 +140,7 @@ function asks(address: Address, memory: Memory) {
       found: withNames(look(OPS.search, { ask, after: null, limit: FIRST })),
       counts: look(OPS.countMatches, { ask }),
     }),
+    ...(memory.lacking !== null && { lacked: lackedBy(memory.lacking.ask) }),
     named: look(OPS.standingQuestions, { running: false, after: null, limit: QUESTIONS }),
     kept: look(OPS.standingQuestions, { running: false, after: pageAt(memory.turned), limit: PAGE }),
     news: each(
@@ -309,9 +323,46 @@ function lastLook({ look: last, full }: Kept): View {
   );
 }
 
+/** What a kept question can't look through, as a search by hand tells it; asked for where its last look left something
+ *  out. Which it was at that look isn't kept, so it is told as it stands now. */
+// canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
+// canon:5bp3ng — Absence at one level is not evidence of absence at the next
+function lacking({ memory, readings, remember }: AskView, { question, ask: asks, look: last }: Kept): View | null {
+  if (last === null || !last.looked || last.whole) return null;
+  const isShown = memory.lacking?.question === question;
+  return together(
+    layout(
+      "acts",
+      press({
+        key: `lacking-${asText(question)}`,
+        label: "screen.ask.lacked-see",
+        means: "screen.ask.lacked-see-means",
+        tone: "quiet",
+        on: isShown,
+        does: () => remember({ lacking: isShown ? null : { question, ask: asks } }),
+      }),
+    ),
+    !isShown
+      ? null
+      : layout(
+          "box",
+          layout("small", said("screen.ask.lacked-now")),
+          state(asked(readings.lacked), (now) =>
+            "search" in now
+              ? covered(now.search, null)
+              : together(
+                  notRead(now.found) ?? layout("note", said("screen.ask.lacked-none")),
+                  now.found.next === null ? null : layout("small", said("screen.ask.lacked-first")),
+                ),
+          ),
+        ),
+  );
+}
+
 /** One question the member keeps asking, with changing it, stopping it, and clearing one that ended. */
 // canon:yzad1w — The member stops it at any time
-function keptOne({ memory, remember }: AskView, kept: Kept): View {
+function keptOne(view: AskView, kept: Kept): View {
+  const { memory, remember } = view;
   const id = asText(kept.question);
   const { state: stands } = kept;
   const ended = stands.state === "ended";
@@ -335,6 +386,7 @@ function keptOne({ memory, remember }: AskView, kept: Kept): View {
     ),
     says: together(
       layout("small", lastLook(kept)),
+      lacking(view, kept),
       layout(
         "acts",
         ended
@@ -480,7 +532,7 @@ export const ask: Screen<Reads, Memory> = {
   place: "find",
   memory: {
     ...{ words: null, empty: false, allOfThem: false, shown: false },
-    ...{ keeping: null, changing: null, turned: [], told: [] },
+    ...{ keeping: null, changing: null, lacking: null, turned: [], told: [] },
   },
   asks: (address, memory) => asks(address, memory) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {

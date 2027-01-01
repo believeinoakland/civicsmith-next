@@ -1,6 +1,7 @@
 // Finding what the record holds: the words and where to look, then what each part of the record answers or, with no
 // words, all that is held; what is held together; and where nobody has looked.
 
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   type Address,
   type Ask,
@@ -12,11 +13,13 @@ import {
   layout,
   look,
   press,
+  type Reading,
   refreshed,
   type Screen,
   said,
   searchBox,
   state,
+  taken,
   together,
   type View,
 } from "@civicsmith/ui-shell";
@@ -28,6 +31,7 @@ import {
   ASKED_ANEW,
   askOf,
   BEGINS,
+  type Browsed,
   type FindView,
   listsQuestions,
   type Memory,
@@ -38,9 +42,10 @@ import {
   within,
   wordsOf,
 } from "./find-seen.ts";
-import { OPS } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 import { AT, asText, isDocument, isProject, kindNamed, kindsAmong, laneNamed, pageAt, turning } from "./parts.ts";
 import { calledIn, withNames } from "./records-said.ts";
+import { type ApartRead, apartAsks, besideIn } from "./told-apart.ts";
 
 /** How much of each part of the record is shown at first, and how much on a page of one. */
 const AT_FIRST = 10;
@@ -57,6 +62,25 @@ const drawnOnIn = (address: Address, memory: Memory) => {
 const NAMED = 50;
 const documentsNamed = (ids: readonly string[]) =>
   [...new Set(ids)].slice(0, NAMED).map((document) => look(OPS.heldDocument, { document }));
+
+/** The documents of the passages in the held set that is opened. */
+const documentsIn = ({ things }: NonNullable<Memory["opened"]>) =>
+  documentsNamed(things.flatMap(({ held }) => ("document" in held ? [asText(held.document)] : [])).filter(isDocument));
+/** What is read of what stands in that set: a passage's document, or what tells a thing from others. */
+type Inside = { readonly document: HeldDocument } | { readonly apart: ApartRead };
+type PartOf<K extends string, One> = One extends { readonly [P in K]: infer V } ? V : never;
+/** Of what was read the part that was asked for there. */
+const partOf = <K extends "document" | "apart">(one: Reading<Inside>, part: K): Reading<PartOf<K, Inside>> =>
+  one.is !== "read"
+    ? one
+    : part in one.value
+      ? { is: "read", value: (one.value as { readonly [P in K]: PartOf<K, Inside> })[part] }
+      : { is: "waiting" };
+/** A list with what tells apart those in it whose names don't. */
+function withBeside(given: Answer<"browse">, came: readonly Reading<ApartRead>[]): Browsed {
+  const beside = besideIn(given.items, came);
+  return beside === undefined ? given : { ...given, beside };
+}
 
 function asks(address: Address, memory: Memory) {
   const ask = askOf(address, memory);
@@ -88,16 +112,22 @@ function asks(address: Address, memory: Memory) {
     ...(!words &&
       !listsQuestions(memory) &&
       theme === null && {
-        listed: refreshed(
-          look(OPS.browse, {
-            kinds: memory.kind === null ? null : [memory.kind],
-            within: within(address, memory),
-            only: onlyOf(memory),
-            // The last changed first is the list's own order, in which two states of the same figures stand together.
-            order: memory.order === "changed" ? null : { by: memory.order, descending: false },
-            after: pageAt(memory.turned),
-            limit: PAGE,
-          }),
+        listed: taken(
+          each(
+            refreshed(
+              look(OPS.browse, {
+                kinds: memory.kind === null ? null : [memory.kind],
+                within: within(address, memory),
+                only: onlyOf(memory),
+                // The last changed first is the list's own order, in which two states of the same figures stand together.
+                order: memory.order === "changed" ? null : { by: memory.order, descending: false },
+                after: pageAt(memory.turned),
+                limit: PAGE,
+              }),
+            ),
+            ({ items }) => apartAsks(items),
+          ),
+          ({ given, each: came }): Browsed => withBeside(given, came),
         ),
       }),
     ...(!words &&
@@ -107,20 +137,32 @@ function asks(address: Address, memory: Memory) {
         ),
       }),
     ...(opened !== null && {
-      within: each(
-        look(OPS.browse, {
-          kinds: null,
-          within: { in: "selection", selection: opened.selection.selection },
-          only: null,
-          order: null,
-          after: null,
-          limit: MANY,
-        }),
-        // A passage held is no item of the list, so its document is asked for by itself.
-        () =>
-          documentsNamed(
-            opened.things.flatMap(({ held }) => ("document" in held ? [asText(held.document)] : [])).filter(isDocument),
-          ),
+      within: taken(
+        each(
+          look(OPS.browse, {
+            kinds: null,
+            within: { in: "selection", selection: opened.selection.selection },
+            only: null,
+            order: null,
+            after: null,
+            limit: MANY,
+          }),
+          // A passage held is no item of the list, so its document is asked for by itself, before the others.
+          ({ items }): readonly Ask<Inside>[] => [
+            ...documentsIn(opened).map((ask) => taken(ask, (document): Inside => ({ document }))),
+            ...apartAsks(items).map((ask) => taken(ask, (apart): Inside => ({ apart }))),
+          ],
+        ),
+        ({ given, each: came }): Reads["within"] => {
+          const documents = documentsIn(opened).length;
+          return {
+            given: withBeside(
+              given,
+              came.slice(documents).map((one) => partOf(one, "apart")),
+            ),
+            each: came.slice(0, documents).map((one) => partOf(one, "document")),
+          };
+        },
       ),
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: MANY }),
     }),

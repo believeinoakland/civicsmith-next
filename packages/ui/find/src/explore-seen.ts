@@ -20,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type Chosen, type Looking, lookedFor } from "./choosing.ts";
 import { type Stated, statedAsks } from "./explore-joined.ts";
-import { type Group, kindsOf, type Path, type Step, type Walked } from "./explore-kinds.ts";
+import { type Group, isSum, kindsOf, type Path, type Step, type Walked } from "./explore-kinds.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isDocument, isQuestion, namedAs } from "./parts.ts";
 
@@ -34,11 +34,16 @@ export type Passed = {
   /** Whether the record has nothing by this id that the caller may see, which is all it says of something hidden. */
   readonly absent?: true;
 };
+/** What each figure of money that a chain passes is called: its amount, how far it had gone and its period. */
+export type Sums = { readonly sums: Answer<"factLabelsOf"> };
 /** Whether money is recorded that somebody paid or received, or that is about them. */
 type MoneyOn = { readonly moneyOn: boolean };
 /** A walk, the sources of its declared steps (`joinedWalk`), and what the things it passes are called; and of one from
  *  which money is followed and nothing was found, whether any is recorded there all the same. */
-export type Named<T> = { readonly given: T; readonly each: readonly Reading<readonly Passed[] | Stated | MoneyOn>[] };
+export type Named<T> = {
+  readonly given: T;
+  readonly each: readonly Reading<readonly Passed[] | Stated | MoneyOn | Sums>[];
+};
 
 export type Reads = {
   /** What the start is called. */
@@ -50,6 +55,8 @@ export type Reads = {
   readonly shorter: Named<Walked>;
   /** The sources of the declared steps of that chain. */
   readonly stated: Stated;
+  /** The figures of money in it. */
+  readonly sums: Sums;
   readonly looked: Answer<"search">;
   readonly checked: Answer<"verifyChain">;
   /** The documents the steps of the chain that is opened cite. */
@@ -237,14 +244,26 @@ export const moneyOnIn = (all: Named<Walked>["each"]): Reading<boolean> | null =
   return "moneyOn" in one.value ? { is: "read", value: one.value.moneyOn } : null;
 };
 
+/** The most figures asked about at once. */
+const SUMS = 500;
+/** Asks what the figures of money are called that steps are of, none where no step is of one. */
+// canon:dpybr6 — Read just the figures you need, each with its stage and period
+const sumAsks = (steps: readonly Step[]): readonly Ask<Sums>[] => {
+  const ids = [...new Set(steps.filter(isSum).map(({ id }) => asText(id)))];
+  return Array.from({ length: Math.ceil(ids.length / SUMS) }, (_, at) =>
+    taken(look(OPS.factLabelsOf, { ids: ids.slice(at * SUMS, (at + 1) * SUMS) }), (sums) => ({ sums })),
+  );
+};
+
 /** The sources of a walk's declared steps, and then everything it names, with what it is called. `money` is whom the
  *  walk goes from, where money is among what is followed. */
 const naming = (walk: Ask<Walked>, money: string | null = null): Ask<Named<Walked>> =>
-  each<Walked, readonly Passed[] | Stated | MoneyOn>(walk, ({ paths, hubs, truncated }) => {
+  each<Walked, readonly Passed[] | Stated | MoneyOn | Sums>(walk, ({ paths, hubs, truncated }) => {
     if (money !== null && paths.length + hubs.length === 0 && truncated === null) return [askMoneyOn(money)];
     const hops = paths.flatMap((path) => path.hops);
     return [
       ...statedAsks(hops),
+      ...sumAsks(hops),
       ...namesOf([
         ...hops.flatMap(({ leaves, reaches }) => [asText(leaves), asText(reaches)]),
         ...hubs.map(({ node }) => asText(node)),
@@ -280,7 +299,7 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   // Nothing is walked until the day to walk on is known.
   const walks = memory.today !== null || settings.on !== null;
   const built = builtOf(address, memory);
-  const [stated] = statedAsks(built);
+  const [[stated], [sums]] = [statedAsks(built), sumAsks(built)];
   const inquiry = start !== null && isQuestion(start) ? start : null;
   const walk = (from: string, end: string | null, depth: number, money: string | null = null) =>
     naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }), money);
@@ -303,6 +322,7 @@ export function asks(address: Address, memory: Memory, now: () => number) {
       center !== undefined &&
       built.length > 1 && { shorter: walk(start, center, Math.min(built.length, FARTHEST)) }),
     ...(stated !== undefined && { stated }),
+    ...(sums !== undefined && { sums }),
     ...(looked !== null && { looked }),
     ...(checking !== null && { checked: look(OPS.verifyChain, { chain: checkedAs(checking.path) }) }),
     ...(start !== null &&
@@ -332,12 +352,36 @@ export function passedIn({ readings, memory }: ExploreView): (id: string) => Pas
   const { start, around, between, shorter } = readings;
   const read = [around, between, shorter]
     .flatMap((one) => (one?.is === "read" ? one.value.each : []))
-    .flatMap((one) => (one.is === "read" && !("steps" in one.value) && !("moneyOn" in one.value) ? one.value : []));
+    .flatMap((one) =>
+      one.is === "read" && !("steps" in one.value) && !("moneyOn" in one.value) && !("sums" in one.value)
+        ? one.value
+        : [],
+    );
   const all = new Map(
     [...memory.kept, ...(start?.is === "read" ? start.value : []), ...read].map((one) => [one.id, one]),
   );
   return (id) => all.get(id) ?? unnamed(id);
 }
+
+type Sum = NonNullable<Sums["sums"][number]["label"]>;
+/** What a figure of money that a step is of is called, as it was read among all that was read here: while anything is
+ *  still awaited it may be that. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function sumsIn({ readings }: ExploreView): (id: string) => Reading<Sum> {
+  const { around, between, shorter, sums } = readings;
+  const each = [around, between, shorter].flatMap((one) => (one?.is === "read" ? one.value.each : []));
+  const all = new Map(
+    [...each, ...(sums === undefined ? [] : [sums])].flatMap((one) =>
+      one.is === "read" && "sums" in one.value ? one.value.sums.map(({ id, label }) => [id, label] as const) : [],
+    ),
+  );
+  const isAwaited = [...each, sums].some((one) => one?.is === "waiting");
+  return (id) => {
+    const label = all.get(id);
+    return label ? { is: "read", value: label } : isAwaited && label === undefined ? { is: "waiting" } : UNREAD;
+  };
+}
+const UNREAD = { is: "unreached" } as const;
 
 /** Something a chain passes, by its name, which leads to its page. */
 export function passedShown({ id, name, says }: Passed): View {

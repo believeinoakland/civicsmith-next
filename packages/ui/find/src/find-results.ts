@@ -67,6 +67,7 @@ import {
   withWords,
 } from "./parts.ts";
 import { type Called, calledIn, openedAs, recordMarks, recordSaid } from "./records-said.ts";
+import { judgedNamed } from "./told-apart.ts";
 
 /** One thing found, as a row and as what holding it names. */
 type Hit = { readonly row: RowParts & { readonly key: string; readonly pick: View }; readonly thing: Thing };
@@ -127,7 +128,7 @@ const apartBeside = (apart: Apart | undefined): View | null => (apart === undefi
 
 /** What is found in a part, a row for each, in the order the answer has them. */
 export function hitsOf(answer: Found, lane: Searched, names: Called): readonly Hit[] {
-  const { documents, observations } = answer;
+  const { documents, observations, beside } = answer;
   switch (lane.of) {
     case "documents":
       return lane.hits.map(({ key, document: id, undetermined: fields }) => {
@@ -183,8 +184,8 @@ export function hitsOf(answer: Found, lane: Searched, names: Called): readonly H
         thing: { id: item },
         row: {
           key,
-          pick: called(title ?? item),
-          words: strong(itemNamed(type, item, title)),
+          pick: judgedNamed(beside, type, asText(item)) ?? called(title ?? item),
+          words: strong(judgedNamed(beside, type, asText(item)) ?? itemNamed(type, item, title)),
           beneath: line(
             said(kindNamed(type)),
             stateOf(type, stands),
