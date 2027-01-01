@@ -190,13 +190,11 @@ export function knownThrough(
 export const ownIdsOf = (state: TimeState, ctx: CallContext, id: string): readonly EventId[] =>
   idsSeenBy(state, ctx, id).flatMap((one) => (isBeforeAny(one, one.since) ? [one.id] : []));
 
-/** An event as an op answers it: of the events joined into it, it names those alone with no `since`, since any other id
- *  would tell that there was another. The packages above read them all (`eventOf`). */
+/** An event as an op answers it: of the events joined into it, it names those alone that the call knew before any joining,
+ *  since any other id would tell that there was another. The packages above read them all (`eventOf`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function asTold<E extends Event>(state: TimeState, ctx: CallContext, event: E): E {
   if (!event.aliases.some((one) => eventIdOf(one) !== null)) return event;
-  const known = new Set<string>(
-    idsSeenBy(state, ctx, event.id).flatMap(({ id, since }) => (since === null ? [id] : [])),
-  );
+  const known = new Set<string>(ownIdsOf(state, ctx, event.id));
   return { ...event, aliases: event.aliases.filter((one) => eventIdOf(one) === null || known.has(one)) };
 }

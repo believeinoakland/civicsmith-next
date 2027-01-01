@@ -27,6 +27,7 @@ import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
+import { TIMELINE_SCREEN_WORDS } from "./timeline-screens.ts";
 import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
 import { WENT_SCREEN_WORDS } from "./went-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
@@ -8850,7 +8851,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.timeline.which-event": { en: "Which event" },
   "screen.timeline.which-source": { en: "What says so" },
   "screen.timeline.which-source-help": {
-    en: "One of the sources of this event. Add another source to it first where none of them says it.",
+    en: "One of the sources of this event. Where none of them names whoever took part, add the passage that does first, by 'Add another source'.",
   },
   "screen.timeline.which-source-needed": { en: "Choose what says so first." },
   "screen.timeline.which-step": { en: "Which step" },
@@ -14402,6 +14403,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof SUBJECT_SCREEN_WORDS
     | keyof typeof FIGURE_SCREEN_WORDS
     | keyof typeof TIME_SCREEN_WORDS
+    | keyof typeof TIMELINE_SCREEN_WORDS
     | keyof typeof TWICE_SCREEN_WORDS
     | keyof typeof WENT_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
@@ -14431,6 +14433,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
   typeof FIGURE_SCREEN_WORDS &
   typeof TIME_SCREEN_WORDS &
+  typeof TIMELINE_SCREEN_WORDS &
   typeof TWICE_SCREEN_WORDS &
   typeof WENT_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
@@ -14456,6 +14459,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...SUBJECT_SCREEN_WORDS,
   ...FIGURE_SCREEN_WORDS,
   ...TIME_SCREEN_WORDS,
+  ...TIMELINE_SCREEN_WORDS,
   ...TWICE_SCREEN_WORDS,
   ...WENT_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,

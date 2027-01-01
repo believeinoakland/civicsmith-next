@@ -30,6 +30,7 @@ import {
   entityThing,
   inLine,
   named,
+  namedWith,
   note,
   placeZone,
   timelineOf,
@@ -38,6 +39,8 @@ import { recordingOn } from "./timeline-forms.ts";
 import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf, wentKey } from "./timeline-lanes.ts";
 import { askLinks } from "./timeline-links.ts";
 import { flowKey, flowsOn, matterOn } from "./timeline-matter.ts";
+import { askApartOf, askOfEvent, askWordsBehind, concernedApart, correctedIn } from "./timeline-named.ts";
+import { askNear } from "./timeline-near.ts";
 import { ownOn } from "./timeline-own.ts";
 import {
   aloneIn,
@@ -204,17 +207,19 @@ export const timeline: Screen<Reads, Memory> = {
         links: askLinks(lineOf(things, memory), things.filter(isEvent), alone !== null),
       }),
       ...(alone !== null && {
-        own: named(look(OPS.readEvent, { event: alone }), (one) => ({
-          entities: one.participants.map(({ entity }) => entity),
-          documents: restsOnDocuments(one),
-        })),
-        right: named(look(OPS.eventPutRight, { event: alone }), ({ participants, parted, withdrawn }) => ({
-          entities: [
-            ...participants.flatMap(({ was, now }) => [was.entity, ...(now === null ? [] : [now.entity])]),
-            ...(withdrawn === null ? [] : entitiesOf(withdrawn.was)),
-          ],
-          events: parted.map(({ event: other }) => other),
-        })),
+        own: namedWith(
+          look(OPS.readEvent, { event: alone }),
+          (one) => ({ entities: entitiesOf(one), documents: restsOnDocuments(one) }),
+          (one) => askOfEvent(one, now),
+        ),
+        right: namedWith(
+          look(OPS.eventPutRight, { event: alone }),
+          (right) => ({
+            entities: [...correctedIn(right), ...(right.withdrawn === null ? [] : entitiesOf(right.withdrawn.was))],
+            events: right.parted.map(({ event: other }) => other),
+          }),
+          (right) => askApartOf(correctedIn(right), now),
+        ),
         ...(form === "withdraw" && { goes: askGoes(alone, now) }),
         ...(form === "same" &&
           whom.chosen !== null && {
@@ -225,8 +230,15 @@ export const timeline: Screen<Reads, Memory> = {
         isLined && { placed: named(lineOf(things, memory), (line) => ({ events: eventsOn(line) })) }),
       ...(form === "who" &&
         event !== "" && {
-          behind: named(look(OPS.readEvent, { event }), (one) => ({ documents: restsOnDocuments(one) })),
+          behind: namedWith(
+            look(OPS.readEvent, { event }),
+            (one) => ({ documents: restsOnDocuments(one) }),
+            ({ attestations }) => askWordsBehind(attestations),
+          ),
         }),
+      ...(form === "event" &&
+        says === "document" &&
+        source.chosen !== null && { near: askNear(source.chosen.passage) }),
       ...((says === "word" || says === "document") && { zone: placeZone(now) }),
       ...(entities.length > 0 &&
         flow === null && {
@@ -299,6 +311,7 @@ export const timeline: Screen<Reads, Memory> = {
       );
     return together(
       heading("screen.timeline.purpose", "screen.timeline.title", aboutWhat(view, things)),
+      ...concernedApart(view),
       subjects !== undefined && subjects.is !== "read" ? state(subjects, () => null) : null,
       absent.length === 0 ? null : note("screen.timeline.absent-some"),
       lanesOn(view),

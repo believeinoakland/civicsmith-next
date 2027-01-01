@@ -38,7 +38,9 @@ export const DEFINITION = table(
 );
 
 /** Every item that stands in a stage of an instance: an event or a document, who placed it, when and why. One taken out
- *  again is moved whole to `taken_out`, so that whatever counts over this table counts only what stands. */
+ *  again is moved whole to `taken_out`, so that whatever counts over this table counts only what stands. An item may
+ *  stand in a stage by two rows, where whoever placed the second isn't told of the first: so `counted`, which was the item,
+ *  is the row's own number since, and the table's UNIQUE, which names it, strikes nowhere. */
 // canon:1t7tht — An instance is assembled by following one entity
 export const PLACEMENT = table(
   "placement",
@@ -50,7 +52,18 @@ export const PLACEMENT = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, item TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, UNIQUE (progression, entity, stage, item))`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
-  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }),
+  ])
+    .concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] })
+    .concat({
+      step: 3,
+      statements: (t) => [
+        sql`DROP INDEX ${t}_by_item`,
+        sql`ALTER TABLE ${t} RENAME COLUMN item TO counted`,
+        sql`ALTER TABLE ${t} ADD COLUMN item TEXT`,
+        sql`UPDATE ${t} SET item = counted, counted = seq`,
+        sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
+      ],
+    }),
 );
 
 /** Every placing taken out of its stage again, as it stood in `placement`, with who took it out, when and why. The two

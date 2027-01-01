@@ -15,7 +15,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EventId, EventRelationKind, Role } from "../contract.ts";
 import { PACKAGE_NAME, RELATION_KINDS, ROLES } from "./declare.ts";
-import { attestationSeen, attestationsSeen } from "./events.ts";
+import { attestationSeen, attestationsSeen, namedIn, standing } from "./events.ts";
 import { governingGrade } from "./relations.ts";
 import { gradeRead, json, text } from "./shapes.ts";
 import type { KindNames, TimeState } from "./state.ts";
@@ -126,31 +126,27 @@ export function neighboursOf(
     );
   }
   const stated = new Set<string>();
-  if (wanted(names.concerns))
+  if (wanted(names.concerns)) {
+    // An event that the call doesn't see is named by the id it was stated by, and looked for by the one that has it now.
+    const stands = standing(state, node);
     for (const row of state.rows(
-      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
+      sql`SELECT c.event, c.target, c.attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node} OR c.target = ${stands})`,
     )) {
       const event = text(row.event);
       // A concern keeps the sight of the attestation stating it, as a participation does.
       // canon:p80hn5 — A fact from a public document follows that document's visibility
       if (!eventSeen(state, ctx, event) || citesOf(state, ctx, row) === null) continue;
-      // Stated by several attestations, it is one relationship.
-      const id = `${event}>${text(row.target)}`;
-      if (stated.has(id)) continue;
-      stated.add(id);
-      add(
-        names.concerns,
-        relationship(
-          id,
-          event,
-          text(row.target),
-          names.concerns,
-          governingGrade(state, ctx, event as EventId, null),
-          [],
-          at,
-        ),
-      );
+      const naming = { what: "concern", by: text(row.attestation) } as const;
+      for (const target of namedIn(state, ctx, event as EventId, text(row.target), naming)) {
+        // Stated by several attestations, it is one relationship.
+        const id = `${event}>${target}`;
+        if (stated.has(id) || (event !== node && target !== node)) continue;
+        stated.add(id);
+        const grade = governingGrade(state, ctx, event as EventId, null);
+        add(names.concerns, relationship(id, event, target, names.concerns, grade, [], at));
+      }
     }
+  }
   for (const row of state.rows(
     sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
   )) {

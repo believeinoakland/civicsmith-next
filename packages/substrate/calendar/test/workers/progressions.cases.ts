@@ -450,7 +450,7 @@ export const Cases = casesObject({
     },
 
   // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
-  "an event is taken out of a stage and its stages told by any id it answers to, an act's old one among them, and its placing names it as the member did":
+  "an event is taken out of a stage and its stages told by any id it answers to, an act's old one among them, and its placing names it by the one it stands under":
     async (s) => {
       const w = await world(s);
       const council = await entity(w, "body", "Harbor Council");
@@ -463,7 +463,7 @@ export const Cases = casesObject({
       assert.deepEqual(placed.stages[1]?.placed, [kept.id]);
       const named = async (item: string) =>
         value(await act(w, placingsOf, { item, after: null, limit: 10 })).items.map((one) => one.item);
-      for (const id of [kept.id, absorbed.id, "ACT-OLD-1"]) assert.deepEqual(await named(id), [absorbed.id]);
+      for (const id of [kept.id, absorbed.id, "ACT-OLD-1"]) assert.deepEqual(await named(id), [kept.id]);
       const taken = await wrote(w, takeOutOfStage, { ...at, item: "ACT-OLD-1" });
       assert.deepEqual([taken.stages[1]?.placed, await named(kept.id)], [[], []]);
     },
