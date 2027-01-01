@@ -75,3 +75,16 @@
 03:20:26 slice/case-evidence over-archive FAILED 1
 03:20:46 slice/norm-answers own-policy passed
 03:20:46 stopped
+03:21:56 slice/norm-answers rival-version passed
+03:22:06 slice/case-evidence over-archive passed
+03:22:24 slice/norm-answers told-apart passed
+03:23:06 slice/case-evidence reach passed
+03:23:33 slice/case-checks act-not-shown passed
+03:23:47 slice/case-checks confirming passed
+03:24:03 slice/case-checks cut-open passed
+03:24:19 slice/case-checks cut-rules passed
+03:24:34 slice/case-checks cut-undone passed
+03:25:50 slice/case-checks duty-not-shown FAILED 1
+03:25:50 stopped
+03:29:13 slice/case-checks duty-not-shown FAILED 1
+03:29:13 stopped

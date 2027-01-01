@@ -7,3 +7,5 @@
 | slice/case-judging open-words | case | "a day nothing shows" was the day in the made-up minutes' custody | yes |
 | slice/question-reading sold-section | case (its world) | the made-up world registered no kind "standard" | yes |
 | slice/case-evidence over-archive | case | a public archive needs nobody's look; the case had one wait for it | yes |
+| slice/case-checks duty-not-shown (and event-not-shown, mended unrun) | case | Bo as composer always lacks a credit for publishing; the case held his wants against Ann's | yes |
+| slice/case-checks duty-not-shown, its second run | PROGRAM (stands on main too) | a cited duty's key, 32 hexadecimal characters, read as a telephone number in about 1 of 43 cases and voided the case; by chance, seen in a case that had passed before | no |

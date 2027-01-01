@@ -43,3 +43,5 @@
 - 03:30 HANDOVER written (claude/port43-handover 203a8c23fb): fill STATE-RUNS, STATE-1387, STATE-WALK, then PR, merge, start Port #44, delete the trigger. body.md of the joint is WHOLE now (undoing, program's start). Arch on uploads.ts:288: leave it.
 - 03:35 NOTICES of stories 3, 2 and 1-1..1-9 FILED (units/walk-2/notices.md); what story 1 finds after 1-9 isn't yet. Arch and Port B told.
 - 03:37 PORT B #24 takes F20, nhxerzkbg (unit 3), nq4ypb7z0 (unit 2), F21 and money trail's three; asked Arch whose the walk's others are (ui/home ui/find ui/feed ui/projects ui/document ui/intake substrate/money): it could take them after its units.
+- 03:38 ARCH: walk = item 1388; ALL its notices are Port B's (ui/feed, substrate/money, substrate/entities too). ORDER for #44: joint 1387, then walk stories 1 (rest), 4, 5, 6, then the case's walk. s9p9w3 folded.
+- 03:41 WALK 2 story 1 DONE (22 of 22). Filer files 1-10, 1-11, 1-12. LEFT: stories 4, 5, 6 and the look a day later.

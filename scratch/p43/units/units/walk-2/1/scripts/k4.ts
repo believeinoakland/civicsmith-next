@@ -1,0 +1,8 @@
+import { browser, say, can, end, doing, fields, flat, main, reason, P, fold, inner } from "./lib.ts";
+const ann=await browser.as("ann"); const p=ann.page as any;
+await ann.go("/app/explore/ENT-2027-0009"); await p.getByLabel("Ties",{exact:true}).check(); await ann.press("Explore"); await ann.press("Attach a source"); await p.locator("main input[type=text]:visible").last().fill("put up the new signs at the gate"); await p.getByRole("button",{name:/^Look for it/}).last().click(); await ann.quiet(); await say(ann,"found","The passage that says so",900); await can(ann,"f",/radio|Choose|Attach/);
+const c=p.getByRole("button",{name:/^Choose this/}); if(await c.count()) await c.first().click(); else { const l=p.locator("main label:visible",{hasText:/Kettle Lane Signs/}); console.log(await l.count()); if(await l.count()) await l.first().click(); } await ann.quiet();
+await doing(ann,"pressed",()=>p.getByRole("button",{name:/^Attach it to this step/}).click(),1200); const r=p.getByLabel("Your reason"); if(await r.count()&&await r.first().isVisible()){await r.first().fill("The letter is about both."); await doing(ann,"reasoned",()=>r.first().locator("xpath=ancestor::*[.//button][1]").getByRole("button").first().click(),1200);}
+await say(ann,"after","EVERY CHAIN",1200); await doing(ann,"src",()=>ann.press("Show each step's source"),700); await doing(ann,"chk",()=>ann.press("Check this chain"),500); await ann.shot("k4");
+await ann.go("/app/person/ENT-2027-0009"); const t=await main(ann); const i=t.indexOf("Connections that a member states"); console.log("PERSON",t.slice(i,i+700)); const j=t.indexOf("HOW IT STANDS"); console.log(t.slice(j,j+500));
+await end();

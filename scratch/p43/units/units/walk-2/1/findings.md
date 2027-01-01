@@ -42,7 +42,7 @@
 ## 1-7. Calculation. "Quarter", over payments that reach beyond it, is only refused, and not how to go on. Weight 3
 - Get there: a trail of the three payments (4 September, 27 November, 4 December) > Work out a total of these figures > From 2026-10-01, To 2026-12-31, "Over which period are they taken? Quarter", Add up > Look at its figures first, or Work it out.
 - Stands there: "This could not be read. The calculation can't be worked out as it is written. Reason: The sum would mix different periods. Step: total. Look at the step named here." No step named "total" stands on the page, nothing says which figure lies outside, nor that From and To choose nothing. (Look first, and press without "how the figures are made one": "Say how the figures of one period are made one.", clear.)
-- What works, and is told nowhere there: "A period you name", with the same two days: 45,500.00 GBP, the September payment named as left out.
+- What works, and is told nowhere there: (over a table the form offers it by itself, "The days above, from the first to the last", and the total is right; over a trail it does not) "A period you name", with the same two days: 45,500.00 GBP, the September payment named as left out.
 - Should: the refusal says which way leads on (ktanx7, refusals teach), or the quarter of From and To is offered as that period (55y2x9).
 - Code: edge/words codes/found-calc.ts:99 `sum_mixed_period`; ui/subjects/src/calculation-figures.ts. No open notice. Made twice.
 
@@ -61,3 +61,27 @@
 - Get there: Pier 7 > draw on the question > press its name in the project's list (two links, both to /app/question/<question>): "Checks asked for: Nobody has asked for a check of this.", and no way to ask. By "Open it" beside it (/app/question/<question>/<project>) the same page has "Ask for a check by expertise".
 - Should: the owner can ask from either; or the page says that it is asked from the project, and leads there (4yschd, v1cqjq).
 - Code: ui/question/src/doing.ts `checking` (`address.within`); the project's page gives its question links without the project. No open notice on ui/question or ui/matter seen. Made once, read in the links.
+
+## 1-11. Explore connections. Every sum is "A figure of money", so five chains read exactly alike. Weight 3
+- Get there: People > Dray and Sons > Explore connections.
+- Stands there: five rows "Dray and Sons ← A figure of money ← City of Port Ellery · Steps: 1", and five lines so named in the picture. None says which sum, or whether it was paid, only committed or adopted, and the words lead nowhere; "Show each step's source" names the document alone ("Rests on contract-2026-14.pdf"). The picture on the page of Dray and Sons itself does say it: "£72,000 · Committed · September 1, 2026", "£36,000.00 · Paid · September 4, 2026".
+- Nothing untrue: a price only committed is nowhere "Paid" here (the first walk's F20 and its like are mended). But a member can't tell a promise from a payment.
+- Should: amount, stage and day on the step, with the way to the figure (cn5er6, each step cited; s4een1).
+- Code: ui/find/src/explore.ts words the step by its kind alone; ui/subjects/src/person-graph.ts has the words. Notices of ui/find and ui/shell: none has it (nq3es252q is the lines and labels cut off at the frame, seen here again: "rt of", "C").
+- Picture 1-11-explore.png
+
+## 1-12. The guide "Follow the money", step 4: "The button isn't on this page now", on the trail itself. Weight 3
+- Get there: the guide, on "Pier 7 decking", step 4 "Include or leave out each item, with a reason" > Show me where.
+- Stands there: "The button isn't on this page now. Something may have to be opened or chosen first, or this act isn't one you can do." Every figure there was decided on already. "Bring in a figure you hold", and each row, which when opened has "Leave out with a reason", lead to it, and neither is rung. Steps 1 to 3 and 5 are right (1 but for 1-1).
+- Should: what opens it is rung (item 1354; the shell has `data-leads` for it). Code: ui/subjects/src/money-page.ts `opens`, money-figures.ts. No open notice. Made once. Picture 1-12-guide-include.png
+
+## Seen, and no finding
+- "Year 2026-27" is refused for the town's own "FY2026-27", with that name given: its profile writes "Year 2026/27" (hqqbnv).
+- The list of events for a figure offers another contract's award too, each with its contract named; the walker chose wrongly once, and nothing warned. Put right by withdrawing.
+- /app/explore/nonsense (an address that is no id) still says "From something with no name in the record yet". Only a typed address leads there.
+- "4,125.50 GBP" in totals beside "£4,125.50" in the trail. Looks only.
+- A trail begun by the guide from "On Add" without a project stands under "Money trails of no project". The member isn't asked for which project.
+
+## Notices, looked at again at the walk's end
+"No open notice" above was so when each was written. Since then, gathered from this file: 1-4 is in `ndr52tnr3`; 1-7, 1-8 and 1-9 are in `n3x6ybnyc`. For 1-10, 1-11 and 1-12 none was seen on ui/question (looked at before 1-10 was written), ui/matter, ui/find, ui/wizards, ui/subjects. For 1-1, 1-2, 1-3, 1-5 and 1-6 the packages may have been gathered too since; look before raising.
+Looked again after that: 1-1 is in `n2nk6rpe5`, 1-2 in `nygr4g9e9`, 1-3, 1-5 and 1-6 in `nsexq9g6s`. Left without a notice: 1-10, 1-11, 1-12.

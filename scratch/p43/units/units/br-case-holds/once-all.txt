@@ -69,6 +69,7 @@ slice/case-checks confirming
 slice/case-checks cut-open
 slice/case-checks cut-rules
 slice/case-checks cut-undone
+slice/case-checks person-facts
 slice/case-checks duty-not-shown
 slice/case-checks event-not-shown
 slice/case-checks form-before
