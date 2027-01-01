@@ -20,10 +20,10 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.steps-says": {
     en: "A step for a question is decided on that question's page, and one for a project on the project's page. No page shows one that was asked for over the whole team's record yet. It stays held.",
   },
-  "screen.assistant.papers-differ": { en: "The papers don't agree on this:" },
-  "screen.assistant.paper-differs": { en: "This gives one thing in two ways:" },
+  "screen.assistant.papers-differ": { en: "Another sentence here gives this differently." },
+  "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
-  "screen.assistant.nothing-found-for": { en: "Nothing found for:" },
+  "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
   "screen.assistant.days-counted": { en: "Days from the one to the other, counted by Civicsmith: {days}." },
   "screen.assistant.may-be-more": { en: "Other papers may have more." },
   "screen.assistant.searched-for": { en: "Searched for:" },
@@ -31,7 +31,9 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.pages-read": { en: "Pages read: {pages}. Papers they are from: {papers}." },
   "screen.assistant.all-read": { en: "That is all the text that the assistant could look in." },
   "screen.assistant.pages-unread": { en: "Pages found and not read: {pages}." },
-  "screen.assistant.pages-unlisted": { en: "More pages were found than were counted, and those weren't read." },
+  "screen.assistant.pages-unlisted": {
+    en: "A search found more pages than it lists, so some may be neither counted here nor read.",
+  },
   "screen.assistant.pages-uncounted": { en: "Pages without any of the words searched for weren't counted." },
   "screen.assistant.search-cut": {
     en: "A search was cut short or not made, so a page that answers this may not be among those found.",
