@@ -1367,6 +1367,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
     between_packages: ["CopyLacks", "CopyUnreadable", "FileEntry", "ReadingFault"],
   },
+  "slice/filing-facts": {
+    between_packages: ["NoneNow", "Sight", "WhoseWords"],
+  },
   "slice/filing-templates": {
     starting: ["SlotFilled"],
     between_packages: ["TemplateFor"],
