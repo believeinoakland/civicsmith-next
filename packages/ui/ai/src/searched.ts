@@ -2,11 +2,34 @@
 // and what was looked through. Civicsmith counted all of it; of an AI are only the words marked so.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AnswerSearched, AnswerSentence } from "@civicsmith/slice-answer-check";
+import type { AnswerSearched, AnswerSentence, RunResult } from "@civicsmith/slice-answer-check";
 import { called, day, layout, paragraph, said, together, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
-type Notes = Pick<AnswerSearched, "differ" | "notes">;
+type Notes = Pick<AnswerSearched, "differ" | "notes" | "apart">;
+/** An answer with its sentences in the order in which a member reads them, which every place in it then goes by: those that an AI set
+ *  apart stand last, so that what answers stands first. What goes back to an AI as said before has this order too. */
+export function asRead<One extends Pick<Extract<RunResult, { readonly is: "answer" }>, "sentences" | "searched">>(
+  result: One,
+): One {
+  const { sentences: all, searched } = result;
+  if (searched === undefined || "withheld" in searched) return result;
+  const { apart = [], differ, notes } = searched;
+  const order = [...all.keys()].sort((one, other) => Number(apart.includes(one)) - Number(apart.includes(other)));
+  const now = (at: number): number => order.indexOf(at);
+  return {
+    ...result,
+    sentences: order.flatMap((at) => all[at] ?? []),
+    searched: {
+      ...searched,
+      differ: differ.map((set) => set.map(now)),
+      apart: apart.map(now),
+      notes: notes.map((note) =>
+        note.why === "next_shown" ? { ...note, at: now(note.at), next: now(note.next) } : { ...note, at: now(note.at) },
+      ),
+    },
+  };
+}
 /** Where among its words the sentence at a place ends that was named, `null` where nothing stands behind it. */
 const endOf = (at: number, notes: Notes["notes"]): number | null =>
   notes.flatMap((note) => (note.why === "with_next" && note.at === at ? [note.ends] : []))[0] ?? null;
@@ -32,13 +55,13 @@ export const saidWithNext = (all: readonly AnswerSentence[], notes: Notes["notes
 const SAID_ONCE = 3;
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
- *  a heading stands before its row. `all` are the same with all their words: what comes next in a paper and may change what the
+ *  a heading stands before its row; but those set apart stand last (`asRead`), behind a line that says who set them apart. `all` are the same with all their words: what comes next in a paper and may change what the
  *  sentence says stands right beneath it, always, and for what it is, or is told by its place where it is one of them. A sentence
  *  that another one speaks of has its place above it. */
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],
-  { differ, notes }: Notes,
+  { differ, notes, apart = [] }: Notes,
 ): readonly View[] {
   const lines = namedAlone(all, notes).map((one) => one.words.replace(/\s+/g, " ").trim());
   /** By each set that a sentence is in, those that may differ from it. One with its very words, in another paper, doesn't. */
@@ -74,7 +97,13 @@ export function papersShown(
         : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
     );
   });
-  return isOnce ? [layout("small", said("screen.assistant.around-says")), ...drawn] : drawn;
+  const first = drawn.length - apart.length;
+  return [
+    ...(isOnce ? [layout("small", said("screen.assistant.around-says"))] : []),
+    ...drawn.slice(0, first),
+    ...(apart.length === 0 ? [] : [paragraph(said("screen.assistant.set-apart"))]),
+    ...drawn.slice(first),
+  ];
 }
 
 /** From which of the others a sentence differs. Of more than one nobody knows which: two of three may agree. */

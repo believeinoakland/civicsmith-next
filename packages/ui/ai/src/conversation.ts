@@ -54,7 +54,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
-import { namedAlone, papersShown, saidWithNext, searchedShown } from "./searched.ts";
+import { asRead, namedAlone, papersShown, saidWithNext, searchedShown } from "./searched.ts";
 import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
@@ -210,10 +210,10 @@ export const MOST = { before: 200_000, words: 20_000, quotes: 20 } as const sati
 /** What the assistant said in a turn, as plain words, blank where it said nothing. */
 function wordsOf(result: Result | null): string {
   switch (result?.is) {
-    case "answer":
-      return [...saidWithNext(result.sentences, result.searched?.notes ?? []), result.asksBack ?? ""]
-        .filter(Boolean)
-        .join(" ");
+    case "answer": {
+      const { sentences: all, searched, asksBack } = asRead(result);
+      return [...saidWithNext(all, searched?.notes ?? []), asksBack ?? ""].filter(Boolean).join(" ");
+    }
     case "note":
       return result.sentences.map(({ words }) => words).join(" ");
     case "draft":
@@ -226,10 +226,10 @@ function wordsOf(result: Result | null): string {
   }
 }
 /** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. Where
- *  several papers have a sentence, the first of each sentence comes before the others, since only so many go along. */
+ *  several papers have a sentence, the first of each sentence comes before the others, in the order shown, since only so many go along. */
 function quotesOf(result: Result | null): NonNullable<SaidBefore["quotes"]> {
   if (result?.is !== "answer") return [];
-  const quoted = result.sentences.map(({ rests }) =>
+  const quoted = asRead(result).sentences.map(({ rests }) =>
     rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
   );
   const all = [...quoted.flatMap((one) => one.slice(0, 1)), ...quoted.flatMap((one) => one.slice(1))];
@@ -605,15 +605,15 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
     case "answer": {
       // An answer that an AI wrote has nothing of it. And whoever may see less than the run read is told that something was left
       // out, and nothing more but what each sentence is that they still see.
-      const { searched = { withheld: true, notes: [] } } = result;
+      const { sentences: all, searched = { withheld: true, notes: [] } } = asRead(result);
       const { notes } = searched;
       const days = "withheld" in searched ? [] : searched.days;
-      const shown = spokenShown(namedAlone(result.sentences, notes), at, days);
+      const shown = spokenShown(namedAlone(all, notes), at, days);
       const papers = "withheld" in searched ? { differ: [], notes } : searched;
       return layout(
         "stack",
-        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, result.sentences, papers)),
-        "withheld" in searched ? null : searchedShown(searched, (all) => spokenShown(all, at, days)),
+        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, all, papers)),
+        "withheld" in searched ? null : searchedShown(searched, (also) => spokenShown(also, at, days)),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null
           ? null
