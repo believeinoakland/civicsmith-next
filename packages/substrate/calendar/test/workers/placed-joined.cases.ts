@@ -2,7 +2,7 @@
 // the stage as before, and may place there what they see; and each has their own again once the two are parted.
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { attest, holdEvent, mergeEvents, partEvents } from "@civicsmith/substrate-time";
@@ -12,6 +12,8 @@ import {
   CALENDAR_PACKAGE,
   declareProgression,
   instancesFor,
+  type LateStageAsked,
+  lateStage,
   overdueRaised,
   placeInStage,
   placingsIn,
@@ -193,6 +195,38 @@ export const Cases = casesObject({
       await scan(24);
       assert.deepEqual(counts(), each);
       for (const after of [first, next]) value(overdueRaised(w.calendar, bo, after, 50));
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a measure of what was late doesn't move for a hidden paper that was placed and is joined since to an open one":
+    async (s) => {
+      const w = await world(s);
+      const { ann, bo } = w.ctx;
+      const own = await (await begun(w))("Harbor Council");
+      const meeting = (await event(w)).id;
+      const [paper, open] = [
+        await hidden(w, "publication", "2026-12-05"),
+        (await event(w, "publication", "2026-12-05", [meeting])).id,
+      ];
+      await own.place(ann, meeting);
+      await own.place(ann, paper, "minutes");
+      const asked = {
+        scope: { entity: null, progression: "meetings" },
+        since: null,
+        asks: { stage: "minutes", days: 10 },
+      };
+      const count = () => {
+        const at = "2026-12-21T18:00:00Z" as Instant;
+        const read = lateStage(w.calendar).measure(bo, asked as unknown as LateStageAsked, at);
+        return [read?.holds, read?.of, read?.undetermined];
+      };
+      assert.deepEqual(count(), [0, 1, 1]);
+      w.clock.advance(60_000);
+      await wrote(w, mergeEvents, { keep: open, absorb: paper, reason: "One paper." });
+      assert.deepEqual(count(), [0, 1, 1]);
+      await own.place(bo, open, "minutes");
+      assert.deepEqual(count(), [0, 1, 0]);
     },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
