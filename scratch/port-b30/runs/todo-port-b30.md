@@ -32,3 +32,4 @@
 - 16:15 TOLD DONE 328e1bbbf6, joined with its first reader into claude/sm-b30-ai; types over ai running; READER of (4)-(6) going in sm-b30-read-told; then DRIVER in sm-b30-ai.
 - 16:20 types of sm-b30-ai green. DRIVER BUILDER 1 going (commits 1-3, more if room).
 - 16:25 UNIT 9 (4)-(6) READ SOUND with e449c266a1 (claude/sm-b30-read-told); driver builder merges it. Notice raised on slice/assistant RunReads (published case, weight 4, after the trial). PROMPT-PORT-B31.md drafted; page on claude/sm-b30-handover.
+- 16:20 BOB, as Arch #45 passed it on: "let Port B #30 start Port B #31 itself". Nothing new from 42%; I stop once the driver builder 1 returns (or at 50%), then create_session, tell Arch the id. main takes no documents until 1396+1397 are in.
