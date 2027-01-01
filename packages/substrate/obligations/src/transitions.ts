@@ -134,8 +134,8 @@ function markUnread(tx: Transaction, obligation: string, unread: Pick<SourceUnre
   );
 }
 
-/** What the matches made of an occurrence say of who reads it otherwise: whom each document of what they name, and of the
- *  events that date a payment, is limited to; those whose limits these don't tell, since who is in all of the projects
+/** What the matches made of an occurrence say of who reads it otherwise: whom each document of what they name, of the
+ *  events that date a payment, and last of the event that set it off (`setOff`), is limited to, those gone since among them; those whose limits these don't tell, since who is in all of the projects
  *  doesn't see them, as with a payment read from a table that names no document (`untold`, by `namedIn`); and every event
  *  gone through. One corrected or taken back counts too, since another may govern for whoever doesn't see that act. Read
  *  with a sight of the whole record. */
@@ -144,15 +144,19 @@ function limitsOfMatches(
   state: ObligationsState,
   whole: CallContext,
   matches: readonly Match[],
+  setOff: string | null,
 ): { readonly limits: LimitedTo; readonly untold: ReadonlySet<string>; readonly events: readonly string[] } {
   const events = new Set<string>();
   const untold = new Set<string>();
+  const limitsOf = (id: string): LimitedTo => {
+    const event = eventOf(state.time, whole, id);
+    return limitsOnce(state, null, id, event.ok ? limitsOfEvent(state, event.value) : []);
+  };
   const byEvent = (id: string): LimitedTo => {
     events.add(id);
-    const event = eventOf(state.time, whole, id);
-    return limitsOnce(state, whole, id, event.ok ? limitsOfEvent(state, event.value) : []);
+    return limitsOf(id);
   };
-  const limits = matches.flatMap((match): LimitedTo => {
+  const named = matches.flatMap((match): LimitedTo => {
     const facts = match.payment ?? [];
     const own = match.event === null ? limitsOfFacts(state, whole, facts) : byEvent(match.event);
     const dating = facts.flatMap((id) => {
@@ -166,6 +170,7 @@ function limitsOfMatches(
     if (matchSeen(state, whole, match) && !matchSeen(state, within, match)) untold.add(namedIn(match));
     return [...own, ...dating];
   });
+  const limits = [...named, ...(setOff === null || matches.length === 0 ? [] : limitsOf(setOff))];
   return { limits: [...new Map(limits.map((one) => [canonical(one), one])).values()], untold, events: [...events] };
 }
 
@@ -408,7 +413,7 @@ async function recordPart(
     const { trigger } = given;
     const event = trigger.kind === "event" ? eventOf(state.time, ctx, trigger.ref) : null;
     const dating = event?.ok ? limitsOfEvent(state, event.value) : [];
-    const matched = limitsOfMatches(state, ctx, one.matches);
+    const matched = limitsOfMatches(state, ctx, one.matches, trigger.kind === "event" ? trigger.ref : null);
     const recorded = standingOf(state, held, one.occurrence.key);
     const measured = entriesOf(one, recorded);
     const { sets, ...among } = readingsBy(
