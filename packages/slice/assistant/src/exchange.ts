@@ -38,7 +38,7 @@ import { type Former, formerIn } from "./former.ts";
 import { dayOf, daysTold, daysWith, type PaperDays } from "./paper-days.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
-import { type Hit, keyOf, type PaperRead, type Room, type Searched, searchedFor } from "./searching.ts";
+import { type Hit, keyOf, type PaperRead, type Room, type Searched, searchedFor, wholeFor } from "./searching.ts";
 import { type Further, type Left, searchedFurther } from "./searching-further.ts";
 import { leftOf } from "./spent.ts";
 import { once, type State } from "./state.ts";
@@ -50,7 +50,8 @@ type LookedThrough = Pick<AnswerSearched, "words" | "read" | "notRead">;
 /** What a run keeps of its exchange: the papers handed over, and how it stands, `null` before the first reply. The message and the
  *  rules are made from them anew each time. All of it goes together once anything that the run read may be had no more.
  *
- *  `stage` says what comes next, and each leads to the one after it:
+ *  `stage` says what comes next, and each leads to the one after it. Where not everything in scope fits one message, `words` and
+ *  `search` come before the others too, for the whole question and with no `first` answer yet:
  *  - `first`: the question is asked of the pages found, if there are any. It ends there, unless a part was left open and more can be looked for.
  *  - `words`: an AI is asked once for other `words` for that part.
  *  - `search`: the program looks for them, and among what was `left`. Without a new page it ends with the first answer.
@@ -74,17 +75,22 @@ export type Exchange = {
 
 // ---- the message ----
 
-/** The most papers and characters of a message: what was tried, and under what the job itself takes. */
+/** The most papers and characters of a message, under what the job itself takes, and how many of these go to the pages by the
+ *  member's own words before any other. With the questions they are never more than `WITH_QUESTIONS`, which the job takes with all
+ *  that it lays out beside them: two questions as long as may be leave room for the member's own. */
 const PAPERS = 28;
-const CHARACTERS = 64_000;
+const CHARACTERS = 96_000;
+const OWN = 64_000;
+const WITH_QUESTIONS = 104_000;
 /** What the number before a line takes, and a title's line or one on pages left out. */
 const NUMBER = 10;
 const LINE = 45;
-const ROOM: Room = {
-  documents: PAPERS,
-  text: CHARACTERS,
-  sizeOf: (title, text) =>
-    title.length + LINE + text.length + NUMBER * ((text.match(/\n|[.!?;:]["')\]]*\s/gu)?.length ?? 0) + 1),
+const sizeOf: Room["sizeOf"] = (title, text) =>
+  title.length + LINE + text.length + NUMBER * ((text.match(/\n|[.!?;:]["')\]]*\s/gu)?.length ?? 0) + 1);
+/** The room of a message beside the questions that stand in it. */
+const roomOf = (state: State, run: AtWork): Room & { readonly own: number } => {
+  const questions = questionOf(state, run).length + (formerOf(state, run)?.question.length ?? 0);
+  return { documents: PAPERS, text: Math.min(CHARACTERS, WITH_QUESTIONS - questions), own: OWN, sizeOf };
 };
 /** The papers as the job takes them, each with its day, and each page by the address that its quotes are kept by. */
 const papersOf = (papers: readonly PaperRead[], days: PaperDays): readonly RecordPaper[] =>
@@ -115,11 +121,11 @@ function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "
   if (!made.ok) throw new TypeError("assistant: a message that was filled to its size is too large");
   return made;
 }
-/** The question for other words, for what the first answer left open. */
+/** The question for other words, for what the first answer left open, and for the whole question where there is none yet. */
 function wordsAsked(state: State, run: AtWork, { first }: Pick<Exchange, "first">) {
   const made = otherWords(handed(), {
     question: questionOf(state, run),
-    notAnswered: first?.came.notAnswered ?? [],
+    notAnswered: first?.came.notAnswered ?? null,
     former: formerOf(state, run)?.question ?? null,
   });
   if (!made.ok) throw new TypeError("assistant: a question that was asked already is too large");
@@ -139,6 +145,12 @@ export function messageOf(state: State, run: AtWork): { readonly message: Messag
   const message = now === null ? null : next(now.job, now.stands);
   if (now === null || message === null) throw new TypeError("assistant: no message of the exchange waits");
   return { message, made: now.stands.made };
+}
+
+/** Whether a run waits for other words before its first search, which goes on without them too. */
+export function asksAhead(state: State, run: AtWork): boolean {
+  const kept = run.work.job === null ? null : wordsOf(state, run, run.work.answer, "exchange");
+  return kept?.stage === "words" && kept.first === null;
 }
 
 /** Keeps which message a step is given out with, and answers by which versions that is made. It stands with the papers, since its id
@@ -167,7 +179,10 @@ function lookedThrough(
 ): LookedThrough {
   const { tally } = searched;
   return {
-    words: searched.tried.map(({ says }) => ({ says, byAi: false })),
+    words: [
+      ...searched.tried.map(({ says }) => ({ says, byAi: false })),
+      ...searched.byAi.map((says) => ({ says, byAi: true })),
+    ],
     read: readIn(papers),
     notRead: {
       pages: pagesOf(searched.found.filter(({ isRead }) => !isRead)),
@@ -237,9 +252,9 @@ async function looksFurther(
   const ids = new Set(came.sentences.flatMap(({ paper, copies }) => [paper, ...copies.map((one) => one.paper)]));
   const named = papers.filter(({ id }) => ids.has(id));
   const taken =
-    named.reduce((sum, { title }) => sum + ROOM.sizeOf(title, ""), 0) +
-    came.sentences.reduce((sum, { text }) => sum + ROOM.sizeOf("", text), 0);
-  const room = { ...ROOM, documents: PAPERS - named.length, text: CHARACTERS - taken };
+    named.reduce((sum, { title }) => sum + sizeOf(title, ""), 0) +
+    came.sentences.reduce((sum, { text }) => sum + sizeOf("", text), 0);
+  const room = { documents: PAPERS - named.length, text: roomOf(state, run).text - taken, sizeOf };
   // It takes what the first one left of the run's looks, and no more: to find nothing else is no bound that ends the run.
   const mayLook = () => mayLookOn(state, run);
   let further: Further;
@@ -247,7 +262,9 @@ async function looksFurther(
     const by = recordLooks(state, ctx, held, run);
     const left = kept.left ?? { unread: [], read: [] };
     const former = formerOf(state, run)?.question ?? null;
-    further = await searchedFurther(questionOf(state, run), kept.words, left, withinOf(run), by, room, mayLook, former);
+    const had = kept.looked.words.flatMap(({ says, byAi }) => (byAi ? [says] : []));
+    const question = questionOf(state, run);
+    further = await searchedFurther(question, kept.words, left, withinOf(run), by, room, mayLook, former, had);
   } catch (error) {
     if (error instanceof Moved) return "halted";
     throw error;
@@ -277,6 +294,21 @@ async function looksFurther(
   return keeps(state, held, { ctx, run }, more);
 }
 
+/** What a run keeps while an AI is asked for other words before the first search: nothing was looked through yet. */
+const AHEAD: Exchange = {
+  ...{ stage: "words", papers: [], state: null, sent: null, days: null, left: null, words: [], first: null },
+  looked: {
+    ...{ words: [], read: { pages: 0, papers: 0 } },
+    notRead: {
+      ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: null },
+      ...{ isBeside: false, isAllSearchable: false },
+    },
+  },
+};
+/** Whether that is worth asking: the run may look at something, and has a call left for the question itself. */
+const mayAskAhead = (state: State, run: AtWork): boolean =>
+  run.work.short === null && mayLookOn(state, run) && leftOf(state, run).calls > 1;
+
 /** Has a run's message ready before an account is chosen for it. `null`: it waits. `searched`: it was made ready now, which took a
  *  while, so that the run is looked at anew. `halted`: the run ended, or is at another step. Else there is nothing to ask an AI,
  *  and this is what the step came to. */
@@ -292,7 +324,8 @@ export async function prepares(
     const further = { ...kept, first: kept.first };
     return once(state, `search ${run.n} ${answer} ${step}`, () => looksFurther(state, held, { ctx, run }, further));
   }
-  if (kept !== null) {
+  const isAhead = kept?.stage === "search" && kept.first === null;
+  if (kept !== null && !isAhead) {
     if (standsNow(state, run, kept) !== null) return null;
     const came = kept.first?.came ?? cameOf(state, run, kept, null);
     const result = resultOf(state, ctx, run, kept, came);
@@ -309,12 +342,29 @@ export async function prepares(
   }
   // A worker that was renewed asks again while the search goes on: it waits for that one.
   return once(state, `search ${run.n} ${answer} ${step}`, async () => {
-    let searched: Searched;
+    const question = questionOf(state, run);
+    const former = formerOf(state, run);
+    const room = roomOf(state, run);
+    let searched: Searched | null = null;
     try {
-      const by = recordLooks(state, ctx, held, run);
-      const former = formerOf(state, run);
-      const before = former === null ? null : { ...former, left: by.left };
-      searched = await searchedFor(questionOf(state, run), withinOf(run), by, ROOM, before);
+      if (!isAhead) {
+        const by = recordLooks(state, ctx, held, run);
+        searched = await wholeFor(question, withinOf(run), by, room, former?.question);
+        const at = stillAt(state, held, step);
+        if (at === null) return "halted";
+        if (searched === null && mayAskAhead(state, at)) return keeps(state, held, { ctx, run }, AHEAD);
+      }
+      if (searched === null) {
+        // It goes on from what was looked at before the words were asked for, and costs none of that twice.
+        const by = recordLooks(state, ctx, held, run);
+        const before = former === null ? null : { ...former, left: by.left };
+        const mayLook = () => {
+          const { looks, pages } = by.left();
+          return looks > 0 && pages > 0;
+        };
+        const others = { words: kept?.words ?? [], mayLook };
+        searched = await searchedFor(question, withinOf(run), by, room, before, others);
+      }
     } catch (error) {
       if (error instanceof Moved) return "halted";
       throw error;
@@ -358,7 +408,7 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
   const reply = typeof given === "string" ? given : given === null ? "" : JSON.stringify(given);
   const after = take(now.job, now.stands, message.id, reply);
   if (kept.stage === "words") {
-    // It is asked once: with no word, or none that can be read, what was left is looked at all the same.
+    // It is asked once: with no word, or none that can be read, the search goes on all the same.
     const words = wordsAsked(state, run, kept)
       .resultOf([outcomeOf(now.job, after)], [])
       .words.map(({ byAi }) => byAi);

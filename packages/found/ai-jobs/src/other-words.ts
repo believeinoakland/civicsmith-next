@@ -1,7 +1,8 @@
-// The question for other words, where a search left something open. The search finds words only as they are written. The words are
+// The question for other words, before the first search or where one left something open. The search finds words only as they are
+// written. The words are
 // those of the page "Faults in the words of answering from the record", §3, to the letter: a change of one is a change of `VERSION`.
 // Those behind a question that may lean on the one before came later (item 1415). "1" stayed for them: every other message is as it
-// was, to the letter, and nobody was asked with a question before it until then.
+// was, to the letter, and nobody was asked with a question before it until then. It stayed for `AHEAD` by the same reason.
 
 import { inLine, type Job, type JsonValue, type OwnRead } from "@civicsmith/found-ai-exchange";
 import type { Came, Handed, Made, OtherWords } from "../contract.ts";
@@ -17,9 +18,16 @@ const LONGEST = 100;
 
 const WORDS = "words";
 const FORM = "a list of the words or short phrases, each in quotation marks";
-const askedOf = (question: string, former: string | null, left: string): string => `A member asks of a team's papers:
+/** What stands in the place of what a search didn't find, where none was made yet. */
+const AHEAD = "A search will now be made for the member's question.";
+/** `left` is what a search found nothing for, `null` before any was made. */
+const askedOf = (
+  question: string,
+  former: string | null,
+  left: string | null,
+): string => `A member asks of a team's papers:
 ${question}
-${former === null ? "" : `Before this, the member asked: ${former}\n`}A search found nothing for this part of ${former === null ? "it" : "the member's question"}: ${left}
+${former === null ? "" : `Before this, the member asked: ${former}\n`}${left === null ? AHEAD : `A search found nothing for this part of ${former === null ? "it" : "the member's question"}: ${left}`}
 The search finds words only as they are written. Which other words might an office's papers use for the same thing? Give at most eight. Use no number, name or fact that ${former === null ? "the question doesn't" : "these questions don't"} have.`;
 
 /** The list, each of its words once and on one line. None is an answer too: then there is nothing more to search by. */
@@ -36,18 +44,16 @@ function read(given: JsonValue): OwnRead {
 
 export function otherWords(
   { rules, digest }: Handed,
-  input: { readonly question: string; readonly notAnswered: readonly string[]; readonly former?: string | null },
+  input: { readonly question: string; readonly notAnswered: readonly string[] | null; readonly former?: string | null },
 ): Made<OtherWords> {
   const question = inLine(input.question);
   const former = inLine(input.former ?? "") || null;
   if (question === "") throw new Error("there is no question");
-  const left = input.notAnswered
-    .map(inLine)
-    .filter((one) => one !== "")
-    .join(" ... ");
-  const isTooLarge = beyond("text", lengthOf([question, former ?? "", left]));
+  const parts = input.notAnswered?.map(inLine).filter((one) => one !== "") ?? null;
+  const left = parts === null ? null : parts.join(" ... ") || "the whole question";
+  const isTooLarge = beyond("text", lengthOf([question, former ?? "", left ?? ""]));
   if (isTooLarge !== null) return isTooLarge;
-  const asked = askedOf(question, former, left === "" ? "the whole question" : left);
+  const asked = askedOf(question, former, left);
   const job: Job = {
     ...{ name: "other_words", version: VERSION, digest, told: rules.work, hasForm: true },
     elements: [{ id: WORDS, words: "", form: FORM, shape: { is: "own", read } }],

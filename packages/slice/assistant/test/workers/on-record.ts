@@ -1,6 +1,7 @@
 // A record as large as a test says it is, for a question that is asked as a job: what each look of the program's finds, and what
 // happens while it is answered. Every reply is written by hand.
 import assert from "node:assert/strict";
+import type { StepOrder } from "@civicsmith/fleet-agent";
 import { readText } from "@civicsmith/intake-text";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, describeOp } from "@civicsmith/kernel-ops";
@@ -10,6 +11,8 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { id } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { type AssistantStart, assistantGate } from "../../contract.ts";
+import type { AtWork } from "../../src/composed.ts";
+import { asksAhead } from "../../src/exchange.ts";
 import { wordsOf } from "../../src/words.ts";
 import { driver } from "./driver.ts";
 
@@ -40,6 +43,8 @@ export async function onRecord(state: DurableObjectState, env: CasesEnv, given: 
     cut: new Set<string>(),
     refuses: null as string | null,
     textless: new Set<string>(),
+    /** The words that an AI gives before the first search, where not everything fits one message. */
+    ahead: [] as readonly string[],
     /** What was searched, and what happens before a page is read. */
     asked: [] as string[],
     meanwhile: async (): Promise<void> => {},
@@ -131,7 +136,16 @@ export async function onRecord(state: DurableObjectState, env: CasesEnv, given: 
     return of !== undefined && "read" in of ? of : assert.fail("nothing tells what was searched");
   };
   const said = (run: string) => result(run).sentences.map(({ words }) => words);
-  return { ...d, how, papers, ids, result, searched, said };
+  /** Each order as it comes, the first asking for other words among them. */
+  const asked = d.ordered;
+  /** What answers that asking, by which the search begins. */
+  const ahead = (order: StepOrder) => d.did(order, wordsGiven(...how.ahead));
+  /** An order past that asking. */
+  const ordered = async (run: string, did: Parameters<typeof asked>[1] = null): Promise<StepOrder> => {
+    const order = await asked(run, did);
+    return asksAhead(own, d.kept(run) as AtWork) ? asked(run, ahead(order)) : order;
+  };
+  return { ...d, how, papers, ids, result, searched, said, asked, ahead, ordered };
 }
 
 /** A reply that names these lines. */

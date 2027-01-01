@@ -72,7 +72,7 @@ async function accepts(state: State, ctx: CallContext, run: Open, given: string)
   const digest = digestOf(state, { over, asked: { is: "request", request: run.request }, remakes: null }, bounds);
   // Whoever pays was shown with it, so accepting it agrees that they do.
   const agreed = [...run.work.agreed, ...(shown.payer === null ? [] : [shown.payer])];
-  const offer = await offered(state, ctx, { ...run, replyIn: null }, bounds, agreed);
+  const offer = await offered(state, ctx, { ...run, replyIn: null, job: run.work.job }, bounds, agreed);
   const refusal = notServed(offer.choice);
   if (refusal !== null) return unserved(refusal);
   const facts = changedSince(state, shown, digest, { part: run.part, bounds, leavesOut: 0 }, offer);

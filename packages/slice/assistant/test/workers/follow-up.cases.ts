@@ -173,12 +173,13 @@ export const Cases = casesObject({
 
   // canon:trqgam — Partial results survive, and a resumed run continues from its own log
   "a search that was cut off shares out its looks as it did before, and ends at no bound": async (state, env) => {
-    const { desk, how, held, ordered, spent, kept, follows } = await answered(state, env);
+    const { desk, how, held, asked, ahead, ordered, spent, kept, follows } = await answered(state, env);
     const run = await follows({ bounds: { looks: 10 } });
     how.meanwhile = async () => {
       throw new Error("the program stopped");
     };
-    await assert.rejects(desk.next(held(run), null), /the program stopped/);
+    const searches = ahead(await asked(run));
+    await assert.rejects(desk.next(held(run), searches), /the program stopped/);
     how.meanwhile = async () => {};
     const order = await ordered(run);
     // Of nine looks that were left behind the list four are searches, and the fourth is the number's.

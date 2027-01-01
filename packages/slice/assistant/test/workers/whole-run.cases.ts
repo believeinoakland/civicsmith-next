@@ -80,7 +80,7 @@ export const Cases = casesObject({
 
   // canon:trqgam — Partial results survive, and a resumed run continues from its own log
   "a search that a stop of the program cut off goes on where it was, and no look counts twice": async (state, env) => {
-    const { desk, how, begin, held, ordered, spent } = await onRecord(state, env, PAPERS);
+    const { desk, how, begin, held, asked, ahead, ordered, spent } = await onRecord(state, env, PAPERS);
     Object.assign(how, {
       ...{ total: 100, found: FOUND },
       meanwhile: async () => {
@@ -88,7 +88,8 @@ export const Cases = casesObject({
       },
     });
     const run = await begin();
-    await assert.rejects(desk.next(held(run), null), /the program stopped/);
+    const searches = ahead(await asked(run));
+    await assert.rejects(desk.next(held(run), searches), /the program stopped/);
     how.meanwhile = async () => {};
     assert.ok(String((await ordered(run)).asked).includes(`P2.1 ${COST}`));
     assert.deepEqual(how.asked, ["paid*", "audit*"]);
@@ -109,7 +110,7 @@ export const Cases = casesObject({
   },
 
   "where no paper has a word nobody is asked, and a search that is refused ends it by its code": async (state, env) => {
-    const { desk, how, ids, begin, held, spent, ends, searched, said } = await onRecord(state, env, [
+    const { desk, how, ids, begin, held, asked, ahead, spent, ends, searched, said } = await onRecord(state, env, [
       { name: "Scan", pages: ["Seen by nobody."] },
     ]);
     how.textless = new Set(ids);
@@ -120,7 +121,7 @@ export const Cases = casesObject({
 
     Object.assign(how, { total: 100, refuses: "query_too_large" });
     const refused = await begin();
-    assert.deepEqual(await desk.next(held(refused), null), { halt: true });
+    assert.deepEqual(await desk.next(held(refused), ahead(await asked(refused))), { halt: true });
     assert.deepEqual(ends(refused), { why: "refused", code: "query_too_large", by: null });
   },
 

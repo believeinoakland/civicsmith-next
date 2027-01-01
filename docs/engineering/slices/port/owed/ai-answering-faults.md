@@ -188,6 +188,12 @@ Answer with one JSON object and nothing else, with exactly this field:
 
 Only where there is a question before this one (item 1415), `Before this, the member asked: ‹FORMER QUESTION›` stands on a line behind the question, the next line begins "A search found nothing for this part of the member's question:", and the last sentence on the words is "Use no number, name or fact that these questions don't have."
 
+Where nothing was searched yet (item 1415), the line "A search found nothing for this part of it: ..." is, with a question before this one or without:
+
+```text
+A search will now be made for the member's question.
+```
+
 **The eight cases by these words**
 
 | Case | How far | Sentences | Differ | Still open to doubt |
