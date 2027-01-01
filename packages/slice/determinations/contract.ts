@@ -1563,10 +1563,10 @@ type Telling<T> = (
 ) => T;
 /** Takes an id from outside, and returns the determination, where the call may see it, with what `gate` answers of its
  *  project; the documents of its norms' text kept from the call; `seesAct`, whether it sees the act's event, and knew it
- *  before a joining or by then; `mayTell`, whether it may be told that a norm reads so for the act, or once did: it is
- *  told that it reads so now, or nothing of how it reads, or once read, is withheld from it; never where the act's event
- *  was withdrawn for it; `toldBefore`, when that was, if it might be told so until then, else `null`; and `line`, those
- *  of its line told to be of its act. */
+ *  before a joining or by then; `knewAct`, whether it knew it so, seen still or not; `mayTell`, whether it may be told
+ *  that a norm reads so for the act, or once did: it is told that it reads so now, or nothing of how it reads, or once
+ *  read, is withheld from it; never where the act's event was withdrawn for it; `toldBefore`, when that was, if it might
+ *  be told so until then, else `null`; and `line`, those of its line told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
@@ -1578,6 +1578,7 @@ export const determinationSight: (
   readonly gate: ProjectGate;
   readonly kept: readonly string[];
   readonly seesAct: boolean;
+  readonly knewAct: boolean;
   readonly line: readonly DeterminationId[];
   readonly mayTell: Telling<boolean>;
   readonly toldBefore: Telling<Instant | null>;

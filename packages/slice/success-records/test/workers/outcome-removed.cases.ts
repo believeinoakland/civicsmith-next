@@ -2,7 +2,7 @@
 // document was removed, to whoever could see it, and to any other only that the outcome can't be told any more.
 import assert from "node:assert/strict";
 import { lay } from "@civicsmith/slice-norm-answers";
-import { askForDate, attest, holdEventFound } from "@civicsmith/substrate-time";
+import { askForDate, attest, holdEvent, holdEventFound, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -120,9 +120,29 @@ export const Cases = casesObject({
     await w.pass(DAY + SECOND);
     assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
     await purge(w, document);
+    // At once, as where no other paper attests it, though what the removal did to the rule isn't noted yet.
+    assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
     await w.pass(DAY + SECOND);
     assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
     assert.deepEqual(await told("ann"), [["breach", "document_removed", determination]]);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "nor where the act was found since to be one with another that this owner may not see": async (state, env) => {
+    const w = world(state, env);
+    const { act, document, determination, told } = await byOnePaper(w);
+    const { document: hidden } = await bring(w, "It was signed on 3 July 2024.", { limitedTo: [DUES] });
+    const dated = { passage: { document: hidden, extent: paragraph(0) }, kind: "meeting", value: day("2024-07-03") };
+    const { id: datedFact } = await w.done("ann", askForDate, { ...dated, method: "read" } as never);
+    const { id: other } = await w.done("ann", holdEvent, {
+      ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
+      attestation: { datedFact, passage: null },
+    } as never);
+    await w.pass(SECOND);
+    await w.done("ann", mergeEvents, { keep: other, absorb: act, reason: "They are one signing." });
+    await w.pass(SECOND);
+    await purge(w, document);
+    assert.deepEqual(await told("bo"), [["breach", "undetermined", determination]]);
   },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

@@ -125,12 +125,14 @@ const madeAt = (state: State, act: string): Instant => {
 };
 /** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
 export const isActSeen = (eyes: Eyes, { event, act }: OfAct): boolean => eyes.seesEvent(event, madeAt(eyes.state, act));
+/** Whether a call knew it so, whether or not it sees the event now. */
+export const isActKnown = (eyes: Eyes, { event, act }: OfAct): boolean =>
+  knewEvent(eyes, event, madeAt(eyes.state, act));
 /** Whether that is kept from a call: it doesn't see the event, and the whole record does, or the call never knew it. One
  *  whose every paper is gone, as after a purge, nobody sees, and it is kept from nobody who knew it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isActKept = (eyes: Eyes, whole: Eyes, { event, act }: OfAct): boolean =>
-  !isActSeen(eyes, { event, act }) &&
-  (isActSeen(whole, { event, act }) || !knewEvent(eyes, event, madeAt(eyes.state, act)));
+  !isActSeen(eyes, { event, act }) && (isActSeen(whole, { event, act }) || !isActKnown(eyes, { event, act }));
 /** Whether whoever sees the project knew that event, by what is open to all of it: what a determination of any other tells
  *  isn't told to all there, though its papers are open and the event was joined to one that everybody sees. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

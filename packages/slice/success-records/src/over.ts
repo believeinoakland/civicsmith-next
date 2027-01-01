@@ -135,7 +135,7 @@ function cureEnded(state: State, ctx: CallContext, project: Id<string>, of: Subj
   if (because === "act_reads_otherwise") {
     const later = "followed" in by ? heldWhole(state, by.followed) : null;
     if (isKnown(later, read.value)) return { why: "later_act_otherwise", since: readsSince(later, read.value) };
-    return later === null ? null : laterOpen(state, later, read.value);
+    return later === null ? null : laterOpen(state, ctx, later, read.value);
   }
   // Its paper can't be read for now, or the act's event was withdrawn for the call: neither says whether the act was put
   // right.
