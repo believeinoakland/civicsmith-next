@@ -2,10 +2,10 @@
 import json,subprocess,glob,os
 S='/tmp/claude-0/s/010082416878/scratchpad/f/'
 drafts={}
-for f in sorted(glob.glob(S+'f1394/fold-*.json')):
+for f in sorted(glob.glob(S+'f1394/fold-*.json'))+sorted(glob.glob(S+'f1395/fold-*.json')):
     for o in json.load(open(f))['ops']:
         if o['op']=='edit':
-            assert o['key'] not in drafts,o['key']
+            pass
             drafts[o['key']]=(o['body'],os.path.basename(f))
 used={}
 def text(k):

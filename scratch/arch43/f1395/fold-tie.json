@@ -1,0 +1,84 @@
+{
+ "reason": "Harvest map §6 item 1395: a figure of money is tied to an event that was recorded after it, and which package reads the chain of authority, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1395",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "w1n2k5",
+   "body": "The period is the accounting period only, held with precision and zone. The date a payment happened is the event's date, not the money fact's.\n\nA member may tie a figure to an event that was recorded after it, where they see both. That is their word, and never what the source says. Every such act is kept, with who and when, and it can be taken back; so can an event that the figure was recorded with. Of a figure's events the one tied last comes first, and the first that has a day gives it. Where an event that comes before that one was withdrawn as a mistake, whoever could see it reads that the day isn't known, though an older event has one, until an event with a day is tied anew or the withdrawn one is brought back. Until it is brought back, a tie to it can't be taken back.",
+   "note": "A figure read in before its event was recorded stayed without a day, and had to be read in again. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "w1n2k5",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "w1n2k5",
+   "rel": "see",
+   "dst": "qd3qzv"
+  },
+  {
+   "op": "edit",
+   "key": "j63jg6",
+   "body": "- A member types or includes every figure; attests a second member's typed figure; declares a trail and each inclusion and exclusion, with a reason; attributes a payment to a contract; ties a figure to an event, or takes that back; asks for rows of a ledger to be read into facts; adds a detector, or switches one on or off for a project they take part in; decides which \"Noticed\" items to pursue.\n- The system refuses a total across axes, by name; reconciles two readings; derives committed against paid and the chain of authority; runs amount checks and detectors; writes facts from a table a member bound where identifiers back both ends.\n- The assistant, where enabled, proposes money facts, the roles of a table's columns, and trail inclusions, labeled, at a member's request. Never a sweep over every budget book.",
+   "note": "Tying a figure to an event is a member's act alone. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "j63jg6",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "edit",
+   "key": "ctghwy",
+   "body": "Money facts with stage and period; a trail; reconciling sources.\n\n**Acts:** Read a figure into a money fact; Start a money trail; Include with a reason; Leave out with a reason; Compare two sources; Committed against paid; What authorized it; Look for it in this project; Ask the city for the record; Record when it moved; Tie it to an event; Take a tie back; Why B, and what would raise it; Get the city's own copy; Ask a member who knows budgets; Keep my reading as a hunch; Follow this item into another dimension; Search; Explore connections; Search the registers; Take up what was set aside.\n\n**It must show:** what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. A figure that a member put in the trail since is told as that, and can't be put in twice.\n\nIt must show too:\n- The two sides of a figure as from whom the money comes and to whom it goes, since what was only planned or committed has paid nobody.\n- The figures that a member may bring in, by whose money it is or by the document they were read from, also one that names nobody. Where two read alike, each has its number and the way to its own page.\n- In the picture, one line for each two and each direction. Several figures on it are counted and listed one by one, and never added up.\n- On a figure's own page, the events that it is tied to, with who tied it and when; each that it was parted from, with who did that; and, where an event that it was tied to was withdrawn, that its day isn't known for that reason, to whoever could see that event. It offers the events of those whom the figure names, or, where it names nobody, of whom the member chooses, and says where there are more than it lists.\n\nBeneath a figure that was read from a passage, \"Get the city's own copy\" leads to where a document is brought in. \"Ask a member who knows budgets\" and \"Keep my reading as a hunch\" are done in a question that cites the passage, and the figure's document leads there. In that question an owner of the project asks for the check.",
+   "note": "The page of a figure ties it to an event, and says who did. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "ctghwy",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "ctghwy",
+   "rel": "meets",
+   "dst": "w1n2k5"
+  },
+  {
+   "op": "edit",
+   "key": "h4cjzp",
+   "body": "Whether amounts may be added, refusing across axes; two readings reconciled; what was committed and paid on a contract; the chain of authority of a figure; amount checks and detectors, which raise questions, never verdicts. It stands above `substrate/money`, which holds the facts and what members said of them.",
+   "note": "The chain of authority is read by this package, since the contract of substrate/money is full. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "h4cjzp",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "h4cjzp",
+   "rel": "implements",
+   "dst": "1h5dck"
+  },
+  {
+   "op": "link",
+   "src": "h4cjzp",
+   "rel": "implements",
+   "dst": "fhgtbq"
+  },
+  {
+   "op": "link",
+   "src": "h4cjzp",
+   "rel": "implements",
+   "dst": "bh5774"
+  }
+ ]
+}

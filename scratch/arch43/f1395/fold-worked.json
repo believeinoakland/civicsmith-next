@@ -1,0 +1,48 @@
+{
+ "reason": "Harvest map §6 item 1395: where what was worked out is listed, whose a total from a money trail is, and what a choice between sources says of a figure that wasn't found, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1395",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "dk2vmd",
+   "body": "Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses. Beside each money figure it says what of it, or of the figure it was read from, wasn't found in the words cited. Such a figure can be chosen all the same.",
+   "note": "A member chose between sources without being told that one of the figures wasn't in its paper. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "dk2vmd",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "dk2vmd",
+   "rel": "see",
+   "dst": "s9p9w3"
+  },
+  {
+   "op": "edit",
+   "key": "x6e7zq",
+   "body": "A computed fact with its method, or a member's spreadsheet bound to the record.\n\n**Acts:** Work it out; Declare the table; Draw a random sample; Bind your spreadsheet; Tie an input to the record; Record a second member's check; Accept the result; Record what you saw at a report; Count it for the drawn report; Take up what is proposed, as it is or with your changes, one that was set aside too; Set a proposal aside; Compare these acts, on a table of what an office did.\n\n**It must show,** of a measure of what an office did:\n- Which acts count and which don't, and why, before the result.\n\n**It must show,** of what a result counts:\n- Of a table, which column says what day or period each row is for, or that none does.\n- What a total or a count leaves out for lying outside its dates.\n- Beside the result: what it counts from outside the dates it is stated for, how many figures have a day that isn't known, and that this wasn't looked at, where it wasn't.\n- That a share isn't held to its dates.\n\n**It must show,** too: what was proposed here and set aside, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when.\n\n**It must show,** before anything is worked out: what was worked out already, the newest first, each leading to its own page. That is all that the member can see or, on a money trail, what was worked out from any of its figures. It doesn't say how many there are, or that one is withheld.\n\n**It must never show or do:**\n- Such a measure's groups in the order of their shares.\n- That such a figure may leave the team.",
+   "note": "What was worked out was listed nowhere but beneath the one thing it was worked out from. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "x6e7zq",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "edit",
+   "key": "j5jjrt",
+   "body": "Calculations, tables, frozen sets, draws and workbooks are records of the team, not of a project. Each records the project it was made in, if any, as its focus and context. One worked out from a money trail is of the trail's project, unless the member takes no part in that; then it names none. Those made in a confidential project are fenced to that project until publication.",
+   "note": "A total from a money trail named no project. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "j5jjrt",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "reason": "Harvest map §6 item 1395: where a member is told what went with an event that was withdrawn as recorded by mistake, and who is shown in Explore connections that something met a duty, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1395",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "jxgqrg",
+   "body": "Where a duty, or a stage of a progression, would read overdue or late, and an event that it goes by was withdrawn as a mistake, so that this can't be told, it is undetermined, with that reason, until a member puts right what it goes by or the event is brought back. For a duty that is what met it, the law that it rests on, and what it was measured by. For a stage it is its own item, one placed after it, or the one it was timed from; and where its own item was withdrawn, it isn't called missing either. A measure of how often a stage is late counts no case as late beside an item of that stage that was withdrawn, whoever asks.\n\nWhoever still sees the event by another paper goes by that paper, and by it a duty may be overdue. Whoever withdrew the event isn't told of a paper that they can't see.\n\nAn occurrence that the event itself set off is gone, with what was recorded of it, until the event is brought back. Before the act the member reads which duties lose something so, as far as they may see them, and which of these are overdue or were last recorded so. Nothing is refused for it. The event's page says afterward that it was withdrawn. The duty's own page says so too, among the days that it shows, to whoever could see that the event was of the kind that sets the duty off and named the office. It gives the day of the withdrawal and the way to the event, whose page says by whom and why. It goes by the duty as it stands now, so a date that only an earlier version of the duty had isn't named.",
+   "note": "The duty's own page says now which of its dates went with an event. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "jxgqrg",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "edit",
+   "key": "43wr4h",
+   "body": "A due date's basis and counting; confirm it; download it.\n\n**Acts:** Work out the due date; Confirm the due date; Remind me; Take back a quotation of what an office reported; Say what met this duty; Take back what was said to have met it, with a reason; Withdraw this duty, with a reason.\n\nOf what met a duty it shows the event, who said so, when and why. A member says only which event it was; whether that was in time is worked out from its day. What was taken back stays readable, with who took it back, when and why, until something else is said to have met the duty. It never says that a rule was followed or broken.\n\nWhere what states the duty gives a number of days itself, it shows how many. What wasn't due yet when the duty was withdrawn is shown as that, and so is what was overdue then, by the day entered.\n\nOf a date that went with an event that was withdrawn as a mistake it says that it went, with the day of the withdrawal and the way to the event. An old link to such a date says the same.\n\nOf a power it says that nothing falls due under it, and shows only the way to the power's own page.",
+   "note": "A date that went with a withdrawn event was simply not there. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "43wr4h",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "43wr4h",
+   "rel": "meets",
+   "dst": "jxgqrg"
+  },
+  {
+   "op": "edit",
+   "key": "pex8b5",
+   "body": "A requirement the city set itself, held and searchable.\n\n**Acts:** Check a date; Hold this as a standard; Adopt a proposed standard; Relate to a law; Record a day it was still in force; Withdraw this, with a reason; Record that a body adopted it; Record a law that makes it binding; Record that an office is outside it; Record a decision in which an office relied on it; Hold it only as a benchmark for a body; Enter a provision; Withdraw a provision, with a reason; Enter a withdrawn provision again as it was; Record a policy that overrides a provision of this one; Take up what was set aside.\n\n**It must show:** each provision that was entered, with its number, its passage and what was done to it; and apart from these each that was withdrawn, with who withdrew it, when and why. Of each thing that one rule does to another it asks which provision does it, and to what of the other. A part that can't be named is never recorded as the whole.\n\nIt must show too what was set aside of what was proposed, apart from what waits, with who set it aside, when, and the reason or that no explanation is shown; and of one taken up since, who took it up and when. The list of rules can be opened for one project, with what was proposed for it.\n\nIt must show too which of the events that the rule goes by was withdrawn as recorded by mistake, as far as the member could see it, and that by which a version was enacted is one of these. Where something had reversed or amended such an event, and was withdrawn so itself, it says that this counts for nothing, with who withdrew it, when and why. That is told to whoever could see both events and the link between them as it was withdrawn, and sees nothing else of the one withdrawn. It doesn't say that the rule is in force again.\n\nOf whom it binds it shows who made it, and says that this binds the maker only of a law, a policy or a commitment. Of a decision of a court or an agency it says that it binds those it names, with the way to its case where that is recorded. Of a standard it says that issuing it binds nobody. What a decision says of a rule stands on the pages of both. Where no end is stated, it says so, and names the last day on which the rule is known to be in force, where that is recorded.",
+   "note": "A rule's page said nothing of a repeal that was withdrawn as a mistake. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "pex8b5",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "pex8b5",
+   "rel": "meets",
+   "dst": "qd3qzv"
+  },
+  {
+   "op": "edit",
+   "key": "nee22w",
+   "body": "Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one. A match may be taken back, with a reason, and is kept. Then none governs, nor one that it had corrected, until a member matches again. Whoever may not see what it named learns neither of it nor of its being taken back.\n\nWhat was matched counts once it has surely happened. Until then the duty stands as without it, with the match beside it: not due yet, or overdue. Where it may have happened and that can't be told, the duty is not due yet until it is due, and undetermined after that. A match that a later one corrected doesn't come back while the later is still to come.\n\nWhere the event that sets an occurrence off is joined into another, what was matched to that occurrence counts for that of the event that stands, and the later match governs. A match taken back before the joining had corrected only what was matched to its own event's. Whoever sees nothing of one of the two events isn't told of what was matched to it while it stood apart, so they may read the occurrence as not met. Parted again, each event has its own matches.\n\nA paper added later opens no match made before it. Whoever sees, of the event that met the duty or of the one that set it off, only a paper added since reads the duty as if nothing had been matched, until somebody matches it anew. Whoever saw a paper that the event had then keeps what they read by it, also once it is withdrawn or gone.",
+   "note": "Explore connections tells of a match only to whoever reads the occurrence that it met. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "nee22w",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  }
+ ]
+}

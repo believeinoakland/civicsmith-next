@@ -1,0 +1,48 @@
+{
+ "reason": "Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1395",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "e9kx2j",
+   "body": "What they did and what we did, in two lanes; the matters the project follows through a progression; one matter's steps with its documents and findings; and a progression's steps and basis.\n\n**Acts:** Record an event; Add who took part; Say who it was instead; Say that somebody took no part, with a reason; Link events; Withdraw a link, with a reason; Say what became of an event; Say that an event was recorded by mistake, with a reason; Bring it back; Read a day from a passage; Keep a suspected cause as a hunch; Look for dates in this project; Read a matter's steps; Thread a document to a step; Record a lawful skip, with reason and citation; Set a finding aside; Read a progression; Declare or revise a progression; Follow something through a progression; Follow this item into another dimension; Search; Explore connections; Search the registers.\n\nAn event whose first day is still ahead is marked as still to come, unless it was put off or canceled.\n\n**It must show:** on the page of one event, what was put right of who took part. Each one who was corrected or withdrawn stands there as they stood, with who is in their place, if anybody, and who did it, when and why. Where a later row of the source itself changed it, the page says that, with the day, and names nobody.\n\nIt must show too, of an event that was withdrawn, what the member could see of it, by whom it was withdrawn, when and why. Where they still see the event by something else, its page says that some of what was recorded of it was withdrawn. Before the act it shows which duties lose what the event set off, as far as the member may see them, or that this couldn't be read. It never hints at a paper that they can't see.\n\n**It must show,** on the page of one event: what tells somebody named there from another of the same name, for the first twenty named; and, beneath each of these who took part, whether the words cited have none of their names, with those words, or that this can't be told. It says the same where a source is chosen for somebody who is added. It doesn't say whom the words mean.\n\nAt a link by which one event authorizes another it shows which of the two is the earlier by their dates, or that this is undetermined, in the same plain words whichever it is. Of one that was put off or canceled it says nothing of an order.\n\nOnce a passage is chosen to record an event from, it lists the events already recorded from that document that the member can see, twenty at most, and that there may be more or that they couldn't be read. It calls none of them the same.",
+   "note": "The Timeline told two of one name apart nowhere, nor which of two linked events came first, nor what is recorded from a document already. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "e9kx2j",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "link",
+   "src": "e9kx2j",
+   "rel": "meets",
+   "dst": "s9p9w3"
+  },
+  {
+   "op": "edit",
+   "key": "e7r034",
+   "body": "A project's home: objective, bar, questions, stage, plans, what the team has at stake here, members.\n\n**Acts:** Open a question; Draw on a question from elsewhere; Find in this project; Set this project's bar; Invite a member to the project; Change who can find this project; Stand down as owner; Make an owner, or agree to it; Remove a member; Ask to leave this project; Ask to join; Withdraw your request; Start a project from this one; Become the owner of an ownerless project; Preview the notice; Sign and publish the notice; Join; Plan what to do; Save this project's stake; Help me write this; Compare with the original; This answers the same claim; Close this project with a reason; List this project's documents.\n\n**It must show:**\n- The objective's condition, progress and gaps, derived and never reported.\n- The declared bar per axis beside the strength reached.\n- The lens in force, or 'no manifest was in force'.\n- Aspirations held and departures marked notable.\n- Participants, owners, visibility setting and its history (to those with full sight).\n- The project's stage as colored bars stacking one per stage reached, each named; hover, focus or tap discloses more; a click opens when each was reached, what earned it and what the next needs; 'closed' shows its reason and how far it had come, never a finished stack.\n- Each case's readiness by its own evidence: Distributed, never Draft, once published; Internally checked and Externally compliant read 'not yet evaluated'.\n- Each question with its capture and connection badges (testimony beside), one phrase against the bar and 'Undetermined' with its reason; never one combined badge.\n- For owners, tension-after-publication items for their published cases.\n- Each plan's title, its matters with their support, how many options are chosen, and the next checkpoint.\n- The project's kind of work, which an owner may declare.\n- The way to the suggestions that were set aside in the project, which stand in a list of their own.\n- The acts that the project set beside a rule, but for those replaced since, and what was worked out for it, each leading to its own page. It gives no outcome and no result there, since each would stand without its doubts.\n- Before an owner closes it, that an action, a plan or a milestone is still open, never how many, or that not all of them could be looked at. Once it is closed, what its measure of success still lacked then, or that it had none.\n\n**It must never show or do:**\n- Never imply project visibility is secrecy.\n- Never show an administrator acts inside a project they do not participate in (except rescue).\n- Aspirations never filter or reorder evidence.\n- Never promise a stage the computation would not give: what the next stage needs is stated from the rule that computes it.\n- Any ranking or priority of plans.",
+   "note": "The project's page led neither to its acts beside a rule nor to what was worked out for it, and a closing said nothing of work still open. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "e7r034",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  },
+  {
+   "op": "edit",
+   "key": "5fyehr",
+   "body": "An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.",
+   "note": "A look on a step could name a page that its document doesn't have. (item 1395)"
+  },
+  {
+   "op": "source",
+   "key": "5fyehr",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1395"
+  }
+ ]
+}
