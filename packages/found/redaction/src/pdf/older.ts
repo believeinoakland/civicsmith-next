@@ -154,9 +154,10 @@ function encodingIn(head: string): (code: number) => string | undefined {
   return (code) => by.get(code);
 }
 
-/** The unit that a program's outlines are drawn in, as it states it. */
+/** The unit that a program's outlines are drawn in, as it states it; null where it states two. */
 function unitIn(head: string): Entry | null {
-  const stated = /\/FontMatrix\s*[[{]([^\]}]*)[\]}]/.exec(head)?.[1]?.trim().split(/\s+/).map(Number) ?? [];
+  const [one, ...others] = head.matchAll(/\/FontMatrix\s{0,64}[[{]([^\]}]{0,256})[\]}]/g);
+  const stated = others.length > 0 ? [] : (one?.[1]?.trim().split(/\s+/).map(Number) ?? []);
   return stated.length === 6 && stated.every(Number.isFinite) ? entryOf(1207, stated) : null;
 }
 

@@ -410,9 +410,9 @@ async function simpleOf(one: LeftFont): Promise<Record<string, PdfValue | undefi
     const made = { Subtype: name("TrueType"), BaseFont: calledBy(font.dict.BaseFont, tag) };
     return { ...made, Encoding: called.value, FontDescriptor };
   }
-  // One of the oldest kind (Type 1) is written anew as a compact one.
-  const other = [descriptor!.FontFile3, descriptor!.FontFile].map((v) => g.get(v)).find(isStream);
-  const plain = parts === null && other ? await g.plain(other) : null;
+  // One of the oldest kind (Type 1) is written anew as a compact one. Of two programs readers don't all take the same.
+  const [other, ...more] = PROGRAMS.map((k) => g.get(descriptor![k])).filter(isStream);
+  const plain = other && more.length === 0 && parts === null ? await g.plain(other) : null;
   const glyphs = plain && (compactGlyphs(plain) ?? olderGlyphs(plain));
   if (glyphs) {
     const { value, names } = encodingOf(one, "for a program");
