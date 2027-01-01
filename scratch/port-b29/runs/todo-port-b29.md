@@ -154,3 +154,9 @@
 - 14:05 calendar PASSED. force READ (paper-read.md governs), BUILDER going in sm-b29-force; needless told to workers: 15.
 - 14:14 UNIT 7 READ (paper-read.md; arch-answers.md over it). Sent Arch: 14 ops, Terminal's words, three guide steps. RAISED ui/apart askChosen (w2). BASE: tree sm-b29-shell = joint + br-save-once + br-looking. Builders: A (shell), D (ops' weights), then B, then C (after 1396).
 - 14:20 ARCH answered all of unit 7 (arch-answers.md 5-8). TO RAISE AFTER 1398 lands: b29-raised/part-shell.md on ui/shell (contract at 99,950: part it first).
+- 14:25 A's contracts 99be24128c; B going in sm-b29-screens (branch claude/sm-b29-screens).
+- 14:30 ARCH #44 = session_01RAN5enZaWunbJ1uh59TzGN follows #43 (confirmed by list_sessions): write to it. force: cases written, near its end. A at 349K.
+- 14:45 D BUILT e3b6475b79 (pr-d.md, left-d.md). Its ca1b4eb764 (bring_event_back threw on every press, ON MAIN) cherry-picked into the JOINT: time's suite due once more. Dry run of 1398 lacks "must act" lines of 7 packages (ai-accounts, ai-use, find, analysis, analysis-proposals, feed, shell): of br-looking/br-save-once; state them at 1398's joint. GUARD: Arch says go (240 lines).
+- FORCE code + cases at 90456da0e8, builder still running.
+- 14:50 FORCE BUILT 90456da0e8 (types 229/0, 8 new cases passed first time, no needless run). CODE READER going. 2pb6vf: covered. nj1rr41cy report 2 closes, notice stays open. Then: merge into joint, pr-part.md (rulings 76-81) into pr.md, LIST2 = norm-binding obligations analysis datasets, slice, top. time's suite running (list1d).
+- 15:00 A's code pushed ba70f270f7, NO TEST RUN; guard ~260 lines (Arch: about 240; tell it at the landing). A2 (reader + finisher) going in sm-b29-shell. br-save-once's last commit in ui/shell read: sound.

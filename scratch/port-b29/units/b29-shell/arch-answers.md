@@ -10,3 +10,6 @@
 6. **The words of "Terminal":** as proposed.
 7. **The three guide steps:** built as proposed; Arch raises them in the viewer and folds them.
 8. ui/shell's contract at about 99,950: agreed for this landing; a notice says that the next change parts it first.
+
+## Third answer (Arch #44, 14:08 UTC)
+9. **The guard on leaving: go, at about 240 lines.** One plain question, to stay or leave; nothing kept behind the member's back; nothing asked where nothing was typed, or once it is saved or sent. What an AI's tool or a link inside the same page does isn't "leaving". If it lifts ui/shell's contract over 100,000, its words are shortened; it isn't split now. The description names what it does NOT cover (a closed tab or a lock, if so). Arch keeps it as a reading for Bob.
