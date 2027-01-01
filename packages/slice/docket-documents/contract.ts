@@ -135,8 +135,8 @@ export type HomeDetailsPrinted =
   | { readonly is: "public"; readonly where: WhereToGet; readonly home: "none" | "covered" | "to_cover" | null };
 
 /** What is said of a document beside it: where it came from, as the public docket is to say it, `null` for the address
- *  it was captured at; and, of what the team adds, what it prints of anyone's home, `null` where nobody has looked. Of
- *  anything else `printed` isn't read. */
+ *  it was captured at, by an arrival that came from no person; and, of what the team adds, what it prints of anyone's
+ *  home, `null` where nobody has looked. Of anything else `printed` isn't read. */
 export type DocumentSaid = {
   readonly origin: string | null;
   readonly printed: HomeDetailsPrinted | null;

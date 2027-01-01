@@ -226,7 +226,10 @@ export const ACTS = {
     "Record what became known",
     "What was revealed about the source is recorded, for those who may read it.",
   ],
-  record_giver: ["Record who gave this", "The source is recorded as the giver of this document."],
+  record_giver: [
+    "Record who gave this",
+    "Who gave this document is recorded: a source, an office or nobody. A published case may print the office's name.",
+  ],
   record_shown_genuine: [
     "Record what shows it to be genuine",
     "A published case prints these words as you write them. Take care that they don't tell who the source is.",

@@ -1,7 +1,7 @@
 // What of a document keeps it from going out whole. It waits for nothing: which copy would go is known by then.
-import { arrivalsOf, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import { arrivalsOf, type InformationId } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
-import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
+import { addressTold, restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Carried, photoSaid, soldTextAskable } from "@civicsmith/slice-renditions";
@@ -103,7 +103,7 @@ export const documentBars: typeof C.documentBars = (documents, ctx, asked, said,
   if (looked?.unread === "not_now" && !bars.has("document_not_in_use")) bars.add("contacts_not_looked");
   if (looked?.found.some(({ why }) => why === null)) bars.add("contact_unsaid");
   // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-  const address = documentFacts(state.given.capturing, [document])[0]?.address ?? null;
+  const address = addressTold(state.given.sources, ctx, document);
   if (said.origin === null && address === null) bars.add("origin_missing");
   return [...bars];
 };

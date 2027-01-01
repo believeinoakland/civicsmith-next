@@ -240,6 +240,9 @@ export function datedBy(state: State, held: ListHeld, { document, pieces }: Slot
   const isEvidence = read !== null && read.text !== "machine" && letterOf(state, document) !== null;
   return isEvidence && oneDay(held, read.words) !== null ? read : null;
 }
+/** The day that a document gives as its own, `null` where none is known. */
+export const ownDay = (state: State, held: ListHeld, slot: Slot): string | null =>
+  oneDay(held, datedBy(state, held, slot)?.words);
 /** A document as it is laid. `byThen` says that its kind shows a thing only by a day: that of its copy, where it gives
  *  none itself; `handed`, how it reached the team by its members' words, where it wasn't fetched from the body itself. */
 function documentLaid(
@@ -251,7 +254,7 @@ function documentLaid(
 ): DocumentLaid<Id<string>> {
   const had = hadFrom(state, held, slot.document);
   const letter = letterOf(state, slot.document);
-  const given = oneDay(held, datedBy(state, held, slot)?.words);
+  const given = ownDay(state, held, slot);
   return {
     document: idOf(slot.document),
     as: slot.as,

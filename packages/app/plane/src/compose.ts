@@ -85,7 +85,10 @@ import {
   startSourceParts,
 } from "@civicsmith/intake-source-parts";
 import {
-  restsOf,
+  giveOffice,
+  isSourceUnnamed,
+  mayTellHanded,
+  officeGiven,
   SOURCES_PACKAGE,
   sourceReader,
   sourcesLocked,
@@ -2405,9 +2408,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
       writes: () => writesSoFar(bound.store),
       activeMembers: activeMembersReader(members),
-      isSourceUnnamed: (document) => {
-        const stands = restsOf(sources, common.whole(), document, "public");
-        return stands.ok && stands.value === "withheld";
+      isSourceUnnamed: (ctx, document) => isSourceUnnamed(sources, ctx, document),
+      offices: {
+        given: (ctx, document) => officeGiven(sources, ctx, document),
+        mayTell: (document, from) => mayTellHanded(sources, document, from),
+        give: (ctx, document, said) => giveOffice(sources, ctx, document, said),
       },
     }),
   );

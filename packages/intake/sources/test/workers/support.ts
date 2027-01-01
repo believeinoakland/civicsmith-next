@@ -765,6 +765,6 @@ const statedOf = (bytes: Uint8Array, given: Partial<FileStated> = {}): FileState
 
 const giverArgs = (
   document: string,
-  giver: { readonly source: string } | "someone_new" | "no_one",
+  giver: { readonly source: string } | { readonly office: string } | "someone_new" | "no_one",
   arrived: string,
 ) => ({ document, arrived, giver, reason: "I was there" });

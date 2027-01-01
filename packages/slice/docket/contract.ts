@@ -477,8 +477,8 @@ export type ArrivalUnclear = "arrival_unclear";
  *  the one asked of was made from another; when it came into the record; when it reached the team, earlier for what came
  *  through the inbox, and `null` where that isn't known: of what was taken from the inbox before the team's copy was put
  *  back, or that a member has said no person gave; whether it came through the inbox; whether the caller brought it in;
- *  and whether a person gave it, no person did, as when it was fetched, or a member has still to say (`sourcesOf` of
- *  `intake/sources`). It tells of no source, and gives the arrival no other name. */
+ *  and whether a person gave it, no person did, as when it was fetched or an office gave it, or a member has still to say
+ *  (`sourcesOf` of `intake/sources`). It tells of no source, and gives the arrival no other name. */
 export type ArrivalShown = {
   readonly of: InformationId;
   readonly at: Instant;

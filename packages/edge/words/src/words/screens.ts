@@ -3321,7 +3321,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-grades": {
     en: "The grade on a name says how the match was made: A by an identifier the source itself uses, down to D, a member's word. It says nothing about how far to trust the document.",
   },
-  "screen.document.names-in-part": { en: "Names could not be looked for in all of it" },
+  "screen.document.names-in-part": { en: "names could not be looked for in all of it" },
   "screen.document.names-means": {
     en: "Whom and what your team follows that this document names, and how each was matched.",
   },
@@ -3329,7 +3329,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-none-in-parts": {
     en: "Names were looked for in parts of it only, and none was matched to somebody or something your team follows.",
   },
-  "screen.document.names-not-looked": { en: "Names could not be looked for in it" },
+  "screen.document.names-not-looked": { en: "names could not be looked for in it" },
   "screen.document.names-not-there": { en: "Write the name as it stands in the passage you chose." },
   "screen.document.names-unasked": { en: "Nobody has had names looked for in it yet." },
   "screen.document.names-waiting": { en: "Names are being looked for in it." },
@@ -3374,7 +3374,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The places your team works in name no records system yet, so there is none to choose.",
   },
   "screen.document.part-of-page": { en: "Part of page {page}" },
-  "screen.document.reader-refused": { en: "The program that reads pictures of pages refused it" },
+  "screen.document.reader-refused": { en: "because the program that reads pictures of pages refused it" },
   "screen.document.stated": { en: "What members state of it" },
   "screen.document.stated-back": { en: "Taken back" },
   "screen.document.stated-back-on": { en: "Taken back on" },

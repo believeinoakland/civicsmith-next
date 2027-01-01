@@ -65,7 +65,7 @@ export const docket = vocabulary<Met>()({
   both: "The public docket, with a note in your team's record",
   not_told: "It is none of these, or you can't tell.",
   person: "Somebody gave it.",
-  no_one: "Nobody gave it, as when it was fetched.",
+  no_one: "No person gave it: an office did, a member took it from a public place, or it was fetched.",
   unstated: "Nobody has said yet whether somebody gave it.",
   document_not_in_use: "Its document is held back, or waits for its safety check.",
   document_limited: "Its document is limited to certain projects.",

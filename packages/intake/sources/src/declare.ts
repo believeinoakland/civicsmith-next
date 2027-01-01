@@ -73,7 +73,7 @@ const fields =
 
 const paged = { after: orNull(text), limit };
 const audience = oneOf("team", "public");
-const giver = either(fields({ source: text }), oneOf("someone_new", "no_one"));
+const giver = either(fields({ source: text }), fields({ office: text }), oneOf("someone_new", "no_one"));
 const revealed = either(
   fields({ kind: oneOf("name"), value: orNull(text) }),
   fields({

@@ -96,18 +96,25 @@ export const isReader = (row: Row): boolean => holds(row, { entry: drawn, member
 export const isLearnedFrom = (row: Row): boolean => holds(row, { entry: drawn, given: text });
 
 export const isGiver = (row: Row): boolean =>
-  holds(row, {
-    statement: drawn,
-    document,
-    arrival: text,
-    arrived: instant,
-    brought_by: none(actor),
-    pulled: flag,
-    source: none(source),
-    by_member: none(actor),
-    at: instant,
-    reason: none(text),
-  }) && (row.by_member === null) === (row.reason === null);
+  holds(
+    row,
+    {
+      statement: drawn,
+      document,
+      arrival: text,
+      arrived: instant,
+      brought_by: none(actor),
+      pulled: flag,
+      source: none(source),
+      by_member: none(actor),
+      at: instant,
+      reason: none(text),
+    },
+    // A part made before an office could be said to have given something has no such column.
+    { office: none(text) },
+  ) &&
+  (row.by_member === null) === (row.reason === null) &&
+  (row.office == null || row.source === null);
 
 /** The words of a statement: `who` and `how` both, or neither where nothing shows the document genuine. */
 export const isGenuineWords = (row: Row): boolean =>
