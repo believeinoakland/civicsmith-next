@@ -723,6 +723,32 @@ const countsInWords = (own: string): readonly Figure[] =>
     "counts",
   );
 
+// What bears a number, or is measured in time, and counts nobody: `section 4`, `within 5 days`.
+const NUMBERED =
+  /(?<!\p{L})(?:sections?|sec\.|articles?|chapters?|titles?|rules?|items?|pages?|pp?\.|paragraphs?|parts?|lines?|clauses?|exhibits?|tables?|figures?|steps?|wards?|districts?|numbers?|nos?\.|§{1,2}) ?\d+(?:[.:(-]?[\p{L}\p{Nd}]+\)?)*/giu;
+const IN_TIME = new RegExp(
+  `(?<![\\p{L}\\p{Nd}.,])(?:\\d+(?:\\.\\d+)?|${NUMBER_WORD})[ -](?:(?:business|working|calendar|full) )?(?:days?|weeks?|months?|years?|hours?|minutes?)(?![\\p{L}])`,
+  "giu",
+);
+// `one` is most often another word for a thing just named, or stands in `no one` and `one another`.
+const ONE =
+  /(?<![\p{L}-])(?<!(?:no|any|every|some|each|this|that|the|which) )one(?!\p{L}|-\p{L}| (?:another|hundred|thousand|million|billion|trillion|dozen)(?!\p{L}))/giu;
+
+/** The whole numbers by which a sentence may count something in its author's own words, in figures or written out, each
+ *  with how it is said. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export function countsSaid(sentence: string): readonly { readonly said: string; readonly count: number }[] {
+  const own = ownWords(sentence).replace(NUMBERED, " ").replace(IN_TIME, " ");
+  const dates = [...datesIn(own)].sort((a, b) => a.from - b.from);
+  const found = [...figuresIn(own, dates, "stated"), ...figuresIn(own, dates, "counts")].flatMap(
+    ({ said, readings: [first] }) =>
+      first !== undefined && first.unit === null && /^-?\d+$/.test(first.value)
+        ? [{ said, count: Math.abs(Number(first.value)) }]
+        : [],
+  );
+  return [...found, ...[...own.matchAll(ONE)].map(([said]) => ({ said, count: 1 }))];
+}
+
 /** What evidence holds, ready to be asked. */
 export type Held = {
   readonly texts: Phrases;

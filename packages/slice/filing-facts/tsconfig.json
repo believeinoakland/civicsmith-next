@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/civil-time"
     },
     {
@@ -125,6 +128,9 @@
     },
     {
       "path": "../question-reading"
+    },
+    {
+      "path": "../renditions"
     },
     {
       "path": "../review-copies"

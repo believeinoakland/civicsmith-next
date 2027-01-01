@@ -380,12 +380,15 @@ export type Wanted =
    *  read then; the workbook can't travel whole; no cell of it gives a result; it comes to something else now, what it
    *  came to is kept only in part, and it is made again; or a frozen table of what an office did, or events that a member
    *  picked, lie beneath it (`ToldBy.ofActs` of `substrate/like-cases`), or whether they do can't be told, by which it
-   *  goes into no case: the finding rests on something else. */
+   *  goes into no case: the finding rests on something else. Or it goes by a column of people's race, ethnicity, sex, age
+   *  or the like, which a member called material to the case, and something that it was made of isn't known to have been
+   *  public (`people_list`): no figure of it stands in a case then, however large. */
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   // canon:fp4kz9 — What the case file holds
   | {
       readonly want: "calculation_stated";
       readonly calculation: Id<"CALC">;
-      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part" | "acts_table";
+      readonly why: "not_recomputed" | "not_whole" | "no_result" | "kept_in_part" | "acts_table" | "people_list";
     }
   /** A part of the case could not be read from the record, so it cannot be stated, nor stated to be empty. It stands
    *  beside what else is wanted of a part that isn't stated. */

@@ -46,7 +46,9 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const asked = await sheet(w, "asked.csv", [column("Race"), column("outcome")], ["B,denied", "W,granted"]);
+    // One that was public: of any other no figure stands in the case (`people-list.cases.ts`).
+    const columns = [column("Race"), column("outcome")];
+    const asked = await sheet(w, "asked.csv", columns, ["B,denied", "W,granted"], true);
     const recipe = (by: string) => ({
       method: "bio-calc/2",
       inputs: [{ name: "a", kind: "table" }],
@@ -70,7 +72,9 @@ export const Cases = casesObject({
         { to: "calculation", calculation },
       ];
       const person_facts = [{ key: "f", fact: "Race", why: "The rule is of it.", cites }];
-      assert.ok(!wants(await composed(w, draft, {}, "ann", { person_facts })).includes("person_facts_said"));
+      const said = await composed(w, draft, {}, "ann", { person_facts });
+      assert.ok(!wants(said).some((one) => ["person_facts_said", "calculation_stated"].includes(one)));
+      assert.equal(said.evidence.facts.calculations?.length, 1);
     }
   },
 

@@ -42,6 +42,8 @@ class Account {
   readonly reached: string[] = [];
   /** What its statements tell, at their end, of what put a breach right, once `statements` is read. */
   readonly cured: string[] = [];
+  /** The calculations from which an amount that it gives was worked out, once `consequences` is read. */
+  readonly calculations: Id<"CALC">[] = [];
   constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
     this.eyes = eyes;
     this.held = held;
@@ -146,6 +148,8 @@ class Account {
       return this.point("uncertain", extent.why.words === null ? who : `${who}: ${extent.why.words}`);
     }
     if (extent.state === "computed" && isAmountUnfound(extent)) return this.point("consequence", who);
+    if (extent.state === "computed" && extent.from !== null && "calculation" in extent.from)
+      this.calculations.push(extent.from.calculation);
     const each = "each" in measure ? (measure.each.words ?? "") : measure.in === "money" ? measure.currency : "";
     const amount = extent.state === "assessed" ? ends(extent.least, extent.most) : figureIn(extent.value);
     const how = extent.state === "assessed" ? extent.how.words : null;
@@ -195,7 +199,8 @@ function figureIn(value: Computed["value"]): string | null {
 }
 
 /** A determination that the call may see, with its points, as far as it may see them, and whom its harms of an unknown
- *  size `reached`, and what its statements tell of what put a breach right (`cured`). */
+ *  size `reached`, what its statements tell of what put a breach right (`cured`), and the `calculations` from which its
+ *  harms' amounts come. */
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
@@ -205,7 +210,8 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
-  return { held: held.value, points, reached: account.reached, cured: account.cured };
+  const { reached, cured, calculations } = account;
+  return { held: held.value, points, reached, cured, calculations };
 }
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it

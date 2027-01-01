@@ -9051,6 +9051,9 @@ importers:
 
   packages/slice/filing-facts:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
@@ -9150,6 +9153,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../renditions
       '@civicsmith/slice-review-copies':
         specifier: workspace:*
         version: link:../review-copies
@@ -9181,9 +9187,6 @@ importers:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
-      '@civicsmith/found-calc':
-        specifier: workspace:*
-        version: link:../../found/calc
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -9280,9 +9283,6 @@ importers:
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation
-      '@civicsmith/slice-renditions':
-        specifier: workspace:*
-        version: link:../renditions
       '@civicsmith/slice-standing-acts':
         specifier: workspace:*
         version: link:../standing-acts
