@@ -2,7 +2,7 @@
 
 import type * as Determinations from "@civicsmith/slice-determinations";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
-import { EVENT_WITHDRAWN } from "../twice-screens.ts";
+import { ACT_GONE, EVENT_WITHDRAWN } from "../twice-screens.ts";
 
 /** What a refusal tells as a fact of its own: which field of what was given is at fault, and why an edition is
  *  not taken; and that what stands behind a figure is out of date. The contract has no type of any. */
@@ -123,4 +123,5 @@ export const determinationsCureBecause = vocabulary<Codes<At<Determinations.Cure
   not_the_office: "Nothing recorded shows any more that the document is the office's own.",
   order_untold: "The dates don't show any more that this came after the act.",
   event_withdrawn: EVENT_WITHDRAWN,
+  act_gone: ACT_GONE,
 });

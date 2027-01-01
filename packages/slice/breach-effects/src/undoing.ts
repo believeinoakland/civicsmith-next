@@ -20,9 +20,9 @@ import {
   EVENTS_CONCERNING_MAX,
   type Event,
   type EventId,
-  eventDateHeld,
   eventListed,
   eventsConcerning,
+  isDayUnfound,
   type Role,
   statedOrder,
 } from "@civicsmith/substrate-time";
@@ -78,7 +78,7 @@ export function ownBy(
   const { time } = state.given;
   const office = officeNow(state, act.office);
   for (const named of new Set([office, act.office]))
-    for (let from = firstDay(eventDateHeld(time, act.event)); ; ) {
+    for (let from = firstDay(dateHeld(state, act.event)); ; ) {
       const read = eventsConcerning(time, ctx, named, null, EVENTS_CONCERNING_MAX, { from, to: null });
       if (!read.ok) break;
       const found = read.value.events.find(
@@ -137,14 +137,19 @@ function orderTo(state: State, ctx: CallContext, document: string, act: string, 
   const [paper, day] = [document as DocumentId, act as string as DocumentId];
   return statedOrder(state.given.time, ctx, [paper, day])(paper, { document: day, byMember: on });
 }
+/** The day an event gives, as a call sees it: none where the words cited for it were found not to give it, since such a day
+ *  orders nothing. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export function dateSeen(state: State, ctx: CallContext, event: string): When {
+  const { time } = state.given;
+  const seen = eventListed(time, ctx, eventNow(state, event));
+  return seen === null || isDayUnfound(time, ctx, seen) ? null : dateGiven(seen);
+}
+/** The same by all that is held. */
+export const dateHeld = (state: State, event: string): When => dateSeen(state, state.given.whole(), event);
 /** Whether a document is dated after an act, whoever asks. */
 export const isDatedAfter = (state: State, document: string, { event }: InLine): boolean =>
-  orderTo(state, state.given.whole(), document, event, eventDateHeld(state.given.time, event)) === "later";
-/** The day an event gives, as a call sees it. */
-export function dateSeen(state: State, ctx: CallContext, event: string): When {
-  const seen = eventListed(state.given.time, ctx, eventNow(state, event));
-  return seen === null ? null : dateGiven(seen);
-}
+  orderTo(state, state.given.whole(), document, event, dateHeld(state, event)) === "later";
 /** The same as a call sees both dates. */
 export const orderSeen = (state: State, ctx: CallContext, document: string, { event }: InLine) =>
   orderTo(state, ctx, document, event, dateSeen(state, ctx, event));

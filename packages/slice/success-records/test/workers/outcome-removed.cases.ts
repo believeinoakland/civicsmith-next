@@ -255,7 +255,7 @@ export const Cases = casesObject({
     const { carried, told } = await carriedOut(w, its, [{ cure: await cured(w, its, determination) }]);
     assert.deepEqual([await told("ann"), await told("bo")], [[], []]);
     await purge(w, document);
-    const gone = [[carried[0], "cure", "undetermined", null]];
+    const gone = [[carried[0], "cure", "undetermined", its.id]];
     assert.deepEqual([await told("ann"), await told("bo")], [gone, gone]);
   },
 });

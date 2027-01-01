@@ -186,8 +186,8 @@ export function cureLaid(state: State, { kind, id }: Subject): readonly Evidence
   return actShownBy(state, { ...later, act: { ...later.act, shownBy: [] }, norms }).map((piece) => ({ piece }));
 }
 /** Whether a cure or a harm holds to a call as far as the events go that it could see: where one was withdrawn for it, as
- *  recorded by mistake, neither does, whether or not a paper out of its sight still holds that event, since an answer that
- *  differed by it would tell of the paper. */
+ *  recorded by mistake, or every paper went by which it knew one, neither does, whether or not a paper out of its sight still
+ *  holds that event, since an answer that differed by it would tell of the paper. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }: Subject): boolean {
   if (kind === "cure") {
@@ -195,9 +195,9 @@ function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }:
     return !cure.ok || cure.value.stands;
   }
   const part = consequenceOf(effects, ctx, id);
-  return !part.ok || !part.value.stirred.includes("event_withdrawn");
+  return !part.ok || !part.value.stirred.some((one) => one === "event_withdrawn" || one === "act_gone");
 }
-/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn for the call, or the one
+/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn or gone for the call, or the one
  *  by which the document that shows the act undone is told as the office's own, where another paper alone holds that still.
  *  Who sees that paper alone can have carried it then, so that it would tell of the paper, as a cure or a harm recorded
  *  since does (`cureOf`, `consequenceOf`). */

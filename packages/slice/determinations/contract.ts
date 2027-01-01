@@ -842,24 +842,24 @@ export type Standing =
 
 /** A cure as it is read: `breach`, the determination of the breach; `by`, what cured it, by which alone the two kinds are
  *  told apart: `followed`, the determination of a later act that followed the norm, or `undone`, the piece of the office's
- *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as written there,
+ *  own document that shows the act itself undone, with the day `on` that it gives of itself, as written there,
  *  `null` where that can't be told now. An act undone is never told as the norm followed. That the document says so
- *  is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now, `null` for
+ *  is the word of who linked it. `part` is the part of the norm that was broken, as the breach reads now, `null` for
  *  all of it and where the norm is withheld or nothing is stated of it: a later act cures only where it followed it on
  *  every part that was broken (`broken` of `NormHeld`). A piece whose document is gone for good has an empty address.
  *
  *  Whether it `stands` is the rule of `slice/breach-effects` (what cures a breach). `because` says why one that nobody
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
  *  nor `followed` of the later act on every such part; `document_gone`, the passage can't be read now;
- *  `not_the_office`, the record no longer tells that the document is the office's own; `order_untold`, the dates no longer
+ *  `not_the_office`, the record no longer tells that it is the office's own; `order_untold`, the dates no longer
  *  leave it after the breach, or the two acts were found to be one; `event_withdrawn`, the event of either act was withdrawn
- *  for the call, and how its norm reads now isn't told; or `null`. `withheld`, whether the norm is withheld,
- *  with its portion, or a date without which the order of the two reads otherwise.
+ *  for the call, or `act_gone`, is `gone` for it (`ActToCall`), and how its norm reads now isn't told; or `null`. `withheld`,
+ *  whether the norm is, with its portion, or a date without which the order of the two reads otherwise.
  *
  *  A cure is as none to a call that may not see what cured it: the later act's determination, or the document. So is one
  *  where something of how the norm of either act reads, or once read, is withheld from the call (`NormRead.withheld`)
- *  and it isn't told both that the one wasn't followed and that the other was, which a cure tells, nor was before that
- *  act's event was withdrawn; the determination of that act says that something is withheld. */
+ *  and it isn't told both that the one wasn't followed and that the other was, which a cure tells, nor was until that
+ *  act's event went so; the determination of that act says that something is withheld. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:c3fsvd — Cure
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
@@ -882,6 +882,7 @@ export type CureShown = {
     | "not_the_office"
     | "order_untold"
     | "event_withdrawn"
+    | "act_gone"
     | null;
   readonly withheld: boolean;
 };
@@ -1568,8 +1569,8 @@ export type ActToCall = "seen" | "unknown" | "gone" | { readonly withdrawn: Inst
 /** Takes an id from outside, and returns the determination, where the call may see it, with its project's `gate`; the
  *  documents of its norms' text kept from the call; `seesAct`, whether its event is `seen`; `act`, what became of that;
  *  `mayTell`, whether the call may be told that a norm reads so for the act, or once did: it is told so now, or nothing of
- *  how it reads, or once read, is withheld from it; never where the event was withdrawn for it; `toldBefore`, when that
- *  was, if it might be told so until then; and `line`, those told to be of its act. */
+ *  how it reads, or once read, is withheld from it; never where the event isn't `seen`; `toldBefore`, when that was
+ *  withdrawn or gone, if it might be told so until then; and `line`, those told to be of its act. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (

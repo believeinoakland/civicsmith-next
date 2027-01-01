@@ -132,6 +132,13 @@ export function isCureGone(state: State, project: Id<string>, { event, document 
   if (document === null) return is !== "counts";
   return is === "withdrawn" && countsIn(state, project, document.id) && !document.isOwnStill;
 }
+/** Whether a cure goes by a later act of which a case of a project has nothing (`isActLost`), whatever a paper out of some
+ *  owner's sight attests. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isLaterLost(state: State, project: Id<string>, cure: string): boolean {
+  const read = cureOf(state.given.effects, state.given.whole(), cure);
+  return read.ok && "followed" in read.value.by && isActLost(state, project, read.value.by.followed);
+}
 type Norm = { readonly norm: string | null; readonly portion: string | null };
 export const linkedTo = (
   state: State,
@@ -164,7 +171,9 @@ function holdingBack(
     !gone.has(one) &&
     eventIs(state, project, one.event) === "counts" &&
     (one.document === null || countsIn(state, project, one.document.id)) &&
-    outcomeStands(state.given.effects, one.cure)?.stands === true;
+    outcomeStands(state.given.effects, one.cure)?.stands === true &&
+    // Asked last: of one that rests on a held finding it would ask the case in turn.
+    !isLaterLost(state, project, one.cure);
   return linked.some(isOther) ? [] : [...gone];
 }
 export const isBreachHeldBack = (...asked: Parameters<typeof holdingBack>): boolean => holdingBack(...asked).length > 0;
@@ -219,10 +228,7 @@ export function outcomeLost(state: State, project: Id<string>, of: Subject): "br
   if (!read.ok) return null;
   const breach = "breach" in read.value ? read.value.breach : read.value.determination;
   if (isActLost(state, project, breach)) return "breach";
-  const isLater = "by" in read.value && typeof read.value.by === "object" && "followed" in read.value.by;
-  return isLater && isActLost(state, project, (read.value.by as { readonly followed: string }).followed)
-    ? "later"
-    : null;
+  return of.kind === "cure" && isLaterLost(state, project, of.id) ? "later" : null;
 }
 /** The same of a cure's own event alone, whatever became of the act's. */
 export function cureGone(

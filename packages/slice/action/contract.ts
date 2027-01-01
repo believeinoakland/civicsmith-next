@@ -597,8 +597,9 @@ export const curesOutside: (
   ctx: CallContext,
   of: Pick<StatementKept, "determination" | "norm" | "portion">,
 ) => CuresOutside = curesOutsideImpl;
-/** Takes the same, and returns whether the call sees a cure of that breach that not all its project sees, where none stands that
- *  all do, so that nothing that goes out says anything of any. It is told to that call alone. */
+/** Takes the same, and returns whether the call sees a cure of that breach that not all its project sees, or of which nothing tells
+ *  any more whether it put the breach right (`apart` of `curesBeside`), where none stands that all see, so that nothing that
+ *  goes out says anything of any. It is told to that call alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isCuredApart: (
   actions: Actions,

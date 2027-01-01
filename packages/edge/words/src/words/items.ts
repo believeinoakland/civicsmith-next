@@ -714,7 +714,7 @@ export const ITEMS = {
     name: "An approved letter that you know more of",
     says: {
       approved_rule_put_right:
-        "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
+        "An approved letter speaks of a rule that was not followed, and something you can see was linked as what put that right. Not everyone in the project that looked into the act sees it, or the record doesn't show it any more, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
       approved_rule_otherwise:
         "An approved letter speaks of a rule, and something you can see disagrees with it about that rule, or leaves it in doubt. Not everyone in the project that looked into the act sees it, so the letter doesn't say so, and whoever wrote it may be unaware of it. Look at the letter before it goes out. Only owners of the letter's project who can see it are told of this here. If you ask for the letter to wait, its writer can tell that there is a reason.",
       approved_rests_moved:

@@ -69,8 +69,8 @@ export function whyOver(
     if (!cure.ok) return outFor("over");
     const { ended, because, by } = cure.value;
     if (ended !== null) return outFor("cure_ended");
-    // Nothing that all of the project see attests the act any more. Who reads the cure still sees another paper of it, by which
-    // the evidence shows what it did: no case can state it, and that it shows otherwise now would be untrue.
+    // Nothing that all of the project see attests the act any more, and that the evidence shows otherwise now would be untrue. A
+    // case tells it as shown no more (`for-cases.ts`).
     if (lost !== null) return outFor("breach_not_stated");
     const why = STANDS_NOT[because ?? ""] ?? "over";
     const isOfPaper = "undone" in by && (why === "not_the_office" || why === "passage_gone");

@@ -3,7 +3,7 @@
 import type * as BreachEffects from "@civicsmith/slice-breach-effects";
 import type * as Determinations from "@civicsmith/slice-determinations";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
-import { EVENT_WITHDRAWN } from "../twice-screens.ts";
+import { ACT_GONE, EVENT_WITHDRAWN } from "../twice-screens.ts";
 
 /** What a refusal tells as a fact of its own: which field of what was given is at fault, and why a cure is not taken; and
  *  that what stands behind a figure is out of date. The contract has no type of any. */
@@ -51,6 +51,7 @@ export const breachEffects = vocabulary<Met | Told>()({
   figure_moved: "A figure it rests on has changed.",
   flagged: "Something it cites has changed.",
   event_withdrawn: EVENT_WITHDRAWN,
+  act_gone: ACT_GONE,
   expunged: "Removed for good",
   source: "Withheld, since it would tell of a source",
 

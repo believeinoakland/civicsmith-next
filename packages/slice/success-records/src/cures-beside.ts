@@ -7,6 +7,7 @@ import { type CureShown, type DeterminationId, determinationSight } from "@civic
 import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { countsIn } from "./held.ts";
+import { heldSeen } from "./once.ts";
 import { ownSight } from "./own-acts.ts";
 import { State } from "./state.ts";
 import { cureIs, eventIs, inLine, isCureGone, linkedTo, mayTellWithdrawn } from "./withdrawn.ts";
@@ -20,7 +21,21 @@ export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, 
   const project: Id<string> | undefined = inLine(state, determination)?.project;
   if (project === undefined) return { stand: [], withdrawn: false, isTold: true, apart: [] };
   const own = ownSight(state, project);
-  const isSeen = (cure: CureShown["cure"]): boolean => cureOf(effects, ctx, cure).ok;
+  const seenAs = (cure: CureShown["cure"]): CureShown | null => {
+    const seen = cureOf(effects, ctx, cure);
+    return seen.ok ? seen.value : null;
+  };
+  const isSeen = (cure: CureShown["cure"]): boolean => seenAs(cure) !== null;
+  /** Whether a cure that stands no more may have put the breach right still: what it went by was withdrawn or is gone for the
+   *  call, or doesn't tell it now, and the later act isn't shown not to have followed the rule. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isLeftOpen = ({ because, by }: CureShown): boolean => {
+    if (because === null || because === "breach_reads_otherwise") return false;
+    if (because !== "act_reads_otherwise" || !("followed" in by)) return true;
+    const later = heldSeen(state, ctx, by.followed);
+    const reads = later?.norms.find((one) => one.norm === norm && one.portion === portion)?.reads;
+    return later?.standing.is === "undetermined" || (reads !== "not_followed" && reads !== "asked_nothing");
+  };
   // One by a later act whose event not all the project sees, or knew before that was joined to one that all see, isn't told
   // to all either: who didn't know it would else be refused the breach for a cure that nothing tells them of.
   const isLaterOfAll = ({ by }: CureShown): boolean =>
@@ -42,7 +57,10 @@ export const curesBeside: typeof C.curesBeside = (handle, ctx, { determination, 
     const isOfAll = isSeenByAll && !isSince;
     if (isOfAll && isGone && cureIs(state, project, one) === "withdrawn") gone.push(one);
     else if (isOfAll && !isGone && value.stands && isShown && isLaterOfAll(value)) stand.push(value);
-    else if ((isGone || value.stands) && isSeen(one.cure)) apart.push(value);
+    else {
+      const seen = seenAs(one.cure);
+      if (seen !== null && (isGone || value.stands || isLeftOpen(seen))) apart.push(seen);
+    }
   }
   const isWithdrawn = stand.length === 0 && gone.length > 0;
   return {
