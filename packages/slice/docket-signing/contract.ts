@@ -916,8 +916,12 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
 
 /** What an owner is told before a deletion:
  *  - `document`: for a document, each edition it goes from, by number, the fingerprint that one states of it, and the
- *    findings there that rest on it, whose conclusions are not changed; and whether that edition's own signed words
- *    still quote it or say what it held: `readable`, or `none` found. Those words stay in the signed text. Then each
+ *    findings there that rest on it, whose conclusions are not changed; `rules`, those of which an outcome stated there
+ *    was worked out from it, each as the text cites it, once however many acts it is set beside: the outcome stays as it was
+ *    signed, without its ground; whether that edition's own signed words still quote it, cite it or say what it held,
+ *    in any part of the text, which is `readable`, or `untold`, where none does by its fingerprint and words that
+ *    somebody wrote of it can't be told; and `titled`, whether its title stands there. Those words stay in the signed
+ *    text. Then each
  *    other fingerprint it stands under (`OtherForm`); and `neverWhole`, always `true`: none of these editions can ever
  *    again be checked whole. It is `null` for anything else;
  *  - `goes`: how many files the team's copy would no longer hold;
@@ -949,7 +953,9 @@ export type DeletionTold = {
       readonly edition: number;
       readonly material: Sha256Hex;
       readonly findings: readonly Id<"INQ">[];
-      readonly ownWords: "readable" | "none";
+      readonly rules: readonly { readonly citedAs: string; readonly portion: string | null }[];
+      readonly ownWords: "readable" | "untold";
+      readonly titled: boolean;
     }[];
     readonly otherForms: readonly OtherForm[];
     readonly neverWhole: true;

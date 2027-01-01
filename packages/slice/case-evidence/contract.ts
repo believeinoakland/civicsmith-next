@@ -693,8 +693,8 @@ export type FileBehind = { readonly sha256: Sha256Hex } & (
  *  - `unseen`: the call may not see it, or it can't be told whether it could. Nothing else is said, and the package
  *    above says no more than that something is out of the caller's sight; and of one that a determination alone brings
  *    not even that, but only that no outcome is stated.
- *  - `gone`: it was expunged, and the removal says that the call could have seen it (`documentsGone` of
- *    `intake/withholding`); where that isn't told it reads `unseen`.
+ *  - `gone`: it was expunged, and the call could see it as it went (`thingsSeen` of `slice/project-stances`); where
+ *    nobody may be told that, as after a purge, it reads `unseen`.
  *  - `unread`: something of it could not be read, so none of it is stated; `limitedUncited` as below.
  *  - otherwise what it is; the record's own digest, for judging by and never to be stated where `sealed`; the
  *    fingerprint the case states, which is the sealed one (`originalSeal` of `slice/renditions`) wherever a copy that

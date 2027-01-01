@@ -64,6 +64,7 @@ import {
   valueIn,
   way,
 } from "./parts.ts";
+import { ruleCalled } from "./rules-stated.ts";
 
 const NAMESPACE: typeof NS_DOCKET = "bio-docket";
 type Prepared = Answer<"prepareEntry">;
@@ -192,9 +193,12 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
     contacts.found.length === 0 ? null : said("screen.docket.told-contacts"),
     ...contacts.found.map((one) => line(called(one.words), said(codeWord("docket-signing", one.is)))),
     contacts.readsStreets ? null : said("screen.docket.told-no-streets"),
-    copy === null ? null : said("screen.docket.told-copy"),
+    copy === null ? null : said("screen.docket.told-copy-look"),
     copy?.signedIn ? said("screen.docket.told-signed-in") : null,
-    copy?.supplied ? said("screen.docket.told-supplied") : null,
+    // What was made from it has none of what the file itself may hold hidden, as the next line says.
+    copy?.supplied
+      ? said(copy.cleaned === null ? "screen.docket.told-supplied" : "screen.docket.told-supplied-copy")
+      : null,
     copy == null || copy.cleaned === null ? null : said(codeWord("public-docket", copy.cleaned)),
     copy?.cleaned === "cleaned_copy" ? said("screen.case.cleaned-without") : null,
     copy?.cleaned === "cleaned_copy" ? said("screen.case.cleaned-may-hold") : null,
@@ -242,14 +246,25 @@ const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }
                 beneath: line(
                   identifier(one.material),
                   said(codeWord("docket-signing.deletion-told.own-words", one.ownWords)),
+                  one.titled ? said("screen.docket.delete-title") : null,
                 ),
-                says:
+                says: together(
+                  one.rules.length === 0
+                    ? null
+                    : sentences(
+                        said("screen.docket.delete-rules"),
+                        joined(
+                          one.rules.map(({ citedAs, portion }) => ruleCalled(citedAs, portion)),
+                          "; ",
+                        ),
+                      ),
                   one.findings.length === 0
                     ? small(said("screen.docket.delete-no-finding"))
                     : sentences(
                         said("screen.docket.delete-findings"),
                         joined(one.findings.map((id) => findingNamed(view, id))),
                       ),
+                ),
               }),
             ),
           ),

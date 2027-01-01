@@ -122,6 +122,8 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type {
+  ContactSaid,
+  ContactsLooked,
   DocketDocuments,
   DocumentBar,
   DocumentGoes,
@@ -317,7 +319,8 @@ export type FiledWhere =
 export type HomeDetails = "none" | "not_to_show";
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
- *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
+ *  it came from, as the public docket is to say it, or `null` for the address the document was captured at, and, of what
+ *  was sent by the docket's own form and is no reaction, for just that; whether it
  *  contests the edition; whether, as the member reads it, it names a private person; and where it goes. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
@@ -343,6 +346,10 @@ type FromOutside<From extends EntryFrom> = {
  *  - an outcome and a disclosure also say what their document prints of anyone's home (`HomeDetailsPrinted` of
  *    `slice/docket-documents`), or `null` where nobody has looked yet or there is no document.
  *
+ *  `looked`, of any but a reaction, is left out until a member says of something that a machine found in the document why
+ *  it is no person's home address or telephone number (`FilingShown`, `contacts`): each by its key, with why. What is
+ *  stated anew states these again, or takes them back.
+ *
  *  `drafted` marks words that began as a machine's draft. A reason never has one. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -360,10 +367,13 @@ export type FilingStated = {
       readonly kind: "response";
       readonly inPlaceOf: FilingId | null;
       readonly homeDetails: HomeDetails;
+      readonly looked?: readonly ContactSaid[];
     } & FromOutside<EntryFrom>)
-  | ({ readonly kind: "statement"; readonly homeDetails: HomeDetails } & FromOutside<
-      Extract<EntryFrom, { who: "subject" | "holder" }>
-    >)
+  | ({
+      readonly kind: "statement";
+      readonly homeDetails: HomeDetails;
+      readonly looked?: readonly ContactSaid[];
+    } & FromOutside<Extract<EntryFrom, { who: "subject" | "holder" }>>)
   | ({
       readonly kind: "reaction";
       readonly summary: { readonly words: string; readonly drafted: DraftMark | null } | null;
@@ -376,6 +386,7 @@ export type FilingStated = {
       readonly drafted: DraftMark | null;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
+      readonly looked?: readonly ContactSaid[];
     }
   | {
       readonly kind: "disclosure";
@@ -383,6 +394,7 @@ export type FilingStated = {
       readonly drafted: DraftMark | null;
       readonly origin: string | null;
       readonly printed: HomeDetailsPrinted | null;
+      readonly looked?: readonly ContactSaid[];
     }
 );
 
@@ -744,7 +756,11 @@ export type FilingSeen = Branded<string, "FilingSeen">;
  *  outside, `null` for any other, and where a purge took the copy it was said on; the document it rests on, `null` for
  *  none and for one that a purge took; the item it was sent as, where its contact is; for one with a document, its
  *  capture's grade and archive copy, which of one captured from a public archive is the copy there; how it was found;
- *  who filed it and when; how it stands, and what keeps it from being placed; the look at its document that it
+ *  who filed it and when; how it stands, and what keeps it from being placed; `contacts`, what a machine found in its
+ *  document that reads as a street address or a telephone number, and why each is no person's (`ContactsLooked` of
+ *  `slice/docket-documents`), `null` where none is looked for, and in a list (`filings`, `filingsOwed`), which looks
+ *  through no document, so that its `bars` don't tell `contact_unsaid` or `contacts_not_looked` either: `readFiling`
+ *  and `mayPublish` do; the look at its document that it
  *  waits for (`LookAsked` of `slice/docket-documents`); the day its sender withdrew it, where a withdrawal
  *  stands, else `null`; `senderUntold` and `withdrawnOnce`, as `MayPublish` has them, `false` for anything but a
  *  response; whether the docket owes it; its mark of pressure; the case's project, by its id; and how it stood when
@@ -778,6 +794,7 @@ export type FilingShown = {
   readonly pressure: Pressure | null;
   readonly project: Id<string>;
   readonly seen: FilingSeen;
+  readonly contacts: ContactsLooked | null;
 } & LookAsked;
 
 /** No filing has that id, or it rests on a document the call may not see: both answer alike (rule: who sees a filing). */
@@ -1087,7 +1104,7 @@ export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Ou
 
 /** A filing that waits for an owner: its place in the order filed, which is shown to nobody; who it is from, by name,
  *  `null` where that was expunged or isn't told, and for a kind that has none; since when; whether the docket owes it, or
- *  a member only chose to have it public; and the rest as `FilingShown` has it. */
+ *  a member only chose to have it public; and the rest as `FilingShown` has it in a list. */
 export type FilingDue = {
   readonly position: DocketPosition;
   readonly filing: FilingId;

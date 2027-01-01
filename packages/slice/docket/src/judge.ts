@@ -114,11 +114,13 @@ const first = <K extends string>(...refusals: readonly Refusal<K>[]): Refusal<K>
 function textsRefused(states: C.FilingStated): Refusal<C.TextMalformed> {
   const reason = textRefused("reason", states.reason);
   const origin = states.origin === null ? null : textRefused("origin", states.origin);
+  const looked = states.kind === "reaction" ? [] : (states.looked ?? []).map(({ why }) => textRefused("why", why));
   if (states.kind === "outcome" || states.kind === "disclosure")
-    return first(reason, origin, textRefused("says", states.says), placeRefused(states.printed));
+    return first(reason, origin, textRefused("says", states.says), placeRefused(states.printed), ...looked);
   return first(
     reason,
     origin,
+    ...looked,
     states.where.on === "both" ? textRefused("note", states.where.note) : null,
     states.kind === "reaction" && states.summary !== null ? textRefused("summary", states.summary.words) : null,
   );

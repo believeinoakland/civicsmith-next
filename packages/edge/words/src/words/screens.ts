@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
@@ -12772,10 +12773,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.open-case": { en: "The published case" },
   "screen.docket.open-entry": { en: "Open the entry" },
   "screen.docket.open-public": { en: "The docket as anyone reads it" },
-  "screen.docket.origin": { en: "Where it came from (optional)" },
-  "screen.docket.origin-help": {
-    en: "As the public docket is to say it. If you leave it empty, it is the address your team took the document from.",
-  },
   "screen.docket.origin-is": { en: "Where it came from" },
   "screen.docket.origin-none": { en: "The address its document was taken from, if there is one" },
   "screen.docket.other-side-hidden": {
@@ -12957,9 +12954,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.tell-them": { en: "If you file this for somebody, tell them first:" },
   "screen.docket.told-contacts": {
     en: "These words read as a phone number or an address. An office's may stand, and no person's may:",
-  },
-  "screen.docket.told-copy": {
-    en: "It carries a copy of a document. Look through that document for a person's home address or phone number.",
   },
   "screen.docket.told-final": { en: "It can never be taken back." },
   "screen.docket.told-lacks-target": {
@@ -14393,6 +14387,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
+    | keyof typeof DOCKET_TOLD_SCREEN_WORDS
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
@@ -14418,6 +14413,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
+  typeof DOCKET_TOLD_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
@@ -14439,6 +14435,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
+  ...DOCKET_TOLD_SCREEN_WORDS,
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,

@@ -147,6 +147,7 @@ import {
   inboxItem as inboxItemImpl,
   knock as knockImpl,
   knocksTurnedAway as knocksTurnedAwayImpl,
+  messagesNaming as messagesNamingImpl,
   pullItem as pullItemImpl,
   returnItem as returnItemImpl,
   setGatekeeper as setGatekeeperImpl,
@@ -721,6 +722,23 @@ export const inboxItem: Op<
   ArgumentsMalformed | NotASession | ItemUnknown,
   "look"
 > = inboxItemImpl;
+
+/** Takes an item, whose id its sender has as their receipt's number, or a document, which stands for each item that the
+ *  call may see whose file it is; and answers the items sent by people with no account, the newest first and at most 200,
+ *  each by the first 200 numbers in it,
+ *  that name such a number in what their sender typed or in a plain text that they handed over, as far as the call may see
+ *  them, a handled and a discarded one among them, until it is cleared. A number in any other file isn't found, nor one
+ *  in an item that came before this was looked for. Whoever names it is not known to be who sent the item, and what they
+ *  want with it a member reads: nothing is held back by it. Whether what is asked of is known isn't said. Admitted to a
+ *  member's session. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:m3nb22 — A count is a disclosure
+export const messagesNaming: Op<
+  { readonly of: string },
+  { readonly messages: readonly InboxId[] },
+  ArgumentsMalformed | NotASession,
+  "look"
+> = messagesNamingImpl;
 
 /** Takes the handle, the call's context and an item, and returns the file that waits with it, a discarded one's too
  *  until it is cleared; or refuses one that holds none, was pulled or was expunged, or whose file stayed behind in a

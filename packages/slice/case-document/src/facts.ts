@@ -4,7 +4,7 @@
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ChainFacts, CreditLevel, LegFacts, WithheldAs } from "@civicsmith/slice-basis";
 import type { CaseLeg, Material, RegisterExtract } from "@civicsmith/slice-case-facts";
-import type { CaseDocument, CaseLists } from "../contract.ts";
+import type { CaseDocument, CaseLists, CaseRule } from "../contract.ts";
 
 // How much each level says of who the member is, the least first.
 // canon:31kwke — Attribution level
@@ -40,6 +40,19 @@ export function capturesOf(lists: CaseLists, leg: CaseLeg): readonly Sha256Hex[]
     return [...new Set(inputs.flatMap(({ readFrom }) => readFrom))];
   }
   return [];
+}
+
+/** A rule gives each of its documents under the one name, wherever in it that stands. */
+export function documentsOfRule(rule: CaseRule): ReadonlySet<Sha256Hex> {
+  const found = new Set<Sha256Hex>();
+  const gather = (value: unknown): void => {
+    if (typeof value !== "object" || value === null) return;
+    for (const [name, one] of Object.entries(value))
+      if (name === "document" && typeof one === "string") found.add(one as Sha256Hex);
+      else gather(one);
+  };
+  if (!("none" in rule)) gather([rule.heldIn, rule.answers, rule.by]);
+  return found;
 }
 
 export const rowsOf = ({ travels }: Material): readonly RegisterExtract[] =>
