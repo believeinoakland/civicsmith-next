@@ -35,7 +35,7 @@ import { type Harm, harmOn, isNamedLater, type Judged, type Known, type MatterVi
 import { byWhom, line, lineApart, small, space, untold, wordsOf } from "./parts.ts";
 import { rightedForm } from "./righting.ts";
 import { valueShown } from "./rule.ts";
-import { isWithheld, partsNotFollowed, type Rule, ruleKey } from "./rule-seen.ts";
+import { isOfWithdrawn, isWithheld, partsNotFollowed, type Rule, ruleKey } from "./rule-seen.ts";
 import { ruleOf, speaksOf } from "./standing.ts";
 import { type HarmMade, harmPlace, NO_FIGURE, NOTHING_WAS, partPlace, type RightedMade } from "./telling-seen.ts";
 import { entityNamed, pieceShown, plain, questionNamed, shownBy, type Things } from "./things.ts";
@@ -353,9 +353,10 @@ function cameOf(
   takesPart: boolean,
 ): View | null {
   const { judged } = known;
-  if (isWithheld(one)) return null;
-  const all = harm.parts.filter((part) => isOf(part, one));
-  const cures = curesOf(judged, one);
+  const isKept = isWithheld(one);
+  const all = harm.parts.filter((part) => isOf(part, one) && (!isKept || isOfWithdrawn(part)));
+  const cures = curesOf(judged, one).filter((cure) => !isKept || isOfWithdrawn(cure));
+  if (isKept && all.length + cures.length === 0) return null;
   const may = mayAdd(judged, one);
   if (all.length + cures.length === 0 && !may) return null;
   const kept = keptHere(view, judged, one, all.length + cures.length > 0);
@@ -373,7 +374,7 @@ function cameOf(
   return layout(
     "stack",
     strong(ruleOf(known.things, one)),
-    may
+    may || isKept
       ? null
       : layout(
           "note",
@@ -442,7 +443,8 @@ const totalsShown = ({ totals, undetermined: open, unproven }: Harm): View | nul
       );
 
 /** What came of the act. That a part or a cure is there tells how its rule read, so of one whose answers are withheld
- *  nothing stands here, nor that anything does: the page has said that something is withheld. */
+ *  nothing stands here, nor that anything does: the page has said that something is withheld. What was told to the reader
+ *  before the act's event was withdrawn stands on, and says that. */
 // canon:cyhzyr — Matter
 // canon:m3nb22 — A count is a disclosure
 export function whatCameOfIt(view: MatterView, known: Known, takesPart: boolean): View | null {

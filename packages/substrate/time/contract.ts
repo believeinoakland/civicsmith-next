@@ -1271,8 +1271,8 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 
 /** Takes an event's id, and answers the ids that the event goes by: its own first, then
  *  each joined into it, with when it came to be one with each other (`joined`, by that one's id). What was kept by an id
- *  before `since` is of an event that the call never saw (`null`: all of it is the call's); `by` says it of each
- *  attestation by its documents, for whoever sees these alone. None for one it may not see. Internal: an id with a `since`
+ *  before `since` is of an event that the call didn't see then (`null`: all of it is the call's); `by` says it of each
+ *  attestation by its documents, for whoever sees these alone. None for one it never saw. Internal: an id with a `since`
  *  is named to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIdsSeen: (

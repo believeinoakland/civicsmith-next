@@ -3,6 +3,7 @@
 import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
 import { compareInstants, type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ClockHeld, courseOf, isDateUnfound, takeReminder } from "@civicsmith/slice-action-dates";
@@ -14,7 +15,7 @@ import type { ArgsOf } from "./declare.ts";
 import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.ts";
 import { type Door, doorOf, type Eyes, inSession, Withheld, wholeDoor } from "./sight.ts";
 import { judgeAhead, runIn, type State } from "./state.ts";
-import { OPTION_VERSION, REMINDER } from "./tables.ts";
+import { DAY_READ, OPTION_VERSION, REMINDER } from "./tables.ts";
 import { accept, dispositionTold, isObject, naming, refuse, telling } from "./values.ts";
 import { writtenAt } from "./words.ts";
 
@@ -190,6 +191,25 @@ export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withhe
     onClock: clock === null || !eyes.tellsOfSource(clock.clock) ? (clock?.clock ?? null) : withheld.of(null),
     reminder: door.reads === "sees" && over === null ? reminder : null,
   };
+}
+
+/** Keeps of each date of a plan's options whether the passage it cites was found not to give its day, as the whole record
+ *  has it, where something else is kept, so that it holds once that can't be told. Of a paper that the record holds no more
+ *  nobody can look, and nothing is kept. A read keeps nothing, whoever's it is. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function noteDays(tx: Transaction, state: State, plan: string): void {
+  const door = wholeDoor(state, plan);
+  for (const { option, version, states } of door?.rows.options ?? [])
+    for (const date of states.dates) {
+      const document = citedBy(date.basis);
+      if (door === null || document === null || !bundleHeld(state.given.record, document as Id<string>)) continue;
+      const missing = isByUnfound(door, date);
+      if (missing === (date.dayMissing === true)) continue;
+      runIn(
+        tx,
+        sql`INSERT INTO ${DAY_READ} (option, version, date, plan, missing) VALUES (${option}, ${version}, ${date.date}, ${plan}, ${missing ? 1 : 0}) ON CONFLICT (option, version, date) DO UPDATE SET missing = excluded.missing`,
+      );
+    }
 }
 
 // ---- reminders ----

@@ -916,7 +916,7 @@ export const occurrenceAt: (
  *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
  *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
- *  matched to it, with what dates that, and a paper of the event that it was matched to before a joining; the documents and events of the lines that its due date was counted by; and the
+ *  matched to it, with what dates that, and a paper that each event had as it was matched; the documents and events of the lines that its due date was counted by; and the
  *  calculation that counted as its evidence. A money fact whose document
  *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
  *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes the source's

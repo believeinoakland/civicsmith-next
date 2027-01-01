@@ -8,9 +8,14 @@
 
 import type { ScreenWord } from "./outside/screens.ts";
 
+/** What is said wherever something goes by an event that was withdrawn for the reader, of a harm and a cure too. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const EVENT_WITHDRAWN =
+  "The event this goes by was withdrawn, as recorded by mistake. Its page says who withdrew it, when and why, and there you can bring it back.";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TWICE_SCREEN_WORDS = {
   "screen.due-date.case": { en: "The case it arises in" },
+  "screen.matter.event-withdrawn": { en: EVENT_WITHDRAWN },
   "screen.money.in-question": { en: "Go to the project's questions" },
   "screen.money.in-question-says": {
     en: "Or cite its passage in a question, from the document's page. In that question an owner of the project can ask for a check by a member who is familiar with budgets, and you can keep your reading as a hunch.",

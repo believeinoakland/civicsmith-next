@@ -8,7 +8,7 @@ import { holdsOver, litigationHoldOf } from "@civicsmith/slice-litigation-holds"
 import { linksSeen, planWatches, type WatchLink } from "@civicsmith/slice-watches";
 import type * as C from "../contract.ts";
 import type { DoneAbout, StandsBy } from "./answers.ts";
-import { doneFor, isUntold, standsOf } from "./done.ts";
+import { doneFor, hasCureUntold, isUntold, standsOf } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import { isOver, phasesOf } from "./phases.ts";
 import type { MatterHeld, Named, ScenarioHeld } from "./rows.ts";
@@ -202,11 +202,12 @@ function escalationFor(eyes: Eyes, { about }: MatterHeld, held: Escalation | nul
   return its === undefined ? null : its.breach === null ? { ...held, ended: null } : held;
 }
 /** What a word on a matter turned on, for a call that sees the matter: a cure it may not see is left out, and nothing
- *  says so; anything else it may not see keeps the word from being told. */
+ *  says so, but for one whose event was withdrawn for it; anything else it may not see keeps the word from being told. */
 function standsFor(
   { rows, eyes }: Door,
   matter: MatterHeld,
   { done, actions, untold, escalation }: StoodHeld["matters"][number],
+  asOf: Instant,
 ): StandsBy & { readonly escalation: Escalation | null } {
   const seen = done.filter(({ by }) => eyes.sees(by, rows));
   const isKept = done.some((one) => one.did !== "cured" && !seen.includes(one));
@@ -218,6 +219,7 @@ function standsFor(
       action: untold.action || isKept || actions.some((action) => eyes.action(action) === null),
       escalation: untold.escalation || (its === null && escalation !== null),
       reads: untold.reads || ("determination" in matter.about && !eyes.tellsReading(matter.about)),
+      cure: !seen.some(({ did }) => did === "cured") && hasCureUntold(eyes, matter.about, asOf),
     },
   };
 }
@@ -250,7 +252,7 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
   const matters = held.matters.flatMap((one) => {
     const matter = rows.matter(one.matter);
     if (matter === null || !eyes.seesMatter(matter)) return withheld.without();
-    const by = standsFor(door, matter, one);
+    const by = standsFor(door, matter, one, held.asOf);
     if (isUntold(by.untold)) withheld.note();
     return [{ matter: one.matter, by }];
   });

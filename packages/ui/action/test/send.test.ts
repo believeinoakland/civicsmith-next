@@ -207,7 +207,7 @@ test("an option of a plan says what its action will say, asks why it goes first,
   assert.ok(!at("option_not_chosen").acts.includes("start_option"));
 });
 
-// canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
+// canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 test("what was said of a sentence goes on only while the words have it, and a reason that came since is looked at again", () => {
   const stands = (covers: boolean) => ({ stands: words("It only asks."), covers });
   const text = letter({

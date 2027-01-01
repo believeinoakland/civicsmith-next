@@ -5,7 +5,7 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import type { ActionId, EntryId, LawKey } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
-import { CLOCK, DEED, WORDS } from "./tables.ts";
+import { CLOCK, DAY_READ, DEED, WORDS } from "./tables.ts";
 import { jsonOf, textOf } from "./values.ts";
 
 /** Where something a member wrote is put away: the act that wrote it, and its place among what that act wrote. */
@@ -27,7 +27,7 @@ export type HeldClock = {
   readonly act: string;
   readonly entry: EntryId | null;
   readonly basis: C.ClockBasis;
-  /** Whether the passage its basis cites was found, as it was stated, not to give its day. */
+  /** Whether the passage its basis cites was found not to give its day, as it was stated or at a look since. */
   readonly dayMissing: boolean;
   /** The entry that states the day for the other side, or `null`. */
   readonly said: EntryId | null;
@@ -51,12 +51,13 @@ function heldClock(state: State, row: Row): HeldClock {
   const stated = deeds.find((one) => one.did === "date_stated");
   const last = deeds.findLast((one) => one.did === "date_settled");
   const why = textOf(last?.wrote);
+  const [since] = state.rows(sql`SELECT missing FROM ${DAY_READ} WHERE clock = ${row.clock as string}`);
   return {
     ...{ clock: row.clock, action: row.action, project: row.project, act: row.act, entry: row.entry, said: row.said },
     ...{ document: row.document, event: row.event, owedBy: row.owed_by, law: row.law, proposed: row.proposed },
     ...{ takesUp: row.takes_up, by: stated?.by_actor, at: stated?.at },
     basis: jsonOf<C.ClockBasis>(row.basis),
-    dayMissing: Number(row.day_missing) === 1,
+    dayMissing: Number(since?.missing ?? row.day_missing) === 1,
     settled:
       last === undefined || last.as_what === "open"
         ? null

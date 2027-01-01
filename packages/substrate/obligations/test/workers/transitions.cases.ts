@@ -802,7 +802,7 @@ export const Cases = casesObject({
       await matching("overTakenBack", null);
       await matching("dated", late);
       const last = {
-        ...{ opened: ["pm over 0", "pom over 1"], backBefore: ["pmpo live 1", passed] },
+        ...{ opened: ["pm over 0", passed], backBefore: ["pmpo live 1", passed] },
         ...{ backAsItPasses: taken, backAfter: taken },
         ...{ overSeen: ["pm over 0", "pmo live 1"], overTakenBack: ["pmo live 1", "pm over 0"] },
         dated: ["pom over 1", "pol over 1"],
