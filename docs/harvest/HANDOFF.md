@@ -34,7 +34,7 @@ Port B #25 lands it, on `claude/sm-b24-joint`; our three branches stand on its s
 |---|---|---|
 | claude/br-case-words 967e22a28b | A case no longer says as the sources' own a figure they lack; nobody is told of a move by a paper they can't see | handed over |
 | claude/br-clean b1dae42beb | A cleaned copy leaves out what a file says of itself (`cleanDocument`); built on an older head of claude/br-cover, 38b33d1f7d | handed over |
-| claude/br-cover | A covered name or address stands nowhere else in the copy (`nf0p5q7fz`, weight 1) | STATE-COVER |
+| claude/br-cover | A covered name or address stands nowhere else in the copy (`nf0p5q7fz`, weight 1) | head 0581488e8c, handed over, read three times |
 
 **Left for us:**
 1. **Our reading of Port B's `event_withdrawn` lines** in `slice/determinations`, `slice/success-records` and `slice/case-checks` (`moved.ts`) on `claude/sm-b25-withdraw`, once it names the head. To hold them against: the rows in `TOLD_BY_SOURCE` and `TELLS`; `eventMovesSeen` answers by it; `OF_TIME` in determinations, `isOfTime` in success-records.
@@ -50,7 +50,7 @@ Four walks, by `units/walk-case/plan.md` and `how.md`, two walkers at most. **Le
 
 ### 3. The notices of item 1387
 
-STATE-NOTICES
+364 of them are closed, 43 stand (`units/notices-1387/result.md`, lowest layer first): 30 are sentences in contracts that still tell the old rule of a hold, each put right when its package is next opened; 8 ask for what isn't built (locked copies taken out for a lawyer, the spirit of a law); `nsy37vbmy` closes with `n018fy9zm`
 
 Of its joint 27 are closed. Left were 104 that hold the new folds too, 274 that the folds alone raised, and `ncxmcpcwh`: each closes only where the code does what the folded text says (`units/notices-1387/`). **The 15 citations of `84qp3v`,** whose title changed, go by `canon package-keys` with the next landing that opens those packages.
 
