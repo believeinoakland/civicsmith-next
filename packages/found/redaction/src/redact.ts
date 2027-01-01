@@ -28,7 +28,7 @@ export async function redactFile(
     const asked = checkPlaces(places);
     const bytes = await bytesOf(source);
     const { format, mediaType, charset } = await formatOf(bytes, options.declaredType ?? null);
-    const passages = new Passages(options.mayStand, options.together);
+    const passages = new Passages(options);
     const leftOut = new Set<LeftOut>();
     const allow = options.shownElsewhere === "allow";
     const { yieldNow } = options;
@@ -56,7 +56,7 @@ export async function redactFile(
   } catch (e) {
     if (e instanceof Refused) return e.refusal;
     // A defect here is no reason to give a copy, and says nothing of the file: the copy was not shown to be clean.
-    return { ok: false, code: "removal_unproven", detail: "failed", place: null, shownAt: [] };
+    return { ok: false, code: "removal_unproven", detail: "failed", place: null, shownAt: [], stands: [] };
   }
 }
 

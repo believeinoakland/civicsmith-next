@@ -2976,7 +2976,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
-    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
+    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own, and stays when the original is removed.",
     protected: true,
   },
   "screen.document.copy-made-by": { en: "{member} asked for this copy on" },
@@ -3529,7 +3529,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.record-means": { en: "When this copy came in, how, and who gave it." },
   "screen.document.redact": { en: "Make a copy with parts covered" },
   "screen.document.redact-says": {
-    en: "The copy leaves out what you name, and says of each place why. The original stays as it is, for whoever may see it.",
+    en: "The copy leaves out what you name, and says of each place why. It also leaves out what the file says about itself, such as its author and title. The original stays as it is, for whoever may see it.",
   },
   "screen.document.redacted": { en: "This is a copy with parts covered." },
   "screen.document.refused-place": { en: "It is about number {number} of what you asked to cover." },
@@ -3626,9 +3626,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.share-yours": { en: "You hold it in confidence. Only you can share it or open it." },
   "screen.document.shell": { en: "Only the frame of the page was captured, without its text." },
   "screen.document.show": { en: "Show" },
-  "screen.document.shown-elsewhere": { en: "If the same words stand elsewhere in the document" },
-  "screen.document.shown-elsewhere-allow": {
-    en: "Leave them readable there. Otherwise no copy is made until they are covered too.",
+  "screen.document.shown-elsewhere": {
+    en: "No copy is made while something you covered can still be read elsewhere in the document. You are then asked of each: cover it there too, or say that it stays. A street address, a number or a name among the words counts by itself. In a document that wasn't public, what you cover as a home address or a way to reach somebody can't stay, unless you cover a whole page. Words in a picture aren't found.",
   },
   "screen.document.sign-account": { en: "Sign how you captured it" },
   "screen.document.sign-account-not": {
@@ -3647,14 +3646,29 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.stalled": { en: "Something keeps it from going on." },
   "screen.document.stand-beside": { en: "The two stand beside each other under Read it, further up this page." },
+  "screen.document.stands-places": { en: "Where it can still be read, in this many places: {count}" },
+  "screen.document.stands-untold": { en: "Something you covered that isn't words, such as a picture" },
+  "screen.document.stands-what": { en: "What can still be read there:" },
   "screen.document.stay": { en: "Stay here" },
   "screen.document.stay-means": { en: "Closes this, and opens nothing." },
+  "screen.document.stays": { en: "It stays readable" },
+  "screen.document.stays-all": { en: "All the words listed here stay readable" },
+  "screen.document.stays-all-means": {
+    en: "Says it of each of them, in every place. Nothing is made yet.",
+  },
+  "screen.document.stays-drop": { en: "Take that back" },
+  "screen.document.stays-drop-means": { en: "You are asked about it again. Nothing is made yet." },
+  "screen.document.stays-means": {
+    en: "Says it of these words in every place, however they are written there. Nothing is made yet.",
+  },
+  "screen.document.stays-not": { en: "This can't stay readable. Cover it in each place." },
+  "screen.document.stays-said": { en: "You said that these stay readable elsewhere in the copy:" },
   "screen.document.still-reading": { en: "The rest is still being read. It appears here as it comes." },
   "screen.document.still-shown": {
-    en: "Words you covered can still be read elsewhere in the copy, in this many places: {count}",
+    en: "Words you covered, or a name or a number among them, can still be read elsewhere in the copy, in this many places: {count}",
   },
   "screen.document.still-stands": {
-    en: "The words can still be read in these places. Cover each of them too, or say above that they may stay readable. What you say there of what is covered, and why, counts for each you add.",
+    en: "Something you covered can still be read in these places. Cover each of them too, or say further down of the words themselves that they stay readable. Where a page is named, covering it takes the whole page: to cover less, choose the words on the page instead. What you say there of what is covered, and why, counts for each you add.",
   },
   "screen.document.stop-using": { en: "Stop using this copy" },
   "screen.document.stop-using-says": {
@@ -11519,6 +11533,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.timeline-unseen": { en: "An event that you can't see is left out too, and stays left out." },
   "screen.case.unconfirmed": {
     en: "This was written before the last edition was published. Confirm it for this one, or change it.",
+  },
+  "screen.case.cleaned-without": {
+    en: "The copy leaves out the file's properties, such as its title, its author and its dates, and any digital signature. If it is a PDF, its bookmarks and the descriptions for people who can't see the page are gone too. The team holds the original.",
   },
   "screen.case.confirm": { en: "Confirm it for this edition" },
   "screen.case.again-last": { en: "What the last edition said" },

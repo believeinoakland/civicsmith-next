@@ -1017,7 +1017,7 @@ export const lastReport: (
  *  the flags on what this package keeps: on the selection, on the milestones, and on each account. Of each,
  *  what nobody looked at yet. One whose every cause is withheld from the caller is left out, and `withheld` says so, or
  *  `sourceWithheld` where it would tell of a source, as `stanceFlags` of `slice/project-stances` answers. One under
- *  which only acts stand that the caller may not be told of (`flagEventsSeen` there) is left out unsaid. */
+ *  which nothing stands that the caller may be told of (`flagEventsSeen` there) is left out unsaid. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const journalFlags: (
   joining: JournalForProjects,

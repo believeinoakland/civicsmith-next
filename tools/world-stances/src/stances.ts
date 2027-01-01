@@ -15,6 +15,7 @@ import { starter, value, type World } from "@civicsmith/world";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { citingOf, inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { reevaluatingOf } from "./reevaluating.ts";
 
 /** What stands in for the packages above, which a test changes at any moment: how far a published case opened each
@@ -46,6 +47,7 @@ const started = starter("slice-project-stances", (w) => {
       items: own.items(PROJECT_STANCES_ITEMS),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
+      time: timeOf(w),
       citing: citingOf(w),
       reevaluating: reevaluatingOf(w),
       bias: biasOf(w),

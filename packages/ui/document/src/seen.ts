@@ -214,6 +214,8 @@ export type Memory = {
   readonly covers: readonly Cover[];
   readonly coversAdded: number;
   readonly coverMissing: Phrase | null;
+  /** What the member said stays readable elsewhere, each by its key, with its words, `null` for what no words tell. */
+  readonly stays: readonly Stays[];
   /** What came of the last asking for a timestamp or a public copy; and a passage in another language, which is kept
    *  nowhere else. */
   readonly attested: Answer<"requestTimestamp"> | Answer<"requestArchiveSave"> | null;
@@ -261,6 +263,8 @@ export type Opened =
   | { readonly is: "newer"; readonly question: string; readonly leg: string; readonly address: string }
   | { readonly is: "name"; readonly key: string | null; readonly label: string }
   | { readonly is: "contradicts" };
+/** What stays readable elsewhere in a copy: its key, and its words. */
+export type Stays = { readonly key: string; readonly says: string | null };
 /** One place to be covered, of what class and why. */
 export type Cover = {
   readonly place: { readonly at: "extent"; readonly extent: Placed } | { readonly at: "page"; readonly page: number };
@@ -299,6 +303,7 @@ export const BEGINS: Memory = {
   covers: [],
   coversAdded: 0,
   coverMissing: null,
+  stays: [],
   attested: null,
   translated: null,
   expunged: null,

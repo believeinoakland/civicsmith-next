@@ -5,6 +5,7 @@
 // text in. What stands in the copy is looked through by its use (`Use`).
 
 import type { LeftOut } from "../../contract.ts";
+import { bytesOf, latin1 } from "../platform.ts";
 import { Room } from "../refusal.ts";
 import type { LeftOuts, Passages } from "../words.ts";
 import type { Walk } from "./content.ts";
@@ -21,6 +22,7 @@ import {
   type PdfValue,
   ref,
   refOf,
+  text,
 } from "./graph.ts";
 import type { Names } from "./names.ts";
 import { ownUnder, saidIn, withFonts } from "./said.ts";
@@ -44,8 +46,10 @@ interface Sort {
   readonly items?: Sort;
   readonly isPlaced?: true;
   readonly use?: Use;
-  /** Whether a reader is shown its texts, or no reader and no search is to change them. */
-  readonly text?: "shown" | "technical";
+  /** Whether a reader is shown its texts; or a number stands in their place, since they only call something by a name. */
+  readonly text?: "shown" | "numbered";
+  /** Why what it doesn't keep under some keys is left out, where that isn't what the key says everywhere (`LEFT`). */
+  readonly gone?: Readonly<Record<string, Why>>;
   /** What it is of what the place may hold; else why it is left out, or null where nothing is told of that. An array is
    *  asked of by its items, unless `isWhole`. */
   readonly pick?: (o: Obj, n: number | null, of: Kept) => Sort | Why | null;
@@ -58,7 +62,7 @@ const isArray = (o: Obj): o is PdfArray => o !== null && typeof o === "object" &
 const PLAIN: Sort = {};
 const SHOWN: Sort = { text: "shown", use: "shown" };
 const HIDDEN: Sort = { use: "hidden" };
-const TECHNICAL: Sort = { text: "technical" };
+const NUMBERED: Sort = { text: "numbered" };
 const MAP: Sort = {
   use: "map",
   keys: {
@@ -161,7 +165,15 @@ const IN_COLOUR: Sort = {
 const COLOURS: Sort = { rest: COLOUR };
 
 const LAYER: Sort = {
-  keys: { Usage: LOOSE, ...plain("Type Name Intent") },
+  keys: {
+    Name: NUMBERED,
+    // Who made it, and for whom it is, is a person's name as often as not.
+    Usage: {
+      keys: sorted("Language Export Zoom Print View PageElement", LOOSE),
+      gone: { CreatorInfo: "hidden_words", User: "hidden_words" },
+    },
+    ...plain("Type Intent"),
+  },
 };
 /** A layer, or what says when several are seen. */
 const LAYERS: Sort = {
@@ -259,7 +271,6 @@ const DESCRIPTOR: Sort = {
     FontFile2: PROGRAM,
     FontFile3: PROGRAM,
     CIDSet: FIGURES,
-    FontFamily: TECHNICAL,
     Style: LOOSE,
     ...plain(
       "Type FontName FontStretch FontWeight Flags FontBBox ItalicAngle Ascent Descent Leading CapHeight XHeight StemV StemH " +
@@ -357,7 +368,8 @@ const AIM: Sort = {
   isWhole: true,
   pick: (o, _n, { g, pages }) => {
     if (isDict(o)) return AIMED;
-    if (!isArray(o)) return PLAIN;
+    // One by a name leads where the name does (`Kept.aims`), or nowhere.
+    if (!isArray(o)) return null;
     const to = o.items[0];
     // A page of another file is told by its number.
     if (typeof g.get(to) === "number") return PLAIN;
@@ -373,6 +385,7 @@ const ACTION: Sort = {
   pick: (o, _n, { g }) => {
     if (!isDict(o)) return null;
     const kind = g.name(o.map.S) ?? "";
+    // One that hides a field calls it by its name.
     return Object.hasOwn(ACTIONS, kind) ? ACTIONS[kind]! : "active_content";
   },
 };
@@ -390,7 +403,6 @@ const ACTIONS: Readonly<Record<string, Sort>> = {
   GoToR: acts({ D: PLAIN, F: FILE, NewWindow: PLAIN }),
   URI: acts(plain("URI IsMap")),
   Named: acts(plain("N")),
-  Hide: acts(plain("T H")),
   SetOCGState: acts({ State: LAYERS, PreserveRB: PLAIN }),
   Trans: acts({ Trans: LOOSE }),
   Thread: acts({ D: PLAIN, F: FILE, B: PLAIN }),
@@ -406,10 +418,18 @@ const LISTED: Sort = {
   },
 };
 const HOLDS_FILE = new Set("FileAttachment RichMedia Screen Movie Sound 3D".split(" "));
+/** The annotations whose words a reader opens as a note. Of any other they are a description that nobody is shown. */
+const SAYS_WORDS = new Set(
+  "Text FreeText Line Square Circle Polygon PolyLine Highlight Underline Squiggly StrikeOut Stamp Caret Ink Popup Redact".split(
+    " ",
+  ),
+);
 const ON_PAGE: Sort = {
   pick: (o, _n, { g }) => {
     if (!isDict(o)) return null;
-    return HOLDS_FILE.has(g.name(o.map.Subtype) ?? "") ? "attached_files" : ANNOTATION;
+    const kind = g.name(o.map.Subtype) ?? "";
+    if (HOLDS_FILE.has(kind)) return "attached_files";
+    return kind === "Widget" ? WIDGET : SAYS_WORDS.has(kind) ? REMARK : ANNOTATION;
   },
 };
 /** A field's value; a signature holds for the file as it was. */
@@ -422,42 +442,54 @@ const OF_FIELD: Record<string, Sort> = {
   Parent: LISTED,
   Kids: LISTED,
   Lock: LOOSE,
-  ...plain("FT TM Ff DA Q DS TI I MaxLen"),
+  T: NUMBERED,
+  ...plain("FT Ff DA Q DS TI I MaxLen"),
 };
 /** What an annotation draws, in each of its states. */
 const LOOK: Sort = { pick: (o) => (isStream(o) ? DRAWING : LOOKS) };
 const LOOKS: Sort = { rest: { pick: (o) => (isStream(o) ? DRAWING : null) } };
-const ANNOTATION: Sort = {
-  keys: {
-    ...OF_FIELD,
-    ...sorted("Contents RC TU T Subj Opt", SHOWN),
-    ...sorted("V DV RV", VALUED),
-    P: PAGE,
-    DR: RESOURCES,
-    AP: { keys: { N: LOOK, R: LOOK, D: LOOK } },
-    // A button's pictures stand in what it draws too.
-    MK: { keys: { IF: LOOSE, ...sorted("CA RC AC", SHOWN), ...plain("R BC BG TP") } },
-    OC: LAYERS,
-    Popup: LISTED,
-    IRT: LISTED,
-    A: ACTION,
-    PA: ACTION,
-    Dest: AIM,
-    BS: LOOSE,
-    BE: LOOSE,
-    Measure: LOOSE,
-    FixedPrint: LOOSE,
-    ...plain(
-      "Type Subtype Rect NM M F AS Border C StructParent BM CA ca Lang CreationDate RT IT H QuadPoints CL RD LE L IC LL LLE " +
-        "Cap LLO CP CO Vertices Path InkList Name Open State StateModel OverlayText Repeat Sy Rotate",
-    ),
-  },
+/** Why what describes an annotation goes, and who wrote it. */
+const UNSAID: Readonly<Record<string, Why>> = {
+  ...Object.fromEntries("T TU TM Subj NM".split(" ").map((k) => [k, "hidden_words"] as const)),
+  ...{ Contents: "text_descriptions", RC: "text_descriptions" },
+};
+const OF_ANNOTATION: Record<string, Sort> = {
+  P: PAGE,
+  DR: RESOURCES,
+  AP: { keys: { N: LOOK, R: LOOK, D: LOOK } },
+  // A button's pictures stand in what it draws too.
+  MK: { keys: { IF: LOOSE, ...sorted("CA RC AC", SHOWN), ...plain("R BC BG TP") } },
+  OC: LAYERS,
+  Popup: LISTED,
+  IRT: LISTED,
+  A: ACTION,
+  PA: ACTION,
+  Dest: AIM,
+  BS: LOOSE,
+  BE: LOOSE,
+  Measure: LOOSE,
+  FixedPrint: LOOSE,
+  ...plain(
+    "Type Subtype Rect M F AS Border C StructParent BM CA ca Lang CreationDate RT IT H QuadPoints CL RD LE L IC LL LLE " +
+      "Cap LLO CP CO Vertices Path InkList Name Open State StateModel OverlayText Repeat Sy Rotate",
+  ),
+};
+const ANNOTATION: Sort = { keys: { ...OF_ANNOTATION, Parent: LISTED }, gone: UNSAID };
+/** A comment, without the name of whoever wrote it. */
+const REMARK: Sort = {
+  keys: { ...OF_ANNOTATION, Parent: LISTED, ...sorted("Contents RC", SHOWN), DS: PLAIN, DA: PLAIN, Q: PLAIN },
+  gone: UNSAID,
+};
+/** A field where a page shows it. */
+const WIDGET: Sort = {
+  keys: { ...OF_ANNOTATION, ...OF_FIELD, Opt: SHOWN, ...sorted("V DV RV", VALUED) },
+  gone: UNSAID,
 };
 const FIELD: Sort = {
-  keys: { ...OF_FIELD, Type: PLAIN, ...sorted("TU T Opt", HIDDEN), ...sorted("V DV RV", VALUED_UNSEEN) },
+  keys: { ...OF_FIELD, Type: PLAIN, Opt: HIDDEN, ...sorted("V DV RV", VALUED_UNSEEN) },
+  gone: UNSAID,
 };
 
-const INFO: Sort = { keys: plain("Title Author Subject Keywords Creator Producer CreationDate ModDate Trapped") };
 const BEAD: Sort = {
   keys: {
     get T() {
@@ -473,7 +505,7 @@ const BEAD: Sort = {
     ...plain("Type R"),
   },
 };
-const THREAD: Sort = { keys: { F: BEAD, I: INFO, Type: PLAIN } };
+const THREAD: Sort = { keys: { F: BEAD, Type: PLAIN }, gone: { I: "file_details" } };
 const A_PAGE: Sort = {
   keys: {
     Parent: BRANCH,
@@ -505,16 +537,6 @@ const tree = (of: Sort): Sort => {
     },
   };
   return node;
-};
-
-const BOOKMARK: Sort = {
-  keys: {
-    ...sorted("Parent First Last Next Prev", { pick: () => BOOKMARK }),
-    Dest: AIM,
-    A: ACTION,
-    SE: { pick: () => PART },
-    ...plain("Type Title Count C F"),
-  },
 };
 
 /** A part of a file's structure, but one of a page that isn't there any longer. */
@@ -549,10 +571,10 @@ const ELEMENT: Sort = {
     Ref: PART,
     Pg: PAGE,
     A: LOOSE,
-    ...sorted("ActualText Alt E T", HIDDEN),
     NS: { keys: { RoleMapNS: LOOSE, ...plain("Type NS") } },
     ...plain("Type S ID C R Lang PhoneticAlphabet Phoneme"),
   },
+  gone: { T: "text_descriptions" },
 };
 const STRUCTURE: Sort = {
   keys: {
@@ -568,20 +590,20 @@ const STRUCTURE: Sort = {
 };
 const BY_NUMBER: Sort = { items: PART, isPlaced: true };
 const SETTING: Sort = {
+  gone: { Name: "hidden_words", Creator: "hidden_words" },
   keys: {
     ...sorted("ON OFF Order RBGroups Locked", LAYERS),
     AS: { keys: { OCGs: LAYERS, ...plain("Event Category") } },
-    ...plain("Name Creator BaseState Intent ListMode"),
+    ...plain("BaseState Intent ListMode"),
   },
 };
 
 const CATALOG: Sort = {
   keys: {
     Pages: BRANCH,
-    PageLabels: tree({ keys: plain("Type S P St") }),
-    Names: { keys: { Dests: tree(AIM) } },
-    Dests: { rest: AIM },
-    Outlines: BOOKMARK,
+    // Words before a page's number are its maker's, as a chapter's name is.
+    PageLabels: tree({ keys: plain("Type S St"), gone: { P: "hidden_words" } }),
+    Names: { keys: {} },
     Threads: THREAD,
     StructTreeRoot: PART,
     AcroForm: { keys: { Fields: LISTED, CO: LISTED, DR: RESOURCES, ...plain("NeedAppearances DA Q") } },
@@ -614,12 +636,19 @@ const LEFT: Readonly<Record<string, Why>> = {
   OpenAction: "active_content",
   Perms: "signatures",
   DSS: "signatures",
+  Outlines: "hidden_words",
+  ActualText: "text_descriptions",
+  Alt: "text_descriptions",
+  E: "text_descriptions",
 };
-/** Those that hold nothing of a file's: how it was signed is told by the signature. */
-const UNTOLD = new Set(["SigFlags", "NeedsRendering"]);
+/** Those that hold nothing of a file's, or nothing that the copy is without: how it was signed is told by the signature;
+ *  a font is called by its other names; and a place to go to by a name is written where something leads to it. */
+const UNTOLD = new Set(["SigFlags", "NeedsRendering", "FontFamily", "Dests"]);
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 const AGAIN_MOST = 32 * 1024 * 1024;
+/** What a name for a place weighs in memory beside its letters, in bytes about. */
+const AIM_WEIGHT = 120;
 
 /** What of a file's structure says how large something on a page is, which may be as wide as its words. */
 const MEASURES = new Set("BBox Width Height StartIndent EndIndent TextIndent ColumnWidths ColumnGap".split(" "));
@@ -663,6 +692,9 @@ export class Kept {
   private readonly first = new Map<number, number>();
   /** What the streams written more than once may come to: a large one may stand for as many things as there are. */
   private readonly again = new Room(AGAIN_MOST);
+  /** Where each name leads that a link may have for a place: names are their maker's words, and none stays. */
+  private readonly aims = new Map<string, PdfValue>();
+  private numbers = 0;
   private readonly waiting: number[] = [];
   /** The objects written again, and what those had been that weren't as the file has them. */
   private readonly rewritten = new Set<number>();
@@ -690,6 +722,7 @@ export class Kept {
     this.names = names;
     this.leftOut = leftOut;
     this.drawn = new Set(walk.painted);
+    this.gatherAims();
     this.structure = refOf(g.dict(ref(g.root))?.StructTreeRoot);
     this.plant(refOf(g.dict(ref(g.root))?.Pages), null);
     for (const page of g.pages)
@@ -752,20 +785,47 @@ export class Kept {
     return this.sorts.get(n)?.use ?? null;
   }
 
+  // None of the file's own properties stays, whatever it says: no page shows them, and who wrote a paper, for whom and about
+  // what, is often what was covered.
   private cleanInfo(): void {
-    const { info } = this.g;
-    if (!info) return;
-    for (const [k, v] of Object.entries(info)) {
-      const o = this.g.get(v);
-      const isWord = o === null || typeof o !== "object" || o.t === "str" || o.t === "name";
-      const said = o !== null && typeof o === "object" && o.t === "name" ? o.v : saidIn(o, k);
-      if (isWord && !this.names.tells(k) && !(said && this.passages.inHidden(said))) {
-        if (o !== v && isWord) info[k] = o as PdfValue;
-        continue;
+    const { g } = this;
+    if (g.info && Object.keys(g.info).length > 0) this.leftOut.add("file_details");
+    g.info = null;
+  }
+
+  private gatherAims(): void {
+    const { g } = this;
+    const root = g.dict(ref(g.root)) ?? {};
+    const add = (key: string, to: PdfValue | undefined): void => {
+      if (to === undefined || this.aims.has(key)) return;
+      this.again.take(AIM_WEIGHT + 2 * key.length);
+      this.aims.set(key, to);
+    };
+    for (const [k, to] of Object.entries(g.dict(root.Dests) ?? {})) add(`/${k}`, to);
+    const met = new Set<number>();
+    const waiting: (PdfValue | undefined)[] = [g.dict(root.Names)?.Dests];
+    while (waiting.length > 0) {
+      const node = waiting.pop();
+      const n = refOf(node);
+      if (n !== null && met.has(n)) continue;
+      if (n !== null) met.add(n);
+      const d = g.dict(node);
+      const named = g.array(d?.Names) ?? [];
+      for (let i = 0; i + 1 < named.length; i += 2) {
+        const said = g.get(named[i]!);
+        if (said !== null && typeof said === "object" && said.t === "str") add(`(${latin1(said.raw)}`, named[i + 1]);
       }
-      delete info[k];
-      this.leftOut.add(isWord ? "hidden_words" : "program_data");
+      waiting.push(...(g.array(d?.Kids) ?? []));
     }
+  }
+
+  // Where a place to go to leads that is given by a name; undefined where the name is nobody's.
+  private aimOf(o: Obj): PdfValue | undefined {
+    if (o === null || typeof o !== "object" || (o.t !== "str" && o.t !== "name")) return undefined;
+    const to = this.aims.get(o.t === "str" ? `(${latin1(o.raw)}` : `/${o.v}`);
+    const d = this.g.dict(to);
+    const aim = d ? d.D : to;
+    return this.g.array(aim) ? aim : undefined;
   }
 
   // The object `n` with all that it held: what it stood for first may have kept but a part.
@@ -782,6 +842,8 @@ export class Kept {
     for (let i = 0; n !== null && refOf(g.objects.get(n)) !== null && i < 64; i++) n = refOf(g.objects.get(n));
     const o: Obj = n === null ? v : (this.was(n) ?? null);
     if (n !== null && (o === null || refOf(o) !== null)) return undefined;
+    const aim = sort === AIM ? this.aimOf(o) : undefined;
+    if (aim !== undefined) return this.fit(aim, sort, key);
     const number = n === null ? null : (this.first.get(n) ?? n);
     let is: Sort | Why | null = sort;
     while (is !== null && typeof is === "object" && is.pick && (is.isWhole || !isArray(o)))
@@ -832,6 +894,7 @@ export class Kept {
     if (o === null || typeof o !== "object") return o;
     switch (o.t) {
       case "str": {
+        if (sort.text === "numbered") return o.raw.length > 0 ? text(bytesOf(String(++this.numbers))) : o;
         if (sort.text !== undefined || !this.passages.inHidden(saidIn(o, key), true, ownUnder(key)))
           return key === "DA" ? withFonts(o, (one) => this.names.of(one)) : o;
         this.leftOut.add("hidden_words");
@@ -877,7 +940,7 @@ export class Kept {
   private entries(d: Entries, sort: Sort): Record<string, PdfValue> {
     const out = copyOf({});
     let isSame = true;
-    // What describes a page that was changed, in words that may repeat it.
+    // What is of a page that was changed.
     const pg = refOf(d.Pg);
     const describes = sort === ELEMENT && (d.Pg === undefined || this.changed.has(pg ?? -1));
     for (const [k, v] of Object.entries(d)) {
@@ -888,8 +951,9 @@ export class Kept {
       let left: PdfValue | undefined;
       if (!of) {
         const held = this.g.get(v);
-        if (held !== null && !UNTOLD.has(k)) this.leftOut.add(Object.hasOwn(LEFT, k) ? LEFT[k]! : "program_data");
-      } else if (describes && /^(?:ActualText|Alt|E|T)$/.test(k)) this.leftOut.add("text_descriptions");
+        const why = sort.gone?.[k] ?? (Object.hasOwn(LEFT, k) ? LEFT[k]! : "program_data");
+        if (held !== null && !UNTOLD.has(k)) this.leftOut.add(why);
+      }
       // Nor in which language or by which sounds something there was said, or how large it was.
       else if (describes && /^(?:Lang|Phoneme|PhoneticAlphabet)$/.test(k)) left = undefined;
       else if (sort === LOOSE && this.changed.size > 0 && MEASURES.has(k)) left = undefined;

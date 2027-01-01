@@ -75,7 +75,7 @@ function workFlag(reader: Eyes): WorkFlag {
   const shown: string[] = [];
   for (const { name, at, event, seen } of flagEventsSeen(stances, ctx, project, flag)) {
     if (seen === "nobody" || settled.has(name)) continue;
-    // An act on a question that this reader may not be told of: left out, unsaid, and kept for whoever may.
+    // A move that this reader may not be told of: left out, unsaid, and kept for whoever may.
     if (seen === "withheld") {
       isLeft = true;
       continue;

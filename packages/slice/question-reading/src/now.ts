@@ -60,11 +60,14 @@ export type Now =
     }
   | { readonly kind: "calculation"; readonly computed: Calculated | null }
   | { readonly kind: "occurrence"; readonly obligation: Obligation | null }
-  | { readonly kind: "derived_connection"; readonly derived: Relationship | null };
+  /** `derived` is the connection as the letters go by it, the same for all; `undone` whether the whole record derives none,
+   *  though some who may read the finding may. */
+  | { readonly kind: "derived_connection"; readonly derived: Relationship | null; readonly undone: boolean };
 
 const isObservation = (id: string): boolean => parseId(OBSERVATION_ID, id).ok;
 
-export function nowOf(state: State, target: LegTarget): Now {
+/** Takes what a leg names, and to whom its finding is limited. */
+export function nowOf(state: State, target: LegTarget, limitedTo: HeldQuestion["limitedTo"]): Now {
   const { given, whole } = state;
   switch (target.kind) {
     case "content": {
@@ -111,22 +114,54 @@ export function nowOf(state: State, target: LegTarget): Now {
       };
     }
     case "derived_connection":
-      return { kind: "derived_connection", derived: derivedAgain(state, target) };
+      return { kind: "derived_connection", ...derivedForAll(state, target, limitedTo) };
   }
 }
 
-/** The connection as its method derives it now, or `null` where it derives none, or not the one the leg names. */
+/** The connection as a sight has it: as its method derives it now, or `null` where it derives none,
+ *  or not the one the leg names. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
-function derivedAgain(state: State, target: Of<"derived_connection">): Relationship | null {
+function derivedAgain(state: State, sight: CallContext, target: Of<"derived_connection">): Relationship | null {
   const kind = target.relationship as RelationshipKindName;
   const owner = ownerOf(state.given.dimensions, kind);
   if (owner === null) return null;
   const { from, to, method, asOf } = target;
   const again = orNull(
-    rederive(state.given.dimensions, state.whole, owner, { kind, from, to, derivation: { method, asOf } }),
+    rederive(state.given.dimensions, sight, owner, { kind, from, to, derivation: { method, asOf } }),
   );
   return again !== null && again.id === target.id ? again : null;
 }
+/** The connection as the letters of a finding go by it, the same whoever asks: as the whole record has it; and where that
+ *  has none, as whoever may read the finding and both ends has it by what they see. So it is none only where it is none to
+ *  each of them, and that a paper which not all of them may see undoes it changes no letter. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function derivedForAll(state: State, target: Of<"derived_connection">, limitedTo: HeldQuestion["limitedTo"]) {
+  const whole = derivedAgain(state, state.whole, target);
+  if (whole !== null) return { derived: whole, undone: false };
+  for (const sight of readers(state, target, limitedTo, null)) {
+    const derived = derivedAgain(state, sight, target);
+    if (derived !== null) return { derived, undone: true };
+  }
+  return { derived: null, undone: true };
+}
+/** Whether neither the whole record nor the call derives the connection any more. One that the call derives still is never
+ *  told it as undone, since only a paper that it may not see can have undone it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isUndoneTo = (state: State, ctx: CallContext, target: LegTarget, now: Now): boolean =>
+  target.kind === "derived_connection" &&
+  now.kind === "derived_connection" &&
+  now.undone &&
+  derivedAgain(state, ctx, target) === null;
+/** The move by which a connection is undone to some alone, as by a paper that not all who may read the finding may see. It
+ *  is another than where it is undone to all, so that whoever looks at the one doesn't close the other for everybody. */
+export const undoneToSome = (target: LegTarget): C.LegMove => moveOf("underived", target, "to some");
+/** That a connection is undone to the call where the letters stand, since others who may read the finding derive it still.
+ *  It is told also of a leg written since, as that a duty is none is: others may have written it, who weren't told. */
+// canon:m3nb22 — A count is a disclosure
+export const undoneTold = (state: State, ctx: CallContext, target: LegTarget, now: Now): readonly C.LegCondition[] =>
+  now.kind === "derived_connection" && now.derived !== null && isUndoneTo(state, ctx, target, now)
+    ? [{ what: "underived", since: null, move: undoneToSome(target) }]
+    : [];
 
 /** The ids by which the record knows what a target names. */
 export function namedBy(target: LegTarget): readonly Id<string>[] {
@@ -176,6 +211,42 @@ export const onEvent = ({ occurrence }: Of<"occurrence">, startedBy: Id<string>)
 // canon:wtjztg — The evidence stays shared, with named exceptions
 export const reaches = (limit: TargetLimit, question: readonly Id<string>[] | null): boolean =>
   limit === null || (limit !== "purged" && question !== null && question.every((project) => limit.includes(project)));
+
+/** By which sights a finding and what a leg of it names are read, for an occurrence and a connection: each has one project
+ *  of every limit that stands on either, so that whoever may read both sees at least as much as one of these. None where
+ *  something of it was purged. Each stays the scheduler's call, since of a text kept inside the team only that call and a
+ *  member's own are told of the sections, and so of when the law behind such a duty ended. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function readers(
+  state: State,
+  target: Of<"occurrence" | "derived_connection">,
+  limitedTo: HeldQuestion["limitedTo"],
+  startedBy: Id<string> | null,
+): readonly CallContext[] {
+  const { held } = state.given;
+  const limits: readonly TargetLimit[] = [
+    limitedTo,
+    targetLimit(held, target),
+    target.kind !== "occurrence" || startedBy === null ? null : targetLimit(held, onEvent(target, startedBy)),
+  ];
+  let sets: readonly (readonly Id<string>[])[] = [[]];
+  for (const limit of limits) {
+    if (limit === "purged") return [];
+    if (limit !== null)
+      sets = sets.flatMap((set) =>
+        set.some((one) => limit.includes(one)) ? [set] : limit.map((one) => [...set, one].sort()),
+      );
+  }
+  const apart = new Map(sets.map((projects) => [projects.join(" "), projects]));
+  return [...apart.values()].map(
+    (projects) =>
+      ({
+        ...state.whole,
+        sight: { projects, skeleton: [], administers: false },
+      }) as unknown as CallContext,
+  );
+}
 
 // ---- what became of it ----
 
@@ -259,7 +330,7 @@ export const moveOf = (what: C.LegConditionCode, target: LegTarget, by: string |
 
 /** Every move its owner tells of the thing, whoever asks, against what it is compared with: `null` for how it stands to be
  *  compared with later. That a calculation went stale is none, nor is how an occurrence stands: either is so to each from
- *  another day (`staleTold`, `dutyTold`). */
+ *  another day (`staleTold`, `dutyTold`); nor is that a connection is undone to some alone (`undoneTold`). */
 function movesOf(state: State, target: LegTarget, now: Now, before: Compared | null): readonly Raised[] {
   const raised: Raised[] = [];
   const raise = (

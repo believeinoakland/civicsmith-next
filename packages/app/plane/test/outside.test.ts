@@ -6,10 +6,10 @@ import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { pinnedEngine } from "@civicsmith/fleet-sheet-worker";
 import type { Calibration } from "@civicsmith/intake-acquisition";
-import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { StoreName } from "@civicsmith/kernel-store";
 import type { Installed, Release } from "../contract.ts";
-import { fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "../src/outside.ts";
+import { fleetOf, ownHosts, ownNetwork, partsProbe, redactorOf, sheetEngine } from "../src/outside.ts";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 const release = { build: "R9", interfaceBuildAt: "/release/build.txt" } as Release;
@@ -62,24 +62,33 @@ test("a request of the program's own follows no redirect, and one with no answer
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("a redacted copy is made of the bytes read, without what was removed, or is refused with where it still shows", async () => {
-  const made = async (text: string) => {
+  const made = async (text: string, kind = "personal", stays: readonly string[] = [], isPublic = false) => {
     const file = utf8(text);
-    const original = { sha256: "0".repeat(64) as Sha256Hex, mediaType: "text/plain", bytes: file.length };
+    const document = "INFO-2026-1" as Id<"INFO">;
+    const original = { document, sha256: "0".repeat(64) as Sha256Hex, mediaType: "text/plain", bytes: file.length };
     const read = async (offset: number, length: number) => file.slice(offset, offset + length);
     const extent = { kind: "doc-para", ref: "¶1", para: 0 };
-    const removal = { place: { at: "extent", extent, chars: [5, 17] }, class: "personal", reason: "A home number." };
-    return redactor(original, read as never, [removal] as never, "refuse");
+    const removal = { place: { at: "extent", extent, chars: [5, 17] }, class: kind, reason: "A home number." };
+    return redactorOf((asked) => isPublic && asked === document)(original, read as never, [removal] as never, stays);
   };
   const copy = await made("Call 510-555-0147 now\n\nThe end.");
   assert.ok(copy.ok, JSON.stringify(copy));
   const text = new TextDecoder().decode(copy.value.bytes);
   assert.ok(!text.includes("510-555-0147") && text.endsWith("The end."), text);
   const again = await made("Call 510-555-0147 now\n\nOr 510-555-0147, again.");
-  assert.ok(!again.ok);
+  assert.ok(!again.ok && again.code === "still_shown");
   assert.deepEqual(
     again.shownAt?.map((place) => (place as { readonly para: number }).para),
     [1],
   );
+  assert.deepEqual(again.stands, [{ key: "5105550147", says: "510-555-0147", mayStay: true, at: [0], many: 1 }]);
+  // A member may say of words that they stay, but not of a way to reach somebody in a document that wasn't public.
+  const stays = ["5105550147"];
+  const twice = "Call 510-555-0147 now\n\nOr 510-555-0147, again.";
+  assert.ok((await made(twice, "other", stays)).ok);
+  const never = await made(twice, "contact", stays);
+  assert.ok(!never.ok && never.code === "still_shown");
+  assert.ok((await made(twice, "contact", stays, true)).ok);
 });
 
 // ---- the spreadsheet engine ----

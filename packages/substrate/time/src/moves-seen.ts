@@ -84,6 +84,13 @@ const keptOf = (state: TimeState, { source, at }: Change): readonly Kept[] =>
     .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
     .map(({ readers }) => json<Kept>(readers));
 
+/** Those of them that are of the cause asked after, if one is. */
+function askedOf(change: Change, all: readonly Kept[]): readonly Kept[] {
+  const asked = all.filter(({ cause = "date_moved" }) => change.cause === undefined || change.cause === cause);
+  // One kept before the cause was, as in an older export, is asked of by its source and its instant alone.
+  return asked.length > 0 ? asked : all.filter(({ cause }) => cause === undefined);
+}
+
 /** Asked with the cause, it answers of that one alone. Where several were set off over one source at one instant and no
  *  cause is given, which is asked of can't be told, so each is told only to whoever all are told to: one whom a day moved
  *  for by a paper that another may not see is never told to that other. */
@@ -110,10 +117,7 @@ export function eventMovesSeen(
     return movedForReader(basis, seen("was"), seen("now"));
   };
   return changes.map((change) => {
-    const all = keptOf(state, change);
-    const asked = all.filter(({ cause = "date_moved" }) => change.cause === undefined || change.cause === cause);
-    // One kept before the cause was, as in an older export, is asked of by its source and its instant alone.
-    const kept = asked.length > 0 ? asked : all.filter(({ cause }) => cause === undefined);
+    const kept = askedOf(change, keptOf(state, change));
     const causes = [...new Set(kept.map(({ cause }) => cause))];
     const isTold = causes.every((one) => kept.some((other) => other.cause === one && tells(other)));
     return causes.length > 0 && isTold ? "seen" : "withheld";
@@ -127,5 +131,18 @@ export function movesGone(state: TimeState, changes: readonly Change[]): readonl
   return changes.map((change) => {
     const [first = [], ...more] = keptOf(state, change).map(({ gone }) => gone ?? []);
     return more.every((other) => canonicalJson(other) === canonicalJson(first)) ? first : [];
+  });
+}
+
+/** The documents by which `eventMovesSeen` judges each change, by id, one purged since among them. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export function movesOn(state: TimeState, changes: readonly Change[]): readonly (readonly string[])[] {
+  return changes.map((change) => {
+    const all = askedOf(change, keptOf(state, change)).flatMap(({ by, among = [], basis }) => [
+      ...by.flat(),
+      ...among.flat(),
+      ...(basis?.documents ?? []),
+    ]);
+    return [...new Set(all)];
   });
 }

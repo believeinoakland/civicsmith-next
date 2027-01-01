@@ -734,6 +734,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.place_area": "the area from {x0}, {y0} to {x1}, {y1} in the page's own units",
   "label.place_run": "run {number}, counting the first as 0",
   "label.place_cell": "cell {cell} of sheet {sheet}",
+  "label.place_cell_alone": "cell {cell}",
+  "label.place_cells_alone": "cells {range}",
   "label.place_range": "cells {range} of sheet {sheet}",
   "label.place_slide": "slide {number}",
   "label.place_shape": "shape {number}, counting the first as 0",

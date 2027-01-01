@@ -9,10 +9,11 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { materialHeld } from "@civicsmith/slice-content";
 import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
-import { isFlagEventTold, restingOn } from "@civicsmith/slice-question-reading";
+import { isFlagEventTold, restingOn, underivedMoves } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import { markedStale } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
+import { causeId } from "./causes.ts";
 import { type Between, candidateIn, seesBoth } from "./conflicts.ts";
 import { dutyOf, isToldOfChange } from "./duties.ts";
 import { type Closings, type EventKey, eventTold } from "./events.ts";
@@ -237,6 +238,18 @@ async function toldNow(
     case "occurrence_moved": {
       const [duty] = one.legs.flatMap(({ target }) => dutyOf(target) ?? []);
       const isTheirs = duty === undefined || by === ctx.caller || (await isToldOfChange(state, ctx, duty, one.since));
+      return isTheirs ? shown(again) : null;
+    }
+    // That a connection was undone to all is told to all; that it was to some alone, by a paper that the others may not
+    // see, to whoever closed it and to whom it is so now.
+    case "underived": {
+      const isTheirs =
+        by === ctx.caller ||
+        legs.some(({ target }) =>
+          underivedMoves(state.given.reading, ctx, question as Id<string>, target).some(
+            (move) => causeId(question, one.code, one.thing, move) === one.cause,
+          ),
+        );
       return isTheirs ? shown(again) : null;
     }
     case "contested": {

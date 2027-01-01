@@ -523,8 +523,8 @@ export type ConnectionBehind = {
       readonly ofProject: boolean;
     }
 );
-/** The record derives no such connection, for anybody, as of the day it is cited as of, or none now, as once whoever
- *  matched the two took it back. */
+/** The record derives no such connection as of the day it is cited as of, or none now, as once whoever matched the two took
+ *  it back: neither the whole record nor the papers of the case's project alone. */
 export type ConnectionUnderived = "connection_underived";
 /** The record derives it, and the call may not see it, or not what it joins. */
 export type ConnectionUnseen = "connection_unseen";

@@ -711,7 +711,7 @@ export const Cases = casesObject({
       await w.pass(DAY);
       const redacted = async () => {
         const removals = [nameIn(text)];
-        const copy = { made: "here", shownElsewhere: "refuse" } as const;
+        const copy = { made: "here", stays: [] } as const;
         return (await w.done("ann", redactDocument, { document: plan, removals, copy })).redaction;
       };
       const redaction = await redacted();
