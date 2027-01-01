@@ -5,7 +5,7 @@ S=/tmp/claude-0/s/533151957361/scratchpad; R=$S/p18/runs; cd /home/user/sm-b23-u
 git fetch -q origin main; git merge -q --no-edit -m "main taken in
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01RAN5enP5jFdVedtms9pbW8" origin/main || { echo CONFLICT; exit 1; }
+Claude-Session: https://claude.ai/code/session_01RAN5ejsA6k53E7uCmnZkFE" origin/main || { echo CONFLICT; exit 1; }
 pnpm install --frozen-lockfile >/dev/null 2>&1 || { echo INSTALL; exit 1; }
 rm -f $S/u1 $S/u2 $S/u3
 (pnpm turbo run typecheck --concurrency=3 --continue '--filter=...[origin/main]' > $S/types-unfound.log 2>&1 || echo TYPES > $S/u1) &

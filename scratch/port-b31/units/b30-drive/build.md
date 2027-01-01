@@ -13,3 +13,5 @@ Commits, each whole, pushed:
 Full at 380,000 tokens: stop at a whole commit, left.md says what is next. Scratch folder: $S/p19/b30-drive (pr.md, ids.txt, left.md).
 
 **Item 1412 (Arch #45, 15:57 UTC; Bob agrees):** this lands for tests alone, and then Arch has the drawn questions asked through the product's own modules. So NOTHING is built beyond what that trial needs. Four gaps come after it, each said in pr.md as not built: requests that aren't questions, follow-ups, the line on another amount, papers' own days. pr.md also says, for Arch, which call the trial's sender has to make to put a question through the product's own modules (what it starts, with what, and where the answer and its `searched` come out), by the code as built; you don't open the trial's own tools, and ask no AI.
+
+**Port B #31, 1 January 2027, 16:45 UTC:** commits 1 to 3 stand (09f8864093) and are being read by somebody else in /home/user/sm-b31-read-drive (claude/sm-b31-read-drive); their mends come as commits there, and you merge that branch in when the coordinator says so. You build 4, 5 and 7 in /home/user/sm-b30-ai, by left.md.

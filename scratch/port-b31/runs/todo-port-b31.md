@@ -36,3 +36,4 @@
 - 16:28 DRIVER 1-3 BUILT 09f8864093 (sm-b30-ai), unread; left: 4, 5, 7 (b30-drive/left.md). Arch asked for the canon entry of slice/run-states. #30 STOPS; #31 is started by me (Bob's word by way of Arch #45).
 - 16:35 #31 = session_01RAN5ejsA6k53E7uCmnZkFE, started; Arch and Port told. #30 has stopped.
 - 16:35 #31 began (depth 1): check READY, scratch taken over, Arch #45 and Port #49 told.
+- 16:45 DRIVER BUILDER (4, 5, 7) going in /home/user/sm-b30-ai; its first READER (commits 1-3) in sm-b31-read-drive (code-read-1.md). Tree /home/user/sm-b29-rest stands for 1398: when Port #49 says 1396+1397 are merged: runs/take-main.sh /home/user/sm-b29-rest, then runs/list.sh /home/user/sm-b29-rest 1398 $S/p19/b29-shell/suites.txt (background), runs/open-rest.sh rest, runs/bg.sh <pr>.
