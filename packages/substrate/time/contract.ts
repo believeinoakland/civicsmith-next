@@ -1196,6 +1196,18 @@ export const knownByEach: (
   as?: Id<string>,
 ) => readonly { readonly documents: readonly Id<string>[]; readonly withdrawn: Instant | null }[] = reads.knownByEach;
 
+/** Takes an id that something was kept by, and when (`null`: before any joining). Where `knownBy` lists nothing since the
+ *  event was the one kept of two, and all that the call, which knew it then, saw of it was withdrawn or gone as the other,
+ *  which it reads, was joined into it, it answers which; else `null`. To the call the id names that other since: a
+ *  package says that what it goes by was withdrawn, never of which event. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventLost: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+) => "withdrawn" | "gone" | null = reads.eventLost;
+
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
  *  joining, or is told of that; else the nearest to it by which it did; else the one that
  *  it reads the event under. By it a package writes what a member keeps of an event, so that once two are parted again

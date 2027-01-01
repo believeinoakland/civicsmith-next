@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { Event, EventId } from "../contract.ts";
 import { joiningsOf, ofAsked, sidesOf } from "./apart.ts";
-import { documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
+import { documentsOnce, eventIdOf, seenOrGoneOf, standing, withdrawnSeen } from "./events.ts";
 import { joiningOf } from "./pieces.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -21,7 +21,7 @@ type IdSeen = {
   readonly id: EventId;
   readonly joined: Readonly<Record<string, Instant>>;
   readonly since: Instant | null;
-  readonly by: readonly (KnownThrough & { readonly since: Instant | null })[];
+  readonly by: readonly (KnownThrough & { readonly attestation: string; readonly since: Instant | null })[];
 };
 
 /** The later of some instants, by the time they name and never as text, since one may be written to the second. */
@@ -54,7 +54,13 @@ const knownOnce = (state: TimeState, id: unknown, withdrawn: unknown): KnownThro
  *  that others can't see. Of an event whose first paper was split from it, nothing kept before the next one counts. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): readonly IdSeen[] {
+export function idsSeenBy(
+  state: TimeState,
+  ctx: CallContext,
+  value: unknown,
+  /** To go by what the call lost with the one kept of two (`keptBefore`) alone, and not by what it reads. */
+  isOfLost = false,
+): readonly IdSeen[] {
   const [asked, stands] = [eventIdOf(value), standing(state, value)];
   if (asked === null || stands === null) return [];
   const sides = sidesOf(state, ctx, stands);
@@ -66,12 +72,12 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
   // What was withdrawn of the event gives the call what was kept still, and so does one that is gone: nobody is late for
   // that. Of a purged paper it is so for whom it was limited to, and for nobody else. What is of another event to the
   // call gives it nothing of this one; its id is one of this all the same, since others keep by it what is of both.
+  const isCounted = (id: string): boolean => {
+    if (sides === null) return !isOfLost && seenOrGoneOf(state, ctx, id, null);
+    return sides.seen.has(id) && sides.keptBefore.has(id) === isOfLost && sides.sideOf(ownerOf(id)) === side;
+  };
   const held = all
-    .filter(({ id }) =>
-      sides === null
-        ? seenOrGoneOf(state, ctx, text(id), null)
-        : sides.seen.has(text(id)) && !sides.keptBefore.has(text(id)) && sides.sideOf(ownerOf(text(id))) === side,
-    )
+    .filter(({ id }) => isCounted(text(id)))
     .map(({ id, seq, made_at, withdrawn_at }) => ({
       ...{ id: text(id), seq: Number(seq), at: made_at },
       known: knownOnce(state, id, withdrawn_at),
@@ -101,11 +107,13 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
     return {
       owner,
       base: latest([...before.map(([, joined]) => joined.at), ...(own === null ? [] : [own])]),
+      attestation: id,
       known,
     };
   });
   return ids.map((id) => {
-    const each = by.map(({ owner, base, known }) => ({
+    const each = by.map(({ owner, base, attestation, known }) => ({
+      attestation,
       since: latest([base, oneSince(owner, id)].filter((one): one is Instant => one !== null)),
       ...known,
     }));
@@ -126,6 +134,10 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
  *  other: for always, or since before every joining of it. */
 const isBeforeAny = ({ joined }: IdSeen, since: Instant | null): boolean =>
   since === null || Object.values(joined).every((at) => Date.parse(at) > Date.parse(since));
+
+/** The same, or by the instant given. */
+const isBy = (one: IdSeen, since: Instant | null, at: Instant | null): boolean =>
+  isBeforeAny(one, since) || (at !== null && since !== null && Date.parse(at) > Date.parse(since));
 
 /** By which documents the call knew an event by this id of it, before any joining or by an instant, for each attestation
  *  by which it did, and when that one was withdrawn: whoever it is none for is told nothing that was kept by that id then.
@@ -148,9 +160,26 @@ export function knownThrough(
     return state
       .rows(sql`SELECT id, withdrawn_at FROM ${ATTESTATION} WHERE event = ${standing(state, id)} ORDER BY seq`)
       .map((row) => knownOnce(state, row.id, row.withdrawn_at));
-  const isBy = (since: Instant | null): boolean =>
-    isBeforeAny(one, since) || (at !== null && since !== null && Date.parse(at) > Date.parse(since));
-  return one.by.flatMap(({ since, documents, withdrawn }) => (isBy(since) ? [{ documents, withdrawn }] : []));
+  return one.by.flatMap(({ since, documents, withdrawn }) => (isBy(one, since, at) ? [{ documents, withdrawn }] : []));
+}
+
+/** Whether what was kept by an id at an instant is of an event that the call knew then and has lost since: all that it saw of
+ *  that one was withdrawn, or is gone, as another that it reads was joined into it. Its id names that other to the call
+ *  now, so nothing else here tells of it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function lostOf(
+  state: TimeState,
+  ctx: CallContext,
+  id: string,
+  at: Instant | null,
+): "withdrawn" | "gone" | null {
+  const one = idsSeenBy(state, ctx, id, true).find((known) => known.id === id);
+  if (one === undefined || knownThrough(state, ctx, id, at).length > 0) return null;
+  const lost = one.by.filter(({ since }) => isBy(one, since, at));
+  if (lost.length === 0) return null;
+  const marked = new Set(withdrawnSeen(state, ctx, id).map((row) => text(row.id)));
+  return lost.some(({ attestation }) => marked.has(attestation)) ? "withdrawn" : "gone";
 }
 
 /** The ids that the call knew an event by, and which of them any id of it is told as. */
