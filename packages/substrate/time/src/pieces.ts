@@ -1,11 +1,12 @@
 // What a joining keeps of the event it absorbs (`PIECE`), and what it is known by later: which event stands for it now,
 // what of that is its own, and what was added since. The joining itself is in `event-acts.ts`, its undoing in
 // `parting.ts`.
+import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EventId } from "../contract.ts";
 import { attestationIdSeen, documentsOnce, seenStanding } from "./events.ts";
-import { keepLinks } from "./links.ts";
+import { keepLinks, ownerNow } from "./links.ts";
 import { documentSeen } from "./moves-seen.ts";
 import { text } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
@@ -40,6 +41,23 @@ export function wayUp(state: TimeState, tx: Transaction | null, event: string): 
   }
 }
 
+/** Of what these attestations state of a kind, a status or a place, the numbers of what isn't the own of the first of these
+ *  events, which lead from it to the one that stands for it (`wayUp`): another had the same by them, as after a split. Of
+ *  one that stands itself, asked with none, it is what those joined into it had. */
+export const statedByOthers = (tx: Transaction, way: readonly EventId[], by: readonly string[]): readonly number[] => {
+  const [on, among] = [canonicalJson(way), canonicalJson(by)];
+  return runIn(
+    tx,
+    sql`SELECT n FROM ${PIECE} WHERE id IN (SELECT value FROM json_each(${among})) AND ((what = 'stated_kept' AND event IN (SELECT value FROM json_each(${on}))) OR (what = 'stated' AND event NOT IN (SELECT value FROM json_each(${on}))))`,
+  ).map(({ n }) => Number(n));
+};
+
+/** The same of what one attestation states of the event that stands. */
+export function notOwnOf(state: TimeState, tx: Transaction, event: EventId, by: string): readonly number[] {
+  const owner = ownerNow(state, tx, event, by);
+  return statedByOthers(tx, owner === event ? [] : wayUp(state, tx, owner), [by]);
+}
+
 /** A joining that may be undone: the event absorbed, the one it was joined to (`into`), and the one that stands for it
  *  now; what of the attestations there are its own and stayed (`own`); what was added since to what the two then were,
  *  and by no other joining (`since`), the relations with the end that lies there; and who joined them, when and why. */
@@ -55,15 +73,16 @@ export type Joining = {
   readonly log: Row;
 };
 
-/** The joining by which an event was absorbed, where the call sees something of both, or could once; else `null`, the same
- *  for one never joined, one parted already and one whose other side is hidden from the call. */
+/** The joining by which an event was absorbed, where the call sees something of both as they were joined, or could once;
+ *  else `null`, the same for one never joined, one parted already and one whose other side is hidden from the call. What
+ *  a later joining brought in is no part of that side: who sees only that isn't told that there is another. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId): Joining | null {
   const way = wayUp(state, null, absorbed);
   const at = way.at(-1);
   const marks = way.flatMap((event) =>
     state.rows(
-      sql`SELECT event, what, id, n FROM ${PIECE} WHERE event = ${event} AND what IN ('mark', 'relation_mark')`,
+      sql`SELECT seq, event, what, id, n FROM ${PIECE} WHERE event = ${event} AND what IN ('mark', 'relation_mark')`,
     ),
   );
   const mark = marks.find(({ event, what }) => event === absorbed && what === "mark");
@@ -85,15 +104,25 @@ export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId)
     state
       .rows(sql`SELECT event FROM ${PIECE} WHERE what = ${what} AND id = ${id} AND other IS ${end}`)
       .map(({ event }) => text(event));
+  const into = text(mark.id) as EventId;
+  /** Whether an attestation was the other side's then: the next joining that listed it did so as that one's, or none has
+   *  and that one stands. */
+  const isOfOther = (id: string, seq: number): boolean => {
+    const [next] = state.rows(
+      sql`SELECT event FROM ${PIECE} WHERE what = 'attestation' AND id = ${id} AND seq > ${Number(mark.seq)} ORDER BY seq LIMIT 1`,
+    );
+    return seq <= Number(mark.n) && (next === undefined ? stands : next.event) === into;
+  };
   const held = state.rows(sql`SELECT id, seq FROM ${ATTESTATION} WHERE event = ${stands} ORDER BY seq`).map((row) => {
     const listed = listedBy("attestation", text(row.id), null);
     const isOwn = listed.includes(absorbed);
-    return { id: text(row.id), is: isOwn ? "own" : isSince("mark", Number(row.seq), listed) ? "since" : "kept" };
+    const is = isOwn ? "own" : isSince("mark", Number(row.seq), listed) ? "since" : null;
+    return { id: text(row.id), is: is ?? (isOfOther(text(row.id), Number(row.seq)) ? "other" : "brought") };
   });
   const of = (is: string) => held.filter((one) => one.is === is).map(({ id }) => id);
   const sawAny = (ids: readonly string[]): boolean =>
     ids.some((id) => documentsOnce(state, id).every((document) => documentSeen(state, ctx, document)));
-  if (!sawAny(of("own")) || !sawAny(of("kept"))) return null;
+  if (!sawAny(of("own")) || !sawAny(of("other"))) return null;
   const relations = state
     .rows(
       sql`SELECT id, seq, from_event, to_event FROM ${RELATION} WHERE withdrawn_at IS NULL AND ${stands} IN (from_event, to_event) ORDER BY seq`,
@@ -103,7 +132,7 @@ export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId)
     .map(({ id, end }) => ({ id, end }));
   return {
     absorbed,
-    into: text(mark.id) as EventId,
+    into,
     stands,
     own: of("own"),
     since: { attestations: of("since"), relations },

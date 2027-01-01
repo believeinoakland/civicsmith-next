@@ -265,6 +265,50 @@ export const Cases = casesObject({
       });
     },
 
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a joining with an event known by a hidden paper alone is told to nobody who saw only what it was joined with":
+    async (s) => {
+      const w = await world(s);
+      const cited = { datedFact: (await datedFact(w, document(w, true), "2026-12-03")).id, passage: null };
+      const hidden = await held(w, "meeting", { attestation: cited });
+      const [first, second] = [await event(w), await event(w)];
+      for (const { id } of [first, second])
+        await wrote(w, mergeEvents, { keep: hidden.id, absorb: id, reason: JOINED });
+      const joined = async (ctx = w.ctx.ann) =>
+        value(await act(w, eventPutRight, { event: hidden.id }, ctx)).joined.map((one) => one.event);
+      assert.deepEqual([...(await joined())].sort(), [first.id, second.id].sort());
+      assert.deepEqual(await joined(w.ctx.bo), [second.id], "of the other side of the first he sees nothing");
+      const parting = { event: first.id, theirs: [], reason: MISTAKE };
+      refusedWith(await act(w, partEvents, parting, w.ctx.bo), "events_not_joined");
+    },
+
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "a source's next row takes the place of what its own event had, and never of what one split from it keeps": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const give = async (status: string) => {
+      const row = { system: "legistar", key: "E-1", kind: "meeting", date: "2026-12-08", status };
+      return wrote(w, importSourceRows, { body: council, from: "2026-12-01", to: "2026-12-31", rows: [row] });
+    };
+    const [kept = ""] = (await give("scheduled")).written;
+    const { attestations } = await wrote(w, attest, { event: kept, attestation: testimony("I heard.") });
+    const own = [attestations[0]?.id];
+    const { split } = await wrote(w, splitEvent, { event: kept, attestations: own, reason: "They are two." });
+    await wrote(w, mergeEvents, { keep: kept, absorb: split.id, reason: JOINED });
+    await give("canceled");
+    const statuses = async () => {
+      const found = [];
+      for (const id of [kept, split.id]) found.push(value(await act(w, readEvent, { event: id })).status);
+      return found;
+    };
+    assert.deepEqual(await statuses(), ["canceled", "canceled"]);
+    await wrote(w, partEvents, { event: split.id, theirs: [], reason: MISTAKE });
+    assert.deepEqual(await statuses(), ["scheduled", "canceled"]);
+  },
+
   // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
   "one split from another keeps to its own, joined with a third, and the other to its own": async (s) => {
     const w = await world(s);

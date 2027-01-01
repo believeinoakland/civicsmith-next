@@ -12,7 +12,7 @@ import { partLinks } from "./links.ts";
 import { dateHeld, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { readersAmong } from "./moves-seen.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type Joining, joiningOf, sinceSeen, wayUp } from "./pieces.ts";
+import { type Joining, joiningOf, sinceSeen, statedByOthers, wayUp } from "./pieces.ts";
 import { tellRelation } from "./relation-feed.ts";
 import { LIST_MAX, memberReason, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
@@ -96,10 +96,10 @@ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Part
     tx,
     sql`UPDATE ${ALIAS} SET event = ${absorbed} WHERE event = ${stands} AND act IN (SELECT id FROM ${PIECE} WHERE event = ${absorbed} AND what = 'alias')`,
   );
-  partStated(state, tx, parting, list);
+  partStated(state, tx, parting);
   partLinks(state, tx, { stands, parted: absorbed }, new Set(attestations), new Set(named));
   partRelations(state, tx, parting);
-  forget(state, tx, parting);
+  forget(tx, parting);
   logChange(state, tx, ctx, stands, "parted_out", absorbed, reason);
   logChange(state, tx, ctx, absorbed, "parted_from", stands, reason);
   // By what each was seen then, so that the other tells of it to nobody who saw nothing of it.
@@ -129,16 +129,16 @@ function part(state: TimeState, tx: Transaction, ctx: CallContext, parting: Part
 /** Gives the absorbed event its statements again, and those stated since by what goes to it. A status recorded while the
  *  two were one keeps no day of the other. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-function partStated(state: TimeState, tx: Transaction, { absorbed, into, stands, log }: Parting, list: string): void {
+function partStated(state: TimeState, tx: Transaction, { absorbed, into, stands, attestations, log }: Parting): void {
   // What another joining listed is that one's own, though it rests on an attestation that goes, as after a split.
-  const way = canonicalJson([absorbed, ...wayUp(state, tx, into)]);
+  const others = canonicalJson(statedByOthers(tx, [absorbed, ...wayUp(state, tx, into)], attestations));
   runIn(
     tx,
-    sql`UPDATE ${STATED} SET event = ${absorbed} WHERE event = ${stands} AND (seq IN (SELECT n FROM ${PIECE} WHERE event = ${absorbed} AND what = 'stated') OR (attestation IN (SELECT value FROM json_each(${list})) AND seq NOT IN (SELECT n FROM ${PIECE} WHERE (what = 'stated_kept' AND event IN (SELECT value FROM json_each(${way}))) OR (what = 'stated' AND event NOT IN (SELECT value FROM json_each(${way}))))))`,
+    sql`UPDATE ${STATED} SET event = ${absorbed} WHERE event = ${stands} AND (seq IN (SELECT n FROM ${PIECE} WHERE event = ${absorbed} AND what = 'stated') OR (attestation IN (SELECT value FROM json_each(${canonicalJson(attestations)})) AND seq NOT IN (SELECT value FROM json_each(${others}))))`,
   );
   const on = (event: EventId) =>
     new Set(runIn(tx, sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event}`).map(({ id }) => text(id)));
-  for (const [event, others] of [
+  for (const [event, other] of [
     [absorbed, on(stands)],
     [stands, on(absorbed)],
   ] as const)
@@ -148,19 +148,19 @@ function partStated(state: TimeState, tx: Transaction, { absorbed, into, stands,
     ))
       runIn(
         tx,
-        sql`UPDATE ${STATED} SET put_off_from = ${putOffWithout(text(put_off_from), (by) => others.has(by))} WHERE seq = ${Number(seq)}`,
+        sql`UPDATE ${STATED} SET put_off_from = ${putOffWithout(text(put_off_from), (by) => other.has(by))} WHERE seq = ${Number(seq)}`,
       );
 }
 
-/** Drops what was kept of the joining now undone; and what went to the parted event is a piece no more of those that the
- *  two were joined into since, so that it isn't taken for theirs where it comes to be joined to the same event again. */
-function forget(state: TimeState, tx: Transaction, { absorbed, into }: Parting): void {
+/** Drops what was kept of the joining now undone; and what went to the parted event is a piece no more of any other but
+ *  those joined into it, so that it isn't taken for theirs where it comes to be joined to the same event again. */
+function forget(tx: Transaction, { absorbed }: Parting): void {
   runIn(tx, sql`DELETE FROM ${PIECE} WHERE event = ${absorbed} AND what NOT IN ('concern', 'within', 'seen_by')`);
-  for (const event of wayUp(state, tx, into))
-    runIn(
-      tx,
-      sql`DELETE FROM ${PIECE} WHERE event = ${event} AND ((what = 'attestation' AND id IN (SELECT id FROM ${ATTESTATION} WHERE event = ${absorbed})) OR (what = 'alias' AND id IN (SELECT act FROM ${ALIAS} WHERE event = ${absorbed})) OR (what IN ('stated', 'stated_kept') AND n IN (SELECT seq FROM ${STATED} WHERE event = ${absorbed})) OR (what = 'relation' AND other = 'from' AND id IN (SELECT id FROM ${RELATION} WHERE from_event = ${absorbed})) OR (what = 'relation' AND other = 'to' AND id IN (SELECT id FROM ${RELATION} WHERE to_event = ${absorbed})))`,
-    );
+  const own = canonicalJson(idsOfEvent(tx, absorbed));
+  runIn(
+    tx,
+    sql`DELETE FROM ${PIECE} WHERE event NOT IN (SELECT value FROM json_each(${own})) AND ((what = 'attestation' AND id IN (SELECT id FROM ${ATTESTATION} WHERE event = ${absorbed})) OR (what = 'alias' AND id IN (SELECT act FROM ${ALIAS} WHERE event = ${absorbed})) OR (what IN ('stated', 'stated_kept') AND n IN (SELECT seq FROM ${STATED} WHERE event = ${absorbed})) OR (what = 'relation' AND other = 'from' AND id IN (SELECT id FROM ${RELATION} WHERE from_event = ${absorbed})) OR (what = 'relation' AND other = 'to' AND id IN (SELECT id FROM ${RELATION} WHERE to_event = ${absorbed})))`,
+  );
 }
 
 /** Gives the absorbed event its relations again, and those named for it. One that a joining withdrew and whose ends are

@@ -43,6 +43,7 @@ import { type Brought, type Done, doneUnder, keepUnder, saidBy } from "./marks.t
 import { type DateHeld, dateHeld, inZone, movedEvent, movedSince, settleFirst } from "./moved.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
+import { notOwnOf } from "./pieces.ts";
 import { boundedList, idText, isObject, json, keysAre, markFits, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, PARTICIPANT, STATED, WITHIN } from "./tables.ts";
@@ -111,6 +112,25 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
   };
 }
 
+/** What a source's row states of an event's status or place: as it is read, and as the row's own event has it, in whose
+ *  place the next comes. They are two where the event was split and the two were joined again, each with its own. */
+function statedByRow(
+  state: TimeState,
+  tx: Transaction,
+  event: EventId,
+  part: "status" | "place",
+  row: AttestationId,
+): { readonly last: Row | undefined; readonly own: Row | undefined } {
+  const all = runIn(
+    tx,
+    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = ${part} AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC`,
+  );
+  const [last, next] = all;
+  if (next === undefined) return { last, own: last };
+  const others = notOwnOf(state, tx, event, row);
+  return { last, own: all.find(({ seq }) => !others.includes(Number(seq))) };
+}
+
 /** Brings an event to the status a source's row now states, as the latest stated, in place of the one the row stated
  *  before. A status stated again is the same statement, so one a member stated since stands, and what the event was put
  *  off from is kept: its new day is no less known for the row being read twice. */
@@ -125,13 +145,10 @@ function bringStatus(
   status: EventStatus,
   before: readonly DatedAttestation[],
 ): void {
-  const [stated] = runIn(
-    tx,
-    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
-  );
-  if (stated !== undefined && json(stated.value) === status) return;
+  const { last, own } = statedByRow(state, tx, event, "status", row);
+  if (last !== undefined && [last, own ?? last].every(({ value }) => json(value) === status)) return;
   holdStated(state, tx, ctx, event, row, { status }, before, true);
-  if (stated !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
+  if (own !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(own.seq)}`);
 }
 
 /** Keeps whether the row writes its date plainly, so that the zone held with it is known for the team's. */
@@ -167,16 +184,13 @@ function bringPlace(
   place: Where,
 ): void {
   if (place === null) return;
-  const [stated] = runIn(
-    tx,
-    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'place' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
-  );
+  const { last, own } = statedByRow(state, tx, event, "place", row);
   const now = canonicalJson(place as unknown as JsonValue);
-  if (stated !== undefined && text(stated.value) === now) return;
+  if (last !== undefined && [last, own ?? last].every(({ value }) => text(value) === now)) return;
   holdStated(state, tx, ctx, event, row, { place }, undefined, true);
-  if (stated === undefined) return;
-  runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
-  const was = text(stated.value) === "null" ? null : text(stated.value);
+  if (own === undefined) return;
+  runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(own.seq)}`);
+  const was = text(own.value) === "null" ? null : text(own.value);
   logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another place");
 }
 

@@ -90,6 +90,10 @@ const ownerOf = (tx: Transaction, now: Now, event: string, by: string): string =
     .map((row) => text(row.event))
     .find((one) => now(one) === event) ?? event;
 
+/** The same, asked of one alone. */
+export const ownerNow = (state: TimeState, tx: Transaction, event: string, by: string): string =>
+  ownerOf(tx, standsFor(state, tx), event, by);
+
 const isOf =
   (link: Link, now: Now) =>
   (one: Kept): boolean =>
