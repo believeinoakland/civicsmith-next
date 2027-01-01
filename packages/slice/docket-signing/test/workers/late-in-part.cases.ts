@@ -26,6 +26,6 @@ export const Cases = casesObject({
       [["gap"], ["other_disclosures"]],
     );
     const codes = (await told(w, "bo")).map(({ summary }) => summary.code);
-    assert.deepEqual(codes.sort(), ["late_disclosure", "not_looked_for"]);
+    assert.deepEqual(codes.sort(), ["late_disclosure"], "no To-do stands that no act of theirs would end");
   },
 });

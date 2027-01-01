@@ -6,9 +6,10 @@
 import { contactFinder, contactsInName } from "@civicsmith/found-jurisdictions";
 import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
 import { docketStatement } from "@civicsmith/found-signatures";
+import { type InboxId, messagesNaming } from "@civicsmith/intake-inbox";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import {
@@ -47,6 +48,7 @@ import {
   type PublishedEntry,
   putBackAt,
   type RefusalDetail,
+  readDocketEntry,
   type TeamDiffers,
   WITHDRAWN_RESPONSE,
   writeDocketEntry,
@@ -343,6 +345,29 @@ function withAddresses(
   return { ...captured, origin: own === null ? kept(origin) : origin, archived: archived && kept(archived) };
 }
 
+/** What an entry signed says of its file, by the fields that earlier entries didn't have: one that lacks a field is judged
+ *  without it, so that what was signed stays what it was. */
+export type FileTold = { readonly kind: boolean; readonly bytes: boolean };
+export function fileTold(text: string): FileTold {
+  const read = readDocketEntry(text);
+  const captured = read.ok && "captured" in read.value.body ? read.value.body.captured : null;
+  const has = (field: keyof FileTold): boolean => captured !== null && field in captured;
+  return { kind: has("kind"), bytes: has("bytes") };
+}
+/** What an entry says, with the size of the file that goes with it; of one signed before, `told` as it says it. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+function withSize(said: Said, file: Published["file"], told: FileTold | null): Said {
+  const { body } = said;
+  if (file === null || !("captured" in body) || body.captured === null || !body.captured.carried) return said;
+  const { kind, ...rest } = body.captured;
+  const captured = {
+    ...rest,
+    ...(kind === undefined || told?.kind === false ? {} : { kind }),
+    ...(told?.bytes === false ? {} : { bytes: file.bytes }),
+  };
+  return { ...said, body: { ...body, captured } } as Said;
+}
+
 /** A filing as one of its three entries says it, or why there is none. */
 function ofFiling(
   asked: Extract<C.EntryAsked, { readonly filing: string }>,
@@ -559,8 +584,13 @@ function wordsAccuse(state: State, body: EntryBody): Told<C.WordsAccuse> | null 
   return null;
 }
 
-/** An entry signed already: the day it bears, and its placing, `null` until that is kept. */
-export type AsSigned = { readonly day: EntryDay; readonly own: C.PlacingId | null };
+/** An entry signed already: the day it bears; its placing, `null` until that is kept; and what it says of its file, for
+ *  one kept, since until then it is prepared again as entries are now. */
+export type AsSigned = {
+  readonly day: EntryDay;
+  readonly own: C.PlacingId | null;
+  readonly told: FileTold | null;
+};
 
 /** Composes what was gathered into the entry it would be now, or, of one signed, on the day it bears, or refuses. It
  *  waits for nothing, and asks again everything that may have changed since. */
@@ -598,7 +628,8 @@ export function compose(
       ? ofFiling(asked, filing ?? must(refuse("filing_unknown"), "a filing"), state, ctx, brings)
       : ofTheOwners(asked, of, state, ctx, brings);
   if (!made.ok) return made;
-  const { said, shown } = made.value;
+  const { shown } = made.value;
+  const said = withSize(made.value.said, shown?.file ?? null, signed?.told ?? null);
   const accusing = wordsAccuse(state, said.body);
   if (accusing !== null) return accusing;
   const { entry: number, previous } = next.value;
@@ -732,6 +763,16 @@ async function lacksTarget(state: State, ctx: CallContext, { asked, entry }: Com
   return (await Unsure.seenBy(state, ctx, entry.case))?.names(asked.entry) !== true;
 }
 
+/** The messages of the inbox that give the number its sender has of a response, any of which may take it back, as far as the
+ *  owner may see them. Nothing is held back by one: that takes a member who read it and recorded it. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+async function messagesOn(state: State, ctx: CallContext, { asked, filing }: Composed): Promise<readonly InboxId[]> {
+  if (filing?.kind !== "response" || filing.document === null || asked.place === "response_withdrawn") return [];
+  const named = await call(state.given.ops, ctx, messagesNaming, { of: filing.document });
+  if (!named.ok) throw new TypeError(`docket-signing: the inbox refused an owner's look (${named.code})`);
+  return named.value.messages;
+}
+
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
   const { entry, told, filing } = composed;
@@ -740,8 +781,10 @@ export async function tell(state: State, ctx: CallContext, composed: Composed): 
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
   const { persons, truncated } = await personsIn(state, ctx, entry.body);
+  const messages = await messagesOn(state, ctx, composed);
   return {
     ...told,
+    messages,
     lacksTarget: await lacksTarget(state, ctx, composed),
     mayBeListedAs,
     notAllNamed,

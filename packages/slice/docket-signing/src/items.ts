@@ -235,10 +235,11 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
       }),
     );
   }
-  // That nobody is registered to tell of other disclosures is nothing an owner can mend.
+  // What else couldn't be looked for, `docketOwes` alone says: it is what this owner may not see, as what an outcome of
+  // the edition rests on, or what nobody can read any more, and no act of theirs would ever end a To-do on it.
   const contradictions = beside.untold.has("contradictions");
   const others = beside.untold.has("other_disclosures") && state.lateDisclosures !== null;
-  if (contradictions || others) {
+  if (contradictions) {
     const words = { code: "not_looked_for", values: { edition: of.newest, contradictions, others } } as const;
     const door = act(placeEntry, { kind: "case", id: of.case });
     items.push(ofCase(of, { ...base, key: `${of.case}:not-looked`, words, at: of.publishedAt, door: [door] }));

@@ -430,7 +430,8 @@ export const settleNumbers: (
 
 // ---- ready to commit ----
 
-/** The published store does not hold a file the act carries; the detail names its digest. */
+/** The published store does not hold a file the act carries, or not at the size that the entry states; the detail names its
+ *  digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 export type FileNotCarried = "file_not_carried";
 
@@ -562,7 +563,11 @@ export type FileKind =
  *  `kind` says what kind of file is carried, as Civicsmith read it in the bytes of that very file, and so in a copy's own
  *  where a copy is carried: never by a name, by what whoever sent it said of it, or of the original of a copy. It tells
  *  nothing that the file beside it doesn't. It is left out, and never `null`, where the bytes don't tell, and refused
- *  where no file is carried. A table in plain text is a text by its bytes. */
+ *  where no file is carried. A table in plain text is a text by its bytes.
+ *
+ *  `bytes` says how large the file carried is, a copy's own size where a copy is carried. It is left out, and never
+ *  `null`, by an entry signed before entries said it, which reads and is checked as it was; and refused where no file is
+ *  carried. `readyEntry` holds it to the file that is published. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:yz1ber — There are no confidential docket entries
@@ -578,6 +583,7 @@ export type EntryCapture = {
   readonly carried: boolean;
   readonly original?: OriginalAt;
   readonly kind?: FileKind;
+  readonly bytes?: number;
 };
 
 /** What somebody outside the team sent to the docket: it goes as it came, and no copy is made of it. */
@@ -650,7 +656,7 @@ export type EntryBody =
       readonly shelf: "reactions";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: Omit<EntryCapture, "original" | "kind"> & {
+      readonly captured: Omit<EntryCapture, "original" | "kind" | "bytes"> & {
         readonly copy: null;
         readonly archived: string;
         readonly carried: false;

@@ -104,6 +104,7 @@ import type { ContactFinder, ContactPlace } from "@civicsmith/found-jurisdiction
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
+import type { InboxId } from "@civicsmith/intake-inbox";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
@@ -715,6 +716,10 @@ export type ContactTold = {
  *    say so, or ask them, before it is public;
  *  - `withdrawnOnce`: whether it lists a response, or that one was received, whose very document was sent as a response
  *    to the same case before and withdrawn (`slice/docket`'s `mayPublish`). It is told whatever `senderUntold` says;
+ *  - `messages`: of an entry that lists a response, or that one was received, the items in the inbox, sent by people with
+ *    no account, that give the number its sender was given for it, as far as the owner may see them (`messagesNaming` of
+ *    `intake/inbox`): any of them may take it back. The owner reads them first, and a member records a taking back, by
+ *    which alone it is held; none found doesn't say that nobody took it back;
  *  - `mayBeListedAs`, `notAllNamed`: for a filing and a new edition, the entries of which one may list it already, as
  *    `Owed` has them, so that nobody lists it twice unawares; and one that a copy put back lacks and that is known to;
  *  - `persons`, `truncated`: the persons in no public role whom the team's own words in it may name, whoever of the team
@@ -748,6 +753,7 @@ export type ContactTold = {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type EntryTold = {
   readonly stamps: readonly EditionRef[];
   readonly final: boolean;
@@ -755,6 +761,7 @@ export type EntryTold = {
   readonly otherLimited: boolean;
   readonly senderUntold: boolean;
   readonly withdrawnOnce: boolean;
+  readonly messages: readonly InboxId[];
   readonly mayBeListedAs: readonly number[];
   readonly notAllNamed: boolean;
   readonly persons: readonly PersonNamed[];
@@ -1250,10 +1257,11 @@ export type CaseWithdrawnCode = "edition_withdrawn" | "editions_withdrawn" | "wi
  *  for the entry that one was withdrawn; for one the docket doesn't owe, `declineFiling` alone. Of one that may be
  *  listed already it says that first, with the entries, and what is to be done of it in its detail.
  *
- *  Of the same kind, one To-do for each case, to the owners, while something could not be looked for that its newest
- *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition
- *  was published. While no reader of late disclosures is registered, which no owner can mend, `docketOwes` alone says
- *  that they were not looked for. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves
+ *  Of the same kind, one To-do for each case, to the owners, while the record couldn't be looked through for what
+ *  contradicts its newest standing edition; raised as of when that edition was published. That only something else
+ *  (`LateDisclosures`) couldn't be looked for, `docketOwes` alone says, in `untold`, and the case's page with it: that is
+ *  what this owner may not see, or what nobody can read any more, and a To-do on it would stand as long as the edition
+ *  does, whatever they or another owner did. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves
  *  by itself alone, once all is looked for.
  *
  *  A To-do for each case, to the owners, while `untold` has `taken_back` and the case's numbers were compared (rule: what
