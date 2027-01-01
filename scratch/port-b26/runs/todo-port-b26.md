@@ -271,3 +271,4 @@
 - 08:28 TYPES of the joint green; e7bcc8faab merged in: claude/sm-b26-joint e8b986e753
 - 08:30 MATCH built e31bd92491, READER going. Page being finished; #27 starts now, #26 stays until cure + unfound2 reader + match reader have ended
 - 08:32 #27 STARTED: session_01RAN5embNdUJ4JMqDXWzwhN. UNFOUND2 SOUND 87178c67fc, JOINED: claude/sm-b26-joint 1736f3e9ea. nfaek133w closes; nfg5my6xm (its rest, on ClockStands) stays. Left here: match reader, cure builder (then a reader, whom #26 still starts here if its context allows, else #27)
+- 08:33 FOR #27: take claude/br-1392 e8d2ae4d69 into the joint (v0sc9r's new title, citations; read by nobody but Port #46: read it; slice/filings contract.ts 99,997 bytes, cure adds to filings worked-out.ts + blanks.ts only). ARCH wants our half of the description "For the folds" in the form of Port's body.md: per subject the file and line that do it, and what the code does NOT do; pushed as a file before the merge
