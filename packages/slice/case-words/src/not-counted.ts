@@ -8,7 +8,6 @@ import type { NotCounted } from "../contract.ts";
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export const notCountedAs: Readonly<Record<NotReadCode, NotCounted>> = {
   nothing_laid: "says_nothing",
-  not_that_document: "says_nothing",
   says_nothing: "says_nothing",
   // One sentence for the three: which of them it is would tell of whoever handed the paper to the team.
   not_from_body: "not_from_body",
@@ -23,6 +22,8 @@ export const notCountedAs: Readonly<Record<NotReadCode, NotCounted>> = {
   text_unchecked: "unsettled",
   read_in_part: "unsettled",
   sum_unanswered: "unsettled",
+  // It may well hold words that would answer: it isn't the kind of document that the question goes by.
+  not_that_document: "unsettled",
   kind_not_shown: "unsettled",
   says_several: "unsettled",
   says_both: "unsettled",

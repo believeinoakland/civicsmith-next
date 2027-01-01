@@ -36,8 +36,8 @@ export const whatWent: typeof C.whatWent = (checking, { draft, pins: kept, opens
   const rows = pins.rows.filter(({ material }) => !gone.has(material));
   const rest = { ...pins, materials: [], out: [], givenAlone: [], rows };
   if (goneSince(state, { draft, opens, evidencePins, pins: rest, at }) !== true) return { things, words: false };
-  // No feed tells on what ground these went. What one project alone holds goes, while a hold covers that, only on a ground
-  // that no hold stops; what the whole team holds may have been locked, as `kernel/store` knows by its id.
+  // No feed tells on what ground these went: of what the whole team holds `kernel/store` knows by its id whether it was
+  // locked, and of what one project alone holds by the project's.
   const before = things.length;
   readOn(state, "questions", project, feeds.questions, ({ question, what }) => {
     if (what === "version_expunged" && pins.findings.some((one) => one.question === question)) add(question, null);

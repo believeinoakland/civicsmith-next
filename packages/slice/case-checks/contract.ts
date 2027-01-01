@@ -627,7 +627,7 @@ export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | nu
 /** What of a prepared case was removed for good since it was prepared: each document, observation, question, imported
  *  edition and register's file that it states or quotes, by its id, with the ground and the member of the removal where
  *  that is told (`by`); and `words`, whether something else was that its own project alone holds, as an owner's or a
- *  reader's words: while a hold covers the project, that goes only on a ground that no hold stops. */
+ *  reader's words, of which a tombstone in the project's store tells on what ground. */
 export type WentOfCase = {
   readonly things: readonly {
     readonly of: Id<string>;

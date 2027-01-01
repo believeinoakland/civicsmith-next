@@ -303,8 +303,8 @@ export const registerPreparationHolds: (
 ) => Outcome<true, PreparationHoldsRegistered> = registerPreparationHoldsImpl;
 
 /** Takes the handle and a project, once a litigation hold on it or on a case of it was released, in any call and again
- *  if that was stopped, and clears for good every text kept there that no hold covers any more. Nothing is to be told
- *  when a hold is placed. */
+ *  if that was stopped, and clears for good every text kept there that no hold covers any more; but one that quotes
+ *  something removed the consumer has go as that went, at its next firing. Nothing is to be told when a hold is placed. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export const preparationHoldReleased: (preparing: Preparing, project: Id<string>) => void = preparationHoldReleasedImpl;
 

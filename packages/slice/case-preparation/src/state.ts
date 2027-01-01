@@ -16,7 +16,7 @@
 // | | attested | the same, and the word stands in `substrate/organisations` | the one commit that records the case; or a stop, after which the same owner's next attempt goes on from the ids |
 // | | recorded | `prepared` has it, and `drawn_preparation` no more | nothing: preparing again draws another |
 // | A text (`voiding.ts`) | kept and given | the case is held or undetermined | the case is neither: given to nobody from that instant |
-// | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released |
+// | | kept, given to nobody | the case is neither, and not yet cleared, or a litigation hold stands or can't be told | `clearText`: in the act that ends it, by the consumer, or as the hold is released (`clearReleased`) |
 // | | the same | something it quotes was removed | `goAsWent`, by the consumer: cleared where that was destroyed, or no hold stands in the team; else locked |
 // | | locked | no row, and a locked copy of `kernel/store` | `goAsWent`: destroyed once something it quotes is; else it goes a day after the last hold |
 // | | cleared | no row | nothing: it is for good |

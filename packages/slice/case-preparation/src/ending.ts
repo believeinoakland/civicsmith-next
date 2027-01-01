@@ -11,7 +11,7 @@ import { reached, shownAgain } from "./shown.ts";
 import { keep, nextAct, runIn, State } from "./state.ts";
 import { DEALT, ENDED, ENDED_WORDS, KEPT } from "./tables.ts";
 import { accept, refuse, textOf, textRefused } from "./values.ts";
-import { clearText, dropText, toldOf, writeVoid } from "./voiding.ts";
+import { clearReleased, dropText, toldOf, writeVoid } from "./voiding.ts";
 
 const REASON_MAX = CASE_PREPARATION_TEXT_MAX.reason;
 /** How long after outcomes couldn't be told they are told again. */
@@ -105,6 +105,6 @@ export const preparationHoldReleased: typeof C.preparationHoldReleased = (prepar
     const held = heldBy(state, project, String(preparation));
     // Of a text that is locked already the copy goes once the last hold did.
     if (held === null || held.text === null) continue;
-    state.transact(null, project, (tx) => accept(clearText(state, tx, held, null)));
+    clearReleased(state, held);
   }
 };
