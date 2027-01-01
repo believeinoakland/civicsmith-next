@@ -41,6 +41,7 @@ import {
   alreadyIn,
   type Computer,
   computerField,
+  deviceHere,
   handleTyped,
   newPassword,
   newPasswordFields,
@@ -79,20 +80,28 @@ const invitationIn = (address: Join["address"], memory: Memory): string | null =
 
 /** Whether the handle typed can be had, as `check_handle` answers it, and never who has it. */
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
-const handleSaid = ({ memory, readings }: Join): View | null =>
-  readings.handle === undefined
-    ? null
-    : together(
-        state(readings.handle as Reading<HandleCheck>, ({ handle, suggestions }) =>
-          handle === "free"
-            ? checked(true, said({ key: "screen.join.handle-free", values: { handle: memory.asked } }))
-            : checked(
-                false,
-                said({ key: "screen.join.handle-taken", values: { handle: memory.asked } }),
-                ...suggestions.map((one) => together(called(" "), identifier(one))),
-              ),
-        ),
-      );
+const handleSaid = ({ memory, readings }: Join): View | null => {
+  const { handle } = readings;
+  if (handle === undefined) return null;
+  // That a handle can't be used is an answer, and nothing that could not be read.
+  const why = handle.is === "refused" ? handle.refusal.code : null;
+  if (why === "handle_malformed" || why === "handle_reserved")
+    return checked(
+      false,
+      said(why === "handle_reserved" ? "screen.join.handle-reserved" : "screen.join.handle-malformed"),
+    );
+  return together(
+    state(handle as Reading<HandleCheck>, ({ handle: stands, suggestions }) =>
+      stands === "free"
+        ? checked(true, said({ key: "screen.join.handle-free", values: { handle: memory.asked } }))
+        : checked(
+            false,
+            said({ key: "screen.join.handle-taken", values: { handle: memory.asked } }),
+            ...suggestions.map((one) => together(called(" "), identifier(one))),
+          ),
+    ),
+  );
+};
 
 function byTeamLink({ address, remember }: Join): View {
   const { secret } = address;
@@ -219,7 +228,9 @@ function choosing(view: Join, invitation: string): View {
         if (handle === "") return { missing: "screen.join.handle-needed" };
         const password = newPassword(typed);
         if (typeof password !== "string") return password;
-        return computer === null ? { missing: "screen.entry.device-needed" } : { handle, password, computer };
+        return computer === null
+          ? { missing: "screen.entry.device-needed" }
+          : { handle, password, computer, device: deviceHere() };
       },
       first: async (args, _, send) => {
         view.choose({ language: languageOf(view) });

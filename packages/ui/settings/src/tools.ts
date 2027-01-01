@@ -167,7 +167,13 @@ const toolRow = (tool: SecurityTool): View =>
       ...tool.kinds.map((kind, index) => [index === 0 ? null : called("; "), scannerWord(kind)]),
     ],
     beneath: line(
-      said(tool.everyFile ? "screen.security.every-file" : "screen.security.when-asked"),
+      said(
+        isLog(tool)
+          ? "screen.security.each-hour"
+          : tool.everyFile
+            ? "screen.security.every-file"
+            : "screen.security.when-asked",
+      ),
       tool.region === null ? null : called(tool.region),
       tool.host === null ? null : called(tool.host),
       together(said("screen.security.added-by"), space, memberNamed(tool.addedBy), called(", "), moment(tool.added)),
@@ -263,6 +269,21 @@ const settingsOf = ({ offered, settings }: ToolOffered, region: string | null) =
       : [{ ...setting, name: setting.name, field: fieldOf(offered, setting.name) }],
   );
 
+/** The settings that are a server's address, with what each may not hold, how it is asked for, and what is said of one
+ *  that holds more: a `host` is a name and a port, an `endpoint` a name alone (`fleet/file-scanner`). */
+const ADDRESSES: Readonly<
+  Partial<Record<SettingName, { readonly not: RegExp; readonly help: Phrase; readonly alone: Phrase }>>
+> = {
+  host: { not: /[/?#@]/, help: "screen.security.server-help", alone: "screen.security.server-alone" },
+  endpoint: { not: /[/?#@:]/, help: "screen.security.server-name-help", alone: "screen.security.server-name-alone" },
+};
+/** What is copied from a server's own page begins with "https://" and may end in "/": neither is kept. */
+const serverOf = (given: string): string =>
+  given
+    .trim()
+    .replace(/^https:\/\//i, "")
+    .replace(/\/$/, "");
+
 /** What an administrator filled in, as the act takes it; or what is still missing that no refusal would say in time. */
 function adding(tool: ToolOffered, { region, sharing }: ToolMemory, { typed, ticked }: Given) {
   const { offered, credentials, generic, seen } = tool;
@@ -270,7 +291,12 @@ function adding(tool: ToolOffered, { region, sharing }: ToolMemory, { typed, tic
   if (tool.regions.length > 0 && region === null) return { missing: "screen.security.region-needed" as const };
   if (keepsDangerous(tool, sharing) && !ticked(of("keeping")).includes("yes"))
     return { missing: "screen.security.keeping-needed" as const };
-  const filled = settingsOf(tool, region)
+  const asking = settingsOf(tool, region);
+  for (const { name, field: at } of asking) {
+    const address = ADDRESSES[name];
+    if (address?.not.test(serverOf(typed(at)))) return { missing: address.alone };
+  }
+  const filled = asking
     .filter(({ name, field: at }) => name !== "host" && typed(at).trim() !== "")
     .map(({ name, shape, field: at }) => [
       name,
@@ -279,13 +305,15 @@ function adding(tool: ToolOffered, { region, sharing }: ToolMemory, { typed, tic
             .split(/[,\n]/)
             .map((one) => one.trim())
             .filter((one) => one !== "")
-        : typed(at).trim(),
+        : ADDRESSES[name] !== undefined
+          ? serverOf(typed(at))
+          : typed(at).trim(),
     ]);
   const handling = Object.fromEntries(Object.keys(OWN_STATEMENT).map((name) => [name, typed(of(name)).trim()]));
   return {
     offered,
     region,
-    host: typed(of("host")).trim() || null,
+    host: serverOf(typed(of("host"))) || null,
     settings: {
       ...Object.fromEntries(filled),
       ...(generic && {
@@ -354,6 +382,7 @@ function chosenTool({ memory, remember }: Security, tool: ToolOffered): View {
           help: [
             required ? "screen.security.setting-required" : "screen.security.setting-optional",
             ...(shape === "list" ? (["screen.security.setting-list"] as const) : []),
+            ...(ADDRESSES[name] === undefined ? [] : [ADDRESSES[name].help]),
             ...(fallback === undefined
               ? []
               : [

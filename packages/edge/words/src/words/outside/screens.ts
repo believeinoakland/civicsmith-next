@@ -312,7 +312,11 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.join.handle-help": {
     en: "2 to 41 lower-case letters, digits and hyphens, beginning with a letter or a digit.",
   },
+  "screen.join.handle-malformed": {
+    en: "A handle is 2 to 41 lower-case letters, digits and hyphens, and begins with a letter or a digit. Choose another.",
+  },
   "screen.join.handle-needed": { en: "Choose a handle first." },
+  "screen.join.handle-reserved": { en: "This handle is kept for the founder. Choose another." },
   "screen.join.handle-taken": { en: "{handle} is taken. These are free:" },
   "screen.join.home": { en: "Go to your team's home" },
   "screen.join.invited": { en: "You're invited to {team}" },
@@ -419,6 +423,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.setup.assistant": { en: "The AI assistant" },
   "screen.setup.assistant-why": { en: "Whether members may use it, and whose account pays." },
   "screen.setup.claim": { en: "Make it yours" },
+  "screen.setup.claim-does": {
+    en: "You become the founder, the first administrator, and are signed in on this device.",
+  },
   "screen.setup.claim-it": { en: "Claim it and become its administrator" },
   "screen.setup.claim-says": {
     en: "The one-time password works once, and whoever uses it takes charge of your team's Civicsmith. Trade yours now for a handle and a password of your own. You become its first administrator.",

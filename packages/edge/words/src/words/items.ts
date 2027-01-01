@@ -379,6 +379,10 @@ export const ITEMS = {
     name: "Your account was used from a new browser",
     says: {
       new_browser: "Somebody signed in to your account from a browser it had not been used from before.",
+      new_phone: "Somebody signed in to your account on a phone, from a browser it had not been used from before.",
+      new_tablet: "Somebody signed in to your account on a tablet, from a browser it had not been used from before.",
+      new_computer:
+        "Somebody signed in to your account on a computer, from a browser it had not been used from before.",
       if_not_you:
         "If it wasn't you, end that sign-in and change your password. A browser that was cleared counts as new.",
     },
