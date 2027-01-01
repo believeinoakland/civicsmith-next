@@ -1,10 +1,10 @@
 // A document removed for good, with all that every package keeps of it.
 import { forgetDocument } from "@civicsmith/intake-attestations";
-import { armCapture, documentsSeen, forgetCaptured, WORDS_MAX } from "@civicsmith/intake-capture";
+import { armCapture, documentsSeen, forgetCaptured, INFORMATION_ID, WORDS_MAX } from "@civicsmith/intake-capture";
 import { letFilesGo } from "@civicsmith/intake-captured-files";
 import { forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { tellFileGone } from "@civicsmith/kernel-provenance";
 import { expungedSeen, wholeExpunging } from "@civicsmith/kernel-record";
@@ -221,7 +221,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: Expunging
 }
 
 /** What the record tells of a document that went, to a call that could see it then. The act is the record's own of that
- *  removal, and not looked for among the rows here by its instant. */
+ *  removal, and not looked for among the rows here by its instant. The record would answer of an observation too. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function removalToldRun(
@@ -231,6 +231,7 @@ export async function removalToldRun(
 ) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const document = named as Id<string>;
+  if (!parseId(INFORMATION_ID, document).ok) return refuse("document_unknown");
   const at = expungedSeen(state.given.record, ctx, document);
   if (at === null) return refuse("document_unknown");
   const act = wholeExpunging(state.given.record, document);

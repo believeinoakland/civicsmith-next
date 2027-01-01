@@ -225,7 +225,7 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
     origins: look(OPS.originsDeclared, { document }),
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
-    wentForGood: look(OPS.removalTold, { document }),
+    wentForGood: settling(look(OPS.removalTold, { document })),
     watches: withProjects(
       settling(
         look(OPS.watches, {

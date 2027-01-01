@@ -1113,8 +1113,9 @@ export type RemovalTold = {
 /** Takes a document's id, and answers that it was removed for good, when, and by which act, to a call that could see it
  *  as it went, by the projects it was limited to then and the call's sight now (`expungedSeen` of `kernel/record`). So
  *  a member who came later is told of one that was open, or limited to a project they are in now. To any other call, and
- *  for an id that is held, was purged or never was, it refuses alike. In a team's copy put back it answers the same of a
- *  document removed before the copy; one that the copy still holds was not removed there. Admitted to a member's session. */
+ *  for an id that is held, was purged, is of anything but a document or never was, it refuses alike. In a team's copy
+ *  put back it answers the same of a document removed before the copy; one that the copy still holds was not removed
+ *  there. Admitted to a member's session. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
