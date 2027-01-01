@@ -1417,8 +1417,8 @@ export const tensionsOn: (
 ) => readonly SideMarks[] = tensionsOnImpl;
 
 /** One conflict that a case resting on a finding must disclose, as whoever publishes may be told it: how it stands;
- *  the side the finding holds, which is its claim, the project's own conclusion or what a leg names, with which leg, or
- *  `null` for the first two; and the other side, how a member explained it and the question it was taken up as, or that
+ *  the side the finding holds, which is its claim, the project's own conclusion or what a leg names, or the amount read
+ *  from that passage where it was found not to have it (`notInText`), with which leg, or `null` for the first two; and the other side, how a member explained it and the question it was taken up as, or that
  *  the other side is one they may not see, and then nothing more. `otherLimited`: they see the other side and not every
  *  member may, so that the case states it as a record not shown, with nothing of what it is or whose. */
 // canon:kz6rn4 — The disclosure is stated and attributed

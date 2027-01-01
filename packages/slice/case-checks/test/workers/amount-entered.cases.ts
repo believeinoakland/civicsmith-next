@@ -67,7 +67,8 @@ export const Cases = casesObject({
       await pause();
       const rests = [budget, bill].map((document) => ({ document, place: paragraph(0) }));
       const question = await finding(w, rests);
-      const draft = await drafted(w, [question], [budget, bill]);
+      // Relied on, so that the other paper travels with its words and the case may give its side.
+      const draft = await drafted(w, [question], [budget, bill], { role: "relied_on" });
       await w.pass(SECOND);
       const { contradictions } = (await composed(w, draft)).evidence.facts;
       const sides = (contradictions ?? assert.fail("they can't be read")).flatMap((one) => [...one.sides]);

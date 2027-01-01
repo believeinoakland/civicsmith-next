@@ -4,7 +4,8 @@
 
 ## Met
 
-- `slice/contradiction` (`ngb2rr4r5`): a side on an amount that its passage was found not to have says so, in a case as well. A case states a conflict between two amounts only once its question was concluded as irreconcilable; until then it is a lead.
+- `slice/contradiction` (`ngb2rr4r5`): a side on an amount that its passage was found not to have says so, in a case as well. A case states a conflict between two amounts only once its question was concluded as irreconcilable; until then it is a lead. Where a finding cites the passage that was found not to have the amount, the case gives the amount as its side, and not the passage's words, which say nothing of it.
+- `edge/words`: a sentence refused because what it says is in nothing it cites tells the way out, for such an amount to read it in again from a passage that has it.
 - `slice/case-checks` (`n018fy9zm`, its four older reports; the fifth, a look withheld from others, stays open): that a finding moved is told to an owner only where the project's own sight sees what moved it. The two other parts of that notice, the feeds of norms and bindings and the stale calculation, are met by the case itself.
 - `slice/question-reading` (`npq02qs0z`), `slice/reevaluation`: that a paper moved a day under a finding is told, as it stands and once it is closed, only to whoever may see that paper.
 
