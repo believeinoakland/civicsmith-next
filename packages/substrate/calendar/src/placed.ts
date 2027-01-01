@@ -2,7 +2,7 @@
 // placing at all. An event may have been joined to another since, so a placing is told to whoever knew the event by the id
 // that it was placed by, before any joining or by when it was placed: every read of `placement` and `taken_out` for a call
 // goes through `placingSeen`, and every judgment for the whole team through `isOpenPlacing`.
-import { canonicalJson, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -86,7 +86,8 @@ export function isOpenPlacing(state: CalendarState, ctx: CallContext, team: Team
 
 /** As what an item is placed by the call, and when: an event by the id that the caller knows it by, so that they have
  *  their placing still once it is parted from another; and no sooner than what is kept of it is told to them, since a
- *  clock that hasn't moved since it was joined would hide their own placing from them, and let them place it again. */
+ *  clock that hasn't moved since it was joined, or went back, would hide their own placing from them, and let them place
+ *  it again. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function writtenAs(
   state: CalendarState,
@@ -96,21 +97,22 @@ export function writtenAs(
   const at = state.now();
   if (eventIdOf(item) === null) return { id: item, at };
   const id = eventKnownAs(state.time, ctx, item as Id<string>);
-  const { isTold } = placingSeen(state, ctx, { item: id, made_at: at });
-  return { id, at: isTold ? at : instantAt(state.nowMs() + 1, "millisecond") };
+  if (placingSeen(state, ctx, { item: id, made_at: at }).isTold) return { id, at };
+  const since = eventIdsSeen(state.time, ctx, id).find((one) => one.id === id)?.since ?? at;
+  return { id, at: instantAt(Math.max(state.nowMs(), Date.parse(since) + 1), "millisecond") };
 }
 
-/** What a scan keeps of how an event stood where it did, if others were joined into it: the numbers of its placings there,
- *  which each keeps when it is taken out; nothing of any other event, nor of a document. */
-export type Placed = { readonly placed?: readonly number[] };
+/** What a scan keeps of how an event stood where it did, if others were joined into it: the number of the placing, which
+ *  that keeps when it is taken out; nothing of any other event, nor of a document. */
+export type Placed = { readonly placed?: number };
 
-export const placedBy = (state: CalendarState, ctx: CallContext, item: Id<string>, rows: readonly Row[]): Placed =>
-  isJoined(state, ctx, item) ? { placed: rows.map(({ seq }) => Number(seq)) } : {};
+export const placedBy = (state: CalendarState, ctx: CallContext, item: Id<string>, { seq }: Row): Placed =>
+  isJoined(state, ctx, item) ? { placed: Number(seq) } : {};
 
 const isJoined = (state: CalendarState, ctx: CallContext, item: Id<string>): boolean =>
   eventIdOf(item) !== null && eventIdsSeen(state.time, ctx, item).length > 1;
 
-/** Whether the call is told that an item stood somewhere as a scan found it: by the placings kept with it; or, of an event
+/** Whether the call is told that an item stood somewhere as a scan found it: by the placing kept with it; or, of an event
  *  that was joined to another only since, where the call knew it by that id before. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function wasPlaced(
@@ -119,10 +121,9 @@ export function wasPlaced(
   { item, placed }: Placed & { readonly item: Id<string> },
 ): boolean {
   if (placed === undefined) return !isJoined(state, ctx, item) || knownBy(state.time, ctx, item, null).length > 0;
-  const among = canonicalJson(placed);
   return state
     .rows(
-      sql`SELECT item, made_at FROM ${PLACEMENT} WHERE seq IN (SELECT value FROM json_each(${among})) UNION ALL SELECT item, made_at FROM ${TAKEN_OUT} WHERE seq IN (SELECT value FROM json_each(${among}))`,
+      sql`SELECT item, made_at FROM ${PLACEMENT} WHERE seq = ${placed} UNION ALL SELECT item, made_at FROM ${TAKEN_OUT} WHERE seq = ${placed}`,
     )
     .some((row) => placingSeen(state, ctx, row).isTold);
 }

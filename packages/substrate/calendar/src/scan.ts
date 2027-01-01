@@ -112,7 +112,7 @@ const raisedStages = (state: CalendarState, progression: string, entity: string)
 
 /** Ends what was raised for an instance counted from an item, in the act that takes it out: each stage's rows get one
  *  more, without it, so that whoever is told of the stage is told no more of what was counted from it. An item that
- *  still stands where the stage is timed from, by one of the placings `left`, stays there by these alone: so it ends for
+ *  still stands where the stage is timed from, by some of the placings `left`, stays there by these alone: so it ends for
  *  whoever is told of none of them, and for nobody else. */
 export function endCounted(
   state: CalendarState,

@@ -5,7 +5,7 @@ import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
-import { attest, holdEvent, mergeEvents, partEvents } from "@civicsmith/substrate-time";
+import { attest, holdEvent, mergeEvents, partEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { differing, putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
@@ -72,7 +72,8 @@ async function begun(w: World) {
       minutes: async (ctx: CallContext) => (await stagesFor(ctx))[1]?.state,
       raised: (ctx: CallContext) => {
         const { items, next } = value(overdueRaised(w.calendar, ctx, null, 50));
-        return { count: items.filter((one) => one.entity === council).length, next };
+        const from = items.filter((one) => one.entity === council).map(({ derivation }) => derivation.from);
+        return { count: from.length, from, next };
       },
       /** All that a call reads of the instance and of an event. */
       reads: async (ctx: CallContext, item: string) => ({
@@ -196,6 +197,36 @@ export const Cases = casesObject({
       assert.deepEqual(counts(), each);
       for (const after of [first, next]) value(overdueRaised(w.calendar, bo, after, 50));
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+  "what a stage is raised as overdue by is, for each, the first of the placings that they are told of": async (s) => {
+    const w = await world(s);
+    const { ann, bo } = w.ctx;
+    const body = await begun(w);
+    /** A body's meetings, one placed first as a hidden one and last as the open one that it is joined into. */
+    const between = async (name: string) => {
+      const own = await body(name);
+      const [limited, other, open] = [
+        await hidden(w),
+        (await event(w, "meeting", "2026-12-05")).id,
+        (await event(w)).id,
+      ];
+      await own.place(ann, limited);
+      for (const item of [other, open]) await own.place(bo, item);
+      w.clock.advance(60_000);
+      await wrote(w, mergeEvents, { keep: open, absorb: limited, reason: "One meeting." });
+      return { own, other, open };
+    };
+    const [stands, went] = [await between("Harbor Council"), await between("Parks Board")];
+    await wrote(w, withdrawEvent, { event: went.other, reason: "My mistake." }, bo);
+    w.clock.set(Date.UTC(2026, 11, 22, 18));
+    await fireOnce(w);
+    const from = ({ own }: typeof stands) => [own.raised(ann).from, own.raised(bo).from];
+    assert.deepEqual(from(stands), [[stands.open], [stands.other]]);
+    assert.deepEqual(from(went), [[went.open], []]);
+    assert.deepEqual([await went.own.minutes(ann), await went.own.minutes(bo)], ["overdue", "undetermined"]);
+  },
 
   // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
