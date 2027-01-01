@@ -375,11 +375,13 @@ async function documentStated(
     shown.by === "archive" ? { ...shown, locator: archiveTold(making, one, shown.locator) } : shown,
   );
   const archive = confirming.find((shown) => shown.by === "archive");
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   const undetermined = {
     undetermined: true,
+    // A member may have typed whole addresses there, which are told as the document's own is.
     basis:
       authority.status === "undetermined" && authority.otherOrigins.length > 0
-        ? authorSupplied(authority.otherOrigins)
+        ? authorSupplied(authority.otherOrigins.map((origin) => originTold(making, one, origin)))
         : AUTHOR_UNTOLD,
   };
   const made = {
