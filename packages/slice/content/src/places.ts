@@ -7,6 +7,7 @@ import {
   type DocumentFacts,
   type Extent,
   type ExtentBounds,
+  type ExtentOutside,
   extentRelation,
   type ImageExtent,
   readExtent,
@@ -116,16 +117,19 @@ export function parsePlace(value: JsonValue | null, facts: DocumentFacts): Place
   return accept({ ...read.extent, ref: refOf(read.extent, facts) });
 }
 
-/** An extent held to its document, with the bound that could not be checked, or why it lies outside it. */
+/** An extent held to its document, with the bound that could not be checked, or why it lies outside it; `name` is what
+ *  `nameOutside` of `intake/text` said of the names in it, where a place comes in, and `null` elsewhere. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export function held(
   place: Extent,
   facts: DocumentFacts,
+  name: ExtentOutside | null,
 ): Outcome<{ readonly unchecked: BoundUntold | null }, PlaceOutside, PlaceFinding> {
   const bounds: ExtentBounds = checkExtentBounds(place, facts);
   if (!bounds.ok) return refuse("place_outside", { outside: bounds });
+  if (name !== null) return refuse("place_outside", { outside: name });
   return accept({ unchecked: bounds.within === "inside" ? null : { level: bounds.level, why: bounds.why } });
 }
 

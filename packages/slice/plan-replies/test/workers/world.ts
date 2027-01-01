@@ -188,6 +188,7 @@ export const actionsOf = starter("the packages of actions", (w) => {
     startActionDates({
       ...gives,
       ...ownOf(w, ACTION_DATES_PACKAGE, { work: [ACTION_WORK], items: ACTION_DATES_ITEMS }),
+      contents: contentsOf(w),
       actions,
       holds,
     }),

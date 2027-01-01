@@ -36,7 +36,7 @@ import { dueDate, progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { citesRead, namedIn } from "./basis.ts";
+import { citesOutside, citesRead, namedIn } from "./basis.ts";
 import { ACTION_FREE_WORDS, ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes, isToldOf } from "./eyes.ts";
 import { readingAll, wentTo } from "./gone.ts";
@@ -244,8 +244,11 @@ export async function proposeRun(
 ) {
   const sent = { request, proposal: placed(given) };
   return state.transact(ctx, (tx) => {
-    const could = judged(new Eyes(state, ctx), sent.proposal, ctx.class === "assistant");
+    const eyes = new Eyes(state, ctx);
+    const could = judged(eyes, sent.proposal, ctx.class === "assistant");
     if (!could.ok) return could;
+    const outside = sent.proposal.propose === "clock" ? citesOutside(eyes, sent.proposal.basis) : null;
+    if (outside !== null) return outside;
     const proposal = newProposalId(state.given.work);
     const { action } = sent.proposal;
     // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

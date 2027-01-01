@@ -60,6 +60,12 @@ export function removalsRead(sent: readonly C.Removal[]): readonly C.Removal[] |
   return read.length === sent.length ? read : null;
 }
 
+/** Whether the passage of any removal certainly lies outside its document, or names there what it doesn't have. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+const areOutside = ({ places }: State, document: Document, removals: readonly C.Removal[]): boolean =>
+  places !== null &&
+  removals.some(({ place }) => place.at === "extent" && places(document, place.extent as unknown as Extent));
+
 // ---- places flagged ----
 
 type Candidate = { readonly candidate: number; readonly state: string; readonly removal: C.Removal; readonly row: Row };
@@ -93,6 +99,7 @@ export async function flagRun(
     const seen = seenOf(state, ctx, document);
     if (seen === null) return refuse("document_unknown");
     if (seen.heldFrom !== null) return notInUse(seen);
+    if (areOutside(state, seen.document, removals)) return refuse("arguments_malformed");
     if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
       return refuse("words_malformed");
     const held = candidatesOf(state, document);
@@ -297,7 +304,8 @@ type Made = {
 // canon:00hq97 — Lawful but confidential material found on examination may be redacted or expunged
 export async function redactRun(state: State, ctx: CallContext, sent: Redacting) {
   const { given } = state;
-  // Of a copy made here the redactor refuses what is no place; of one that a member brings nobody else would.
+  // Of a copy made here the redactor refuses what is no place; of one that a member brings nobody else would, nor
+  // what lies outside the document (`judge`).
   if (sent.copy.made === "by_member" && removalsRead(sent.removals) === null) return refuse("arguments_malformed");
   const args = { ...sent, removals: sent.removals.map((one) => removalRead(one) ?? one) };
   if (!fits(args.removals)) return refuse("arguments_malformed");
@@ -308,6 +316,8 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
     if (seen === null) return refuse("document_unknown");
     if (seen.capture === null || seen.bytes === null) return refuse("nothing_captured");
     if (seen.heldFrom !== null) return notInUse(seen);
+    if (args.copy.made === "by_member" && areOutside(state, seen.document, args.removals))
+      return refuse("arguments_malformed");
     if (!areReasons(state, ctx, args.document, args.removals)) return refuse("words_malformed");
     return accept({ seen, original: { sha256: seen.capture, mediaType: seen.mediaType, bytes: seen.bytes } });
   };
