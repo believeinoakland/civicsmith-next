@@ -1,6 +1,6 @@
 # `found/ai-exchange` and `found/ai-jobs`: two editions in their tried words
 
-What changed between two editions is asked in the words of [`ai-edition-words.md`](https://github.com/believeinoakland/civicsmith-next/blob/claude/arch40-round2/docs/engineering/slices/port/owed/ai-edition-words.md) (items [1359](../../../../harvest/rulings/1359.md), [1361](../../../../harvest/rulings/1361.md) and [1367](../../../../harvest/rulings/1367.md)), and the exchange lets a job settle four things itself: an answer of its own shape, what a field left out can only be, a fault that is told once, and a first message with its own form. No job is offered to a team (`JOBS_OFFERED` is empty), and nothing that serves a member reaches either package yet.
+What changed between two editions is asked in the words of [`ai-edition-words.md`](ai-edition-words.md) (items [1359](../../../../harvest/rulings/1359.md), [1361](../../../../harvest/rulings/1361.md) and [1367](../../../../harvest/rulings/1367.md)), and the exchange lets a job settle four things itself: an answer of its own shape, what a field left out can only be, a fault that is told once, and a first message with its own form. No job is offered to a team (`JOBS_OFFERED` is empty), and nothing that serves a member reaches either package yet.
 
 ## Owes
 
