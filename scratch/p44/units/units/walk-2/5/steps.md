@@ -45,3 +45,19 @@
 - WORKS 7.1 Gil at the addresses of the plan, both actions, the letter and Cleo's question: "There is no such … that you can see"; Ann's page shows him no ties. Somebody without an account gets the front page alone at the ties, Cleo's page and the lens.
 - WORKS 7.2 Ann chooses the passphrase for her part of the complete copy; told that nobody learns whether she did; the queue's item goes. ann-passphrase
 - WORKS 7.3 phone: setup, join, account, ties, team, who your team is, security, members, bias, wizards, recovery codes: nothing wider than 390. phone-app-*
+- NOT REACHED 7.4 the queue's item on a member's tie that a project concerns: the match is made once an hour (last at 04:34:43 UTC), and the walk was closed at 05:15 UTC, before the next. Ann's tie to Dray and Sons (Pier 7 concerns them) stands in copy s5: start it again with `copy.ts s5 up`, and the item is due in her queue.
+## What works, by area
+| Area | What was shown to work | Steps |
+|---|---|---|
+| Beginning a team | claiming, told before what it does; name; place; its offices entered, and that seats and holders aren't; invitations | 1.1 to 1.3 |
+| Joining | a handle that can't be used is told as that; used, withdrawn and ended links tell a stranger nothing; an unused administrator's link ends when another becomes one, and the list says so | 1.4, 1.5 |
+| Administrators | a third added only when all agree, voted out with a reason, one stepping down; who leaves and who stays are told; the hosting account's credential is told of before and after | 2.1 to 2.4 |
+| A member's ties | seen by the member and the administrators, by nobody else | 3.1, 3.2 |
+| Recovery codes | whether two administrators hold them is told to administrators, never who | 3.3 |
+| Where one is signed in | computer, phone or shared device, each can be ended | 3.4 |
+| Declared bias | "is always lying" refused; a project's lens tells nobody outside it that it is there | 3.5, 3.6 |
+| Security tools | an address as copied is taken, or told what to leave out; what a tool is sent, said before | 4.1 |
+| The public page | who the team is shown, unchanged by later edits, and taken off, as somebody outside sees it | 4.2 |
+| A copy of the record | a key made and approved; a complete copy signed for and begun; a reduced one taken and checked; no source, password or code in its files; those concerned told; a passphrase chosen | 5.1 to 5.4, 5.6, 7.2 |
+| Guides | six walked with the acts themselves or their buttons rung: Say who your team is, Invite a member, Your ties, Keep asking this, Your first question, Comment for the team; Demand and Refer in the main; Welcome a new member from step 3 | 6.1 to 6.8 |
+| Who sees what | Gil and somebody outside: nothing of the plan, the actions, the letter, Cleo's question, the ties or the lens | 3.6, 7.1 |

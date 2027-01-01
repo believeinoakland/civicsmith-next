@@ -1,0 +1,3 @@
+# Walk 1, steps (copy `case`, b5c490602a, 1 January 2027)
+1. Ann, Matter. Project page has no link to the Matter; the case's page has ("Signing"). PDF certificate: "No passage of this document is marked yet. Mark one on the document's own page" + link; line marked on the document's page, came into the list by itself in under a minute. Brought: "It gives no answer, because this copy wasn't fetched from the public body's own site, and nobody has said who gave it to your team, and when", said before bringing and after. OK (its reading once vouched: see 5b).
+2. Ann: Word certificate to both questions, with its kind words and its own date. Same reason. OK.
