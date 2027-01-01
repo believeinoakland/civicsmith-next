@@ -34,6 +34,7 @@
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-ties": "workspace:*",
+    "@civicsmith/ui-apart": "workspace:*",
     "@civicsmith/ui-feed": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },

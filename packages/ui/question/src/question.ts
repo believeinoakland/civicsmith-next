@@ -209,7 +209,8 @@ export const question: Screen<Reads, Memory> = {
         ];
   },
   memory: BEGINS,
-  asks: (address, memory) => asks(address, memory) as { readonly [Name in keyof Reads]: Ask<Reads[Name]> },
+  asks: (address, memory, _me, _beside, now) =>
+    asks(address, memory, now) as { readonly [Name in keyof Reads]: Ask<Reads[Name]> },
   draw: (view) =>
     view.readings.question.is === "read"
       ? drawn(view, view.readings.question.value)

@@ -1,8 +1,8 @@
 // What the acts of this screen share: whether the question can be worked on, the notice of what a court can reach, and
 // saying that something limited is cited knowingly.
 
+import { personsToTick } from "@civicsmith/ui-apart";
 import {
-  called,
   field,
   type Given,
   layout,
@@ -14,6 +14,7 @@ import {
   type SendStep,
   type SetAsideShown,
   said,
+  together,
   type View,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
@@ -73,7 +74,8 @@ export function knowingly(view: QuestionView, key: string) {
 export function naming(view: QuestionView, at: string) {
   const { memory, readings, remember } = view;
   const mine = memory.persons?.field === at ? memory.persons : null;
-  const persons = mine === null ? [] : (valueIn(readings.persons)?.persons ?? []);
+  const read = mine === null ? null : valueIn(readings.persons);
+  const { choices, more } = read === null ? { choices: [], more: null } : personsToTick(read);
   const name = `persons-${at}`;
   return {
     paused: (typed: string): void => {
@@ -81,15 +83,18 @@ export function naming(view: QuestionView, at: string) {
       remember({ persons: words === "" ? null : { field: at, words, also: mine?.also ?? [] } });
     },
     box:
-      persons.length === 0
+      choices.length === 0
         ? null
-        : field({
-            name,
-            label: "screen.notes.names-persons",
-            help: "screen.notes.names-persons-help",
-            takes: { any: persons.map(({ person, label }) => ({ value: person, words: called(label) })) },
-            choices: "plain",
-          }),
+        : together(
+            field({
+              name,
+              label: "screen.notes.names-persons",
+              help: "screen.notes.names-persons-help",
+              takes: { any: choices },
+              choices: "plain",
+            }),
+            more === null ? null : layout("small", more),
+          ),
     meant: ({ ticked }: Given): readonly string[] => ticked(name),
     refused: ({ code, items }: RefusalCame): void => {
       if (code === "person_unacknowledged" && items !== undefined)
