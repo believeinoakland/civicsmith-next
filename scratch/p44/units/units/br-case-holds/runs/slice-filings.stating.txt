@@ -1,0 +1,26 @@
+(node:12799) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/stating.test.ts
+
+▶ stating.cases.ts
+  ✔ a letter about two awards of one evening says of each which it was, by what may go outside (20931.330563ms)
+  ✔ another team's case that was accepted lets a letter say it, only of what is certain to be the same act and list, and is named (19923.733738ms)
+  ✔ a statement stands in a letter whole, as Civicsmith's, for as long as a case states the same (23076.139428ms)
+  ✔ one that moved is approved no more, and a letter already sent shows both (31730.637448ms)
+  ✔ a passage laid by a slip is no exhibit once it is laid anew, in a text prepared before that too (29598.671104ms)
+  ✔ one whose words change while its outcome stays is taken anew, and one that tells of an unnamed giver says so to the member (33496.179384ms)
+  ✔ who may not see a statement that the action takes up is not told that it did, by a page, a blank or a refusal (24536.026094ms)
+  ✔ with none to place the blank reads as nothing, and what a letter names tells nothing of what is withheld (19978.833794ms)
+  ✔ a statement goes with a document whose amount it gives, and not with one by which a day is only known (39413.684699ms)
+✔ stating.cases.ts (245256.484698ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 245632.306549
+ran and passed: packages/slice/filings/test/stating.test.ts

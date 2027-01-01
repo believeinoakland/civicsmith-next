@@ -1,0 +1,30 @@
+(node:20475) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/standing.test.ts
+
+▶ standing.cases.ts
+  ✔ one that rests on a held finding stands while its check does, moves to the edition, and falls with it (4515.997121ms)
+  ✔ a newer edition stirs one that stands, and none is begun on the older (3725.80573ms)
+  ✔ whether a norm binds fells no determination, and is marked beside it though it was put back (7738.703859ms)
+  ✔ that a line to the city was recorded or withdrawn, or that the office is outside all of the city, is marked beside the city's policy for whoever may see it (14779.267656ms)
+  ✔ a portion that was overridden for a while is marked beside what names it, whatever ends the override (4521.526333ms)
+  ✔ a norm is read on the day of the act, at both ends of one dated less exactly, and not at all where it has none (4308.994659ms)
+  ✔ that an act was placed at another day stirs, and nothing falls by it (3447.784291ms)
+  ✔ a call is told of what it may not see that something is withheld, and of a project not its own nothing (4057.949863ms)
+  ✔ what was changed of a norm is marked beside it for whoever may see the change, until one who was shown it looks (7895.837973ms)
+  ✔ a change stays told to whoever it was told to, though what led from it to the norm was undone and another looked (8835.308474ms)
+  ✔ that another version of a norm begins on another day is a change of the norm (4139.422217ms)
+  ✔ what goes with a document is marked beside the norm, and no day that it stated is kept (11267.332508ms)
+  ✔ the stamp of how one read holds until something under it moves (3966.456862ms)
+✔ standing.cases.ts (85616.265938ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 86030.52954
+ran and passed: packages/slice/determinations/test/standing.test.ts

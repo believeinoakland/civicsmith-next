@@ -1,0 +1,44 @@
+(node:9493) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-checks
+
+ran and passed: packages/slice/case-checks/test/adopted.test.ts
+ran and passed: packages/slice/case-checks/test/after.test.ts
+ran and passed: packages/slice/case-checks/test/against.test.ts
+ran and passed: packages/slice/case-checks/test/beneath.test.ts
+ran and passed: packages/slice/case-checks/test/composing.test.ts
+ran and passed: packages/slice/case-checks/test/chosen.test.ts
+ran and passed: packages/slice/case-checks/test/confirmed.test.ts
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts
+ran and passed: packages/slice/case-checks/test/copied-event.test.ts
+ran and passed: packages/slice/case-checks/test/duty-ended.test.ts
+ran and passed: packages/slice/case-checks/test/end-before.test.ts
+ran and passed: packages/slice/case-checks/test/end-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/late.test.ts
+ran and passed: packages/slice/case-checks/test/documents.test.ts
+ran and passed: packages/slice/case-checks/test/left-out.test.ts
+ran and passed: packages/slice/case-checks/test/law-not-shown.test.ts
+ran and passed: packages/slice/case-checks/test/marking.test.ts
+ran and passed: packages/slice/case-checks/test/named-in-accounts.test.ts
+ran and passed: packages/slice/case-checks/test/part-taken.test.ts
+ran and passed: packages/slice/case-checks/test/person-facts.test.ts
+ran and passed: packages/slice/case-checks/test/reversed.test.ts
+ran and passed: packages/slice/case-checks/test/legs.test.ts
+ran and passed: packages/slice/case-checks/test/supported.test.ts
+ran and passed: packages/slice/case-checks/test/telling.test.ts
+ran and passed: packages/slice/case-checks/test/settled.test.ts
+ran and passed: packages/slice/case-checks/test/timeline-out.test.ts
+ran and passed: packages/slice/case-checks/test/told-aside.test.ts
+ran and passed: packages/slice/case-checks/test/told-left-out.test.ts
+ran and passed: packages/slice/case-checks/test/turned.test.ts
+ran and passed: packages/slice/case-checks/test/told.test.ts
+Passed: 154 tasks in 1.4 minutes
+  146 had passed before (0 from the shared cache, 146 from this machine's)
+  8 ran, 0 failed
+  slowest: @civicsmith/slice-case-checks#test:judging 81 s, @civicsmith/slice-case-checks#test:moved 72 s
+  40 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-case-checks#test: 2 of 32 test files had passed before by themselves, 30 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798747018797.log

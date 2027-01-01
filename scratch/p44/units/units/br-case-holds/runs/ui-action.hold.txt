@@ -1,0 +1,20 @@
+(node:13801) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/hold.test.ts
+
+✔ a legal threat that nobody answered can have a hold placed for it, or be said to need none (4.069666ms)
+✔ that there is no hold or no threat is said only of what was read whole, and always beside one that can't be seen (1.796671ms)
+✔ a hold is released only once what that lets go is shown, and a released one is offered nothing (2.52033ms)
+✔ whoever is only invited to the project joins it here, and places nothing before that (0.807904ms)
+✔ a notice is put together from a hold that stands, and its sending recorded; of one released there is none (12.53544ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 447.62225
+ran and passed: packages/ui/action/test/hold.test.ts

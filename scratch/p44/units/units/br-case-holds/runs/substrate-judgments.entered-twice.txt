@@ -1,0 +1,18 @@
+(node:29420) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-undo
+> node --no-warnings tools/build-cache/src/cli.ts once test/entered-twice.test.ts
+
+▶ entered-twice.cases.ts
+  ✔ a proceeding entered twice is listed once, reads as before, and stands again once corrected (428.746274ms)
+✔ entered-twice.cases.ts (1506.070995ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1895.366971
+ran and passed: packages/substrate/judgments/test/entered-twice.test.ts

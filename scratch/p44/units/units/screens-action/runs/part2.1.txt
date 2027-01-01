@@ -1,0 +1,78 @@
+(node:16707) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/action.test.ts
+
+✔ each op is asked for by its own name (19.064361ms)
+✔ the dashboard says whose move an action is, and its next date as a sentence with the law it comes from (8.03506ms)
+✔ beside who holds an office and beside a date stands that something they were read in went, though nobody be named (28.568632ms)
+✔ a kind goes by what the team's places call it, and by the product's own word only where they call it nothing (0.888584ms)
+✔ a member is told what a court can reach before the record says that they were, as a reminder is asked for again (1.271369ms)
+✔ a date that passed is told as nothing recorded, and never as a rule broken (8.880382ms)
+✔ an action whose risk nobody stated reads undetermined, whatever its kind's is (0.65118ms)
+✔ what couldn't be read is never told as nothing (0.309929ms)
+✔ a records request is led to its own steps, and any other kind can be started here (6.344752ms)
+✔ whoever is only invited to the project, or may not contribute, is offered nothing (0.626354ms)
+✔ that the record names no office for something stands with what went of it (1.347387ms)
+✔ a statement of Civicsmith's is put on it whole or not at all, and one that can't go is told beforehand with every way on (11.152712ms)
+✔ once it is started, how careful to be and each date is the member's own act, and that nothing was sent is said (1.723082ms)
+✔ a day a member gives goes with the time zone of the team's place, and never without one (0.201942ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5574.634014
+ran and passed: packages/ui/action/test/action.test.ts
+(node:17289) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/action-page.test.ts
+
+✔ a date of theirs that passed leads to a question about the silence, and one of the team's own doesn't (18.150965ms)
+✔ a confidential action says so, with what ending that would do (1.089743ms)
+✔ a hold is told, and one that can't be told of is never told as none (1.968652ms)
+✔ what Civicsmith states in it stands whole with how that stands now, and nothing where it is withheld (4.395096ms)
+✔ a silence is recorded only where a reply is owed, and only of what nobody answered (3.808142ms)
+✔ what recording a reply would start stands before it is recorded, and what it did start after (2.588672ms)
+✔ a legal threat stands apart from the other letters and leads to the hold (1.347733ms)
+✔ a proposal is shown whole and as nobody's decision, and only this action's are (2.38791ms)
+✔ whoever takes no part in its project reads it and is offered nothing (1.847155ms)
+✔ whoever is invited and has not joined finds it in short form, with joining (1.25515ms)
+✔ a part that somebody else changed since its form began is begun again before it can be recorded (22.566663ms)
+✔ one that has ended says what came of it, and can only be taken up again (0.505691ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 702.997115
+ran and passed: packages/ui/action/test/action-page.test.ts
+(node:17598) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/request.test.ts
+
+✔ a request is started where records can be asked for, and which law's kind it is isn't chosen for the member (22.625554ms)
+✔ a law tells on what day it was read, as the kind is told and as it is offered to be put on (3.594486ms)
+✔ whoever was invited to the project joins it here, and starts nothing before that (0.892796ms)
+✔ what the places' rules don't say of the law and the time is said to be not known (1.021213ms)
+✔ a date that a letter sent has started is put on the request only once a law it cites is there (2.237384ms)
+✔ its letter is what it sends itself, and an action of another kind is led to its own steps (0.584099ms)
+✔ the line a records request begins with stands at the top of its file, above what is printed before the words (0.796966ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 682.679742
+ran and passed: packages/ui/action/test/request.test.ts

@@ -1,0 +1,18 @@
+(node:18919) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-paper.test.ts
+
+▶ withdrawn-paper.cases.ts
+  ✔ acts under a provision that was withdrawn are put in a table though its limited paper is gone, for whoever could see that; and it goes with another (1385.819608ms)
+✔ withdrawn-paper.cases.ts (2207.069464ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2569.766355
+ran and passed: packages/substrate/datasets/test/withdrawn-paper.test.ts

@@ -1,0 +1,18 @@
+(node:7427) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/list-not-shown.test.ts
+
+▶ list-not-shown.cases.ts
+  ✔ another law of the rule's list, repealed before the act by a paper limited to another project alone, is a conflict with a record not shown at the rule, though the rule itself stood (4906.171487ms)
+✔ list-not-shown.cases.ts (7434.254707ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7799.925892
+ran and passed: packages/slice/case-checks/test/list-not-shown.test.ts

@@ -1,0 +1,20 @@
+(node:18419) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/open-words.test.ts
+
+▶ open-words.cases.ts
+  ✔ a number in what is said of a rule's open words is covered outside, and told of once a rule and where it is shown (2127.809231ms)
+  ✔ a statement on open words that cites what may not be shown now is covered whole outside, and what shows it untold (1423.478703ms)
+  ✔ where what was determined is not drawn, a copy says that what is said of a rule's words isn't there (1608.821208ms)
+✔ open-words.cases.ts (8287.242279ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8728.976207
+ran and passed: packages/slice/review-copies/test/open-words.test.ts

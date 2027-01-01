@@ -1,0 +1,18 @@
+(node:10962) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/range.test.ts
+
+✔ a range answers the pages' text as the whole reading answers them, and the union of ranges is the whole, each page once (51.027287ms)
+✔ a range past the end answers no pages with the document's total; a range is clamped; what is not a PDF answers as the whole reading does (11.146183ms)
+✔ maxBytes shrinks a range to the pages whose own decoded size fits it, never widens it, floors it at one page, and without maxBytes the call is today's (46.818474ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 272.794227
+ran and passed: packages/found/formats-pdf/test/range.test.ts

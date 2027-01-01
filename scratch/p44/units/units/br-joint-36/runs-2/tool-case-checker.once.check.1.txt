@@ -1,0 +1,56 @@
+(node:9759) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/check.test.ts
+
+✔ a sound case recreates every finding, with its role, its strength and the bar, and says what was not shown (394.542996ms)
+✔ a changed file is named as altered, counts against each finding on it and no other, and nothing is judged from it (74.26333ms)
+✔ a missing file makes its findings recreated in part, and names what to fetch; supplied, it completes them (85.110599ms)
+✔ a file of the case as a whole that is missing counts for every finding (37.196286ms)
+✔ a good copy beside a damaged one lowers nothing, and the damaged one is named by its archive (49.04317ms)
+✔ a file larger than the caller lets the checker hold is not checked here, which is never said as differing (31.754862ms)
+✔ a file that cannot be read out of its archive leaves its findings in part, and names the archive (46.782161ms)
+✔ a manifest that departs from its case counts against every finding (90.243685ms)
+✔ a key added to the manifest that signs nothing is a difference, though the edition was made again to show it (50.007163ms)
+✔ a complete edition other than the one the signed case gives is a difference of the case (44.880451ms)
+✔ a finding or a document signed by another key than the case's is told, for that thing alone (86.003908ms)
+✔ a signature that cannot be read, is for another purpose, is by an unlisted key or is over other bytes fails as that (192.765228ms)
+✔ a signature whose file, or whose finding's text, is not held as listed is not checked, never said to hold (33.150027ms)
+✔ where this computer cannot verify a signature, it is missing and not said to fail (31.368943ms)
+✔ a member's own signed words are verified over the document they are for (94.263944ms)
+✔ an unlisted key differs only on a list taken since publication; a revoked one, and no list, are said at each finding (139.401862ms)
+✔ a case a device signed once is confirmed as any other, and each thing in it by its own signature (99.014843ms)
+✔ a list of keys is read a line at a time, and anything that is none refuses it whole (0.549079ms)
+✔ a passage not where it is said to be, one with another's address, and a text of no such form are each named (66.330233ms)
+✔ a photo written again with the same picture is no difference, and its bytes are said to be others (32.791509ms)
+✔ a photo whose pixels the case doesn't state is verified by its file (81.933018ms)
+✔ a photo of another picture, or that is no picture, differs; one of a kind not decoded here is only not checked (141.878089ms)
+✔ a timestamp that cannot be read, is over other bytes or states another time is told apart (190.13134ms)
+✔ a timestamp on an unnamed source's document is held to the day stated, by UTC, and to a day after it came in (174.890996ms)
+✔ a case with an unnamed source recreates, its file its own copy, and an earlier timestamp left out is the team's word (64.930734ms)
+✔ a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed (125.237992ms)
+✔ a register's row is held to its extract, and that its file has the row is said not to be shown (72.529917ms)
+✔ a timestamp on an unnamed source's document is held to the first day it came in, by its receipts or else its source's own hops (314.678765ms)
+✔ a document not included leaves its finding in part, says where it is, and completes it once supplied (62.024569ms)
+✔ what no file can show is said where it is: a container, an archive's copy, a standard's words, another edition (34.731637ms)
+✔ a case with a determination recreates, and an edition the determination rests on is named and said to be unchecked (78.57674ms)
+✔ a publication check's fault counts against its finding, and one of no finding against the case (81.393118ms)
+✔ a relied-on finding below the bar is shown short of it, on each axis (35.632968ms)
+✔ a finding the chain does not hold counts against the case, and an empty chain leaves none recreated (64.022871ms)
+✔ an altered case document is named as that, no finding recreates, and the rest is judged of the text given (40.830643ms)
+✔ findings that rest on each other in a circle are answered, and fall together (39.332386ms)
+✔ a document no finding rests on is the case's, and so is what is wrong with it (35.948421ms)
+✔ a check paused before every step gives the answer of one that never paused (282.383142ms)
+✔ progress is refused over other files, keys or bounds, or where it is not whole (38.75987ms)
+✔ the same file and options always give the same answer (76.967031ms)
+✔ a chain of a thousand findings, each on the next, is answered (3438.262255ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8162.64721
+ran and passed: packages/tool/case-checker/test/check.test.ts

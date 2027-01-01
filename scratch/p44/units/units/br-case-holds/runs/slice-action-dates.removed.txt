@@ -1,0 +1,20 @@
+(node:12578) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/removed.test.ts
+
+▶ removed.cases.ts
+  ✔ words of an action go by one act wherever they show, and what happened stays (2667.660983ms)
+  ✔ what was proposed about a letter goes with it, and all that names something since gone goes at once (2472.125695ms)
+  ✔ a letter is sent, answered with a threat, held, its date met, and a word of it removed (2087.514298ms)
+✔ removed.cases.ts (9737.741232ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10103.550425
+ran and passed: packages/slice/action-dates/test/removed.test.ts

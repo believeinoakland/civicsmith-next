@@ -1,0 +1,16 @@
+(node:7638) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/name-told.test.ts
+
+✔ a file's name in which a home or a telephone number stands is not what a case calls it, unless it is an office's (138.893767ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2933.096227
+ran and passed: packages/slice/case-checks/test/name-told.test.ts
