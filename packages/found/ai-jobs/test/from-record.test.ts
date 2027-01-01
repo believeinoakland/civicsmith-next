@@ -245,6 +245,8 @@ test("a paper's number beside its lines is dropped, and one line may differ from
   assert.deepEqual([title.sent.length, title.result.answers], [1, "all"]);
   assert.deepEqual(textsOf(title.result), ["The roof was mended for $500."]);
   assert.equal(title.outcome?.putRight.form.idle_part_dropped, 1);
+  const spaced = run("What did the roof cost?", ROOF, reply("all", ["P1.1 "]));
+  assert.deepEqual([spaced.sent.length, textsOf(spaced.result)], [1, ["The roof was mended for $500."]]);
   const twofold = run("What did the roof cost?", ROOF, reply("all", ["P2.1"], ["P2.1"]));
   assert.deepEqual([twofold.sent.length, twofold.result.differ], [1, [0]]);
 
@@ -264,14 +266,18 @@ test("a paper's number beside its lines is dropped, and one line may differ from
   ];
   for (const line of two) assert.ok(hasTwo(line), line);
   for (const line of one) assert.ok(!hasTwo(line), line);
+  // A hostile line is gone through without trying every way to join its words.
+  assert.ok(!hasTwo("hundred ".repeat(187)));
 });
 
 test("where it isn't settled how far the sentences answer, they stand and nothing is said of that", () => {
   const held = run("What did the roof cost?", ROOF, reply("none", ["P1.1"]));
   assert.deepEqual([held.result.answers, textsOf(held.result)], [null, ["The roof was mended for $500."]]);
+  // Given again as it was, it isn't asked for a third time.
+  assert.equal(held.sent.length, 2);
   assert.deepEqual(
     held.result.faults.map(({ code }) => code),
-    ["contradicts_itself"],
+    ["contradicts_itself", "held_against_proof"],
   );
   // Stopped after its first reply.
   const stopped = run("What did the roof cost?", ROOF, reply("all", ["P1.1", "P1.2"], ["P1.1"]), undefined);
@@ -301,8 +307,17 @@ test("days are counted between two days of one matter alone, where the question 
   assert.equal(counted(question, agreement, paper("b", "Record of contract C-8000", done)), null);
   assert.equal(counted(question, agreement, paper("b", "Record", `Under contract C-8000: ${done}`)), null);
   // A third day, in a form that isn't read.
-  const asked = paper("c", "Letter", "We asked for it on 9 Oct. 2050.");
-  assert.equal(counted(question, agreement, paper("b", "Completion record", done), asked), null);
+  const withLetter = (line: string) =>
+    counted(question, agreement, paper("b", "Completion record", done), paper("c", "Letter", line));
+  for (const line of [
+    ...["We asked for it on 9 Oct. 2050.", "The day was moved to JULY 15, 2051."],
+    ...["We asked again at the end of May.", "We asked again on 6/30."],
+  ])
+    assert.equal(withLetter(line), null, line);
+  assert.equal(withLetter("The city may ask again within 10 days.")?.days, 101);
+  // One line, word for word, in the papers of two contracts.
+  const other = paper("d", "Agreement C-8000", due);
+  assert.equal(counted(question, agreement, other, paper("b", "Record of contract C-7731", done)), null);
 });
 
 test("a second message shows the sentences named before, and what either named stands", () => {

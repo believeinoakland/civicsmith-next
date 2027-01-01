@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/found-ai-exchange";
 import type { AnswerFromRecord, AnswerSentence, Came, Handed, Made, RecordPaper } from "../contract.ts";
 import { hasTwo } from "./amounts.ts";
-import { daysIn } from "./days.ts";
+import { daysIn, hasUnreadDay } from "./days.ts";
 import { Findings, listIn, textIn } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
 import { numbersOfMatters } from "./matter-numbers.ts";
@@ -61,7 +61,7 @@ const FAR = ["all", "some", "none"] as const;
  *  that there isn't: so the job's own check finds it, as a fault of the whole answer. Found by the exchange it would be one of the list
  *  alone, and the list of the next reply would stand beside the "answers" of this one. */
 const isName = (at: string): boolean =>
-  at !== "" && !/[,;&]|\band\b/.test(at) && !/^(?:sentence |[["'(])|[\])"'.:]$/i.test(at);
+  at !== "" && at === inLine(at) && !/[,;&]|\band\b/.test(at) && !/^(?:sentence |[["'(])|[\])"'.:]$/i.test(at);
 const SHAPE: Shape = {
   is: "parts",
   parts: {
@@ -97,8 +97,9 @@ function wrongIn(
       .filter((at) => !lines.has(at))
       .slice(0, 1)
       .map((words) => ({ code: "source_unknown", words }));
+  // Told once: the same answer given again can't stand either, and isn't asked for a third time.
   const clash = (says: string, at: readonly string[] = []): Finding => ({
-    ...{ code: "contradicts_itself", says, at, isFirm: true },
+    ...{ code: "contradicts_itself", says, at, isFirm: true, isOnce: true },
   });
   const far: Finding[] = [...unknown(sentences)];
   if (answers === null)
@@ -125,13 +126,7 @@ function wrongIn(
 const ABOUT_TIME =
   /\b(?:when|how long|(?:in|on|what) time|late|later|early|earlier|delay(?:s|ed)?|overdue|due|deadlines?|dates?|days?|weeks?|months?|years?|before|after|until|since)\b/i;
 /** Words by which a question asks for more than the pages that were read can settle. */
-const MAY_BE_MORE = /\b(?:which|every|all|ever|latest|last)\b/i;
-const MONTH =
-  "\\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b";
-/** A day in a form that isn't read, as "June 30th" or "9 Oct": then nobody can say how many days a line has. */
-const UNREAD_DAY = new RegExp(
-  `${MONTH}\\.? \\d|\\b\\d{1,2}(?:st|nd|rd|th)?(?: day)?(?: of)? ${MONTH}|\\b\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}\\b`,
-);
+const MAY_BE_MORE = /\b(?:which|every(?:one|body|thing)?|all|ever|latest|last|most recent)\b/i;
 /** A number in the one form in which two are compared. */
 const plain = (numbers: readonly string[]): readonly string[] =>
   numbers.map((one) => one.toUpperCase().replaceAll("–", "-"));
@@ -141,13 +136,11 @@ const plain = (numbers: readonly string[]): readonly string[] =>
 function countedOf(
   sentences: readonly { readonly line: string; readonly title: string }[],
 ): AnswerFromRecord["counted"] {
-  const isUnread = sentences.some(({ line }) =>
-    UNREAD_DAY.test(daysIn(line).reduceRight((rest, { from, to }) => `${rest.slice(0, from)}|${rest.slice(to)}`, line)),
-  );
   const [from, to, ...others] = [
     ...new Set(sentences.flatMap(({ line }) => daysIn(line).map(({ day }) => day))),
   ].sort();
-  if (isUnread || from === undefined || to === undefined || others.length > 0) return null;
+  if (from === undefined || to === undefined || others.length > 0) return null;
+  if (sentences.some(({ line }) => hasUnreadDay(line))) return null;
   const numbers = sentences.map(({ line, title }) => ({
     own: plain(numbersOfMatters(line)),
     under: plain([line, title].flatMap(numbersOfMatters)),
@@ -276,7 +269,15 @@ export function answerFromRecord(
       ...{ answers, sentences, differ },
       notAnswered: answers === "some" ? leftOf(question, said.left) : [],
       counted: isCounted
-        ? countedOf(sentences.map(({ paper, text }) => ({ line: inLine(text), title: byId.get(paper)?.title ?? "" })))
+        ? // Each copy stands under its own paper's title, which may have the number of another contract.
+          countedOf(
+            sentences.flatMap(({ paper, text, copies }) =>
+              [paper, ...copies.map((one) => one.paper)].flatMap((id) => {
+                const title = byId.get(id)?.title;
+                return title === undefined ? [] : [{ line: inLine(text), title }];
+              }),
+            ),
+          )
         : null,
       mayBeMore: MAY_BE_MORE.test(question),
       ...besideOf(

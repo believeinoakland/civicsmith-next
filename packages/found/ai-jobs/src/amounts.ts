@@ -20,8 +20,9 @@ const IN_WORDS = new Map([
 ]);
 const SCALE = [...LARGE.keys()].join("|");
 const WORD = `\\b(?:${[...IN_WORDS.keys(), ...LARGE.keys()].join("|")})\\b`;
-/** A number in words: "one hundred ninety-eight thousand, five hundred". An "and" joins it only behind "hundred" and the like. */
-const WORDS = `${WORD}(?:(?:[ -]|(?<=\\b(?:${SCALE})),? (?:and )?)${WORD})*`;
+/** A number in words: "one hundred ninety-eight thousand, five hundred". An "and" joins it only behind "hundred" and the like. Each
+ *  two words are joined in one way alone, so that a long run of them is gone through without trying every way anew. */
+const WORDS = `${WORD}(?:(?:[ -]|(?<=\\b(?:${SCALE}))(?:, (?:and )?| and ))${WORD})*`;
 const FIGURE = "\\d[\\d,]*(?:\\.\\d+)?";
 /** An amount of money: behind a sign, before "dollars", or in thousands with nothing behind it that it may count. */
 const MONEY = [

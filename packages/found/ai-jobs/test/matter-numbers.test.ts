@@ -11,6 +11,10 @@ test("a number of a contract or a case is read where a word beside it says so", 
     ["Contract J-20, City Hall", ["J-20"]],
     ["It amends the T-118 contract and Resolution No. 28949; contract T-118 stands.", ["T-118", "28949"]],
     ["Case No.\n41-CV-2050 was heard.", ["41-CV-2050"]],
+    ["Case No.: 3:22-cv-01234-JST was moved.", ["3:22-cv-01234"]],
+    ["Contract #: 2051-045 and contract 1234-A", ["2051-045", "1234-A"]],
+    ["COVID-19 cases and the FY2051 contract; call number 555-010-1234.", []],
+    ["There is no 300 foot limit.", []],
     // By their letters alone these may be a road, a form or a part.
     ["Work on the I-880 ramp used form AB-1204 and part GX-5500.", []],
     // A day, a short count and a bare amount are none.
