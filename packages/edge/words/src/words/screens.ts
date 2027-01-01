@@ -12075,7 +12075,6 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.review-copy.band": { en: "Shared for review. Links that let somebody outside read this: {count}" },
   "screen.review-copy.band-none": { en: "Not public. Nobody outside the team has a link to this draft." },
-  "screen.review-copy.band-members": { en: "Not public. Members of the project read this here." },
   "screen.review-copy.attack": {
     en: "This comes first, because it is what a reader should doubt first. Is anything missing from it?",
   },
