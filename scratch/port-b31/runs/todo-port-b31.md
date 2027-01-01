@@ -56,3 +56,5 @@
 - 18:53 1478 MERGED: take-main on sm-b30-ai. PAPER (d)-(g) drawn: p19/b31-after/paper.md; to Arch (7 questions) and a blind reader.
 - 18:54 PORT: pnpm check may stop FALSELY with 'main has changed what these rest on' once main moves (suites with tools/world): --behind-main, only if the diff of main shows documents and tools/canon alone.
 - 18:54 ARCH ANSWERED the paper: yes to all seven (b31-after/arch-answers.md). Builder 2 for (d),(g),(e),(f) once the blind reading and (a)-(c) are in. Port: 1478 merged as 1217b1f19a.
+- 18:58 main in, all four checks clean: ed95b66b56. THE LIST (72) BEGUN: list.sh /home/user/sm-b30-ai one g1 g2 g3; logs S/list-one-g*.log
+- 18:59 PAPER READ BLIND: paper-read.md governs over paper.md; overrules the fourth value, hearing's day, undrawn day, f's reading by address. 7 points to ARCH; (f) waits for it. Next: builder 2 for (d),(g),(e)-list on sm-b31-after after worker A returns.

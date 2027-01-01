@@ -1,4 +1,5 @@
 # Arch #45's answers on paper.md, 1 January 2027, 18:54 UTC (they govern over paper-read.md and paper.md)
+**Given before the blind reading. Where paper-read.md overrules the paper, it was put to Arch again at 19:00 UTC; until its answer comes, build by paper-read.md, and nothing of (f).**
 1. A meeting's or hearing's day is a paper's day: yes.
 2. An undrawn day is read and nothing is kept: yes. `f49wsh` stays.
 3. The words of part 5 stand as proposed, one version for both (e) and (f). Whoever reads the code reads the whole message once more for clashes.
