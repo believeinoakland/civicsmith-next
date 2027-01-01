@@ -1,0 +1,230 @@
+7195f6565c
+
+diff --git a/packages/slice/determinations/contract.ts b/packages/slice/determinations/contract.ts
+index 547348307d..69ca8b3329 100644
+--- a/packages/slice/determinations/contract.ts
++++ b/packages/slice/determinations/contract.ts
+@@ -8,2 +8,2 @@
+-// significance, severity, priority or score, joins the outcomes of several norms, or adds up computed amounts. No record is edited: a later one takes its place,
+-// with a reason; the earlier stays readable.
++// significance, severity, priority or score, joins the outcomes of several norms, or adds up computed
++// amounts. No record is edited: a later one takes its place, with a reason; the earlier stays readable.
+@@ -17,2 +17,2 @@
+-// | `opened` | looks alone; what would tell of a source is withheld (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) |
+-// | a refusal, as for a member invited who has not joined | nothing: it answers as one that does not exist, and no list, total, item or refusal turns on it |
++// | `opened` | looks alone; what would tell of a source is withheld (`tellsOfSource`, of each act whose words would be shown and each thing named) |
++// | a refusal, as for a member invited who has not joined | nothing: it answers as none, and no list, total, item or refusal turns on it |
+@@ -48 +48 @@
+-// | accepted | its publisher withdrew or replaced the edition since, though they took that back or a member kept the acceptance | falls, `source_moved`, until a member looks |
++// | accepted | its publisher withdrew or replaced the edition since, even if that was taken back or a member kept the acceptance | falls, `source_moved`, until a member looks |
+@@ -69 +69 @@
+-// larger event it was within, and the numbers that are published of these and of the act itself.
++// larger event it was within, and the published numbers of these and of the act.
+@@ -74,2 +74,2 @@
+-// | a public register's own row states | always. An entry of a proceeding's register by the proceeding's published number, and never by this copy's id of it |
+-// | only a member's word gives | where no document attests the event at all: else it may have been read in one that can't be told of |
++// | a public register's own row states | always. One of a proceeding's register by its published number, never by this copy's id of it |
++// | only a member's word gives | where no document attests the event: else it may have been read in one that can't be told of |
+@@ -81,2 +81,2 @@
+-// That its kind, its day or what it concerned isn't told is said in the act's own words, alike whether the record lacks it
+-// or it may not go. On a page of the team, a call is told what it may see, and people by name.
++// That its kind, its day or what it concerned isn't told is said in the act's words, alike whether the record lacks it or
++// it may not go. On a page of the team, a call is told what it may see, and people by name.
+@@ -84,4 +84,3 @@
+-// Rule: asked once. What the evidence shows of an act and a norm is worked out once in a call and handed on, however many
+-// parts of an answer ask it, and again only if anything was written since. What a call may see and what is so are two
+-// answers, kept apart. `within` is the context of the call in which something without sight is asked, `null` or absent for
+-// none, by which that is found again.
++// Rule: asked once. What the evidence shows of an act and a norm is worked out once in a call, and again only if anything
++// was written since. What a call may see and what is so are two answers, kept apart. `within` is the context of the call
++// in which something without sight is asked, `null` or absent for none, by which that is found again.
+@@ -91 +90 @@
+-// them. The consumer sees to it, so what a member lays moves it at the next firing.
++// them, from the consumer's next firing on.
+@@ -94 +93 @@
+-// told on the pages here and go by its looks: `slice/breach-effects` keeps them, and answers what is asked of it through
++// told on the pages here and go by its looks: `slice/breach-effects` keeps them, and answers for them through
+@@ -106,2 +105,2 @@
+-// tells of its refusal is passed on whole. A thing hidden from the caller is refused as one not held, and nothing
+-// tells of it.
++// tells of its refusal is passed on whole. A thing hidden from the caller is refused as one not held,
++// and nothing tells of it.
+@@ -344,7 +343,7 @@ export type RegistrationRefused = "registration_refused";
+- *  beside a norm alone, the questions (`reevaluationChangedAfter` of `slice/reevaluation`) and the record's flags, and what stands no longer in a newer copy, once for each pairing. Of
+- *  each determination that so came to read undetermined, or came back by itself, it writes a note, the feed's entry and
+- *  the To-do together, by how it stands in that transaction, so a look recorded meanwhile wins; a further cause raises
+- *  nothing. It has
+- *  `slice/norm-answers` hold each norm that it doesn't, as after a copy is put back; and once a document is gone for good
+- *  it takes out the address of each piece of it here. A batch at a time it also goes through those that stand, for what a lost signal hid, and clears a flag of
+- *  which nobody is left to be told.
++ *  beside a norm alone, the questions (`reevaluationChangedAfter` of `slice/reevaluation`), the record's flags, and what no
++ *  longer stands in a newer copy, once for each pairing. Of each determination that so came to read undetermined, or came
++ *  back by itself, it writes a note, the feed's entry and the To-do together, by how it stands in that transaction, so a
++ *  look recorded meanwhile wins; a further cause raises nothing. It has `slice/norm-answers` hold each norm that it
++ *  doesn't, as after a copy is put back; once a document is gone for good it takes out the address of each piece of it here.
++ *  By batches it also goes through those that stand, for what a lost signal hid, and clears a flag of which nobody is left
++ *  to be told.
+@@ -353 +352 @@ export type RegistrationRefused = "registration_refused";
+- *  wakes only where there is something to read, and asks no AI and no outside host. A read waits for it only for a
++ *  wakes only where there is something to read, and asks no AI or outside host. A read waits for it only for a
+@@ -464 +463,2 @@ export type ActAsked = {
+- *  office. The event is `null` where the call may not see it (rule: what is withheld). `removed` tells what went of when
++ *  office. The event is `null` where the call may not see it (rule: what is withheld), and `withdrawn` where it
++ *  was withdrawn for the call. `removed` tells what went of when
+@@ -473,0 +474 @@ export type ActShown = {
++  readonly withdrawn?: true;
+@@ -654,5 +655,5 @@ export type NormRefused = NormUnknown | PortionUnknown | NormsMalformed | NormNo
+- *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, unclear for `undetermined`; and
+- *  `null` for any other. `changed` tells whoever may see the change that something about whether the norm applies was
+- *  changed since the last look, what the office is part of too, though undone, or moving no answer; never what. Two things
+- *  recorded and withdrawn again between two looks are told to nobody, since nothing says who may hear of them: a line, and
+- *  that an office is outside all of a body. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
++ *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, unclear for `undetermined`, else
++ *  `null`. `changed` tells whoever may see the change that something about whether the norm applies, what the office is
++ *  part of too, was changed since the last look, though undone, or moving no answer; never what. Two things recorded and
++ *  withdrawn between two looks are told to nobody, since nothing says who may hear of them: a line, and that an office is
++ *  outside all of a body. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
+@@ -660,5 +661,4 @@ export type NormRefused = NormUnknown | PortionUnknown | NormsMalformed | NormNo
+- *  another act it counts those alone that the call may see; `null` where `shows` gives no outcome. It is there too while
+- *  the determination is undetermined, and is then what the documents show, and placed nowhere. `outcome`, `determined`
+- *  and `questions` stand while a package still reads them: `outcome` is `called`, or `undetermined` while the
+- *  determination is; `determined` is what `called` would be if it were live; both are `unclear` where that is `null`;
+- *  and `questions` are those of `asked`. */
++ *  another act it counts those alone that the call may see; `null` where `shows` gives no outcome. While the
++ *  determination is undetermined it is what the documents show, and placed nowhere. `outcome`, `determined` and
++ *  `questions` stand while a package still reads them: `outcome` is `called`, or `undetermined` while the determination
++ *  is; `determined`, what `called` would be if it were live; both `unclear` where that is `null`; `questions`, those of `asked`. */
+@@ -827,6 +827,5 @@ export type Unsettled =
+- *  those known as it was first named here; a newer edition of its case was published; something about whether a norm
+- *  applies was changed (`NormShown.changed`); the event was placed at another date, or a participant of it
+- *  corrected, or something of it, or of one linked to it, withdrawn or brought back; a
+- *  piece stands no longer in the newest copy that the call sees, by one that came since; a figure of it, or of its harm,
+- *  moved (`figureNow`); something else that either cites was flagged; the outcome of a norm came to be another
+- *  (`outcome_moved`); a release corrected the list of one (`list_corrected`); or a document that bears on a question is
++ *  those known as it was first named here; its case has a newer edition; something about whether a norm applies was
++ *  changed (`NormShown.changed`); the event was placed at another date, a participant of it corrected, or something of it,
++ *  or of one linked to it, withdrawn or brought back; a piece stands no longer in the newest copy that the call sees, by
++ *  one that came since; a figure of it, or of its harm, moved (`figureNow`); something else that either cites was flagged;
++ *  a norm came to another outcome (`outcome_moved`); a release corrected the list of one (`list_corrected`); or a document that bears on a question is
+@@ -859,5 +858,5 @@ export type Standing =
+- *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as it is written
+- *  there, `null` where that can't be told now. An act undone is never told as the norm followed. That the document says
+- *  so is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now,
+- *  `null` for all of it and where the norm is withheld or nothing is stated of it: a later act cures only where it followed it
+- *  on every part that was broken (`broken` of `NormHeld`). A piece whose document is gone for good is named with an empty address.
++ *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as written there,
++ *  `null` where that can't be told now. An act undone is never told as the norm followed. That the document says so
++ *  is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now, `null` for
++ *  all of it and where the norm is withheld or nothing is stated of it: a later act cures only where it followed it on
++ *  every part that was broken (`broken` of `NormHeld`). A piece whose document is gone for good has an empty address.
+@@ -867,4 +866,5 @@ export type Standing =
+- *  it doesn't read `followed` of the later act on every such part; `document_gone`, the passage can't be read now;
+- *  `not_the_office`, the record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
+- *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether
+- *  the norm is withheld, with its portion, or a date without which the order of the two reads otherwise.
++ *  nor `followed` of the later act on every such part; `document_gone`, the passage can't be read now;
++ *  `not_the_office`, the record no longer tells that the document is the office's own; `order_untold`, the dates no longer
++ *  leave it after the breach, or the two acts were found to be one; `event_withdrawn`, the event of either act was withdrawn
++ *  for the call, and how its norm reads now isn't told; or `null`. `withheld`, whether the norm is withheld,
++ *  with its portion, or a date without which the order of the two reads otherwise.
+@@ -872,4 +872,4 @@ export type Standing =
+- *  A cure is as none to a call that may not see what cured it: the determination of the later act, or the document. One
+- *  is left out whole too where something of how the norm of either act reads, or once read, is withheld from the call
+- *  (`NormRead.withheld`) and it isn't told both that the one wasn't followed and that the other was, which a cure
+- *  tells; the determination of that act says that something is withheld. */
++ *  A cure is as none to a call that may not see what cured it: the later act's determination, or the document. So is one
++ *  where something of how the norm of either act reads, or once read, is withheld from the call (`NormRead.withheld`)
++ *  and it isn't told both that the one wasn't followed and that the other was, which a cure tells, nor was before that
++ *  act's event was withdrawn; the determination of that act says that something is withheld. */
+@@ -896,0 +897 @@ export type CureShown = {
++    | "event_withdrawn"
+@@ -932,3 +933,3 @@ export type FoundToLay = {
+- *  the oldest first, whose words are held still, by which these can be removed for good (`expungeFromDeterminations`) though
+- *  no page gives them, and none while anything of a norm's answers is withheld from the call that isn't gone for everybody,
+- *  or the act's event was withdrawn for it;
++ *  the oldest first, whose words are held still, to be removed for good by `expungeFromDeterminations` though no page
++ *  gives them: none while anything of a norm's answers that isn't gone for everybody is withheld from the call, or the
++ *  act's event was withdrawn for it;
+@@ -937,2 +938 @@ export type FoundToLay = {
+- *  which causes, but for one about a thing the call may not see, `until` being `null` while it does; both the oldest
+- *  first. */
++ *  which causes, but for one about a thing the call may not see, `until` `null` while it does; both the oldest first. */
+@@ -1145,4 +1145,3 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
+- *  A comparison that names what the caller may not see, hidden or gone, is as one not there. `comparisonsOfGone` takes a project, and with it go all of its comparisons, open, set aside or drawn on, that
+- *  name something since gone, as an act that only a document since expunged told of: no read shows these to anybody. One
+- *  that names a thing hidden from the caller too stays, untold, for somebody who may see that; and where none goes there
+- *  is nothing there, so a repeated act leaves it out.
++ *  A comparison that names what the caller may not see, hidden or gone, is as one not there. `comparisonsOfGone` takes a
++ *  project, and with it go all of its comparisons, open, set aside or drawn on, that name something since gone, as an act told of only by a document since expunged: no read shows these. One that also names a thing hidden from the caller
++ *  stays, untold, for somebody who may see that; where none goes nothing is there, so a repeated act leaves it out.
+@@ -1154,2 +1153,2 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
+- *  Every hold is asked before anything goes, then each record in one commit. What is gone already is passed over, so
+- *  the act may be repeated after a stop. Its reason can't be cut later: one that begins with a web address is
++ *  Every hold is asked before anything goes, then each record in one commit. What is gone is passed over, so the act may be
++ *  repeated after a stop. Its reason can't be cut later: one that begins with a web address is
+@@ -1186,5 +1185,4 @@ export type LookAgainCode = Unsettled | "cause_withheld" | "outcome_moved";
+- *  seen only by who may see the determination, and leaves by `reevaluate` or `supersede`, or once it reads live again by
+- *  itself. Another is for each time the outcome of a norm came to be another, by whatever cause, to the same member, but
+- *  not for a change that they made themselves, and never where the outcome it had or the one it has is withheld from them. It
+- *  names no outcome, and leaves by `reevaluate` or `supersede`, or once the norm reads again as it did. What else only
+- *  stirred is shown on the page and raises none. */
++ *  seen only by who may see the determination, and leaves by `reevaluate` or `supersede`, or once it reads live again.
++ *  Another is for each time a norm came to another outcome, by whatever cause, to the same member, but not for a change of
++ *  their own, and never where either outcome is withheld from them. It names no outcome, and leaves by `reevaluate` or
++ *  `supersede`, or once the norm reads again as it did. What else only stirred is shown on the page and raises none. */
+@@ -1241,2 +1239,2 @@ export type FigureFrom = { readonly calculation: string } | { readonly fact: str
+- *  call may not see what it comes from, and the last two where that can no longer be read or was withdrawn. A
+- *  calculation that nobody accepted may be one, and its grade says what it earns.
++ *  call may not see what it comes from, and the last two where that can't be read any more or was withdrawn. A
++ *  calculation that nobody accepted may be one; its grade says what it earns.
+@@ -1400,2 +1398,2 @@ export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;
+- *  rests on was published, told of a superseded one too, and later than its `rests` reads so; `cured`, `cure_ended` and
+- *  `cure_moved`, each told of the breach: a cure was linked, was ended, or came to stand or no longer to;
++ *  rests on was published, told of a superseded one too, later than its `rests` reads so; `cured`, `cure_ended`,
++ *  `cure_moved`, each told of the breach: a cure was linked, ended, or came to stand or no longer to;
+@@ -1403,2 +1401,2 @@ export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;
+- *  removed for good; `cause_expunged`: the same, those of its cause among them; `cause`: why the act fell short was stated,
+- *  stated anew or taken back; `restated`: the outcome of a norm of it came to be another; `answered`: something was laid,
++ *  removed for good; `cause_expunged`: the same, its cause's among them; `cause`: why the act fell short was stated,
++ *  stated anew or taken back; `restated`: a norm of it came to another outcome; `answered`: something was laid,
+@@ -1542,2 +1540 @@ export type DeterminationInLine = Pick<DeterminationListed, "determination" | "p
+-/** Takes a determination, and returns its line, the oldest first (rule: a line), or none for no such.
+- *  Internal: it applies no sight. */
++/** The line of a determination, the oldest first (rule: a line), or none for no such. Internal: it applies no sight. */
+@@ -1549,2 +1546 @@ export const determinationLine: (
+-/** Takes a determination, and returns how it stands (rule: how a determination stands), or `null` for no
+- *  such. Internal: it applies no sight. */
++/** How a determination stands (the rule of that name), or `null` for no such. Internal: it applies no sight. */
+@@ -1556,2 +1552,2 @@ export const determinationStands: (
+-/** Takes a determination, and returns whether it rests on a held finding not yet known to be published, of
+- *  which nothing is asked. Internal: it applies no sight. */
++/** Whether a determination rests on a held finding not yet known to be published, of which nothing is
++ *  asked. Internal: it applies no sight. */
+@@ -1561 +1557 @@ export const restsOnHeld: (determinations: Determinations, determination: Id<str
+-/** Takes determinations, and returns their mark together. Internal: it applies no sight. */
++/** The mark of determinations together. Internal: it applies no sight. */
+@@ -1566,0 +1563,4 @@ export const determinationsMark: (
++type Telling<T> = (
++  norm: { readonly norm: string; readonly portion: string | null },
++  that: "followed" | "not_followed",
++) => T;
+@@ -1568 +1568 @@ export const determinationsMark: (
+- *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; and `mayTell`,
++ *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; `mayTell`,
+@@ -1570,2 +1570,2 @@ export const determinationsMark: (
+- *  that it reads so now, or nothing of how it reads, or once read, is withheld from it; and never where the act's event
+- *  was withdrawn for it. `null` for none such. */
++ *  that it reads so now, or nothing of how it reads, or once read, is withheld from it; never where the act's event was
++ *  withdrawn for it; and `toldBefore`, when that was, if it might be told so until then, else `null`. `null` for none. */
+@@ -1582,4 +1582,2 @@ export const determinationSight: (
+-  readonly mayTell: (
+-    norm: { readonly norm: string; readonly portion: string | null },
+-    that: "followed" | "not_followed",
+-  ) => boolean;
++  readonly mayTell: Telling<boolean>;
++  readonly toldBefore: Telling<Instant | null>;
+@@ -1587,2 +1585,2 @@ export const determinationSight: (
+-/** Takes a determination that the call sees, where a figure of a record that hangs on it is from, and
+- *  what stood of it; and answers as `figureNow`, with `now`, what stands of it for the whole record. */
++/** Takes a determination that the call sees, where a figure of a record that hangs on it is from, and what stood of it;
++ *  and answers as `figureNow`, with `now`, what stands for the whole record. */
