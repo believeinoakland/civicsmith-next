@@ -95,7 +95,8 @@ export const docket = vocabulary<Met>()({
     "Civicsmith can't tell whether a standard that is sold is in this file or attached to it, or is made up by it and what is public here already. A member has to open it, with any files shown beside it, and say.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
-  origin_missing: "Nothing says where it came from.",
+  origin_missing:
+    'Nothing says where it came from, and your team took it from no address. Write where it came from: of something filed already, under "Change what is said of it".',
   expunged: "What was said of it was removed for good.",
   not_withdrawn:
     "No withdrawal of this response stands, or the docket didn't owe it, so there is nothing to say of one.",

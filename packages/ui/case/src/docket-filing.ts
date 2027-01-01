@@ -107,7 +107,7 @@ function messagesSaid(view: DocketView, { kind, item }: Filing): View | null {
 }
 
 /** What a filing states, field by field. */
-function says(states: FilingStated): View {
+function says(states: FilingStated, { item }: Filing): View {
   const outside = "from" in states ? states : null;
   const ours = "says" in states ? states : null;
   const all: (readonly [Parameters<typeof said>[0], ViewPart] | null)[] = [
@@ -139,7 +139,7 @@ function says(states: FilingStated): View {
       "screen.docket.origin-is",
       outside?.origin != null || ours?.origin != null
         ? called(outside?.origin ?? ours?.origin ?? "")
-        : said("screen.docket.origin-none"),
+        : said(item === null ? "screen.docket.origin-none" : "screen.docket.origin-sent"),
     ],
     outside === null ? null : ["screen.docket.contests", yes(outside.contests)],
     outside === null ? null : ["screen.docket.names-private", yes(outside.namesPrivatePerson)],
@@ -241,7 +241,7 @@ export function filingShown(view: DocketView, one: Filing): View {
     section(
       "screen.docket.stated",
       states !== null
-        ? says(states)
+        ? says(states, one)
         : layout("stack", one.removed === null ? gap("withheld") : removedSaid(one), keptSaid(one)),
     ),
     bars.length === 0

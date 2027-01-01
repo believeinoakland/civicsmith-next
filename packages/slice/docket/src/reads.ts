@@ -83,7 +83,8 @@ function shown(state: State, ctx: CallContext, held: Held, known: DocumentsKnown
     pressure: pressureNow(state, ctx, filing),
     project,
     seen,
-    contacts: asked === null || states === null || document === null ? null : contactsIn(asked, saidOf(states), known),
+    contacts:
+      asked === null || states === null || document === null ? null : contactsIn(asked, saidOf(held, states), known),
   };
 }
 

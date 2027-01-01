@@ -12773,10 +12773,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.open-case": { en: "The published case" },
   "screen.docket.open-entry": { en: "Open the entry" },
   "screen.docket.open-public": { en: "The docket as anyone reads it" },
-  "screen.docket.origin": { en: "Where it came from (optional)" },
-  "screen.docket.origin-help": {
-    en: "As the public docket is to say it. If you leave it empty, it is the address your team took the document from.",
-  },
   "screen.docket.origin-is": { en: "Where it came from" },
   "screen.docket.origin-none": { en: "The address its document was taken from, if there is one" },
   "screen.docket.other-side-hidden": {

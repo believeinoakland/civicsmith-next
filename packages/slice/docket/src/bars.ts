@@ -21,12 +21,16 @@ export function askedOf(state: State, ctx: CallContext, held: Held): DocumentAsk
   const sender = says !== null && "from" in says ? says.from.name : null;
   return { document, as: held.kind, case: held.case, sender };
 }
+/** Where what somebody sent by the docket's own form came from, as its entry says it, where the filing says nothing
+ *  else: Civicsmith received it itself, and it was captured at no address. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+const SENT_HERE = "Sent to this docket";
 /** What a filing says beside its document, `null` where the call isn't told what it states. */
-export function saidOf(says: C.FilingStated | null): DocumentSaid | null {
+export function saidOf({ item }: Pick<Held, "item">, says: C.FilingStated | null): DocumentSaid | null {
   if (says === null) return null;
   const looked = says.kind === "reaction" ? undefined : says.looked;
   return {
-    origin: says.origin,
+    origin: says.origin ?? (item === null ? null : SENT_HERE),
     printed: "printed" in says ? says.printed : null,
     ...(looked !== undefined && { looked }),
   };
@@ -68,7 +72,7 @@ export function filingBars(state: State, ctx: CallContext, held: Held): readonly
 /** Everything that keeps a filing from being published whole now, each once; `known` as `knownFor` answered it. */
 export function barsOf(state: State, ctx: CallContext, held: Held, known: DocumentsKnown): readonly C.PlacingBar[] {
   const asked = askedOf(state, ctx, held);
-  const said = saidOf(statedTo(state, ctx, held));
+  const said = saidOf(held, statedTo(state, ctx, held));
   const its = asked === null ? [] : documentBars(state.given.documents, ctx, asked, said, known);
   return [...new Set<C.PlacingBar>([...its, ...filingBars(state, ctx, held)])];
 }
