@@ -30,3 +30,10 @@
 - 09:10 PORT: nak7qjn3r stays OPEN too (told the description worker); carryOutcome + holds on br-cure-why; Port writes ui/matter carrying.ts, breach-effects above.ts, slice/steps free-words.ts on its branches.
 - 09:11 UNPAID BUILT 99b3cea9f1 (1 needless types run), READER going. It lands after this landing; suites: obligations, obligation-forms, edge/words, ui/subjects.
 - 09:12 pr.md WHOLE (109 rulings, 56,452 chars; @RUN@ @NEEDLESS@ left), ids.txt 45, cure-for-arch.md to Arch. PART 2 of the list STARTED/queued from /home/user/sm-b27-old-rest 12f2b20162 (log list-2.log). DON'T edit that tree. After it: part 3 = slice/filings ui/action there. neeqy4a3f stands already for a file's name with an address: (a) needn't be raised.
+- 09:13 ARCH: lands at 12f2b20162, settles ndepy6ha9 itself by the code; MERGE WHEN ci PASSES, then write to it, or to Arch #43 if that one has written.
+- 09:14 UNPAID READ: SOUND 99b3cea9f1. Arch asked: take out its exception (statesAmount)? I propose yes. NEXT: n5q042jw6 4-15 (b26-papers/removed.md) BLIND READER.
+- 09:14 n5q042jw6 4-15 was read blind already: BUILDER going, claude/sm-b27-removed on 12f2b20162, with n684zwf6g.
+- 09:16 ARCH: take statesAmount out of UNPAID: being cut by me in its tree (uncommitted until types pass). TYPED A BUILT 3770fe5e6, READER going; B told to merge it. Builders going: typed B, removed.
+- 09:16 UNPAID: exception out, d49c9de05c, pushed; mine, to be read by somebody at the join (types of the last one-word edit run there).
+- 09:18 PART LOW ended, see list-low.log; joint ff + pushed to 12f2b20162
+- 09:19 REMOVED: builder found kernel/record expungedSeen does it: no column; I said yes, it builds on (claude/sm-b27-removed aedc6e30b has n684zwf6g done). PART LOW: 25 packages PASSED, 0 failed, 0 needless. PART 2 running.
