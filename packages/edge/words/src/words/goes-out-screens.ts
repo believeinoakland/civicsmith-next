@@ -27,12 +27,15 @@ export const GOES_OUT_SCREEN_WORDS = {
     en: "Taking an account back leaves its words where they can be read. Removing it deletes them, and that can never be undone.",
   },
   "screen.case.holds-home": { en: "A home address or phone number may stand in it:", protected: true },
+  "screen.case.holds-home-more": { en: "There are more than these in it.", protected: true },
   "screen.case.holds-look": {
     en: "What no page of it shows is listed here. All of it goes out with the copy. If some of it shouldn't, leave the document out, or add a file without it.",
     protected: true,
   },
   "screen.case.holds-many": { en: "How many: {count}" },
   "screen.case.holds-from": { en: "from number {count} on" },
+  "screen.case.holds-rest": { en: "More of the same kind: {count}" },
+  "screen.case.holds-places": { en: "more places: {count}" },
   "screen.case.holds-none": { en: "Nothing was found in it that no page shows." },
   "screen.case.holds-open": { en: "What the copy holds that no page shows" },
   "screen.case.holds-open-means": {

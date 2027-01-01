@@ -546,15 +546,18 @@ export const findPlaces: <T extends Stretch>(
  *    with what their cells say;
  *    `stored_rows`, the rows that a pivot table keeps of what it is reckoned from; `stored_values`, the cells kept of
  *    another workbook; and `file_path`, a formula that names a file or a folder of somebody's computer;
- *  - of a slide show: `hidden_slide`, `speaker_note`, and `hidden_shape`, one that is hidden or stands beside its slide whole;
- *  - of a document: `hidden_words`, words formatted as hidden, and those that Word keeps to be put into a text; of a PDF's page the letters on it that show nothing, as a scan's read
+ *  - of a slide show: `hidden_slide`, `speaker_note`, and `hidden_shape`, what is hidden on a slide, or stands beside it whole, together for each slide;
+ *  - of a document: `hidden_words`, words formatted as hidden, with their whole paragraph where others of it show, and those that Word keeps to be put into a text, or for a first or an even page that the text doesn't have; of a PDF's page the letters on it that show nothing, as a scan's read
  *    words do, or white ones, or ones beneath a picture, a shape or the page's edge, and those of a drawing that no page paints; and of a web page what an element of
  *    it hides;
  *  - `deleted_words`, deleted with changes tracked; `comment`, which a program shows and paper doesn't; and
  *    `picture_text`, what the file says of a picture for those who can't see it;
+ *  - `side_words`: what the file keeps beside what shows, told together: the tip of a link, the help of a form or a cell, the
+ *    code of a field in Word, as of an index or a cited work, other figures kept for a sheet, and what the tags of a web
+ *    page say in words, as titles; and a formula in which `look` finds something;
  *  - `choices`: all that a list in a form or beside a cell offers, of which a page shows what was chosen;
  *  - of a PDF: `layer`, one that is switched off, by its name; `hidden_picture`, one that doesn't show on its page, or that
- *    no page paints, as one cut out of a longer file brings along; and `hidden_note`, a comment, a field or a
+ *    no page paints, as one cut out of a longer file brings along, and in an office file one that nothing in it names; and `hidden_note`, a comment, a field or a
  *    stamp that no page shows;
  *  - `link`, one by which somebody is written to, or a folder of their own opened, or in which `look` finds something;
  *  - `names`: of bookmarks, styles, defined names, fonts and the like, which `called` tells apart (`NamesOf`), in `says`. */
@@ -573,6 +576,7 @@ export type UnseenKind =
   | "deleted_words"
   | "comment"
   | "picture_text"
+  | "side_words"
   | "choices"
   | "layer"
   | "hidden_picture"
@@ -588,7 +592,8 @@ export type NamesOf =
 
 /** One thing unseen: where it stands, as far as an extent names it; what it is called, `null` where nothing calls it; how
  *  many there are, where more than one is told together or what it holds is counted, as letters, rows and columns are; the first of a run of rows or columns; its
- *  words, cut off past 200 characters, `null` where it has none or they aren't read; and what `look` found in all of them. */
+ *  words, cut off past 200 characters, `null` where it has none or they aren't read; what `look` found in all of them, up to 20 things, and whether there are
+ *  `more`. A link, or what is said of a picture, that stands in many places is told once, by the first. */
 export type Unseen<T> = {
   readonly what: UnseenKind;
   readonly at: Extent | null;
@@ -597,21 +602,24 @@ export type Unseen<T> = {
   readonly first: number | null;
   readonly says: string | null;
   readonly found: readonly T[];
+  readonly more: boolean;
 };
 
 /** What can't be told of a file, so that it may hold more than is listed:
  *  - `letters`: whether some letters of a page show, as pale ones on a picture;
  *  - `pictures`: whether all of a page's pictures show, since something is painted over them, a mask or a layer may hide some of them, they are
  *    cut, or reach past its edge; or which of the file's pictures no page shows, where a page wasn't read whole;
- *  - `faint`: whether some words show, which are written in white, or by a style that may hide them;
+ *  - `faint`: whether some words show, which are written in white, on black or very small, or by a style that may hide them;
+ *  - `beneath`: whether all words and pictures of a slide, a text or a sheet show, since something lies over them, or a shape
+ *    reaches past its slide's edge or states no place;
  *  - `page`: what a page shows at all, which couldn't be read, or is too much to be gone through;
  *  - `style_sheet`: what a web page's style sheets hide;
  *  - `part`: what a part of the file holds, which isn't read here;
  *  - `words`: whether some of its words are hidden, or deleted, or which those are in a paragraph that has both;
- *  - `more`: there are more things than are listed, which are 500. */
+ *  - `more`: there are more things than are listed, which are 500, and as many again in which `look` finds something. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type UnseenUntold = {
-  readonly why: "letters" | "pictures" | "faint" | "page" | "style_sheet" | "part" | "words" | "more";
+  readonly why: "letters" | "pictures" | "faint" | "beneath" | "page" | "style_sheet" | "part" | "words" | "more";
   readonly at: Extent | null;
 };
 
