@@ -1,0 +1,105 @@
+{
+ "reason": "Harvest map §6 item 1396: what an owner is told before they sign a docket entry, what the entry says of its file, and what is owed and can't be told, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1396",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "39yen6",
+   "body": "When a response owed to the docket is withdrawn by its sender before it is listed, the docket says that a response came and was withdrawn, with the day it was withdrawn. The entry gives neither the sender's name nor any of the text, carries no copy, and draws no conclusion. It is a task for the project's owner until done, as the response was. The team's own record keeps the rest.\n\nWhoever files a response, and the owner who signs its entry, are told first which messages in the inbox give the number that its sender was given, as far as they may see them: any of them may be taking it back. Nothing is held back by a message alone; a member reads it and records it. A number is found only in what somebody typed or in a plain text, and that none is found doesn't say that nobody took it back.",
+   "note": "Nobody who filed or signed a response was told of a message that may take it back. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "39yen6",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "link",
+   "src": "39yen6",
+   "rel": "see",
+   "dst": "jp8djv"
+  },
+  {
+   "op": "edit",
+   "key": "8z96g9",
+   "body": "Every docket entry is dated, attributed, names its edition, and has a captured copy with its origin. An entry that carries a file says what kind of file it is, as read in the bytes of the very file that goes, and never by its name; where the bytes don't tell, its page says that the entry doesn't say. Where the file can't be read just then, the entry isn't prepared, and the owner is told to try again. It says how large that file is too. One signed before entries said so gives no size. Checks on entries are on form, never on merit.",
+   "note": "A reader couldn't tell how large the file of an entry is before getting it. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "8z96g9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "vkn739",
+   "body": "No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.\n\nWhile a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.\n\nA person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. A phone number or a street address in them holds the case back, wherever it comes from, until it is taken out or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. One written in a form that Civicsmith doesn't know isn't found. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. On a docket each is covered too in a document that was public by a member's word alone, and not as Civicsmith itself finds. A document filed for a docket, or brought by an owner for an entry, is looked through by machine for what reads as a street address or a phone number, as a case's documents are. Each one found holds the entry until it is covered in a copy, or a member says why it is no person's. A response goes only as it was sent, so one of which a member says that it gives a person's is listed as received, as said below. The machine can miss one. A document that no machine can read, or a part of one, is told as that, for a member to look through, and to the owner before they sign, and holds nothing; one that can't be read just then holds the entry until it can. A reaction, a photo that the team adds, and a document that Civicsmith itself finds to have been public aren't looked through. In the words that the team writes for an entry, one is shown to the owner who signs, and holds nothing back. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.\n\nThe phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.",
+   "note": "An owner signed an entry without being told that no machine could look through its document. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "c02xkd",
+   "body": "In a conclusion, a letter, a filing, the text of a case, a packet for the team's lawyer, an entry of the public docket, or a bias statement that is proposed or in force, a member's own words say what happened and what shows it. Outside a quotation, a sentence saying that an office or an official violated, broke or failed to follow a rule, or that they followed one, is refused as the conclusion is made, the letter approved, the case signed, the packet assembled, the entry prepared, or the bias statement proposed or adopted. Of a bias statement its text and its justification are judged; of an entry, what the team wrote for it, the line on where a document came from among it unless that is an address alone, but for the reason of a deletion, since nothing may hold up taking away what is unlawful to hold. In a conclusion that holds for its claim, its reasons, what would overturn it and what is said beside it; its question may ask it. In a packet, a theory says what the lawyer might weigh, such as whether the rule was followed, and never that it was or wasn't. The refusal says how to go on: in a conclusion, an entry or a bias statement, say what happened and what shows it; in a letter, a filing, a case or a packet, do that or place Civicsmith's own statement. Such sentences are known by a list of words for each language, which misses some and now and then stops a harmless one. What a document says is quoted as that document's words: a quotation is let stand only where its words are found in something cited there, and never in a member's own account. Where that can't be told, it is refused, and so it always is on the docket and in a bias statement. A packet for the team's defense quotes each challenged statement as what was said then. Where a project's thinking is opened to the public with its case, the case isn't refused for such a sentence written there: a reason that says so is left out, a conclusion that says so is left out with its reason and the words of its question stand in its place, and the case says that something was left out for that.",
+   "note": "The line on where a document came from wasn't judged. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "c02xkd",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "2acn4m",
+   "body": "In a conclusion, a determination, a letter, a filing, the text of a case, a packet for the team's lawyer, an entry of the public docket, and a bias statement that is proposed or in force, a member's own words never say of a person or an office that they are corrupt, a crook, a liar, a fraud or guilty, or that they lied, committed fraud, bribed somebody, were bribed, or covered something up, in an opinion neither. Of an entry that holds for the line on where a document came from too, unless that is an address alone. The member says what happened and what shows it. A reviewer's comment that a case carries never says it either, nor does the assistant in its own voice. Such sentences are known by a short list of words, held for English alone so far, and only where a person or an office stands right beside them as whom they are said of. It goes by words and not by meaning, so it misses some, such as \"stole\" or \"the mayor, who signed the lease, lied\", and now and then stops a harmless one. A quotation is let stand only where its words are found in something cited there, and never in a member's own account; on the docket and in a bias statement none is, since that can't be told there. A plain question, a plain denial, and what a court did, such as that somebody was charged, pleaded guilty or was convicted, are not such words. Notes, hunches, questions and drafts stay free, and so does the reason of a deletion from the docket. In a project's thinking that is opened with its case, such words are left out as words on a rule are. What was approved, concluded or adopted before stands, and its next version is judged.",
+   "note": "The line on where a document came from wasn't judged. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "2acn4m",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "8p0q9n",
+   "body": "The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing. Until an owner has listed a newer edition, the docket's page leads to it all the same, and never says that nothing was added. That isn't an entry, and the task stays. On a docket of several pages, an edition that another page lists may be told of again. Where one thing that the case may have to disclose can't be told to an owner, such as an outcome that rests on what they can't see, they are told of the others all the same. The docket's page says that something couldn't be looked for, and no To-do does, since nothing that they do would end it.",
+   "note": "One thing that an owner can't be told kept everything else from them, and stood as a To-do that nothing they did would end. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "8p0q9n",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "8ja28f",
+   "body": "An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both. Where the member who filed a response or a statement said that it contests the edition, its public entry says that the team filed it so, unless the entry only lists it as received. That is the team's word, and not Civicsmith's judgement. Of a reaction elsewhere nothing of it is said in public.",
+   "note": "A response listed only as received says nothing in public of contesting. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "8ja28f",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  }
+ ],
+ "owes": {
+  "39yen6": [],
+  "8z96g9": [],
+  "vkn739": [],
+  "c02xkd": [],
+  "2acn4m": [],
+  "8p0q9n": [],
+  "8ja28f": []
+ }
+}

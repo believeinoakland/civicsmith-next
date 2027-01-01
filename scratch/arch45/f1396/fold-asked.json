@@ -1,0 +1,34 @@
+{
+ "reason": "Harvest map §6 item 1396: what was only asked or searched for bears out only that the team asked or looked for it, in a case and in a letter, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1396",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "x4f8n3",
+   "body": "Every sentence of the case's account is checked against the evidence it cites. A sentence of fact that isn't supported is flagged, and the case isn't signed until the member ties it to evidence or removes it. A sentence the record contradicts is refused outright. The refusal is final: no act sends it anyway, because the evidence check is final for statements of fact in any medium. A sentence marked as opinion needs no evidence and makes no claim, and it never says that somebody broke a rule.\n\nAn owner is told which word, name, number or day stands in nothing that the case gives for the sentence, one at a time for each sentence, and what to do. It is said alike whether or not the team holds a paper that has the word. Nobody outside the team is told which word it is.\n\nThe day that a document gives of itself bears out a sentence however the document writes it, such as \"this 14th day of December, 2026\", where the case states that day of a document by which a rule was judged or an act is shown undone. A day that a machine alone read bears out none.\n\nWhat is asked shows nothing that happened: the questions that a determination leaves open, those of a rule's list, the question of a calculation, and what a search asked bear out no fact and no opinion in a case. A sentence given as a question may ask them again, and what it states beside needs its own evidence. The words of the rule that such a question quotes still bear a sentence out.\n\nA sentence may say that the team asked or looked for such a thing, as in \"We asked whether 12 boats left\", and, of what a search asked, that the search didn't find it. That counts only where the whole sentence is such a report: what was asked, looked for or not found, what the team did to ask, and that no answer came. Where any part of it says more, all of it is held to what shows it, so \"We asked whether 12 boats left, and they did\" is refused. That there is no such thing is a statement too, and a search doesn't bear it out. Such reports are known by lists of English words. So a true one in other words can be refused, and the refusal says how to go on; and one that takes a thing as so by a word that the lists lack, such as \"proof of Ana's theft\", can pass.",
+   "note": "What a calculation or a search asked bore out a statement, and a true report of asking was refused. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "x4f8n3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "33kt9c",
+   "body": "Every filing and communication gets the same sentence-by-sentence check that a case's account gets.\n\nWhat a member asked shows nothing that happened. The question of a finding or a calculation, a calculation's terms, what a determination still waits on, a note beside a rule whose outcome isn't known, and why the size of a harm isn't known bear out no statement of fact. So \"Were 90,000 permits given?\" doesn't show that 90,000 permits were given, and such a sentence is pointed out as in nothing that it cites. An opinion or a question may say it again. Of what was only asked, a statement of fact, or of what the team itself did, may say no more than that the team asked or looked for it, in a sentence that reports nothing else, as in a case. A letter begun from the record states what is still open as a question.",
+   "note": "A letter couldn't say that the team had asked something, and what the team itself did was borne out by a question. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "33kt9c",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  }
+ ],
+ "owes": {
+  "x4f8n3": [],
+  "33kt9c": []
+ }
+}

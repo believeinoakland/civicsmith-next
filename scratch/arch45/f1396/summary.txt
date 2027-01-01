@@ -1,0 +1,68 @@
+docs/engineering/slices/SUMMARY.md: fifteen places for items 1396 and 1397 together, line numbers as on main 6cc42ede77, where 1394's places stand and 1395's don't yet. 1395's (S/f/f1395/summary.txt) go in first and move the lines, so find each place by its words; go from the last to the first. (Both lines of index.txt go into HARVEST-MAP.md below the line of 1395.)
+
+1. Line 11, "**Capturing documents.**"
+   After: "until then the document says it is waiting, and why."
+   add:   " An empty file is refused before it is sent. An upload that broke off goes on only with the same file, and another one leaves it waiting *(a session's decision)*."
+
+2. Line 39, "- **A withdrawn edition can't be cited anew**"
+   After: "and falls once each is withdrawn *(a session's reading)*."
+   add:   " Where a newer edition is out, the act's page says whether it has the finding as before, otherwise or not at all *(a session's decision)*."
+
+3. Line 41, "- **A published outcome that your team stands by no longer.**"
+   After: "While the outcome is only undetermined, nobody is told."
+   add:   " They are told the same way where the edition states an act whose event a member has since withdrawn as a mistake, or an undoing shown by a letter whose event was. An owner who couldn't see what was withdrawn reads only that something couldn't be told. An escalation over such an act is public no more."
+   (The mark *(sessions' decisions)* at the line's end covers it.)
+
+4. Line 71, "**Action.**"
+   After: "and Civicsmith fills in by itself only what every reader of the letter may see *(your ruling)*."
+   add:   " Where Civicsmith states in a letter or a packet that an office didn't follow a rule, it says in the same paragraph what put that right: that the office undid the act, by which document of its own, or the later act that followed the rule. Where none of that may be told outside the team, or the event of it was withdrawn as a mistake and nothing else put it right, the breach isn't stated either, and the page says why. What not everybody in the project may see of it changes nothing in the letter; a member who sees it is told before they approve, and a writer who can't see it isn't. So each owner of the project who can see it has a To-do of their own until the letter goes out or is written anew, and so they do where something they see says otherwise of the rule; it holds no letter back. Civicsmith's sentence gives the office's published number beside its name, where the paper that has it may go there *(sessions' decisions)*."
+
+5. Line 84, "- **What a litigation hold covers.**"
+   After: "Where a reply in an action prompted it, that whole action is kept."
+   add:   " A document that the whole team sees is covered only where an action names it, or where it prompted the hold; that a question or a case rests on it isn't enough, and the hold's page says so *(a session's reading)*."
+
+6. Line 91, "- **A statement of fact in a case that cites nothing.**"
+   After: "bears out no such number *(a session's decision)*."
+   add:   " Nor does what a search asked. Such a question or search bears out only a sentence that says the team asked or looked for it, and nothing else. Now and then that refuses a true sentence in other words, and the page says the ways out *(a session's decision)*. A number, however small, that stands only in a calculation over a figure that wasn't found in its source is refused in a finding's claim, in the title and in what the team says of a contradiction, written out too. Now and then that stops a true one *(a session's decision)*."
+
+7. Line 120, "- **An event entered by mistake.**"
+   After: "though the cure counts no more *(sessions' decisions)*."
+   add:   " A case leaves out an act whose event was withdrawn, unless what the whole project sees still shows the event, and doesn't state a breach while the event behind what put it right is withdrawn. The owners who could see that event are told; the others read only that something is out of their sight. Whoever withdrew an event reads the same whether or not a paper that they can't see still shows it *(sessions' decisions)*."
+
+8. Line 137, "- **People of one name.**"
+   After: "nobody is chosen for them *(sessions' decisions)*."
+   add:   " So it is with offices, where a member sets an act beside a rule or chooses one for a case, an action or a packet. A published case gives an office's published numbers beside its name, and says in which document each was read, or that the document isn't named. Where an office has none, two of one name read alike in public *(a session's decision)*."
+
+9. Line 156, "- **People in a published photo.**"
+   After: "A photo in a format such as HEIC stops the signing until it is added as a JPEG or PNG."
+   add:   " That nothing in a photo can be covered is said on its page before anything is marked, with what to do *(a session's decision)*."
+
+10. Line 157, "- **Home addresses in a published document.**"
+    After: "what couldn't be read by machine is said *(a session's decision)*."
+    add:   " So is it of a document that an owner brings, before they sign *(a session's decision)*."
+    And after: "A member checks each covered copy, since finding addresses automatically misses some."
+    add:   " The copy's page says that it is one and whether it was approved, and its file is named as one *(a session's decision)*."
+
+11. Line 158, "- **Taking back a response to a published case.**"
+    Instead of: "is shown on that response's page, and holds nothing back *(a session's decision)*."
+    put:        "is shown to whoever files the response and to the owner before they sign, and holds nothing back *(a session's decision)*."
+
+12. Line 161, "- **What a docket entry says of its file.**"
+    After: "where that can't be told, the page says so."
+    add:   " It says how large the file is, too."
+    And after: "Whoever signs an entry first reads it in plain words."
+    add:   " A line on where a document came from is refused where it calls somebody corrupt, a liar or the like, or says that they broke a rule *(a session's decision, as the like in your team's other words, until you answer `qck0b90w8`)*."
+
+13. Line 160, "- **A member's file on a published case's docket**"
+    After: "and the descriptions of its pictures for people who can't see them *(a session's decision)*."
+    add:   " What was found in the copy that no page shows, such as a hidden sheet, a comment or a name, is listed to the owner before they sign, and in Case when a member asks. The list says that it may not be everything *(a session's decision)*."
+
+14. Line 82, "- **Removing confidential material under a litigation hold**"
+    After: "and whoever placed the hold and the administrators are told."
+    add:   " An owner who deletes something from a published case for cause always reads that a locked copy may stay, and never whether a hold stands *(a session's decision)*."
+
+15. If wanted, line 162, after "must be checked again if anything it covered changes.":
+    add:   " An owner who may see all that it rests on is told what changed *(a session's decision)*."
+
+Nothing of reading 11 of item 1396: no page joins two events yet. The split of a package (1397) shows nowhere.
+Place 14 stands above place 5 in the page. 1395 adds to line 120 in its middle; the words named here stay whole.

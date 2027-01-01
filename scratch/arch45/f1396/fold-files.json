@@ -1,0 +1,47 @@
+{
+ "reason": "Harvest map §6 item 1396: what a copy that goes out still holds and no page shows, a photo in which nothing can be covered, and a name divided over cells, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1396",
+ "ops": [
+  {
+   "op": "edit",
+   "key": "k8jkfx",
+   "body": "A photo that a case relies on and that wasn't public, such as the team's own, is carried only as a copy in which the areas members marked are covered, a person's home address or phone number among them; one that was public is shown as it is, faces and number plates included; one that wasn't public and shows a list of private persons with their race, ethnicity, sex, age or the like isn't carried; a document a member supplied is carried as a copy cleaned of its hidden details: its title, its subject and every other property of the file, the names of those who wrote in it, and of a PDF its bookmarks, its descriptions for those who can't see it, and the names its maker gave fields and layers. A picture's description in an office file or a web page stays, since whoever reads the document here is given it, and so do the names of sheets, styles and bookmarks in an office file. Every published photo, and every picture in a document a member supplied, travels without its camera details. A public photo keeps its color profile, without which it isn't shown rightly, but not the profile's name, maker, device or date. A document this copy fetched is carried as captured, except that a person's home address or phone number printed in it is covered where the document wasn't public. A document a member supplied goes on a case's public docket as such a cleaned copy too, and the entry says that it is one. What a copy holds and none of its pages shows, such as a hidden sheet, a layer that is off, a note or a name, is listed to the member as read from the copy's own file: of a cleaned or a covered copy that a case carries once they ask for it, and of a cleaned copy on a docket before the owner can sign. What can't be told is said, and so is that the list may not be everything. Nothing waits for a member's word on it. A person's home address or phone number is covered on a docket, in a photo too, also where a member's word alone says that it was public, and not as Civicsmith itself finds. What an outsider sends to the docket, a photo too, goes as they sent it. Inside the team both stay as they came. For these materials this narrows the rule that evidence travels whole and unredacted. The text of an original, and the fingerprint of that text, are stated only where the document travels whole. For any other the case states a fingerprint of the original sealed with a secret that the team keeps and can show, never the plain one, from which what was taken out could be found by trying; the plain one stands only where the copy left nothing out. A document in which something is covered travels with the text of its copy, marked where something is covered.",
+   "note": "A member sent a copy out without being told what it holds that no page shows. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "k8jkfx",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "wzpvt6",
+   "body": "Before a case is signed, every photo it carries that wasn't public, such as the team's own, is checked, one that only supports a finding included: a member marks anyone in it who is not part of a finding, any number plate, and a person's home address or phone number, as a photo of a letter shows it, or says that there is nothing to cover. The member also says whether the photo shows a list of private persons with their race, ethnicity, sex, age or the like, or where anybody can get the photo, which then counts as public. Nothing is preselected, and without an answer the mark isn't kept. A photo of such a list doesn't leave the team. Covering city staff at work needs a reason. No AI looks at the photos. Such a photo whose format can't be covered stops the signing, and the member is told what to do. That nothing in a photo can be covered, for how its file is saved, is told as they look at the photo, before they mark anything.\n\nA photo that was public is shown as it is, but for its camera details, and a mark on it covers nothing. One of which no copy can be made without those details, such as a HEIC, stops the signing too, and the member is told to add the same photo as a plain JPEG or PNG and to say there where anybody can get it.",
+   "note": "A member marked areas in a photo before they learned that nothing in it can be covered. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "wzpvt6",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "3m9ae9",
+   "body": "When a passage marked for removal also stands elsewhere in the document where a reader would see it, no redacted copy is made, and the member is shown what still stands, and where. No copy is made until they have covered each of those places too, or said of the words that they may stay, which then holds wherever these stand. One press may say it of all the words listed.\n\nA street address, a telephone number, a mail address, another number of six digits or more, or a name within the passage counts by itself. So does a last name alone, written with a capital. One that is also an ordinary word, or has fewer than four letters, stops no copy: the member is only told where it stands.\n\nWhat a member covers as a home address or as a way to reach somebody can't stay in a document that wasn't public as Civicsmith itself finds: neither the passage as a whole, nor an address, a telephone number or a mail address in it. Within a whole page that is covered, or a passage of more than forty words, one of these may stay by the member's word, since nobody said which was meant.\n\nThese parts are told by the way they are written, and not each of them is found. An address is a house number with its street after it, or a box at a post office; a telephone number is one as North America writes it, or one that begins with a plus; a name is two words or more in the Latin script, side by side, each with a capital. Not found by itself is a name in another script or in small letters, a first name alone, an address or a telephone number written in another way, and a number that reads as a day, two years, a sum or a postal code. Each of these is found only where the whole passage stands again. What isn't a person's name, such as a heading, can stop a copy too.\n\nIn a table kept as plain text, such as a CSV, what stands divided over a few cells side by side, as a first and a last name in two columns, is found too, and told by each of those cells.\n\nWords in a picture or a scan aren't read, nor letters whose font doesn't say which they are, and a passage of fewer than four letters or digits isn't looked for, or of fewer than two in a script without spaces. The member is told where that is so, and looks there themselves.\n\nFor a copy that a case carries nobody is asked about words. There a name or another number within a covered passage doesn't stop the copy where it stands elsewhere by itself, and an address, a telephone number or a mail address does, but for one within a page that is covered whole.",
+   "note": "A name over two cells of a delimited file wasn't told by its cells. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "3m9ae9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
+  }
+ ],
+ "owes": {
+  "k8jkfx": [],
+  "wzpvt6": [],
+  "3m9ae9": []
+ }
+}
