@@ -12,7 +12,11 @@ export type Brought = { readonly id: string; readonly title: string; readonly pa
 export type Trial = {
   /** In the order in which they come in; the bytes of each are in the bucket under its id. */
   readonly documents: readonly Brought[];
-  readonly questions: readonly { readonly id: string; readonly asks: string; readonly within: "whole" | readonly string[] }[];
+  readonly questions: readonly {
+    readonly id: string;
+    readonly asks: string;
+    readonly within: "whole" | readonly string[];
+  }[];
 };
 
 const MOST = { documents: 28, text: 64_000 } as const;
@@ -35,7 +39,8 @@ export const Cases = casesObject({
       ids.set(id, document);
       names.set(document, id);
       await new Promise((go) => setTimeout(go, 0));
-      if (n % 50 === 49) console.log(`${n + 1} of ${documents.length} in, ${Math.round((Date.now() - started) / 1000)} s`);
+      if (n % 50 === 49)
+        console.log(`${n + 1} of ${documents.length} in, ${Math.round((Date.now() - started) / 1000)} s`);
     }
     const units = state.storage.sql
       .exec(`SELECT document, count(*) AS n FROM "${tableOf(w, "unit")}" GROUP BY document`)

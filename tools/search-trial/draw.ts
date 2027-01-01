@@ -16,7 +16,12 @@ export const KINDS = [
 export type Kind = (typeof KINDS)[number];
 /** When a paper comes into the record: before the real ones, among them, or after them. */
 export type Age = "first" | "middle" | "last";
-export type Paper = { readonly id: string; readonly title: string; readonly age: Age; readonly pages: readonly string[] };
+export type Paper = {
+  readonly id: string;
+  readonly title: string;
+  readonly age: Age;
+  readonly pages: readonly string[];
+};
 /** A place that the key names: a paper, its page from 0, and what of the answer stands there. */
 export type Place = { readonly paper: string; readonly page: number; readonly has: string };
 export type Question = {
@@ -113,7 +118,9 @@ export function drawn(seed: number, each: number): Drawn {
   /** No two firms share their first two words or their last two, so a short form means one firm. */
   const firms = mixed(
     SECOND.flatMap((second, n) =>
-      THIRD.slice(0, 4).map((_, k) => [FIRST[(n + 3 * k) % 10], second, THIRD[(n + k) % 6]] as [string, string, string]),
+      THIRD.slice(0, 4).map(
+        (_, k) => [FIRST[(n + 3 * k) % 10], second, THIRD[(n + k) % 6]] as [string, string, string],
+      ),
     ),
   );
   const people = mixed(SURNAMES).map((surname) => ({ given: one(GIVEN), surname }));
@@ -158,7 +165,12 @@ export function drawn(seed: number, each: number): Drawn {
     const title = `${one(["Memorandum", "Minutes", "Letter", "Report", "Notice", "Staff paper"])} ${papers.length + 1}`;
     const around = () => [inLines(filler(1 + upTo(3)))];
     if (form === "short") {
-      papers.push({ id, title, age: at, pages: [[headed(title), ...around(), inLines(says), ...around()].join("\n\n")] });
+      papers.push({
+        id,
+        title,
+        age: at,
+        pages: [[headed(title), ...around(), inLines(says), ...around()].join("\n\n")],
+      });
       return [{ paper: id, page: 0, has }];
     }
     const long = (): string => [0, 1, 2, 3].map(() => inLines(filler(3 + upTo(3)))).join("\n\n");
@@ -169,8 +181,16 @@ export function drawn(seed: number, each: number): Drawn {
       papers.push({ id, title, age: at, pages });
       return [{ paper: id, page, has }];
     }
-    const others = mixed(WORKS).slice(0, 4).map((work) => `${work}    ${amount()}`);
-    const table = ["Table 2. Matters set out above", "Matter    Detail", ...others.slice(0, 2), row.join("    "), ...others.slice(2)];
+    const others = mixed(WORKS)
+      .slice(0, 4)
+      .map((work) => `${work}    ${amount()}`);
+    const table = [
+      "Table 2. Matters set out above",
+      "Matter    Detail",
+      ...others.slice(0, 2),
+      row.join("    "),
+      ...others.slice(2),
+    ];
     pages[page] = `${pages[page]}\n\n${inLines(`${leads} The particulars are in the table overleaf.`)}`;
     pages[page + 1] = `${table.join("\n")}\n\n${pages[page + 1]}`;
     papers.push({ id, title, age: at, pages });
@@ -179,7 +199,8 @@ export function drawn(seed: number, each: number): Drawn {
       { paper: id, page: page + 1, has: `the row: ${has}` },
     ];
   };
-  const formOf = (): "short" | "long" | "overleaf" => one(["short", "short", "short", "short", "short", "long", "overleaf"]);
+  const formOf = (): "short" | "long" | "overleaf" =>
+    one(["short", "short", "short", "short", "short", "long", "overleaf"]);
 
   /** A firm, one piece of work and all that may be told of it. */
   const matter = (given?: { readonly firm: string; readonly asked: string; readonly work: string }) => {
@@ -187,7 +208,14 @@ export function drawn(seed: number, each: number): Drawn {
     const firm = given?.firm ?? `${a} ${b} ${c}`;
     // Members seldom write a firm's whole name.
     const asked = given?.asked ?? one([firm, firm, `${b} ${c}`, `${a} ${b}`]);
-    const [work, no, body, cost, voted, due] = [given?.work ?? one(WORKS), number(), one(BODIES), amount(), day(), day()];
+    const [work, no, body, cost, voted, due] = [
+      given?.work ?? one(WORKS),
+      number(),
+      one(BODIES),
+      amount(),
+      day(),
+      day(),
+    ];
     const [done, manager] = [after(due), people[personAt++ % people.length] ?? { given: "", surname: "" }];
     const on = write;
     const contract = `the ${work} contract with ${firm}, number ${no}`;
@@ -211,7 +239,10 @@ export function drawn(seed: number, each: number): Drawn {
         leads: `This notice is about the ${work} by ${firm}.`,
         row: ["Completed on", on(at)],
       }),
-      endedByNumber: (): Fact => ({ says: `All work under contract ${no} was completed and accepted on ${on(done)}.`, has: "completed, by the contract's number alone" }),
+      endedByNumber: (): Fact => ({
+        says: `All work under contract ${no} was completed and accepted on ${on(done)}.`,
+        has: "completed, by the contract's number alone",
+      }),
       managed: (): Fact => ({
         says: `${manager.given} ${manager.surname} was named manager of the ${work} project with ${firm}.`,
         has: "the manager",
@@ -220,24 +251,43 @@ export function drawn(seed: number, each: number): Drawn {
         says: `The inspection of the ${work} by ${firm} on ${on(voted)} found ${found}.`,
         has: "what the inspection found",
       }),
-      signed: (): Fact => ({ says: `The ${work} contract with ${firm}, number ${no}, was signed on ${on(voted)}.`, has: "signed" }),
-      inForce: (): Fact => ({ says: `The ${work} contract with ${firm} took effect on ${on(after(voted))}.`, has: "took effect" }),
+      signed: (): Fact => ({
+        says: `The ${work} contract with ${firm}, number ${no}, was signed on ${on(voted)}.`,
+        has: "signed",
+      }),
+      inForce: (): Fact => ({
+        says: `The ${work} contract with ${firm} took effect on ${on(after(voted))}.`,
+        has: "took effect",
+      }),
     };
   };
   type Matter = ReturnType<typeof matter>;
   const whom = (of: Matter): string => of.asked;
 
   /** A question that one or two sentences answer, in one of six forms. */
-  const simple = (n: number, isOfTwo = false): { readonly form: string; readonly asks: string; readonly facts: readonly Fact[]; readonly of: Matter } => {
+  const simple = (
+    n: number,
+    isOfTwo = false,
+  ): { readonly form: string; readonly asks: string; readonly facts: readonly Fact[]; readonly of: Matter } => {
     const of = matter();
     const form = isOfTwo ? 3 + (n % 2) : n % 6;
     switch (form) {
       case 0:
-        return { form: "by name", asks: `How much did the ${of.body} approve for the ${of.work} by ${whom(of)}?`, facts: [of.approved()], of };
+        return {
+          form: "by name",
+          asks: `How much did the ${of.body} approve for the ${of.work} by ${whom(of)}?`,
+          facts: [of.approved()],
+          of,
+        };
       case 1:
         return { form: "by number", asks: `Who has contract ${of.no}, and for how much?`, facts: [of.approved()], of };
       case 2:
-        return { form: "by day", asks: `What did the ${of.body} approve on ${write(of.voted)}?`, facts: [of.approved()], of };
+        return {
+          form: "by day",
+          asks: `What did the ${of.body} approve on ${write(of.voted)}?`,
+          facts: [of.approved()],
+          of,
+        };
       case 3:
         return {
           form: "two sentences",
@@ -254,7 +304,12 @@ export function drawn(seed: number, each: number): Drawn {
         };
       default: {
         const found = one(SAID);
-        return { form: "by quoted words", asks: `Where does it say "${found}", and whose work was it?`, facts: [of.inspected(found)], of };
+        return {
+          form: "by quoted words",
+          asks: `Where does it say "${found}", and whose work was it?`,
+          facts: [of.inspected(found)],
+          of,
+        };
       }
     }
   };
@@ -294,7 +349,13 @@ export function drawn(seed: number, each: number): Drawn {
       put({ says: filled, has: pair.says });
     } else if (kind === "near_twin") {
       const first = matter();
-      const [one_, two] = mixed(one([["first phase", "second phase"], ["north wing", "south wing"], ["main office", "branch office"]]));
+      const [one_, two] = mixed(
+        one([
+          ["first phase", "second phase"],
+          ["north wing", "south wing"],
+          ["main office", "branch office"],
+        ]),
+      );
       const base = { firm: first.firm, asked: first.asked };
       const of = matter({ ...base, work: `${one_} ${first.work}` });
       const other = matter({ ...base, work: `${two} ${first.work}` });
@@ -307,7 +368,8 @@ export function drawn(seed: number, each: number): Drawn {
       made.push(form);
       asks = asked;
       [about, work] = [of.firm, of.work];
-      const planted = kind === "answered" ? facts : kind === "taken_out" ? [] : facts.slice(...(n % 4 < 2 ? [0, 1] : [1, 2]));
+      const planted =
+        kind === "answered" ? facts : kind === "taken_out" ? [] : facts.slice(...(n % 4 < 2 ? [0, 1] : [1, 2]));
       // With only the second told, and that by a number that no paper ties to the firm, nothing could be found.
       for (const fact of planted) put(kind === "in_part" && fact.has.startsWith("completed, by") ? of.ended() : fact);
     } else {
@@ -329,7 +391,10 @@ export function drawn(seed: number, each: number): Drawn {
         if (isByNumber) {
           made.push("the second by number alone");
           // One paper has to tie the number to the firm.
-          put({ ...of.dueBy(), says: `Under contract ${of.no}, ${of.firm} is to complete the ${of.work} no later than ${write(of.due)}.` });
+          put({
+            ...of.dueBy(),
+            says: `Under contract ${of.no}, ${of.firm} is to complete the ${of.work} no later than ${write(of.due)}.`,
+          });
         } else put(of.dueBy());
         put(isByNumber ? of.endedByNumber() : of.ended());
       } else {

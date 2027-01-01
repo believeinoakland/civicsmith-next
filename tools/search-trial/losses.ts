@@ -55,10 +55,15 @@ function pagesWith(query: string): readonly number[] {
 
 const LISTED = 50;
 const LOOKED_THROUGH = 2_000;
-export type Loss = "the words chosen" | "the order of hits" | "the cut at 2,000" | "no room in the message" | "the page split";
+export type Loss =
+  "the words chosen" | "the order of hits" | "the cut at 2,000" | "no room in the message" | "the page split";
 const has = ({ papers }: Result, { paper, page }: Place): boolean =>
   papers.some((one) => one.document === paper && one.pages.some((read) => read.page === page));
-function lossOf(question: Question, result: Result, place: Place): { readonly by: Loss; readonly words: readonly string[]; readonly rank: number | null } {
+function lossOf(
+  question: Question,
+  result: Result,
+  place: Place,
+): { readonly by: Loss; readonly words: readonly string[]; readonly rank: number | null } {
   const before = question.needed.find((one) => one.paper === place.paper && one.page === place.page - 1);
   const rank = result.found.findIndex(({ document, page }) => document === place.paper && page === place.page);
   const at = placeOf.get(`${place.paper} ${place.page}`) ?? -1;
@@ -100,17 +105,41 @@ const judged = results.flatMap((result) => {
 });
 writeFileSync(join(folder, "runs", name, "judged.json"), JSON.stringify(judged, null, 1));
 
-const mean = (all: readonly number[]): string => (all.reduce((sum, one) => sum + one, 0) / Math.max(1, all.length)).toFixed(0);
+const mean = (all: readonly number[]): string =>
+  (all.reduce((sum, one) => sum + one, 0) / Math.max(1, all.length)).toFixed(0);
 const line = (label: string, some: typeof judged): string => {
   const needed = some.flatMap((one) => one.needed);
   return `${label.padEnd(34)} ${some.filter(({ allHanded }) => allHanded).length}/${some.length} questions, ${needed.filter(({ isHanded }) => isHanded).length}/${needed.length} pages needed; mean ${mean(some.map(({ pages: n }) => n))} pages, ${mean(some.map(({ characters }) => characters))} characters`;
 };
 const count = (all: readonly string[]): string =>
-  JSON.stringify(Object.fromEntries([...new Set(all)].map((one) => [one, all.filter((other) => other === one).length])));
+  JSON.stringify(
+    Object.fromEntries([...new Set(all)].map((one) => [one, all.filter((other) => other === one).length])),
+  );
 console.log(line("all", judged));
-for (const kind of new Set(questions.map((one) => one.kind))) console.log(line(kind, judged.filter((one) => one.kind === kind)));
-for (const made of new Set(questions.flatMap((one) => one.made))) console.log(line(`- ${made}`, judged.filter((one) => one.made.includes(made))));
-const lost = judged.flatMap(({ id, kind, needed }) => needed.flatMap(({ lost: by }) => (by === null ? [] : [{ id, kind, ...by }])));
+for (const kind of new Set(questions.map((one) => one.kind)))
+  console.log(
+    line(
+      kind,
+      judged.filter((one) => one.kind === kind),
+    ),
+  );
+for (const made of new Set(questions.flatMap((one) => one.made)))
+  console.log(
+    line(
+      `- ${made}`,
+      judged.filter((one) => one.made.includes(made)),
+    ),
+  );
+const lost = judged.flatMap(({ id, kind, needed }) =>
+  needed.flatMap(({ lost: by }) => (by === null ? [] : [{ id, kind, ...by }])),
+);
 console.log("lost pages by step", count(lost.map(({ by }) => by)));
 console.log("twins handed too", judged.filter(({ twinHanded }) => twinHanded === true).length);
-console.log("still cut", judged.filter(({ isCut }) => isCut).length, "searches", mean(judged.map(({ searches }) => searches)), "ms", mean(judged.map(({ milliseconds }) => milliseconds)));
+console.log(
+  "still cut",
+  judged.filter(({ isCut }) => isCut).length,
+  "searches",
+  mean(judged.map(({ searches }) => searches)),
+  "ms",
+  mean(judged.map(({ milliseconds }) => milliseconds)),
+);

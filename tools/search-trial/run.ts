@@ -26,16 +26,33 @@ if (name === "") throw new Error("run.ts <folder> <seed> <questions of a kind> <
 
 // ---- papers as plain PDFs ----
 
-const SIGNS: Readonly<Record<string, number>> = { "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "…": 133 };
+const SIGNS: Readonly<Record<string, number>> = {
+  "‘": 145,
+  "’": 146,
+  "“": 147,
+  "”": 148,
+  "•": 149,
+  "–": 150,
+  "—": 151,
+  "…": 133,
+};
 /** A line as a PDF writes it in the plain Windows letters; a sign that they don't have is left out. */
 const line = (text: string): string =>
   [...text.normalize("NFKC")]
     .map((sign) => SIGNS[sign] ?? sign.codePointAt(0) ?? 0)
     .filter((code) => (code >= 32 && code < 127) || (code > 127 && code < 256))
-    .map((code) => (code === 40 || code === 41 || code === 92 ? `\\${String.fromCharCode(code)}` : code > 126 ? `\\${code.toString(8)}` : String.fromCharCode(code)))
+    .map((code) =>
+      code === 40 || code === 41 || code === 92
+        ? `\\${String.fromCharCode(code)}`
+        : code > 126
+          ? `\\${code.toString(8)}`
+          : String.fromCharCode(code),
+    )
     .join("");
 /** What each letter's number stands for, which the product's reader doesn't guess. */
-const MEANS = `begincmap 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfrange <20> <7E> <0020> <A0> <FF> <00A0> endbfrange ${Object.keys(SIGNS).length} beginbfchar ${Object.entries(SIGNS)
+const MEANS = `begincmap 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfrange <20> <7E> <0020> <A0> <FF> <00A0> endbfrange ${Object.keys(SIGNS).length} beginbfchar ${Object.entries(
+  SIGNS,
+)
   .map(([sign, code]) => `<${code.toString(16)}> <${(sign.codePointAt(0) ?? 0).toString(16).padStart(4, "0")}>`)
   .join(" ")} endbfchar endcmap`;
 /** A PDF with a page of text for each page given, one line under the other, as `pdftotext` or the drawing gave them. */
@@ -54,7 +71,9 @@ function pdfOf(pages: readonly string[]): Buffer {
       .filter((one) => one !== "")
       .join("\n");
     objects.push(`<</Length ${shown.length}>>stream\n${shown}\nendstream`);
-    objects.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 1800 ${height}]/Resources<</Font<</F1 3 0 R>>>>/Contents ${objects.length} 0 R>>`);
+    objects.push(
+      `<</Type/Page/Parent 2 0 R/MediaBox[0 0 1800 ${height}]/Resources<</Font<</F1 3 0 R>>>>/Contents ${objects.length} 0 R>>`,
+    );
     return `${objects.length} 0 R`;
   });
   objects[1] = `<</Type/Pages/Count ${kids.length}/Kids[${kids.join(" ")}]>>`;
@@ -72,7 +91,10 @@ function pdfOf(pages: readonly string[]): Buffer {
 // ---- the record, in the order in which it comes in ----
 
 type Whole = { readonly id: string; readonly title: string; readonly pages: readonly string[] };
-const listed = JSON.parse(readFileSync(join(folder, "real.json"), "utf8")) as readonly { readonly i: string; readonly u: string }[];
+const listed = JSON.parse(readFileSync(join(folder, "real.json"), "utf8")) as readonly {
+  readonly i: string;
+  readonly u: string;
+}[];
 const real: Whole[] = [];
 let taken = 0;
 for (const { i, u } of listed) {
@@ -86,9 +108,12 @@ for (const { i, u } of listed) {
 }
 const { papers, questions } = drawn(Number(seed), Number(each));
 const aged = (age: string): readonly Whole[] => papers.filter((paper) => paper.age === age);
-const half = real.findIndex((_, n) => real.slice(0, n + 1).reduce((all, { pages }) => all + pages.length, 0) >= taken / 2) + 1;
+const half =
+  real.findIndex((_, n) => real.slice(0, n + 1).reduce((all, { pages }) => all + pages.length, 0) >= taken / 2) + 1;
 const record = [...aged("first"), ...real.slice(0, half), ...aged("middle"), ...real.slice(half), ...aged("last")];
-console.log(`${real.length} real papers of ${taken} pages; ${papers.length} drawn of ${papers.reduce((all, { pages }) => all + pages.length, 0)}`);
+console.log(
+  `${real.length} real papers of ${taken} pages; ${papers.length} drawn of ${papers.reduce((all, { pages }) => all + pages.length, 0)}`,
+);
 
 const [part = 0, parts = 1] = few.includes("/") ? few.split("/").map(Number) : [];
 const trial: Trial = {
@@ -96,8 +121,10 @@ const trial: Trial = {
   questions: [
     ...questions
       .filter((_, n) => (few === "few" ? n < 4 : n % parts === part))
-     .map(({ id, asks }) => ({ id, asks, within: "whole" as const })),
-    ...(few !== "few" ? [] : [{ id: "few", asks: "What is told here?", within: papers.slice(0, 5).map(({ id }) => id) }]),
+      .map(({ id, asks }) => ({ id, asks, within: "whole" as const })),
+    ...(few !== "few"
+      ? []
+      : [{ id: "few", asks: "What is told here?", within: papers.slice(0, 5).map(({ id }) => id) }]),
   ],
 };
 
@@ -112,7 +139,11 @@ const { outputFiles } = await build({
   ...{ bundle: true, write: false, format: "esm", platform: "neutral", target: "es2023" },
   conditions: ["workerd", "worker", "import"],
   external: ["cloudflare:*", "node:*"],
-  nodePaths: [join(root, "packages/slice/find/node_modules"), join(root, "packages/slice/assistant/node_modules"), join(root, "packages/found/ai-jobs/node_modules")],
+  nodePaths: [
+    join(root, "packages/slice/find/node_modules"),
+    join(root, "packages/slice/assistant/node_modules"),
+    join(root, "packages/found/ai-jobs/node_modules"),
+  ],
   alias: { "@civicsmith/slice-find": join(root, "packages/slice/find/contract.ts") },
 });
 const runtime = new Miniflare(
@@ -134,8 +165,16 @@ try {
   await object.run("trial");
   const out = join(folder, "runs", name);
   mkdirSync(out, { recursive: true });
-  const json = async (key: string): Promise<unknown> => JSON.parse((await (await files.get(`trial/${key}`))?.text()) ?? "null");
-  writeFileSync(join(out, `results-${part}.json`), JSON.stringify({ seed, each, real: taken, indexed: await json("indexed.json"), results: await json("results.json") }, null, 1));
+  const json = async (key: string): Promise<unknown> =>
+    JSON.parse((await (await files.get(`trial/${key}`))?.text()) ?? "null");
+  writeFileSync(
+    join(out, `results-${part}.json`),
+    JSON.stringify(
+      { seed, each, real: taken, indexed: await json("indexed.json"), results: await json("results.json") },
+      null,
+      1,
+    ),
+  );
   writeFileSync(join(out, "record.json"), JSON.stringify({ record, questions }));
   console.log(`written to ${out}`);
 } finally {
