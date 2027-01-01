@@ -66,7 +66,19 @@ export const aloneIn = ({ things, flow }: Shown): string | null => {
 
 /** The forms of the page. One stands open at a time. */
 export type FormName =
-  "" | "event" | "who" | "link" | "attest" | "became" | "instead" | "no-part" | "thread" | "skip" | "aside" | "flow";
+  | ""
+  | "event"
+  | "who"
+  | "link"
+  | "attest"
+  | "became"
+  | "withdraw"
+  | "instead"
+  | "no-part"
+  | "thread"
+  | "skip"
+  | "aside"
+  | "flow";
 /** A step as it is being written. What is typed of it stands in its fields. */
 export type StepDraft = {
   readonly key: string;
@@ -206,7 +218,7 @@ export type Reads = {
   readonly links?: LinksRead;
   /** The one event that the address names and nothing else, with the names of what it rests on. */
   readonly own?: Named<Event>;
-  /** What members put right of that event, with the names of whom it names. */
+  /** What members put right of that event, or withdrew of it, with the names of whom it names. */
   readonly right?: Named<EventPutRight>;
   /** The progressions declared, whatever kind each follows. */
   readonly progressions?: Page<ProgressionNamed>;

@@ -1,5 +1,6 @@
 // What the page of one event has that no other timeline has: who took part in it, each with putting that right; what it is
-// linked to, each link with what it rests on and its withdrawal; saying what became of it; and what was put right.
+// linked to, each link with what it rests on and its withdrawal; saying what became of it, or that it was recorded by mistake
+// (`timeline-withdrawn.ts`); and what was put right.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CascadeReach, Event, Participant, RelationRead } from "@civicsmith/substrate-time";
@@ -30,6 +31,7 @@ import { atTimes, doubtsByDay, entityNamed, gapless, gradeByDay, gradeOf, inLine
 import { chooseStatus, evidence, opens } from "./timeline-forms.ts";
 import { linksAt, linksRead, linkTold } from "./timeline-links.ts";
 import { isTurnedRound, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
+import { withdrawing, withdrawnInPart } from "./timeline-withdrawn.ts";
 
 /** Whether something that rests on what was put right could not be marked to be looked at. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
@@ -196,16 +198,17 @@ export function ownOn(view: TimelineView): ViewPart {
  *  why. Nothing stands here where nothing was put right, as far as the member sees. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-function rightOn({ readings }: TimelineView): ViewPart {
+function rightOn(view: TimelineView): ViewPart {
+  const { readings } = view;
   const right = atTimes(readings.right);
   if (right === undefined) return null;
   if (right.is !== "read")
     return note(right.is === "waiting" ? "screen.shell.loading" : "screen.timeline.right-unread");
   const {
-    given: { participants },
+    given: { participants, withdrawn },
     names,
   } = right.value;
-  if (participants.length === 0) return null;
+  if (participants.length === 0 && withdrawn === null) return null;
   const own = atTimes(readings.own);
   const stands = own?.is === "read" ? own.value : null;
   return fold(
@@ -213,6 +216,7 @@ function rightOn({ readings }: TimelineView): ViewPart {
     "screen.timeline.right",
     layout(
       "sheet",
+      withdrawn === null ? null : withdrawnInPart(view, withdrawn, names),
       ...participants.map(({ was, now, by, at, reason }) => {
         const source = stands?.given.attestations.find(({ id }) => id === was.attestation);
         return row({
@@ -251,7 +255,12 @@ function became(view: TimelineView): View {
   const own = atTimes(readings.own);
   const rests = evidence(view);
   return together(
-    layout("acts", opens(view, "became", "screen.timeline.became")),
+    layout(
+      "acts",
+      opens(view, "became", "screen.timeline.became"),
+      opens(view, "withdraw", "screen.timeline.by-mistake"),
+    ),
+    withdrawing(view),
     memory.form !== "became"
       ? null
       : subsection(

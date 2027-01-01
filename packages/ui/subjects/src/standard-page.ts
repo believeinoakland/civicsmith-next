@@ -37,6 +37,7 @@ import {
 } from "./parts.ts";
 import type { ActsRead } from "./standard-acts.ts";
 import { type EventsRead, eventSaid } from "./timeline-page.ts";
+import type { Withdrawn } from "./timeline-withdrawn.ts";
 
 /** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
 export type SourceKey = "through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside" | "portion";
@@ -166,7 +167,8 @@ export type Proposed = Bundle<Page<HeldProposal>, Beside>;
 export type Taking = Bundle<HeldProposal, Beside>;
 export type Relations = Bundle<Page<Relation>, Beside>;
 export type Reads = {
-  readonly read?: Named<NormRead>;
+  /** With the events that it goes by and the member sees no more, since they were withdrawn. */
+  readonly read?: Named<NormRead> & { readonly withdrawn?: readonly Withdrawn[] };
   readonly words?: Bundle<NormRead, Readonly<Record<string, Words>>>;
   readonly cited?: Cited;
   readonly temporal?: Relations;

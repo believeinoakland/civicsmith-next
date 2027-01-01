@@ -504,6 +504,7 @@ const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }
   link: [OPS.relateEvents],
   attest: [OPS.attest],
   became: [OPS.setStatus],
+  withdraw: [OPS.withdrawEvent],
 };
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: TimelineView, name: FormName, label: Phrase, primary = false): View =>

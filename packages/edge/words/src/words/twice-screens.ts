@@ -1,6 +1,7 @@
 // The sentences of Timeline, Proceeding and Money trail (`ui/subjects`) by which a member puts right who is said to have
-// taken part in an event, or a case entered twice, and finds the next steps of a figure they aren't sure of; and the one by
-// which How this date was worked out leads to the case of a duty. They are no package's code; `screens.ts` takes them in.
+// taken part in an event, an event recorded by mistake, or a case entered twice, and finds the next steps of a figure they
+// aren't sure of; and the one by which How this date was worked out leads to the case of a duty. They are no package's
+// code; `screens.ts` takes them in.
 //
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
@@ -35,6 +36,10 @@ export const TWICE_SCREEN_WORDS = {
   },
   "screen.proceeding.twice-which": { en: "The one that stays" },
   "screen.proceeding.withdrawn-by": { en: "Withdrawn as entered twice by {member} on" },
+  "screen.standard.withdrawn-event": {
+    en: "This rule goes by something that happened. What you could see of that was withdrawn, as recorded by mistake:",
+  },
+  "screen.timeline.by-mistake": { en: "It was recorded by mistake" },
   "screen.timeline.right": { en: "What was put right" },
   "screen.timeline.right-by": { en: "Put right by {member} on" },
   "screen.timeline.right-by-source": { en: "By this source:" },
@@ -50,4 +55,24 @@ export const TWICE_SCREEN_WORDS = {
   "screen.timeline.who-twice": {
     en: "Another source says so too. That one stays until it is put right as well.",
   },
+  "screen.timeline.withdraw-count": { en: "{member}: {count}" },
+  "screen.timeline.withdraw-joined": {
+    en: "Another event was joined into this one, and is withdrawn with it.",
+  },
+  "screen.timeline.withdraw-register": {
+    en: "This event comes from a public register that your team follows, so it can't be withdrawn here. If something became of it, say so.",
+  },
+  "screen.timeline.withdraw-says": {
+    en: "Use this where it never happened or was entered wrongly. If it was called off or moved, say what became of it instead. What you can see of it counts for nothing from then on, and what rests on it is marked to be looked at. Everybody who could see any of it reads your name and your reason, and any of them can bring it back.",
+    protected: true,
+  },
+  "screen.timeline.withdraw-whose": { en: "Recorded by, with how many sources each" },
+  "screen.timeline.withdrawn": {
+    en: "What you could see of this event was withdrawn, as recorded by mistake.",
+  },
+  "screen.timeline.withdrawn-by": { en: "Withdrawn by {member} on" },
+  "screen.timeline.withdrawn-some": {
+    en: "Some of what was recorded of this event was withdrawn, as a mistake.",
+  },
+  "screen.timeline.withdrawn-was": { en: "Before that it read:" },
 } as const satisfies Record<string, ScreenWord>;

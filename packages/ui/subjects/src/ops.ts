@@ -90,6 +90,7 @@ type Owned = Pick<
     | "addParticipant"
     | "askForDate"
     | "attest"
+    | "bringEventBack"
     | "correctParticipant"
     | "datedFactsFor"
     | "datesRemoved"
@@ -102,6 +103,7 @@ type Owned = Pick<
     | "sequence"
     | "setStatus"
     | "timeline"
+    | "withdrawEvent"
     | "withdrawEventRelation"
     | "withdrawParticipant"
   > &
@@ -273,6 +275,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   attestFigure: opRef("attest_money_figure"),
   authorityChain: opRef("authority_chain"),
   bindWorkbookInput: opRef("bind_workbook_input"),
+  bringEventBack: opRef("bring_event_back"),
   calculationsOf: opRef("calculations_of"),
   checkCitations: opRef("check_citations"),
   claimIdentity: opRef("claim_identity"),
@@ -442,6 +445,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   whatCalculationTells: opRef("what_calculation_tells"),
   withdrawAlias: opRef("withdraw_alias"),
   withdrawBinding: opRef("withdraw_norm_binding"),
+  withdrawEvent: opRef("withdraw_event"),
   withdrawEventRelation: opRef("withdraw_event_relation"),
   withdrawIdentityClaim: opRef("withdraw_identity_claim"),
   withdrawLine: opRef("withdraw_line"),

@@ -83,7 +83,10 @@ const namedBy = ({ event, payment }: NonNullable<Occurrence["match"]>, matched: 
         timelineOf([event]),
         matched?.is === "read"
           ? eventSaid({ event: matched.value, names: null })
-          : said(UNTOLD[matched === undefined || matched.is === "waiting" ? "waiting" : "unread"]),
+          : // One that was withdrawn isn't unread: its page tells by whom and why.
+            matched?.is === "refused" && matched.refusal.code === "event_unknown"
+            ? said("screen.explore.an-event")
+            : said(UNTOLD[matched === undefined || matched.is === "waiting" ? "waiting" : "unread"]),
       )
     : payment !== null
       ? inLine(...payment.map((id) => link(moneyAt(id), said("screen.due-date.met-by-payment"))))
@@ -91,6 +94,9 @@ const namedBy = ({ event, payment }: NonNullable<Occurrence["match"]>, matched: 
 const wordOf = ({ by, at, reason }: Pick<NonNullable<Occurrence["match"]>, "by" | "at" | "reason">): View =>
   together(recordedBy(by, at), called(": "), written(reason));
 
+/** Why a duty stays undetermined though something was matched to it, where what was measured may still tell that it was
+ *  met: among them that the event was withdrawn, so that the member sees what else there is to match. */
+const UNSETTLED: readonly (string | null)[] = ["match_unsure", "measure_not_judged", "event_withdrawn"];
 /** What a time says of what met it. */
 type Met = Pick<Time, "match" | "matchTakenBack" | "matched" | "met" | "evidence" | "state" | "reason">;
 /** What a member said to have met it, who said so, when and why, called what met it only where it did, since it may be
@@ -107,8 +113,7 @@ export function metBy({ match, matchTakenBack: back, matched, met, evidence, sta
       ? undefined
       : counting.find(({ meets, when }) => meets === true && (match === null || when?.value === met.value));
   // Where nothing met it by now, one that says that the rule is met tells of days that aren't over.
-  const isWaiting =
-    is === "pending" || is === "overdue" || reason === "match_unsure" || reason === "measure_not_judged";
+  const isWaiting = is === "pending" || is === "overdue" || UNSETTLED.includes(reason);
   const unjudged =
     measured === undefined && (match === null || isWaiting)
       ? counting.filter(({ meets }) => meets === null || (meets === true && isWaiting))
