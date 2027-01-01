@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Tab } from "./chromium.ts";
-import { button, done, here, MADE, opened, press, q, receipt, session, shows, type, word } from "./desk.ts";
+import { button, done, here, later, MADE, opened, press, q, receipt, session, shows, type, word } from "./desk.ts";
 import { described, no, type Told, yes } from "./program.ts";
 
 const ASKED = "[role=alertdialog]";
@@ -18,7 +18,7 @@ const stays = async (tab: Tab): Promise<void> => {
   await tab.until(`${q(ASKED)} === null`);
 };
 /** Opens the screen of these cases, with the acts on it offered. */
-const losing = async (subject: "once" | "words"): Promise<Tab> => {
+const losing = async (subject: "once" | "words", before = ""): Promise<Tab> => {
   here.answers.set("numbers", () => yes([1, 2, 3]));
   here.answers.set("undoable", () => receipt(MADE));
   here.offered.push(
@@ -26,7 +26,7 @@ const losing = async (subject: "once" | "words"): Promise<Tab> => {
     described("create_entity", "authored", {}),
     described("create_project", "authored", { rung: "reasoned" }),
   );
-  const tab = await opened("/app/rows");
+  const tab = await opened("/app/rows", before);
   await tab.run(go(`/app/losing/${subject}`));
   await tab.until(shows("of 3"));
   return tab;
@@ -119,6 +119,26 @@ test("words that the member wrote are asked about until an act has taken them, a
   await tab.until(`${q(ASKED)} === null`);
   await tab.run(go("/app/rows"));
   assert.equal(await tab.run(at("/app/rows")), true);
+  await done(tab);
+});
+
+test("a lock is not held by the question, and what was typed is asked about after it, wherever the browser went meanwhile", async () => {
+  const tab = await losing("words", "localStorage.setItem('civicsmith:kind', '\"own\"')");
+  await tab.run(type("#field-note", "Mine"));
+  await tab.run(go("/app/rows"));
+  await tab.until(isAsked(TYPED));
+  await tab.run(later(31));
+  await tab.until(q("[data-locked]"));
+  assert.equal(await tab.run(`${q(ASKED)} === null`), true);
+  await tab.run("history.back()");
+  await tab.until(at("/app/rows"));
+  await tab.run(type("#locked-password", "right"));
+  await tab.run(press("[data-locked] button[type=submit]"));
+  await tab.until(q("#field-note"));
+  await tab.run(press('main a[href="/app/rows"]'));
+  await tab.until(isAsked(TYPED));
+  await tab.run(press(LEAVE));
+  await tab.until(`${q("#field-note")} === null`);
   await done(tab);
 });
 

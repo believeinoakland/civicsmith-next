@@ -754,7 +754,8 @@ class Running {
   // ---- addresses ----
 
   go(address: string): void {
-    if (address === this.#window.location.pathname || !this.#asks(() => this.#goes(address))) this.#goes(address);
+    // By the page's own address: the browser's may be another, where it went back or forward while the page was locked.
+    if (address === this.#path || !this.#asks(() => this.#goes(address))) this.#goes(address);
   }
   #goes(address: string): void {
     const { location, history } = this.#window;

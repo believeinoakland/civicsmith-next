@@ -541,7 +541,9 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This page shows something only now. If you leave, it can't be shown again.",
   },
   "screen.shell.leave-stay": { en: "Stay here" },
-  "screen.shell.leave-typed": { en: "You wrote something here that isn't kept yet. If you leave, it is gone." },
+  "screen.shell.leave-typed": {
+    en: "You wrote something here that may not be kept yet. If you leave, what isn't kept is gone.",
+  },
   "screen.shell.let-go": { en: "Let them go" },
   "screen.shell.loading": { en: "Still loading" },
   "screen.shell.locked": { en: "Welcome back, {member}" },
