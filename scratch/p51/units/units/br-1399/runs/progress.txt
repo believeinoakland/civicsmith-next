@@ -1,1 +1,3 @@
 23:18:33 group 1 begins: 8 packages
+23:51:50 group 1 passed
+23:51:50 group 2 begins: 9 packages

@@ -1,0 +1,11 @@
+On substrate/time `eventKnownAs`, kind flaw. Weight 3; nobody meets it until a screen joins events. Read in the code of claude/br-p1 (time at c3cede3f29, item 1418), not run. It concerns `knownBy` as much. The same text was first added by mistake to nmmpxp948, which is another matter and is met by item 1418; this one stands by itself.
+
+A member saw event A by one paper, and that paper was withdrawn or removed. Then somebody who sees a hidden paper of A joins event B, which the member sees too, into A, so that A's id is the one kept. From then on time answers the member of A's id exactly as it answers one who never knew A: `knownBy`, `knownByEach`, `eventIdsSeen` and `eventKnownAs` tell nothing of what was kept by it before. That is right for what is shown. But a package can't tell the two apart, and for them it must do different things. Where B's id is the one kept it can, since A's id then names nothing to that member.
+
+What goes wrong by it:
+1. slice/determinations: `actToCall` (src/standing.ts) says `gone` or `withdrawn` of an act before the joining and `unknown` after it. So `isActLost` turns from yes to no, and how the whole record reads that act's norms counts again as somebody is judged for. The joining is told by that (8vc2p7).
+2. slice/case-checks: `eventLost` (src/seen.ts) has to work it out itself, from the papers that the whole record knew A by. Of a paper that was purged it can't: `limitedTo` of a purged document says that it was open to all. So an event that a project never knew, by a limited paper, is taken for lost once that is purged, and what a draft says of it falls away. Time keeps whom such a paper was limited to (`keepLimits`), but hands it to nobody.
+
+Cause: `sidesOf` (src/apart.ts) finds both, `keptBefore` and the sides that are apart, and only what follows from them is answered.
+
+Should: one internal answer of time, for a call and an id that something was kept by: whether all that the call had seen of that id's event was withdrawn or gone as it was joined to the one that the call reads now, whichever id was kept. It is shown to nobody, as `knownBy` isn't. Then `eventLost` of slice/case-checks is that one question, and slice/determinations asks the same, in place of a second copy of it.
