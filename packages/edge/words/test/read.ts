@@ -302,6 +302,10 @@ export const READ_AS: Readonly<
   "slice/operations": {
     operations: ["SourceNews"],
   },
+  // The condition of a look, told with the log's own.
+  "slice/run-kinds": {
+    looks: ["MembersOnlyUncounted"],
+  },
   "slice/standing-acts": {
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },

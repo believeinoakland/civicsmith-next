@@ -66,7 +66,11 @@ export function resultWithout(
   const sentences = (all: readonly AnswerSentence[], beside: string | null): AnswerSentence[] =>
     kept(
       all,
-      (one) => judgeSentence(one, beside, readings, null).failed === null && eachStands(one.words, one.rests, readings),
+      (one) =>
+        judgeSentence(one, beside, readings, null).failed === null &&
+        // That nothing was found on a thing is a closed form, of which a look that stands bears out each word.
+        ((one.says === "not_held" && one.rests.every(({ on }) => on === "look")) ||
+          eachStands(one.words, one.rests, readings)),
     );
   const text = (words: string, rests: readonly SentenceRests[]): boolean =>
     judge(words, "text", rests, readings, null).failed.length === 0 && eachStands(words, rests, readings);

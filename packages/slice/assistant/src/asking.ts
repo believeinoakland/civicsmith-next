@@ -18,8 +18,9 @@ import {
 } from "@civicsmith/slice-run-kinds";
 import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
+import { rowsOf } from "./carried.ts";
 import { ASSISTANT_LIMITS, RUN_KIND } from "./declare.ts";
-import { aiMayHave, factsOf, restsOf } from "./read.ts";
+import { aiMayHave, factsOf, isOldRow, mayStillHave, wordsOfRows } from "./read.ts";
 import { answersOf, kindOf, type Run, runKept, usesOf } from "./runs.ts";
 import type { State } from "./state.ts";
 
@@ -108,13 +109,14 @@ export function stepsOf(part: AiPart, { passes }: Pick<Bounds, "passes">): numbe
 }
 
 /** The turns that may be told to a run's AI: of a run of the same member's, over the same thing or over no project,
- *  whose project is not kept from AI, and of which every document it is recorded to have read may be read in this one.
+ *  whose project is not kept from AI, and of which this one may have all that it is recorded to have read, or to be over.
  *  Judged as things stand, so each step asks it anew. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function tellable(
   state: State,
-  run: Pick<Run, "member" | "project">,
+  ctx: CallContext,
+  run: Pick<Run, "member" | "project" | "over">,
   before: readonly SaidBefore[],
 ): readonly SaidBefore[] {
   const may = new Map<string, boolean>();
@@ -124,15 +126,11 @@ export function tellable(
     if (said.project !== null && said.project !== run.project) return false;
     if (said.project !== null && !state.given.materialForAi([said.project]).ok) return false;
     // Of one that came with a team's copy put back nobody can say what it read, and none of its answers came along.
-    const answers = answersOf(state, said);
-    if (answers.length === 0) return false;
-    const read = new Set<Id<string>>();
-    for (const { answer } of answers)
-      for (const { documents, old } of restsOf(state, said, answer, "read").values()) {
-        if (old) return false;
-        for (const document of documents) read.add(document);
-      }
-    return aiMayHave(state, run, [...read]).size === read.size;
+    if (answersOf(state, said).length === 0) return false;
+    const rows = rowsOf(state, run, said, null);
+    if (rows.some(isOldRow(state))) return false;
+    const of = wordsOfRows(rows);
+    return mayStillHave(state, ctx, run, [of])(of);
   };
   return before.filter(({ run: id }) => {
     const known = may.get(id) ?? judge(id);
@@ -242,7 +240,7 @@ export function judged(
   const run = { openedBy, part: part ?? "draft", member: ctx.caller } as const;
   const project = over.kind === "project" ? over.item : null;
   const before = "before" in asked ? asked.before : [];
-  const kept = tellable(state, { member: ctx.caller, project }, before);
+  const kept = tellable(state, ctx, { member: ctx.caller, project, over }, before);
   const remade = () => {
     if (remakes === null) return null;
     if (over.kind === "record")

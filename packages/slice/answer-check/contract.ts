@@ -65,6 +65,18 @@
 // it says who has it. What no sentence may say, such as a cause, a likelihood or whether a rule was followed, no
 // instruction may either.
 //
+// Rule: that nothing was found. A look bears out one closed form of sentence and no more: that nothing, or no thing of one
+// listed kind ("contract", "mention"), was found on the body it was for; and beside it that the documents were searched.
+//
+//  - The body is named whole, as its own entry, read in this run, writes its label or an alias, and no other entry that
+//    was read has that name. Nothing else is told: no second name, no word of how or when, and no place but the documents
+//    and their text. "Is not held" and "has none" pass for more: a scan whose text nobody read may have it.
+//  - The look was at what the documents say (`content`), and came back empty; no look of the run's for that body, at any
+//    level, found something; and no document's words that the run read name it, nor what was answered beside a document.
+//  - It is never so in words for a field, nor in what is proposed: where was looked is told beneath an answer alone.
+//
+// That a source says that something is absent is the source's to say, and is judged as all that it says.
+//
 // Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
 // it says otherwise is not looked for. But three things beside it are:
 //
@@ -93,6 +105,7 @@ import {
   checkAnswer as checkAnswerImpl,
   checkJoiningWords as checkJoiningWordsImpl,
   checkProposed as checkProposedImpl,
+  sentenceAround as sentenceAroundImpl,
 } from "./src/answer.ts";
 import { guideRules as guideRulesImpl } from "./src/guide.ts";
 import { resultWithout as resultWithoutImpl, wordsWithout as wordsWithoutImpl } from "./src/without.ts";
@@ -106,8 +119,8 @@ export type SentenceRests =
   | { readonly on: "words"; readonly document: Id<string>; readonly address: string; readonly quote: string }
   | { readonly on: "held"; readonly id: Id<string> }
   | { readonly on: "look"; readonly level: SearchLevel; readonly found: boolean };
-/** A sentence of the assistant's, and what it rests on: a quote; a figure; what a rule says; that something is not
- *  held, at the levels looked at; or what ties the others together. */
+/** A sentence of the assistant's, and what it rests on: a quote; a figure; what a rule says; that nothing
+ *  was found on a thing, where it was looked for; or what ties the others together. */
 export type AnswerSentence = {
   readonly words: string;
   readonly says: "quote" | "figure" | "rule" | "not_held" | "joins";
@@ -209,7 +222,8 @@ export type RunResult = {
 
 /** One thing that a run read, as the check goes by it: every document that some of its words are of; a document's own
  *  words, each stretch with the address of its place, where it gave them, else `null`; the answer whole; and, where it
- *  was a look, the level and whether anything was found, else `null`. What it read of the open web is none: nothing an
+ *  was a look, the level, whether anything was found, and the entity it looked for, `null` where it was for none; else
+ *  `null`. What it read of the open web is none: nothing an
  *  answer says rests on that. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 export type ReadInRun = {
@@ -219,7 +233,7 @@ export type ReadInRun = {
     readonly parts: readonly { readonly address: string; readonly words: string }[];
   } | null;
   readonly answered: JsonValue;
-  readonly looked: { readonly level: SearchLevel; readonly found: boolean } | null;
+  readonly looked: { readonly level: SearchLevel; readonly found: boolean; readonly of: Id<string> | null } | null;
 };
 /** Takes a text, and returns each stretch outside a quotation that says that somebody broke or followed a rule,
  *  or calls them a liar or the like, `null`
@@ -328,6 +342,15 @@ export const checkProposed: (
   words: readonly ProposedText[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
+
+/** Takes words given as a document's own (`quote` of `ProposedText`) and what was read, and returns all of each sentence
+ *  that they reach into, as the first document that has them is written there, its line breaks too, where they are
+ *  less than it says: what an AI whose quote is withheld as `rests_on_nothing` is to give instead, a heading above it
+ *  too. `null` where no part that was read has the words, where they stand by themselves, or where that is over 1,000
+ *  characters. Nothing that would be withheld passes by it. */
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+export const sentenceAround: (words: string, against: Pick<CheckedAgainst, "read">) => string | null =
+  sentenceAroundImpl;
 
 /** Takes what a run came to, what of its readings its member may read now, what they asked, and why they may not read
  *  the rest: that they have left the project the run was over, or, still in it, may no longer see something that it

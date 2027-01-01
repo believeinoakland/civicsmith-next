@@ -4,13 +4,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { answerForm, checkAnswer, checkJoiningWords, checkProposed, type RunResult } from "../contract.ts";
-import { accuses, against, answered, answerOf, document, finder, look, looked, says, words } from "./support.ts";
+import {
+  accuses,
+  against,
+  answered,
+  answerOf,
+  DRAY,
+  document,
+  finder,
+  looked,
+  NO_DRAY,
+  says,
+  words,
+} from "./support.ts";
 
 const REPORT = document(
   "DOC-report",
   "The Council approved the paving contract with Acme Paving on March 3, 2019. The price is $4,200,000.",
 );
-const READ = [REPORT, look("documents", false)];
+const READ = [REPORT, DRAY, NO_DRAY];
 const approved = words("DOC-report", "The Council approved the paving contract");
 const json = (value: unknown): JsonValue => value as JsonValue;
 
@@ -51,7 +63,7 @@ test("a sentence that fails is left out with why, and the rest stand, each quote
         } as typeof approved),
         says("figure", "The price is $5 million.", words("DOC-report", "The price is $4,200,000")),
         says("joins", "The mayor is corrupt."),
-        says("not_held", "No audit was found.", looked("documents", false)),
+        says("not_held", "Nothing was found on Dray and Sons.", looked("content", false)),
       ],
       asksBack: "Which contract do you mean?",
       offers: [
@@ -66,7 +78,7 @@ test("a sentence that fails is left out with why, and the rest stand, each quote
   assert.ok(result.is === "answer");
   assert.deepEqual(
     result.sentences.map((one) => one.words),
-    ["It says “The Council approved the paving contract”.", "No audit was found."],
+    ["It says “The Council approved the paving contract”.", "Nothing was found on Dray and Sons."],
   );
   assert.deepEqual(result.sentences[0]?.rests, [approved]);
   assert.deepEqual(result.withheld, ["figure_not_read", "verdict_given"]);

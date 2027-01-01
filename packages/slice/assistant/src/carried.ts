@@ -4,10 +4,24 @@
 // thinks of it, and kept with the use.
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { RunContext } from "@civicsmith/kernel-credentials";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { WordsOf, WorkTaken } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
-import { aiMayHave, type Had, hadRead, isAllSeen, lostFrom, type ReadRow, rest, restAs, rowsRead } from "./read.ts";
+import {
+  type Had,
+  hadRead,
+  isAllSeen,
+  lostFrom,
+  mayStillHave,
+  type ReadRow,
+  rest,
+  restAs,
+  rowsRead,
+  wordsOfRows,
+} from "./read.ts";
 import { type Run, runAt, runKept } from "./runs.ts";
 import { State } from "./state.ts";
 import { ANSWER, RESTS, RUN } from "./tables.ts";
@@ -17,7 +31,7 @@ import type { Words } from "./words.ts";
 
 /** What another run had read up to an instant, or ever, as what this one has read by being told of it; and what that one
  *  was over, where this one isn't over the same. */
-function rowsOf(state: State, run: Pick<Run, "over">, from: Run, until: Instant | null): readonly ReadRow[] {
+export function rowsOf(state: State, run: Pick<Run, "over">, from: Run, until: Instant | null): readonly ReadRow[] {
   const read = rowsRead(state, from)
     .filter(({ at }) => until === null || at <= until)
     .map((row) => (row.sort === "work" ? row : { ...row, within: String(from.n) }));
@@ -31,15 +45,26 @@ function rowsOf(state: State, run: Pick<Run, "over">, from: Run, until: Instant 
   return [...read, its];
 }
 
+/** What a package's request names, as the tool that receives its work reads it; `null` where none does. */
+function namedBy(state: State, work: WorkTaken | null, ask: Json): WordsOf | null {
+  const tool = work === null ? null : toolNamed(state.given.tools, work.kind.receiver.name);
+  return tool !== null && proposes(tool) && ask !== null ? tool.proposes.names(ask) : null;
+}
+/** Whether a run over that could have all that a package's request names, asked before anybody pays for the run: else it
+ *  would end at its first step (`lostSome`). */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export function mayBeTold(state: State, ctx: CallContext, over: RunContext, work: WorkTaken, ask: Json): boolean {
+  const names = namedBy(state, work, ask);
+  const project = over.kind === "project" ? over.item : null;
+  return names === null || mayStillHave(state, ctx, { project }, [names])(names);
+}
+
 /** Keeps, as a run begins, what it is given to begin with: what the runs had read whose turns it is given back, and what
  *  a package's request names, which may tell of that, as by a sheet's name. What a member said is their own. The rows stay
  *  though a turn is taken away again: what the run proposed before that may tell of it. */
 export function keepGiven(state: State, tx: Transaction, run: Run, answer: number, { asked, given }: Words["asked"]) {
-  const receiver = workOf(state, run)?.kind.receiver.name;
-  const tool = receiver === undefined ? null : toolNamed(state.given.tools, receiver);
-  const ask = isObject(given) ? ((given.ask ?? null) as Json) : null;
-  if (tool !== null && proposes(tool) && ask !== null)
-    rest(tx, run, answer, { role: "read", id: "request" }, tool.proposes.names(ask), state.instant());
+  const names = namedBy(state, workOf(state, run), isObject(given) ? ((given.ask ?? null) as Json) : null);
+  if (names !== null) rest(tx, run, answer, { role: "read", id: "request" }, names, state.instant());
   if (asked === null || !("before" in asked)) return;
   for (const id of new Set(asked.before.filter(({ by }) => by === "assistant").map((turn) => turn.run))) {
     const said = runKept(state, id);
@@ -75,12 +100,12 @@ export function keepTold(state: State, tx: Transaction, run: Run, answer: number
 }
 /** Whether a run's AI may have what the runs had read that a use told of. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-export function mayHaveTold(state: State, run: Pick<Run, "project">, told: ToldOf): boolean {
-  const documents = [...told].flatMap(([n, until]) =>
-    rowsRead(state, { n }).filter(({ sort, at }) => sort === "document" && at <= until),
-  );
-  const ids = [...new Set(documents.map(({ what }) => what as Id<string>))];
-  return aiMayHave(state, run, ids).size === ids.length;
+export function mayHaveTold(state: State, ctx: CallContext, run: Pick<Run, "project" | "over">, told: ToldOf): boolean {
+  const all = [...told].flatMap(([n, until]) => {
+    const from = runAt(state, n);
+    return from === null ? [] : [wordsOfRows(rowsOf(state, run, from, until))];
+  });
+  return all.length === told.size && all.every(mayStillHave(state, ctx, run, all));
 }
 
 // ---- who may see what a run's proposals rest on ----

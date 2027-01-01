@@ -1,6 +1,7 @@
 // The words of `slice/looks`'s codes.
 
 import type * as Looks from "@civicsmith/slice-looks";
+import type * as RunKinds from "@civicsmith/slice-run-kinds";
 import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -27,6 +28,7 @@ type Met = Codes<
   | Looks.TextUndetermined
   | Looks.NoReader
   | Looks.NothingNamed
+  | RunKinds.MembersOnlyUncounted
   | At<Looks.ResultSeen, "kind">
   | At<Looks.LookResult, "kind">
   | Looks.LookChange
@@ -73,6 +75,7 @@ export const looks = vocabulary<Met, typeof UNMET>()({
   text_undetermined: "The text could not be made out.",
   no_reader: "No program here reads documents of this kind.",
   nothing_named: "The assistant said that it was there and named nothing.",
+  members_only_uncounted: "Texts that only members may read weren't counted.",
   look: "A search",
   record: "Something in the record",
   first: "Seen for the first time",

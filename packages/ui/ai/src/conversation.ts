@@ -343,6 +343,7 @@ export function turnShown(turn: Turn, at: Speaking): View {
     stands === null || stands.state === "ended" ? null : underWay(turn, stands, at),
     stands?.state === "ended" ? endShown(stands.end) : null,
     stands?.state === "ended" && stands.end.why === "refused" ? endedRefused(stands.end, at.ways) : null,
+    stands?.state === "ended" && stands.end.why === "declined" ? declinedShown(asked) : null,
     came?.result == null
       ? goesOn(turn) && turn.mark === null
         ? null
@@ -411,6 +412,19 @@ function endShown(
   );
 }
 
+/** What that an AI declined says of what was asked, which is nothing; and what may be done. Other words are advised only to
+ *  whoever wrote some. */
+// canon:7h7gk4 — When the AI can't go on
+function declinedShown(asked: AskedOf): View {
+  const wrote = asked?.is === "draft" ? `${asked.typed}${asked.wants ?? ""}` : wordsAsked(asked);
+  return layout(
+    "small",
+    said("screen.assistant.declined"),
+    space,
+    said(wrote.trim() === "" ? "screen.assistant.declined-next" : "screen.assistant.declined-words"),
+  );
+}
+
 /** What bounds a piece of work, in the order it is told in. */
 export const BOUNDS = [
   "minutes",
@@ -471,8 +485,9 @@ function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: T
 // ---- what it came to ----
 
 /** What a sentence rests on: each thing by its name, with the words quoted on its card; and where it was looked for, with
- *  whether it was found. */
+ *  whether it was found. Beneath one that found nothing stands always what it never counts, whether or not there is any. */
 // canon:jyarfw — The assistant panel
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View | null {
   const things = rests.flatMap((one) => {
     if (one.on === "held") return [named(one.id, names, known)];
@@ -489,11 +504,13 @@ function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View 
       together(came, called(": "), listing(...levels.map((level) => said(codeWord("dimension", level)))), called(".")),
     ];
   });
+  const isEmpty = rests.some((one) => one.on === "look" && !one.found);
+  const uncounted = [codeWord("looks", "members_only_uncounted"), "screen.assistant.look-uncounted"] as const;
   if (things.length === 0 && looks.length === 0) return null;
   return layout(
     "small",
     things.length === 0 ? null : [said("screen.assistant.rests-on"), space, listing(...things), called(". ")],
-    sentences(...looks),
+    sentences(...looks, ...(isEmpty ? uncounted.map((one) => said(one)) : [])),
   );
 }
 const spokenShown = (sentences: readonly Sentence[], at: Speaking): readonly View[] =>

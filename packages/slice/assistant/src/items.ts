@@ -52,6 +52,7 @@ const ENDED = kind<C.RunEndedCode>({
     "nothing_new",
     "stopped",
     "unreadable",
+    "declined",
     "too_long",
     "form_refused",
     "no_sign_of_life",

@@ -29,6 +29,7 @@ const ENDS: { readonly [E in RunEnds]: Ended } = {
   stopped: "run_stopped",
   bound: "run_bound",
   refused: "run_refused",
+  declined: "run_declined",
   unreadable: "run_broke_off",
   too_long: "run_broke_off",
   form_refused: "run_broke_off",

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { AnswerSentence, SentenceWithheld } from "../contract.ts";
-import { answered, document, held, look, looked, says, why, words } from "./support.ts";
+import { answered, DRAY, document, held, look, looked, NO_DRAY, says, why, words } from "./support.ts";
 
 const REPORT = document(
   "DOC-report",
@@ -57,7 +57,8 @@ const READ = [
   DRAW,
   look("documents", false),
   look("internet", true),
-  look("content", false),
+  DRAY,
+  NO_DRAY,
 ];
 
 type Row = readonly [SentenceWithheld | null, AnswerSentence, asked?: string];
@@ -161,8 +162,9 @@ test("a rule is one that the record or a profile gave", () => {
 
 test("that something is absent rests on a look that found nothing", () => {
   table([
-    [null, says("not_held", "No record of the contract was found.", looked("documents", false))],
-    [null, says("not_held", "The change order is not held.", looked("content", false))],
+    [null, says("not_held", "No mention of Dray and Sons was found.", looked("content", false))],
+    ["absence_not_looked", says("not_held", "No record of the contract was found.", looked("documents", false))],
+    ["absence_not_looked", says("not_held", "The change order is not held.", looked("content", false))],
     ["absence_not_looked", says("not_held", "No record of the contract was found.")],
     ["absence_not_looked", says("not_held", "No record of the contract was found.", looked("internet", true))],
     ["absence_not_looked", says("not_held", "No record of the contract was found.", looked("internet", false))],

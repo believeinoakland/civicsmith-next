@@ -135,6 +135,7 @@ export async function asks(
     const trouble = what === "too_long" || what === "form_refused" ? null : (answer as ProviderTrouble);
     return failed(TROUBLES[what], trouble);
   }
+  if (answer.stopped === "refused") return failed("declined");
   // One that was cut is never taken for a whole one.
   return answer.stopped === "finished" ? { ok: true, text: answer.text, model: answer.model } : failed("unreadable");
 }

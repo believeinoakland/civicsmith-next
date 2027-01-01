@@ -79,8 +79,8 @@
 // wait does. In a team's copy put back a run that had not ended reads as ended, `credential_ended`.
 //
 // Rule: silence. The worker is silent once it has asked nothing for ten minutes and no call is under way, while its
-// bearer's hour lasts. A call is under way from its leave until it is told of, 25 minutes at most: the longest one may
-// last (`CALL_MINUTES` of `fleet/agent`), as long for the statement before it, and five more.
+// bearer's hour lasts. A call is under way from its leave until told of, 25 minutes at most: twice `CALL_MINUTES` of
+// `fleet/agent`, the statement before it included, and five more.
 //
 // Rule: what a refusal to choose an account becomes.
 //
@@ -97,14 +97,14 @@
 // One of the team's has no member to wait for, so where a member would have to answer it ends, `refused` by the code.
 //
 // Rule: what counts to a bound. A call counts from its leave, with the bytes it sends and the most tokens and searches
-// it may take. Once it is told of, each figure metered takes the place of what was held for it; of one not stated what
-// was held goes on counting, or a provider that states none would never spend the bound; told of again, only what was
-// left unsaid counts. One that nobody tells of within an hour counts as made, with what was held, its cost not known.
-// Its account is told of each call first, so that one it would not take is told again; of one nobody tells of, that
-// what it took isn't known. While one may be under way its step's room is kept, whatever became of the run. A use of a
-// tool counts before it goes to the door, one at a time, by the worker's id for it, and the gate judges the bound
-// without it. It is given back where a parser or the gate refused it, its holder had the proposal, or the address was
-// asked for before; not where the web refused or failed. One answer's pages may pass their bound.
+// it may take. Once told of, each figure metered replaces what was held for it; one not stated counts on as held, or a
+// provider that states none would never spend the bound; told again, only what was left unsaid counts. One untold for
+// an hour counts as made, as held, its cost not known. Its account is told first, so that one it would not take is told
+// again; of one untold, that what it took isn't known. While one may be under way its step's room is kept, whatever
+// became of the run. A use of a tool counts before it goes to the door, one at a time, by the worker's id for it, and
+// the gate judges the bound without it. It is given back where a parser or the gate refused it, its holder had the
+// proposal, or the address was asked for before; not where the web refused or failed. One answer's pages may pass their
+// bound.
 //
 // Rule: proposing. Before a proposal goes out it is written as being sent, and the run is asked once more whether it
 // goes on. One that a stop left so is looked for among its owner's open ones (`ToolGiven` of `slice/run-kinds`), and
@@ -725,12 +725,12 @@ export type RunWait =
   | { readonly for: "paused" };
 
 /** How a run ended: it did what it was asked; another pass would have added nothing; a bound stopped it, which it
- *  names; its member stopped it; its AI's answers could not be read; more was to be sent than its AI takes, or its
- *  provider did not take the form it was asked in, neither of which is the account's fault or the member's; no account
- *  served it, or something it rests on was withdrawn, by the code, with the account whose setting or limit it was
- *  (`by`), `null` where it was none's; it gave no sign of life; or its credential ended or its member left. A bound
- *  names one that was spent, `null` where the call may not see all that it counted (rule: what a call may see of a
- *  run), and `at` the step it was in. */
+ *  names; its member stopped it; its AI's answers could not be read; its AI declined to answer, by rules of its own;
+ *  more was to be sent than its AI takes, or its provider did not take the form it was asked in, neither of which is
+ *  the account's fault or the member's; no account served it, or something it rests on was withdrawn, by the code,
+ *  with the account whose setting or limit it was (`by`), `null` where it was none's; it gave no sign of life; or
+ *  its credential ended or its member left. A bound names one that was spent, `null` where the call may not see all
+ *  that it counted (rule: what a call may see of a run), and `at` the step it was in. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 export type RunEnd =
   | {
@@ -739,6 +739,7 @@ export type RunEnd =
         | "nothing_new"
         | "stopped"
         | "unreadable"
+        | "declined"
         | "too_long"
         | "form_refused"
         | "no_sign_of_life"
@@ -1430,7 +1431,7 @@ export const assistantGate: (assistant: Assistant) => AssistantGate<GateCode> = 
 /** Takes the handle, and returns the assistant's route. In the member's own call it opens for the request, which is
  *  held here with the run, a run that waits (`RunWait`'s `estimate`); or refuses, by a code of `StartCode`. The run is
  *  over the question or project that the request concerns, one the member has joined where there are several, else over
- *  the team's record. Where it could not read what the request concerns it is `request_absent`, before anything is paid
+ *  the team's record. Where it could not read what the request concerns or names it is `request_absent`, before anything is paid
  *  for. Given again, a request keeps its run while that goes on; once it has ended, however it did, another opens, and
  *  what the first proposed stands. Beside this, only a member's recording a reply starts a run for work a package asks
  *  for (`replyRuns`). */

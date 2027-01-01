@@ -4,7 +4,17 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { ReadInRun, SentenceRests } from "../contract.ts";
 import { type Cell, cellsOf, startsAnew } from "./cells.ts";
 import { keysInWords, keysOf } from "./figures.ts";
-import { asWritten, type Formed, formed, type Stretch, sentencesOf, textOf, wholeOf, wordSet } from "./form.ts";
+import {
+  asWritten,
+  type Formed,
+  formed,
+  plainly,
+  type Stretch,
+  sentencesOf,
+  textOf,
+  wholeOf,
+  wordSet,
+} from "./form.ts";
 import { LISTS } from "./lists/index.ts";
 import { type Beside, type Source, Sources } from "./sources.ts";
 import { placeIn } from "./standing.ts";
@@ -333,10 +343,72 @@ export class Reading {
     return textsOf(this.read.answered);
   }
 
+  /** Whether words of a document here name a thing, by one of these names in small letters, or what was answered does
+   *  beside a document: an excerpt, or a fact that rests on one. What the thing's own entry says is none of that. */
+  tellsOf(thing: string, names: readonly string[]): boolean {
+    const isNamed = (text: string): boolean => names.some((name) => placeIn(name, plainly(text)) !== null);
+    if (this.parts.some((part) => isNamed(part.words.text))) return true;
+    const isDocument = (value: JsonValue): boolean => this.read.documents.some((document) => document === value);
+    return objectsIn(this.read.answered, ({ id }) => id === thing).some((of) => {
+      const isFact = typeof of["id"] === "string" && !ASKING.test(of["id"]) && holds(of, isDocument);
+      return (
+        (isFact || Object.values(of).some(isDocument)) &&
+        holds(of, (text) => text === thing || isNamed(formed(text).text))
+      );
+    });
+  }
+
   /** Whether an id is of something here: a document its words are of, or a thing the record answered. */
   names(id: string): boolean {
     return this.read.documents.some((document) => document === id) || thingsOf(this.read.answered, id).length > 0;
   }
+}
+
+/** What a member asks about, and where they work: that one of these names a thing tells of nothing found on it. */
+const ASKING = /^(?:Q|PROJ)-/u;
+/** The objects of a value, each before those within it, and none within one that `stops` holds for. */
+function objectsIn(value: JsonValue, stops: (of: Fields) => boolean): Fields[] {
+  const found: Fields[] = [];
+  const waiting: JsonValue[] = [value];
+  for (let at = waiting.pop(); at !== undefined; at = waiting.pop()) {
+    if (at === null || typeof at !== "object") continue;
+    if (Array.isArray(at)) {
+      for (const item of at) waiting.push(item as JsonValue);
+      continue;
+    }
+    const of = at as Fields;
+    if (stops(of)) continue;
+    found.push(of);
+    for (const item of Object.values(of)) waiting.push(item);
+  }
+  return found;
+}
+
+function unfoundIn(all: readonly Reading[]): readonly (readonly string[])[] {
+  const looks = all.flatMap(({ read: { looked } }) => (looked === null ? [] : [looked]));
+  const found = new Set(looks.flatMap((look) => (look.found ? [look.of] : [])));
+  // A look kept before it was kept whom it was for has no `of`, and is a look for nobody.
+  const empty = new Set(
+    looks.flatMap(({ level, of }) => (level === "content" && typeof of === "string" && !found.has(of) ? [of] : [])),
+  );
+  if (empty.size === 0) return [];
+  const called = new Map<string, Set<string>>();
+  for (const { read } of all)
+    for (const { id, label, aliases } of objectsIn(read.answered, () => false)) {
+      if (typeof id !== "string" || typeof label !== "string") continue;
+      const names = called.get(id) ?? new Set<string>();
+      for (const name of [label, ...(Array.isArray(aliases) ? aliases : [])])
+        if (typeof name === "string" && /\p{L}/u.test(name)) names.add(formed(name).text.trim());
+      called.set(id, names);
+    }
+  return [...empty].flatMap((of) => {
+    const names = [...(called.get(of) ?? [])].sort((a, b) => b.length - a.length);
+    const plain = names.map(plainly);
+    const isOthers = [...called].some(
+      ([id, its]) => id !== of && [...its].some((name) => plain.includes(plainly(name))),
+    );
+    return names.length === 0 || isOthers || all.some((one) => one.tellsOf(of, plain)) ? [] : [names];
+  });
 }
 
 /** All that a run read, and what was asked of it. */
@@ -347,6 +419,7 @@ export class Readings {
   readonly said: Sources;
   readonly #held = new Map<string, HeldThing | null>();
   #ground: Ground | null = null;
+  #unfound: readonly (readonly string[])[] | null = null;
 
   constructor(read: readonly ReadInRun[], asked: readonly string[]) {
     this.all = read.map((one) => new Reading(one));
@@ -358,6 +431,14 @@ export class Readings {
   get ground(): Ground {
     this.#ground ??= joined(this.all.map((one) => one.ground));
     return this.#ground;
+  }
+
+  /** The names, each list the longest first, of every thing of which it may be said that nothing was found on it: one that
+   *  a look at what the documents say was for, that no look of the run's found, and that nothing else it read of a
+   *  document names. Its names are those its own entry gives, and that no other entry read has. */
+  get unfound(): readonly (readonly string[])[] {
+    this.#unfound ??= unfoundIn(this.all);
+    return this.#unfound;
   }
 
   /** The sentences that a quote is taken from, where it stands in its document, or `null` where it doesn't. */
