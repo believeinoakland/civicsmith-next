@@ -61,13 +61,14 @@ export type Quote = { readonly document: string; readonly from: number; readonly
 /** Words that an AI wrote itself. They are `slice/answer-check`'s to judge before anybody sees them. */
 export type AiWords = { readonly byAi: string };
 /** What a result itself says of an answer, beside the exchange's codes. `not_reached`: no reply came to the message that asked it.
- *  `not_compared`: a sentence isn't said to be gone or new, since some of the other edition (`other`) weren't set beside it, or
- *  have no sure answer. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
+ *  `not_compared`: a sentence isn't said to be gone or new, since not every one of the other edition (`other`) that could stand for
+ *  it is settled. `not_shown`: the AI named no sentence that shows it, of the rule or of the document that is `other`.
  *  `not_its_to_say`: the AI says that this isn't for it to answer. Each has no `ways` and no `quotes`. */
 export type ResultFault = "not_reached" | "not_compared" | "not_shown" | "not_its_to_say";
 /** What is said of an answer that stands, or of one that isn't there: a flaw of it, or that the AI holds to it or leaves
- *  something open. `ways` are the two answers that it could be read as, but for sentences, which are among `quotes`, `other` is
- *  the caller's id of what it doesn't go with, or the name of a part, and `quotes` are the sentences that show it. */
+ *  something open. `ways` are the two answers that it could be read as, but for sentences, which are among `quotes`, and for an
+ *  AI's own line, which isn't told here. `other` is the caller's id of what it doesn't go with, or the name of a part, and
+ *  `quotes` are the sentences that show it. */
 export type Fault = {
   readonly code: Exclude<CodeName, "says_it_directly" | "read_as_meant" | "no_check"> | ResultFault;
   readonly ways: readonly [string, string] | null;
@@ -90,7 +91,8 @@ export type JobTooLarge = {
   /** The most that a job takes. */
   readonly most: number;
   /** How many there are of what is counted: of documents, rows, columns and characters a member can take `many - most` less.
-   *  Of `parts` it is the least that there would be. */
+   *  Of `parts` it is the least that there would be; of two editions, those into which they would be cut, though some of them may
+   *  have nothing to ask. */
   readonly many: number;
 };
 /** What came of a job's exchange so far; `null` where no reply was taken. */
@@ -260,10 +262,14 @@ export const anotherAccount: (
 
 // ---- what changed between two editions of a text ----
 
-/** What was done to a sentence. `same`: the second edition has it word for word, among the same sentences. `moved`: word for
- *  word, at another place. `reworded`: a reader learns the same from other words. `changed`: something else is said in its
- *  place. `gone`: nothing stands for it. `new`: a sentence of the second edition that stands for none of the first. */
-export type WhatWasDone = "same" | "moved" | "reworded" | "changed" | "gone" | "new";
+/** What was done to a sentence. `same`: the second edition has it word for word, among the same sentences. Of equal sentences the
+ *  program chooses by their place which is which. `moved`: word for word, at another place; of two that changed places with each
+ *  other both. `worded`: another sentence stands for it, in other words. `gone`: nothing stands for it. `new`: a sentence of the
+ *  second edition that stands for none of the first. */
+export type WhatWasDone = "same" | "moved" | "worded" | "gone" | "new";
+/** What the program marks where two sentences differ, whatever an AI says of them: a number, also one in words; a day; "not" and its
+ *  like; "may", "shall" or "must"; "and" or "or". */
+export type WordMark = "number" | "day" | "not" | "may_or_must" | "and_or";
 /** Every sentence of both editions, in its own order. A fault's `other` is the edition of the sentence that an answer doesn't go
  *  with, and that sentence is among its quotes. */
 export type TwoEditions = {
@@ -272,35 +278,45 @@ export type TwoEditions = {
   readonly unread: readonly string[];
   readonly first: readonly ({
     readonly quote: Quote;
-    /** `null` where no usable answer came, or where the two texts refute the one that did: its faults say so. "gone" is said only
-     *  where every part came back (item 1344), and every sentence of the second edition that has no answer was shown beside this
-     *  one; else it is `null`, with the fault `not_compared`. Where the second edition has the same words more often than the
-     *  first, as "Reserved.", nobody is asked about those copies: one that stands for none of the first, and between the same
-     *  unchanged sentences as this one, was shown beside it too, and of those elsewhere the likest. So was every sentence with
-     *  the very words of this one that stands for no other. */
+    /** `null` where no usable answer came: its faults say so. "gone" is said only where every part came back (item 1344) and, where
+     *  it was to be asked about once more, that was answered; else it is `null`, with the fault `not_compared`. Of a matter in
+     *  parts it was then set beside the sentences of its part and the four likest of those that nobody named, and not beside all
+     *  of the second edition. Where the second edition has the same words more often than the first, as "Reserved.", one of them
+     *  too many may be what stands for it. */
     readonly label: Exclude<WhatWasDone, "new"> | null;
-    /** The sentence of the second edition that stands for it. */
+    /** The sentence of the second edition that stands for it. Two of the first may have become one. */
     readonly as: Quote | null;
-    /** Every place at which its words and those of `as` differ, to the letter, in their order and on one line: found by the
-     *  program in the two sentences, whatever the AI says. So a sentence that is said to be only reworded has them too. One of
-     *  the two is `""` where words were only put in or left out. Empty where only spaces beside a stop differ. Of a piece of a
-     *  very long sentence: the places of the whole sentence that touch it. Empty where none does, though the pieces were cut at
-     *  other words. Of two very long sentences with little in common, one place may stand for all between their ends, and hold
-     *  words that both have. `null` only where there are no two sentences with other words. */
-    readonly differ: readonly { readonly was: string; readonly now: string }[] | null;
+    /** Of a sentence that is `worded`: what a reader would now do or believe otherwise, in the AI's words, for a member only beside
+     *  both sentences. "nothing", by the AI's word; or `null`, where it didn't say it usably. It is a proposal: in a list those with
+     *  a line go first, then those with a mark. */
+    readonly otherwise: AiWords | "nothing" | null;
+    /** Where there is no label: the sentence of the second edition that shares the most of its words, half of them or more, and
+     *  stands for none. The program found it by the words alone. */
+    readonly near: Quote | null;
+    /** Every place at which its words and those of `as`, or of `near`, differ, to the letter, in their order and on one line: found
+     *  by the program in the two sentences, whatever the AI says, with what it marks there. One of the two is `""` where words
+     *  were only put in or left out. Empty where only spaces beside a stop differ. Of a piece of a very long sentence: the places
+     *  of the whole sentence that touch it. Empty where none does, though the pieces were cut at other words. Of two very long
+     *  sentences with little in common, one place may stand for all between their ends, and hold words that both have. `null` only
+     *  where there are no two sentences with other words. */
+    readonly differ:
+      | readonly { readonly was: string; readonly now: string; readonly marks: readonly WordMark[] }[]
+      | null;
   } & Part)[];
   readonly second: readonly ({
     readonly quote: Quote;
-    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. "new" is said
-     *  only where every part came back, and every sentence of the first edition that has no answer was shown beside this one;
-     *  else it has the fault `not_compared`. */
+    /** `null` where it stands for one of the first, and also where that isn't known, so that `of` is `null` too. Nobody is asked
+     *  about a sentence of the second edition: "new" is said only where every part came back, every sentence of the first that was
+     *  asked about has an answer, also where it was to be asked about once more, and none names this one. Else it has the fault
+     *  `not_compared`. */
     readonly label: Extract<WhatWasDone, "new"> | null;
-    /** The sentence of the first edition that it stands for. */
+    /** The sentence of the first edition that it stands for: the earlier, where two became one. */
     readonly of: Quote | null;
   } & Part)[];
 };
-/** Asks what was done to each sentence between two editions of one text. Every sentence that stands word for word in both the
- *  program finds itself, and its own label holds whatever the AI says. Where the words settle all, nobody is asked. */
+/** Asks of each sentence of the first edition that the second hasn't word for word which one stands for it, and what a reader would
+ *  now do or believe otherwise. Every sentence that stands in both the program finds itself. Where the words settle all, nobody is
+ *  asked. One for which none is said to stand is asked about once more beside the likest that nobody named, 20 such at most. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 export const twoEditions: (
   handed: Handed,
