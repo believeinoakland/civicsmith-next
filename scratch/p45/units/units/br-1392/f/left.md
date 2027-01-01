@@ -17,3 +17,8 @@ slice/case-document: contract + src/facts.ts only (b has content.ts, rules.ts, r
 **Tests.** Passed by `once`: slice/litigation-holds test/outside (run first on the old code to prove the cause, where it failed as foreseen; passed on the new, and `caseOf` changed since, so it is due again), slice/case-document test/rule-documents, slice/docket-signing test/left-standing, slice/docket test/contacts.
 Older cases changed, unrun: docket-signing workers/deleting.cases.ts (rules, titled), docket-documents and docket workers/on-word.cases.ts (a street out of the sample text, which the machine now finds), ui/case test/docket.test.ts (two made-up answers).
 To check, lowest first: slice/case-document, slice/litigation-holds, slice/docket-documents, slice/docket, slice/docket-signing, edge/words, ui/case; slice/docket-inbox, slice/reevaluation, slice/case-checks rest on changed contracts.
+
+## Added by the coordinator (07:20), for the reader of f, who goes on with the building
+- Arch: s9eqwz stands: an unfit item goes on withholding its own kind.
+- 4-8 (walk 4, weight 2): Case and Publish say of a finding whose document was removed for good "Another owner who can see it can prepare it." Nobody can see it any more. Judge in slice/case-checks (not moved.ts, which claude/sm-b25-withdraw holds; a has materials.ts and said.ts).
+- Then 3-11, 3-9, 3-4.

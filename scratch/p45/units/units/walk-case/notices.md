@@ -45,8 +45,49 @@ Filed 1 January 2027, 06:34 to 06:36 UTC, by a worker of Port #45, by reading al
 
 ## Walk 3
 
-(to come)
+Filed 1 January 2027, 07:11 UTC (3-12 and 3-13 at 06:50), by a worker of Port #45, by reading alone; walked on b5c490602a. Arch's rulings on 3-7 and 3-9 to 3-13: `../br-1392/task-f.md`. The causes were held against claude/sm-b25-withdraw too.
+**Whose, in walks 3 and 4,** as the coordinator said: Port B has ui/action, ui/question, ui/feed, ui/find and ui/document's document.ts and keeping.ts in hand; all else of a case, a docket and a hold is **ours**. "Neither's": a package that is none of a case's and not in Port B's hand by that word; ask before it is opened.
+
+| Finding | Notice | Package, item | Weight | In one sentence | Mend in | Whose |
+|---|---|---|---|---|---|---|
+| 3-7 | nhkqm33dv | slice/docket-documents `HomeDetailsPrinted` | **1**, by Arch | A telephone number or a home address left readable goes out on one member's word, and the signer isn't told. | a mend stands on claude/br-1392-f | ours |
+| 3-12 | nznm82tsv | slice/docket-signing `beforeDeletion` | **1** | Before a deletion for good the owner is told that the signed text holds nothing of a document that it quotes throughout. | a mend stands on claude/br-1392-f | ours |
+| 3-13 | n79eq0sjc | slice/litigation-holds `askedToKeep` | **1** | One unanswered legal threat breaks the queue of everybody outside the project, and somebody named to keep things isn't told. | a mend stands on claude/br-1392-f | ours |
+| 3-10 | n3njz16vz | ui/published `publicDocket` | **2**, public | "Faces, plates ... removed" of a photo in which no face and no plate was. | a mend stands on claude/br-1392-f (edge/words) | ours |
+| 3-4 | n2nhj11xe | slice/docket-documents `documentBars` | **2** | What came by the docket's own form can't be listed until somebody writes by hand where it came from, in a field called optional. | slice/docket-documents, slice/docket, ui/case, edge/words | ours |
+| 3-11 | nm8gz75pf | slice/docket-signing `EntryTold` | **2** | A message that takes a response back, with its receipt number, reaches no owner before they sign. | slice/docket-inbox, slice/docket-signing, ui/case, ui/intake | ours |
+| 3-9 | neb56w8ns | slice/renditions `PhotoShown` | **2** | That the docket's copy of a photo can't be made is told nowhere on its page. | slice/renditions, slice/docket-documents | ours; slice/renditions is changed on Port B's branch too |
+| 3-9's page half | + n5q042jw6 | ui/document `document` | **2** | A broken picture, and four edges asked for in pixels all the same. | ui/document keeping.ts | Port B's |
+| 3-10's second half | nvnt661mq | slice/docket-signing `CarriedCopyTold` | 3 | The signer reads that a cleaned file goes as it was brought. | slice/docket-signing, ui/case | ours |
+| 3-1, 3-6's page half | n3njz16vz | ui/published `publicDocket` | 3, 3 | "Nothing has been added" of a case with a second edition; a file with no kind and no name. | ui/published, slice/public-read | ours |
+| 3-6 | nv4fx2nt0 | slice/public-docket `EntryCapture` | 3 | Nothing in public says what kind of file a response is, nor that it contests the finding. | slice/public-docket, slice/public-read | ours |
+| 3-8 | n101bdwzx | slice/docket `restateFiling` | 3 | A wrong redacted copy can't be replaced by a better one of the same original. | slice/docket | ours |
+| 3-2, 3-14, 3-5, 3-15 | n7eg2jjah | ui/case `docket` | 3, 3, 4, 4 | The links of ui/case to a public edition lead nowhere; an entry taken back is owed again with no act to list it; the entry shown as program text; double headings, like names. | ui/case | ours |
+| 3-15, one part | + ntqmmjpms | ui/shell `ActOptions` | 4 | "Choose a letter first" stands on after the letter was chosen. | ui/shell | neither's |
+
+**Before a notice is closed:** of n5q042jw6 and ntqmmjpms only parts are this walk's; n3njz16vz and n7eg2jjah hold several. claude/br-1392-f has commits for 3-7, 3-10, 3-12 and 3-13, not read through here: whether they do all that the notices ask is their reader's to say. 3-6 changes the form of an entry that is signed: before a team signs its first. Whether an entry says that a response contests the finding is Arch's to settle.
+
+**Not raised, and why:**
+- 3-3: no finding, a locked screen.
+- 3-15, "Why you file it so" stands empty in "Change what is said of it": on purpose, no reason is ever prefilled (jszacq).
+- 3-15, the complete edition for download says nothing of the document destroyed: that file belongs to the signed edition and is fixed by its fingerprint, and the page it is downloaded from says it (693q64).
 
 ## Walk 4
 
-(to come)
+Filed 1 January 2027, 07:06 (4-11) and 07:11 to 07:13 UTC, by the same worker, by reading alone; walked on b5c490602a. All 12 findings were raised or added.
+
+| Finding | Notice | Package, item | Weight | In one sentence | Mend in | Whose |
+|---|---|---|---|---|---|---|
+| 4-11 | n2zjcwr20 | slice/case-preparation `registerPreparationHolds` | **1** | The text of a prepared case under a hold is destroyed, with no locked copy and no word, by a removal that itself only locks. | slice/case-preparation, perhaps slice/case-checks (`CaseMoved` tells no ground) | ours; slice/case-checks is changed on Port B's branch too |
+| 4-8 | na5khgqaf | slice/case-evidence `CaseReach` | **2** | Of a document removed for good the owners are told that another owner can still see it. | slice/case-evidence, perhaps intake/withholding | ours; slice/case-evidence is changed on Port B's branch too |
+| 4-4 | + n5q042jw6 | ui/document `document` | 3 | The refusal under a hold leads to no hold, and advises what can't be done. | ui/document keeping.ts, perhaps edge/words | Port B's |
+| 4-5, 4-6, 4-1, 4-3, 4-12, 4-2 | nsa38a19a | ui/action `litigationHold` | 3, 3, 4, 4, 4, 5 | The page doesn't say which documents a hold leaves out; a document gone "could not be read just now"; the form stays filled; a form for a project that can't be seen; the dispute is gone from sight after the release; "Nobody else" beside a name. | ui/action hold-*.ts, edge/words | Port B's |
+| 4-10, 1-18 | + n6ba6t6mm | ui/intake `add` | 3 | `renditions-copies` throws on an empty file, and never ends with it. **Cause proven**, see below. | slice/renditions | ours; changed on Port B's branch too |
+| 4-7 | nt7b9fd44 | slice/litigation-holds `LITIGATION_HOLDS_ITEMS` | 4 | The word to whoever placed the hold doesn't say which hold. | slice/litigation-holds items.ts, which claude/br-1392-f has open | ours |
+| 4-9 | n3w0kn4bs | ui/settings `notes` | 5 | The form for deleting squeezes the note. | ui/settings | neither's |
+
+**1-18 and 4-10, one fault (Arch's wish).** A file of 0 bytes: `makeClaimed` asks for 0 bytes of it, the store refuses such a length, `readBytes` throws. Proven by the code and by the store that walk 4 left: the one unfinished copy is of the file with no bytes (digest e3b0c442...), the empty text in the seed's archive, with 3 tries at the very times of the three throws (the seed's, 06:48, 07:03). The file added and removed at 06:48 had nothing to do with it. Walk 1's store is gone, so its two weren't looked up; walk 3's file tells of none, and its log is gone. In the last report of n6ba6t6mm the function named `carriedDocument` is `carriedNow`. The three fetched pages with "nothing made" are no flaw: what was fetched gets no cleaned copy.
+
+**Found by reading, beyond the walkers' words:** 4-8 comes of any document removed for good, hold or none: `goneFor` knows a removal only while the same bytes are held elsewhere. 3-2's wrong address stands in eleven files of ui/case, the link after signing among them.
+
+**Not raised:** that a hold on a project leaves out a document that the whole team sees (4-5) follows the rule (zvg7vw, 5qbxm3); only the words are a flaw.

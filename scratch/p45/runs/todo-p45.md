@@ -25,3 +25,5 @@
 - 07:07 d1 DONE d39067b23d (raised nydpfe3qt, ndepy6ha9: first for builder 2). STARTED reader 1 of b (+ mend of 4-11). Running: a, f, gatherer 2, reader b. NEXT: reader c, d2, e.
 - 07:09 a WRITTEN dce089594a; STARTED its reader 1. n2zjcwr20 = 4-11. Three files of a ran again after changes (count them if avoidable). units/br-1392/read.md = every reader's page. Running: f, gatherer 2, reader b, reader a. NEXT: reader c, d2, e.
 - 07:11 f WRITTEN 288babb38f (3-11, 3-9, 3-4 left). STARTED d builder 2. Asked Arch on s9eqwz. Running: gatherer 2, reader b, reader a, d2. NEXT: reader f (then 3-11...), reader c, e (after f's prepare.ts gap: e adds the field for the why).
+- 07:11 ARCH on walk 4: s9eqwz stands; 4-8 into 1392 (given to f's reader); renditions-copies' throw by reading (gatherer 2).
+- 07:14 GATHERER 2 DONE (walks 3, 4): walk-case/notices.md, ids in findings.md. Cause of renditions-copies: 0-byte file, n6ba6t6mm -> d2. Arch to say: nv4fx2nt0 (3-6, whether a docket entry says that a response contests). STARTED reader f. Running: readers a, b, f; d2. NEXT: reader c, e; gatherer for walk 2.

@@ -6,8 +6,8 @@ Written by a worker who walked nothing, from the walkers' files; the notices are
 |---|---|---|---|
 | 1 | From a clerk's certificate to a published case | 17 of 18 whole; of step 16 the print wasn't done | gathered 1 January 2027 |
 | 2 | The case undone | | to come |
-| 3 | The docket and its signing | | to come |
-| 4 | A hold set, tried, lifted | | to come |
+| 3 | The docket and its signing | 14 of 14 | gathered 1 January 2027 |
+| 4 | A hold set, tried, lifted | 13 of 13, and two looks at the store | gathered 1 January 2027 |
 
 ## The worst, first
 | What | Where it stands |
@@ -18,9 +18,17 @@ Written by a worker who walked nothing, from the walkers' files; the notices are
 | An owner is told that a public bylaw's words may not be published (1-11) | open, next |
 | More evidence for the same answer undoes the answer (1-1) | open |
 | Preparing a case anew breaks the outcomes that rest on it, and publishing doesn't bring them back (1-10) | open |
+| A person's telephone number or home address can go out on a docket on one member's word (3-7) | open, weight 1; a mend on claude/br-1392-f |
+| Before a deletion for good the owner is told that the signed text holds nothing of the document, which it quotes (3-12) | open, weight 1; a mend on claude/br-1392-f |
+| Somebody named to keep things for a dispute isn't told, while a legal threat is unanswered (3-13) | open, weight 1; a mend on claude/br-1392-f |
+| The text of a prepared case under a hold is destroyed for good (4-11) | open, weight 1 |
+| The docket says in public that faces were removed from a photo where none was (3-10) | open; a mend on claude/br-1392-f |
+| A response sent by the docket's own form can't be listed as it came (3-4); its taking back reaches no owner before they sign (3-11) | open |
+| A photo that can't be covered is found out only on the docket (3-9) | open |
+| Of a document removed for good the owners are told that somebody else can see it (4-8) | open |
 | A rule can't go into a first edition, and nothing says so (1-7) | open; the rule stays, the words are mended |
 
-No office was said to have broken a rule on a paper that doesn't bear it. No member was named in public, and nothing of the hidden project was told.
+No office was said to have broken a rule on a paper that doesn't bear it. No member was named in public, and nothing of the hidden project was told. In walk 3 no address, no telephone number and no withdrawn text went out. (Walks 1, 3 and 4.)
 
 ## By area
 | Area | Result | What was seen | Findings |
@@ -40,6 +48,20 @@ No office was said to have broken a rule on a paper that doesn't bear it. No mem
 | The case file and the checker outside | works | the release's own checker worked out the same outcome from the file alone | - |
 | Who sees what | works | somebody in no project gets the same words as of a thing that doesn't exist; both owners, the outside reader and the public read that a hidden record disagrees, and nothing of whose, what or which day | 1-16 |
 | Copies made in the background | works, but | the making threw twice, and stopped no step | 1-18 |
+| Docket: answering a case from outside | works, but | no account needed; told first what is listed and what taking back does; the docket says "Nothing has been added" though a second edition is public | 3-1 |
+| Docket: filing | works, but | nothing is public before an owner signs; what came by the docket's own form lacks an origin until somebody writes one; a wrong covered copy can't be replaced by name | 3-4, 3-8, 3-15 |
+| Docket: homes and telephone numbers | **fails** | nothing went out in the walk, and what was covered is covered; but a number left readable was held back by nobody, and no machine looks | 3-7 |
+| Docket: photos | **fails** | the plate is black in the public file; the sentence beside it is untrue; a progressive JPEG fails late and without a reason | 3-9, 3-10 |
+| Docket: signing and the public entry | works, but | wrong passphrase and password change nothing; the signer sees the program's own text; the reader gets a file without kind or name | 3-5, 3-6, 3-2 |
+| Docket: taking back | works, but | a recorded one is told without name or text; a message that waits is told to no owner; an entry taken back is owed for good | 3-11, 3-14 |
+| Docket: deleting a document for good | **fails** in what is told before | the file is gone from its addresses and the page says so; the owner was told that the edition holds nothing of it | 3-12 |
+| A legal threat | **fails** | no public trace, and it leads to the hold; it breaks the queue of everybody outside the project | 3-13 |
+| Hold: placing, telling, releasing | works, but | who was told reads the sentence and nothing of what the hold is on; the form stays filled; the sentence is gone from sight after the release | 4-1, 4-2, 4-3, 4-12 |
+| Hold: who learns of it | works | 21 screens of two members without a part in it read alike before and after | - |
+| Hold: what is kept | **fails** in one thing | papers, notes, files and earlier versions are locked or kept as they should be; the prepared text of the case is lost | 4-11 |
+| Hold: removing under it | works, but | refused, locked or recorded by the ground; the refusal leads to no hold; what a hold leaves out isn't said | 4-4, 4-5, 4-6, 4-7 |
+| Case: after a document under it was removed | **fails** in what is told | an owner is sent to look for an owner who can see it; nobody can | 4-8 |
 
 **Not reached:** walk 1: the page printed; a comment on a passage of a review copy, sent; the archive's names looked through (the case didn't ask for it).
-**To come:** walks 2, 3 and 4.
+Walk 3: nothing; the owner signed by the key's file, since a copied browser holds no kept key. Walk 4, not asked for: two holds at once, a hold on a case or an action, the locked copies going a day after the last hold.
+**To come:** walk 2.
