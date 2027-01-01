@@ -165,7 +165,7 @@ test("names go with no other column's groups or order", () => {
   assert.deepEqual([result.came, result.notCarried], [null, "at_fault"]);
 });
 
-test("a day written in two ways is one name, days stand in their own order, and there may be no name", () => {
+test("a day or an accent written in two ways is one name, days stand in their own order, and there may be no name", () => {
   const table = tableOf(["On", "Note"], [["1/5/2041"], [""], ["12/30/2040"], ["January 5, 2041"]]);
   const out = (keeps: readonly string[], of: string) =>
     carriedOut(table, keeps, { group: "none", take: "names", of, sort: of, order: "up" });
@@ -174,6 +174,15 @@ test("a day written in two ways is one name, days stand in their own order, and 
     names: [
       { row: "r03", rows: 1 },
       { row: "r01", rows: 2 },
+    ],
+  });
+  const accents = tableOf(["Who"], [["Caf\u00e9"], ["Cafe\u0301"], ["CAF\u00c9"]]);
+  const parts = { group: "none", take: "names", of: "A", sort: "none", order: "none" } as const;
+  assert.deepEqual(carriedOut(accents, ["r01", "r02", "r03"], parts), {
+    is: "names",
+    names: [
+      { row: "r01", rows: 2 },
+      { row: "r03", rows: 1 },
     ],
   });
   assert.deepEqual(out([], "A"), { is: "names", names: [] });

@@ -5,6 +5,7 @@ The form for tables of up to 60 rows, by the design's §23 and §24 ([`ai-exchan
 ## Owes
 
 - Conditions for tables of more than 60 rows, with names that an AI reads, and the recipe told in plain words (§24, §26).
+- That two names may be one, as "Acme" and "ACME", told beside each name once and beside groups. Until then they stand as two and nothing says so.
 
 ## Owed by others
 

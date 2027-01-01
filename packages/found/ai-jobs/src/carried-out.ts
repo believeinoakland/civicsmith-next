@@ -114,7 +114,8 @@ function namesOnce(table: Table, keeps: readonly string[], { of, sort, order }: 
   const found = new Map<string, { readonly row: string; rows: number }>();
   for (const row of keeps) {
     if (table.cellOf(row, of).text === "") continue;
-    const same = sameOf(table, of, row);
+    // An accent may be written as a sign of its own, which looks the same.
+    const same = sameOf(table, of, row).normalize("NFC");
     const own = found.get(same) ?? { row, rows: 0 };
     own.rows += 1;
     found.set(same, own);

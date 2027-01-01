@@ -338,7 +338,7 @@ export type CameOut =
   | { readonly is: "groups"; readonly groups: readonly { readonly cell: string; readonly figure: string }[] }
   | { readonly is: "rows"; readonly rows: readonly string[] }
   /** Each as the first row kept that has it writes it, with how many rows kept have it. One day written in two ways is one. An
-   *  empty cell is none. */
+   *  empty cell is none. "Acme" and "ACME" are two, and nothing here says that they may be one. */
   | { readonly is: "names"; readonly names: readonly { readonly cell: string; readonly rows: number }[] };
 /** Why nothing came out of a recipe. `not_answered`: a part of it or a row has no usable answer, or the table has no row.
  *  `at_fault`: code finds a fault in it. `amount_unread`, `day_unread`: a cell of the column that is taken isn't written as a
