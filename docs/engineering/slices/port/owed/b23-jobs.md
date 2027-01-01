@@ -4,7 +4,7 @@ What changed between two editions is asked in the words of [`ai-edition-words.md
 
 ## Owes
 
-- Of a table: the reading of names that a condition asks for (until then such a recipe comes out as `names_unread`), what comes out by another column of days, and the sentences that say a recipe to a member.
+- Of a table: the other picks that a member may change, beside the day ([`ai-adjust.md`](ai-adjust.md), §7, piece 2), which wait for the gate.
 - The four texts on what the program finds in a table's cells, which no AI was asked with yet, each marked beside its words in `src/table-recipe.ts`.
 - Three sentences of the editions' words that no AI was asked with yet, each marked beside its words in `src/two-editions.ts`.
 
@@ -13,7 +13,9 @@ What changed between two editions is asked in the words of [`ai-edition-words.md
 These go before what [`b21-jobs.md`](b21-jobs.md) and [`b22-parts.md`](b22-parts.md) say of two editions.
 
 - `slice/assistant`: shows a sentence that an AI says something of first, then those with a mark, then the rest, with both sentences beside every line of the AI. Where a sentence has no label and its likest stands beside it (`near`), the page says that the two were put together by their words alone. The AI's line (`otherwise`) goes through `slice/answer-check`.
-- `slice/assistant`: hands in a table whole and in its order; beside what came out it shows the recipe, `cant`, `passed`, `twice`, `alike`, `absent` and `cut`, and the cells of the days gone by (`days`). It proposes a recipe only where `came` is there, and passes every `AiWords` through `slice/answer-check`.
+- `slice/assistant`: hands in a table whole and in its order; beside what came out it shows the recipe, `cant`, `passed`, `twice`, `alike`, `absent` and `cut`, and the cells of the days gone by (`days`). It proposes a recipe only where `came` is there, and passes every `AiWords` through `slice/answer-check`. It drives the second list too (`more`), in which names are read.
+- `slice/assistant`: says the recipe by `recipeWords` of `edge/words`. What every other column of days gives it asks of `daysToGoBy` of `found/ai-jobs`, with the result and the table that it was made from: where `isSame` is `false` there is a sign of doubt (items [1374](../../../../harvest/rulings/1374.md), [1378](../../../../harvest/rulings/1378.md)). What becomes of it is decided there; nothing is offered to a member yet.
+- `ui/subjects`, with the menu of [`ai-adjust.md`](ai-adjust.md): `stands` of `daysToGoBy` says at which heading, in which rows and in which part of the recipe the day stands, and `about` of `recipeWords` which sentence says that part. `isOtherFigure` is "The amounts change too".
 - `found/ai-gate`: of a table, right is `came` with `isWhole`, and for a question that no column answers `cant` alone. Of a sample on two editions, right is every `label` and `as`, and "nothing" exactly where nothing plain was changed. What a line says somebody reads, and marks aren't scored, since they are the program's.
 
 ## Must act
