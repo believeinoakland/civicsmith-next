@@ -4,13 +4,15 @@ Of each outcome that an edition leaves out, its owners now read the one cause to
 
 `OutcomeCarried` of slice/success-records gives each outcome's determination and that cause (`out`).
 
-Must act: ui/matter draws `out` beside an outcome that waits.
+Matter says it beside the outcome that waits, once, with its document. `undoingOf` of slice/breach-effects gives the event by which the document is the office's own (`shownIn`), used by slice/success-records alone.
 
-Notices: nwxwey0n8; and nwz2hvms2 but for its words in Matter.
+Must act: none.
+
+Notices: nwxwey0n8, nwz2hvms2.
 
 Of several readings of the same day by lines that each give it, a cure goes by the line that gives no other day, and a cure linked before gives its day by a better line that the event rests on since.
 
-A member who withdrew an event that a carried cure or harm goes by, as recorded by mistake, reads that the outcome doesn't hold, and why, the same whether or not a paper out of their sight still holds that event; carrying it anew is refused alike.
+A member who withdrew an event that a carried cure or harm goes by, as recorded by mistake, reads that the outcome doesn't hold, and why, the same whether or not a paper out of their sight still holds that event; carrying it anew is refused alike, and one that somebody else carried since isn't told to them.
 
 **Ruling by Arch, 1 January 2027: a copy that nobody vouched for, where the office undid its act.** An undoing speaks for the office, so a copy that nobody vouched for never keeps it out of a case. The case states the document's custody as it is. Its owners read one line, which stops nothing: that no member has vouched for the copy, and that they may, with the way to the document (`undoing_not_vouched`). It is told only to an owner who may see that document, and only while nobody has vouched for it. The stricter rule stays where a paper speaks against an office. The tradeoff: a paper that isn't genuine could soften a finding; the reader of the case sees how it came in.
 

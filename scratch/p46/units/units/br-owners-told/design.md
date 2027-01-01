@@ -13,7 +13,7 @@ Base d6b58eb7ad. What the base already mends of these: nothing of the five (look
 ## Who learns what they may not
 | Item | Could tell | Kept by |
 |---|---|---|
-| `outcome_over` | that a cure or a harm the owner can't see ended | `outcomeSeen` in the owner's own call. One they can't see makes the whole answer `null`, whether it ended or not: "other disclosures couldn't be looked for". The id of the act goes along only as the signed edition has it already |
+| `outcome_over` | that a cure or a harm the owner can't see ended | `outcomeSeen` in the owner's own call. One they can't see makes the whole answer `null`, whether it ended or not: "other disclosures couldn't be looked for". The id of the act goes along only to who sees the outcome; where something of it is withheld, why it ended isn't told |
 | `case_withdrawn` | nothing hidden: editions and reason are public; who signed is told to every member by `placings`; the item is seen by owners alone | `casesOwned` |
 | a hold's name and project | an action's name, a case's title, that the project has a hold | only for a hold that `onAllowed(..., "look")` lets the reader see; the action's name by `actionOf` in their call; the project by `mayName`. An administrator who sees no hold reads what they read before. Whoever is only asked to keep things (`asked_to_keep`, `dispute_over`) is told nothing of what the hold is on |
 | a legal threat's name | the same | the threat is listed only to who sees where it came |
