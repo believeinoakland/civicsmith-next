@@ -9,6 +9,8 @@
 //
 // It draws no screen and keeps nothing. An ask here goes into what a screen `asks`, by itself or as what `each` of
 // `ui/shell` asks of an answer; none may be the ask that `each` is given. `now` is always the screen's clock.
+//
+// canon:y247nv — `ui/apart`: what tells people of one name apart, for every screen that offers them
 
 import type { WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";

@@ -12,7 +12,6 @@ import type {
   DetailRead,
   EvidenceRead,
   GenuineStated,
-  givenBy,
   Revealed,
   Revealing,
   readDetail,
@@ -71,6 +70,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { askNames, type Given, type GivenNamed, givenName } from "./given-names.ts";
 import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -89,11 +89,11 @@ import { clockTyped, dayOf, instantOf, isDayAlone, lastInstantOf } from "./when.
 
 type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type DetailTold = AnswerOf<typeof readDetail>;
-type Given = AnswerOf<typeof givenBy>;
 type Reads = {
   readonly source: Source;
   readonly consents: CapturePage<ConsentEntry>;
   readonly given: Given;
+  readonly givenNamed: GivenNamed;
   /** What was given, and for each document among it (`documentsOf`) what was last said to show it genuine. */
   readonly genuine: { readonly given: Given; readonly each: readonly Reading<CapturePage<GenuineStated>>[] };
   readonly looks: CapturePage<DetailRead>;
@@ -1085,12 +1085,14 @@ function gave(view: Told): View {
         together(
           layout(
             "sheet",
-            ...items.map(({ item, document, at }) =>
-              row({
+            ...items.map(({ item, document, at }) => {
+              const named = givenName(readings.givenNamed, { item, document });
+              return row({
                 key: `${item} ${document}`,
                 mark: withIcon("document"),
-                words: moment(at),
+                words: named ?? moment(at),
                 beneath: [
+                  named === null ? null : moment(at),
                   item === null
                     ? null
                     : thing({
@@ -1102,8 +1104,8 @@ function gave(view: Told): View {
                   document === null ? null : documentAt(document, "screen.inbox.its-document"),
                 ],
                 says: shownGenuine(view, document),
-              }),
-            ),
+              });
+            }),
           ),
           turning("given", memory.turnedGiven, next, (turnedGiven) => remember({ turnedGiven })),
         ),
@@ -1130,10 +1132,18 @@ function genuine(view: Told): View | null {
         name: name("document"),
         label: "screen.source.genuine-which",
         takes: {
-          one: documents.map(({ document, at }) => ({
-            value: document ?? "",
-            words: together(said("screen.source.came"), space, moment(at)),
-          })),
+          one: documents.map(({ item, document, at }) => {
+            const named = givenName(view.readings.givenNamed, { item, document });
+            return {
+              value: document ?? "",
+              words: together(
+                named === null ? null : [named, called(" · ")],
+                said("screen.source.came"),
+                space,
+                moment(at),
+              ),
+            };
+          }),
         },
         choices: "plain",
       }),
@@ -1250,6 +1260,7 @@ export const source: Screen<Reads, Memory> = {
             open: look(OPS.mayBeShown, { source: subject, audience: "team" }),
             consents: look(OPS.consents, { source: subject, after: pageAt(memory.turnedConsents), limit: PAGE }),
             given: given(subject),
+            givenNamed: each(given(subject), askNames),
             genuine: each(given(subject), (all) =>
               documentsOf(all).map((document) => look(OPS.shownGenuineStated, { document, after: null, limit: 1 })),
             ),
