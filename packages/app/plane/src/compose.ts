@@ -597,6 +597,7 @@ import {
   copiesResting,
   REVIEW_COPIES_PACKAGE,
   startReviewCopies,
+  wasLetOut,
 } from "@civicsmith/slice-review-copies";
 import { placesProposed, RUN_WEB_PACKAGE, startRunWeb } from "@civicsmith/slice-run-web";
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
@@ -889,7 +890,7 @@ import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
-import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom } from "./holds.ts";
+import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
 import { clauseReader, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
@@ -2667,7 +2668,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       cases: casesOf(publication, preparing),
       aloneIn: aloneIn({
         ...{ ...common, isPublished: hasPublished(publication) },
-        cameToAll: (thing) => itemsKnown(inbox, { document: thing }).length > 0,
+        isLetOut: (project) => wasLetOut(reviewCopies, project),
+        isSeenByOthers: (thing): boolean =>
+          itemsKnown(inbox, { document: thing }).length > 0 || wasTextSent(filings, common.whole(), thing),
       }),
     }),
   );

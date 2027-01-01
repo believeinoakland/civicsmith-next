@@ -15,7 +15,8 @@ const alone = (more: Partial<AloneGiven> = {}) =>
     owners: () => ({ owners: [ann], active: [ann] }),
     joinedSince: () => MADE as Instant,
     isPublished: () => false,
-    cameToAll: () => false,
+    isLetOut: () => false,
+    isSeenByOthers: () => false,
     ...more,
   })(PROJECT, [PROJECT]);
 
@@ -27,7 +28,8 @@ test("a project is one member's alone only where nobody else could ever see into
   assert.equal(alone({ hidden: () => ({ hidden: false, lastHidden: MADE as Instant }) }), null, "opened since");
   assert.equal(alone({ ownMatter: () => false }), null, "joined by another");
   assert.equal(alone({ isPublished: () => true }), null, "with a case published");
-  assert.equal(alone({ cameToAll: () => true }), null, "with a thing that came by the inbox");
+  assert.equal(alone({ isLetOut: () => true }), null, "with a copy let out for review");
+  assert.equal(alone({ isSeenByOthers: () => true }), null, "with a thing that others saw");
   // The reader of a member's own matter says yes of an id that names no project.
   assert.equal(alone({ owners: () => null, hidden: () => null, joinedSince: () => null }), null, "no such project");
 });

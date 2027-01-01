@@ -166,7 +166,7 @@ import { CASE_DRAFTS_ITEMS as CASE_DRAFTS_ITEMSImpl } from "./src/items.ts";
 import { READING_BOUNDS as READING_BOUNDSImpl } from "./src/limits.ts";
 import { REVIEW_COPIES_READINGS as REVIEW_COPIES_READINGSImpl } from "./src/readings.ts";
 import { reviewCopiesRebuild as reviewCopiesRebuildImpl } from "./src/rebuild.ts";
-import { copiesResting as copiesRestingImpl } from "./src/resting.ts";
+import { copiesResting as copiesRestingImpl, wasLetOut as wasLetOutImpl } from "./src/resting.ts";
 import {
   registerDraftComposer as registerDraftComposerImpl,
   startReviewCopies as startReviewCopiesImpl,
@@ -1077,6 +1077,11 @@ export const saidExpunged: (
  *  holds evidence that states it. What the drafts' own words cite, `draftsResting` of `slice/case-drafts` tells. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const copiesResting: (copies: ReviewCopies) => RestingReader = copiesRestingImpl;
+
+/** Takes the handle and a project, and returns whether a copy of any of its drafts was ever let out to a reader by a
+ *  grant, ended or not, for the composition root to tell litigation holds that others saw something of the project. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const wasLetOut: (copies: ReviewCopies, project: Id<string>) => boolean = wasLetOutImpl;
 
 // ---- what members are told ----
 

@@ -71,7 +71,7 @@
 // case; or where the thing is of the hold's project and of no other, and is limited to it or held in its own scope: a
 // question opened to the team isn't. Who counts as told of a dispute: each member named, and whoever placed the hold.
 // What is its owner's alone is told by the package that holds it; or by the place: it was made in a project that was its
-// creator's own matter ever since, and never to be seen outside or before, as in the inbox (`aloneIn`). Of a thing known
+// creator's own matter ever since, and never seen by others, as in the inbox or as a text that was sent (`aloneIn`). Of a thing known
 // by the place alone an answer that names nothing of it is heard for one minute, as of the act sent again after it, and
 // locks it; and so does a schedule, which asks nobody.
 //
@@ -263,7 +263,7 @@ export type CaseReader = (
  *  drafts of cases and the cases prepared; the reader of cases; authority's readers; the kinds of lawful demand; the
  *  team's jurisdiction, in whose zone the day of an act is read; whose matter alone a project has been since it was
  *  made (`aloneIn`): hidden ever since, joined by nobody but its creator, whom it answers, with nothing of it
- *  published, and with none of the things given seen by others before, else `null`; the context of the scheduler's own calls, which
+ *  published or let out for review, and with none of the things given seen by others, else `null`; the context of the scheduler's own calls, which
  *  sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type LitigationHoldsStart = {
