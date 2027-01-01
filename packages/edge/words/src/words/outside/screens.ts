@@ -884,6 +884,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.co-attested": { en: "Co-attested" },
   "screen.published.complete": { en: "Download the complete edition" },
+  "screen.published.complete-withdrawn": {
+    en: "The complete edition, as a file, doesn't say so, since it was fixed when it was published. If you hand it on, say that the edition was withdrawn, and where its docket is.",
+  },
   "screen.published.concluded-under-another": {
     en: "This was concluded under another declared bias than the one printed here, and nobody has looked at it again since.",
   },
