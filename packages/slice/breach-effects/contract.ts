@@ -559,20 +559,24 @@ export const undoingOf: (
 
 /** A cure that a member linked and nobody ended: the norm that was broken; the event that it goes by, that of the later act,
  *  or the one by which the document that shows the act undone was told to be the office's own as it was linked; and that
- *  document, `null` for a later act. */
+ *  document, with whether it is told so still by an event that wasn't withdrawn for the sight asked by, `null` for a later
+ *  act. */
 export type CureLinked = {
   readonly cure: DeterminationActId;
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly event: EventId;
-  readonly document: Id<string> | null;
+  readonly document: { readonly id: Id<string>; readonly isOwnStill: boolean } | null;
 };
-/** Takes the handle and a determination, and returns at once the cures linked to a breach of its line that nobody ended,
+/** Takes the handle, a sight and a determination, and returns at once the cures linked to a breach of its line that nobody ended,
  *  the first linked first. It says nothing of whether one stands (`outcomeStands`), and asks nothing that may ask a
- *  prepared case. Internal: it applies no sight. */
+ *  prepared case. Internal: it is for no caller, and goes by the sight for that alone. */
 // canon:c3fsvd — Cure
-export const curesLinked: (effects: BreachEffects, determination: DeterminationId) => readonly CureLinked[] =
-  above.curesLinked;
+export const curesLinked: (
+  effects: BreachEffects,
+  sight: CallContext,
+  determination: DeterminationId,
+) => readonly CureLinked[] = above.curesLinked;
 
 /** What settles a norm that an escalation pursues: `determination`, that the evidence now shows no breach: the newest
  *  determination of the line is live, and the norm reads `followed` or `asked_nothing` for the act, whether or not that one

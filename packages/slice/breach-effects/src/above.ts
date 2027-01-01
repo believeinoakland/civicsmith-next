@@ -18,7 +18,7 @@ import {
 } from "./kept.ts";
 import { eventNow, isBreach, isCleared, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
 import { idOf, State } from "./state.ts";
-import { datedBy } from "./undoing.ts";
+import { datedBy, undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
 
 type Asked = Parameters<typeof C.breachEnded>[3][number];
@@ -120,14 +120,20 @@ export const outcomeStands: typeof C.outcomeStands = (handle, outcome) => {
 };
 /** The cures linked along a line that nobody ended, each with what it goes by. */
 // canon:c3fsvd — Cure
-export const curesLinked: typeof C.curesLinked = (handle, determination) => {
+export const curesLinked: typeof C.curesLinked = (handle, sight, determination) => {
   const state = State.of(handle);
   return lineOf(state, determination)
-    .flatMap((one) => curesLinkedTo(state, one.determination))
+    .flatMap((act) => curesLinkedTo(state, act.determination).map((one) => ({ ...one, act })))
     .filter(({ ended }) => ended === null)
-    .flatMap(({ cure, norm, portion, by }) => {
+    .flatMap(({ cure, norm, portion, by, act }) => {
       const event = "undone" in by ? by.shownIn : lineOf(state, by.followed).at(-1)?.event;
-      const document = "undone" in by ? (by.undone.document as Id<string>) : null;
+      const document =
+        "undone" in by
+          ? {
+              id: by.undone.document as Id<string>,
+              isOwnStill: undoneNot(state, sight, by, act) !== "not_the_office",
+            }
+          : null;
       return event === undefined ? [] : [{ cure, norm, portion, event: eventNow(state, event), document }];
     });
 };

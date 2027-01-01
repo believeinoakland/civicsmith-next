@@ -54,16 +54,18 @@ export const actIs = (state: State, project: Id<string>, determination: string):
 /** Whether the event that a cure goes by was withdrawn so, and by what else the project sees the cure isn't told still. One
  *  by a document that isn't the whole project's goes by the rules for what not everybody sees. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-function isCureGone(state: State, project: Id<string>, { cure, event, document }: CureLinked): boolean {
+function isCureGone(state: State, project: Id<string>, { event, document }: CureLinked): boolean {
   if (eventIs(state, project, event) !== "withdrawn") return false;
-  if (document === null) return true;
-  if (!countsIn(state, project, document)) return false;
-  const seen = cureOf(state.given.effects, ownSight(state, project), cure);
-  return !seen.ok || seen.value.because === "not_the_office";
+  return document === null || (countsIn(state, project, document.id) && !document.isOwnStill);
 }
 type Norm = { readonly norm: string | null; readonly portion: string | null };
-const linkedTo = (state: State, determination: string, { norm, portion }: Norm): readonly CureLinked[] =>
-  curesLinked(state.given.effects, determination as DeterminationId).filter(
+const linkedTo = (
+  state: State,
+  project: Id<string>,
+  determination: string,
+  { norm, portion }: Norm,
+): readonly CureLinked[] =>
+  curesLinked(state.given.effects, ownSight(state, project), determination as DeterminationId).filter(
     (one) => one.norm === norm && one.portion === portion,
   );
 /** Whether a case leaves out that a rule was broken, since the event behind what cured that was withdrawn, while nobody ended
@@ -76,7 +78,7 @@ export function isBreachHeldBack(
   project: Id<string>,
   { determination, ...of }: Norm & { readonly determination: string },
 ): boolean {
-  const linked = linkedTo(state, determination, of);
+  const linked = linkedTo(state, project, determination, of);
   const gone = new Set(linked.filter((one) => isCureGone(state, project, one)));
   if (gone.size === 0) return false;
   const read = inLine(state, determination)?.norms.find(
@@ -86,7 +88,7 @@ export function isBreachHeldBack(
   const isOther = (one: CureLinked): boolean =>
     !gone.has(one) &&
     eventIs(state, project, one.event) === "counts" &&
-    (one.document === null || countsIn(state, project, one.document)) &&
+    (one.document === null || countsIn(state, project, one.document.id)) &&
     outcomeStands(state.given.effects, one.cure)?.stands === true;
   return !linked.some(isOther);
 }
@@ -110,7 +112,7 @@ export function outcomeGone(state: State, project: Id<string>, { kind, id }: Sub
   const breach = "breach" in read.value ? read.value.breach : read.value.determination;
   const act = eventOfAct(state, breach);
   if (act !== null && eventIs(state, project, act) !== "counts") return act;
-  const linked = linkedTo(state, breach, { norm, portion });
+  const linked = linkedTo(state, project, breach, { norm, portion });
   const own = linked.find(({ cure }) => cure === id);
   if (own !== undefined && isCureGone(state, project, own)) return own.event;
   if (!isBreachHeldBack(state, project, { determination: breach, norm, portion })) return null;
