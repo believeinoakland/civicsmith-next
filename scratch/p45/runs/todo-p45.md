@@ -27,3 +27,8 @@
 - 07:11 f WRITTEN 288babb38f (3-11, 3-9, 3-4 left). STARTED d builder 2. Asked Arch on s9eqwz. Running: gatherer 2, reader b, reader a, d2. NEXT: reader f (then 3-11...), reader c, e (after f's prepare.ts gap: e adds the field for the why).
 - 07:11 ARCH on walk 4: s9eqwz stands; 4-8 into 1392 (given to f's reader); renditions-copies' throw by reading (gatherer 2).
 - 07:14 GATHERER 2 DONE (walks 3, 4): walk-case/notices.md, ids in findings.md. Cause of renditions-copies: 0-byte file, n6ba6t6mm -> d2. Arch to say: nv4fx2nt0 (3-6, whether a docket entry says that a response contests). STARTED reader f. Running: readers a, b, f; d2. NEXT: reader c, e; gatherer for walk 2.
+- 07:18 a READ 1 at 11987869c8 (three of weight 1 mended). STARTED reader 2 of a. Running: readers a2, b, f; d2.
+- 07:19 b READ 1 + 4-11 built, edd1f44ee1 (3 commits unread). Flaw in slice/review-copies (same as 4-11): notice + d2. STARTED e.
+- 07:20 notice on review-copies clearGone raised: n9apz4ndn  flaw  reviewCopies  (open) (d2 takes it if small).
+- 07:22 READ 039fc5f83 for Port B: right. breach-effects + filings (withdrawal) asked of Port B.
+- 07:28 f READ 1 + built on, 98e8684c37 (4 commits unread; trial merge a-e + b25 without conflict). STARTED reader 1 of c. Running: reader a2, reader c, d2, e. NEXT: one second reader for b+f's unread commits; then reader d, reader e; then the join.

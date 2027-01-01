@@ -1,12 +1,31 @@
-# br-1392-b: left. Head a1e14b5113, on 01d38abdf4 (claude/sm-b25-single); main not taken in since
-Nobody but the builder has read any of it. Every new test file passed once; no suite ran. Types are green in all packages opened and in the users I tried; **app/plane is red until the lander's lines are in.**
+# br-1392-b: left. Head of the builder a1e14b5113; of the first reader: see right below.
+Built, on 01d38abdf4 (claude/sm-b25-single); main not taken in since
+
+## The first reading (read-1.md) and what it changed
+The builder's seven commits (61d0231c33 to a1e14b5113) are read. **Nobody but the reader has read these three:**
+- `216962ec4f` mends of the reading: "as things stand, it doesn't settle the question" (signed text and public page); what to ask the office for only while the question isn't known; a held finding of a later edition isn't "first published" with a new case; `check_void` in items.ts (the lander's line 3 below is done).
+- `4864f9335d` finding 4-11 (`n2zjcwr20`): slice/case-checks `src/went.ts` (`whatWent`, new in the contract; `feeds.ts` gives ground and member of a document that went), slice/case-preparation `goAsWent` (voiding.ts), the consumer, the release. moved.ts is untouched.
+- the last one: that case file's second document made ready.
+`once`, by the reader: case-preparation locked-text failed on `4864f9335d` (its first case hadn't made the second document ready), passed on the last commit; case-document not-counted, ui/matter day-lacking and ui/case rule-waits passed again on `4864f9335d`, each because what it covers was changed.
+Still due by 4-11: the suites of slice/case-checks and slice/case-preparation (held-now is among the latter).
+
+**Judged of the builder's choices:** the table in case-words, `lacks.last`, the codes of days, `day_unsettled` set aside, `check_unread` by the newer check, the notice at the act: good. The recipe's number not raised: agreed for now, no edition was ever published by /1; Arch to say.
+
+**Left open by the reader**
+- ui/case `isFirstHere`: of two drafts of NEW cases that both hold one finding, the draft's reading doesn't tell which prepared case is its own, so the page may say "first published with this edition" of the other's. Weight 5.
+- 4-11: once a text is locked, words of it that only its project holds (an owner's, a reader's comment) and that are destroyed later don't take the locked copy, since no feed tells their ground; documents and observations do. Of a question's or an import's words, whose ground no feed tells, the store goes by the id, and keeps a locked copy where it knows nothing. Weight 4.
+- **A notice to file, the like in slice/review-copies** (item `reviewCopies`, kind flaw, weight 3): "The evidence drawn into a draft's review copy is destroyed, with no locked copy, once a document that it quotes was removed by a removal that only locks while a litigation hold stands. `clearGone` (src/drawing.ts) runs in the consumer's plain commit (`dealWith`, src/consumer.ts). By `5qbxm3` what is removed because a document was goes the way that the document went, as `slice/case-evidence` (src/consumer.ts) and `slice/case-preparation` (`goAsWent`) do by `askHoldOf(..., { follows })`. It is drawn by the program and can be drawn anew, but what a reader outside was shown can't be told afterwards. Its feed `gone` counts removals and names no document: `readOn` must give them, and `dealWith` becomes a commit within the asking. Found by reading, not seen on a screen." Not mended here: it turns the consumer round. Branch d has review-copies open.
+- Looked at and clean: slice/case-drafts (earlier versions are never cleared for a document that went), slice/docket-signing (clears nothing for it), slice/norm-answers and slice/case-evidence (follow already).
+
+## The builder's account
+Every new test file passed once; no suite ran. Types are green in all packages opened and in the users I tried; **app/plane is red until the lander's lines are in.**
 
 ## Lines for the lander: app/plane (two files)
 1. `packages/app/plane/src/prepared.ts`: import `heldNow` beside `heldMovedAfter`, and in `heldCasesOf`, after `stands`:
    `now: (project, pinned) => heldNow(preparing, project, pinned),`
 2. `packages/app/plane/src/compose.ts`, `heldCases` (line 2372), after `stands`: `now: later(() => heldNow()?.now),` (that `heldNow` is the local function at 2371).
 No op is new; no `ops.ts` needs a line. Nothing for acts.ts or refusals.ts.
-3. `edge/words` src/words/items.ts:794, `check_void`: "It reads undetermined until a member looks again." isn't the whole of it now. Better: "It reads undetermined until the case is prepared again with that finding, or a member looks again."
+3. (done by the reader) `edge/words` src/words/items.ts:794, `check_void`: "It reads undetermined until a member looks again." isn't the whole of it now. Better: "It reads undetermined until the case is prepared again with that finding, or a member looks again."
 
 ## Decided, to be held against the design
 - The sorting of `NotReadCode` stands in `slice/case-words` (`notCountedAs`, total) and not in `slice/case-document`: ui/published takes only types of the latter, and a value of it would bring the whole format into a public page. So ui/published has a new dependency on slice/case-words, and slice/case-words one on found/text-chain, for a type (pnpm-lock.yaml by hand, checked by a frozen install).
