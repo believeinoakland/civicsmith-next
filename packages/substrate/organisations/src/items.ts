@@ -17,12 +17,12 @@ import {
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { discloseTie, PACKAGE_NAME, TIE_KINDS } from "./declare.ts";
+import { discloseTie, PACKAGE_NAME } from "./declare.ts";
 import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
-import { MEMBER_TIE, TIE_DISCLOSURE, TIE_ITEM, TIE_NOTICED } from "./tables.ts";
+import { TIE_DISCLOSURE, TIE_ITEM, TIE_NOTICED } from "./tables.ts";
 import { comparedWith, matchesSeen, namedBy, noticedOf } from "./ties.ts";
 
 const OWN_TIE = must(
@@ -33,7 +33,16 @@ const OWN_TIE = must(
     id: "organisations-1",
     aboutBody: false,
     machineWork: true,
-    says: ["own_tie_matched", "tie_and_project", "matched_subject", "matched_vendor"],
+    says: [
+      "own_tie_matched",
+      "tie_told",
+      "tie_untold",
+      "ties_told",
+      "ties_some_told",
+      "ties_untold",
+      "matched_subject",
+      "matched_vendor",
+    ],
     class: "noticed",
     setAside: false,
   }),
@@ -43,6 +52,15 @@ export const TIE_ITEMS: typeof C.TIE_ITEMS = Object.freeze([OWN_TIE] as const);
 
 /** The most money facts one item names; those beyond are counted alone. */
 const FACTS_NAMED = 100;
+
+/** What is said of whether the project has been told of the ties: of one alone, or of several, none, some or all told.
+ *  Their kinds are left to the ties it rests on, for a kind given as a value would reach the member as a code. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+function toldCode(ties: number, told: number): C.OwnTieCode {
+  if (ties === 1) return told === 1 ? "tie_told" : "tie_untold";
+  if (told === 0) return "ties_untold";
+  return told === ties ? "ties_told" : "ties_some_told";
+}
 
 /** The item of the matches given, all of one member's ties to one entity in one project; `null` where the call may not
  *  read the entity. */
@@ -61,10 +79,6 @@ function itemOf(
   const ties = [...new Set(noticed.map(({ tie }) => tie))];
   const facts = [...new Set(noticed.flatMap(({ through }) => ("vendor" in through ? [through.vendor] : [])))];
   const isSubject = noticed.some(({ through }) => "subject" in through);
-  const kinds = ties.map((tie) => text(state.rows(sql`SELECT kind FROM ${MEMBER_TIE} WHERE id = ${tie}`)[0]?.kind));
-  // How many are of each kind, under the kind's code: a code given as a value would reach the member unsaid.
-  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
-  const ofKinds = Object.fromEntries(TIE_KINDS.map((kind) => [kind, kinds.filter((one) => one === kind).length]));
   const untold = ties.filter(
     (tie) =>
       state.rows(sql`SELECT 1 AS t FROM ${TIE_DISCLOSURE} WHERE tie = ${tie} AND project = ${project}`).length === 0,
@@ -93,14 +107,8 @@ function itemOf(
     case: { kind: "project", id: project },
     summary: { code: "own_tie_matched", values: { member, entity: entity.label } },
     detail: {
-      code: "tie_and_project",
-      values: {
-        member,
-        entity: entity.label,
-        ...ofKinds,
-        ties: ties.length,
-        told: ties.length - untold.length,
-      },
+      code: toldCode(ties.length, ties.length - untold.length),
+      values: { member, ties: ties.length, told: ties.length - untold.length },
     },
     // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
     basis: {
