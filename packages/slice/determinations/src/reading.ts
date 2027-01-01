@@ -33,7 +33,7 @@ import {
   stoodOf,
   supersededBy,
 } from "./kept.ts";
-import { carried, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
+import { carried, datesOfEvents, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
@@ -317,7 +317,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   const above = new Set<string>([...aboveOf(state, state.given.whole(), kept.office).map(({ body }) => body), ...upTo]);
   const isAbove = (body: string): boolean => above.has(officeNow(state, body)) && !isOurs(body);
   const upward = upwardMark(state, kept.office);
-  const acted = since(state, "dates", stood.mark).of(new Set([kept.event])).length > 0;
+  const acted = since(state, "dates", stood.mark).of(datesOfEvents([kept.event])).length > 0;
   const changed = changesSince(state, stood.mark, day, acted);
   const moved = new Set([
     ...both
@@ -330,7 +330,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
       ),
     ...(["dates", "reversals"] as const).flatMap((feed) =>
       since(state, feed, stood.mark)
-        .of(new Set(leads.flatMap(({ events }) => events)))
+        .of(datesOfEvents(leads.flatMap(({ events }) => events)))
         .map((at) => `${feed} ${at}`),
     ),
   ]);

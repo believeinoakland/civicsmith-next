@@ -357,7 +357,8 @@ function hiddenMoved(looking: Looking, pins: Pins, isTexts = false): void {
  *  act on what it rests on or is about, by the project's own sight. Else it is a cause to nobody, and only judging the case
  *  again tells what it makes of it; but for an event of which the case keeps how it stood, by that sight and beside the
  *  whole record, and for one of a finding beneath its own: of these whatever makes a difference is asked by itself
- *  (`derivedMark`, `apartMoved`), and that something came which makes none is told to nobody. */
+ *  (`derivedMark`, `apartMoved`), and that something came which makes none is told to nobody. Not so of an event withdrawn, or
+ *  linked to one that was, which the case keeps nothing of: it is to be judged again. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 function questionMoveTold(

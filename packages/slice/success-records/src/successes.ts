@@ -165,10 +165,11 @@ function flagsLeft(
       isTold(state, seenBy(whole, all), one),
   );
 }
-const isOfTime = ({ cause }: Flagged): boolean => cause === "date_moved" || cause === "participant_corrected";
+const isOfTime = ({ cause }: Flagged): boolean =>
+  cause === "date_moved" || cause === "participant_corrected" || cause === "event_withdrawn";
 
-/** Whether a call may be told of one event under a flag: of a moved day or a corrected participant, as time answers; of
- *  an act on a question, as the question's owner does; and of anything else where it sees what set the flag. */
+/** Whether a call may be told of one event under a flag: of a moved day, a corrected participant or an event withdrawn, as
+ *  time answers; of an act on a question, as the question's owner does; and of anything else where it sees what set the flag. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
 function isTold({ given: { time, reading } }: State, showing: Showing, { source, cause, at }: Flagged): boolean {

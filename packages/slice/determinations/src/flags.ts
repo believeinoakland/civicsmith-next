@@ -24,7 +24,11 @@ type FlagEvent = {
   readonly at: Instant;
 };
 /** The causes that `substrate/time` sets off, which it alone says whom to tell of. */
-const OF_TIME: ReadonlySet<CascadeEvent["cause"]> = new Set(["date_moved", "participant_corrected"] as const);
+const OF_TIME: ReadonlySet<CascadeEvent["cause"]> = new Set([
+  "date_moved",
+  "participant_corrected",
+  "event_withdrawn",
+] as const);
 export const isOfTime = ({ cause }: Pick<FlagEvent, "cause">): boolean => OF_TIME.has(cause);
 
 const nameOf = ({ source, cause, at }: Omit<FlagEvent, "name">): string => canonicalJson([source, cause, at]);
@@ -60,8 +64,8 @@ function eventsUnder(state: State, bundle: string, known: Known): readonly FlagE
   ];
   return events.filter(({ name }, n) => !settled.has(name) && events.findIndex((one) => one.name === name) === n);
 }
-/** Those of them that a call may be told of: a moved day or a corrected participant, as time answers; an act on a
- *  question, as the question's owner does; and anything else where the call sees what set the flag. */
+/** Those of them that a call may be told of: a moved day, a corrected participant or an event withdrawn, as time answers;
+ *  an act on a question, as the question's owner does; and anything else where the call sees what set the flag. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
 export const flagsTold = (eyes: Eyes, bundle: string): readonly FlagEvent[] =>
