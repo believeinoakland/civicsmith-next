@@ -1,0 +1,12 @@
+(node:19746) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check --behind-main packages/ui/case packages/ui/document packages/ui/find packages/ui/intake packages/ui/matter packages/ui/projects packages/ui/settings packages/ui/subjects
+
+Passed: 224 tasks in 1.1 minutes
+  216 had passed before (8 from the shared cache, 208 from this machine's)
+  8 ran, 0 failed
+  slowest: @civicsmith/ui-case#test 37 s, @civicsmith/ui-subjects#test 22 s, @civicsmith/ui-matter#test 14 s, @civicsmith/ui-find#test 11 s, @civicsmith/ui-projects#test 11 s, @civicsmith/ui-settings#test 10 s
+  167 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798826528785.log
