@@ -59,4 +59,4 @@ Each item's sentence holds nobody's words; the date is named beside it as an ins
 
 ## Dependencies
 
-`slice/action`, `case-drafts`, `case-facts`, `determinations`, `guides`, `inquiry`, `litigation-holds`, `project-stances`, `steps`, `watches`; `substrate/calendar`, `entities`, `norms`, `obligations`, `time`; `intake/file-safety`, `withholding`; `found/civil-time`, `jurisdictions`, `passages`; `kernel/authority`, `grammar`, `notice`, `ops`, `passages`, `provenance`, `record`, `scheduler`, `store`, `work`. No third-party dependency.
+`slice/action`, `case-drafts`, `case-facts`, `content`, `determinations`, `guides`, `inquiry`, `litigation-holds`, `project-stances`, `steps`, `watches`; `substrate/calendar`, `entities`, `norms`, `obligations`, `time`; `intake/file-safety`, `withholding`; `found/civil-time`, `jurisdictions`, `passages`; `kernel/authority`, `grammar`, `notice`, `ops`, `passages`, `provenance`, `record`, `scheduler`, `store`, `work`. No third-party dependency.

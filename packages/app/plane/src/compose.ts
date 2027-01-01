@@ -2705,6 +2705,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(ACTION_DATES_PACKAGE, ACTION_DATES_ITEMS),
       actions,
       holds: litigation,
+      contents,
       determinations: determining,
       steps,
       norms,
