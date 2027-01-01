@@ -110,7 +110,11 @@ export function outcomes(view: CaseView, draft: Draft): View | null {
             key: `outcome-${carried}`,
             mark: withIcon("clock"),
             words: outcomeCalled(view, carried),
-            beneath: one?.holds === false ? changed("screen.matter.waits-no-more") : null,
+            // The same is said with its cause where the record has one (`inNoCase`), and it stands there once.
+            beneath:
+              one?.holds === false && (one.out === null || told.has(carried))
+                ? changed("screen.matter.waits-no-more")
+                : null,
             says: told.get(carried) ?? (one === undefined ? null : inNoCase(one)),
           });
         }),
