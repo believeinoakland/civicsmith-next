@@ -8,7 +8,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CascadePosition, cascadesSetOff, originalsOf } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, askHoldOf, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { againAt, expungeLeft, leftToExpunge, removeWords, type Suggested, suggestedOf } from "./expunging.ts";
 import { keep, kept, runIn, type State } from "./state.ts";
 import { KEPT } from "./tables.ts";
@@ -58,7 +58,10 @@ const isOwed = (state: State): boolean => documentsGone(state.given.withholding,
 const removeOf = async (state: State, gone: Gone, mark: Parameters<State["transact"]>[1]) => {
   const { document, ground, by } = gone;
   if (suggestedOf(state, gone).length === 0) return state.transact(null, mark).ok;
-  const done = await askHold(state.given.store, { form: "bundle", bundle: document }, (hold) =>
+  // It goes the way that the document went, and waits for nothing.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  const asking = { over: { form: "bundle", bundle: document }, ground: ground.ground, follows: document } as const;
+  const done = await askHoldOf(state.given.store, asking, (hold) =>
     state.transact(null, (tx) => {
       const removal = { ground, reason: null, by, at: state.instant(), session: null };
       const removed = removeWords(tx, suggestedOf(state, gone), removal, hold);
