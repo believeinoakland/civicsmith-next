@@ -499,7 +499,6 @@ const ended = (view: ActsView, reader: Reader, item: Item): readonly View[] =>
       ]
     : [];
 
-/** Everything a member can do about an item, the act it leads with first. */
 /** Whether an item is a vote to remove the reader, whose own vote is a vote against themself. */
 const isVoteOnReader = ({ me }: ActsView, { summary }: Item, names: readonly string[]): boolean =>
   me !== null &&
@@ -520,6 +519,7 @@ const LEADS_TO: Readonly<Record<string, Phrase>> = {
 };
 const leadsWhere = (to: string): Phrase => LEADS_TO[to.split("/")[2] ?? ""] ?? "screen.queue.see-to-it";
 
+/** Everything a member can do about an item, the act it leads with first. */
 // canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 // canon:z23afj — An item's door belongs to its producer
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution

@@ -7,6 +7,7 @@ import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as citing from "@civicsmith/slice-citing";
+import * as content from "@civicsmith/slice-content";
 import * as finding from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
@@ -99,6 +100,7 @@ test("each op is asked for by its own name", () => {
     ...review,
     ...watches,
     ...citing,
+    ...content,
     ...questionReading,
     ...registerImports,
     ...registerList,
