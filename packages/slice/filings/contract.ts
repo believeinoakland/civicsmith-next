@@ -161,19 +161,18 @@
 //
 // Once that document is held no more, the passage is shown to nobody and no version with it is approved
 // (`passage_removed`). Soon after it goes from every version and approved file, sent ones too, by the same act and on its
-// ground, unless a hold on the text refuses that. The rest stays, with the place where it was and the day it went; and so
-// does what a member wrote, though it says the same, what was only known by the document, as a day, and a norm's citation.
-// A search finds a passage in its document alone.
+// ground, the way that the document went: for good, or into a locked copy. The rest stays, with the place where it was
+// and the day it went; and so does what a member wrote, though it says the same, what was only known by the document,
+// as a day, and a norm's citation. A search finds a passage in its document alone.
 //
 // It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
-// its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach,
-// stops it. It goes wherever it stands there, also where a page's head or number breaks it, and all else read of that
-// document stays, a machine's words labeled, and a few that others say too, as a law's name.
-// Its text is waited for a week at most. Where it can't be read then, is over a thousand pages or so, or this copy lacks
-// the secret that tells the passage, the document has the letter's own words alone from then on; so too where nobody read
-// the letter in it, or a machine alone and wrongly, as in a poor scan.
-// Once every sending that names it is taken back, the digest of what came goes too, for good (`forgetAsItCame`), asked
-// again each day that a hold on it stops that.
+// its sending is recorded later, and is asked for again each day that a file out of reach stops it. It goes wherever it
+// stands there, also where a page's head or number breaks it, and all else read of that document stays, a machine's
+// words labeled, and a few that others say too, as a law's name. Its text is waited for a week at most. Where it can't
+// be read then, is over a thousand pages or so, or this copy lacks the secret that tells the passage, the document has
+// the letter's own words alone from then on; so too where nobody read the letter in it, or a machine alone and wrongly,
+// as in a poor scan. Once every sending that names it is taken back, the digest of what came goes too, for good
+// (`forgetAsItCame`), asked again each day that a file out of reach stops that.
 //
 // Words out of another letter of the team's are of the document that letter had them from. Where it can't be told which,
 // the blank is `undetermined`; one filled before that letter was recorded as sent goes with whichever of them is expunged
@@ -578,7 +577,7 @@ export type Exhibit = {
 /** The standard of evidence that the venue of an action sets, in the profile's words, with the letters it accepts. */
 export type VenueStandard = { readonly says: string; readonly accepts: readonly GradeLetter[] };
 /** That a passage of a document was removed here, once the document was; and when, `null` where it is kept from
- *  everybody and not removed yet, as while a hold stops that. */
+ *  everybody and not removed yet, as until the next run. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type PassageRemoved = { readonly why: "passage_removed"; readonly at: Instant | null };
 /** A blank as the record fills it: its value and what that was read from; or why it has none: nothing is recorded; it

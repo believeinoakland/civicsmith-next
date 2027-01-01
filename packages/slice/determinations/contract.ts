@@ -500,10 +500,11 @@ export type HeldUntold = "held_untold";
 /** Why a finding is not one to rest on. An acceptance that can't be read is `not_accepted`. */
 export type FindingRefused = EditionUnknown | FindingUnknown | EditionNotStanding | NotHeld | HeldUntold | NotAccepted;
 
-/** A finding as a determination reads it now. `published`: at the edition pinned, or the one its held case became, when
- *  `checkedAt` says when it was checked first. `held`: checked for publication on that instant and not yet published, which
- *  everything resting on it says. `accepted`: another team's, with what `slice/import` says of whose it is, their stake,
- *  when it was accepted, and what it lacks; read as its edition states it, and never as stronger. */
+/** A finding as a determination reads it now. `published`: at the edition pinned; the one its held case became, first
+ *  checked at `checkedAt`; or, that withdrawn, the newest with its claim. `held`: checked for publication on that
+ *  instant and not yet published, which everything resting on it says. `accepted`: another team's, with what
+ *  `slice/import` says of whose it is, their stake, when it was accepted, and what it lacks; read as its edition states
+ *  it, and never as stronger. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published

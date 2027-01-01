@@ -145,7 +145,7 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
     return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
 }
-/** That a passage was removed from a blank of a version, and when: `null` while a hold still stops that. */
+/** That a passage was removed from a blank of a version, and when: `null` until it is, at the next run. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const removedFrom = (state: State, act: string, blank: string) =>
   ({ why: "passage_removed", at: emptiedAt(state, act, fillSlot(blank)) }) as const;

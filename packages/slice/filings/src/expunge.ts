@@ -149,10 +149,12 @@ function take(
 }
 
 /** Removes what each names, one text or template after another, each in one commit; `judge` is asked again in each. While
- *  a hold covers one, or can't be asked, the confidential ground takes nothing of any; and so, while any hold stands in
- *  the team, where a machine's own words of which the caller is told (`isTold`) are named or are of a version named. Any
- *  other such words are kept then, and nothing says so: nor where another package's words are copied here, whose act
- *  names nothing of a text. */
+ *  a hold covers one, or can't be asked, the confidential ground takes nothing of any. While any other stands in the
+ *  team all goes, a machine's own words too, and the store keeps a locked copy.
+ *
+ *  Before locks are registered any hold in the team stops a machine's own words on that ground: the act is refused
+ *  where the caller is told them (`isTold`), named or of a version named; else they are kept, and nothing says so, nor
+ *  where another package's words are copied here, whose act names nothing of a text. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 async function removeAll<K extends string>(
   state: State,
@@ -275,7 +277,7 @@ function removeOne(
   return going.some(({ act }) => actHeld(state, act)?.did === "text_written");
 }
 /** Keeps that something was removed; and answers what gives it the next position of the feed that tells of it, where a hold
- *  stood or could not be asked. */
+ *  covered it or could not be asked. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function keepRemoval(
   state: State,
@@ -343,8 +345,8 @@ const putProposed = (tx: Transaction, { proposal, outgoing }: OfProposal, says: 
 const OF_NONE = "expunged.";
 /** Takes out what was said of the sentences of a version that held words now removed: the key of each, a digest by which
  *  a short one could be guessed; why it was pointed out; and what a proposal says of it. What a member wrote of one, how
- *  they stated it and what it cites stay; and, with `stays`, why a machine would point a sentence out, though not of which.
- *  Answers whether anything of a proposal went. */
+ *  they stated it and what it cites stay; and, with `stays`, why a machine would point a sentence out, though not of
+ *  which (`takeLeftWords`). Answers whether anything of a proposal went. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function forgetSentences(
   state: State,
@@ -376,8 +378,10 @@ function forgetSentences(
   }
   return isGone;
 }
-/** Takes for good why a machine pointed out sentences that are gone, which a hold kept as somebody removed those, once no
- *  hold stands: in the name of whoever did, by the last tombstone. No letter or copy holds any of it. */
+/** Takes for good why a machine pointed out sentences that are gone, where that was kept as somebody removed those: by
+ *  a hold before locks were registered, or since none could be asked. With locks it goes with them, into a locked copy
+ *  while a hold stands. What was kept goes once no hold stands: in the name of whoever did, by the last tombstone. No
+ *  letter or copy holds any of it. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const takeLeftWords =
   (state: State): LeftWordsTaker =>
@@ -724,10 +728,11 @@ export function filingsExpunged(state: State): ConsumerSpec {
             if (anythingLeft(state, one)) removeOne(state, tx, one, { ground, by, reason: "", hold }, stays);
           },
         });
-        // Of what a hold elsewhere kept nothing is asked again here: `takeLeftWords` takes it.
+        // Of what was kept of a machine's words nothing is asked again here: `takeLeftWords` takes it.
         if (!anythingLeft(state, one)) return [];
         // As in `removeAll`: where a machine said why of a sentence there, all goes by the answer for the whole team, which
-        // covers the text; and where a hold stands there, what is confidential goes by the text's own without that.
+        // covers the text. Where that is refused, as by a hold before locks are registered, what is confidential goes
+        // by the text's own without that.
         const own = by({ form: "bundle", bundle: text });
         return resting(state, one).length > 0 ? [by({ form: "whole" }), own] : [own];
       }),

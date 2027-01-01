@@ -1,5 +1,7 @@
 // Why an AI pointed a sentence out, which a hold elsewhere in the team kept as a member who isn't told it removed the
-// version with that sentence: it goes for good once none stands, and what the letter says stays. Bo isn't told it; Ann is.
+// version with that sentence: it goes for good once none stands, and what the letter says stays. Bo isn't told it; Ann
+// is. So it is only before locks are registered, as in this world: with them it goes with the version, into a locked
+// copy.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { tombstones } from "@civicsmith/kernel-store";

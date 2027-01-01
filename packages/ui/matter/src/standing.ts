@@ -251,8 +251,9 @@ export function theActShown(view: MatterView, { judged: { act, norms }, things }
   );
 }
 
-/** Each finding as it stood when a member last looked: of a published edition, checked and not yet published, or another
- *  team's with whose it is, who accepted it and what it lacks. */
+/** Each finding that it rests on now: of a published edition, the newest that stands with its claim once its own was
+ *  withdrawn; checked and not yet published, by the newest check once its case was prepared again with it; or another
+ *  team's, with whose it is, who accepted it and what it lacks. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function restsShown({ judged: { rests }, things }: Known): View {
   return section(

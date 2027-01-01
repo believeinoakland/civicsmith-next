@@ -253,8 +253,8 @@ export function fillsKept(state: State, of: Pick<VersionHeld, "text" | "version"
     }));
 }
 /** The same as anything else reads them, and all that is shown, approved or made anew: without a passage of a document
- *  that the record holds no more, or whose file gave way since, whether or not it was removed here yet, as while a hold
- *  stops that. */
+ *  that the record holds no more, or whose file gave way since, whether or not it was removed here yet, as until the
+ *  next run. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const fillsHeld = (
   state: State,

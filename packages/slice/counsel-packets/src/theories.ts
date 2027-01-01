@@ -76,8 +76,8 @@ export const saidBy = (state: State, proposal: string) => {
   );
   return sent === undefined ? null : (JSON.parse(String(sent.words)) as C.TheoryProposal);
 };
-/** Whether an act was expunged by which a packet took a proposal: what an AI said there then waits for a hold alone, and is
- *  told as if it were gone. */
+/** Whether an act was expunged by which a packet took a proposal: what an AI said there is then still to go
+ *  (`leaving.ts`), and is told as if it were gone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const isWaiting = ({ state }: Eyes, { proposal, packet }: HeldProposal): boolean => {
   if (packet === null) return false;

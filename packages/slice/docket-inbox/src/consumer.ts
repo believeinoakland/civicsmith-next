@@ -18,10 +18,11 @@ const FEED = "documents gone";
 /** The record's cascades, which tell of a letter whose file gave way. */
 const CASCADES = "cascades of corpus";
 const PAGE = 200;
-/** The most of each that one firing takes: what a member's act left, documents that waited for a hold, and the feed. */
+/** The most of each that one firing takes: what a member's act left, documents that waited (`WAITS`), and the feed. */
 const BATCH = 20;
-/** A document whose suggestions a hold keeps is remembered by itself, with the ground, the member and when it is tried
- *  again, so that the feed goes on past it and what is removed after it doesn't wait for that hold's end. */
+/** What was suggested of a document goes the way that the document went, and no hold keeps it. Before locks are
+ *  registered one may: such a document is remembered by itself, with the ground, the member and when it is tried again,
+ *  so that the feed goes on past it and what is removed after it doesn't wait for that hold's end. */
 const WAITS = "waits for a hold: ";
 
 type Gone = Suggested & { readonly ground: ExpungeGround; readonly by: Actor };
@@ -54,11 +55,11 @@ const nextAgain = (state: State): Instant | null => {
 const isOwed = (state: State): boolean => documentsGone(state.given.withholding, after(state), 1).gone.length > 0;
 
 /** Expunges what was suggested of a document, or of a file of it that gave way, and marks it done in the same commit;
- *  answers whether it did, or a hold keeps it. */
+ *  answers whether it did, or a hold keeps it, as one does only before locks are registered. */
 const removeOf = async (state: State, gone: Gone, mark: Parameters<State["transact"]>[1]) => {
   const { document, ground, by } = gone;
   if (suggestedOf(state, gone).length === 0) return state.transact(null, mark).ok;
-  // It goes the way that the document went, and waits for nothing.
+  // It goes the way that the document went, and with locks registered waits for nothing.
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   const asking = { over: { form: "bundle", bundle: document }, ground: ground.ground, follows: document } as const;
   const done = await askHoldOf(state.given.store, asking, (hold) =>
@@ -103,7 +104,7 @@ export const goneConsumer = (state: State): ConsumerSpec => ({
   name: "docket-expunged",
   // After the packages whose feeds it reads: intake's consumers come before it.
   phase: must(parsePhase(6), "the phase"),
-  // Asked afresh from what is held. What a hold keeps wants the alarm when it is tried again, and not before. The
+  // Asked afresh from what is held. What was refused wants the alarm when it is tried again, and not before. The
   // cascades can't be asked here, without a call's context: a file that gives way leaves the alarm at hand, and every
   // firing reads them.
   wake: (now: Instant) => (isOwed(state) ? now : nextAgain(state)),
@@ -141,7 +142,7 @@ export const goneConsumer = (state: State): ConsumerSpec => ({
         });
     }
     const files = await filesGone(state, ctx);
-    // What a hold keeps was put off for a day, so each run gets on, though what is due next is as old as what it took.
+    // What was refused was put off for a day, so each run gets on, though what is due next is as old as what it took.
     return { endedRows: left.length + waited.length + gone.length + files > 0 };
   },
 });

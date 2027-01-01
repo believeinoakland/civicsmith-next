@@ -285,8 +285,8 @@ export type CounselPacketsStart = {
 /** Takes what this package is given; registers with the record its type and the project each packet names as the reader
  *  of its focus; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
  *  startup, after `startFilings`. It registers one consumer with the scheduler, `counsel-packets-left`, which removes
- *  what an expunging left (`expungeFromPackets`) at once, or where a hold kept it a day after, and wants no wake with
- *  nothing left; and raises no item.
+ *  what an expunging left (`expungeFromPackets`) at once, or, where a hold that covers it or one that can't be read
+ *  refused that, a day after, and wants no wake with nothing left; and raises no item.
  *
  *  A packet's bundle has an edge only to what is of its own project or open to the team, since the record would tell of
  *  any other to whoever sees the packet's project; the rest it pins by rows, of which `packetsResting` tells.
