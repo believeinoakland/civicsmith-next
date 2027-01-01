@@ -8,6 +8,7 @@ import type { PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationShown,
   determinationWhole as determinationShown,
+  type Evidence,
   type RestsOn,
 } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -45,6 +46,10 @@ class Account {
   /** The calculations from which an amount of a harm was worked out, whether or not it is given, once `consequences` is
    *  read. */
   readonly calculations: Id<"CALC">[] = [];
+  /** What a member's own word of how much harm was done rests on; and whether any of that, or a calculation of it, is kept
+   *  from the call. Both once `consequences` is read. */
+  readonly assessedBy: Evidence[] = [];
+  isAmountKept = false;
   constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
     this.eyes = eyes;
     this.held = held;
@@ -131,14 +136,17 @@ class Account {
     const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
     const { parts } = must(read, "what a determination's breaches did");
     const { effects, whole } = this.given;
-    const isKept = (one: ConsequenceShown): boolean => {
+    for (const one of parts) {
+      const mine = amountBy(one);
+      this.calculations.push(...mine.calculations);
+      this.assessedBy.push(...mine.questions);
       const all = one.withheld ? consequenceOf(effects, whole(), one.consequence) : null;
-      return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
-    };
-    if (parts.some(isKept)) this.eyes.withheld = true;
-    for (const { extent } of parts)
-      if (extent.state === "computed" && extent.from !== null && "calculation" in extent.from)
-        this.calculations.push(extent.from.calculation);
+      if (all === null) continue;
+      if (!all.ok || this.eyes.keeps(one, all.value)) this.eyes.withheld = true;
+      const its = all.ok ? amountBy(all.value) : mine;
+      if (its.calculations.length > mine.calculations.length || its.questions.length > mine.questions.length)
+        this.isAmountKept = true;
+    }
     const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
     return stand.flatMap((one) => this.consequence(one) ?? []);
   }
@@ -176,6 +184,15 @@ class Account {
     ]);
   }
 }
+/** What the amount of a harm comes from that a small number may stand in: a calculation, or the questions by which a member
+ *  assessed it. */
+const amountBy = ({ extent }: ConsequenceShown) => ({
+  calculations:
+    extent.state === "computed" && extent.from !== null && "calculation" in extent.from
+      ? [extent.from.calculation]
+      : [],
+  questions: extent.state === "assessed" ? extent.restsOn.filter((one) => "question" in one) : [],
+});
 /** Whether it isn't told how a norm reads, so that what it asks is still uncertain. */
 const isOpen = ({ reads }: Pick<DeterminationShown["norms"][number], "reads">): boolean =>
   reads === null || reads === "undetermined";
@@ -202,7 +219,7 @@ function figureIn(value: Computed["value"]): string | null {
 
 /** A determination that the call may see, with its points, as far as it may see them, and whom its harms of an unknown
  *  size `reached`, what its statements tell of what put a breach right (`cured`), and the `calculations` from which its
- *  harms' amounts come. */
+ *  harms' amounts come, or what a member assessed them by (`assessedBy`), and whether any of that is kept (`isAmountKept`). */
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
@@ -212,8 +229,8 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
-  const { reached, cured, calculations } = account;
-  return { held: held.value, points, reached, cured, calculations };
+  const { reached, cured, calculations, assessedBy, isAmountKept } = account;
+  return { held: held.value, points, reached, cured, calculations, assessedBy, isAmountKept };
 }
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it

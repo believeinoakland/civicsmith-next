@@ -5,9 +5,10 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
 import { checkSentences, countsSaid } from "@civicsmith/slice-case-judging";
-import { findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
+import { evidenceOn } from "@civicsmith/slice-question-reading";
 import { calculationForCase } from "@civicsmith/substrate-analysis";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -18,13 +19,13 @@ import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
 import { accountOfDetermination } from "./points.ts";
 import {
   accountOf,
-  accountsOf,
   citeSeen,
   claimsImported,
   determinationFor,
   determinationWhole,
   documentImported,
   documentPublished,
+  isActWithdrawn,
 } from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { smallCounts } from "./small-counts.ts";
@@ -105,20 +106,27 @@ class Reading {
     return entity === null ? null : (this.entity(entity)?.label ?? null);
   }
 
-  /** Notes what each calculation tells on which a finding of the team's own rests, by itself, as what measures a duty that it
-   *  rests on, or by a question beneath it: its claim may say so whatever its legs are worth, and whether or not it still
-   *  stands. What a published case states was judged before it went out. */
+  /** Notes what each calculation tells on which a finding of the team's own rests or ever rested, by itself, as what
+   *  measures a duty that it rests on, or by a question beneath it: a sentence may say so whatever the legs are worth,
+   *  whether or not it still stands, and though it was concluded anew since. Of what was taken out again, or is in no
+   *  account that was accepted, nothing is said to be withheld. What a published case states was judged before it went
+   *  out. */
   // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
-  async smallBeneath(finding: Id<string>, version: string | null, seen: Set<string> = new Set()): Promise<void> {
-    if (seen.has(finding)) return;
-    seen.add(finding);
-    const accounts = accountsOf(this.state, finding).filter((one) => version === null || one.version === version);
-    for (const { target } of accounts.flatMap(({ legs }) => legs)) {
+  async smallBeneath(finding: Id<string>, isTold = true, seen: Set<string> = new Set()): Promise<void> {
+    const once = `${finding} ${isTold}`;
+    if (seen.has(once)) return;
+    seen.add(once);
+    const { reading, whole } = this.state.given;
+    const legs = evidenceOn(reading, whole(), finding);
+    for (const { target, from, state } of legs.ok ? legs.value : []) {
+      const before = this.eyes.withheld;
+      const tells = isTold && (from === "basis" || state === "accepted");
       if (target.kind === "calculation") this.smallIn(target.calculation);
       if (target.kind === "occurrence") for (const one of await measuredBy(this.eyes, target)) this.smallIn(one);
-      // A leg doesn't say which account of the question it was drawn from, and the one that stands may be another.
+      // Neither a leg nor a cite says which account of the question it was drawn from, and the one that stands may be another.
       if (target.kind === "inquiry" && this.question(target.inquiry) !== null)
-        await this.smallBeneath(target.inquiry, null, seen);
+        await this.smallBeneath(target.inquiry, tells, seen);
+      if (!tells) this.eyes.withheld = before;
     }
   }
   /** Of one kept from the call something is withheld, whatever it tells, or its number would pass unread. */
@@ -137,7 +145,7 @@ class Reading {
   private async heldFinding({ finding, version }: Extract<RestsOnHeld, { from: "held" }>) {
     const account = accountOf(this.state, finding, version);
     if (account === null || !this.eyes.sees(finding)) return [];
-    await this.smallBeneath(finding, version);
+    await this.smallBeneath(finding);
     const legs: Evidence[] = [];
     // A hunch is no evidence.
     for (const { target, role } of account.legs.filter((one) => !one.hunch)) {
@@ -196,14 +204,22 @@ class Reading {
     if (!stands) eyes.withheld = false;
     if (account === null) return stands ? [] : null;
     for (const one of whole?.rests ?? [])
-      if (one.from === "held" && this.question(one.finding) !== null) await this.smallBeneath(one.finding, one.version);
+      if (one.from === "held" && this.question(one.finding) !== null) await this.smallBeneath(one.finding);
     const { act, norms, cause } = account.held;
     // What was done may be a calculation, which a norm's words were set beside.
-    const measured = norms.flatMap(({ rows }) =>
-      rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [did.calculation] : [])),
-    );
+    const measured = calculationsIn(norms);
     for (const one of [...account.calculations, ...measured]) this.smallIn(one);
-    if (!stands) return null;
+    // A cause, or how much harm was done, may be a member's own word, by a question that the team answered.
+    for (const one of [...(cause?.shownBy ?? []), ...account.assessedBy])
+      if ("question" in one && this.question(one.question) !== null) await this.smallBeneath(one.question);
+    if (!stands) {
+      // A row or an amount is left out whole for a calculation that the call may not see, and the call is told there already
+      // that something is. Where the act's event was withdrawn for it, it is told nothing, or that would show who still has it.
+      const all = calculationsIn(whole?.norms ?? []);
+      const isKept = account.isAmountKept || all.some((one) => !measured.includes(one));
+      if (isKept && !isActWithdrawn(eyes, id)) eyes.withheld = true;
+      return null;
+    }
     // What put the breach right was linked by a member, and is of another act or another paper, which a sentence cites itself.
     const cured = account.cured.toSorted((one, other) => other.length - one.length);
     const ofAct = ({ point, says }: (typeof account.points)[number]): string => {
@@ -268,6 +284,11 @@ class Reading {
     return read.ok ? [...read.value].map((one) => one.text) : [];
   }
 }
+/** The calculations that norms were set beside as what was done. */
+const calculationsIn = (norms: DeterminationHeld["norms"]) =>
+  norms.flatMap(({ rows }) =>
+    rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [did.calculation] : [])),
+  );
 const saidByOf = ({ saidBy }: EntryShown): readonly (Id<string> | null)[] =>
   saidBy !== null && typeof saidBy === "object" && "other" in saidBy ? [saidBy.other] : [];
 /** All that an entry says itself, each part in its place, so that what one call is shown can be laid beside the whole:
@@ -304,7 +325,7 @@ async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds>
       const { rests, because } = findingStands(state.given.determinations, cite.finding);
       if (because.length === 0) return reading.finding(rests);
       // No reason that its approver gives lets a small number stand, and its falling doesn't either.
-      if (rests.from === "held") await reading.smallBeneath(rests.finding, rests.version);
+      if (rests.from === "held") await reading.smallBeneath(rests.finding);
       return null;
     }
     if ("determination" in cite) {

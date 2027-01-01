@@ -2,9 +2,15 @@
 // occurrence of a duty. The document of a published case states the same of each (`caseEvidence`); these are for a
 // finding that no case has published yet.
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
-import { type Calculation, type CalculationForCase, calculationForCase } from "@civicsmith/substrate-analysis";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import {
+  type Calculation,
+  type CalculationForCase,
+  calculationForCase,
+  occurrenceEvidence,
+} from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
-import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
+import { type EvidenceAsk, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
 import { dayOf, dueOf, isWithdrawn } from "./blanks.ts";
 import type { Eyes } from "./sight.ts";
@@ -73,15 +79,36 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Borne | null {
   return !goesBy.ok || goesBy.value.ofActs ? null : calculationTold(held);
 }
 
-/** The calculations by which an occurrence of a duty is measured, as the call sees it. */
+/** The calculations by which an occurrence of a duty is measured, as the call sees it; of one that is none any more, those
+ *  that were made to measure it. One that is kept from the call, measured by any, is withheld (`occurrenceTexts` has which);
+ *  but of a calculation that is, beneath one that the call sees, nothing is told, since the duty tells of none either. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function measuredBy(
   eyes: Eyes,
   { obligation, occurrence }: { readonly obligation: Id<"DUT">; readonly occurrence: string },
 ): Promise<readonly Id<"CALC">[]> {
-  const { obligations, clock } = eyes.state.given;
+  const { analysis, obligations, record, whole, clock } = eyes.state.given;
   const asOf = instantAt(clock.now(), "second");
-  const read = await occurrenceAt(obligations, eyes.ctx, { obligation, occurrence, asOf });
-  return read.ok ? read.value.occurrence.evidence.map(({ calculation }) => calculation as Id<"CALC">) : [];
+  const read = (ctx: Eyes["ctx"]) => occurrenceAt(obligations, ctx, { obligation, occurrence, asOf });
+  const mine = await read(eyes.ctx);
+  if (mine.ok) return mine.value.occurrence.evidence.map(({ calculation }) => calculation as Id<"CALC">);
+  const made = (ctx: Eyes["ctx"]) => {
+    const key = occurrence as EvidenceAsk["occurrence"];
+    const found = occurrenceEvidence(analysis)(ctx, {
+      ...{ obligation, version: 1, occurrence: key, rule: null },
+      trigger: { kind: "date", ref: occurrence, when: null, label: null },
+      due: { nothingOwed: "event_canceled", basisKind: "dependency", lawSet: false },
+    });
+    return found.ok ? found.value.evidence.map(({ calculation }) => calculation as Id<"CALC">) : [];
+  };
+  if (heldAndVisible(record, eyes.ctx, obligation).ok) {
+    const all = await read(whole());
+    const trigger = all.ok ? all.value.occurrence.trigger : null;
+    const isNone = ("outside" in mine && mine.outside !== undefined) || trigger === null;
+    if (isNone || (trigger.kind === "event" && isWithdrawn(eyes, trigger.ref))) return made(eyes.ctx);
+  }
+  if (made(whole()).length > 0) eyes.withheld = true;
+  return [];
 }
 
 /** What an occurrence of a duty says as it stands now: what was owed, by whom and to whom, what set it running, when it

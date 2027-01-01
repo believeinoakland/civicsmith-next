@@ -72,15 +72,16 @@
 // not known to have been public (`wasPublic` of `slice/renditions`), tells numbers that may leave the team from ten up
 // alone. So no sentence says one from one to nine of these: what a step that goes by the column gives, how many rows
 // are set aside as undetermined, each group of an answer that is a table, and each result of a workbook. It is asked of
-// each calculation beneath a finding of the team's own that a sentence cites, or a determination cited rests on, by a
-// question beneath it or as what measures a duty too, and of each from which a harm of that determination is worked
-// out, or that it sets beside a rule as what was done, whether or not what is cited still stands; of what a published
-// or an accepted case states, nothing. The call must see the calculation: of one that it doesn't nothing more is said
-// than that something is withheld. A small number that follows from two larger ones isn't found, as the two others
-// where a letter says "12 of 14"; nor is one said by no number, as by "both"; nor are the groups of a step whose table
-// is no answer, or of one by week, fiscal year or business day, what a workbook has whose cells are tied to no table, a
-// number that a sentence quotes or writes out in another language than English, or one in a sentence that cites nothing
-// of it, nor what an exhibit shows.
+// each calculation on which a finding of the team's own rests, or ever rested, that a sentence cites, or a determination
+// cited rests on, by a question beneath it or as what measures a duty too; of each from which a harm of that determination
+// is worked out, or that it sets beside a rule as what was done; and of each beneath a question by which a member said its
+// cause or how much harm was done; whether or not what is cited still stands. Of what a published or an accepted case
+// states, nothing. The call must see the calculation: of one that it doesn't nothing more is said than that something is
+// withheld, and not even that of one that measures a duty that it sees, since the duty answers as if there were none. A
+// small number that follows from two larger ones isn't found, as the two others where a letter says "12 of 14"; nor is
+// one said by no number, as by "both"; nor are the groups of a step whose table is no answer, or of one by week, fiscal
+// year or business day, what a workbook has whose cells are tied to no table, a number that a sentence quotes or writes
+// out in another language than English, or one in a sentence that cites nothing of it, nor what an exhibit shows.
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 //
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of
