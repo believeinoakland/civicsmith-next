@@ -1,4 +1,4 @@
-# `sm-b32-norms`: what a norm says stands beneath `substrate/norms`, in `substrate/norm-forms`
+# `sm-b32-norms`: what a norm says stands in `substrate/norm-forms`, and what the norms and their rules tell
 
 Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 
@@ -6,3 +6,5 @@ Item 1418, by [`norm-forms.md`](../../splits/norm-forms.md).
 
 - `substrate/norms` `NormId`, `FactId`, `NormKind`, `ProposalId`, `HeldState`, `Held`, `Issuer`, `SourceMatch`, `Instrument`, `CopyKind`, `Copy`, `PeriodBound`, `Period`, `VersionBasis`, `PassageStanding`, `PlaceUndetermined`, `NotPublic`, `Comparator`, `Target`, `Withdrawal`, `KnownThrough`, `Force`, `ProvisionForce`, `HeldPortion`, `Relation`, `Override`, `InForceReason`, `InForceAnswer` -> none: passed on from `substrate/norm-forms` under their names, word for word.
 - `substrate/norm-forms` * -> none: the types came from `substrate/norms`, and whoever uses them takes them from there.
+- `substrate/norm-forms` `Norm` -> `substrate/analysis`: `targetInText` is new and may be missing. Where a figure is held against a norm's target and it is `false`, that limit was typed and not found in the passage cited for it, and counts among what the result says wasn't found (`nkxdyawpv`).
+- `substrate/norms` `DetailPart`, `registerLimitReader`, `LimitReader` -> none: new. `substrate/policies` and `substrate/standards` name their target, and `app/plane` fills the slot, all here.

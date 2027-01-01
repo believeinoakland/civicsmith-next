@@ -184,7 +184,10 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
  *  the call may not see is answered as if not held: such a passage of the copy is left out, a current-through date or a
  *  basis resting on one is `null`, and a period's bound not stated; the in-force read reads them so. `removed` tells
  *  that something of the norm, or a fact beside it, was read in a file that gave way, and the day, to whoever may see
- *  all it rested on (`removedNotes` of `kernel/passages`). */
+ *  all it rested on (`removedNotes` of `kernel/passages`). `targetInText` tells whether the passage cited for its target's
+ *  threshold has that figure, as its text was read when the norm was declared (`registerLimitReader`): `false` is its
+ *  declarer's word alone, and never told as the norm's own; `null` where that couldn't be told. Absent where the norm has
+ *  no target or the call isn't told it, and of one declared before this was asked. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
@@ -215,6 +218,7 @@ export type Norm = {
   readonly passages: readonly PassageStanding[];
   readonly placeUndetermined: PlaceUndetermined;
   readonly removed: readonly RemovedNote[];
+  readonly targetInText?: boolean | null;
 };
 
 /** A portion of a norm as held: the passage it points at and what it requires, each a quoted passage of the norm's held

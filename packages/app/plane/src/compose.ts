@@ -794,6 +794,7 @@ import {
   normsFollowExpunged,
   normsResting,
   openNorms,
+  registerLimitReader,
   startNorms,
   takenBackBy,
 } from "@civicsmith/substrate-norms";
@@ -916,7 +917,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
-import { figureReader } from "./in-figures.ts";
+import { figureReader, limitReader } from "./in-figures.ts";
 import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
@@ -1700,6 +1701,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       takenBackBy: takenBackBy(time, dimensions),
     }),
   );
+  kept(registerLimitReader(norms, limitReader(text, common.view)));
   kept(normsFollowExpunged(norms, normsHolds.scheduler));
   /** The lines by which a body, or any that is one with it, is part of others, each with the own day of the document it was
    *  read in. */

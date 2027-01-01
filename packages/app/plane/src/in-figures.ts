@@ -14,8 +14,9 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type LanguageWord, languageWords, type View } from "@civicsmith/found-jurisdictions";
 import { type Matchers, matchersOf } from "@civicsmith/found-recognisers";
 import type { TextKeeping } from "@civicsmith/intake-text";
-import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import type { AccountingPeriod, FigureInText, FigureReader } from "@civicsmith/substrate-money";
+import type { LimitReader } from "@civicsmith/substrate-norms";
 import {
   daysOf,
   type Extent,
@@ -414,30 +415,44 @@ export function givesPeriod(read: Read, stated: AccountingPeriod, view: View): b
   return read.isWhole && !mayNameIt && pairs.some(isSure) ? false : null;
 }
 
-/** What is found of a figure in the words cited for it. Of some lines of a page an amount or a day that they lack is looked
- *  for in the whole page too, since it may begin in them and go on in the next: then it can't be told. */
+/** Whether the words cited for a figure have it. Of some lines of a page a figure that they lack is looked for in the whole
+ *  page too, since it may begin in them and go on in the next: then it can't be told. */
+export function amountFound(
+  readAt: (one: CitedPassage) => Read,
+  passage: CitedPassage,
+  figure: AsJson<Figure>,
+  view: View,
+  read: Read = readAt(passage),
+): boolean | null {
+  const ofAmount = (one: Read) => givesAmount(one, figure as Figure, view);
+  const found = ofAmount(read);
+  const page = found === false ? pageOf(passage) : null;
+  if (page === null) return found;
+  const onPage = ofAmount(readAt(page));
+  return (figure.unit === "percent" ? onPage !== false : onPage === true) ? null : false;
+}
+
+/** The whole page, where a passage is some lines of it; else `null`. */
+function pageOf(passage: CitedPassage): CitedPassage | null {
+  const extent = passage.extent as unknown as Extent;
+  if (extent.kind !== "pdf-page" || extent.rect === undefined) return null;
+  return { ...passage, extent: { kind: extent.kind, ref: extent.ref, page: extent.page } as never };
+}
+
+/** What is found of a figure of money in the words cited for it: its amount, as `amountFound` has it, and its year or day,
+ *  a day looked for in the whole page as the amount is. */
 export function foundOf(
   readAt: (one: CitedPassage) => Read,
   passage: CitedPassage,
   { figure, period }: Parameters<FigureReader>[2],
   view: View,
 ): FigureInText {
-  const ofAmount = (read: Read) => givesAmount(read, figure as Figure, view);
-  const ofPeriod = (read: Read) => givesPeriod(read, period, view);
+  const ofPeriod = (one: Read) => givesPeriod(one, period, view);
   const read = readAt(passage);
-  const found = { amount: ofAmount(read), period: ofPeriod(read) };
-  const extent = passage.extent as unknown as Extent;
-  if (extent.kind !== "pdf-page" || extent.rect === undefined) return found;
+  const found = { amount: amountFound(readAt, passage, figure, view, read), period: ofPeriod(read) };
   const isOneDay = period.period !== null && daysOf(period.period as DateTime)?.length === 1;
-  const isDayLacking = found.period === false && isOneDay;
-  if (found.amount !== false && !isDayLacking) return found;
-  const page = readAt({ ...passage, extent: { kind: extent.kind, ref: extent.ref, page: extent.page } as never });
-  const onPage = ofAmount(page);
-  const mayBeThere = figure.unit === "percent" ? onPage !== false : onPage === true;
-  return {
-    amount: found.amount === false && mayBeThere ? null : found.amount,
-    period: isDayLacking && ofPeriod(page) === true ? null : found.period,
-  };
+  const page = found.period === false && isOneDay ? pageOf(passage) : null;
+  return page === null || ofPeriod(readAt(page)) !== true ? found : { ...found, period: null };
 }
 
 /** What `substrate/money` and `substrate/analysis` ask once, as a figure is entered, and keep with it. */
@@ -446,3 +461,10 @@ export const figureReader =
   (text: TextKeeping, view: () => View): FigureReader =>
   async (ctx, passage, stated) =>
     foundOf((one) => textAt(text, ctx, [one]), passage, stated, view());
+
+/** What `substrate/norms` asks once, as a norm with a target is declared: whether its limit stands in the words cited. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const limitReader =
+  (text: TextKeeping, view: () => View): LimitReader =>
+  async (ctx, passage, figure) =>
+    amountFound((one) => textAt(text, ctx, [one]), passage, figure, view());

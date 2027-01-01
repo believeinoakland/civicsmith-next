@@ -84,6 +84,7 @@ import type {
   ProposalId,
   ProvisionForce,
   Relation,
+  Target,
   VersionBasis,
   Withdrawal,
 } from "@civicsmith/substrate-norm-forms";
@@ -331,11 +332,14 @@ export type ForceJudged = {
 export type DetailPath = readonly (string | number)[];
 
 /** One part of a detail that names passages or events: where it lies, and all it rests on. A force's detail names no
- *  event: one named there is the layer's defect, and the core throws. */
+ *  event: one named there is the layer's defect, and the core throws. `target`: the part is a `Target`, whose threshold
+ *  the core holds against the passage cited for it (`Norm.targetInText`); a norm's detail has one at most, and no other
+ *  detail any. */
 export type DetailPart = {
   readonly at: DetailPath;
   readonly rests: readonly CitedPassage[];
   readonly events?: readonly EventId[];
+  readonly target?: true;
 };
 
 /** A detail with the parts of it that name passages or events, as a norm's, a force's or a relation's validator may
@@ -1214,6 +1218,22 @@ export type TextsRead = {
 /** Registers what tells of documents' texts. Filled once, by `slice/case-checks`' start; until then no document is
  *  known by its text, and no mark is kept. */
 export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true, SlotClosed> = marks.registerTextsRead;
+
+/** Whether a passage has a figure, as its text was read then: `false` only where that was read whole, by no machine, and
+ *  has it in no form; else `null`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type LimitReader = (
+  ctx: CallContext,
+  passage: CitedPassage,
+  figure: Target["threshold"]["figure"],
+) => Promise<boolean | null>;
+
+/** Registers the reader of a target's limit, once, at startup. It is asked once, as a norm with a target is declared, a
+ *  proposal taken up too, and its answer is kept with the norm; until it is registered, `null`. It is asked between the
+ *  judging and the writing, so what was judged is judged again after it. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export const registerLimitReader: (norms: Norms, reader: LimitReader) => Outcome<true, SlotClosed> =
+  named.registerLimitReader;
 
 /** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each once,
  *  in the text's order (none where its text isn't held; one no longer held is left out), and the norm that supersedes
