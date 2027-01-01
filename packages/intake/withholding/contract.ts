@@ -786,8 +786,9 @@ export type RedactorCode =
   /** What was to be removed could still be found in the copy, by reading the copy again, and none was kept. */
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
   | "removal_unproven"
-  /** A passage to be removed also stands elsewhere where a reader sees it, and was not let stand there. The places are
-   *  told by `redactionsOf`. */
+  /** A passage to be removed, or an address, a number or a name in it that counts by itself (`found/redaction`), also
+   *  stands elsewhere where a reader sees it, and was neither covered there too nor said to stay. What stands, and
+   *  where, is told by `redactionsOf`. */
   // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
   | "still_shown";
 
@@ -809,8 +810,9 @@ export type CopyTold = Pick<Redacted, "leftOut" | "unsought" | "followed"> & {
  *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
  *  the refusal rests on, which removal it concerns, and what of a removed passage still shows, and where: no copy is made until the member covered
  *  each such place too or said of those words that they stay, which an address, a telephone number or a mail address
- *  covered as `home_address` or `contact` can't in a document that wasn't public, unless a page is taken out whole. It
- *  reads its own copy back before it answers. Given by the composition root, from `found/redaction`. */
+ *  covered as `home_address` or `contact` can't in a document that wasn't public, nor such a passage as a whole, unless
+ *  the address or number is within a page taken out whole or a passage of more than forty words. It reads its own copy
+ *  back before it answers. Given by the composition root, from `found/redaction`. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type Redactor = (
