@@ -1252,8 +1252,7 @@ export const checkOwnWords: Op<
   | TooMany,
   "look"
 > = checkOwnWordsImpl;
-/** Takes the handle, and returns what checks a member's own words before `slice/project-journal` keeps them
- *  (`registerOwnWordsChecker`): `checkOwnWords`, with its refusals. */
+/** `checkOwnWords`, with its refusals, for what `slice/project-journal` keeps (`registerOwnWordsChecker`). */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 export const ownWordsChecker: (filings: Filings) => OwnWordsChecker = ownWordsCheckerImpl;
 
