@@ -19,8 +19,8 @@ type Item<Name extends keyof typeof OPS> = Of<Name> extends { readonly items: re
 
 const refused: Reading<never> = { is: "refused", refusal: { code: "not_joined" }, op: null };
 const standing = (position: Of<"projectStanding">["position"]) => {
-  const is: Pick<Of<"projectStanding">, "project" | "name" | "position"> = {
-    ...{ project: PROJECT, name: "The sewer fund", position },
+  const is: Of<"projectStanding"> = {
+    ...{ project: PROJECT, name: "The sewer fund", position, administrator: false, sight: "hidden", active: true },
   };
   return yes(is);
 };
