@@ -12,22 +12,12 @@ import type {
   Settling,
   Shown,
 } from "../contract.ts";
-import { nextDay, possible } from "./days.ts";
-import {
-  boundOf,
-  CARRYING,
-  countDenies,
-  DAY_BARE,
-  hourNext,
-  hourStands,
-  mayTell,
-  type Own,
-  type Stretch,
-  spansOf,
-} from "./known.ts";
+import { possible, reach } from "./days.ts";
+import { isUntold, keptFor } from "./kept-days.ts";
+import { CARRYING, countDenies, DAY_BARE, mayTell, type Own } from "./known.ts";
 import { documentCode, type Read, unknownIn } from "./passages.ts";
 import { folded, type Hit, hits, othersAlike, termStands } from "./phrases.ts";
-import type { Reader, Value } from "./reader.ts";
+import type { Reader } from "./reader.ts";
 
 type Lost = { readonly day: Day | null; readonly sure: boolean };
 type Gave = {
@@ -71,17 +61,6 @@ type Asked = {
   readonly reader: Reader;
   readonly daysOf: (question: string) => readonly Day[] | null;
 };
-
-/** Whether stretches of days, joined, hold every day from one to another. */
-function reach(stretches: readonly { from: Day; to: Day }[], first: Day, last: Day): boolean {
-  let next = first;
-  for (const s of [...stretches].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))) {
-    if (s.from > next) return false;
-    if (s.to >= last) return true;
-    if (s.to >= next) next = nextDay(s.to);
-  }
-  return false;
-}
 
 /** Words by which a calendar is of a part of a year, of one that isn't the calendar's, or not yet settled. */
 const PART_OF_YEAR =
@@ -194,76 +173,12 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
   return { accounted, undone, mayBe, sentences: accounted ? [] : sentences };
 }
 
-const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
-/** Whether a keeper's words speak of one day or hour alone: "on 3 March 2026 the council took no vote", "on Tuesday", or "at 9
- *  a.m." Only words that bound a day (`boundOf`) reach over the days before. Any other day is taken as a meeting's, as in
- *  "took no vote on it (3 March 2026)", but for the writing's own, set apart as a letter's date is. */
-function ofOneDay(text: string, days: readonly Value<Day>[], dated: Day): boolean {
-  let rest = text;
-  for (const d of days) {
-    const bound = boundOf(text, d);
-    const before = text.slice(0, d.start).replace(new RegExp(String.raw`${WEEKDAY}[,\s]*$`, "iu"), "");
-    const after = text.slice(d.end);
-    if (bound === null) {
-      if (d.value !== dated || !/(?:^|[\r\n,.;:()–—-])[^\S\r\n]*$/u.test(before)) return true;
-      if (/^(?:\s*[:,]\s*|[^\S\r\n]+)\p{L}/u.test(after)) return true;
-    }
-    const [start, end] = [bound?.start ?? before.length, d.end + hourNext(after).length];
-    rest = rest.slice(0, start) + " ".repeat(end - start) + rest.slice(end);
-  }
-  return new RegExp(String.raw`(?<!\p{L})${WEEKDAY}`, "iu").test(rest) || hourStands(rest);
-}
-
-/** Whether what is said with a day holds for the last day looked at: "before 3 March" says nothing of the 3rd itself. */
-const reaches = (text: string, day: Value<Day>, last: Day): boolean =>
-  day.value !== null && (day.value > last || (day.value === last && boundOf(text, day)?.withDay !== false));
-
-/** Whether a keeper's writing, each of whose days can be told, says what it says of every day from the first looked at
- *  (`null` where that isn't known) to the last. By a day alone it says so of all before it; by spans, only where these
- *  together leave none of them out, and each stands in a sentence that says itself that the thing wasn't done (`says`),
- *  since another may be of something else, as a contract's term. Several spans are taken together only where they stand
- *  beside each other, or in sentences that are the same but for them: others may speak of two acts, and then the days of
- *  this one can't be told (`day_unsettled`). */
-// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
-function coversAll(
-  text: string,
-  days: readonly Value<Day>[],
-  { dated, first, last }: { readonly dated: Day; readonly first: Day | null; readonly last: Day },
-  sentences: readonly Stretch[],
-  says: (sentence: string) => boolean,
-): "every_day" | "first_unknown" | "other_day" | "day_unsettled" {
-  const spans = spansOf(text, days).map((s) => ({ ...s, to: s.to ?? dated, is: "span" as const }));
-  const within = (s: Stretch) => (x: Stretch) => s.start <= x.start && x.end <= s.end;
-  const alone = days.filter((d) => !spans.some((s) => within(s)(d)));
-  const rest = spans.reduce((t, { start, end }) => t.slice(0, start) + " ".repeat(end - start) + t.slice(end), text);
-  if (ofOneDay(rest, alone, dated) || alone.some((d) => !reaches(text, d, last))) return "other_day";
-  const bounds = alone.flatMap((d) => {
-    const bound = boundOf(text, d);
-    return bound ? [{ start: bound.start, end: d.end, is: bound.asOf ? ("as_of" as const) : ("bound" as const) }] : [];
+/** The sentences of a keeper's writing, each with its days. */
+const partsOf = (words: string, own: Own, reader: Reader) =>
+  reader.sentences(words, own).map(({ start, end }) => {
+    const text = words.slice(start, end);
+    return { text, days: reader.daysSeen(text) };
   });
-  const ofSpans = new Set<string>();
-  for (const s of sentences) {
-    const mine = spans.filter(within(s));
-    const gaps = mine.slice(1).map((x, i) => text.slice(mine[i]?.end, x.start));
-    if (gaps.some((gap) => !/^[\s,;]*(?:(?:and|or)\s+)?$/iu.test(gap))) return "day_unsettled";
-    // Two that only a mark parts ("from 1 May 2017 to 11 March 2026, by 1 April 2026") make nothing that can be told surely.
-    const all = [...mine, ...bounds.filter(within(s))].sort((a, b) => a.start - b.start);
-    const isLoose = all.some((x, i) => {
-      const before = all[i - 1];
-      if (!before || before.is === "as_of" || x.is === "as_of" || (before.is === "span" && x.is === "span"))
-        return false;
-      return !/\p{L}/u.test(text.slice(before.end, x.start));
-    });
-    if (isLoose) return "day_unsettled";
-    const words = rest.slice(s.start, s.end).toLowerCase();
-    if (mine.length > 0) ofSpans.add(words.replace(/[^\p{L}\p{N}]+/gu, " ").trim());
-  }
-  if (spans.length === 0) return "every_day";
-  const isSaid = (span: Stretch) => sentences.some((s) => within(s)(span) && says(text.slice(s.start, s.end)));
-  if (ofSpans.size > 1 || !spans.every(isSaid)) return "day_unsettled";
-  if (first === null) return "first_unknown";
-  return reach(spans, first, last) ? "every_day" : "other_day";
-}
 
 /** What a writing of the keeper's says by itself, whatever its days: why it tells nothing, `null` where it says in the
  *  list's words that the thing wasn't done. */
@@ -285,7 +200,8 @@ export function keptSays(
   if (shows.text === "machine") return not("text_unchecked");
   if (!by.words.some((w) => termStands(shows.words, w))) return not("says_nothing");
   if (hits(shows.words, { ...words, by: by.words }).some((h) => h.of === "did")) return not("says_both");
-  return not(sentences.length > 0 ? "words_unknown" : null);
+  if (sentences.length > 0) return not("words_unknown");
+  return not(isUntold(partsOf(shows.words, own, reader)) ? "day_unsettled" : null);
 }
 /** What the words of a question's own are in its keeper's writing: those by which it says so. */
 export const ownKept = (own: Own, by: NonNullable<AbsenceFrom["keeper"]>): Own => ({
@@ -324,16 +240,10 @@ export function silenceOf(a: Asked): Silence {
       // day that may be several, it is held against the latest, since the thing may have been done in time after an
       // earlier one, and of a first, against the earliest.
       else {
-        const words = k.shows.words;
-        const days = a.reader.daysSeen(words);
-        const asked = { dated: k.of.dated, first, last };
         const says = (sentence: string) => by?.words.some((w) => termStands(sentence, w)) === true;
-        if (days.some((d) => d.value === null)) off = "day_unsettled";
-        else {
-          const all = coversAll(words, days, asked, a.reader.sentences(words, own), says);
-          if (all === "first_unknown") off = from.ok ? "against_unknown" : from.why;
-          else if (all !== "every_day") off = all;
-        }
+        const all = keptFor(partsOf(k.shows.words, own, a.reader), says, { dated: k.of.dated, first, last });
+        if (all === "first_unknown") off = from.ok ? "against_unknown" : from.why;
+        else if (all !== "every_day") off = all;
       }
     }
     if (off) gave.push({ by: k.laid, why: off, aside, sentences: off === "words_unknown" ? sentences : [] });
