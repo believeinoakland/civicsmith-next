@@ -54,7 +54,15 @@ import {
 } from "./calculation-behind.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { askLabels, chosenInLine, figureSaid, figuresShown, heldToSaid, isUntold } from "./calculation-figures.ts";
+import {
+  askLabels,
+  chosenInLine,
+  figureSaid,
+  figuresShown,
+  heldToSaid,
+  isUntold,
+  typedDoubts,
+} from "./calculation-figures.ts";
 import {
   aCheck,
   aNote,
@@ -292,6 +300,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
               beneath: [
                 how === undefined ? null : said(codeWord("analysis", how.why)),
                 "figure" in input.ref ? figureSaid(input.ref.says) : null,
+                ...typedDoubts(given.inText?.[input.name]),
               ],
             });
           }),
@@ -417,7 +426,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
         ? note("screen.calculation.tied-none")
         : layout(
             "sheet",
-            ...bindings.map(({ id, sheet, range, source, withdrawn, passagesUndetermined }) => {
+            ...bindings.map(({ id, sheet, range, source, withdrawn, passagesUndetermined, inText }) => {
               const told = comparisons.find(({ binding }) => binding === id);
               return row({
                 key: id,
@@ -438,6 +447,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
                       }),
                 beneath: [
                   passagesUndetermined.length === 0 ? null : undetermined(said("screen.subject.unchecked")),
+                  ...(withdrawn === null ? typedDoubts(inText) : []),
                   ...(told === undefined
                     ? []
                     : [
@@ -976,6 +986,7 @@ export const calculation: Screen<Reads, Memory> = {
             : isMeasure(view, is)
               ? measureOn(view, is, otherwise(view, is, tableMeasured(is) ?? ""))
               : cameTo(is),
+          is.countsUnfound === undefined ? null : note("screen.calculation.counts-unfound"),
           isMeasure(view, is) ? null : countedApart(is),
           againstTarget(is),
           // Its steps hold the number too, which never stands without what it leaves out.
