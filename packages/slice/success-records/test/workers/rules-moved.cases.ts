@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { endCure } from "@civicsmith/slice-breach-effects";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS } from "@civicsmith/world";
+import { DUES, TIPS } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
 import { carryOutcome } from "../../contract.ts";
 import { caseOf, rulesOf } from "./given.ts";
 import { breach, carrying, cured, rested, says } from "./support.ts";
@@ -41,5 +43,21 @@ export const Cases = casesObject({
     assert.deepEqual([which(), which()], [[`same_act ${its.id}`, `worked_out ${its.id}`], []]);
     await its.determined("compliant", its.act, its.findings, { inPlaceOf: its.id });
     assert.ok(which().includes(`worked_out ${its.id}`));
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "where a rule turns on a paper that not everybody may see, that something moved is told and not what": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { slot, of, chosen } = caseOf(w, its.found);
+    chosen.rules = rulesOf(w, its.id);
+    const from = slot.movedAfter(TIPS, of, null) ?? assert.fail("it can't be told");
+    const { document } = await bring(w, "The minutes were corrected.", { limitedTo: [TIPS, DUES] });
+    await its.determined("compliant", its.act, its.findings, { shownBy: [await passage(w, document)] });
+    const now = slot.movedAfter(TIPS, of, from.next) ?? assert.fail("it can't be told");
+    assert.deepEqual([now.moved, now.rules], [true, undefined]);
   },
 });
