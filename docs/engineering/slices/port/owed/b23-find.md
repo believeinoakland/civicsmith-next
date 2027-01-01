@@ -9,6 +9,7 @@ Explore connections joins a declared step to the passages attached to it, by `st
 ## Owed by others
 
 - `ui/subjects`: a person's picture draws a declared tie and its source as two lines, and the list of declared ties marks each "declared, not evidenced" without asking for its sources. Both are mended by `stepSources`; `joinedWalk` in `ui/find` (`src/explore-joined.ts`) is the pattern.
+- `ui/subjects`: cells of a CSV file are still told as "csv!A1:C3", by the extent's `ref`, wherever a place is said (`src/parts.ts`, the timeline, a date's form and a person's page). `placeOf` in `ui/find` (`src/parts.ts`) is the pattern.
 
 ## Must act
 
