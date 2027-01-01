@@ -213,8 +213,9 @@ export function checkStated(document: CaseDocument, parts: StatedParts): readonl
     const act = document.determinations[at.determination]?.act;
     const { words } = rule;
     const pieces = [...rule.rows.map(({ requires }) => requires), ...(rule.open?.words ?? [])];
-    if (pieces.some((one) => words === null || !termStands(words, one)))
-      faults.push(statedFault("rule_words_differ", at));
+    for (const one of pieces)
+      if (words === null || !termStands(words, one))
+        faults.push(statedFault("rule_words_differ", { ...at, words: one }));
     if (!hasOutcome(rule) || act === undefined) continue;
     // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
     if (ruleListKnown(rule.list).is === "not_known") faults.push(statedFault("list_not_ours", at));

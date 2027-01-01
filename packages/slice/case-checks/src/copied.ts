@@ -21,7 +21,7 @@ import { type LookId, readLook } from "@civicsmith/slice-looks";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type { BasisHeld } from "@civicsmith/slice-question-reading";
-import type { Composed, CopyEvidence } from "@civicsmith/slice-review-copies";
+import type { Composed, CopyEvidence, WayWent } from "@civicsmith/slice-review-copies";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
 import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
@@ -41,6 +41,7 @@ import { namesAny } from "./stated.ts";
 import { stillOf } from "./still.ts";
 import { tellsUnfree, textsMark, unfreeAmong } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
+import { wayOf } from "./went.ts";
 
 type Is = (cite: DraftCite) => boolean;
 /** Each answer by itself: one that throws can't be told, and is no. */
@@ -145,6 +146,13 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   const { lapsed, untold } = stillOf(state, null, on, evidencePins);
   return lapsed.length === 0 && !untold;
 }
+/** How what a copy was drawn from went, `null` where that can't be told. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function copyWent(state: State, rests: JsonValue): WayWent | null {
+  if (!isObject(rests)) return null;
+  const { on, pins, evidencePins, opens, at } = rests as unknown as Rests;
+  return wayOf(state, { draft: on, pins, evidencePins, opens, at });
+}
 
 // ---- what of a person nobody looked for ----
 
@@ -158,7 +166,8 @@ export function cutByForm({ given }: State): Cut {
   const cutter = contactCutter(given.jurisdiction().view);
   return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
 }
-/** What stands in a copy for the words of a document of which none may be given. */
+/** What stands in a copy for the words of a document of which none may be given. By how it begins `ui/case` tells that a
+ *  rule's words are cut (`src/case-open.ts`). */
 const NOTHING_GIVEN = "[not shown: this document may list private persons, and isn't known to have been public]";
 /** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
  *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there

@@ -255,7 +255,7 @@ async function removesProposed(state: State, gone: Gone, n: number): Promise<Lef
   for (const name of [run.caller, run.run])
     if (name !== null)
       for (const { forget } of state.given.wordsForgetters()) {
-        const went = await forget({ by: name, from: read.from }, { ground, by });
+        const went = await forget({ by: name, from: read.from }, { ground, by, follows: gone.document as Id<string> });
         if (!went.ok) left = went.code;
       }
   return left;

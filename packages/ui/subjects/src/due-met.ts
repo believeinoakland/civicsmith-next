@@ -96,7 +96,12 @@ const wordOf = ({ by, at, reason }: Pick<NonNullable<Occurrence["match"]>, "by" 
 
 /** Why a duty stays undetermined though something was matched to it, where what was measured may still tell that it was
  *  met: among them that the event was withdrawn, so that the member sees what else there is to match. */
-const UNSETTLED: readonly (string | null)[] = ["match_unsure", "measure_not_judged", "event_withdrawn"];
+const UNSETTLED: readonly (string | null)[] = [
+  "match_unsure",
+  "measure_not_judged",
+  "event_withdrawn",
+  "paid_amount_not_found",
+];
 /** What a time says of what met it. */
 type Met = Pick<Time, "match" | "matchTakenBack" | "matched" | "met" | "evidence" | "state" | "reason">;
 /** What a member said to have met it, who said so, when and why, called what met it only where it did, since it may be

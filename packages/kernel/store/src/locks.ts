@@ -7,6 +7,7 @@
 //
 // The tables are made at the first lock, so that a team that never had one has none of them.
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
+import type * as C from "../contract.ts";
 import type {
   Actor,
   ExpungeGround,
@@ -132,10 +133,10 @@ export function askedOf(
 // What follows a removal does as that did: the copy is looked for first, since an earlier part of the same thing may
 // have gone for good; of one that left neither word it can't be told, and the copy is kept.
 function wentForGood(state: StoreState, id: string): boolean {
-  if (!areMade(state)) return false;
-  const has = (table: string) => state.exec(`SELECT 1 FROM ${table} WHERE id = ? LIMIT 1`, id).length > 0;
-  return !has(IDS) && has(WENT);
+  return areMade(state) && !isNamed(state, IDS, id) && isNamed(state, WENT, id);
 }
+const isNamed = (state: StoreState, table: typeof IDS | typeof WENT, id: string): boolean =>
+  state.exec(`SELECT 1 FROM ${table} WHERE id = ? LIMIT 1`, id).length > 0;
 
 // ---- what goes in a commit ----
 
@@ -366,6 +367,13 @@ function dropEmpty(state: StoreState, files: "stay" | "go" = "stay"): void {
   for (const table of [IDS, FILES]) state.exec(`DELETE FROM ${table} WHERE removal NOT IN (SELECT n FROM ${LOCKED})`);
 }
 
+// A line of what was destroyed by its own id says so: any other names an id of which only a part may have gone.
+const destroyedAs = (id: string): string => JSON.stringify({ destroyed: id });
+const aboutIn = (over: string): readonly string[] => {
+  const said = JSON.parse(over) as readonly string[] | { readonly destroyed: string };
+  return "destroyed" in said ? [said.destroyed] : said;
+};
+
 export function destroyLocked(tx: Transaction, id: string, ground: ExpungeGround, by: Actor): void {
   const { root, handle } = Tx.of(tx);
   const { store: state } = root;
@@ -383,7 +391,7 @@ export function destroyLocked(tx: Transaction, id: string, ground: ExpungeGround
     state.exec(
       `INSERT INTO ${TOLD} (project, over, ground, by_actor, at, locked) VALUES (?, ?, ?, ?, ?, 0)`,
       handle.project,
-      JSON.stringify([id]),
+      destroyedAs(id),
       ground.ground,
       by,
       instantAt(state.clock.now(), "millisecond"),
@@ -443,7 +451,7 @@ export function removedWhileHeld(
   const removed = rows.map(
     (row): HeldRemoval => ({
       project: row.project as Id<string> | null,
-      about: JSON.parse(String(row.over)) as readonly string[],
+      about: aboutIn(String(row.over)),
       ground: row.ground as Ground | null,
       by: String(row.by_actor) as Actor,
       at: String(row.at) as HeldRemoval["at"],
@@ -452,3 +460,19 @@ export function removedWhileHeld(
   );
   return { removed, next: Number(rows.at(-1)?.position ?? from) };
 }
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const wentWhileHeld: typeof C.wentWhileHeld = (store, id) => {
+  const { store: state } = Handle.of(store);
+  if (!areMade(state)) return { isLocked: null, unlawful: null };
+  const [last] = state.exec(
+    `SELECT by_actor, at FROM ${TOLD} WHERE over = ? ORDER BY position DESC LIMIT 1`,
+    destroyedAs(id),
+  );
+  return {
+    isLocked: isNamed(state, IDS, id) || (isNamed(state, WENT, id) ? false : null),
+    unlawful:
+      last === undefined ? null : { by: String(last.by_actor) as Actor, at: String(last.at) as HeldRemoval["at"] },
+  };
+};

@@ -24,6 +24,7 @@ import {
   captureOf,
   type FileIs,
   fileIs,
+  isCalledOpenly as isNamedOpenly,
   isPublic,
   isRegisterPublic,
   isSupplied,
@@ -426,6 +427,9 @@ export function wasPublic(renditions: Renditions, document: Id<string>, by?: "re
     ? isRegisterPublic(state, document, by === undefined)
     : isPublic(state, document);
 }
+
+export const isCalledOpenly = (renditions: Renditions, document: Id<string>, called: string): boolean =>
+  isNamedOpenly(RenditionsState.of(renditions), document, called);
 
 // ---- what a prepared case states ----
 

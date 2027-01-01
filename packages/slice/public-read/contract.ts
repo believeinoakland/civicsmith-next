@@ -1201,7 +1201,10 @@ export type ProgramUnavailable = "program_unavailable";
  *  What a case carries came from outside and may be made to do harm. So only what Civicsmith itself wrote is ever
  *  `in_page`: a complete edition, as HTML; a manifest, a signed text, a signature, an opened seal, the keys and a
  *  specification, as plain text or JSON; and the logo. Everything else is `download`, as `application/octet-stream`,
- *  whatever its name says, and is never opened by a browser under the team's own address. */
+ *  whatever its name says, and is never opened by a browser under the team's own address. What a docket entry carries is
+ *  saved by the case, the entry's number and the ending of its kind (`EntryCapture.kind`), with none where the entry
+ *  doesn't say one, and never by the name that whoever sent it gave; anything else that came from outside by its digest.
+ *  Bytes that several entries carry have the first one's name. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 export type PublicFile = {

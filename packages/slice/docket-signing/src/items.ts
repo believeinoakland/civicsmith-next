@@ -1,9 +1,9 @@
 // What members are told of the public docket: what it owes, a placing to sign again, a cited passage that may stand no more,
-// and where what was removed still stands. Each is worked out at each reading from what is owed, kept or told.
+// where what was removed still stands, and that another owner withdrew editions. Each is worked out at each reading from what is owed, kept or told.
 import type { HolderTold } from "@civicsmith/intake-capture";
 import { documentFacts } from "@civicsmith/intake-capture";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type Addressed,
   type AnyOp,
@@ -29,14 +29,15 @@ import {
   deleteForCause,
   PACKAGE_NAME,
   placeEntry,
+  placings,
   settleCaseNumbers,
   withdrawEditions,
 } from "./declare.ts";
-import { casesOf } from "./entries.ts";
+import { casesOf, entriesOf } from "./entries.ts";
 import { byName, casesOwned, type Due, filingOwed, filingsDue, nameOf, newestStanding, owedBeside } from "./owed.ts";
 import { type Carrying, holderOf, isCarrying } from "./removed.ts";
 import { isSession, owns, type State, sees } from "./state.ts";
-import { TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
+import { PLACED, TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
 import { isUnsure } from "./unsure.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -115,6 +116,12 @@ const MISSING = kind<C.EntryMissingCode>(6, {
   resolves: "general_resolve",
   says: ["taken_back_unsure"],
 });
+const WITHDRAWN = kind<C.CaseWithdrawnCode>(7, {
+  name: "case_withdrawn",
+  class: "status",
+  aboutBody: false,
+  says: ["edition_withdrawn", "editions_withdrawn", "withdrawal_reason"],
+});
 export const DOCKET_SIGNING_ITEMS: typeof C.DOCKET_SIGNING_ITEMS = Object.freeze([
   OWES,
   STOPPED,
@@ -122,6 +129,7 @@ export const DOCKET_SIGNING_ITEMS: typeof C.DOCKET_SIGNING_ITEMS = Object.freeze
   PUBLISHED,
   HELD,
   MISSING,
+  WITHDRAWN,
 ] as const);
 
 // ---- an item made ----
@@ -313,10 +321,9 @@ async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Pr
     if (now === null) continue;
     const { grade } = now.survives;
     const code = grade === "undetermined" ? "undetermined" : grade === "not_found" ? "not_found" : "changed";
-    const quoted = [...now.quoted];
     const values: Values = {
       edition: ref.edition,
-      quoted: quoted.length > QUOTED_MOST ? `${quoted.slice(0, QUOTED_MOST).join("")}…` : now.quoted,
+      quoted: shortened(now.quoted),
       why: "why" in now.survives ? now.survives.why : null,
     };
     const documents = [now.document, ...(newer === null ? [] : [newer])]
@@ -344,8 +351,12 @@ async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Pr
   }
   return items;
 }
-/** The most of a passage's words an item quotes. */
+/** The most of a passage's words, or of a reason's, an item quotes. */
 const QUOTED_MOST = 200;
+function shortened(words: string): string {
+  const all = [...words];
+  return all.length > QUOTED_MOST ? `${all.slice(0, QUOTED_MOST).join("")}…` : words;
+}
 /** Whether how a passage stands was told by comparing two texts: where it can't be told, only for these reasons were
  *  there two to compare. */
 // canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
@@ -431,6 +442,42 @@ function heldItems(state: State, ctx: CallContext, of: string): readonly Item[] 
     });
 }
 
+// ---- a withdrawal ----
+
+/** The news, to every owner but the one who signed, of each withdrawal since the newest edition was published. The entry is
+ *  public; who signed it is kept here alone. */
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+async function withdrawnItems(state: State, ctx: CallContext, of: PublishedCase): Promise<readonly Item[]> {
+  const signed = new Map(
+    state
+      .rows(sql`SELECT entry, by_actor FROM ${PLACED} WHERE case_id = ${of.case} AND place = 'withdrawal'`)
+      .map((row) => [Number(row.entry), String(row.by_actor)]),
+  );
+  const items: Item[] = [];
+  for (const { entry, says, publishedAt } of signed.size === 0 ? [] : entriesOf(state, of.case)) {
+    const by = signed.get(entry);
+    const { edition, body } = says.entry;
+    if (by === undefined || by === ctx.caller || body.kind !== "withdrawal") continue;
+    if (compareInstants(publishedAt, of.publishedAt) < 0) continue;
+    const on = { kind: "case", id: of.case };
+    const which = typeof edition === "number" ? edition : edition.through;
+    const values = { by, edition: which, entry, reason: shortened(body.reason) };
+    items.push(
+      ofCase(of, {
+        kind: WITHDRAWN,
+        key: `${of.case}:${entry}`,
+        words: { code: typeof edition === "number" ? "edition_withdrawn" : "editions_withdrawn", values },
+        detail: { code: "withdrawal_reason", values },
+        at: publishedAt,
+        addressed: toOwners(of.project),
+        options: [act(placings, on)],
+      }),
+    );
+  }
+  return items;
+}
+
 // ---- the producer ----
 
 /** The cases on which this caller signed something that stopped and whose project they don't own. */
@@ -463,6 +510,7 @@ function unitsOf(state: State, ctx: CallContext): readonly Unit[] {
       .map((row) => String(row.case_id))
       .map((of) => ({ name: `5~${sha256(of)}`, items: async () => heldItems(state, ctx, of) }))
       .sort(byName((one) => one.name)),
+    ...each(6, owned, withdrawnItems),
   ];
 }
 /** The unit and the item a position names, `null` for a text that is none. */
@@ -470,7 +518,7 @@ function readPlace(after: string | null): { readonly unit: string; readonly key:
   if (after === null) return { unit: "", key: "" };
   const [n = "", of = "", key = "", ...more] = after.split("~");
   const isCase = parseId(CASE_KIND, of).ok || (n === "5" && /^[0-9a-f]{64}$/.test(of));
-  return more.length === 0 && /^[1-5]$/.test(n) && isCase && key !== "" ? { unit: `${n}~${of}`, key } : null;
+  return more.length === 0 && /^[1-6]$/.test(n) && isCase && key !== "" ? { unit: `${n}~${of}`, key } : null;
 }
 
 export const itemProducer = (state: State): ItemProducerSpec => ({

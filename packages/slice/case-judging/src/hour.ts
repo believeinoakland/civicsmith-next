@@ -304,7 +304,7 @@ function daysInDigits(seen: string, days: ReadonlySet<string>): readonly Span[] 
 /** The days a text names in words or in digits, and where. Four digits after a day may be a time and no year: they are
  *  read so where they are a time and no year of these three centuries. */
 function daysNamed(seen: string): readonly (Omit<Span, "year"> & { readonly days: readonly string[] })[] {
-  return datesIn(seen).map(({ said, from, to, days }) => {
+  return datesIn(seen, true).map(({ said, from, to, days }) => {
     const [, year = "", day = ""] = /^(\d{4})-(\d{2}-\d{2})$/.exec(days[0] ?? "") ?? [];
     const isTime = NO_YEAR_BUT_TIME.test(year) && new RegExp(`[ ,]${year}$`, "u").test(said);
     return isTime ? { from, to: to - year.length, days: [`--${day}`] } : { from, to, days };

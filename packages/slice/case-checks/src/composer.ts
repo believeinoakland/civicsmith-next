@@ -5,7 +5,7 @@ import { COVER_MARK, type Composed, type DraftComposer } from "@civicsmith/slice
 import type * as C from "../contract.ts";
 import { findingKey } from "./chain.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
-import { coveredByForm, goneCited, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
+import { copyWent, coveredByForm, goneCited, mayShowCited, restsMade, seesCited, standsStill } from "./copied.ts";
 import { copyMoveTold } from "./copy-moved.ts";
 import { judgeCase } from "./judge.ts";
 import { isSignedAccount, mayNotName } from "./persons.ts";
@@ -35,6 +35,7 @@ export const composerOf = (state: State): DraftComposer => ({
   },
   // What can't be told may not be shown.
   stands: (rests) => orElse(() => standsStill(state, rests), false),
+  went: (rests) => orElse(() => copyWent(state, rests), null),
   sees: (ctx, project, cites) => seesCited(state, ctx, project, cites),
   gone: (project, cites) => goneCited(state, project, cites),
   mayShow: (project, cites) => mayShowCited(state, project, cites),

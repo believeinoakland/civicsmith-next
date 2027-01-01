@@ -86,6 +86,8 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 
 /** Where a fault is, as `slice/case-judging` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
+/** No such place: of a fault that says where it is otherwise, or not at all. */
+type NoPlace = { readonly [Place in Exclude<keyof FaultPlace, "said">]: null } & { readonly said?: never };
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
  *  tell of a source, that name, or the address or number that the case's own words hold (`home_detail_told`), `null`
  *  where it is what a copy covers; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
@@ -148,9 +150,7 @@ export type CaseFault = {
    *  rules have changed. `norm` and `portion` are `null` where it is of no one rule; and all of it, of any other fault. */
   readonly about: ActAndRule | null;
 } & (
-  | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
-      readonly [Place in keyof FaultPlace]: null;
-    })
+  | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & NoPlace)
   | ({ readonly check: "hour_told"; readonly name: null; readonly hour: HourToldBy } & FaultPlace)
   | ({
       readonly check: Exclude<DocumentCheck | RecordCheck, "withdrawal_waiting" | "hour_told">;
@@ -162,7 +162,7 @@ export type CaseFault = {
       readonly of: Omit<StatedFault, "check">;
       readonly name: null;
       readonly hour: null;
-    } & { readonly [Place in keyof FaultPlace]: null })
+    } & NoPlace)
   | ({
       readonly check: "not_publishable";
       readonly why: EditionRefusal | null;
@@ -719,6 +719,11 @@ export type RestsOnLeft =
   | { readonly timelineOf: EntityId }
   | Waiting;
 
+/** Why a document can't be published for what a case would state by it. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export type CannotGo =
+  Exclude<CannotCarry, "not_told"> | ("source_unnamed" | "not_included" | "deleted_for_cause" | "covered");
+
 /** What stands behind the reason that a case gives for stating no outcome of a rule (`rule_held_by`), for those of its
  *  owners who may see all that is named; the first that holds.
  *  - `words_unread`: the rule's words can't be read inside the team either; `words_not_given`: they may not be published.
@@ -739,16 +744,53 @@ export type RuleUnstated =
       readonly is: "not_publishable";
       readonly cannotGo: readonly {
         readonly document: Id<string>;
-        readonly why:
-          | Exclude<CannotCarry, "not_told">
-          | "source_unnamed"
-          | "not_included"
-          | "deleted_for_cause"
-          | "covered";
+        readonly why: CannotGo;
       }[];
       readonly unread: readonly Id<string>[];
       readonly held: readonly { readonly question: string; readonly gone: boolean }[];
     };
+
+/** Why a case leaves an outcome out that a member carried to it, the one cause that is to be seen to first.
+ *  - It holds no more, in this or any case: its words were removed (`words_removed`); a newer success took its place
+ *    (`newer_success`), or only the team's own acts show it (`own_acts_alone`); the cure was ended (`cure_ended`), the rule
+ *    doesn't read as broken any more (`breach_no_more`), the later act as having followed it (`later_act_otherwise`), the
+ *    days don't tell the order (`order_untold`), or the document isn't told as the office's own (`not_the_office`); the
+ *    harm, or what was said of it, was said anew (`harm_replaced`, `statement_replaced`); an event that it goes by was
+ *    withdrawn, as recorded by mistake (`event_withdrawn`); or none of these (`over`).
+ *  - No case could show the act undone by what was linked: its passage can't be read as it was linked (`passage_gone`), is
+ *    the whole document (`marked_whole`) or longer than a case gives (`words_too_long`), or a machine read it and nobody
+ *    checked (`words_unchecked`); or the document's day can't be told (`day_untold`), is no whole day (`day_not_whole`), or
+ *    its words are too long (`day_line_long`) or don't give that day alone (`day_not_in_line`); or the act's day can't be
+ *    told (`act_day_untold`), or the document's isn't after it (`not_later`).
+ *  - This case doesn't: its owners didn't put in the rule for the breach or the later act (`rule_not_chosen`,
+ *    `later_not_chosen`); it doesn't state the one as broken (`breach_unstated`), or the other as followed
+ *    (`later_unstated`) on every part that was broken (`later_in_part`); the document may not go (`cannot_go`, with why in
+ *    `cannotGo`), or its copy has no grade (`no_grade`); what travels doesn't give the words or the day
+ *    (`words_not_in_copy`, `day_not_in_copy`); or nothing that the case carries shows it, or of a success only the team's
+ *    own acts do, though the record holds what does (`not_carried`).
+ *  - `breach_not_stated`: the case can't state it as it stands, and no more is told. So it is too where the cause rests on
+ *    something that the call may not see, and not even that is said.
+ *  `paper` is the document that the cause is about, `null` for none. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type OutcomeOut = {
+  readonly why:
+    | ("over" | "words_removed" | "newer_success" | "own_acts_alone" | "cure_ended" | "breach_no_more")
+    | (
+        | "later_act_otherwise"
+        | "order_untold"
+        | "not_the_office"
+        | "harm_replaced"
+        | "statement_replaced"
+        | "event_withdrawn"
+      )
+    | ("passage_gone" | "marked_whole" | "words_too_long" | "words_unchecked")
+    | ("day_untold" | "day_not_whole" | "day_line_long" | "day_not_in_line" | "act_day_untold" | "not_later")
+    | ("rule_not_chosen" | "later_not_chosen" | "breach_unstated" | "later_unstated" | "later_in_part")
+    | ("cannot_go" | "no_grade" | "words_not_in_copy" | "day_not_in_copy" | "not_carried" | "breach_not_stated");
+  readonly paper: Id<string> | null;
+  readonly cannotGo: CannotGo | null;
+};
 
 /** Something an owner is shown before they prepare and before they sign, which refuses nothing. */
 export type CaseNotice =
@@ -931,19 +973,21 @@ export type CaseNotice =
   /** What the case may say of an act of which it states no outcome would fit another act too. It stops nothing. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
   | ({ readonly notice: "act_fits_another" } & ActFits)
-  /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
-   *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
-   *  of a cure, that the later act followed it on every part that was broken, or can't show that the act was undone (`breach_not_stated`), and it stays carried: so it is too where the owners
-   *  put that rule into no case, since an outcome brings none in by itself; or
-   *  nothing that the case carries shows it, or of a success only the team's own acts do, though the record holds what does (`not_carried`), and it stays carried: a
-   *  finding of the case that cites one of the papers that show it brings it in. That what showed it was removed for good is
-   *  told by `shown_no_more`. */
+  /** An outcome that a member carried to this case is left out, by the act that carried it, and why (`OutcomeOut`); and
+   *  `determination`, the act on whose page that is seen to: the breach's, or, where the later act that cured it is at
+   *  fault, that one; `null` for a success, and where the call may not see it. It stays carried until whoever carried it
+   *  withdraws it. That what showed it was removed for good is told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | {
+  | ({
       readonly notice: "outcome_left_out";
       readonly carried: string;
-      readonly why: "over" | "breach_not_stated" | "not_carried";
-    }
+      readonly determination: Id<string> | null;
+    } & OutcomeOut)
+  /** The case says by this document that the office undid an act, and no member has vouched for the team's copy of it, which
+   *  they may (`releaseDocuments` of `intake/review`). It stops nothing: an undoing speaks for the office, and the case
+   *  tells how the copy came in as of any other. */
+  // canon:1h6m8e — Release a captured document: vouch for it
+  | { readonly notice: "undoing_not_vouched"; readonly document: Id<string> }
   /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
    *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
    *  the rule out of the draft and publish the facts alone. It is told alike to each of them, and never what is behind it,

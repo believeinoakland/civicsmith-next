@@ -45,6 +45,7 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "determination_outcome_moved",
     "determination_undetermined",
     "escalation_stage_proposed",
+    "handed_agreement_wanted",
     "hold_told",
     "hold_unsaid",
   ],

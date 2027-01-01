@@ -27,9 +27,9 @@ import { type ChainMade, findingKey } from "./chain.ts";
 import type { EndFound, withEnds } from "./ended.ts";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
-import { contactsTold, nameTold } from "./person-facts.ts";
+import { contactsTold, nameTold, originTold } from "./person-facts.ts";
 import { hasNameInside, namedWithoutBasis } from "./persons.ts";
-import { addressGiven, standsCarried } from "./quoted.ts";
+import { standsCarried } from "./quoted.ts";
 import { ownSight } from "./seen.ts";
 import type { State } from "./state.ts";
 import { statedParts } from "./stated.ts";
@@ -300,7 +300,7 @@ class Naming {
     // It is called by its title, or by the address its site served it from, and never by a fingerprint alone.
     const { address } = here.source.called;
     const name = nameTold(this.#making, here);
-    const title = name ?? (address !== null ? addressGiven(here, address) : null);
+    const title = name ?? (address !== null ? originTold(this.#making, here, address) : null);
     if (title === null) return null;
     const passage = documentIn(thing);
     const place = passage === null ? null : placeOf(this.#making, this.#own, id, passage.address);

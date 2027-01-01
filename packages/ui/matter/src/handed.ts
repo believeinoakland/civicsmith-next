@@ -3,6 +3,7 @@
 
 import {
   act,
+  changed,
   field,
   form,
   layout,
@@ -24,6 +25,13 @@ import { byWhom, courtBefore, line, small, space, wordsOf } from "./parts.ts";
 import type { Laid } from "./rule-seen.ts";
 import { documentNamed } from "./things.ts";
 
+/** Why their words count for nothing now, where the day said can't be, with the paper's own day where the reader is told it. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+const whyNotSo = ({ why, day }: NonNullable<NonNullable<Laid["handed"]>["cannotBe"]>): View =>
+  together(
+    changed(why === "before_its_day" ? "screen.matter.handed-before" : "screen.matter.handed-after"),
+    day === null ? null : small(naming("screen.matter.handed-own-day", dateShown(day))),
+  );
 /** What two members say of it, or what is wanted still, with what this reader may do; nothing of a paper that Civicsmith
  *  fetched or of which nobody's word is asked. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -61,6 +69,7 @@ export function handedShown(of: Of, laid: Laid): View | null {
             naming("screen.matter.handed-on", dateShown(word.on)),
           ),
         ),
+    handed.cannotBe === null ? null : whyNotSo(handed.cannotBe),
     word === null ? null : small(said("screen.matter.handed-said"), byWhom(String(word.by), word.at)),
     agreed === null ? null : small(said("screen.matter.handed-agreed"), byWhom(String(agreed.by), agreed.at)),
     agreed !== null || closed === null

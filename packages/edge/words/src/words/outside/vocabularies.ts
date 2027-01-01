@@ -14,7 +14,7 @@ import {
 } from "../codes/slice-case-facts.ts";
 import { caseJudging } from "../codes/slice-case-judging.ts";
 import { docketInbox } from "../codes/slice-docket-inbox.ts";
-import { publicDocket, publicDocketEntryBodyKind } from "../codes/slice-public-docket.ts";
+import { publicDocket, publicDocketEntryBodyKind, publicDocketFileKind } from "../codes/slice-public-docket.ts";
 import { publicRead } from "../codes/slice-public-read.ts";
 import { publication } from "../codes/slice-publication.ts";
 import {
@@ -50,5 +50,6 @@ export const OUTSIDE_VOCABULARIES = {
   "public-read": publicRead,
   "public-docket": publicDocket,
   "public-docket.entry-body.kind": publicDocketEntryBodyKind,
+  "public-docket.file-kind": publicDocketFileKind,
   publication,
 } as const;

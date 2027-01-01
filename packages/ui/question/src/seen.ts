@@ -612,7 +612,17 @@ function into(question: string, { doing }: Memory): Asked {
 export const takenBack = ({ items }: Answer<"questionHistory">): readonly Leg[] =>
   items.flatMap(({ did, leg, target }) =>
     did === "leg_withdrawn" && leg !== null && target !== null
-      ? [{ leg, target, role: "cuts_against", readInPart: false, wordsWider: false, inherits: null } as unknown as Leg]
+      ? [
+          {
+            leg,
+            target,
+            role: "cuts_against",
+            readInPart: false,
+            wordsWider: false,
+            inherits: null,
+            conditions: [],
+          } as unknown as Leg,
+        ]
       : [],
   );
 export const removedKnown = ({ given, each: read }: Naming<Answer<"questionHistory">>): Known =>

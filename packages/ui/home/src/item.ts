@@ -14,10 +14,12 @@ import {
   link,
   moment,
   origin,
+  type Phrase,
   paragraph,
   type RowParts,
   said,
   tag,
+  thing,
   together,
   undetermined,
   type View,
@@ -312,12 +314,26 @@ const NAMED_BY: Readonly<Record<string, readonly string[]>> = {
   register_import_ended: ["register"],
   register_standing_paused: ["of"],
 };
+/** What a litigation hold is called that has no name of its own, by what its item says it is on. */
+const HOLD_ON: Readonly<Record<string, Phrase>> = {
+  action: "screen.queue.hold-on-action",
+  case: "screen.queue.hold-on-case",
+  entry: "screen.queue.hold-on-action",
+  project: "screen.queue.hold-on-project",
+};
+function holdCalled({ subject: { kind, id }, summary }: Item): View | null {
+  const name = kind === "litigation_hold" ? HOLD_ON[String(summary.values.on)] : undefined;
+  return name === undefined ? null : thing({ kind, id, name: said(name), card: [said(name)] });
+}
 /** What an item says of something that has no page, and that its sentence names. */
 const NAMES_IT = ["brought_nothing"];
 /** What an item is about, beside its sentence: by its title, what its kind is called, or the name its values hold, or that
  *  this isn't told; `null` where its sentence names it, or where it is the case it stands under already. */
-function subjectOf({ kind, subject, homes, summary, detail }: Item, within: string | null): View | null {
+function subjectOf(item: Item, within: string | null): View | null {
+  const { kind, subject, homes, summary, detail } = item;
   if (subject.id === within || NAMES_IT.includes(summary.code)) return null;
+  const hold = subject.title === null ? holdCalled(item) : null;
+  if (hold !== null) return hold;
   const named = NAMED_BY[kind];
   if (named === undefined || subject.title !== null) {
     const under = homes.cases.find(({ kind: of, id }) => of === subject.kind && id === subject.id);

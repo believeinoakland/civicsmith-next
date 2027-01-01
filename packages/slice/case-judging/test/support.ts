@@ -324,11 +324,14 @@ export function member(doc: CaseDocument, key: string, role: "relied_on" | "supp
   };
 }
 
-/** Whether a check found a fault, and each fault's place without what it leaves `null`. */
+/** Whether a check found a fault, and each fault's place without what it leaves `null`, and without the words it is of,
+ *  which `which-words.test.ts` asks for. */
 export const faultsOf = (doc: CaseDocument, check: DocumentCheck): Partial<CheckFault>[] =>
   checkCaseDocument(doc)
     .filter((one) => one.check === check)
-    .map(({ check: _, ...at }) => Object.fromEntries(Object.entries(at).filter(([, value]) => value !== null)));
+    .map(({ check: _, said: __, ...at }) =>
+      Object.fromEntries(Object.entries(at).filter(([, value]) => value !== null)),
+    );
 
 export const statement = (over: Partial<LensStatement> = {}): LensStatement => ({
   id: "s1",

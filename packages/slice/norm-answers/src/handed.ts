@@ -9,8 +9,9 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, tellsWords, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { hadOn, ownDay } from "./laid.ts";
+import { hadOn, isDayRead, ownDay } from "./laid.ts";
 import { accuses, acted, isDay, keepAct } from "./laying.ts";
+import type { ListHeld } from "./list.ts";
 import type { Named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
 import { type WorkedOut, type Working, workingOf } from "./outcome.ts";
@@ -19,7 +20,7 @@ import { digestHeld, transportHeld } from "./recorded.ts";
 import { type HandedRow, type LaidRow, laidStill, type Rows } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { HANDED, WORDS } from "./tables.ts";
-import { accept, atField, refuse } from "./values.ts";
+import { accept, atField, refuse, wrongDay } from "./values.ts";
 import { textOf } from "./wording.ts";
 
 // ---- what stands ----
@@ -35,13 +36,38 @@ function handedNow(state: State, { handed }: Pick<Rows, "handed">, document: str
   const agreed = own.filter(({ agreesTo, digest }) => agreesTo === said.act && digest === said.digest).at(-1);
   return { said, from: String(words.words), agreed: agreed ?? null };
 }
+/** Why a paper can't have been handed over on a day, `null` where it can: it gives a later day as its own, `by` the words
+ *  of it that were pointed at, wherever it stands before a question, for nobody hands over what isn't written yet; or its
+ *  copy had come in before. It is asked whenever a word is given, agreed to, read or gone by, so that one falls as the
+ *  paper's day is pointed at or changed, and counts again once that is put right. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+function cannotBe(state: State, rows: Rows, held: ListHeld, document: string, on: string) {
+  const [last] = held.list.questions
+    .flatMap(({ question }) => laidStill(rows, question).flatMap(({ slots }) => slots))
+    .filter((slot) => slot.document === document)
+    .flatMap((by) => {
+      const day = ownDay(state, held, by);
+      return day === null ? [] : [{ day, by }];
+    })
+    .sort((one, other) => (one.day < other.day ? 1 : -1));
+  if (last !== undefined && on < last.day) return { why: "before_its_day", ...last } as const;
+  const had = hadOn(state, held, document);
+  return had === null || on > had ? ({ why: "after_it_came" } as const) : null;
+}
+/** The same as a call is told it: the paper's own day only where the call reads the words that give it, and never the day
+ *  on which the copy came in, which the paper's page tells to whoever may see it. */
+function cannotBeShown(state: State, ctx: CallContext, no: ReturnType<typeof cannotBe>): C.HandedShown["cannotBe"] {
+  if (no === null) return null;
+  return { why: no.why, day: "day" in no && isDayRead(state, ctx, no.by) ? no.day : null };
+}
 /** How a paper reached the team by its members' words, as the outcome is worked out by it; `null` where they say nothing.
- *  Outside the team a word that nobody agreed to is none, nor is one that may tell of somebody who isn't named. */
+ *  One of a day that can't be is none. Outside the team a word that nobody agreed to is none either, nor is one that may
+ *  tell of somebody who isn't named. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export function handedHad(state: State, rows: Rows, document: string): DocumentLaid["had"] | null {
+export function handedHad(state: State, rows: Rows, held: ListHeld, document: string): DocumentLaid["had"] | null {
   const now = handedNow(state, rows, document);
-  if (now === null || now.said.on === null) return null;
+  if (now === null || now.said.on === null || cannotBe(state, rows, held, document, now.said.on) !== null) return null;
   if (state.mayGo !== null && (now.agreed === null || !state.given.offices.mayTell(idOf(document), now.from)))
     return null;
   return { handed: { from: now.from, on: now.said.on, agreed: now.agreed !== null } };
@@ -75,7 +101,7 @@ const isTheirs = (state: State, ctx: CallContext, one: HandedRow): boolean => {
 export function handedShown(
   state: State,
   eyes: Eyes,
-  { rows }: WorkedOut,
+  { rows, list }: WorkedOut,
   question: RuleQuestion,
   { lays, slots: [slot] }: LaidRow,
 ): C.HandedShown | null {
@@ -91,6 +117,7 @@ export function handedShown(
       : null;
   const may = isOwn && gate.acts.may;
   const isOpen = may && closed === null;
+  const no = now === null || now.said.on === null ? null : cannotBe(state, rows, list, slot.document, now.said.on);
   const words = now === null ? [] : [now.said, ...(now.agreed === null ? [] : [now.agreed])];
   const given = ({ act }: HandedRow) => {
     const { by, at } = actOf(state, act);
@@ -102,9 +129,10 @@ export function handedShown(
         ? null
         : { ...given(now.said), from: wordsOf(state, eyes, now.said.act), on: now.said.on },
     agreed: now === null || now.agreed === null ? null : given(now.agreed),
+    cannotBe: cannotBeShown(state, ctx, no),
     known: state.given.offices.given(ctx, idOf(slot.document)),
     maySay: isOpen && (now === null || isTheirs(state, ctx, now.said)),
-    mayAgree: isOpen && now !== null && now.agreed === null && givenBy(state, now.said) !== ctx.caller,
+    mayAgree: isOpen && now !== null && no === null && now.agreed === null && givenBy(state, now.said) !== ctx.caller,
     mayTakeBack: may ? words.filter((one) => isTheirs(state, ctx, one)).map(({ act }) => act as C.AnswerActId) : [],
     closed,
   };
@@ -138,13 +166,6 @@ function askedOf(
     ? refuse("handed_source_unnamed", about)
     : accept(working);
 }
-/** Whether a day lies before the one that the paper gives as its own, wherever it is laid: nobody hands over what isn't
- *  written yet. */
-const isBeforePaper = (state: State, { rows, list }: WorkedOut, document: string, on: string): boolean =>
-  rows.laid
-    .filter(({ gaveWay }) => gaveWay === null)
-    .flatMap(({ slots }) => slots.filter((slot) => slot.document === document))
-    .some((slot) => on < (ownDay(state, list, slot) ?? ""));
 /** Keeps one word on a paper, of the file as it is held now. */
 function keepWord(
   state: State,
@@ -226,9 +247,9 @@ export async function runSayHanded(state: State, ctx: CallContext, asked: SayHan
       if (isMember(state, ctx, words)) return refuse("handed_by_member", atField("from"));
       const accusing = accuses(state, working.value, "from", words, []);
       if (accusing !== null) return refuse("words_accuse", accusing);
-      const last = hadOn(state, list, document);
-      if (!isDay(on) || last === null || on > last || isBeforePaper(state, working.value, document, on))
-        return refuse("handed_day_refused", atField("on"));
+      if (!isDay(on)) return refuse("handed_day_refused", atField("on"));
+      const no = cannotBeShown(state, ctx, cannotBe(state, rows, list, document, on));
+      if (no !== null) return refuse("handed_day_refused", wrongDay(on, no.day, "on"));
       const act = keepAct(state, tx, at, "say_handed", null);
       runIn(tx, sql`INSERT INTO ${WORDS} (act, project, words) VALUES (${act}, ${at.pair.project}, ${words})`);
       for (const one of rows.handed.filter((row) => row.document === document && row.over === null))
@@ -266,14 +287,19 @@ export const runAgreeHanded = (state: State, ctx: CallContext, asked: OfHandedAs
       | C.HandedFetched
       | C.HandedSourceUnnamed
       | C.HandedChanged
+      | C.HandedDayRefused
       | C.HandedOwnWord
       | C.HandedAgreedAlready
     > => {
       const { document, word } = asked;
       const working = askedOf(state, at, now, document);
       if (!working.ok) return working;
-      const before = handedNow(state, working.value.rows, document);
-      if (before === null || before.said.act !== word) return refuse("handed_changed");
+      const { rows, list } = working.value;
+      const before = handedNow(state, rows, document);
+      if (before === null || before.said.act !== word || before.said.on === null) return refuse("handed_changed");
+      const { on } = before.said;
+      const no = cannotBeShown(state, ctx, cannotBe(state, rows, list, document, on));
+      if (no !== null) return refuse("handed_day_refused", wrongDay(on, no.day));
       if (givenBy(state, before.said) === ctx.caller) return refuse("handed_own_word");
       if (before.agreed !== null) return refuse("handed_agreed_already");
       keepWord(state, tx, at, keepAct(state, tx, at, "agree_handed", null), { document, agreesTo: word });

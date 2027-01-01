@@ -13,7 +13,7 @@ import * as D from "./declare.ts";
 import { producer } from "./items.ts";
 import { limitRun } from "./limiting.ts";
 import { approveRun, flagRun, forgetFlagWords, passOverRun, redactionsRun, redactRun } from "./redacting.ts";
-import { expungeRun } from "./removing.ts";
+import { expungeRun, removalToldRun } from "./removing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -61,6 +61,7 @@ export const startWithholding: typeof C.startWithholding = (start) => {
     provide(D.redactDocument, PARSE.redactDocument, redactRun),
     provide(D.approveRedaction, PARSE.approveRedaction, approveRun),
     provide(D.expungeDocument, PARSE.expungeDocument, expungeRun),
+    provide(D.removalTold, PARSE.removalTold, removalToldRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.WithholdingActs);

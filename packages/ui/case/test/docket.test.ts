@@ -248,7 +248,12 @@ const told = {
   ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, pointsToOriginal: false },
   ...{ contacts: { found: [], readsStreets: true }, otherForms: [] },
 };
-const prepared = yes({ text: "{}", sha256: SHA, statement: "s", told });
+/** A prepared entry, whose text states it. */
+const text = JSON.stringify({
+  ...{ format: "civicsmith-docket/1", team: "t", case: CASE, entry: 3, previous: null, date: "2026-10-05" },
+  ...{ edition: 2, body: { kind: "withdrawal", shelf: "listed", reason: "Wrong" } },
+});
+const prepared = yes({ text, sha256: SHA, statement: "s", told });
 
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 test("a prepared entry is shown whole, says what is final, and is signed by its own act", () => {
