@@ -173,8 +173,8 @@ test("words that may stand are looked for in every hidden part: emptied there, o
   assert.equal(refused(await redactFile(pdf, there)), SHOWN);
   const cut = copied(await redactFile(pdf, there, FIRST));
   assert.match(holds(cut.bytes), /\(Name: Maria Gonzalez, clerk\) Tj/);
-  assert.doesNotMatch(holds(cut.bytes), /Author \(Maria/);
-  assert.ok(cut.leftOut.includes("hidden_words"));
+  assert.doesNotMatch(holds(cut.bytes), /Author|Kept/);
+  assert.ok(cut.leftOut.includes("file_details"));
 });
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason

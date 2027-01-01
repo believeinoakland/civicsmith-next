@@ -288,12 +288,15 @@ const askedBy = (cover: readonly C.ToCover[]): readonly (readonly [key: string, 
   [...new Map(cover.map((one) => [`${one.what} ${placeKey(one.place)}`, one] as const))].sort(([a], [b]) =>
     a < b ? -1 : 1,
   );
+/** How a copy is made: another number for each way that leaves out more than the one before, so that a copy kept from
+ *  before is asked for no longer and is made anew. The second leaves out what a file says of itself. */
+const MADE_AS = "2";
 /** What a covered copy is found by: the places it was made of, and the reading by which it is known what stood there: of
  *  the same page, read anew, a machine may have read another number, which the copy covers as well. */
 export function placesKey(state: RenditionsState, document: Id<string>, cover: readonly C.ToCover[]): string {
   const facts = citedFacts(state.given.text, document);
   const reading = facts.ok ? String(facts.value.reading) : facts.code;
-  return sha256(written([reading, ...askedBy(cover).map(([key]) => key)]));
+  return sha256(written([MADE_AS, reading, ...askedBy(cover).map(([key]) => key)]));
 }
 
 type Unmade = { readonly why: C.CoverUnmade };
@@ -311,8 +314,11 @@ async function makeCover(
   const places = asked.map(({ place }) => place as Place);
   // What a member marked by eye may lie on a scan, whose words the page can hold again unseen.
   const bySight = asked.flatMap(({ place }, at) => (byHand.includes(place) ? [at] : []));
-  const made =
-    file === null ? TOO_LARGE : await redactFile(file, places, { declaredType: held.mediaType, bySight, together });
+  // Of a page that goes whole nobody said which address on it was meant, and a letterhead's stands on every page. Each
+  // address and number anywhere else was looked for by itself, and is asked for as a place of its own.
+  const mayStand = places.flatMap((place, at) => (isWholePage(place) ? [at] : []));
+  const options = { declaredType: held.mediaType, bySight, together, mayStand };
+  const made = file === null ? TOO_LARGE : await redactFile(file, places, options);
   if (!made.ok)
     return {
       why: {
@@ -341,6 +347,13 @@ async function makeCover(
   const isTold = !again.ok || again.found.some(({ words }) => toClean.letters.includes(bare(words)));
   return isTold ? { why: { by: "cleaning", code: "still_shown" } } : { ...copy, file: cleaned.bytes };
 }
+
+/** Whether a place is a page of a PDF, or all of a picture, and no part of it. */
+const isWholePage = (place: Place): boolean => {
+  if (place.at !== "extent") return place.at === "page";
+  const { kind, rect } = place.extent as { readonly kind?: unknown; readonly rect?: unknown };
+  return kind === "pdf-page" && rect === undefined;
+};
 
 /** What stands at the places asked, by its letters; the places at which nothing was found, which a member marked; and
  *  those that are the pieces of one thing, as a house number and its street in two cells are, by their indexes. */

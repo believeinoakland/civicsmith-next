@@ -3527,7 +3527,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.record-means": { en: "When this copy came in, how, and who gave it." },
   "screen.document.redact": { en: "Make a copy with parts covered" },
   "screen.document.redact-says": {
-    en: "The copy leaves out what you name, and says of each place why. The original stays as it is, for whoever may see it.",
+    en: "The copy leaves out what you name, and says of each place why. It also leaves out what the file says about itself, such as its author and title. The original stays as it is, for whoever may see it.",
   },
   "screen.document.redacted": { en: "This is a copy with parts covered." },
   "screen.document.refused-place": { en: "It is about number {number} of what you asked to cover." },
@@ -3626,7 +3626,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.show": { en: "Show" },
   "screen.document.shown-elsewhere": { en: "If the same words stand elsewhere in the document" },
   "screen.document.shown-elsewhere-allow": {
-    en: "Leave them readable there. Otherwise no copy is made until they are covered too.",
+    en: "Leave them readable there. Otherwise no copy is made until they are covered too. A street address, a number or a name among them counts by itself. What you cover as a home address or a way to reach somebody is never left readable, unless you cover a whole page. Words in a picture aren't found.",
   },
   "screen.document.sign-account": { en: "Sign how you captured it" },
   "screen.document.sign-account-not": {
@@ -3649,10 +3649,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.stay-means": { en: "Closes this, and opens nothing." },
   "screen.document.still-reading": { en: "The rest is still being read. It appears here as it comes." },
   "screen.document.still-shown": {
-    en: "Words you covered can still be read elsewhere in the copy, in this many places: {count}",
+    en: "Words you covered, or a name or a number among them, can still be read elsewhere in the copy, in this many places: {count}",
   },
   "screen.document.still-stands": {
-    en: "The words can still be read in these places. Cover each of them too, or say above that they may stay readable. What you say there of what is covered, and why, counts for each you add.",
+    en: "The words, or an address, a number or a name among them, can still be read in these places. Cover each of them too, or say above that they may stay readable, unless it is a home address or a way to reach somebody. What you say there of what is covered, and why, counts for each you add.",
   },
   "screen.document.stop-using": { en: "Stop using this copy" },
   "screen.document.stop-using-says": {

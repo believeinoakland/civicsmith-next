@@ -71,7 +71,7 @@ function blackDrawing(m: Markup): string {
   return `<svg xmlns="http://www.w3.org/2000/svg"${kept.join("")}><rect x="${x}" y="${y}" width="${w}" height="${h}"/></svg>`;
 }
 
-/** Takes its own details out of every picture whose details repeat a removed passage, or may. */
+/** Takes its own details out of every picture. */
 export async function stripPictures(parts: Parts, passages: Passages, leftOut: LeftOuts): Promise<void> {
   for (const name of parts.names()) {
     if (parts.isMarkup(name) || !PICTURE.test(name)) continue;
@@ -83,7 +83,7 @@ export async function stripPictures(parts: Parts, passages: Passages, leftOut: L
   }
 }
 
-/** Refuses a package in a picture of which a removed passage can still be found. */
+/** Refuses a package in a picture of which a removed passage can still be found, or any detail of its own. */
 export async function provePictures(parts: Parts, passages: Passages): Promise<void> {
   for (const name of parts.names()) {
     if (parts.isMarkup(name) || !PICTURE.test(name)) continue;

@@ -63,7 +63,7 @@ test("the thumbnail and stored data of a Word file never stay, and the copy says
   const r = copied(await redactFile(fixture("report.docx"), [para(2)]));
   const names = Object.keys(unzip(r.bytes));
   assert.ok(!names.some((n) => /thumbnail|customXml/.test(n)), names.join());
-  assert.deepEqual([...r.leftOut].sort(), ["program_data", "thumbnails"]);
+  assert.deepEqual([...r.leftOut].sort(), ["file_details", "program_data", "thumbnails"]);
   assert.doesNotMatch(textOf(unzip(r.bytes)["[Content_Types].xml"]!), /customXml/);
   assert.doesNotMatch(textOf(unzip(r.bytes)["_rels/.rels"]!), /thumbnail/);
 });
@@ -358,7 +358,7 @@ const pictureOf = (bytes: Uint8Array): Place => ({
   extent: { kind: "image", ref: "image", part: createHash("sha256").update(bytes).digest("hex") },
 });
 
-test("a picture whose details or whose file's name repeat a removed name loses them, and a picture nobody marked is told of", async () => {
+test("a picture loses its details, and its file's name where that repeats a removed name, and a picture nobody marked is told of", async () => {
   const picture = png(20, 10, () => [9, 200, 90], { comment: "Maria Gonzalez Ruiz at home" });
   const file = changed(fixture("report.docx"), {
     "word/media/Maria Gonzalez Ruiz.png": picture,
@@ -851,7 +851,7 @@ test("of what a workbook keeps beside its cells only what is on the list stays; 
   assert.doesNotMatch(textOf(now[sheet]!), /scenario/);
   assert.match(textOf(now[sheet]!), /<hyperlink ref="C3" location="Other!A1"\/>/);
   assert.match(textOf(now[sheet]!), /<extLst><ext uri="3"><id>\{1\}<\/id><\/ext><\/extLst><\/cfRule>/);
-  assert.match(textOf(now["docProps/custom.xml"]!), /^<Properties><property name="b">/);
+  assert.equal(textOf(now["docProps/custom.xml"]!), "<Properties></Properties>");
 
   // A chart, and a shape that shows a cell, keep what they say where they are drawn from plain ranges in which nothing
   // is covered; else a chart keeps nothing but where it is drawn from.
@@ -1161,7 +1161,6 @@ test("a figure shown rounded, and a cell's text that says its shown value again,
     ),
   );
   assert.match(holds(r.bytes), />98,765</);
-  assert.ok(!r.leftOut.includes("hidden_words"));
 });
 
 test("a removed name that names an element or an attribute, in no namespace of the format's or as none of it is, refuses the copy", async () => {

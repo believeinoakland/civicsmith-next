@@ -39,6 +39,7 @@ import {
   stripPictures,
 } from "./office-pictures.ts";
 import { clearTelling, without } from "./office-telling.ts";
+import { forgetWriters } from "./office-writers.ts";
 import { type OfficeFormat, Parts, UNPACKED_MOST } from "./package.ts";
 import type { Asked } from "./places.ts";
 import { digestOf } from "./platform.ts";
@@ -53,7 +54,7 @@ import {
   stretchesIn,
 } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
-import { type Copy, type Folded, fold, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { type Copy, type Folded, fold, type LeftOuts, MARK, type Passages, StillShown } from "./words.ts";
 import {
   type Attr,
   bare,
@@ -610,7 +611,7 @@ export async function redactOffice(
   const made = await whole.within((room) => copyOf(bytes, format, asked, passages, leftOut, { whole, room }, yieldNow));
   const { said, kinds, cutPieces, texts, cells, kept, lost, isKept } = made;
   // The copy is read as any file is read, and every element of it held against the original's.
-  const shownAt: Extent[] = [];
+  const still = new StillShown();
   const shown: Folded[] = [];
   const copied: Piece["kind"][] = [];
   let next = 0;
@@ -623,10 +624,7 @@ export async function redactOffice(
     copied.push(p.kind);
     // What may stand in sight may not in a comment, a deleted text or a hidden sheet.
     const isTold = isAside(p) ? passages.isIn(p.text) : passages.inShown(p.text);
-    if (isTold) {
-      whole.take(TAKEN_WEIGHT);
-      shownAt.push(p.place);
-    }
+    if (still.note(passages, p.place, p.text, isTold)) whole.take(TAKEN_WEIGHT);
     if (isTold ? allow : passages.inAllowed(p.text)) {
       const text = fold(p.text);
       whole.take(3 * text.letters.length);
@@ -648,11 +646,11 @@ export async function redactOffice(
   if (said.slice(next).some((one, i) => one !== null && !isGone(next + i))) throw unproven("copy_differs");
   if (cells.length) await proveCells(made.bytes, bytes, cells, kept, lost);
   // Where a passage is shown and may not be, there is no copy whatever its cells state.
-  const proof = { kinds: copied, shown: shownAt.length > 0 && !allow ? null : shown };
+  const proof = { kinds: copied, shown: still.stops(allow) ? null : shown };
   await whole.within((room) => proveHidden(made.bytes, format, proof, passages, room, yieldNow));
   return {
     bytes: made.bytes,
-    stillShown: shownOr(shownAt, allow),
+    stillShown: still.settled(allow),
     unread: unreadPictures(read.images && [...read.images, ...unlisted(read.images, made.others)], made.black),
   };
 }
@@ -853,6 +851,7 @@ async function copyOf(
   await dropParts(format, parts, strays, leftOut);
   if (telling) await clearWorkbook(format, parts, telling.isClean, leftOut);
   await dropWritten(parts, leftOut);
+  await forgetWriters(parts, leftOut);
   await stripPictures(parts, passages, leftOut);
   await renameParts(parts, black, passages, leftOut);
   await clearHidden(format, parts, known, passages, leftOut);
@@ -1242,6 +1241,8 @@ function* propertiesOf(m: Markup): Generator<{ readonly name: string; readonly e
   }
 }
 
+// Takes out every property of the file, whichever were asked for: nobody is shown them on a page, and who wrote a paper,
+// for whom and about what is often what was covered. Those asked for are looked for in the other hidden parts too.
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 async function removeProperties(
   format: OfficeFormat,
@@ -1250,7 +1251,6 @@ async function removeProperties(
   passages: Passages,
   leftOut: LeftOuts,
 ): Promise<void> {
-  if (!asked.size) return;
   const kind = format.startsWith("od") ? "odf" : "ooxml";
   const found = new Set<number>();
   const stated = await propertyParts(parts);
@@ -1268,8 +1268,13 @@ async function removeProperties(
           for (const t of m.textsIn(p.element.open, p.element.close))
             if (visible(textOf(m, t))) passages.add(index, textOf(m, t), false);
         }
-        e.put(p.element.from, p.element.to, "");
       }
+      // An OpenDocument file's stand in an element of their own within the outermost.
+      const isOdf = m.elements.at(0)?.local === "document-meta";
+      for (const x of m.elements)
+        if (isOdf ? x.parent?.local === "meta" && x.parent.parent?.index === 0 : x.parent?.index === 0)
+          e.put(x.from, x.to, "");
+      if (e.any) leftOut.add("file_details");
       if (e.any) await parts.write(name, m, e);
     });
   }

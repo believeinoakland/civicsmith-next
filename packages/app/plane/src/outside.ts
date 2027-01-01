@@ -85,8 +85,17 @@ export const redactor: Redactor = async (original, read, removals, shownElsewher
     read: async (offset: number, length: number) => (await read(offset, length)) ?? new Uint8Array(),
   };
   const places = removals.map(({ place }) => place);
-  const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere });
-  if (!made.ok) return { ...made, shownAt: made.shownAt as unknown as readonly JsonValue[] };
+  // No word of a member's leaves somebody's home address or telephone number readable elsewhere in the document.
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  const neverStand = removals.flatMap((one, at) => (/^(?:home_address|contact)$/.test(one.class) ? [at] : []));
+  const made = await redactFile(source, places, { declaredType: original.mediaType, shownElsewhere, neverStand });
+  if (!made.ok) {
+    const { ok, detail, place, shownAt } = made;
+    // Where words still stand in sight the member can cover them there too, and is told so.
+    // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+    const code = detail === "still_shown" && shownAt.length > 0 ? "still_shown" : made.code;
+    return { ok, code, detail, place, shownAt: shownAt as unknown as readonly JsonValue[] };
+  }
   const { bytes, mediaType, leftOut, unsought, stillShown, unread, followed } = made;
   const value = { bytes, mediaType, leftOut, unsought, stillShown, unread, followed };
   return {
