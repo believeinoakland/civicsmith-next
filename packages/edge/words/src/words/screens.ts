@@ -7,14 +7,21 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
+import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
+import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
+import { OUTCOME_SCREEN_WORDS } from "./outcome-screens.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
+import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
+import { PEOPLE_SCREEN_WORDS } from "./people-screens.ts";
 import { PICTURE_SCREEN_WORDS } from "./picture-screens.ts";
 import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
+import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
@@ -1811,7 +1818,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.account-by": { en: "what {member} saw" },
   "screen.question.account-of": { en: "What a member saw, told by" },
   "screen.question.accuses": {
-    en: "Nobody can conclude on this reading as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
+    en: "Nobody can conclude on this reading as it is worded, since these words can be read as saying whether somebody followed a rule, or as calling somebody a liar, guilty or the like: {words}.",
   },
   "screen.question.acts-stay": { en: "each act stays on the record" },
   "screen.question.add-document": { en: "Add a document" },
@@ -2653,7 +2660,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.question.theme-place": { en: "Place a passage in a theme" },
   "screen.question.themes": { en: "Themes its passages are in" },
   "screen.question.themes-cut": {
-    en: "There may be more themes than these: only the first {count} documents cited are looked up, and of each only so many connections.",
+    en: "There may be more themes than these: only the first {count} documents cited are looked up, for each only its first {count} themes, and of a long theme only a part.",
   },
   "screen.question.themes-newest": {
     en: "These are the newest themes. To place it in another, open the document and look for the theme there.",
@@ -3316,7 +3323,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-grades": {
     en: "The grade on a name says how the match was made: A by an identifier the source itself uses, down to D, a member's word. It says nothing about how far to trust the document.",
   },
-  "screen.document.names-in-part": { en: "Names could not be looked for in all of it" },
+  "screen.document.names-in-part": { en: "names could not be looked for in all of it" },
   "screen.document.names-means": {
     en: "Whom and what your team follows that this document names, and how each was matched.",
   },
@@ -3324,7 +3331,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.names-none-in-parts": {
     en: "Names were looked for in parts of it only, and none was matched to somebody or something your team follows.",
   },
-  "screen.document.names-not-looked": { en: "Names could not be looked for in it" },
+  "screen.document.names-not-looked": { en: "names could not be looked for in it" },
   "screen.document.names-not-there": { en: "Write the name as it stands in the passage you chose." },
   "screen.document.names-unasked": { en: "Nobody has had names looked for in it yet." },
   "screen.document.names-waiting": { en: "Names are being looked for in it." },
@@ -3369,7 +3376,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "The places your team works in name no records system yet, so there is none to choose.",
   },
   "screen.document.part-of-page": { en: "Part of page {page}" },
-  "screen.document.reader-refused": { en: "The program that reads pictures of pages refused it" },
+  "screen.document.reader-refused": { en: "because the program that reads pictures of pages refused it" },
   "screen.document.stated": { en: "What members state of it" },
   "screen.document.stated-back": { en: "Taken back" },
   "screen.document.stated-back-on": { en: "Taken back on" },
@@ -3818,7 +3825,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.contradiction.a-rule": { en: "A rule in the record" },
   "screen.contradiction.accept": { en: "Take what is recommended" },
   "screen.contradiction.accuses": {
-    en: "Nobody can conclude on this version as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
+    en: "Nobody can conclude on this version as it is worded, since these words can be read as saying whether somebody followed a rule, or as calling somebody a liar, guilty or the like: {words}.",
   },
   "screen.contradiction.an-amount": { en: "An amount in the record" },
   "screen.contradiction.around": { en: "Ask it around" },
@@ -4059,9 +4066,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.account.administrator": { en: "An administrator of your team" },
   "screen.account.cover": { en: "Your cover name" },
   "screen.account.cover-is": { en: "Your administrators know you as {cover}. Your work shows your handle, {member}." },
-  "screen.account.cover-unseen": {
-    en: "Your administrators gave you a name of their own when they invited you, your cover. Your work shows your handle.",
-  },
   "screen.account.device-address": {
     en: "It signs only at this web address of your team's Civicsmith. If the address ever changes, you register a new key there. What you signed before can still be checked.",
     protected: true,
@@ -4581,7 +4585,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.identity.save": { en: "Save who your team is" },
   "screen.identity.says": { en: "Optional. It shapes how members are welcomed, and limits nothing." },
   "screen.identity.seen-by": { en: "Who sees this" },
-  "screen.identity.seen-by-needed": { en: "Choose first who sees this." },
   "screen.identity.something-else": { en: "Something else" },
   "screen.identity.title": { en: "Who your team is" },
   "screen.identity.warning": {
@@ -9367,7 +9370,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.no-name": { en: "something with no name in the record yet" },
   "screen.subject.no-start": { en: "its start not stated" },
   "screen.subject.overdue-asks": {
-    en: "The day has passed, and nothing held here meets it. That is a question to look into. It does not say that anyone broke a rule.",
+    en: "The day has passed, and nothing that you can see here meets it. That is a question to look into. It does not say that anyone broke a rule.",
   },
   "screen.subject.page-before": { en: "The page before" },
   "screen.subject.page-means": { en: "Turns the pages of this list." },
@@ -11819,7 +11822,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.marking-way": { en: "Read how each part is marked, and confirm it" },
   "screen.case.marking-hint": { en: "This seems to be marked as what it isn't." },
   "screen.case.comment-accuses": {
-    en: "This comment says whether a rule was broken or followed, so the case can't carry it. Its writer can add it to the case's docket once the case is published.",
+    en: "This comment says whether a rule was broken or followed, or calls somebody a liar, guilty or the like, so the case can't carry it. Its writer can add it to the case's docket once the case is published.",
   },
   "screen.case.mend-acceptance": {
     en: "It is said where your team accepted the other team's finding, on the page of that case.",
@@ -12768,10 +12771,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.open-case": { en: "The published case" },
   "screen.docket.open-entry": { en: "Open the entry" },
   "screen.docket.open-public": { en: "The docket as anyone reads it" },
-  "screen.docket.origin": { en: "Where it came from (optional)" },
-  "screen.docket.origin-help": {
-    en: "As the public docket is to say it. If you leave it empty, it is the address your team took the document from.",
-  },
   "screen.docket.origin-is": { en: "Where it came from" },
   "screen.docket.origin-none": { en: "The address its document was taken from, if there is one" },
   "screen.docket.other-side-hidden": {
@@ -12953,9 +12952,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.tell-them": { en: "If you file this for somebody, tell them first:" },
   "screen.docket.told-contacts": {
     en: "These words read as a phone number or an address. An office's may stand, and no person's may:",
-  },
-  "screen.docket.told-copy": {
-    en: "It carries a copy of a document. Look through that document for a person's home address or phone number.",
   },
   "screen.docket.told-final": { en: "It can never be taken back." },
   "screen.docket.told-lacks-target": {
@@ -14389,9 +14385,16 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
+    | keyof typeof DOCKET_TOLD_SCREEN_WORDS
+    | keyof typeof GIVEN_SCREEN_WORDS
+    | keyof typeof OUTCOME_SCREEN_WORDS
+    | keyof typeof PEOPLE_SCREEN_WORDS
+    | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
+    | keyof typeof PAPER_SCREEN_WORDS
     | keyof typeof PICTURE_SCREEN_WORDS
     | keyof typeof PLAN_SCREEN_WORDS
+    | keyof typeof QUESTION_SCREEN_WORDS
     | keyof typeof RECIPE_GROUP_SCREEN_WORDS
     | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
@@ -14410,9 +14413,16 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
+  typeof DOCKET_TOLD_SCREEN_WORDS &
+  typeof GIVEN_SCREEN_WORDS &
+  typeof OUTCOME_SCREEN_WORDS &
+  typeof PEOPLE_SCREEN_WORDS &
+  typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
+  typeof PAPER_SCREEN_WORDS &
   typeof PICTURE_SCREEN_WORDS &
   typeof PLAN_SCREEN_WORDS &
+  typeof QUESTION_SCREEN_WORDS &
   typeof RECIPE_GROUP_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
@@ -14427,9 +14437,16 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
+  ...DOCKET_TOLD_SCREEN_WORDS,
+  ...GIVEN_SCREEN_WORDS,
+  ...OUTCOME_SCREEN_WORDS,
+  ...PEOPLE_SCREEN_WORDS,
+  ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
+  ...PAPER_SCREEN_WORDS,
   ...PICTURE_SCREEN_WORDS,
   ...PLAN_SCREEN_WORDS,
+  ...QUESTION_SCREEN_WORDS,
   ...RECIPE_GROUP_SCREEN_WORDS,
   ...RECIPE_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,

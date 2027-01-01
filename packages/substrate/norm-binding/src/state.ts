@@ -16,7 +16,7 @@ import {
   type NormKind,
   normOf,
 } from "@civicsmith/substrate-norms";
-import { dateGiven, eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { EXPUNGED } from "./tables.ts";
@@ -122,9 +122,20 @@ export class BindingState {
     );
   }
 
-  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. */
+  /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it; or did, till
+   *  what the call saw of it was withdrawn, so that what names it stays, with a day that isn't known. No act rests anything
+   *  new on one by this: it asks `isEvent`. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seesEvent(ctx: CallContext, event: unknown): boolean {
+    return (
+      this.isEvent(ctx, event) || (typeof event === "string" && eventWithdrawn(this.given.time, ctx, event).length > 0)
+    );
+  }
+
+  /** Whether the call sees the event as it stands now, so that something new may rest on it. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  isEvent(ctx: CallContext, event: unknown): boolean {
     return eventOf(this.given.time, ctx, event).ok;
   }
 

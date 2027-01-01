@@ -6,6 +6,7 @@ import type {
   DocumentLaid,
   Laid,
   NotReadCode,
+  QuestionRead,
   ReadBy,
   ReadThrough,
   RecordLooked,
@@ -26,6 +27,8 @@ type Gave = {
   readonly aside: boolean;
   /** The sentences that couldn't be read. */
   readonly sentences: readonly string[];
+  /** The days at one end that it surely doesn't speak of. */
+  readonly lacks?: QuestionRead["gave"][number]["lacks"];
 };
 /** What the looks and the keeper's writings come to: the ways they show a no; why each other gives none; `undone`, that
  *  an item found, not accounted for, says that the thing was undone or lost; `lost`, each other that does, with its day,
@@ -210,9 +213,15 @@ export const ownKept = (own: Own, by: NonNullable<AbsenceFrom["keeper"]>): Own =
   answers: true,
 });
 
+/** Why a keeper's writing that says in known words that the thing wasn't done counts for nothing by its days alone. It says
+ *  nothing against another that shows every day asked for, and then keeps nothing open. One that says it was done, holds a word
+ *  that isn't known, or was read by a machine alone may speak against it, and has another code. */
+const BY_DAYS_ALONE: ReadonlySet<NotReadCode> = new Set(["other_day", "day_unsettled"] as const);
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function silenceOf(a: Asked): Silence {
   const { absence } = a;
-  const gave: Gave[] = [];
+  const kepts: Gave[] = [];
   const why = new Set<NotReadCode>();
   const missing = new Set<Day>();
   const from = possible(absence.from, a.by, a.daysOf);
@@ -229,6 +238,7 @@ export function silenceOf(a: Asked): Silence {
     let off: NotReadCode | null = says ? says.why : "not_that_document";
     let aside = says?.aside ?? false;
     const sentences = says?.sentences ?? [];
+    let lacks: Gave["lacks"];
     if (!off) {
       if (last === null) off = until.ok ? "against_unknown" : until.why;
       else if (k.of.dated === null) off = "day_missing";
@@ -242,13 +252,22 @@ export function silenceOf(a: Asked): Silence {
       else {
         const says = (sentence: string) => by?.words.some((w) => termStands(sentence, w)) === true;
         const all = keptFor(partsOf(k.shows.words, own, a.reader), says, { dated: k.of.dated, first, last });
-        if (all === "first_unknown") off = from.ok ? "against_unknown" : from.why;
-        else if (all !== "every_day") off = all;
+        if (all.is === "first_unknown") off = from.ok ? "against_unknown" : from.why;
+        else if (all.is !== "every_day") off = all.is;
+        lacks = all.lacks;
       }
     }
-    if (off) gave.push({ by: k.laid, why: off, aside, sentences: off === "words_unknown" ? sentences : [] });
+    if (off)
+      kepts.push({
+        ...{ by: k.laid, why: off, aside, sentences: off === "words_unknown" ? sentences : [] },
+        ...(lacks !== undefined && { lacks }),
+      });
     else kept.push({ reads: "no", value: null, day: k.of.dated, against, by: { keeper: k.laid } });
   }
+  // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+  const gave: Gave[] = kepts.map((one) =>
+    kept.length > 0 && BY_DAYS_ALONE.has(one.why) ? { ...one, aside: true } : one,
+  );
 
   const silent: Shown[] = [];
   const oneFile = absence.listed === null;

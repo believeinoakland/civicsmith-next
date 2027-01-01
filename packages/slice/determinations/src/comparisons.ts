@@ -20,7 +20,7 @@ import { type Tells, tellingTo } from "./free-words.ts";
 import { isGone } from "./gone.ts";
 import type { DeterminationKept, NormKept } from "./kept.ts";
 import { eventGone, notesOf, toldTo } from "./removed.ts";
-import { eventNow, normKey, officeNow, sameAct } from "./spelling.ts";
+import { eventTold, normKey, officeNow, sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
@@ -260,7 +260,7 @@ export function comparisonRead(eyes: Eyes, { content, event, office }: Compariso
   const isKept = (row: C.RowAsked): boolean => row.note !== null && eyes.isNoteKept(row);
   return {
     ...content,
-    event: eventNow(state, event),
+    event: eventTold(eyes, event),
     office: officeNow(state, office),
     norms: content.norms.map((one) => {
       const [read = null] = readFor(state, ctx, { project: eyes.project, event, office } as ActOf, [

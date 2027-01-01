@@ -11,6 +11,7 @@ import { limitsUnder, within } from "./limits.ts";
 import { readOtherwise } from "./otherwise.ts";
 import { text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import { countsByWithdrawn } from "./withdrawn.ts";
 
 /** Whom a mark concerns: whoever is in those projects of `among` that `set` names, and in no other of them, `joint` being
  *  each limit of a document to several; and sees each of `papers`, by which that reading reads otherwise, so that nothing is
@@ -157,9 +158,19 @@ export function figuresMarked<Mark extends { readonly input: string; readonly re
     return now.length === held.size && now.every(([key]) => held.has(key));
   };
 
+  const counted = new Map<CallContext, boolean>();
+  /** How the figures read, told apart where that may be since an event was withdrawn, which those who never saw it aren't
+   *  told. */
+  const kindOf = (one: Judged): "as made" | "limit" | "withdrawn" | "figures" => {
+    if (one.otherwise === null) return "as made";
+    if (isOfLimit(one.otherwise)) return "limit";
+    const isByWithdrawn = counted.get(one.ctx) ?? countsByWithdrawn(state, one.ctx, calculation);
+    counted.set(one.ctx, isByWithdrawn);
+    return isByWithdrawn ? "withdrawn" : "figures";
+  };
   const answerOf = (set: readonly string[]) => {
     const one = readBy(set);
-    return one === null ? "unseen" : one.otherwise === null ? "as made" : isOfLimit(one.otherwise);
+    return one === null ? "unseen" : kindOf(one);
   };
   const all = [...new Set([...named, ...limits.flat().sort()])];
   if (readBy(all) === null) return alone();
@@ -174,7 +185,10 @@ export function figuresMarked<Mark extends { readonly input: string; readonly re
     // Past `APART_MAX` projects it may be none of the readings.
     const own = readBy(reading.set);
     if (own === null || !isSame(own) || !isConcerned(state, own.ctx, reading)) return false;
-    return isJointNow(reading) && readings.every((one) => isSame(one) || !isConcerned(state, one.ctx, reading));
+    const kind = kindOf(own);
+    return (
+      isJointNow(reading) && readings.every((one) => kindOf(one) === kind || !isConcerned(state, one.ctx, reading))
+    );
   });
   const joint = jointOf(among).map(([, limit]) => limit);
   const made: Marking[] = [];

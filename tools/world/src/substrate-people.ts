@@ -1,3 +1,4 @@
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { PEOPLE_PACKAGE, startPeople } from "@civicsmith/substrate-people";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { entitiesOf } from "./substrate-entities.ts";
@@ -18,6 +19,8 @@ export const peopleOf = starter("substrate-people", (w) => {
       organisations: organisationsOf(w),
       jurisdiction: w.jurisdiction,
       clock: w.clock,
+      activeMember: w.authority.activeMember,
+      memberSince: () => "2000-01-01T00:00:00.000Z" as Instant,
       linkKey: "a key removed links are marked under, of these tests",
     }),
   );

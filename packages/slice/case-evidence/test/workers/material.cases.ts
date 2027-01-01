@@ -234,7 +234,7 @@ export const Cases = casesObject({
       ],
     );
 
-    // What was removed says who could see it only while its bytes are held as something else yet.
+    // What was removed is gone for whoever could see it as it went, and for anybody else as one they can't see.
     const ground = { ground: "unlawful_to_hold" } as const;
     const remove = (document: string) =>
       w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
@@ -242,7 +242,7 @@ export const Cases = casesObject({
     assert.equal(await reads(w, draft, open.document, "bo"), "gone");
     assert.equal(await reads(w, draft, kept.document, "bo"), "unseen");
     await remove(kept.document);
-    assert.equal(await reads(w, draft, open.document, "bo"), "unseen");
+    assert.equal(await reads(w, draft, open.document, "bo"), "gone");
     assert.equal(await reads(w, draft, kept.document, "bo"), "unseen");
   },
 

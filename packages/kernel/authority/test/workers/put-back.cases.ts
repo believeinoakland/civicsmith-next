@@ -45,9 +45,14 @@ export const Cases = casesObject({
     await state.storage.deleteAll();
     const w = world(state);
     putBack(kernelStore, w.store, BY, copy);
-    assert.deepEqual(differing(state, copy), ["head/kernel-members/invitations", "head/kernel-members/claim"]);
+    assert.deepEqual(differing(state, copy), [
+      "head/kernel-members/covers",
+      "head/kernel-members/invitations",
+      "head/kernel-members/claim",
+    ]);
     assert.deepEqual(await w.look("session:fay", joinRequests, { project }), asked);
-    assert.deepEqual(await w.look("session:fay", rosterOf, {}), roster);
+    const withoutCovers = roster.map((one) => (one.founder ? one : { ...one, cover: null }));
+    assert.deepEqual(await w.look("session:fay", rosterOf, {}), withoutCovers, "the covers leave locked");
   },
 
   // canon:nf5aww — Ownership changes are recorded with the deciders and a reason

@@ -216,7 +216,7 @@ export const requestRecords: Screen<Reads, Memory> = {
   asks: (address, memory, _me, _beside, now) =>
     (isBegun(address.subject)
       ? {
-          ...askTexts(address.subject, asOwn(memory)),
+          ...askTexts(address.subject, asOwn(memory), now),
           ...(memory.routes !== null && {
             routes: look(OPS.procedureGuides, { action: memory.routes, own: true, after: null, limit: 200 }),
           }),

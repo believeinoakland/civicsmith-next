@@ -456,8 +456,8 @@ export type PhotoCopy = {
   readonly pixels: Sha256Hex | null;
 };
 
-/** Why no copy can be made, and signing must wait: `found/images`' code. Of a photo whose format cannot be covered, the
- *  way on is another file of the same photo, or not to rely on it. */
+/** Why no copy can be made, and signing must wait: `found/images`' code; of an empty file `not-a-cleanable-format`. Of a
+ *  photo whose format cannot be covered, the way on is another file of the same photo, or not to rely on it. */
 // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 export type CopyUnmade = CoverCode | CleanCode | StripCode | PixelsRefusal["code"];
 
@@ -1000,6 +1000,7 @@ export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace 
  *  The document itself stays as it is. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type CoveredCopy = {
   readonly digest: Sha256Hex;
   readonly bytes: number;
@@ -1008,6 +1009,10 @@ export type CoveredCopy = {
   readonly leftOut: readonly LeftOutOfCopy[];
   readonly unsought: readonly ToCover[];
   readonly unread: readonly AsData<Extent>[];
+  /** Where something that is covered elsewhere in it can still be read, which stopped no copy (`Redacted.stillShown` of
+   *  `found/redaction`): the last word of a name by itself, a name that was let stand, or an address on a page that goes
+   *  whole. A member looks there, and may mark it too. `null` for a copy made before this was kept: it isn't known. */
+  readonly stillShown: readonly AsData<Extent>[] | null;
   /** Of a page of a PDF, the places covered of which the page still shows how wide the words were, or may, so that whoever
    *  knows an address for one of a few could measure which: every one whose line isn't shown to stand free, as that of a
    *  sentence does (`Redacted.followed` of `found/redaction`). In a table, a form, a box, a block of its own or a page of two

@@ -131,6 +131,14 @@ export const setPairingPublished: typeof C.setPairingPublished = authoredOp({
   parse: args.pairingArgs,
 });
 
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const giveCover: typeof C.giveCover = authoredOp({
+  name: "give_cover",
+  classes: SESSION,
+  weight: TERMINAL,
+  parse: args.memberAndCover,
+});
+
 export const recordHostingHolder: typeof C.recordHostingHolder = authoredOp({
   name: "record_hosting_holder",
   classes: SESSION,

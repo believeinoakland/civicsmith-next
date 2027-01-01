@@ -251,6 +251,9 @@ export const transitionsOf: typeof C.transitionsOf = lookOp("transitions_of", pa
 export const parseArising = parser<Args<typeof C.arisingIn>>({ matters: "list", asOf: "text" });
 export const arisingIn: typeof C.arisingIn = lookOp("obligations_arising_in", parseArising);
 
+export const parseStartedByEvent = parser<Args<typeof C.startedByEvent>>({ event: "text", asOf: "text" });
+export const startedByEvent: typeof C.startedByEvent = lookOp("occurrences_started_by_event", parseStartedByEvent);
+
 // ---- money set against an obligation ----
 
 export const parseSetAgainst = parser<Args<typeof C.setAgainst>>({ obligation: "text", period: "any" });

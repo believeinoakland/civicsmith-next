@@ -104,6 +104,7 @@ function fillingBlanks(view: TextView, text: Text | null, blanks: readonly Blank
   return subsection(
     "screen.send.blanks",
     note(said("screen.send.blanks-says")),
+    text === null ? note(said("screen.send.change-kept")) : null,
     ...blanks
       .filter(isOpen)
       .map((one) => layout("stack", fieldOf(one), one.value === null ? small(blankFilled(view, one)) : null)),
@@ -279,10 +280,11 @@ export function changingText(view: TextView, action: Action, text: Text): View |
   const shown = blanksIn(words ?? "", [...text.blanks, ...missingFrom(text.blanks, before)]);
   return subsection(
     "screen.send.change",
+    note(said("screen.send.change-kept")),
     field({
       name: `words-${fieldKey(text)}`,
       label: "screen.send.words",
-      help: "screen.send.words-help",
+      help: ["screen.send.words-help", "screen.send.words-blanks"],
       takes: "lines",
       ownWords: true,
       starts: words ?? "",
@@ -455,7 +457,7 @@ function whatFor({ memory, remember }: TextView): View {
 /** The template it starts from: one of those offered, by its latest version unless the member takes another. */
 // canon:qjcerb — A template is offered only after a member has chosen the act
 // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
-function whichTemplate(view: TextView, { templates }: Before): View {
+function whichTemplate(view: TextView, { templates, blanks }: Before): View {
   const { memory, readings, remember } = view;
   const { template: chosen } = memory;
   const one = templates.find(({ template }) => template === chosen?.id);
@@ -506,7 +508,7 @@ function whichTemplate(view: TextView, { templates }: Before): View {
           one.versions.find(({ version }) => version === chosen.version)?.needsReview === true
             ? needsReview(one.origin)
             : null,
-          state(asked(readings.template), ({ versions }) => templateShown(versions, chosen.version)),
+          state(asked(readings.template), ({ versions }) => templateShown(versions, chosen.version, blanks)),
         ),
   );
 }
@@ -591,7 +593,7 @@ function beginning(view: TextView, action: Action, given: Before): View {
           field({
             name: wordsIn,
             label: "screen.send.words",
-            help: "screen.send.words-help",
+            help: ["screen.send.words-help", "screen.send.words-blanks"],
             takes: "lines",
             ownWords: true,
             ...(from === "record" && {

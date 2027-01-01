@@ -187,7 +187,7 @@ export const Cases = casesObject({
   },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "what an entry was learned from is read once its item was cleared, unread with it, and left out once it was expunged":
     async (state, env) => {

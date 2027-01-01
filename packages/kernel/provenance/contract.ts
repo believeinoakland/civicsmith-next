@@ -41,7 +41,11 @@ import {
   authoritiesHeld as authoritiesHeldImpl,
   authoritiesRecorded as authoritiesRecordedImpl,
 } from "./src/authorities.ts";
-import { isCopyStated as isCopyStatedImpl, observationSound as observationSoundImpl } from "./src/chain.ts";
+import {
+  isCopyStated as isCopyStatedImpl,
+  isOfficeName as isOfficeNameImpl,
+  observationSound as observationSoundImpl,
+} from "./src/chain.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import {
@@ -55,6 +59,7 @@ import { isTeamsCopy as isTeamsCopyImpl } from "./src/holding.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
+  arrivalStated as arrivalStatedImpl,
   awaitingDetermination as awaitingDeterminationImpl,
   receiptsAt as receiptsAtImpl,
   receiptsOf as receiptsOfImpl,
@@ -275,10 +280,19 @@ export type FetchSeen = Omit<Fetch, "directedBy"> & {
 
 // ---- where received material came from ----
 
-/** The giver, as the member who brought the material in stated them: that member's words, and no evidence of their own
- *  truth. A giver to be kept unnamed is stated as the record is to show them. */
+/** Who gave it, as the member who brought it in was asked: an office or a public body, a person, or nobody, the member
+ *  having taken it from a public place themselves. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
-export type StatedGiver = { readonly source: "stated"; readonly giver: string };
+export type GivenAs = "office" | "person" | "no_one";
+/** The giver, as the member who brought the material in stated them: that member's words, and no evidence of their own
+ *  truth. A giver to be kept unnamed is stated as the record is to show them. `gave` is who that was, where the member
+ *  was asked and said: of an office the words are its name. It is absent of every receipt recorded before this was
+ *  asked, and where it isn't. It names nobody, so it stays with the receipt where the words leave it. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export type StatedGiver = { readonly source: "stated"; readonly giver: string; readonly gave?: GivenAs };
+/** Whether words can be an office's name, as an office that gave something is stated: one line that isn't blank, of at most
+ *  200 characters. */
+export const isOfficeName: (words: string) => boolean = isOfficeNameImpl;
 /** A sender with no name, identified by the receipt the doorbell gave their knock: its id, never a secret of the
  *  sender's or a way to reach them. */
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
@@ -338,13 +352,14 @@ export type OwnBrowser = {
 export type ReceivedSource = StatedGiver | UnnamedSender | OwnBrowser;
 
 /** In a team's copy put back, where material received before came from: that someone gave it, stated by the member or
- *  with no name (`was`). Who is not here until a part of that copy that holds it is opened (`provenanceLocked`), and
+ *  with no name (`was`), and `gave` as the giver stated has it. Who is not here until a part of that copy that holds it is opened (`provenanceLocked`), and
  *  after a reduced copy never; which of the two it will be can't be told. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export type GiverNotCarried = {
   readonly source: "not_carried";
   readonly was: (StatedGiver | UnnamedSender)["source"];
+  readonly gave?: GivenAs;
 };
 
 // ---- what a capturing component observed ----
@@ -713,6 +728,22 @@ export const recordReceipt: (
 // canon:pspvfz — Provenance
 export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha256Hex) => readonly Receipt[] =
   receiptsOfImpl;
+
+/** What the member who brought an arrival in wrote of it: where it came from; the custody notes of what was held in hand;
+ *  and, of a record made or obtained in person, when, with what or where, and their word; each `null` for none.
+ *  `isHere` is false where any of these words are in a part of a copy put back that isn't opened. */
+export type ArrivalStated = {
+  readonly source: Receipt["source"];
+  readonly custody: string | null;
+  readonly made: { readonly at: Instant; readonly deviceOrSetting: string; readonly attestation: string } | null;
+  readonly isHere: boolean;
+};
+/** Takes provenance's handle, a document and the instant of one arrival of it, and returns what was written of that one,
+ *  as the last receipt of the document up to that instant states it, which states every arrival that said the same as
+ *  the one before; `null` where there is none. Internal: it applies no sight. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export const arrivalStated: (provenance: Provenance, document: Id<string>, at: Instant) => ArrivalStated | null =
+  arrivalStatedImpl;
 
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually

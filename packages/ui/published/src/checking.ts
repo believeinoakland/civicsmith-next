@@ -6,6 +6,7 @@ import { caseRatifyStatement, sha256Hex, verifySshsig } from "@civicsmith/found-
 import type { CasePage, CheckerPage, FingerprintPage } from "@civicsmith/slice-public-read";
 import {
   called,
+  changed,
   checked,
   field,
   form,
@@ -158,12 +159,33 @@ export const checkButton = (page: CasePage, answer: (came: SignatureCheck) => vo
     does: async () => answer(await checkSignature(page)),
   });
 
+/** Beside the files of a withdrawn edition: that it was withdrawn, and when, with the way to the entry that says why; and
+ *  that the complete edition, which is fixed by its digest, can't say so itself, with the docket's address to hand on. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+const withdrawnNote = ({ case: id, standing }: CasePage["edition"]): ViewPart => {
+  const stamp = standing.stamps.find(({ is }) => is === "withdrawn");
+  return stamp === undefined
+    ? null
+    : layout(
+        "note",
+        sentences(
+          line(
+            changed(codeWord("public-docket", stamp.is)),
+            moment(stamp.at),
+            link(entryAddress({ case: id, entry: stamp.entry }), said("screen.published.stamp-entry")),
+          ),
+          said("screen.published.complete-withdrawn"),
+          link(docketAddress(id), said("screen.published.to-docket")),
+        ),
+      );
+};
 /** The files of the edition, to take away: the complete edition, and the case file's parts; and the files that a check
  *  of these will miss, since they were deleted from it, each with the entry that says why. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export const filesOf = ({ edition, caseFile: { archives, filesDeleted } }: CasePage): View =>
   together(
+    withdrawnNote(edition),
     layout(
       "links",
       link(completeAddress(edition.case, edition.edition), withIcon("document", said("screen.published.complete"))),

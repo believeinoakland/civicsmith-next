@@ -19,7 +19,7 @@ import {
   expunged,
   facts,
   field,
-  gap,
+  form,
   identifier,
   layout,
   list,
@@ -488,6 +488,27 @@ const cameBy = ({ through, invitedBy }: RosterEntry): View =>
         invitedBy === null ? null : [called(" · "), said("screen.members.invited-by"), space, memberNamed(invitedBy)],
       );
 
+/** Giving a cover to a member who has none here, as after a reduced copy was put back. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+// canon:c8qt8r — A cover is a distinguishing label, never a legal name
+function givingCover(who: string): View {
+  const name = `cover-${who}`;
+  return subsection(
+    "screen.members.cover-give",
+    form(
+      layout("note", said("screen.members.cover-give-before")),
+      field({ name, label: "screen.members.cover-ask", help: "screen.members.cover-give-means", takes: "line" }),
+      act(OPS.giveCover, {
+        key: who,
+        args: ({ typed }) =>
+          typed(name).trim() === ""
+            ? { missing: "screen.setup.cover-needed" }
+            : { member: who, cover: typed(name).trim() },
+      }),
+    ),
+  );
+}
+
 /** Everything an administrator is told of a member, and may do. */
 // canon:3k91tn — Members
 // canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
@@ -499,7 +520,7 @@ export function oneMember(view: Administering, one: RosterEntry, administrators:
     facts([
       ["screen.members.is", said(standing(one))],
       // canon:0p9vnr — Names and the roster
-      ["screen.members.cover", cover === null ? gap("withheld") : called(cover)],
+      ["screen.members.cover", cover === null ? quiet(said("screen.members.cover-none")) : called(cover)],
       ["screen.members.came", cameBy(one)],
       [
         "screen.members.projects",
@@ -508,6 +529,7 @@ export function oneMember(view: Administering, one: RosterEntry, administrators:
           : line(...projects.map((id) => projectNamed(id, roster.is === "read" ? roster.value.each : []))),
       ],
     ]),
+    active && cover === null ? givingCover(who) : null,
     subsection(
       "screen.members.may",
       !active || administrator

@@ -16,7 +16,7 @@ import {
 import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { movesSeen } from "@civicsmith/slice-question-reading";
-import { eventMovesSeen, eventOf } from "@civicsmith/substrate-time";
+import { eventMovesSeen, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { bundleReplaced, type Cites, documentOf, machineWrote, makeBundle, type Said } from "./bundles.ts";
 import { evidenceJudged, type Given, piecesTaken, SUCCESS_RECORDS_MAX } from "./evidence.ts";
@@ -165,10 +165,11 @@ function flagsLeft(
       isTold(state, seenBy(whole, all), one),
   );
 }
-const isOfTime = ({ cause }: Flagged): boolean => cause === "date_moved" || cause === "participant_corrected";
+const isOfTime = ({ cause }: Flagged): boolean =>
+  cause === "date_moved" || cause === "participant_corrected" || cause === "event_withdrawn";
 
-/** Whether a call may be told of one event under a flag: of a moved day or a corrected participant, as time answers; of
- *  an act on a question, as the question's owner does; and of anything else where it sees what set the flag. */
+/** Whether a call may be told of one event under a flag: of a moved day, a corrected participant or an event withdrawn, as
+ *  time answers; of an act on a question, as the question's owner does; and of anything else where it sees what set the flag. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
 function isTold({ given: { time, reading } }: State, showing: Showing, { source, cause, at }: Flagged): boolean {
@@ -265,10 +266,10 @@ export async function readRun(state: State, ctx: CallContext, { success }: { rea
   return read.ok ? accept({ success: read.value }) : read;
 }
 
-/** An event by the one id it has now, since two found to be one keep both. */
-const eventIdOf = (state: State, id: unknown): string => {
-  const held = eventOf(state.given.time, state.given.whole(), id);
-  return held.ok ? held.value.id : String(id);
+/** An event by the one id it has now, since two found to be one keep both; one withdrawn since has it still. */
+const eventIdOf = ({ given: { time, whole } }: State, id: unknown): string => {
+  const held = eventOf(time, whole(), id);
+  return held.ok ? held.value.id : (eventWithdrawn(time, whole(), String(id))[0]?.event ?? String(id));
 };
 
 const LIST = "successes";

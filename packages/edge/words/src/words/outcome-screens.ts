@@ -1,0 +1,33 @@
+// The sentences of why an outcome, a paper held against a question, or a case prepared anew stands as it does,
+// whichever page draws them. They are no package's code; `screens.ts` takes them in.
+//
+// canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
+// canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
+
+import type { ScreenWord } from "./outside/screens.ts";
+
+// canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
+export const OUTCOME_SCREEN_WORDS = {
+  "screen.case.needs-nothing-rule-waits": {
+    en: "Every check was made, and nothing stops this edition. A rule put into it isn't stated yet, since a finding that it rests on isn't published yet.",
+  },
+  "screen.case.rule-after-publication": {
+    en: "A rule goes into a case once the finding that it rests on is published. Put it into an edition that is made after that.",
+  },
+  "screen.case.rule-next-edition": {
+    en: "Its finding is first published with this edition. The rule can go into the next one: publish this one, then put it in.",
+  },
+  "screen.case.say-who-gave": { en: "Say who gave it" },
+  "screen.case.withdrawn-says": {
+    en: "The edition published from this draft was withdrawn. It stays public, marked as withdrawn, and its docket says why.",
+  },
+  "screen.project.case-withdrawn": { en: "Every published edition of it was withdrawn." },
+  "screen.project.case-withdrawn-some": { en: "Withdrawn:" },
+  "screen.project-dashboard.published-withdrawn": { en: "Published: {count}, of which withdrawn: {withdrawn}" },
+  "screen.matter.ask-with-day": {
+    en: "To have every day counted, ask the office to write “on or before” or “up to and including”, and then",
+  },
+  "screen.matter.doesnt-cover": { en: "It doesn't cover" },
+  "screen.matter.doesnt-cover-from": { en: "It doesn't cover the days from" },
+  "screen.matter.doesnt-cover-to": { en: "to" },
+} as const satisfies Record<string, ScreenWord>;

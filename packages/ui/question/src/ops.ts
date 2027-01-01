@@ -126,7 +126,7 @@ type Owned = Pick<
   Pick<typeof entities, "labelsOf"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof obligations, "namesOfObligations" | "occurrencesOf"> &
-  Pick<typeof ties, "connectionsOf" | "placeInTheme" | "readTheme" | "themes"> &
+  Pick<typeof ties, "placeInTheme" | "readTheme" | "themes" | "themesOf"> &
   Pick<typeof feed, "askForCheck" | "checksOf">;
 
 /** Every op of this screen, by the name its contract exports it under. */
@@ -150,7 +150,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   compareVersionsOf: opRef("compare_versions_of"),
   conclude: opRef("conclude_for_project"),
   concludeQuestion: opRef("conclude_question"),
-  connectionsOf: opRef("connections_of"),
   contentOfDocument: opRef("content_of_document"),
   courtNotice: opRef("court_notice"),
   declineStep: opRef("decline_step"),
@@ -234,6 +233,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   takeUpHypothesisForTeam: opRef("take_up_hypothesis_for_team"),
   takeUpQuestion: opRef("take_up_question"),
   themes: opRef("themes"),
+  themesOf: opRef("themes_of"),
   toldOfCourt: opRef("told_of_court"),
   unreferStep: opRef("unrefer_step"),
   versionsOf: opRef("versions_of"),

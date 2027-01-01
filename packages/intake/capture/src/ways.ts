@@ -29,11 +29,13 @@ import { accept, pageOf, refuse } from "./values.ts";
 const arrivedOf = (state: State, one: ArrivalRow): C.Arrived => ({
   arrival: one.arrival,
   at: one.at,
+  stated: one.receiptAt,
   by: one.by,
   came: one.came,
   from: one.from,
   fromCopy: one.came === "unpacked" ? cutFromCopy(state, one) : null,
   signedIn: one.signedIn,
+  name: one.name,
   address: one.came === "register_part" ? null : one.address,
   addressCut: one.cut,
 });

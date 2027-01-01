@@ -19,6 +19,7 @@ import { asked, choosingAtOnce, small } from "./parts.ts";
 import { lookedFor } from "./plan-looking.ts";
 import { missing, reasonOf, worded } from "./plan-parts.ts";
 import type { Option, PlanView, Whom, Writing } from "./plan-seen.ts";
+import { besideChosen, besideFound } from "./told-apart.ts";
 
 type To = Taken<"writeOption">["states"]["to"];
 const WHOM = [
@@ -52,6 +53,7 @@ function wordsHeld(was: Option | undefined, { whom }: Writing) {
 }
 
 // canon:01a54q — An action is addressed to a role, never to a private individual
+// canon:b2hfhj — There is one entity per person across every role and every source
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
 export function whomTo(
   { readings }: PlanView,
@@ -100,21 +102,27 @@ export function whomTo(
       : to !== null
         ? together(
             small(said(body.label)),
-            chosenRow("whom", to.name === "" ? said("screen.matter.somebody") : called(to.name), () =>
-              remake({ to: null }),
+            chosenRow(
+              "whom",
+              to.name === "" ? said("screen.matter.somebody") : called(to.name),
+              () => remake({ to: null }),
+              besideChosen(readings.toApart),
             ),
           )
         : lookedFor(writing, remake, {
             ...{ slot: "whom", label: body.label, help: "screen.plan.whom-help", found: asked(readings.subjects) },
-            all: ({ items, next }) => ({
-              isWhole: next === null,
-              offered: items
-                .filter(({ kind }) => (body.kinds as readonly string[]).includes(kind))
-                .map(({ id, label, kind }) => ({
-                  ...{ key: String(id), shown: called(label), says: said(codeWord("entities", kind)) },
-                  take: () => remake({ to: { id: String(id), name: label }, sought: null }),
-                })),
-            }),
+            all: (found) => {
+              const beside = besideFound(found);
+              return {
+                isWhole: found.next === null,
+                offered: found.items
+                  .filter(({ kind }) => (body.kinds as readonly string[]).includes(kind))
+                  .map((one) => ({
+                    ...{ key: String(one.id), shown: called(one.label), says: beside(one) },
+                    take: () => remake({ to: { id: String(one.id), name: one.label }, sought: null }),
+                  })),
+              };
+            },
           }),
     body === null || whom === "office" ? null : text("role", "screen.start-action.role"),
     whom === "press" ? text("holder", codeWord("action", "holder")) : null,

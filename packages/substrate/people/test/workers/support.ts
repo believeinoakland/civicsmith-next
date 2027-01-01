@@ -16,6 +16,7 @@ import {
   declareIdKind,
   type Heading,
   type Id,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
@@ -252,6 +253,11 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
+/** The members of the team, by their handles. */
+const MEMBERS: ReadonlySet<string> = new Set(
+  Object.values(CALLERS).flatMap((one) => (one.class === "interface" ? [one.caller] : [])),
+);
+
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [PROJECT_B], skeleton: [], administers: false },
@@ -286,6 +292,10 @@ export type World = {
   readonly hypotheses: Set<string>;
   /** Sources the source reader holds, each with the actors who may see it. */
   readonly sources: Map<string, readonly string[]>;
+  /** Members who have left the team since. */
+  readonly left: Set<string>;
+  /** When each who joined later than the rest did. */
+  readonly joined: Map<string, Instant>;
   /** What binds people, as the obligations fake answers. */
   readonly bindings: Map<string, readonly Binding[]>;
   /** Puts another file in the place of a document's own, by the act that expunged the document named, as the removal of a
@@ -473,6 +483,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerLineReader(money, lineReader(organisations)));
   value(registerHypothesisTest(organisations, (id) => hypotheses.has(id)));
+  const left = new Set<string>();
+  const joined = new Map<string, Instant>();
   const start: PeopleStart = {
     store: value(bindPackage(store, PEOPLE_PACKAGE)),
     ops: value(bindOpsPackage(ops, PEOPLE_PACKAGE)),
@@ -483,6 +495,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     organisations,
     jurisdiction: () => current,
     clock,
+    activeMember: (member) => MEMBERS.has(member) && !left.has(member),
+    memberSince: (member) =>
+      joined.get(member) ?? (MEMBERS.has(member) ? ("2000-01-01T00:00:00.000Z" as Instant) : null),
     linkKey: options.linkKey ?? "a key links' fingerprints are made under, of these cases",
   };
   const people = value(startPeople(start));
@@ -530,6 +545,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ctx,
     hypotheses,
     sources,
+    left,
+    joined,
     bindings,
     heldFor,
     inside,

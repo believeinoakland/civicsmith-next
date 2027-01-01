@@ -4,17 +4,34 @@
 
 import { codeWord, say } from "@civicsmith/edge-words";
 import type { FaceLine } from "@civicsmith/slice-filings";
-import { called, day, expunged, moment, type Phrase, said, together, type View, written } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  called,
+  day,
+  expunged,
+  identifier,
+  look,
+  moment,
+  type Phrase,
+  type Reading,
+  refreshed,
+  said,
+  together,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
 import type { DueTold } from "./due.ts";
-import type { Answer } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { valueOf } from "./parts.ts";
 import type { Approval, Exhibit } from "./text-seen.ts";
 
 /** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
- *  name or a code; a day; or an instant. */
+ *  name or a code; a fingerprint, which a machine checks; a day; or an instant. */
 export type Bit =
   | { readonly word: Phrase }
   | { readonly theirs: string | null }
   | { readonly name: string }
+  | { readonly id: string }
   | { readonly day: string }
   | { readonly at: string };
 export type Printed = readonly Bit[];
@@ -29,9 +46,11 @@ const bitShown = (bit: Bit): View =>
         : written(bit.theirs)
       : "name" in bit
         ? called(bit.name)
-        : "day" in bit
-          ? day(bit.day)
-          : moment(bit.at);
+        : "id" in bit
+          ? identifier(bit.id)
+          : "day" in bit
+            ? day(bit.day)
+            : moment(bit.at);
 /** A printed line on the page. */
 export const lineShown = (bits: Printed): View =>
   together(...bits.flatMap((bit, nth) => (nth === 0 ? [bitShown(bit)] : [called(" "), bitShown(bit)])));
@@ -44,9 +63,11 @@ const bitTold = (bit: Bit): string =>
       ? (bit.theirs ?? plain("screen.letter.words-gone"))
       : "name" in bit
         ? bit.name
-        : "day" in bit
-          ? bit.day
-          : bit.at.slice(0, 10);
+        : "id" in bit
+          ? bit.id
+          : "day" in bit
+            ? bit.day
+            : bit.at.slice(0, 10);
 /** The same in the file. */
 export const lineTold = (bits: Printed): string => bits.map(bitTold).join(" ");
 
@@ -59,6 +80,48 @@ export function dueBits(told: DueTold): Printed {
     ...(nth === 0 ? [] : [word("screen.letter.or")]),
     { day: String((one as { readonly value: string }).value).slice(0, 10) },
   ]);
+}
+
+type CalledOutside = Answer<"calledOutside">;
+/** What documents are called in words that leave the team, as it was read, so many at a time. */
+export type Outside = { readonly [part: `outside:${number}`]: Reading<CalledOutside> | undefined };
+/** The most that one asking takes (`FILINGS_PAGE_MAX` of `slice/filings`). */
+const AT_ONCE = 200;
+/** Asks it of each of these, once. */
+export function askOutside(documents: readonly string[]): {
+  readonly [part: `outside:${number}`]: Ask<CalledOutside>;
+} {
+  const all = [...new Set(documents)];
+  return Object.fromEntries(
+    Array.from({ length: Math.ceil(all.length / AT_ONCE) }, (_, nth) => [
+      `outside:${nth}`,
+      refreshed(look(OPS.calledOutside, { documents: all.slice(nth * AT_ONCE, (nth + 1) * AT_ONCE) })),
+    ]),
+  );
+}
+const partsOf = (read: object): readonly Reading<CalledOutside>[] =>
+  Object.entries(read).flatMap(([key, part]) => (key.startsWith("outside:") && part !== undefined ? [part] : []));
+const outsideOf = (read: Outside, id: string): CalledOutside[number] | undefined =>
+  partsOf(read)
+    .flatMap((part) => valueOf(part) ?? [])
+    .find(({ document }) => document === id);
+/** What of it is still to come, or can't be had; `undefined` once all was read, or what this one document is called. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function outsideToCome(read: Outside, id: string | null = null): Reading<unknown> | undefined {
+  if (id !== null && outsideOf(read, id) !== undefined) return undefined;
+  const parts = partsOf(read);
+  return parts.length === 0 ? { is: "waiting" } : parts.find(({ is }) => is !== "read");
+}
+/** What a document is called there: its file's name, else its address; `null` where neither may be told, or isn't known. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function outsideNamed(read: Outside, id: string): string | null {
+  const one = outsideOf(read, id);
+  if (one === undefined) return null;
+  const { name, address, linkKept } = one;
+  return (
+    name ??
+    (linkKept && address !== null ? plain({ key: "screen.letter.link-kept", values: { site: address } }) : address)
+  );
 }
 
 /** What a document is called. */
@@ -148,7 +211,11 @@ export function printed(line: FaceLine, named: Named): Printed {
 
 /** Who approved something, as they chose to be credited. */
 export const creditSaid = (credit: Approval["stamp"]["author"]): Bit =>
-  "name" in credit ? { name: credit.name } : word(codeWord("basis", credit.level));
+  !("name" in credit)
+    ? word(codeWord("basis", credit.level))
+    : credit.name === null
+      ? word("screen.letter.cover-not-shown")
+      : { name: credit.name };
 
 /** What the stamp says: the team and what it has at stake; who wrote it and when; the bar of its project; and the digest
  *  by which anybody can check the bytes. */
@@ -183,7 +250,9 @@ export function stamped({ stamp }: Pick<Approval, "stamp">): readonly Printed[] 
         ],
     [
       word("screen.letter.digest"),
-      sha256 === null ? word("screen.letter.digest-gone") : { name: `${String(sha256)} (${Number(bytes)})` },
+      ...(sha256 === null
+        ? [word("screen.letter.digest-gone")]
+        : [{ id: String(sha256) }, { name: `(${Number(bytes)})` }]),
     ],
   ];
 }
@@ -207,12 +276,16 @@ export function topLine(words: string): string | null {
   return isHeading && line !== "" && line.length <= 120 ? line : null;
 }
 
+/** Whether the file would print a cover that isn't told here, as to anybody but whoever approved it. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const isCoverUntold = ({ stamp: { author } }: Pick<Approval, "stamp">): boolean =>
+  "name" in author && author.name === null;
 /** The file a member sends: whose it is, what is printed before the words, the words, the exhibits, and at the foot the
  *  exact text that the stamp is of, so that whoever gets it can check it. `null` where the approved file isn't there to
- *  be read. Of a records request the line it begins with stands above everything else too. */
+ *  be read, or would print a cover that isn't told here. Of a records request the line it begins with stands above everything else too. */
 export function fileText(approval: Approval, named: Named, isRequest = false): string | null {
   const { file, text } = approval;
-  if (file === null || text === null) return null;
+  if (file === null || text === null || isCoverUntold(approval)) return null;
   const first = isRequest ? topLine(file.words) : null;
   const parts: readonly (readonly string[])[] = [
     first === null ? [] : [first],
@@ -228,16 +301,18 @@ export function fileText(approval: Approval, named: Named, isRequest = false): s
   ];
   return inParts(parts);
 }
-/** The documents that such a file names. */
-export const documentsNamed = ({ file }: Pick<Approval, "file">): readonly string[] =>
-  file === null
+/** The documents that such a file names, or what is left of it. */
+export function documentsNamed({ file, left }: Pick<Approval, "file" | "left">): readonly string[] {
+  const of = file ?? left;
+  return of === null
     ? []
     : [
-        ...file.exhibits.map(({ piece }) => String(piece.document)),
-        ...file.lines.flatMap((one) =>
+        ...of.exhibits.map(({ piece }) => String(piece.document)),
+        ...of.lines.flatMap((one) =>
           one.line === "contestable" ? one.exhibits.map(({ document }) => String(document)) : [],
         ),
       ];
+}
 /** The parts of a file, each with its lines, those with none left out. */
 export const inParts = (parts: readonly (readonly string[])[]): string =>
   parts

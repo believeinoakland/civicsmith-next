@@ -43,8 +43,12 @@ import {
   pager,
   placeSaid,
   type Turned,
+  thisMinute,
   UNTOLD,
 } from "./parts.ts";
+
+/** Asks what an event set off of each duty. */
+export const askGoes = (event: string, now: () => number) => look(OPS.startedByEvent, { event, asOf: thisMinute(now) });
 
 /** What the address names: the things a timeline is read over, with the flow one of them is followed through; or a flow
  *  of steps by itself. */
@@ -66,7 +70,19 @@ export const aloneIn = ({ things, flow }: Shown): string | null => {
 
 /** The forms of the page. One stands open at a time. */
 export type FormName =
-  "" | "event" | "who" | "link" | "attest" | "became" | "instead" | "no-part" | "thread" | "skip" | "aside" | "flow";
+  | ""
+  | "event"
+  | "who"
+  | "link"
+  | "attest"
+  | "became"
+  | "withdraw"
+  | "instead"
+  | "no-part"
+  | "thread"
+  | "skip"
+  | "aside"
+  | "flow";
 /** A step as it is being written. What is typed of it stands in its fields. */
 export type StepDraft = {
   readonly key: string;
@@ -206,8 +222,10 @@ export type Reads = {
   readonly links?: LinksRead;
   /** The one event that the address names and nothing else, with the names of what it rests on. */
   readonly own?: Named<Event>;
-  /** What members put right of that event, with the names of whom it names. */
+  /** What members put right of that event, or withdrew of it, with the names of whom it names. */
   readonly right?: Named<EventPutRight>;
+  /** What it set off of each duty, asked for before it is withdrawn. */
+  readonly goes?: ReturnType<typeof askGoes> extends Ask<infer T> ? T : never;
   /** The progressions declared, whatever kind each follows. */
   readonly progressions?: Page<ProgressionNamed>;
   readonly flows?: Bundle<Page<Instance>, Readonly<Record<string, FlowAsked>>>;

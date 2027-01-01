@@ -322,7 +322,7 @@ class Look {
   // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
   *#relations(after: string | null, events: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT r.id AS key, r.kind, r.from_event, r.to_event, r.author AS held_by, r.made_at AS held_at, a.form, a.grade, a.basis, a.passage, a.unchecked, f.document AS fact_document, a.made_at, f.passage AS fact_passage, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND r.id > ${from} AND (${events} IS NULL OR r.from_event IN (SELECT value FROM json_each(${events})) OR r.to_event IN (SELECT value FROM json_each(${events}))) AND (${documents} IS NULL OR f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY r.id LIMIT ${BATCH}`;
+      sql`SELECT r.id AS key, r.kind, r.from_event, r.to_event, r.author AS held_by, r.made_at AS held_at, a.form, a.grade, a.basis, a.passage, a.unchecked, f.document AS fact_document, a.made_at, a.withdrawn_at, f.passage AS fact_passage, i.in_text, f.author AS fact_author, f.method AS fact_method FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${IN_TEXT} i ON i.fact = a.dated_fact WHERE r.withdrawn_at IS NULL AND r.id > ${from} AND (${events} IS NULL OR r.from_event IN (SELECT value FROM json_each(${events})) OR r.to_event IN (SELECT value FROM json_each(${events}))) AND (${documents} IS NULL OR f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY r.id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       if (!attestationSeen(this.#state, this.#ctx, row)) continue;
       const from = this.#endGrade(text(row.from_event));
@@ -397,7 +397,7 @@ class Look {
     for (const row of this.#state.standing(this.#state.rows(facts)))
       yield recorded("dated_fact", text(row.id), json(row.passage), this.#drawing(row)?.by ?? null);
     for (const row of this.#state.rows(
-      sql`SELECT a.form, a.passage, a.author, a.event, r.id AS relation, r.from_event, r.to_event, f.document AS fact_document, a.made_at, f.passage AS fact_passage FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${RELATION} r ON r.attestation = a.id AND r.withdrawn_at IS NULL WHERE f.document = ${document} OR json_extract(a.passage, '$.document') = ${document} ORDER BY a.seq`,
+      sql`SELECT a.form, a.passage, a.author, a.event, r.id AS relation, r.from_event, r.to_event, f.document AS fact_document, a.made_at, a.withdrawn_at, f.passage AS fact_passage FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${RELATION} r ON r.attestation = a.id AND r.withdrawn_at IS NULL WHERE f.document = ${document} OR json_extract(a.passage, '$.document') = ${document} ORDER BY a.seq`,
     )) {
       if (!attestationSeen(this.#state, this.#ctx, row)) continue;
       const passages = this.#passagesOf(row).filter((one) => one.document === document);

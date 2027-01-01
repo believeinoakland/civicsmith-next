@@ -741,7 +741,7 @@ export type StatedCheck =
   // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
   | "list_not_ours"
   /** Words that a member wrote say that somebody violated, broke or failed to follow a rule, or that they followed
-   *  one (`accusingUnlessGiven`): in the
+   *  one, or call somebody a liar or the like (`accusingUnlessGiven`): in the
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
    *  member's form of a finding against an office, a sentence however it is stated, an exclusion, what a suggestion set aside says, an AI's too, and why it
    *  was, a reason, a stake, a tie, the publisher's words on a contradiction, a

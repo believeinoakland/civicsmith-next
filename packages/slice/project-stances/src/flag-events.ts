@@ -61,7 +61,7 @@ const nameOf = ({ at, event }: Event, setOff: Instant | null): string =>
 type MoveSetOff = CascadeEvent & { readonly at: Instant };
 /** Who set a cascade off and says whom it is told to, where sight of its source doesn't settle that. */
 function setOffBy({ cause, source }: CascadeEvent): "time" | "question" | null {
-  if (cause === "date_moved" || cause === "participant_corrected") return "time";
+  if (cause === "date_moved" || cause === "participant_corrected" || cause === "event_withdrawn") return "time";
   return cause === "source_status" && parseId(INQUIRY_ID, source).ok ? "question" : null;
 }
 /** Whether a call may be told that a cascade was set off. */

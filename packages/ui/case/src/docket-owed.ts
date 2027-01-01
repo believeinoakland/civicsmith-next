@@ -126,8 +126,8 @@ function disclosing(
           : together(
               field({
                 name: `${name}-origin`,
-                label: "screen.docket.origin",
-                help: "screen.docket.origin-help",
+                label: "screen.docket.origin-from",
+                help: "screen.docket.origin-from-help",
                 takes: "line",
                 most: 500,
               }),

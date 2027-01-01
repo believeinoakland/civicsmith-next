@@ -294,7 +294,10 @@ function asFile(view: ReviewView, read: Read | null, draft: Draft): View | null 
         ? field({
             name,
             label: "screen.review-copy.file-credit",
-            help: "screen.review-copy.file-credit-help",
+            help: [
+              "screen.review-copy.file-credit-help",
+              ...(cover === null ? [] : ["screen.letter.cover-compared" as const]),
+            ],
             takes: {
               one: LEVELS.filter((level) => level !== "cover" || cover !== null).map((level) => ({
                 value: level,

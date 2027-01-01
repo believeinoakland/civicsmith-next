@@ -40,4 +40,11 @@ test("what a duty was matched to is called what met it only where it did", () =>
   assert.deepEqual(keysOf({ evidence: [FIGURE] }), [to, out, soFar]);
   assert.deepEqual(keysOf({ match: null, evidence: [FIGURE] }), [out, soFar]);
   assert.deepEqual(keysOf({ match: null, evidence: [{ ...FIGURE, meets: null }] }), [out, unjudged]);
+  // Once the event was withdrawn the member sees the match to take back, and what else was worked out.
+  const withdrawn = {
+    state: "undetermined",
+    reason: "event_withdrawn",
+    evidence: [{ ...FIGURE, meets: null }],
+  } as const;
+  assert.deepEqual(keysOf(withdrawn), [to, out, unjudged]);
 });

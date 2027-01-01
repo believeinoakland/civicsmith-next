@@ -3,7 +3,7 @@
 import { attributionOf, sourceReader } from "@civicsmith/intake-sources";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { cannotCarry } from "./cannot-carry.ts";
@@ -345,12 +345,6 @@ function noteSight(
       sql`INSERT INTO ${CREDIT_SIGHT} (project, document, member, source, sees) VALUES (${project}, ${on.thing}, ${ctx.caller}, ${source}, ${sees(ctx, source) ? 1 : 0})`,
     );
 }
-/** The name a level shows: the cover the roster has, or the handle the record has; `null` for a level that names nobody. */
-// canon:31kwke — Attribution level
-// canon:c8qt8r — A cover is a distinguishing label, never a legal name
-const nameAt = (state: State, member: Actor, { level }: C.CreditChosen): string | null | undefined =>
-  level === "name" ? member : level === "cover" ? (state.given.cover(member) ?? undefined) : null;
-
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
 export async function chooseRun(
@@ -384,8 +378,7 @@ export async function chooseRun(
     if (held.stands.as === "published") return refuse("draft_published");
     const reason = textOf(args.reason, CASE_PREPARATION_TEXT_MAX.reason);
     if (reason === null) return textRefused("reason", args.reason, CASE_PREPARATION_TEXT_MAX.reason);
-    const name = nameAt(state, ctx.caller, credit);
-    if (name === undefined) return refuse("cover_absent");
+    if (credit.level === "cover" && state.given.cover(ctx.caller) === null) return refuse("cover_absent");
     const { kind, thing } = named;
     const now: C.DraftHere = { ...here, stands: held.stands };
     const act = moved(state, tx, project, {
@@ -397,10 +390,7 @@ export async function chooseRun(
       tx,
       sql`INSERT INTO ${CREDIT} (project, act, draft, stood, kind, thing, member, level, gone, at) VALUES (${project}, ${act}, ${here.draft}, ${stoodOf(now.stands)}, ${kind}, ${thing}, ${ctx.caller}, ${credit.level}, 0, ${state.instant()})`,
     );
-    runIn(
-      tx,
-      sql`INSERT INTO ${CREDIT_WORDS} (project, act, name, reason) VALUES (${project}, ${act}, ${name}, ${reason})`,
-    );
+    runIn(tx, sql`INSERT INTO ${CREDIT_WORDS} (project, act, reason) VALUES (${project}, ${act}, ${reason})`);
     if (kind === "attested") noteSight(state, tx, ctx, project, named, asked);
     return accept(toldOf(state, now, named, own.value.for, true, joined));
   });

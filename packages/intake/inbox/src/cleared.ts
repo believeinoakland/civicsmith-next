@@ -25,7 +25,7 @@ export const keepCleared = (tx: Transaction, one: Cleared): void =>
   );
 
 /** Clears an item with all it held, saying so before it goes. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export function clearItem(state: InboxState, tx: Transaction, row: Row): void {
   const { kind, about, source, answer_to } = row as unknown as Cleared;

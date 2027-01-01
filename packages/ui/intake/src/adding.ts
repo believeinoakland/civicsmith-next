@@ -46,6 +46,8 @@ export type Reads = {
 export type Way = "address" | "file" | "saw";
 /** How a member came by a file. */
 export type CameBy = "made" | "handed" | "sent" | "downloaded";
+/** Who gave them what they were handed or sent, or downloaded. */
+export type GaveBy = NonNullable<Extract<FileStated["arrival"], { readonly came: "given" }>["gave"]>;
 export type Weighed = FileStated["weighing"] & Pick<FileStated, "evidence">;
 
 export type Memory = {
@@ -65,6 +67,8 @@ export type Memory = {
   readonly looked: Looked | null;
   readonly turned: Turned;
   readonly cameBy: CameBy | null;
+  /** Whether an office, a person or nobody gave it to them, `null` until they say. */
+  readonly gaveBy: GaveBy | null;
   /** The upload under way: its id, how many parts the program has, and what was stated of the file as it began. */
   readonly upload: { readonly id: string; readonly parts: number; readonly stated: string } | null;
   readonly sending: { readonly part: number; readonly of: number } | null;
@@ -87,6 +91,7 @@ export const UNBEGUN: Memory = {
   looked: null,
   turned: [],
   cameBy: null,
+  gaveBy: null,
   upload: null,
   sending: null,
   filed: null,

@@ -338,7 +338,7 @@ function draftOf(view: Shown, { copy, againstOffice }: CopyForReader, facts: Som
           "screen.published.evidence",
           evidenceOf({ ...facts, materials: facts.materials }, false, "draft", restingOn(facts)),
         ),
-    restOf(facts, false),
+    restOf(facts, false, view.memory.rule),
     fold(
       "all-fields",
       "screen.review-outside.all-fields",

@@ -21,6 +21,7 @@ import {
   seenStanding,
   standing,
   statusSeen,
+  withdrawnSeen,
 } from "./events.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { text } from "./shapes.ts";
@@ -32,7 +33,7 @@ import { ATTESTATION, DATED_FACT, IN_TEXT, RELATION } from "./tables.ts";
 function answersSeen(state: TimeState, ctx: CallContext, event: EventId): readonly string[] {
   return state
     .rows(
-      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
+      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.to_event));
@@ -96,7 +97,7 @@ function documentIn(open: OpenToTeam, ctx: CallContext, document: Id<string>): T
   // Each half is looked up by its own index, since a reading may ask this of thousands of documents.
   const attests = open
     .rows(
-      sql`SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${DATED_FACT} f JOIN ${ATTESTATION} a ON a.dated_fact = f.id WHERE f.document = ${document} AND a.event IS NOT NULL UNION SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.passage IS NOT NULL AND json_extract(a.passage, '$.document') = ${document} AND a.event IS NOT NULL`,
+      sql`SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${DATED_FACT} f JOIN ${ATTESTATION} a ON a.dated_fact = f.id WHERE f.document = ${document} AND a.event IS NOT NULL UNION SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.passage IS NOT NULL AND json_extract(a.passage, '$.document') = ${document} AND a.event IS NOT NULL`,
     )
     .filter((row) => attestationSeen(open, ctx, row))
     .flatMap((row) => standing(open, row.event) ?? []);
@@ -124,5 +125,11 @@ export function teamTimeOf(state: TimeState, ctx: CallContext, zones: readonly s
         ? []
         : linkedEvents(open, ctx, entity, [kind], null).flatMap((id) => event(id) ?? []),
     document: once((id) => documentIn(open, ctx, id)),
+    // By what is open to the team alone, so that whoever asks is told the same.
+    // canon:m3nb22 — A count is a disclosure
+    withdrawn: once((id) => {
+      const stands = event(id) === null ? standing(open, id) : null;
+      return stands !== null && withdrawnSeen(open, ctx, stands).length > 0;
+    }),
   };
 }

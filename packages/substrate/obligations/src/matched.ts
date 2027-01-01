@@ -7,7 +7,8 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsWent } from "@civicsmith/substrate-money";
 import { eventsRemoved } from "@civicsmith/substrate-time";
-import { json, text } from "./shapes.ts";
+import { wasSeen } from "./event-keys.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { USE_LINK } from "./tables.ts";
 
@@ -18,15 +19,20 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
 
-/** What the call is told went of what a match names, given its row; nothing of an exception, which is the member's. */
+/** What the call is told went of what a match names, given its row; nothing of an exception, which is the member's, nor of
+ *  a match made before its event had a paper that the call sees, or saw, which it must not learn of. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function matchedRemoved(
-  { time, money }: ObligationsState,
+  state: ObligationsState,
   ctx: CallContext,
-  { event = null, payment = null }: Pick<Row, string>,
+  { event = null, payment = null, made_at = null }: Pick<Row, string>,
 ): readonly RemovedNote[] {
-  if (event !== null) return eventsRemoved(time, ctx, { event: text(event) as Id<string> }, "other");
-  return payment === null ? [] : factsWent(money, ctx, { together: json<readonly Id<string>[]>(payment) });
+  if (event !== null)
+    return wasSeen(state, ctx, text(event), textOrNull(made_at))
+      ? eventsRemoved(state.time, ctx, { event: text(event) as Id<string> }, "other")
+      : [];
+  return payment === null ? [] : factsWent(state.money, ctx, { together: json<readonly Id<string>[]>(payment) });
 }
 
 /** What the call is told went of the events linked to a power as uses of it, by the latest act on each. A link keeps the

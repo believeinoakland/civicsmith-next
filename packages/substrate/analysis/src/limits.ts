@@ -8,7 +8,7 @@ import type * as Datasets from "@civicsmith/substrate-datasets";
 import { papersOfTable, type TableKey } from "@civicsmith/substrate-datasets";
 import type * as Entities from "@civicsmith/substrate-entities";
 import type * as Money from "@civicsmith/substrate-money";
-import { factOf, type MoneyFactId, standingsPlaced } from "@civicsmith/substrate-money";
+import { concernsWithdrawn, factOf, type MoneyFactId, standingsPlaced } from "@civicsmith/substrate-money";
 import type * as Bindings from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
@@ -40,7 +40,7 @@ export const within = (ctx: CallContext, projects: readonly string[]): CallConte
 /** The money facts by which the figures of a calculation are judged, for one reader or another. An act that some reader
  *  sees, the whole record sees, so none is named to anybody that isn't here. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-const moneyUnder = (state: AnalysisState, whole: CallContext, calculation: string): ReadonlySet<MoneyFactId> =>
+export const moneyUnder = (state: AnalysisState, whole: CallContext, calculation: string): ReadonlySet<MoneyFactId> =>
   factsBeside(
     state,
     whole,
@@ -146,6 +146,7 @@ export function limitsUnder(state: AnalysisState, whole: CallContext, calculatio
     if (!fact.ok) continue;
     // What it concerns tells two payments apart.
     for (const one of fact.value.concerns) ids.add(one);
+    for (const { event } of concernsWithdrawn(state.money, whole, id)) ids.add(event);
     // The whole record is told the last thing said of a table alone, and somebody else what was said before it.
     if ("tableRow" in fact.value.source) for (const one of ofTable(fact.value.source.tableRow.table)) ids.add(one);
     for (const { document } of standingsPlaced(state.money, whole, id)) if (document !== null) ids.add(document);

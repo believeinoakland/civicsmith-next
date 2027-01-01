@@ -17,6 +17,7 @@ import type {
   EventsAsked,
   EventsConcerning,
   EventWindow,
+  EventWithdrawal,
   FollowReader,
   HypothesisTest,
   LimitedTo,
@@ -39,22 +40,26 @@ import {
 } from "./event-reads.ts";
 import {
   attestationIdSeen,
+  attestationsSeen,
   attestedOnce,
   dateGiven,
   daysPutOffFrom,
   detailsSeen,
   eventDateHeldRun,
+  eventIdOf,
   eventView,
   hypothesisFence,
   limitedToOf,
   offsSeen,
   seenOrGoneOf,
   standing,
+  withdrawnSeen,
 } from "./events.ts";
 import { idsSeenBy } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
+import { thenOf, withdrawalOf } from "./put-right.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -122,6 +127,20 @@ export const eventPutOffFrom = (
 
 export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
+
+/** What was withdrawn of an event that the call sees no more, as whoever could see it may read; or, `beside`, of one that
+ *  it still sees too. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside = false): readonly EventWithdrawal[] {
+  const state = TimeState.of(time).serve();
+  const [asked, event] = [eventIdOf(id), standing(state, id)];
+  if (asked === null || event === null) return [];
+  const isSeen = attestationsSeen(state, ctx, event).length > 0;
+  const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, event);
+  if (marked.length === 0) return [];
+  const then = isSeen ? { id: event, rows: marked } : thenOf(state, event, asked, marked);
+  return then.rows.map((row) => withdrawalOf(row, then.id));
+}
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
   attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];

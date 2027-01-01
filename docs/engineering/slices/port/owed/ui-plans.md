@@ -1,9 +1,5 @@
 # `ui-plans`: the plan screen of `ui/matter`
 
-## Owed by others
-
-- `ui/question`: "Plan what to do", to `/app/action-plan/<question>`, which lists the plans about a question and opens one (`dp99nh`). It is left out here since five notices stand open on that package.
-
 ## Owes
 
 - Action plan, "Help me write this": with `owed/ui-ai-panel.md`, a unit of its own over the screens that stand.

@@ -663,7 +663,7 @@ export type VersionLegless = "version_legless";
  *  what this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of
  *  reasons, why they are grouped otherwise than there, or `null` where they are not, the mark of a machine's draft,
  *  and `limited`; and writes the version, at `considering`. It is frozen from then on, and a member who would change
- *  it writes another. Words that say whether a rule was followed are told (`accuses`) and not refused. Each leg
+ *  it writes another. Words that accuse (the rule) are told (`accuses`) and not refused. Each leg
  *  comes as it stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as
  *  a hunch, or withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken
  *  from the machine's version becomes this member's, its role with it. What it takes word for word of what a machine
@@ -1307,9 +1307,9 @@ export type LensUntold = "lens_untold";
 // something came about, and what came of it, are questions of their own; what should be done is an action.
 //
 // Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
-// violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
+// broke or followed a rule, or call them a liar or the like (`accusingUnlessGiven` of
 // `found/rule-questions`), by the words of the team's language; where none are held for it nothing is found. It is so
-// whoever drafted them, and whether put as a fact, a denial or a question.
+// whoever drafted them, and, on a rule, in a denial or question too.
 //
 //   words                                                    judged
 //   the claim of the version concluded on, and the name and  yes
@@ -1338,7 +1338,7 @@ export type LensUntold = "lens_untold";
 /** Which words of a conclusion accuse: the claim; the name or the statement of a set of reasons; what would overturn it;
  *  or what is said beside it. */
 export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
-/** Words of the conclusion say that somebody broke a rule or followed it (rule: words that accuse). For each such
+/** Words of the conclusion accuse somebody, or say they followed a rule (rule: words that accuse). For each such
  *  stretch, in the order of `AccusingIn`, two facts tell it: `in`, which words they are in, and `words`, themselves. The
  *  member says what happened instead, or quotes a cited document that says it; whether the rule was followed is
  *  Civicsmith's own statement, in a determination. A claim is changed by writing another version. */

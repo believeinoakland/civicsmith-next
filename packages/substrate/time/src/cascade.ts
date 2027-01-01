@@ -13,14 +13,15 @@ import { runIn, type TimeState } from "./state.ts";
 import { EVENT } from "./tables.ts";
 
 /** One fact whose dependents a cascade is set off over: a moved event, by every id that gives its date (`idsOfEvent`),
- *  and whether the caller is told of it; one that gained or lost somebody, or that was parted from another, so too; or a
+ *  and whether the caller is told of it; one that gained or lost somebody, or that was parted from another, so too; one of
+ *  which something was withdrawn or brought back, or that is linked to it, and whom that names, each by itself; or a
  *  corrected participant with its event. `readers` are those it is told to
  *  whenever it is asked later. */
 export type Moved =
   | {
       readonly event: EventId;
-      readonly cause: "date_moved" | "participant_corrected";
-      readonly ids: readonly EventId[];
+      readonly cause: "date_moved" | "participant_corrected" | "event_withdrawn";
+      readonly ids: readonly (EventId | ParticipantId)[];
       readonly isTold: boolean;
       readonly readers: Readers;
     }

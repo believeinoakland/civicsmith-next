@@ -5,12 +5,12 @@
 import { parsePortionPath } from "@civicsmith/found-passages";
 import { coversPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
-import type { OffendingItems } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type * as D from "@civicsmith/slice-determinations";
 import { type DeterminationInLine, determinationLine, determinationStands } from "@civicsmith/slice-determinations";
 import { type EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
 import { type ConsequenceKept, partsRecordedOn, replacedBy } from "./kept.ts";
@@ -42,6 +42,12 @@ export function eventNow(state: State, event: string): EventId {
   const read = eventOf(state.given.time, state.given.whole(), event);
   return read.ok ? read.value.id : (event as EventId);
 }
+/** Whether what a call could see of an event was withdrawn as recorded by mistake, and it sees nothing else of it. The event
+ *  tells that call nothing then, whatever the whole record says: a paper that it may not see may still hold the event, and
+ *  nothing may tell of that. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isWithdrawn = (state: State, ctx: CallContext, event: string): boolean =>
+  eventWithdrawn(state.given.time, ctx, event).length > 0;
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
   officeReadAs(state.given.organisations, office as EntityId);

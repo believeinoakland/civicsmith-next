@@ -109,6 +109,7 @@ import {
   reviseObligation as reviseObligationImpl,
   setAgainst as setAgainstImpl,
   setAsideObligationsProposal as setAsideObligationsProposalImpl,
+  startedByEvent as startedByEventImpl,
   transitionsOf as transitionsOfImpl,
   usesOfPower as usesOfPowerImpl,
   withdrawObligation as withdrawObligationImpl,
@@ -915,7 +916,7 @@ export const occurrenceAt: (
  *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
  *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
- *  matched to it, with what dates that, and a paper of the event that it was matched to before a joining; the documents and events of the lines that its due date was counted by; and the
+ *  matched to it, with what dates that, and a paper that each event had as it was matched; the documents and events of the lines that its due date was counted by; and the
  *  calculation that counted as its evidence. A money fact whose document
  *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
  *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes the source's
@@ -954,15 +955,13 @@ export type StartedOccurrences = {
  *  refuses. Internal: read by `slice/action-dates`, which asks which adopted duty tells of a date, and whether what that
  *  rests on has ended.
  *
- *  The source is asked for the item as `TriggerAsk.ref` has it, whatever the item's date is now, once for each of those
- *  obligations. An item it doesn't answer to this call starts nothing, whether the source holds none or the call may
- *  not see it. A source not registered, or one that refuses, is in `unread`, never read as an item that started
- *  nothing. One registered that sets no obligation running that the call may see isn't asked.
+ *  The source is asked for the item as `TriggerAsk.ref` has it, whatever its date is now, once for each of those
+ *  obligations, and not at all where there are none. An item it doesn't answer to this call, held or not, starts
+ *  nothing. A source not registered, or one that refuses, is in `unread`, never read as an item that started nothing.
  *
  *  An obligation withdrawn is left out where the item's date is after its withdrawal and no due date had come by then,
- *  and answered otherwise, as `occurrenceAt` does; whether it stands, its own read tells (`obligationOf`). One whose
- *  current version has another trigger is left out. One the call may not see is neither answered, counted nor told of,
- *  in `unread` either. */
+ *  and answered otherwise, as `occurrenceAt` does; whether it stands, `obligationOf` tells. One the call may not see is
+ *  neither answered, counted nor told of, in `unread` either. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -974,6 +973,22 @@ export const startedBy: (
   item: Id<string>,
   asOf: string,
 ) => Outcome<StartedOccurrences, DateMalformed> = startedByImpl;
+
+/** Takes an event and an instant, and answers what it started as of then, as `occurrenceAt` derives it, of each
+ *  obligation that the call may see: what that requires, the occurrence, and whether it is overdue or the last change
+ *  told of it says so. Of any other it tells nothing. Read by `ui/subjects` before an event is withdrawn. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const startedByEvent: Op<
+  { readonly event: string; readonly asOf: string },
+  readonly {
+    readonly obligation: ObligationId;
+    readonly act: string;
+    readonly occurrence: OccurrenceKey;
+    readonly overdue: boolean;
+  }[],
+  ArgumentsMalformed | DateMalformed | EventUnknown,
+  "look"
+> = startedByEventImpl;
 
 /** Takes the handle, the call's context, a held norm, the first day that something resting on the whole of it may be due, and
  *  the day it is asked on, both local days (YYYY-MM-DD), and answers at once whether the norm had ended before that due day

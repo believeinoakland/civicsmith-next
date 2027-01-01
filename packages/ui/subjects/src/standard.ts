@@ -37,6 +37,7 @@ import {
   state,
   strong,
   subsection,
+  taken,
   together,
   undetermined,
   type View,
@@ -70,6 +71,7 @@ import {
   type Named,
   type Names,
   named,
+  namedWith,
   namesFrom,
   note,
   pager,
@@ -127,6 +129,7 @@ import {
 import { askRelations, kindsOf, linkSaid } from "./standard-parts.ts";
 import { enteringProvision, overridesOn, provisionsWithdrawn, withdrawingSays } from "./standard-provisions.ts";
 import { askEventsOf } from "./timeline-page.ts";
+import { withdrawnBehind } from "./timeline-withdrawn.ts";
 
 const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside", "portion"];
 const WHOM: readonly WhomKey[] = [
@@ -140,53 +143,79 @@ const REQUIRED = 12;
 
 // ---- what is asked ----
 
+/** The events that tell when a rule is in force, and for whom. */
+const eventsBehind = ({ norm: { period }, overrides, whom: { adoptions } }: NormRead): readonly string[] => [
+  ...adoptions
+    .filter(({ withdrawn }) => withdrawn === null)
+    .flatMap(({ act: by, from }) => [...("event" in by ? [by.event] : []), ...("event" in from ? [from.event] : [])]),
+  ...[period.start, period.end].flatMap((bound) => ("event" in bound ? [bound.event] : [])),
+  ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
+];
+/** A rule with the names of what it names, and which of the events that it goes by were withdrawn. */
+const askNamed = (norm: string): Ask<NonNullable<Reads["read"]>> =>
+  taken(askTold(norm), ({ beside, given, names }) => ({
+    given,
+    names,
+    withdrawn: beside.flatMap((one) =>
+      one.is === "read" && one.value.withdrawn !== null && names.event(one.value.event) === "unseen"
+        ? [one.value.withdrawn]
+        : [],
+    ),
+  }));
 /** What a rule names, for their names. */
-const askNamed = (norm: string): Ask<Named<NormRead>> =>
-  named(askNorm(norm), (read) => {
-    const { portions, withdrawnPortions = [], forces, overrides, whom, knownThrough } = read;
-    const { issuer, held, period, copy, detail } = read.norm;
-    const { adoptions, impositions, benchmarks, commitments, reliances, outside } = whom;
-    const under = Array.isArray(commitments) ? commitments : [];
-    const bounds = [period.start, period.end];
-    const own = detailOf(detail);
-    return {
-      entities: [
-        ...("entity" in issuer ? [issuer.entity] : []),
-        ...(own.madeIn?.proceeding === undefined ? [] : [own.madeIn.proceeding]),
-        ...[...adoptions, ...impositions, ...benchmarks, ...reliances, ...outside].map(({ body }) => body),
-        ...outside.flatMap(({ of }) => ("allOf" in of ? [of.allOf] : [])),
-        ...forces.flatMap(({ detail }) => holderOf(detail) ?? []),
-        ...under.flatMap(({ contract, party }) => [contract, ...(party === null ? [] : [party])]),
-      ],
-      events: [
-        ...adoptions.flatMap(({ act: by, from }) => [
-          ...("event" in by ? [by.event] : []),
-          ...("event" in from ? [from.event] : []),
-        ]),
-        ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
-        ...reliances.map(({ decision }) => decision),
-        ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
-      ],
-      documents: [
-        ...knownThrough.map(({ source }) => source.document),
-        ...(held.state === "text" ? held.text : []).map(({ document }) => document),
-        ...(held.state === "cited" && held.citedBy !== null ? [held.citedBy.document] : []),
-        ...(held.state === "not_found"
-          ? [...held.search.places, held.search.answer].flatMap((place) =>
-              typeof place === "string" || place === null ? [] : [place.document],
-            )
-          : []),
-        ...[
-          ...copy.saysOfItself,
-          ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
-          ...[...portions, ...withdrawnPortions].flatMap(({ passage, requires }) => [passage, ...requires]),
-        ].map(({ document }) => document),
-        ...[...forces, ...overrides, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
-          ({ cites }) => cites.document,
-        ),
-      ],
-    };
-  });
+const askTold = (norm: string) =>
+  namedWith(
+    askNorm(norm),
+    (read) => {
+      const { portions, withdrawnPortions = [], forces, overrides, whom, knownThrough } = read;
+      const { issuer, held, period, copy, detail } = read.norm;
+      const { adoptions, impositions, benchmarks, commitments, reliances, outside } = whom;
+      const under = Array.isArray(commitments) ? commitments : [];
+      const bounds = [period.start, period.end];
+      const own = detailOf(detail);
+      return {
+        entities: [
+          ...("entity" in issuer ? [issuer.entity] : []),
+          ...(own.madeIn?.proceeding === undefined ? [] : [own.madeIn.proceeding]),
+          ...[...adoptions, ...impositions, ...benchmarks, ...reliances, ...outside].map(({ body }) => body),
+          ...outside.flatMap(({ of }) => ("allOf" in of ? [of.allOf] : [])),
+          ...forces.flatMap(({ detail }) => holderOf(detail) ?? []),
+          ...under.flatMap(({ contract, party }) => [contract, ...(party === null ? [] : [party])]),
+        ],
+        events: [
+          ...adoptions.flatMap(({ act: by, from }) => [
+            ...("event" in by ? [by.event] : []),
+            ...("event" in from ? [from.event] : []),
+          ]),
+          ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
+          ...reliances.map(({ decision }) => decision),
+          ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
+        ],
+        documents: [
+          ...knownThrough.map(({ source }) => source.document),
+          ...(held.state === "text" ? held.text : []).map(({ document }) => document),
+          ...(held.state === "cited" && held.citedBy !== null ? [held.citedBy.document] : []),
+          ...(held.state === "not_found"
+            ? [...held.search.places, held.search.answer].flatMap((place) =>
+                typeof place === "string" || place === null ? [] : [place.document],
+              )
+            : []),
+          ...[
+            ...copy.saysOfItself,
+            ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
+            ...[...portions, ...withdrawnPortions].flatMap(({ passage, requires }) => [passage, ...requires]),
+          ].map(({ document }) => document),
+          ...[...forces, ...overrides, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
+            ({ cites }) => cites.document,
+          ),
+        ],
+      };
+    },
+    (read) =>
+      [...new Set(eventsBehind(read))].map((event) =>
+        taken(look(OPS.eventPutRight, { event }), ({ withdrawn }) => ({ event, withdrawn })),
+      ),
+  );
 /** The other rules that whom it binds rests on, and those it replaces or is replaced by. */
 const askCited = (norm: string): Ask<Cited> =>
   bundled(askNorm(norm), ({ norm: { supersedes, supersededBy }, overrides, whom }) =>
@@ -1483,6 +1512,7 @@ export const standard: Screen<Reads, Memory> = {
       state(read, (whole) =>
         together(
           removedSaid(wentOf(whole.given.norm), view.liking.language),
+          withdrawnBehind(whole.withdrawn ?? []),
           atAGlance(whole),
           itsWords(view, whole),
           provisionsOn(view, whole),

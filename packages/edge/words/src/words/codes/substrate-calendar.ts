@@ -38,6 +38,7 @@ export const calendar = vocabulary<Met, Record<never, never>, { time: readonly [
     anchor_postponed: "because what it is counted from was put off",
     calendar_undetermined: "because the calendar for it is not certain",
     basis_undetermined: "because the rule for it can't be told",
+    item_withdrawn: "because what was placed here, or in a stage beside it, was withdrawn, as recorded by mistake",
     dismissed: "Dismissed",
     kept: "Kept",
     not_recorded: "It wasn't recorded which version.",

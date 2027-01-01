@@ -41,7 +41,7 @@ import { DAY, isSet, json, jsonOrNull, textOrNull } from "./values.ts";
 import { answersSeen, contentOf, itemRow, ownSession, View } from "./view.ts";
 
 /** How many days after it was discarded an item is kept. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 export const DISCARDS_KEPT_DAYS = 7;
 
 type Status = InboxItem["status"];
@@ -248,6 +248,41 @@ export function inboxItem(state: InboxState, ctx: CallContext, item: string): Ou
   const view = new View(state, ctx);
   const row = itemRow(state, item);
   return row === null || !view.item(row) ? refuse("item_unknown") : accept(itemTold(view, row));
+}
+
+/** The most items that one message is asked to name: one who sends a list of numbers makes no reading long. */
+const NAMED_MOST = 200;
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:m3nb22 — A count is a disclosure
+export function messagesNaming(
+  state: InboxState,
+  ctx: CallContext,
+  of: string,
+): { readonly messages: readonly InboxId[]; readonly names: readonly InboxId[] } {
+  const view = new View(state, ctx);
+  const brought = state.rows(sql`SELECT * FROM ${ITEM} WHERE document = ${of}`).filter((row) => view.item(row));
+  const asked = new Set([of, ...brought.map((row) => String(row.item))]);
+  const rows = state.rows(
+    sql`SELECT i.*, c.names AS names FROM ${CONTENT} c JOIN ${ITEM} i ON i.item = c.item WHERE c.names IS NOT NULL AND i.expunged IS NULL ORDER BY i.received_ms DESC, i.seq DESC`,
+  );
+  const messages = rows.filter(
+    (row) =>
+      !asked.has(String(row.item)) &&
+      String(row.names)
+        .split(" ")
+        .some((name) => asked.has(name)) &&
+      view.item(row),
+  );
+  const own = itemRow(state, of);
+  const gives = own === null || !view.item(own) ? null : contentOf(state, of)?.names;
+  const named = typeof gives === "string" ? gives.split(" ").slice(0, NAMED_MOST) : [];
+  return {
+    messages: messages.slice(0, 200).map((row) => idOf<"INBX">(row.item)),
+    names: named.flatMap((id) => {
+      const row = id === of ? null : itemRow(state, id);
+      return row === null || row.expunged !== null || !view.item(row) ? [] : [idOf<"INBX">(id)];
+    }),
+  };
 }
 
 /** Whether an item's file is still held for it outside the record. */

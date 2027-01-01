@@ -256,6 +256,7 @@ export type {
   EdgeKindTaken,
   EdgeStatus,
   ErrorSeverity,
+  EventWithdrawn,
   EveryProjectReader,
   EveryStamp,
   ExpungedEntry,

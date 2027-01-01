@@ -104,6 +104,13 @@ export function memberAndLabel(input: unknown): Outcome<ArgsOf<typeof C.confirmE
   return member === null || label === null ? malformed() : accept({ member, label });
 }
 
+export function memberAndCover(input: unknown): Outcome<ArgsOf<typeof C.giveCover>, Malformed> {
+  const field = fieldsOf(input);
+  const member = memberOf(field?.("member"));
+  const cover = coverOf(field?.("cover"));
+  return member === null || cover === null ? malformed() : accept({ member, cover });
+}
+
 export function pairingArgs(input: unknown): Outcome<ArgsOf<typeof C.setPairingPublished>, Malformed> {
   const field = fieldsOf(input);
   const member = memberOf(field?.("member"));

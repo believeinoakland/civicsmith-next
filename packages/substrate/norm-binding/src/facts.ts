@@ -188,7 +188,7 @@ function adoptionJudged(
   if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
   const row = state.norm(ctx, a.norm);
   if (row === null) return refuse("norm_unknown");
-  if (!fromDate && !state.seesEvent(ctx, from.event)) return refuse("event_unknown");
+  if (!fromDate && !state.isEvent(ctx, from.event)) return refuse("event_unknown");
   if (!isHeld(state, ctx, row.id, takes)) return refuse("portion_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   let body: string;

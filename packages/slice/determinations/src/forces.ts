@@ -15,7 +15,7 @@ import {
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import type { ActDay } from "./forms.ts";
-import { declared, known, lastOf, type Mark, since } from "./moves.ts";
+import { datesOfEvents, declared, known, lastOf, type Mark, since, WITHDRAWN } from "./moves.ts";
 import { normKey } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { readAs } from "./values.ts";
@@ -139,14 +139,18 @@ export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: 
   const [told, dated] = [since(state, "norms", mark), since(state, "dates", mark)];
   const reversed = since(state, "reversals", mark);
   const inNorms = (things: readonly string[]): Places => told.of(new Set(things)).map((at) => `norms ${at}`);
-  const inDates = (events: readonly string[]): Places => dated.of(new Set(events)).map((at) => `dates ${at}`);
-  /** That one of these, or a vote by which one of the norms was enacted, was reversed, or that this was withdrawn. */
-  const inReversals = (events: readonly string[], made: () => readonly NormId[]): Places =>
-    reversed.any
-      ? reversed
-          .of(new Set([...events, ...made().flatMap((one) => votesOf(state, one, whole()))]))
-          .map((at) => `reversals ${at}`)
-      : [];
+  const inDates = (events: readonly string[]): Places => dated.of(datesOfEvents(events)).map((at) => `dates ${at}`);
+  const isWithdrawn = dated.within(WITHDRAWN).length > 0;
+  /** That one of these, or a vote by which one of the norms was enacted, was reversed, or that this was withdrawn, or the
+   *  event that did it. */
+  const inReversals = (events: readonly string[], made: () => readonly NormId[]): Places => {
+    if (!reversed.any && !isWithdrawn) return [];
+    const votes = made().flatMap((one) => votesOf(state, one, whole()));
+    return [
+      ...reversed.of(new Set([...events, ...votes])).map((at) => `reversals ${at}`),
+      ...(isWithdrawn ? inDates(votes) : []),
+    ];
+  };
 
   /** Where it came to be known, or ceased to be, that a version was in force on a date by a member's records. One added
    *  beside another that says so too changes nothing, nor does one of a version whose end is stated. Of an act of several

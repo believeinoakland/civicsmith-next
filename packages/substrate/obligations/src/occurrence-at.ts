@@ -1,7 +1,7 @@
 // One occurrence read by its key, with what its trigger's date and its obligation's source rest on; and those one item
 // of a trigger source started.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
@@ -13,6 +13,7 @@ import type {
   NotOwed,
   ObligationId,
   OccurrenceGround,
+  OccurrenceKey,
   OccurrenceRead,
   OccurrenceTrigger,
   OccurrenceUnread,
@@ -20,9 +21,10 @@ import type {
   SourceUnread,
   StartedOccurrences,
 } from "../contract.ts";
+import { parseStartedByEvent } from "./declare.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, type Held, seenHeld } from "./held.ts";
-import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
+import { itemOf, itemTrigger, ofEvent, triggerNamed } from "./named.ts";
 import {
   afterWithdrawal,
   deriveOccurrence,
@@ -225,4 +227,55 @@ export function startedByRun(
     });
   }
   return accept({ asOf, started, unread });
+}
+
+/** What an event started of each obligation that the call may see, by the obligation's current version: what goes from
+ *  the call's sight with the event. Of an obligation that it may not see, nothing. */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function startedByEventRun(
+  state: ObligationsState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<
+  Outcome<
+    readonly {
+      readonly obligation: ObligationId;
+      readonly act: string;
+      readonly occurrence: OccurrenceKey;
+      readonly overdue: boolean;
+    }[],
+    "arguments_malformed" | "date_malformed" | "event_unknown",
+    OffendingItems
+  >
+> {
+  const args = parseStartedByEvent(given);
+  if (!args.ok) return args;
+  const asOf = instantOf(args.value.asOf);
+  if (asOf === null) return refuse("date_malformed");
+  const event = eventOf(state.time, ctx, args.value.event);
+  if (!event.ok) return refuse("event_unknown");
+  const rows = state.rows(
+    sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE json_extract(v.fields, '$.trigger.kind') = 'event' AND json_extract(v.fields, '$.trigger.eventKind') = ${event.value.kind} ORDER BY o.id`,
+  );
+  return accept(
+    rows.flatMap((row) => {
+      const held = seenHeld(state, ctx, row.id);
+      if (held === null) return [];
+      const { trigger, resting } = ofEvent(state, ctx, held, event.value.id);
+      if (trigger === null) return [];
+      const fields = fieldsOf(held);
+      if (afterWithdrawal(state, ctx, fields, trigger, resting, textOrNull(held.row.withdrawn_at))) return [];
+      const { none, occurrence } = derivedOf(state, ctx, held, trigger, resting, asOf);
+      if (none !== null) return [];
+      return [
+        {
+          obligation: text(held.row.id) as ObligationId,
+          act: fields.performance.act,
+          occurrence: occurrence.key,
+          overdue: [occurrence.state, occurrence.transitions.at(-1)?.state].includes("overdue"),
+        },
+      ];
+    }),
+  );
 }

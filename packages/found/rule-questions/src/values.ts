@@ -1,6 +1,6 @@
 // How a question that takes an amount, a day or a name reads, from the passages laid before it.
 import { type Figure, relate } from "@civicsmith/found-calc";
-import type { Day, DayTest, NotReadCode, ReadBy, RuleQuestion, Shown, Takes } from "../contract.ts";
+import type { Day, DayTest, NotReadCode, QuestionRead, ReadBy, RuleQuestion, Shown, Takes } from "../contract.ts";
 import { type Possible, possible, stands } from "./days.ts";
 import type { Read } from "./passages.ts";
 import type { Reader } from "./reader.ts";
@@ -11,6 +11,8 @@ export type Tally = {
   readonly ways: Shown[];
   readonly why: Set<NotReadCode>;
   readonly gave: Map<string, NotReadCode>;
+  /** The days at one end that a keeper's writing surely doesn't speak of, by its id. */
+  readonly lacks: Map<string, NonNullable<QuestionRead["gave"][number]["lacks"]>>;
   /** The sentences that couldn't be read, by what was laid. */
   readonly sentences: Map<string, readonly string[]>;
   readonly outranked: Set<string>;

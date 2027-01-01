@@ -6,7 +6,7 @@ import { type Calculation, type CalculationForCase, calculationForCase } from "@
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { eventOf, isDayUnfound } from "@civicsmith/substrate-time";
-import { dayOf, dueOf } from "./blanks.ts";
+import { dayOf, dueOf, isWithdrawn } from "./blanks.ts";
 import type { Eyes } from "./sight.ts";
 
 type Texts = readonly (string | null)[];
@@ -70,9 +70,11 @@ export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
  *  fell due and when it was met. One whose event lies outside the duty's limits, by the amounts that the call sees, is none
  *  to it, and nothing is said to be withheld, which would tell of an amount that it may not see. A day that the passage
  *  cited for it was found not to give is none by which it was due (`isDueUnfound`), or that set it running, however it
- *  stands, and no sentence rests on it. */
+ *  stands, and no sentence rests on it. One set running by an event that was withdrawn for the call is none to it, and
+ *  nothing of it is withheld, whether or not a paper that it may not see still holds that event. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function occurrenceTexts(
   eyes: Eyes,
   { obligation, occurrence }: { readonly obligation: Id<"DUT">; readonly occurrence: string },
@@ -85,6 +87,8 @@ export async function occurrenceTexts(
   const mine = await read(eyes.ctx);
   if (!mine.ok && "outside" in mine && mine.outside !== undefined) return null;
   const all = mine.ok ? mine : await read(whole());
+  const from = !mine.ok && all.ok ? all.value.occurrence.trigger : null;
+  if (from?.kind === "event" && isWithdrawn(eyes, from.ref)) return null;
   const held = given(eyes, mine, () => all);
   const duty = obligationOf(obligations, eyes.ctx, obligation, asOf.slice(0, 10));
   if (held === null || !duty.ok) return null;

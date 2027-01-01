@@ -37,6 +37,7 @@ import {
   formDone,
   formOf,
   isIn,
+  isOwner,
   joined,
   line,
   sentences,
@@ -283,9 +284,18 @@ const unmade = (why: CoverUnmade): View =>
 /** The same, where something wanted of the case says so. */
 export const coverUnmade = (why: unknown): View => small(unmade(why as CoverUnmade));
 
+/** Where the copy may still tell what it covers, which stops nothing and is for the owners to look at before they sign. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+// canon:8ghvb1 — Undetermined is a first-class answer
+function stillSaid(stillShown: NonNullable<Shown["copy"]>["stillShown"]): View | null {
+  if (stillShown === null) return small(said("screen.case.home-copy-still-unknown"));
+  if (stillShown.length === 0) return null;
+  return small(said("screen.case.home-copy-still"), space, joined(stillShown.map(placedAt)));
+}
+
 /** What the copy that would travel leaves out besides, and where it may show words nobody could read. */
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
-function copySaid({ copy, cannot }: Shown): View | null {
+function copySaid(view: CaseView, { copy, cannot }: Shown): View | null {
   if (cannot !== null) return sentences(said("screen.case.home-cannot"), unmade(cannot as unknown as CoverUnmade));
   if (copy === null) return null;
   return layout(
@@ -318,6 +328,7 @@ function copySaid({ copy, cannot }: Shown): View | null {
     copy.unread.length === 0
       ? null
       : small(said("screen.case.home-copy-unread"), space, joined(copy.unread.map(placedAt))),
+    isOwner(view) ? stillSaid(copy.stillShown) : null,
   );
 }
 
@@ -413,7 +424,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
             ),
           ),
         ),
-    copySaid(shown),
+    copySaid(view, shown),
     may && notLookedThrough === null ? missed(view, looking, shown) : null,
     may && isAsked
       ? layout(

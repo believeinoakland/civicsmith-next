@@ -49,6 +49,7 @@ import {
   identityOf,
   laterNote,
   line,
+  newerShown,
   noEntry,
   PAGE,
   pageAt,
@@ -262,6 +263,18 @@ const shelves = (id: string, entries: readonly PublishedEntry[]): View => {
           ),
         ),
   );
+};
+
+/** The editions after the first that no entry of this page tells of. An entry on another page of a long docket may, so each is told
+ *  of as newer, and never as missing from the docket. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+const newerThanTold = ({ editions, entries }: DocketPage): DocketPage["editions"] => {
+  const told = new Set(
+    entries.flatMap(({ takenBack, says: { entry } }) =>
+      entry.body.kind === "new_edition" && takenBack === null ? [entry.body.newer] : [],
+    ),
+  );
+  return editions.filter(({ edition }) => edition > 1 && !told.has(edition));
 };
 
 /** What anyone needs to check one entry by itself. */
@@ -506,17 +519,20 @@ export const publicDocket: Screen<Reads, Memory> = {
             { as: "published" },
           )
         : plain,
-      state(asked(readings.docket), ({ entries, next, identity, matterStake, laterMissing }) =>
-        together(
+      state(asked(readings.docket), (page) => {
+        const { entries, next, identity, matterStake, laterMissing } = page;
+        const newer = newerThanTold(page);
+        return together(
           laterNote(laterMissing),
           // canon:3f6drk — A docket entry never makes anything evidence
           layout("note", said("screen.docket-public.not-evidence")),
-          entries.length === 0 ? empty(noEntry(laterMissing)) : shelves(id, entries),
+          newerShown(id, newer),
+          entries.length === 0 ? empty(noEntry(laterMissing, newer.length > 0)) : shelves(id, entries),
           turning(memory.turned, next, (turned) => remember({ turned })),
           layout("small", identityOf(identity)),
           stakesOf(identity, matterStake),
-        ),
-      ),
+        );
+      }),
       answering(view, id),
       layout(
         "links",

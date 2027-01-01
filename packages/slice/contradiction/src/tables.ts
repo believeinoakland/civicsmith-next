@@ -10,6 +10,8 @@ type More = {
   readonly key?: readonly string[];
   readonly bundle?: string;
   readonly exportClass?: ExportClass;
+  /** Its second step, where it has one. */
+  readonly then?: (table: Creating) => readonly Statement[];
 };
 
 const table = (name: string, create: (table: Creating) => readonly Statement[], more: More = {}): TableDeclaration =>
@@ -22,7 +24,10 @@ const table = (name: string, create: (table: Creating) => readonly Statement[], 
       exportClass: more.exportClass ?? "exported",
       derivedFrom: [],
       bundleColumn: more.bundle ?? null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [
+        { step: 1, statements: create },
+        ...(more.then === undefined ? [] : [{ step: 2, statements: more.then }]),
+      ],
     }),
     `the table ${name}`,
   );
@@ -194,13 +199,24 @@ export const RESPONSE = table(
   ],
   { ...OF_CANDIDATE, bundle: "project" },
 );
+/** What a response says and shares. Until its second step it held the cover its writer shared, whose handle `RESPONSE`
+ *  has by the same id, and both tables leave in the open. So it keeps that they shared it, and the roster is asked at each
+ *  read for the one they had then. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export const RESPONSE_WORDS = table(
   "response_words",
   (t) => [
     sql`CREATE TABLE ${t} (response TEXT PRIMARY KEY, candidate TEXT NOT NULL, project TEXT NOT NULL, words TEXT NOT NULL, cover TEXT, reach TEXT)`,
     sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate)`,
   ],
-  { key: ["response", "candidate"], bundle: "project" },
+  {
+    ...{ key: ["response", "candidate"], bundle: "project" },
+    then: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN by_cover INTEGER`,
+      sql`UPDATE ${t} SET by_cover = 1 WHERE cover IS NOT NULL`,
+      sql`ALTER TABLE ${t} DROP COLUMN cover`,
+    ],
+  },
 );
 
 /** Each time that what a project said as it asked, or in a `response`, was expunged, or why it was. The words of why are

@@ -643,6 +643,14 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  the verb, they aren't matched. A language may lack this kind
  *  and have the other.
  *
+ *  And one more, `UNMEASURED` too, calls a person or an office corrupt, a crook, a liar, a fraud or guilty, or says that
+ *  they lied, committed fraud, bribed or were bribed, or covered something up (`blaming_words`): read by the same reader.
+ *  It is found only right behind such a subject, by what they are, by "he", "she", "they" or "you", or by a name, for a
+ *  file is corrupt too, and a unit is called "Fraud". A plain denial or question, what stands close behind "whether", "if"
+ *  or "no evidence that", and what a court did are not matched. Here a pattern's own `flags` count: one of names has none, since capitals alone tell a name, and
+ *  the others have `i`. That nothing matches says of no text that it accuses nobody. A language may lack this kind and
+ *  have the others.
+ *
  *  Two more, `UNMEASURED` too, are read by `personHeading` in the headings of a list of people: what says that a column
  *  tells the race, the sex, the age or the like of each (`person_fact_heading_words`), and what says that it tells who
  *  they are (`person_heading_words`), but for a telephone and an address, whose own kinds are read there too. They are
@@ -652,6 +660,7 @@ export type DocumentWordKey = keyof typeof documentWordUses;
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:2acn4m — A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
 export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];

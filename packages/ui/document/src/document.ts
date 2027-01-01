@@ -38,7 +38,8 @@ import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
 import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, wentFrom, withProjects } from "./parts.ts";
-import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
+import { askApart, documentsFound, subjectsFound, themesFound } from "./picking.ts";
+import { pictured } from "./pictured.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
 import {
@@ -63,6 +64,9 @@ const PARTS = 200;
 /** The most ids whose names are asked for at once, and the most placements of a theme looked through for its own. */
 const LABELS = 500;
 
+/** The fields of this page in which a subject is looked for. */
+const SUBJECTS: readonly string[] = ["who", "named", "figures"];
+
 /** Asks for readings, and for what the entities are called that the figures they tell of are of. */
 const withSubjects = <T>(ask: Ask<T>, says: (answer: T) => readonly ReadOfIt[]): Ask<WithSubjects<T>> =>
   taken(
@@ -73,8 +77,9 @@ const withSubjects = <T>(ask: Ask<T>, says: (answer: T) => readonly ReadOfIt[]):
     ({ given, each: [called] }) => ({ ...given, called }),
   );
 
-function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
-  const { open, finds, passage } = memory;
+function asks(document: string, memory: Memory, now: () => number): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
+  const { open, finds, passage, stating } = memory;
+  const isSubject = finds !== null && SUBJECTS.includes(finds.for);
   const marked = (one: string, name: ListName) =>
     refreshed(look(OPS.contentOfDocument, { ...listed(name, ASKED_ABOUT), document: one }));
   // How far a passage's place was read changes as the document is read further, beside the text that shows it.
@@ -89,12 +94,15 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
   // Beside another copy both begin at one place, however far the member read on in this one.
   // canon:02fp31 — See the versions the record holds of one address
   const from = readFrom(memory.view === "copies" ? { page: memory.page, on: [] } : memory);
+  // What a look at the source found settles by itself after the act was answered.
+  // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+  const settling = <T>(ask: Ask<T>): Ask<T> => (memory.lookedNow ? refreshed(ask) : ask);
   return {
-    document: each(look(OPS.heldDocument, { document }), ({ address, addressCut }) =>
+    document: each(settling(look(OPS.heldDocument, { document })), ({ address, addressCut }) =>
       // What was cut back names no one document, so nothing else is a version of it.
       address === null || addressCut
         ? []
-        : [look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE })],
+        : [settling(look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE }))],
     ),
     limits: each(look(OPS.heldDocument, { document }), ({ limitedTo }) => (limitedTo ?? []).map(standingOf)),
     confided: each(look(OPS.heldDocument, { document }), ({ limitedTo }) =>
@@ -218,14 +226,16 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
     watches: withProjects(
-      look(OPS.watches, {
-        which: "all",
-        project: null,
-        address: null,
-        document,
-        after: null,
-        limit: ASKED_ABOUT,
-      }),
+      settling(
+        look(OPS.watches, {
+          which: "all",
+          project: null,
+          address: null,
+          document,
+          after: null,
+          limit: ASKED_ABOUT,
+        }),
+      ),
       ({ items }) => items.map(({ project }) => project),
     ),
     saving: look(OPS.archiveSaving, {}),
@@ -253,10 +263,14 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
       ...(finds?.for === "contradicts" &&
         finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
+    ...askApart(
+      [...(isSubject && finds.chosen !== null ? [finds.chosen] : []), ...stating.of].map(({ id }) => id),
+      now,
+    ),
     ...(finds !== null &&
       finds.words !== "" &&
-      (finds.for === "who" || finds.for === "named" || finds.for === "figures"
-        ? { subjects: subjectsFound(finds.words) }
+      (isSubject
+        ? { subjects: subjectsFound(finds.words, now) }
         : finds.for === "theme"
           ? { themes: themesFound(finds.words) }
           : { found: documentsFound(finds.words) })),
@@ -353,8 +367,8 @@ export const document: Screen<Reads, Memory> = {
               },
         ],
   memory: BEGINS,
-  asks: ({ subject }, memory) =>
-    (subject === null ? {} : asks(subject, memory)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
+  asks: ({ subject }, memory, _me, _beside, now) =>
+    (subject === null ? {} : asks(subject, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
     if (view.address.subject === null)
       return together(
@@ -372,6 +386,7 @@ export const document: Screen<Reads, Memory> = {
           readingsWent(view),
           senderWrote(held),
           waysFrom(view),
+          pictured(view),
           readIt(view, held),
           versions(view, held),
           citations(view),

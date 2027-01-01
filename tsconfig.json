@@ -554,6 +554,9 @@
       "path": "packages/dist/installer/test"
     },
     {
+      "path": "packages/ui/apart/test"
+    },
+    {
       "path": "packages/ui/assets/test"
     },
     {

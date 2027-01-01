@@ -146,7 +146,8 @@ export type Feed = Branded<object, "Feed">;
 export type Patience = (milliseconds: number) => { readonly over: Promise<unknown>; readonly stop: () => void };
 
 /** Answers the questions and projects one step above a question or a project, or above anything a question may rest on:
- *  the questions whose legs rest on it and the projects that cite it, a citation withdrawn being no step; with whether
+ *  the questions whose legs rest on it and the projects that cite it, a citation withdrawn being no step; and, in a
+ *  member's call, the projects that a document is limited to, as far as the call sees them; with whether
  *  some were left out because the call may not see them. The composition root makes it of `slice/inquiry`'s `restingOn`
  *  and `kernel/record`'s `dependentsOf`, so that the feed names neither's tables. */
 // canon:vm9by6 — The ancestors: every question and project reached upward by basis legs and citations, to a depth of six
@@ -313,7 +314,8 @@ export type FeedStart = {
 /** What the feed registers with the scheduler. Each takes a bounded batch, keeps its own position and leaves nothing a
  *  second run would double. */
 export type FeedConsumer =
-  /** Makes a task of each undetermined authority provenance raised, and routes it; a document raised again while its
+  /** Makes a task of each undetermined authority provenance raised, but by a receipt of what a member made or obtained in
+   *  person, which nobody issued, and routes it; a document raised again while its
    *  task is open adds a line to that task's history, and one whose task was resolved gets another. Adds to a task's
    *  history who determined the authority, also where the document came in again before that was heard. What can't be
    *  made stays to be tried again, at longest after an hour, and is never dropped. */

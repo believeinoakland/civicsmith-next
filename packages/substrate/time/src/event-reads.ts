@@ -473,7 +473,7 @@ export async function sequenceRun(
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const cited = state
     .rows(
-      sql`SELECT r.id, r.from_event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.kind = 'precedes' AND r.withdrawn_at IS NULL AND ((r.from_event = ${a.value.id} AND r.to_event = ${b.value.id}) OR (r.from_event = ${b.value.id} AND r.to_event = ${a.value.id})) ORDER BY r.seq`,
+      sql`SELECT r.id, r.from_event, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.kind = 'precedes' AND r.withdrawn_at IS NULL AND ((r.from_event = ${a.value.id} AND r.to_event = ${b.value.id}) OR (r.from_event = ${b.value.id} AND r.to_event = ${a.value.id})) ORDER BY r.seq`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => ({

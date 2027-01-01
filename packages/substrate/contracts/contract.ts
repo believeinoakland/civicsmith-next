@@ -725,8 +725,8 @@ export type DebtServiceRow = {
 
 /** A debt instrument's debt-service schedule, with what was chosen for its sums: its rows in date order, and, apart from
  *  them, each money fact of kind debt the call may see that no known date places in one, with why: it concerns no dated
- *  event the call may see (`no_dated_event`), or the event that dates it is put off and its new day not known
- *  (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
+ *  event the call may see, or names one before it that was withdrawn (`no_dated_event`), or the event that dates it is
+ *  put off and its new day not known (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
  *  in no row's sum. `removed` is as in `ContractMoney`, and of what went of the events that date these facts too. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart

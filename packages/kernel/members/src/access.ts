@@ -95,11 +95,13 @@ const EVENTS: Readonly<
   },
 };
 
-/** What gave someone access since the instant given, the latest first. */
+/** What gave someone access since the instant given, the latest first. An invitation withdrawn gives none any more; one
+ *  that was used, or ran out, is told still. */
 function actsSince(auth: Members, since: Instant): readonly Act[] {
   const text = String;
   const invited = auth.rows(
-    sql`SELECT * FROM ${INVITATIONS} WHERE through = 'invitation' AND administrator = 0 AND made_at > ${since}`,
+    sql`SELECT * FROM ${INVITATIONS} WHERE through = 'invitation' AND administrator = 0 AND state <> 'withdrawn'
+      AND made_at > ${since}`,
   );
   const changed = auth.rows(
     sql`SELECT entry, member, event, by, at FROM ${MEMBER_EVENTS} WHERE event IN ('reactivated', 'capabilities_set')
@@ -170,61 +172,60 @@ function itemOf({ entry, at, by, code, of, id, who, back }: Act): Item<C.AccessI
 // canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
 function endedFor(auth: Members, reader: MemberRow, since: Instant): readonly Item<C.AdministratorEndedCode>[] {
   const told = new Set<string>();
-  const alone = auth.administrators().length === 1;
-  return auth
-    .rows(
-      sql`SELECT entry, member, event, reason, at FROM ${MEMBER_EVENTS}
-        WHERE event IN ('administrator_removed', 'stepped_down') AND at > ${since}
-        ORDER BY at DESC, coalesce(place, write_order) DESC`,
-    )
-    .flatMap((row): readonly Item<C.AdministratorEndedCode>[] => {
-      const member = row.member as Actor;
-      const isOwn = member === reader.member;
-      if (told.has(member) || !(isOwn || reader.administrator) || auth.member(member)?.administrator !== false)
-        return [];
-      told.add(member);
-      const isVote = row.event === "administrator_removed";
-      const code = isOwn ? (isVote ? "you_voted_out" : "you_stepped_down") : isVote ? "voted_out" : "stepped_down";
-      const summary = { code, values: { who: member } } as const;
-      const about = { kind: "member", id: member as string as Id<string> };
-      return [
-        {
-          kind: ADMINISTRATOR_ENDED_ITEMS[0],
-          key: String(row.entry),
-          subject: { ...about, title: member },
-          instances: [],
-          case: "installation",
-          summary,
-          detail: isOwn
-            ? !isVote
-              ? summary
-              : row.reason === null
-                ? { code: "vote_reason_expunged", values: {} }
-                : { code: "vote_reason", values: { reason: String(row.reason) } }
-            : alone
-              ? { code: "only_administrator", values: {} }
-              : summary,
-          basis: { rests: [about], derivation: null },
-          door: null,
-          options: [],
-          raised: { at: row.at as Instant },
-          deadline: null,
-          // By name, since it asks nothing of the administrators together.
-          addressed: [{ to: "member", member: reader.member }],
-        },
-      ];
-    });
+  const ends = auth.rows(
+    sql`SELECT entry, member, event, reason, at FROM ${MEMBER_EVENTS}
+      WHERE event IN ('administrator_removed', 'stepped_down') AND at > ${since}
+      ORDER BY at DESC, coalesce(place, write_order) DESC`,
+  );
+  // Of all the ends, told to this reader or not, only the latest can be what left one administrator.
+  const alone = auth.administrators().length === 1 ? ends[0]?.entry : undefined;
+  return ends.flatMap((row): readonly Item<C.AdministratorEndedCode>[] => {
+    const member = row.member as Actor;
+    const isOwn = member === reader.member;
+    if (told.has(member) || !(isOwn || reader.administrator) || auth.member(member)?.administrator !== false) return [];
+    told.add(member);
+    const isVote = row.event === "administrator_removed";
+    const code = isOwn ? (isVote ? "you_voted_out" : "you_stepped_down") : isVote ? "voted_out" : "stepped_down";
+    const summary = { code, values: { who: member } } as const;
+    const about = { kind: "member", id: member as string as Id<string> };
+    return [
+      {
+        kind: ADMINISTRATOR_ENDED_ITEMS[0],
+        key: String(row.entry),
+        subject: { ...about, title: member },
+        instances: [],
+        case: "installation",
+        summary,
+        detail: isOwn
+          ? !isVote
+            ? summary
+            : row.reason === null
+              ? { code: "vote_reason_expunged", values: {} }
+              : { code: "vote_reason", values: { reason: String(row.reason) } }
+          : row.entry === alone
+            ? { code: "only_administrator", values: {} }
+            : summary,
+        basis: { rests: [about], derivation: null },
+        door: null,
+        options: [],
+        raised: { at: row.at as Instant },
+        deadline: null,
+        // By name, since it asks nothing of the administrators together.
+        addressed: [{ to: "member", member: reader.member }],
+      },
+    ];
+  });
 }
 
 /** What a producer tells whoever asks, of what came about since the instant given. */
-type Told = (auth: Members, reader: MemberRow, since: Instant) => readonly Item[];
+export type Told = (auth: Members, reader: MemberRow, since: Instant) => readonly Item[];
 
 /** Registers a producer that tells an active member, in their own session, what came about of late. */
-function telling(
+export function telling(
   root: C.MembersRoot,
   items: ItemHold,
   name: string,
-  raises: typeof C.ACCESS_ITEMS | typeof C.ADMINISTRATOR_ENDED_ITEMS,
+  raises: typeof C.ACCESS_ITEMS | typeof C.ADMINISTRATOR_ENDED_ITEMS | typeof C.COVER_GIVEN_ITEMS,
   told: Told,
 ): ReturnType<typeof C.registerAccessItems> {
   const auth = Members.of(root);

@@ -884,6 +884,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.co-attested": { en: "Co-attested" },
   "screen.published.complete": { en: "Download the complete edition" },
+  "screen.published.complete-withdrawn": {
+    en: "The complete edition, as a file, doesn't say so, since it was fixed when it was published. If you hand it on, say that the edition was withdrawn, and where its docket is.",
+  },
   "screen.published.concluded-under-another": {
     en: "This was concluded under another declared bias than the one printed here, and nobody has looked at it again since.",
   },
@@ -914,7 +917,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "The findings this case puts forward rest, directly or through others, on one or more findings that are not shown here. What those claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
   },
   "screen.published.photo-covered": {
-    en: "Faces, plates and camera details removed for publication; the team holds the original. If the photo showed where a person lives or their telephone number, that is covered too.",
+    en: "Parts of this photo were covered for publication, and the camera details removed; the team holds the original. What can still be seen in it was not covered.",
   },
   "screen.published.photo-as-taken": {
     en: "Shown as it was taken, with only the camera details removed; the team holds the original.",
@@ -924,6 +927,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.corrections": { en: "Corrections and withdrawals" },
   "screen.published.corrections-none": { en: "Nothing has been added since it was published." },
+  "screen.published.corrections-none-else": { en: "Nothing else has been added since it was published." },
   "screen.published.corrections-none-here": { en: "No entry of its docket is held here." },
   "screen.published.corrections-some": { en: "Entries on its docket:" },
   "screen.published.corrections-some-here": { en: "Entries of its docket held here:" },
@@ -1234,7 +1238,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
   "screen.published.side-hidden-rule": {
-    en: "A record not shown here disagrees with how this case says that a rule stood. The record, and who holds it, are not named.",
+    en: "A record not shown here disagrees with what this case says of when the act was, or of how a rule stood that it is judged by. The record, and who holds it, are not named.",
   },
   "screen.published.side-not-carried": { en: "something in the team's record that the case doesn't carry" },
   "screen.published.side-one": { en: "One side" },
@@ -1267,6 +1271,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.stake-team": { en: "What this team has at stake" },
   "screen.published.stamp-entry": { en: "See the entry on its docket" },
   "screen.published.statement": { en: "What the signature is over" },
+  "screen.published.superseded-several": { en: "There are newer editions:" },
   "screen.published.superseded": { en: "There is a newer edition:" },
   "screen.published.supported-apart": {
     en: "Something that doesn't come from this source supports a finding that rests on this.",
@@ -1380,7 +1385,16 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-undated": { en: "It gives no day of its own." },
   "screen.published.rule-through-unchecked": { en: "Some of its pages were read by a machine and checked by nobody." },
   "screen.published.rule-through-part": { en: "Not every page of it was read." },
-  "screen.published.rule-gave_nothing": { en: "Nothing that answers the question was read there." },
+  "screen.published.rule-not_counted-says_nothing": { en: "Nothing that answers the question was read there." },
+  "screen.published.rule-not_counted-not_from_body": {
+    en: "It isn't counted: it isn't shown that this copy came from the public body itself.",
+  },
+  "screen.published.rule-not_counted-days": {
+    en: "It isn't counted: it doesn't surely speak of every day asked for.",
+  },
+  "screen.published.rule-not_counted-unsettled": {
+    en: "It isn't counted: as things stand, it doesn't settle the question.",
+  },
   "screen.published.rule-outranked": { en: "Another document counts before this one." },
   "screen.published.rule-looked": { en: "Looked through: {record}" },
   "screen.published.rule-looked_for": { en: "Looked for: {term}" },
@@ -1455,6 +1469,26 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-cause_not_established": { en: "Why it happened: cause not established." },
   "screen.published.rule-effect": { en: "What came of it: {says}" },
   "screen.published.rule-effect_not_stated": { en: "What came of it is not stated." },
+  "screen.published.rule-came_of-undone": {
+    en: "What came of it: the office undid the act. Its own document of {on}, by the team's word, shows it ({outcome}).",
+  },
+  "screen.published.rule-came_of-cure": {
+    en: "What came of it: another act of the office followed {cited_as} ({outcome}).",
+  },
+  "screen.published.rule-came_of-cure_order_not_shown": {
+    en: "What came of it: another act of the office followed {cited_as}. The dates this case gives do not show that it came after this one, and that it did is the team's word ({outcome}).",
+  },
+  "screen.published.rule-came_of-alike": {
+    en: "What came of an act told in the same words as this one, which may be another act, is stated in {outcome}.",
+  },
+  "screen.published.rule-came_of-harm_addressed": {
+    en: "What came of it where {cited_as} was not followed: harm that was addressed ({outcome}).",
+  },
+  "screen.published.outcome": { en: "outcome {item}" },
+  "screen.published.outcome-see": { en: "See this outcome" },
+  "screen.published.outcome-see-means": {
+    en: "Shows this outcome where the case states it, with what shows it.",
+  },
   "screen.published.rule-done": { en: "What was done: {says}" },
   "screen.published.rule-done_not_shown": { en: "What was done is not shown by the record." },
   "screen.published.rule-its_claim": { en: "Its claim: {claim}" },

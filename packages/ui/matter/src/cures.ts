@@ -38,7 +38,7 @@ import {
   untold,
   wordsOf,
 } from "./parts.ts";
-import { followsAll, type Rule, ruleKey } from "./rule-seen.ts";
+import { followsAll, isOfWithdrawn, type Rule, ruleKey } from "./rule-seen.ts";
 import { speaksOf } from "./standing.ts";
 import { type CureMade, curePlace, namedByLater } from "./telling-seen.ts";
 import { eventNamed, pieceShown, plain, type Things, thingsOf, whenIt } from "./things.ts";
@@ -73,6 +73,17 @@ export const cureSaid = (things: Things, { by, part }: Pick<Cure, "by" | "part">
         pieceShown(things, plain(by.undone)),
       );
 
+/** Why a cure counts no more. One of an act of which nothing is stated, since what it rests on fell, says that, and not that the
+ *  evidence shows otherwise. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+function whyNoMore({ judged: { standing } }: Known, because: Cure["because"]): readonly View[] {
+  if (because === null) return [];
+  const fell = because === "breach_reads_otherwise" && standing.is === "undetermined" ? standing.because : [];
+  return fell.length > 0
+    ? fell.map((code) => said(codeWord("determinations", code)))
+    : [said(codeWord("determinations.cure-shown.because", because))];
+}
+
 /** One cure: that it counts no more, and why, before all else, where so it is; which it is, and by whom it was linked; with
  *  the way to end the link. */
 export function cureShown(view: MatterView, known: Known, one: Rule, cure: Cure, takesPart: boolean): View {
@@ -88,10 +99,7 @@ export function cureShown(view: MatterView, known: Known, one: Rule, cure: Cure,
         )
       : stands
         ? null
-        : small(
-            strong(said("screen.matter.cure-stands-no-more")),
-            because === null ? null : said(codeWord("determinations.cure-shown.because", because)),
-          ),
+        : small(strong(said("screen.matter.cure-stands-no-more")), ...whyNoMore(known, because)),
     cureSaid(things, cure),
     small(
       together(said("screen.matter.linked-by"), space, byWhom(String(linkedBy), at)),
@@ -260,13 +268,17 @@ const undoneToChoose = (view: MatterView, made: CureMade): View =>
         }),
   );
 
-/** That this act was linked as what put an earlier one right. */
+/** That this act was linked as what put an earlier one right, also where the event of either was withdrawn for the reader,
+ *  which is said. */
 export const earlierRighted = ({ cures }: Pick<Judged, "cures">): View | null => {
-  const all = cures.filter(({ stands }) => stands);
+  const all = cures.filter((cure) => cure.stands || isOfWithdrawn(cure));
   return all.length === 0
     ? null
     : small(
         said("screen.matter.cures-earlier"),
-        ...all.map(({ breach }) => link(matterAt(String(breach)), said("screen.matter.see-that-act"))),
+        ...all.flatMap(({ breach, stands }) => [
+          link(matterAt(String(breach)), said("screen.matter.see-that-act")),
+          stands ? null : said("screen.matter.event-withdrawn"),
+        ]),
       );
 };

@@ -26,7 +26,17 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type BiasView, decidesFor, isInside, kindSaid, labelOf, mayWrite, subjectNamed, worded } from "./bias-seen.ts";
+import {
+  type BiasView,
+  decidesFor,
+  isInside,
+  kindSaid,
+  labelOf,
+  mayWrite,
+  subjectApart,
+  subjectNamed,
+  worded,
+} from "./bias-seen.ts";
 import { beginning, revising, writing } from "./bias-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, line, memberNamed, space, turning } from "./parts.ts";
@@ -125,6 +135,7 @@ const contentOf = (view: BiasView, { content }: BiasSet): View =>
                 space,
                 subjectNamed(view, one.subject),
               ],
+              beneath: subjectApart(view, one.subject),
               says: worded(
                 one.text,
                 line(

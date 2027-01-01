@@ -20,7 +20,19 @@ import {
   write,
 } from "./support.ts";
 
-const LACKS = ["lacks.sources", "lacks.giver_words", "lacks.waiting_files", "lacks.earlier_parts", "lacks.held_copies"];
+const LACKS = [
+  "lacks.sources",
+  "lacks.giver_words",
+  "lacks.cover_names",
+  "lacks.waiting_files",
+  "lacks.earlier_parts",
+  "lacks.held_copies",
+  "lacks.own_ties",
+  "lacks.people_contacts",
+  "lacks.standing_questions",
+  "lacks.reminders",
+  "lacks.security_tools",
+];
 const TAKEN = [
   ...LACKS,
   "program.begun",

@@ -14,6 +14,14 @@
 // stepping down ask for the password too. An addition is told by no item, since every administrator endorses it; who was
 // voted out or stepped down is told to them and to the administrators who are left, by `ADMINISTRATOR_ENDED_ITEMS`.
 //
+// Rule: covers. A cover stands beside its handle for the member and the administrators alone. So it is kept apart from
+// what leaves in the open: a complete copy of the team's record carries the covers locked, in the parts of the
+// administrators who chose a passphrase (`membersLocked`), and a reduced one carries none. A member put back without
+// theirs has none, until such a part is opened or an administrator gives them one (`giveCover`). The founder goes by
+// their own handle, and never lacks one. The cover of somebody proposed as an administrator and yet to be invited never
+// leaves, as invitations don't: two copies, from before they joined and after, would tell whose it became. So in a copy put
+// back such a proposal is over.
+//
 // Rule: words about a member. The reason written with a change of a member's status, or with a vote to remove them as an
 // administrator, is kept with it. `expungeMemberWords` removes it for good and leaves the act, who did it and when,
 // but not while the vote it was given in is open.
@@ -43,7 +51,9 @@ import type {
   HeadScope,
   HoldInPlace,
   HoldUnknown,
+  OwnerLocked,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageName,
   PackageStore,
@@ -58,6 +68,12 @@ import {
 } from "./src/access.ts";
 import { administratorBallotsReader as administratorBallotsReaderImpl } from "./src/administrators.ts";
 import { tallyOf as tallyOfImpl } from "./src/ballots.ts";
+import {
+  COVER_GIVEN_ITEMS as COVER_GIVEN_ITEMSImpl,
+  membersLocked as membersLockedImpl,
+  membersRebuild as membersRebuildImpl,
+  registerCoverGivenItems as registerCoverGivenItemsImpl,
+} from "./src/covers.ts";
 import { memberWordsExpungedUnderHold as memberWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   administratorBallots as administratorBallotsImpl,
@@ -70,6 +86,7 @@ import {
   endorseAdministrator as endorseAdministratorImpl,
   enroll as enrollImpl,
   expungeMemberWords as expungeMemberWordsImpl,
+  giveCover as giveCoverImpl,
   hostingHolder as hostingHolderImpl,
   invitations as invitationsImpl,
   inviteMember as inviteMemberImpl,
@@ -111,6 +128,7 @@ import {
   founderReader as founderReaderImpl,
   lastDepartureReader as lastDepartureReaderImpl,
   memberContributesReader as memberContributesReaderImpl,
+  memberSinceReader as memberSinceReaderImpl,
 } from "./src/readers.ts";
 import {
   installClaim as installClaimImpl,
@@ -315,8 +333,8 @@ export type MemberStanding = Pick<MemberFacts, "member" | "active" | "administra
   readonly deactivatedAt: Instant | null;
 };
 
-/** A member as the administrators' roster shows them, but for their projects: their facts, always with the cover; who
- *  invited them, `null` for the founder; and how they came. */
+/** A member as the administrators' roster shows them, but for their projects: their facts, with the cover they have (rule:
+ *  covers); who invited them, `null` for the founder; and how they came. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 // canon:dbway1 — Joins by website or link are listed for the administrators
 export type MemberRostered = MemberFacts & {
@@ -390,15 +408,18 @@ export type ActiveMembersReader = () => readonly Actor[];
 /** Takes this package's hold, and returns the reader of every active member. */
 export const activeMembersReader: (root: MembersRoot) => ActiveMembersReader = activeMembersReaderImpl;
 
-/** Answers the cover an administrator gave a member, or `null` for a handle no member holds. It asks no caller and
- *  judges nothing: whoever holds it shows a cover only where the member let it stand for them, and never beside their
- *  handle. */
+/** Answers the cover an administrator gave a member, or `null` for one who has none here (rule: covers) and for a handle
+ *  no member holds. Given an instant, it answers the cover the member had then, and `null` where theirs was given to them
+ *  later (`giveCover`): what they had before isn't here. A package that keeps, by a member's handle, that they chose to be
+ *  named by their cover keeps the instant in place of the cover, which would pair the two in every copy of the team's
+ *  record, and asks for the cover here each time it is shown. It asks no caller and judges nothing: whoever holds it shows
+ *  a cover only where the member let it stand for them, and never beside their handle. */
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
-export type CoverReader = (member: Actor) => Cover | null;
+export type CoverReader = (member: Actor, at?: Instant) => Cover | null;
 
 /** Takes this package's hold, and returns the reader of members' covers, for the packages that show one in a member's
- *  place: a tie the member disclosed under it (`substrate/organisations`), or the name on a file they save
- *  (`slice/case-drafts`). */
+ *  place: a tie the member disclosed under it (`substrate/organisations`), what a case credits them for
+ *  (`slice/case-evidence`), or a letter they approve (`slice/filings`). */
 export const coverReader: (root: MembersRoot) => CoverReader = coverReaderImpl;
 
 /** Answers whether a member is active and holds the contribute capability now, an administrator holding it always:
@@ -423,6 +444,17 @@ export type LastDepartureReader = (member: Actor) => Instant | null;
 /** Takes this package's hold, and returns the reader of a member's latest deactivation. */
 // canon:szpcqh — A member is never deleted
 export const lastDepartureReader: (root: MembersRoot) => LastDepartureReader = lastDepartureReaderImpl;
+
+/** Answers the instant a member joined the team, which no leaving or return changes, or `null` for a handle no member
+ *  holds. It asks no caller: whoever keeps a list of those who may read something by their handles lets in by it nobody
+ *  who took a handle only after the list was made, since anyone may choose one that nobody holds. */
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+// canon:szpcqh — A member is never deleted
+export type MemberSinceReader = (member: Actor) => Instant | null;
+
+/** Takes this package's hold, and returns the reader of since when somebody is a member. */
+// canon:a6c3f3 — A member chooses a handle, unique across the copy
+export const memberSinceReader: (root: MembersRoot) => MemberSinceReader = memberSinceReaderImpl;
 
 // ---- what pauses when a member is deactivated ----
 
@@ -558,7 +590,8 @@ export type AccessItemKinds = readonly [ItemKind<AccessItemCode>];
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog: one, a Noticed
  *  item to the administrators, seen by them alone, for each act that gave someone access. Its values are `by`, who did
  *  it, and `who`, the member or the cover of who was invited. It is told for 30 days, offers the act that takes the
- *  access back where that is still open, and is worked out when it is read. */
+ *  access back where that is still open, and is worked out when it is read. An invitation that was withdrawn is told no
+ *  more. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const ACCESS_ITEMS: AccessItemKinds = ACCESS_ITEMSImpl;
 
@@ -575,7 +608,7 @@ export const registerAccessItems: (
 > = registerAccessItemsImpl;
 
 /** What an item about an administrator who is none any more says: to the administrators who are left, that `who` was
- *  voted out or stepped down, and to one who is now alone, that they are; to the one concerned, the same of themself, and
+ *  voted out or stepped down, and, of the one who left them so, that they are alone now; to the one concerned, the same of themself, and
  *  why they were voted out, `reason`, or that this was expunged. */
 // canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
 export type AdministratorEndedCode =
@@ -596,6 +629,43 @@ export type AdministratorEndedCode =
  *  raises none. */
 // canon:wt1d2f — Who stops being an administrator is told so, and so are the administrators who are left
 export const ADMINISTRATOR_ENDED_ITEMS: readonly [ItemKind<AdministratorEndedCode>] = ADMINISTRATOR_ENDED_ITEMSImpl;
+
+/** What an item to a member who was given a cover says: who gave it, `by`, and which, `cover`; and who sees it. */
+export type CoverGivenCode = "cover_given" | "cover_who_sees";
+
+/** The kind of item that tells a member that `giveCover` gave them one, for the composition root to bind to the catalog
+ *  with `ACCESS_ITEMS`: a Noticed item to that member alone, told for 30 days and worked out when it is read. Nobody else
+ *  is told, by an item or a count, that one was lacking or given. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const COVER_GIVEN_ITEMS: readonly [ItemKind<CoverGivenCode>] = COVER_GIVEN_ITEMSImpl;
+
+/** Takes this package's hold and its hold on the catalog of items, bound with `COVER_GIVEN_ITEMS`, and registers the
+ *  producer that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+export const registerCoverGivenItems: (
+  root: MembersRoot,
+  items: ItemHold,
+) => Outcome<
+  ItemProducerName,
+  ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
+  { readonly heldBy?: PackageName }
+> = registerCoverGivenItemsImpl;
+
+/** Takes this package's hold, and returns what it offers of the covers to the package that locks a copy's parts (rule:
+ *  covers): an active administrator sees every cover, and anybody else none, their own among them. What a part puts
+ *  back is given to each member who is one here and has none; whoever has been given another meanwhile keeps that, and one
+ *  that somebody else was given meanwhile is put back to nobody. Two who had one alike in the copy have it again. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const membersLocked: (root: MembersRoot) => OwnerLocked<CallContext> = membersLockedImpl;
+
+/** Takes this package's hold, and returns what is done over its tables once a team's copy is put back. A copy taken
+ *  before the covers were kept apart has each in its member's row, which leaves in the open: they are moved, in one
+ *  transaction, and no cover that another copy would carry open stays there. The composition root also does it at each
+ *  start, where no copy is being put back, for a record written before; done again it changes nothing. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+export const membersRebuild: (root: MembersRoot) => OwnerRebuild = membersRebuildImpl;
 
 /** Takes this package's hold and its hold on the catalog of items, bound with `ADMINISTRATOR_ENDED_ITEMS`, and registers
  *  the producer that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
@@ -989,6 +1059,29 @@ export const setPairingPublished: Op<
   ArgumentsMalformed | NotASession | MemberAbsent | NotYours,
   "authored"
 > = setPairingPublishedImpl;
+
+/** The member has a cover. */
+export type CoverHeld = "cover_held";
+
+/** Another member has that cover, or had it, or somebody is invited, or proposed, under it. It isn't said who. */
+export type CoverTaken = "cover_taken";
+
+/** Takes a member who has no cover here (rule: covers), such as one put back from a reduced copy, and a cover, and gives
+ *  it to them. It changes none that is held. It refuses one that another member has, or that the record knows they
+ *  joined by, or that somebody yet to join is invited or proposed under, compared without regard to case and spaces. That
+ *  the pairing may be published was said of another cover, and is so no more until it is said again
+ *  (`setPairingPublished`); that it may not stays. The member alone is told (`COVER_GIVEN_ITEMS`). What was
+ *  published under a cover they had before stays as it is. Admitted to an administrator's session. Rung: terminal: no
+ *  act takes it back. */
+// canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+// canon:c8qt8r — A cover is a distinguishing label, never a legal name
+// canon:x29w33 — A cover is required and assigned at invitation
+export const giveCover: Op<
+  { readonly member: Actor; readonly cover: Cover },
+  { readonly member: Actor },
+  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | CoverHeld | CoverTaken,
+  "authored"
+> = giveCoverImpl;
 
 /** Takes the answer to who holds the hosting account, in the caller's words, and records it. Admitted to an
  *  administrator's session. */

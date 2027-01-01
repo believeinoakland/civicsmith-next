@@ -43,6 +43,8 @@ export const bias = vocabulary<Met>()({
   citation_unreadable: "Something cited can't be read just now.",
   citation_limited: "Something cited is limited to certain projects.",
   verdict_stated: "A statement says that a source is false or never to be believed. Say how you read it.",
+  words_accuse:
+    "A statement calls somebody a liar, guilty or the like, or says whether somebody followed a rule. Say what the record shows instead. You can still declare that you ask more of what comes from them, or what you don't conclude from it.",
   threshold_stated: "A statement says how strong support must be. That is a bar, which a project sets itself.",
   bar_carried: "A bar is set here. Bars are set in the project.",
   measure_refused: "A pattern is measured by something that can't measure it.",

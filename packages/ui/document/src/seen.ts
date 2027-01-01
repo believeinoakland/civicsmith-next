@@ -2,6 +2,7 @@
 
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { Found } from "@civicsmith/ui-apart";
 import {
   type Ask,
   type AskedMemory,
@@ -14,7 +15,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Placed, Turned, WithProjects } from "./parts.ts";
-import type { Finds } from "./picking.ts";
+import type { ApartReads, Finds } from "./picking.ts";
 
 /** An answer, with the reading of what was asked of it in turn. */
 export type With<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
@@ -134,7 +135,9 @@ export type Reads = {
   readonly photo: Answer<"photoMarks">;
   /** What was looked for by name: documents, subjects or themes. */
   readonly found: Answer<"search">;
-  readonly subjects: Answer<"subjectsNamed">;
+  readonly subjects: Found;
+  /** What tells each subject chosen here from another of its name. */
+  readonly [chosen: `apart:${string}`]: ApartReads[`apart:${string}`];
   readonly themes: Answer<"themes">;
   /** The marked passages of this document and of another, with their words, as two of them are set against each other. */
   readonly mine: PiecesRead;
@@ -226,6 +229,9 @@ export type Memory = {
   readonly save: ArchiveSaveChoice;
   /** Whether the member asked here for a watch and was told of one they may not see: that the address is watched. */
   readonly watchUnseen: boolean;
+  /** Whether the member had its address looked at here. What is found settles by itself after the act was answered, so how
+   *  the source stands is then asked again while the page is before them. */
+  readonly lookedNow: boolean;
 };
 /** A passage of the page: its key there, its place, and its words, as they are shown and as the document has them. */
 export type Chosen = {
@@ -309,6 +315,7 @@ export const BEGINS: Memory = {
   expunged: null,
   save: "team_setting",
   watchUnseen: false,
+  lookedNow: false,
 };
 
 /** What it takes to set another copy beside this one: the two told apart by when their source served them. */

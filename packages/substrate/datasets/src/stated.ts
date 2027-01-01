@@ -15,6 +15,7 @@ import {
   type Event,
   eventOf,
   eventsListed,
+  eventWithdrawn,
 } from "@civicsmith/substrate-time";
 import type { UsesRead } from "./datasets.ts";
 import type { DatasetsState } from "./state.ts";
@@ -40,7 +41,7 @@ function goneAmong(state: DatasetsState, ctx: CallContext, ids: readonly string[
 }
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
- *  time, anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went. */
+ *  time, one withdrawn as it was till then, anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function restSeen(
   state: DatasetsState,
@@ -49,7 +50,7 @@ export function restSeen(
   at: Instant,
   gone: readonly string[],
 ): boolean {
-  if (isEvent(id)) return eventOf(state.time, ctx, id).ok;
+  if (isEvent(id)) return eventOf(state.time, ctx, id).ok || eventWithdrawn(state.time, ctx, id).length > 0;
   return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
 }
 

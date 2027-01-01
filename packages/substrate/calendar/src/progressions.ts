@@ -30,6 +30,7 @@ import {
   eventForAct,
   eventGrade,
   eventListed,
+  eventWithdrawn,
   isDayUnfound,
   noHypothesisCited,
   type TeamTime,
@@ -418,11 +419,22 @@ function placedItem(
   return { id: item, when: null, canceled: false, putOff: false, grade, removed: [] };
 }
 
-/** The id an item stands under, the event's or the document's, or `null` where the call may not see it. */
-export function standsAs(state: CalendarState, ctx: CallContext, item: string): Id<string> | null {
+/** The id an item stands under now, the event's or the document's, or `null` where the call may not see it: what may be
+ *  placed. */
+function seenAs(state: CalendarState, ctx: CallContext, item: string): Id<string> | null {
   if (eventIdOf(item) !== null) return eventListed(state.time, ctx, item as Id<string>)?.id ?? null;
   return state.sees(ctx, item) ? (item as Id<string>) : null;
 }
+
+/** Whether an item is an event of which what the call saw was withdrawn. */
+const isWithdrawn = (state: CalendarState, ctx: CallContext, item: string): boolean =>
+  eventIdOf(item) !== null && eventWithdrawn(state.time, ctx, item).length > 0;
+
+/** The same id, and that of an event of which what the call saw was withdrawn, which was placed all the same: the stage
+ *  isn't called empty for that, and a member can take it out. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const standsAs = (state: CalendarState, ctx: CallContext, item: string): Id<string> | null =>
+  seenAs(state, ctx, item) ?? (isWithdrawn(state, ctx, item) ? (item as Id<string>) : null);
 
 /** The event an identifier names by an act's old id made its alias, by the id it stands under; or `null`. An id of an
  *  event's own form is answered by time itself. */
@@ -513,7 +525,8 @@ type Read = { readonly reading: StageReading; readonly derivation: OverdueDeriva
 /** Reads every stage of an instance against the definition: present, not yet due, overdue (on the local day, from the
  *  item's own date), missing while a later stage is present, skipped with its exception document whatever is present, or
  *  without one while a later stage is, owed nothing because every event it follows was canceled, or undetermined with
- *  why; each with what the call is told went of the events and the norm that it is read by. */
+ *  why, as where it would be empty, or overdue, since what the call saw was withdrawn of an event placed there, in a stage
+ *  after it, or in one it follows before what it would then be timed from; each with what the call is told went of the events and the norm that it is read by. */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:xfekpe — A later stage present and an earlier one absent is a finding
@@ -535,6 +548,8 @@ function readStages(
   const inOrder: PlacedItem[] = [];
   /** By stage, what went of an event or a document placed there that the call is answered no more. */
   const gone = new Map<string, readonly RemovedNote[]>();
+  /** By stage, before which of those placed there an event stood of which what the call saw was withdrawn. */
+  const withdrawn = new Map<string, number>();
   // Read once for the instance, and only where a document is placed in it.
   let held: ReadonlyMap<string, Grade> | null = null;
   const grades = () => {
@@ -548,6 +563,8 @@ function readStages(
     if (item === null) {
       const went = itemRemoved(state, ctx, row);
       if (went.length > 0) gone.set(text(row.stage), [...(gone.get(text(row.stage)) ?? []), ...went]);
+      if (!withdrawn.has(text(row.stage)) && isWithdrawn(state, ctx, text(row.item)))
+        withdrawn.set(text(row.stage), placed.get(text(row.stage))?.length ?? 0);
       continue;
     }
     const list = placed.get(text(row.stage)) ?? [];
@@ -618,18 +635,27 @@ function readStages(
         level: null,
         ...uncheckedAt(exceptionBound(stage.key)),
       });
+    if (withdrawn.has(stage.key)) return read({ state: "undetermined", due: null, why: "item_withdrawn", level: null });
     if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0))
       return stage.required === "unless_exception"
         ? read({ state: "skipped_without_exception", due: null, why: null, level: "meaning" })
         : read({ state: "missing", due: null, why: null, level: "meaning" });
-    if (stage.timing === null || anchors.length === 0)
+    const anchor = anchors.find((item) => item.when !== null);
+    /** Whether the stage would be timed from something else than it was before something was withdrawn. */
+    const isTimedOtherwise = stage.after.some((key) => {
+      const at = withdrawn.get(key);
+      if (at === undefined) return false;
+      const [own, before] = [placed.get(key) ?? [], stage.after.slice(0, stage.after.indexOf(key))];
+      const isBefore = [...before.flatMap((one) => placed.get(one) ?? []), ...own.slice(0, at)];
+      return anchor === undefined || !isBefore.includes(anchor);
+    });
+    if (stage.timing === null || (anchors.length === 0 && !isTimedOtherwise))
       return read({ state: "not_yet_due", due: null, why: null, level: null });
     // A meeting put off did not happen on the day it still holds, so nothing is counted from that day.
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-    const anchor = anchors.find((item) => item.when !== null);
     if (anchor === undefined || anchor.when === null) {
       const why = anchors.some((item) => item.putOff) ? "anchor_postponed" : "anchor_undated";
-      return read({ state: "undetermined", due: null, why, level: null });
+      return read({ state: "undetermined", due: null, why: isTimedOtherwise ? "item_withdrawn" : why, level: null });
     }
     const due = stageDue(state, stage.timing, anchor.when);
     if (due === null) return read({ state: "undetermined", due: null, why: "calendar_undetermined", level: null });
@@ -643,6 +669,8 @@ function readStages(
       const why: StageUndetermined = "basis_undetermined";
       return read({ state: "undetermined", due: last, why, level: null }, null, removed);
     }
+    if (isTimedOtherwise || later(def.stages, stage.key).some((key) => withdrawn.has(key)))
+      return read({ state: "undetermined", due: last, why: "item_withdrawn", level: null }, null, removed);
     return read(
       { state: "overdue", due: last, why: null, level: "meaning" },
       { from: anchor.id as Id<string>, fromWhen: anchor.when, timing: stage.timing, due: last },
@@ -706,6 +734,12 @@ export function instanceOf(
   };
 }
 
+/** Whether an item is open to the whole team, or was till what was open of it was withdrawn: either way nobody reads the
+ *  stage it stands in overdue. */
+// canon:m3nb22 — A count is a disclosure
+export const isOpen = (team: TeamTime, item: Id<string>): boolean =>
+  eventIdOf(item) === null ? team.document(item) !== null : team.event(item) !== null || team.withdrawn(item);
+
 /** The stages of an instance that no call can read overdue, given time as the whole team may see it: whoever sees more
  *  sees at least what holds the stage, or one after it, or the exception document recorded for it. */
 // canon:m3nb22 — A count is a disclosure
@@ -715,7 +749,7 @@ export function settledStages(
   def: Definition,
   entity: EntityId,
 ): readonly string[] {
-  const open = (item: Id<string>) => (eventIdOf(item) === null ? team.document(item) : team.event(item)) !== null;
+  const open = (item: Id<string>) => isOpen(team, item);
   const held = new Set(
     state
       .rows(
@@ -783,7 +817,7 @@ export async function placeInStageRun(
   const item = idText(args.value.item);
   if (item === null) return refuse("arguments_malformed");
   const event = eventIdOf(item);
-  const placed = standsAs(state, ctx, item);
+  const placed = seenAs(state, ctx, item);
   if (placed === null) return refuse(event !== null ? "event_unknown" : "passage_unknown");
   const outOfUse = event === null ? notInUse(state, ctx, [placed]) : null;
   if (outOfUse !== null) return outOfUse;
@@ -793,7 +827,7 @@ export async function placeInStageRun(
     .rows(
       sql`SELECT item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
     )
-    .flatMap((row) => standsAs(state, ctx, text(row.item)) ?? []);
+    .flatMap((row) => seenAs(state, ctx, text(row.item)) ?? []);
   if (!held.includes(placed)) {
     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
     const at = state.now();

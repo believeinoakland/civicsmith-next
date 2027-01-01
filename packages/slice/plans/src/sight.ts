@@ -198,9 +198,15 @@ export class Eyes {
   cure(id: string): CureShown | null {
     return this.#cures.has(id) ? null : this.#seen("cure", id, () => cureOf(this.state.given.effects, this.ctx, id));
   }
-  /** Whether the call sees a cure, with what shows it. */
+  /** Whether the call sees a cure, with what shows it, and may be told whether it stands. */
   seesCure(id: string): boolean {
-    return this.cure(id) !== null;
+    return this.cure(id) !== null && !this.isCureUntold(id);
+  }
+  /** Whether a cure's event was withdrawn for the call, as recorded by mistake: it isn't told then whether the cure
+   *  stands, which may turn on a paper that it doesn't see. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  isCureUntold(id: string): boolean {
+    return this.cure(id)?.because === "event_withdrawn";
   }
   /** Whether something turned on a cure that the call may not see: to it that never was, and nothing tells of it. */
   // canon:m3nb22 — A count is a disclosure

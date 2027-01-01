@@ -19,6 +19,8 @@ export const reevaluation = vocabulary<Met>()({
   annotated: "A note on what it rests on was answered with a change.",
   date_moved: "Something it rests on is now placed at another time.",
   participant_corrected: "Who took part in something it rests on, or which act that is, was put right.",
+  event_withdrawn:
+    "Something recorded of an event that it rests on, or of one linked to that, was withdrawn as a mistake, or was brought back.",
   norm_superseded: "The rule it rests on was replaced.",
   obligation_revised: "The duty it rests on was changed.",
   obligation_withdrawn: "The duty it rests on was withdrawn.",

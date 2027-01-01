@@ -45,6 +45,8 @@ export const AT = {
   hold: ["app", "litigation-hold", ":subject"],
   holdNotice: ["app", "hold-notice", ":subject"],
   counsel: ["app", "brief-counsel", ":subject"],
+  /** A screen of `ui/intake`, as its contract states it. */
+  add: ["app", "add", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */

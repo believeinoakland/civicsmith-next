@@ -332,7 +332,7 @@ export function sameAttestation(
 ): AttestationId | null {
   const row = runIn(
     tx,
-    sql`SELECT id, form, fact_from, passage, made_at FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND testifier IS ${given.testifier} AND basis IS ${given.basis} AND value IS ${given.date?.value ?? null} AND zone IS ${given.date?.zone ?? null} ORDER BY seq`,
+    sql`SELECT id, form, fact_from, passage, made_at FROM ${ATTESTATION} WHERE event = ${event} AND form = ${given.form} AND dated_fact IS ${given.datedFact} AND passage IS ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)} AND system IS ${given.system} AND source_key IS ${given.key} AND testifier IS ${given.testifier} AND basis IS ${given.basis} AND value IS ${given.date?.value ?? null} AND zone IS ${given.date?.zone ?? null} AND withdrawn_at IS NULL ORDER BY seq`,
   ).find((held) => !isOutdated(state, held));
   return row === undefined ? null : (text(row.id) as AttestationId);
 }
@@ -387,7 +387,8 @@ export type DatedAttestation = {
  *  choice first, and then all in the order held. The first governs; among those a call may see, the first it sees does,
  *  as though the event held no other. One that a purge took, with its dated fact or with the document its passage is of,
  *  or that rests on a document marked expunged (`GONE`), or whose going has been told (`gone_told`), as is that of one read
- *  in a file that gave way, gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. Asked `untold`, one so taken that
+ *  in a file that gave way, gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. One that was withdrawn is passed over,
+ *  as is a choice of it, until it is brought back (`countsWithdrawn`). Asked `untold`, one so taken that
  *  nothing has told of yet stands in its place, with the day it gave, or `UNKNOWN_DAY` where that went with it. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function datedInOrder(
@@ -399,7 +400,7 @@ export function datedInOrder(
   const rows = rowsIn(
     state,
     tx,
-    sql`SELECT a.id, a.seq, a.form, a.gone_told, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document)) AND a.gone_told = 0 WHERE a.event = ${event} ORDER BY a.seq`,
+    sql`SELECT a.id, a.seq, a.form, a.gone_told, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document)) AND a.gone_told = 0 WHERE a.event = ${event} AND (a.withdrawn_at IS NULL OR ${state.countsWithdrawn ? 1 : 0}) ORDER BY a.seq`,
   );
   const dated = rows.flatMap((row): readonly DatedAttestation[] => {
     const id = text(row.id) as AttestationId;
@@ -556,13 +557,14 @@ function putOffFrom(
       : [...before.slice(0, at), ...before.slice(at + 1).filter(({ seq }) => seq < own.seq), own];
   const after: number[] = [];
   const said: Record<string, StatusBefore> = {};
-  // First put off with no new day, it was put off from the day it held then, whatever it was given since.
+  // First put off with no new day, it was put off from the day it held then, whatever it was given since. A status that was
+  // withdrawn is kept, for when it is brought back, and hides none before it meanwhile.
   for (const row of runIn(
     tx,
-    sql`SELECT s.seq, s.value, s.put_off_from, s.attestation, a.form FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation WHERE s.event = ${event} AND s.part = 'status' ORDER BY s.seq DESC`,
+    sql`SELECT s.seq, s.value, s.put_off_from, s.attestation, a.form, CASE WHEN a.event = s.event THEN a.withdrawn_at END AS withdrawn_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation WHERE s.event = ${event} AND s.part = 'status' ORDER BY s.seq DESC`,
   )) {
     const postponed = row.value === '"postponed"';
-    const everyCall = isOpen(row.form);
+    const everyCall = isOpen(row.form) && row.withdrawn_at === null;
     if (everyCall && !postponed) break;
     const kept = postponed ? putOffOf(textOrNull(row.put_off_from)) : NOTHING_KEPT;
     Object.assign(said, kept.said);
@@ -606,11 +608,13 @@ export function putOffWithout(kept: string, isOther: (by: string) => boolean): s
 }
 
 /** The day an event was put off from by a status that kept this, as the call may see it; `null` where, for it, the event
- *  held none. A limited document's date is told neither by the answer nor by a change in it. */
+ *  held none. What `statedSeen` gives names nothing withdrawn from that event any more, and what was withdrawn from another,
+ *  once one with it, still gave this one its day. A limited document's date is told neither by the answer nor by a change in it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function dayPutOffFrom(state: TimeState, ctx: Asker, kept: string | null): DateTime | null {
-  const given = daysThen((by) => attestationIdSeen(state, ctx, by), kept).held[0];
+  const held = state.asBefore();
+  const given = daysThen((by) => attestationIdSeen(held, ctx, by), kept).held[0];
   return given === undefined ? null : dayGiven(state, given);
 }
 
@@ -731,13 +735,40 @@ export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknow
   );
 }
 
-/** What the call may see of an attestation: a testimony and a source's row always; any other where it sees each document
- *  that it names (`documentsNamed`), and none was read in a file that gave way. */
+/** What the call may see of an attestation: nothing of one withdrawn as recorded by mistake, nor of one read without
+ *  `withdrawn_at`, so that a statement that forgets it hides and opens nothing; a testimony and a source's row always; any
+ *  other where it sees each document that it names (`documentsNamed`), and none was read in a file that gave way. A
+ *  statement of one event that another's attestation states, as after a split, reads the mark as `null`: it was withdrawn
+ *  from the event that holds it, and from no other. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function attestationSeen(state: TimeState, ctx: Asker, row: Readonly<Record<string, unknown>>): boolean {
+  if (row.withdrawn_at !== null) {
+    if (!state.countsWithdrawn || typeof row.withdrawn_at !== "string") return false;
+    if (state.stillWithdrawn.has(String(row.attestation ?? row.id))) return false;
+  }
   const named = documentsNamed(row);
   if (named === null) return true;
   return named.every((one) => one !== null && state.sees(ctx, one)) && !isOutdated(state, row);
 }
+
+/** The attestations of an event that were withdrawn as recorded by mistake, by which the call would see it, in the order
+ *  held. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const withdrawnSeen = (state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null = null) =>
+  attestationsSeen(state.asBefore(), ctx, id, tx).filter((att) => att.withdrawn_at !== null);
+
+/** The ids of all that were withdrawn from an event, whoever may see them. */
+export const withdrawnIn = (state: TimeState, event: EventId, tx: Transaction | null): ReadonlySet<string> =>
+  new Set(
+    rowsIn(state, tx, sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event} AND withdrawn_at IS NOT NULL`).map(
+      ({ id }) => text(id),
+    ),
+  );
+
+/** What a status keeps of the event as it was put off, as JSON, without what was withdrawn from that event. */
+export const keptWithout = (kept: string | null, withdrawn: ReadonlySet<string>): string | null =>
+  kept === null || withdrawn.size === 0 ? kept : putOffWithout(kept, (by) => withdrawn.has(by));
 
 /** What the call may see of an event's place in time: its attestations the call sees, their ids, the one that governs
  *  among them, as though the event held no other, and its when through it (`null` where none of them states a date); or
@@ -774,7 +805,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: 
   return rowsIn(
     state,
     tx,
-    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
+    sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${id}`,
   ).some((row) => attestationSeen(state, ctx, row));
 }
 
@@ -784,7 +815,7 @@ export function attestationIdSeen(state: TimeState, ctx: Asker, id: string, tx: 
 export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): readonly string[] {
   const targets = state
     .rows(
-      sql`SELECT c.target, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
+      sql`SELECT c.target, c.attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.target));
@@ -798,7 +829,7 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
 export function detailsSeen(state: TimeState, ctx: CallContext, id: EventId): EventDetails {
   const concerns = state
     .rows(
-      sql`SELECT c.target AS what, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target, a.seq`,
+      sql`SELECT c.target AS what, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target, a.seq`,
     )
     .filter((row) => attestationSeen(state, ctx, row));
   const saying = new Map(
@@ -844,18 +875,23 @@ function statedSeen(
   part: "kind" | "status" | "place",
   tx: Transaction | null = null,
 ): readonly Stated[] {
-  return rowsIn(
+  const rows = rowsIn(
     state,
     tx,
-    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
-  )
+    sql`SELECT s.value, s.put_off_from, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = s.event THEN a.withdrawn_at END AS withdrawn_at FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+  );
+  const isKept = !state.countsWithdrawn && rows.some((row) => row.put_off_from !== null);
+  const withdrawn = isKept ? withdrawnIn(state, id, tx) : NONE;
+  return rows
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => ({
       value: text(row.value),
       by: text(row.attestation) as AttestationId,
-      from: textOrNull(row.put_off_from),
+      from: keptWithout(textOrNull(row.put_off_from), withdrawn),
     }));
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 /** An event's kind, as the latest attestation the call may see states it: the one it was held with where that states it
  *  too. */
@@ -897,13 +933,13 @@ export function linkedEvents(
   // event's after a split, as `concernsSeen` reads it.
   const parts = state
     .rows(
-      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
+      sql`SELECT p.event, p.role, a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
     )
     .filter((row) => roles === null || roles.includes(text(row.role)));
   const concerns =
     roles === null
       ? state.rows(
-          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
+          sql`SELECT c.event, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = c.event THEN a.withdrawn_at END AS withdrawn_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
         )
       : [];
   const links = [...parts, ...concerns];
@@ -919,19 +955,32 @@ export function linkedEvents(
 /** A larger event an event is said to lie within: by a `within` relation or held with it, and the number of the
  *  attestation saying so. */
 type Larger = { readonly larger: EventId; readonly related: boolean; readonly by: number };
+/** Whether a `within` relation counts, by its `link`, the event it is of (`link_of`), its `link_made` and its `link_withdrawn`. */
+export type LinkCounts = (row: Readonly<Record<string, unknown>>) => boolean;
+const linkStands: LinkCounts = ({ link_withdrawn }) => link_withdrawn === null;
 
 /** Every larger event an event is said to lie within by an attestation the call may see, in the order in which they are
  *  read: those held with it, the first stated first, where the call sees that larger event too; then those of the
- *  standing `within` relations, the latest first. */
+ *  standing `within` relations, the latest first, but for an event that the call sees no more since it was withdrawn. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function largerSeen(state: TimeState, ctx: CallContext, id: EventId, tx: Transaction | null): readonly Larger[] {
+function largerSeen(
+  state: TimeState,
+  ctx: CallContext,
+  id: EventId,
+  tx: Transaction | null,
+  counts: LinkCounts,
+): readonly Larger[] {
   return rowsIn(
     state,
     tx,
-    sql`SELECT w.larger, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, 0, -r.seq, a.seq, a.form, a.passage, f.document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY held DESC, place`,
+    sql`SELECT w.larger, w.attestation, 1 AS held, w.seq AS place, a.seq AS said, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = w.event THEN a.withdrawn_at END AS withdrawn_at, w.event AS link_of, NULL AS link, NULL AS link_made, NULL AS link_withdrawn FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE w.event = ${id} UNION ALL SELECT r.to_event, r.attestation, 0, -r.seq, a.seq, a.form, a.passage, f.document, a.made_at, a.withdrawn_at, r.from_event, r.id, r.made_at, r.withdrawn_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' ORDER BY held DESC, place`,
   )
-    .filter((row) => attestationSeen(state, ctx, row))
-    .filter((row) => Number(row.held) === 0 || seenStanding(state, ctx, row.larger, tx) !== null)
+    .filter((row) => (Number(row.held) === 1 || counts(row)) && attestationSeen(state, ctx, row))
+    .filter(
+      ({ held, larger }) =>
+        seenStanding(state, ctx, larger, tx) !== null ||
+        (Number(held) === 0 && withdrawnSeen(state, ctx, text(larger) as EventId, tx).length === 0),
+    )
     .map((row) => ({ larger: text(row.larger) as EventId, related: Number(row.held) === 0, by: Number(row.said) }));
 }
 
@@ -954,11 +1003,12 @@ function upwardFrom(
   ctx: CallContext,
   from: EventId,
   tx: Transaction | null,
+  counts = linkStands,
 ): ReadonlyMap<EventId, readonly Larger[]> {
   const stated = new Map<EventId, readonly Larger[]>();
   const met = new Set([from]);
   for (const id of met) {
-    const own = largerSeen(state, ctx, id, tx);
+    const own = largerSeen(state, ctx, id, tx, counts);
     stated.set(id, own);
     for (const { larger } of own) met.add(larger);
   }
@@ -987,10 +1037,10 @@ export function withinLoops(
 }
 
 /** The larger event an event is within, as the call may see it: the first of what it reads (`largerSeen`) that stands;
- *  `null` where none does. */
+ *  `null` where none does. Given which relations count, as it was by these. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function withinSeen(state: TimeState, ctx: CallContext, id: EventId): EventId | null {
-  return upwardFrom(state, ctx, id, null).get(id)?.[0]?.larger ?? null;
+export function withinSeen(state: TimeState, ctx: CallContext, id: EventId, counts = linkStands): EventId | null {
+  return upwardFrom(state, ctx, id, null, counts).get(id)?.[0]?.larger ?? null;
 }
 
 /** The standing events said to be within an event through an attestation the call may see: those that read it as the one
@@ -1116,7 +1166,8 @@ function daysBefore(
   zone: string | null,
   zones: readonly string[],
 ): readonly DateTime[] {
-  const { held, wasOff } = daysThen((by) => attestationIdSeen(state, ctx, by), stated.from);
+  const asHeld = state.asBefore();
+  const { held, wasOff } = daysThen((by) => attestationIdSeen(asHeld, ctx, by), stated.from);
   const [first, ...rest] = held;
   if (wasOff || first === undefined || rest.length === 0 || datedBy(state, stated.by) !== null) return [];
   const day = dayGiven(state, first);
@@ -1145,12 +1196,13 @@ export function offsSeen(state: TimeState, ctx: CallContext, id: EventId, whole:
   const { when } = place;
   const limited: Record<string, LimitedTo> = {};
   const known = new Map<AttestationId, number | null>();
+  const asHeld = state.asBefore();
   /** How many of the documents an attestation rests on are limited (one at least where read whole), or `null` where the
    *  call may not see it. */
   const limits = (by: AttestationId): number | null => {
     const held = known.get(by);
     if (held !== undefined) return held;
-    const to = attestationIdSeen(state, ctx, by) ? limitedToOf(state, by) : null;
+    const to = attestationIdSeen(asHeld, ctx, by) ? limitedToOf(state, by) : null;
     const count = to === null ? null : whole ? Math.max(1, to.length) : to.length;
     if (to !== null && count !== 0) limited[by] = to;
     known.set(by, count);

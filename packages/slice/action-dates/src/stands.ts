@@ -43,8 +43,8 @@ export function givenIn(state: State, basis: C.ClockBasis): boolean | null {
   return state.days?.(state.given.whole(), basis.cites, date) ?? null;
 }
 /** The contract's `isDateUnfound`. Every reader goes by one finding of a passage; an event's day, and so what is found of
- *  it, is by the papers that the call sees. `was`: whether the passage was found not to give it as the date was stated,
- *  which holds where it can't be told now. */
+ *  it, is by the papers that the call sees. `was`: whether the passage was found not to give it when that could last be
+ *  told and was kept, which holds where it can't be told now. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function isUnfound(state: State, ctx: CallContext, basis: C.ClockBasis, was = false): boolean {
   if ("cites" in basis) {

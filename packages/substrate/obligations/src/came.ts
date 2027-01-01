@@ -10,15 +10,15 @@ import { dayBand } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** Whether something had happened by an instant: it had (`yes`), its first moment was still to come (`no`), or that can't
- *  be told (`unsure`). */
-export type Came = "yes" | "no" | "unsure";
+ *  be told (`unsure`); or what was recorded of the event that says so was withdrawn, so that it can't (`withdrawn`). */
+export type Came = "yes" | "no" | "unsure" | "withdrawn";
 
 /** Whether something dated had happened by the instant: a day once it is that local day, a time of day once it comes, and
  *  what may have been on any of several days once the last of these is here. What has no day that says so is left to be
  *  told undated, and doesn't wait. */
 // canon:84kats — An imprecise date is held as a band, graded, and never guessed
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
-function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: string): Came {
+function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: string): Exclude<Came, "withdrawn"> {
   const span = when === null ? null : bounds(when);
   if (when === null || span === null || "refused" in span) return "yes";
   if (when.precision !== "day" && when.precision !== "edtf")
@@ -32,7 +32,12 @@ function cameBy(state: ObligationsState, when: AsJson<DateTime> | null, asOf: st
 /** The same of what an event dates: one said to be still to come, by a day that the passage cited for it was found not to
  *  give, may have been, since a member said that it met the duty. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function cameOn(state: ObligationsState, { when, isDayUnfound }: ReturnType<typeof matchDate>, asOf: string): Came {
+function cameOn(
+  state: ObligationsState,
+  { when, isDayUnfound, isWithdrawn }: ReturnType<typeof matchDate>,
+  asOf: string,
+): Came {
+  if (isWithdrawn === true) return "withdrawn";
   const came = cameBy(state, when, asOf);
   return came === "no" && isDayUnfound ? "unsure" : came;
 }
@@ -69,7 +74,7 @@ export function matchCame(
     const [came, { from }] = [cameOn(state, read, asOf), read];
     return from.length === 0 && came === "unsure" ? "yes" : came;
   });
-  return (["no", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
+  return (["no", "withdrawn", "unsure"] as const).find((one) => each.includes(one)) ?? "yes";
 }
 
 /** The measured evidence as it bears on a duty at the instant: without what measures something still to come, so that it

@@ -5,9 +5,10 @@ import type { Audience, EntryId, ItemKnown } from "@civicsmith/intake-inbox";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   Attribution,
+  HandedIn,
   PublicAt,
   Rests,
   Shown,
@@ -17,11 +18,21 @@ import type {
   SourceUnknown,
   TimestampsShown,
 } from "../contract.ts";
+import { type Called, calledBy } from "./called.ts";
 import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
 import { detailRow, History, opened, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
-import { type Behind, originOf } from "./origin.ts";
+import {
+  type Behind,
+  isNoPerson,
+  type Origin,
+  officeOf,
+  originOf,
+  receiptSays,
+  saidPerson,
+  sourceOf,
+} from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { DETAIL, ENTRY, GIVER, LEARNED_FROM } from "./tables.ts";
@@ -127,17 +138,24 @@ function seenByAllWhoSee(state: SourcesState, document: string, entry: string): 
 
 const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => (a < b ? -1 : 1);
 
-/** What is told of a document's sources, on everything held whatever a call may see. */
+/** What is told of a document's sources, on everything held whatever a call may see; and `tellers`, the arrivals by which
+ *  a case may call the document anything: those from no person that it may tell of, where there are any; else those of a
+ *  source it names; else all, since who signs then looks at what it is called. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-function attributed(state: SourcesState, document: string, audience: Audience): Attribution {
+function attributed(
+  state: SourcesState,
+  document: string,
+  audience: Audience,
+  { arrivals } = originOf(state, document),
+): Omit<Attribution, "called"> & { readonly tellers: readonly Behind[] } {
   const view = new View(state, null);
-  const { arrivals } = originOf(state, document);
   const sources = new Map<string, Behind[]>();
-  for (const arrival of arrivals)
-    if (typeof arrival.gave === "object")
-      sources.set(arrival.gave.by, [...(sources.get(arrival.gave.by) ?? []), arrival]);
+  for (const arrival of arrivals) {
+    const source = sourceOf(arrival.gave);
+    if (source !== null) sources.set(source, [...(sources.get(source) ?? []), arrival]);
+  }
   // In an order that tells nothing of which came first, since a list may be published as it is given.
   const told = [...sources].sort(byKey).map(([source, from]): SourceTold => {
     const shown = shownOf(view, source, audience, (entry) => seenByAllWhoSee(state, document, entry));
@@ -154,16 +172,41 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
   const isUnstated = arrivals.some(({ gave }) => gave === "unstated");
   const isNamed = told.some(({ withheld }) => withheld === null);
   const areAllNamed = !isUnstated && told.every(({ withheld }) => withheld === null);
-  const without = arrivals.find(({ gave }) => gave === "no_one");
+  const impersonal = arrivals.filter(({ gave }) => isNoPerson(gave));
+  const [without] = impersonal;
   const genuine = genuineNow(state, document);
-  if (without !== undefined)
-    return { rests: "no_source", sources: [], timestamps: areAllNamed ? "any" : { since: without.at }, genuine };
+  if (without !== undefined) {
+    const timestamps = areAllNamed ? "any" : { since: without.at };
+    const handed = handedOf(document, impersonal);
+    return { rests: "no_source", sources: [], timestamps, genuine, handed, tellers: impersonal.filter(isTold) };
+  }
+  const named = new Set<string>(told.flatMap(({ source, withheld }) => (withheld === null ? [source] : [])));
+  const ofNamed = arrivals.filter(({ gave }) => named.has(sourceOf(gave) ?? ""));
   return {
     rests: isNamed ? "named" : isUnstated ? "undetermined" : "withheld",
     sources: told,
     timestamps: areAllNamed ? "any" : ("day_end" satisfies TimestampsShown),
     genuine,
+    handed: handedAs(document, ofNamed[0]),
+    tellers: isNamed ? ofNamed : arrivals,
   };
+}
+
+/** Whether a case may tell of an arrival that came from no person: not of what nobody is said to have given though it
+ *  came through the inbox, where somebody put it. */
+const isTold = ({ gave, statable, throughInbox }: Behind): boolean =>
+  !statable || officeOf(gave) !== null || !throughInbox;
+/** The arrival that a case tells of, of those that came from no person, where a member brought it in: `null` where
+ *  one of them came by itself, as a fetch does, which says more than anybody's word. */
+// canon:r6x1v0 — A capture may be published only with its route and authority stated
+function handedOf(document: string, impersonal: readonly Behind[]): HandedIn | null {
+  if (impersonal.some(({ statable }) => !statable)) return null;
+  return handedAs(document, impersonal.find(isTold));
+}
+function handedAs(document: string, told: Behind | undefined): HandedIn | null {
+  if (told === undefined) return null;
+  const { at, broughtBy, gave } = told;
+  return { at, by: broughtBy as Actor | null, office: officeOf(gave), inside: told.document !== document };
 }
 
 /** A receipt as a package that publishes is given it: never its id, nor its time. */
@@ -181,7 +224,18 @@ export function attributionOf(
 ): Outcome<Attribution, DocumentUnknown> {
   const state = SourcesState.of(sources);
   if (!ownSession(state, ctx) || !seesHeld(state, ctx, document)) return refuse("document_unknown");
-  return accept(attributed(state, document, audience));
+  const { tellers, ...told } = attributed(state, document, audience);
+  const { name, ...from } = calledBy(new View(state, ctx), document, tellers);
+  const nowhere: Omit<Called, "name"> = { address: null, addressCut: false, cutFromServed: false };
+  return accept({ ...told, called: { name, ...(told.rests === "no_source" ? from : nowhere) } });
+}
+
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function addressTold(sources: Sources, ctx: CallContext, document: Id<string>): string | null {
+  const state = SourcesState.of(sources);
+  if (!seesHeld(state, ctx, document)) return null;
+  const { rests, tellers } = attributed(state, document, "public");
+  return rests === "no_source" ? calledBy(new View(state, ctx), document, tellers).address : null;
 }
 
 // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
@@ -197,15 +251,55 @@ export function restsOf(
     : refuse("document_unknown");
 }
 
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isSourceUnnamed(sources: Sources, ctx: CallContext, document: Id<string>): boolean {
+  const state = SourcesState.of(sources);
+  const view = new View(state, ctx);
+  const origin = originOf(state, document, { seen: (one) => view.document(one) });
+  // Of one that came from what the call may not see alone, nobody is known to it to have given anything.
+  return origin.arrivals.length > 0 && isUnnamed(state, document, origin);
+}
+function isUnnamed(state: SourcesState, document: string, origin: Origin): boolean {
+  const { rests, sources: stated } = attributed(state, document, "public", origin);
+  // Of one nobody named, and beside it an arrival of which nothing is said, a person is known to have given it all the same.
+  if (rests !== "undetermined") return rests === "withheld";
+  return stated.length > 0 || origin.arrivals.some((one) => one.gave === "unstated" && saidPerson(state, one));
+}
+
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export function mayTellHanded(sources: Sources, document: Id<string>, from: string): boolean {
+  const state = SourcesState.of(sources);
+  const { rests, timestamps, handed, tellers } = attributed(state, document, "public");
+  if (rests === "no_source" && handed?.office === from.trim()) return true;
+  if (rests !== "undetermined") return rests !== "withheld" && timestamps === "any";
+  // What was stated of one that came before the copy was put back may stand in a part that isn't opened.
+  return (
+    !isUnnamed(state, document, originOf(state, document)) &&
+    tellers.every((one) => one.gave !== "unstated" || (state.hadHere(one.at) && receiptSays(state, one) !== null))
+  );
+}
+
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+export function officeGiven(sources: Sources, ctx: CallContext, document: Id<string>): string | null {
+  const state = SourcesState.of(sources);
+  const view = new View(state, ctx);
+  if (!seesHeld(state, ctx, document) || !originOf(state, document).origins.every((one) => view.document(one)))
+    return null;
+  return attributed(state, document, "public").handed?.office ?? null;
+}
+
 // ---- independence ----
 
 /** The sources a document stands on, those who gave its bytes untold among them; none where it stands on an arrival
  *  that no person gave. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function sourcesBehind(state: SourcesState, document: string): readonly string[] {
-  if (originOf(state, document).arrivals.some(({ gave }) => gave === "no_one")) return [];
+  if (originOf(state, document).arrivals.some(({ gave }) => isNoPerson(gave))) return [];
   const { arrivals } = originOf(state, document, { untold: true });
-  return arrivals.flatMap(({ gave, beside }) => [...(typeof gave === "object" ? [gave.by] : []), ...beside]);
+  return arrivals.flatMap(({ gave, beside }) => [sourceOf(gave), ...beside]).filter((source) => source !== null);
 }
 
 /** Everyone whom standing entries say is one person with a source, or who presented the same secret, through any number
@@ -268,7 +362,8 @@ export function waitingSince(state: SourcesState): Waiting {
  *  its giver now. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function isHeld(state: SourcesState, waiting: Waiting, arrival: Behind): boolean {
-  if (typeof arrival.gave === "object" && waiting.has(arrival.gave.by)) return true;
+  const source = sourceOf(arrival.gave);
+  if (source !== null && waiting.has(source)) return true;
   if (arrival.beside.some((source) => waiting.has(source))) return true;
   if (!arrival.statable) return false;
   const stated = state.rows(sql`SELECT source, at FROM ${GIVER} WHERE arrival = ${arrival.arrival} ORDER BY at, seq`);
@@ -288,7 +383,7 @@ export function withdrawalsWaiting(sources: Sources, documents: readonly Id<stri
     const held = (arrival: Behind): boolean => isHeld(state, waiting, arrival);
     // Whoever sent the bytes untold holds the document too, and one that came so from no person frees it of nobody.
     const { arrivals } = originOf(state, document);
-    if (arrivals.some((arrival) => arrival.gave === "no_one" && !held(arrival))) return false;
+    if (arrivals.some((arrival) => isNoPerson(arrival.gave) && !held(arrival))) return false;
     return originOf(state, document, { untold: true }).arrivals.some(held);
   });
 }

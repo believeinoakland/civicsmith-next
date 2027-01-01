@@ -46,7 +46,7 @@ import {
   WHOLE_DOCUMENT,
   wentFrom,
 } from "./parts.ts";
-import { chosenFor, finder } from "./picking.ts";
+import { chosenFor, subjectFinder } from "./picking.ts";
 import { type DocumentView, NAMES, type Reads, turnedIn, turner } from "./seen.ts";
 
 type Reading = Reads["names"]["given"][number];
@@ -202,12 +202,7 @@ function whoItIs(view: DocumentView, document: string, unmatched: readonly Unmat
         },
         choices: "menu",
       }),
-      finder(view, {
-        name: "who",
-        label: "screen.document.unmatched-who",
-        found: view.readings.subjects,
-        offers: ({ items }) => items.map(({ id, label }) => ({ id, name: label })),
-      }),
+      subjectFinder(view, { name: "who", label: "screen.document.unmatched-who" }),
       form(
         field({
           name: how,
@@ -262,12 +257,7 @@ function whomItNames(view: DocumentView, document: string): View | null {
             called(": "),
             called(quoteOf(passage.text)),
           ),
-          finder(view, {
-            name: "named",
-            label: "screen.document.unmatched-who",
-            found: view.readings.subjects,
-            offers: ({ items }) => items.map(({ id, label }) => ({ id, name: label })),
-          }),
+          subjectFinder(view, { name: "named", label: "screen.document.unmatched-who" }),
           form(
             field({ name, label: "screen.document.names-as", help: "screen.document.names-as-help", takes: "line" }),
             field({

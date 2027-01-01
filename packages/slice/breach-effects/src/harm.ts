@@ -15,7 +15,7 @@ import type * as D from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import type { Eyes, Showing } from "./eyes.ts";
+import { type Eyes, replacedFor, type Showing } from "./eyes.ts";
 import { type ConsequenceKept, figuresPinned, replacedBy, statementsOn } from "./kept.ts";
 import { breachPart, isBreach, isCleared, lineOf, normIn, readsOn, readUnderIn } from "./line.ts";
 import { figureName, figureNow, figuresMoved, flagsTold, piecesShown } from "./moved.ts";
@@ -198,11 +198,14 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   const made = actKept(state, part.act);
   if (made === null) throw new TypeError("breach-effects: a part no act made");
   const norm = showing.thing(part.norm);
-  const { determination, breachReads, hasNoBreach } = partRead(state, part);
+  const read = partRead(state, part);
+  // Once the act's event was withdrawn for the call, nothing tells it how the norm reads now, or what moved since.
+  const isTold = eyes.tellsOfBreach(part);
+  const { breachReads, hasNoBreach } = isTold ? read : { breachReads: "undetermined" as const, hasNoBreach: false };
   const extent: C.Extent = isUnsettled(made, hasNoBreach)
     ? { state: "undetermined", why: writtenThere(eyes, part.act, "reason") }
     : extentShown(showing, part);
-  const read = {
+  const shown = {
     affected: affectedShown(showing, part),
     follows: followsShown(showing, part, extent),
     addressed: statementsOn(state, part.consequence).map(({ act, addressed, how, shownBy }) => ({
@@ -211,22 +214,22 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
       how,
       shownBy: showing.evidence(shownBy),
     })),
-    stirred: partStirred(showing, part),
+    stirred: isTold ? partStirred(showing, part) : (["event_withdrawn"] as const),
   };
   return {
     consequence: part.consequence,
-    determination,
+    determination: read.determination,
     norm,
     portion: norm === null ? null : part.portion,
     breachReads,
-    part: norm === null ? null : breachPart(state, part.determination, part),
+    part: norm === null || !isTold ? null : breachPart(state, part.determination, part),
     measure: measureShown(eyes, part),
     extent,
     period: part.period,
-    ...read,
+    ...shown,
     replaces:
       part.replaces === null ? null : { consequence: part.replaces, why: writtenThere(eyes, part.act, "reason") },
-    replacedBy: replacedBy(state, part.consequence),
+    replacedBy: replacedFor(eyes, part),
     withheld: showing.withheld,
     by: made.by,
     at: made.at,

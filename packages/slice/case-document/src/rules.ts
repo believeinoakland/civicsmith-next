@@ -13,9 +13,18 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
-import type { Say } from "@civicsmith/slice-case-words";
-import type { AgainstOfficeStated, CaseRule, OpenTells, OpenWords, RulesLeftOut, ShownBy } from "../contract.ts";
+import { cameOf, notCountedAs, type Say } from "@civicsmith/slice-case-words";
+import type {
+  AgainstOfficeStated,
+  CaseDocument,
+  CaseRule,
+  OpenTells,
+  OpenWords,
+  RulesLeftOut,
+  ShownBy,
+} from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
+import { cureStands } from "./determinations.ts";
 
 /** What these pieces ask of the case they stand in. `say` puts everything into one line (`sayInOneLine`). */
 export type RuleTeller = {
@@ -104,11 +113,15 @@ function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): read
   ];
 }
 
-/** That what was laid answered nothing, or counts after something else. */
-const countedLines = ({ say }: RuleTeller, read: QuestionRead | undefined, id: string): readonly string[] => [
-  ...(read?.gave.some(({ by }) => by === id) ? [say("rule.gave_nothing")] : []),
-  ...(read?.outranked.includes(id) ? [say("rule.outranked")] : []),
-];
+/** Why what was laid isn't counted, or that it counts after something else. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+const countedLines = ({ say }: RuleTeller, read: QuestionRead | undefined, id: string): readonly string[] => {
+  const none = read?.gave.find(({ by }) => by === id);
+  return [
+    ...(none === undefined ? [] : [say(`rule.not_counted.${notCountedAs[none.why]}`)]),
+    ...(read?.outranked.includes(id) ? [say("rule.outranked")] : []),
+  ];
+};
 
 function laidLines(
   teller: RuleTeller,
@@ -321,10 +334,30 @@ export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
   ]);
 }
 
-/** What Civicsmith states against an office in a finding, in the parts its published form has. */
+/** What the case states that came of an act, or of a rule of it that was not followed, a sentence for each outcome, by
+ *  which it is found. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const cameOfWords = (
+  say: Say,
+  doc: CaseDocument,
+  at: { readonly determination: number; readonly norm: number | null },
+): readonly string[] =>
+  cameOf(doc.outcomes, at, doc.determinations).map(({ place, outcome, isAlike }) => {
+    const { is, on, breach } = outcome;
+    const { rules, norms } = doc.determinations[breach.determination] ?? { norms: [] };
+    const isUnordered = outcome.is === "cure" && cureStands(doc, outcome) !== "after";
+    return say(`determination.came_of.${isAlike ? "alike" : isUnordered ? "cure_order_not_shown" : is}`, {
+      on,
+      cited_as: (rules ?? norms)[breach.norm]?.citedAs ?? say("label.not_stated"),
+      outcome: say("label.cite_outcome", { item: place + 1 }),
+    });
+  });
+
+/** What Civicsmith states against an office in a finding, in the parts its published form has, with what `came` of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
-export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): readonly Block[] {
+export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated, came: readonly string[]): readonly Block[] {
   const { say, shown } = teller;
   const { office, criteria, condition, says, cause, effect } = one;
   const { as, citedAs, portion, words } = criteria;
@@ -343,9 +376,11 @@ export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): rea
       cause === "not_established"
         ? say("office.cause_not_established")
         : item(say("office.cause", { says: cause.says }), [paragraph(shown(cause.shownBy))]),
-      effect === null
-        ? say("office.effect", { says: say("label.not_stated") })
-        : item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))]),
+      ...(effect === null
+        ? []
+        : [item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))])]),
+      ...came,
+      ...(effect === null && came.length === 0 ? [say("office.effect", { says: say("label.not_stated") })] : []),
     ]),
   ];
 }

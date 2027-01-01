@@ -33,5 +33,12 @@ export function isDayAlone(instant: string): boolean {
   return at.getTime() === begins || at.getTime() === ends;
 }
 
+/** The day (`YYYY-MM-DD`) an instant falls on by this device's clock. */
+export function dayOf(instant: string): string {
+  const at = new Date(instant);
+  const two = (part: number): string => String(part).padStart(2, "0");
+  return `${String(at.getFullYear()).padStart(4, "0")}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+}
+
 /** The zone this device's clock is set to. */
 export const deviceZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;

@@ -33,12 +33,12 @@ import {
   stoodOf,
   supersededBy,
 } from "./kept.ts";
-import { carried, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
+import { carried, datesOfEvents, editionOf, lastOf, OUTSIDE_ALL, since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
-import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
+import { eventNow, eventTold, isActWithdrawn, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
@@ -53,7 +53,7 @@ const ACTORS: ReadonlySet<string> = new Set(["actor", "decider", "voted", "signa
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
   const { state, ctx } = showing.eyes;
-  const event = showing.thing(eventNow(state, kept.event));
+  const event = showing.thing(eventTold(showing.eyes, kept.event));
   const read = event === null ? null : eventOf(state.given.time, ctx, event);
   const took = read?.ok ? read.value.participants : [];
   const actors = took.filter(
@@ -65,6 +65,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
     removed: event === null ? [] : eventGone(showing.eyes, event),
+    ...(event !== null && isActWithdrawn(state, ctx, kept.event) && { withdrawn: true as const }),
   };
 }
 
@@ -195,7 +196,7 @@ function causeShown(
  *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
 function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const { state, ctx, gate } = eyes;
-  if (gate.reads === "opened") return true;
+  if (gate.reads === "opened" || isActWithdrawn(state, ctx, kept.event)) return true;
   const whole = wholeEyes(state, kept.project);
   const reads = readFor(state, ctx, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);
@@ -317,7 +318,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   const above = new Set<string>([...aboveOf(state, state.given.whole(), kept.office).map(({ body }) => body), ...upTo]);
   const isAbove = (body: string): boolean => above.has(officeNow(state, body)) && !isOurs(body);
   const upward = upwardMark(state, kept.office);
-  const acted = since(state, "dates", stood.mark).of(new Set([kept.event])).length > 0;
+  const acted = since(state, "dates", stood.mark).of(datesOfEvents([kept.event])).length > 0;
   const changed = changesSince(state, stood.mark, day, acted);
   const moved = new Set([
     ...both
@@ -330,7 +331,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
       ),
     ...(["dates", "reversals"] as const).flatMap((feed) =>
       since(state, feed, stood.mark)
-        .of(new Set(leads.flatMap(({ events }) => events)))
+        .of(datesOfEvents(leads.flatMap(({ events }) => events)))
         .map((at) => `${feed} ${at}`),
     ),
   ]);

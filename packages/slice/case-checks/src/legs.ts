@@ -10,7 +10,7 @@ import type { ImportedFindingRef } from "@civicsmith/slice-import";
 import { type PublicTarget, publicAddressOf } from "@civicsmith/slice-public-read";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { acceptedStated } from "./accepted.ts";
-import { connectionStated, occurrenceStated, standardStated } from "./cited.ts";
+import { citedAgain, connectionStated, occurrenceStated, standardStated } from "./cited.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried, isTyped } from "./quoted.ts";
 
@@ -53,6 +53,8 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
   // canon:gmhdxy — Everything a conclusion rests on must be presentable
   content: (making, target, at) => {
     const material = making.stated(target.document);
+    // Removed for good, nobody can see it any more, so that nothing but another cite or another finding helps.
+    if (making.materials.get(target.document)?.is === "gone") citedAgain(making, at);
     if (material?.travels.as === "private_list") return namedOnly({ target, version: "undetermined" }, material);
     const [piece] = contentNamed(making.state.given.contents, making.ctx, [target]);
     if (material === null || piece == null) return null;

@@ -87,7 +87,8 @@ export type OccurrenceTrigger = {
  *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still, as last marked, while `current` is
  *  as the call reads it now. The scheduler's own call with every
  *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. A cause
- *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known: to
+ *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known, or
+ *  whether its payments count as they did, an event that told two apart having been withdrawn: to
  *  whom no other makes it stale it is current, and its own `meets` is `null`, that of the cause being what it said before.
  *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These are
  *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. Only an
@@ -388,8 +389,11 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  cited for it was found not to give, its own (`DueInText`) or that of the event it is counted from or that met it
  *  (`substrate/time`'s `Attestation.inText`), so that nobody is told late, or in time, by it, nor, its source having
  *  ended, that this was before it was due; the order of the
- *  match and the due date is not settled; a trigger or evidence source could not be read; or it was due, and a
- *  calculation made for it doesn't say whether that was enough. */
+ *  match and the due date is not settled; a trigger or evidence source could not be read; it was due, and a
+ *  calculation made for it doesn't say whether that was enough; or it was due, and what the call saw was withdrawn
+ *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, or by which its
+ *  law, or what stood in that law's place, was in force or not. So no duty is called late since something behind it was
+ *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | ConditionUndetermined
@@ -400,6 +404,7 @@ export type UndeterminedReason =
   | "due_between_days"
   | "match_undated"
   | "match_unsure"
+  | "event_withdrawn"
   | "due_day_not_found"
   | "order_unsettled"
   | "source_unread"
@@ -425,21 +430,23 @@ export type DueRead = AsJson<DueDate>;
  *  here. Until then the occurrence stands as without the match, which is given beside it all the while: pending until it is
  *  due, and overdue after, unless measured evidence meets it. Where it may have happened and that can't be told, as where the
  *  day still to come was found not to be in the passage cited for it, it is
- *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back.
+ *  pending until it is due, and undetermined after (`match_unsure`). A match that it corrected doesn't come back. So it
+ *  is, and the match stands, where what the call saw of its event was withdrawn (`event_withdrawn`).
  *
  *  A payment has happened only where every one of its money facts stands, not withdrawn, and is of what was actually paid
  *  or collected: of a figure that was proposed or adopted, or of money encumbered, incurred or assessed, it can't be told.
  *  One dated by its accounting period alone counts from the first day of that.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
- *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined
+ *  canceled, else by its own accounting period; and by no date where one that it concerns before such an event, or with no
+ *  such event, was withdrawn (`event_withdrawn`). Its limit: where money holds that period undetermined
  *  (`MoneyFact.period.period` is `null`) and it concerns no dated event, the payment is placed nowhere, and the
  *  occurrence it matches reads undetermined for want of a date (`match_undated`). A debt fact on no dated event has no
  *  row in a debt instrument's schedule, and `substrate/contracts` offers no list of such facts, so nothing here dates
  *  it from a schedule. *
  *  Once two events were joined, what was matched to the occurrence of either counts for that of the one that stands: the
- *  latest governs, of those that the call may see. What was matched before is read by whoever sees something of the
- *  event that it was made of, and what was matched since by whoever sees either. A match taken back takes with it what it
+ *  latest governs, of those that the call may see. A match is read by whoever sees, or saw, a paper that its events
+ *  had as it was made; one added later opens none made before, and a joining neither. A match taken back takes with it what it
  *  had corrected: of its own event, and since they were joined of either. Parted again, each has its own.
  */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it

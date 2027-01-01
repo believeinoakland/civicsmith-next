@@ -38,6 +38,7 @@ import {
   projectOf,
   type Reads,
 } from "./project-seen.ts";
+import { stepsSuggested } from "./project-steps.ts";
 import { tiesTold } from "./project-ties.ts";
 import { documents, objective, standing } from "./project-work.ts";
 
@@ -121,6 +122,7 @@ export const project: Screen<Reads, Memory> = {
       documents(view),
       objective(view),
       questions(view),
+      stepsSuggested(view),
       cases(view),
       metSince(view),
       plansHere(view),

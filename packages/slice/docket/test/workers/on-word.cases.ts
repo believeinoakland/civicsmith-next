@@ -19,7 +19,7 @@ export const Cases = casesObject({
   "whoever first said where anybody can get a document is told, over a look at its homes and a redacted copy since":
     async (state, env) => {
       const w = await world(state, env);
-      const paper = await w.fetched("roll?sig=1", "Kim Lee, 41, lives at 12 Elm Street.\n");
+      const paper = await w.fetched("roll?sig=1", "Kim Lee, 41, lives by the old mill.\n");
       const said = (where: Public["where"], home: Public["home"]) =>
         w.states("disclosure", { origin: "The city's roll", printed: { is: "public", where, home } });
       for (const where of [

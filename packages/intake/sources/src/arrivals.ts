@@ -7,13 +7,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ArrivalGiven, ArrivalUnknown, Sources, Withdrawn, WithdrawnTold } from "../contract.ts";
 import { isHeld, waitingSince } from "./attribution.ts";
 import { Consents } from "./history.ts";
-import { arrivalBy, type Behind, type ByCopy, originOf } from "./origin.ts";
+import { arrivalBy, type Behind, type ByCopy, isNoPerson, originOf, sourceOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { dayOf, msOf } from "./values.ts";
 import { ownSession, seesHeld, senderHeld, View } from "./view.ts";
 
-const isGiven = ({ arrival, gave }: Behind): boolean => arrival !== null && gave !== "no_one";
+const isGiven = ({ arrival, gave }: Behind): boolean => arrival !== null && !isNoPerson(gave);
 /** When an arrival reached the team: a knock's, as it came in; `null` for one whose item isn't kept. */
 const reachedOf = ({ item, throughInbox, at }: Behind): Instant | null =>
   item !== null ? item.received : throughInbox ? null : at;
@@ -79,7 +79,8 @@ function givenSince({ item, at, throughInbox }: Behind, given: Instant | null): 
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 function giversOf(state: SourcesState, { gave, beside }: Behind): readonly (readonly string[])[] {
   const known = new Set<string>();
-  return [...(typeof gave === "object" ? [gave.by] : []), ...beside].flatMap((giver) => {
+  const stated = sourceOf(gave);
+  return [...(stated === null ? [] : [stated]), ...beside].flatMap((giver) => {
     if (known.has(giver)) return [];
     const group = [giver, ...(senderHeld(state, giver)?.same ?? [])];
     for (const one of group) known.add(one);

@@ -22,6 +22,7 @@ import {
   markKey,
   type ReasonHeld,
   reasonSlot,
+  stampKept,
   type VersionHeld,
   versionsHeld,
   Writing,
@@ -196,7 +197,7 @@ export function keepApproval(
   const print = JSON.stringify(printOf(jsonOf<C.OutgoingFile>(of.file).words));
   runIn(
     tx,
-    sql`INSERT INTO ${APPROVAL} (act, outgoing, version, fingerprint, print, stamp, stake_since, basis) VALUES (${act.act}, ${of.text}, ${of.version}, ${of.fingerprint}, ${print}, ${JSON.stringify(stamp)}, ${since}, ${of.basis})`,
+    sql`INSERT INTO ${APPROVAL} (act, outgoing, version, fingerprint, print, stamp, stake_since, basis) VALUES (${act.act}, ${of.text}, ${of.version}, ${of.fingerprint}, ${print}, ${stampKept(stamp)}, ${since}, ${of.basis})`,
   );
   derive(state, tx, of.text);
   return act.act;

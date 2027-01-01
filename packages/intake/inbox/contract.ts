@@ -147,6 +147,7 @@ import {
   inboxItem as inboxItemImpl,
   knock as knockImpl,
   knocksTurnedAway as knocksTurnedAwayImpl,
+  messagesNaming as messagesNamingImpl,
   pullItem as pullItemImpl,
   returnItem as returnItemImpl,
   setGatekeeper as setGatekeeperImpl,
@@ -263,7 +264,7 @@ export type SecretKeyMalformed = "secret_key_malformed";
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export const startInbox: (
@@ -662,7 +663,7 @@ export type Removed = { readonly ground: ExpungeGround; readonly by: Actor; read
 // canon:zs2kg2 — Inbox
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
@@ -697,7 +698,7 @@ export type InboxItem = {
  *  way. Ties go by when it came, the newest first. Nothing says that anything was left out. Admitted to a member's
  *  session. */
 // canon:tgj7tp — The doorbell's inbox, as members see it
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:m3nb22 — A count is a disclosure
 export const inbox: Op<
   {
@@ -721,6 +722,24 @@ export const inboxItem: Op<
   ArgumentsMalformed | NotASession | ItemUnknown,
   "look"
 > = inboxItemImpl;
+
+/** Takes an item, whose id its sender has as their receipt's number, or a document, which stands for each item that the
+ *  call may see whose file it is; and answers the items sent by people with no account, the newest first and at most 200,
+ *  each by the first 200 numbers in it,
+ *  that name such a number in what their sender typed or in a plain text that they handed over, as far as the call may see
+ *  them, a handled and a discarded one among them, until it is cleared. A number in any other file isn't found, nor one
+ *  in an item that came before this was looked for. Whoever names it is not known to be who sent the item, and what they
+ *  want with it a member reads: nothing is held back by it. In `names` it answers the other way
+ *  round: the items, of the first 200 it names, whose numbers the item asked of gives, as far as the call may see it and
+ *  them; of a document none. Whether what is asked of is known isn't said. Admitted to a member's session. */
+// canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+// canon:m3nb22 — A count is a disclosure
+export const messagesNaming: Op<
+  { readonly of: string },
+  { readonly messages: readonly InboxId[]; readonly names: readonly InboxId[] },
+  ArgumentsMalformed | NotASession,
+  "look"
+> = messagesNamingImpl;
 
 /** Takes the handle, the call's context and an item, and returns the file that waits with it, a discarded one's too
  *  until it is cleared; or refuses one that holds none, was pulled or was expunged, or whose file stayed behind in a
@@ -779,7 +798,7 @@ export const pullItem: Op<
 /** How many days after it was discarded an item is kept: 7. It is then cleared with its file, its words and its
  *  contact, unless whether a litigation hold stands cannot be told. Where locks are registered (`registerLocks` of
  *  `kernel/store`) a locked copy stays while one stands, with its file; where none are, a hold keeps the item itself. */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export const DISCARDS_KEPT_DAYS: 7 = DISCARDS_KEPT_DAYSImpl;
 
@@ -787,7 +806,7 @@ export const DISCARDS_KEPT_DAYS: 7 = DISCARDS_KEPT_DAYSImpl;
  *  until it is cleared. A source's withdrawal cannot be discarded, nor can one a kind's owner alone ends. Admitted to a
  *  session of a member who holds contribute. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export const discardItems: Op<
   { readonly items: readonly string[]; readonly reason: string },
@@ -983,7 +1002,7 @@ export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
  *  only where one of them came back after the secret had made another; and whether something of theirs that every
  *  member could see was cleared, so that they are seen by every member still. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 export type Sender = {
   readonly source: SourceId;
   readonly pseudonym: Pseudonym | null;
@@ -1064,7 +1083,7 @@ export const itemSeen: (inbox: Inbox, ctx: CallContext, item: Id<string>) => boo
  *  brought it or may bring it: it was cleared, as every member could see it until then; or it was expunged, of which
  *  only that is known. `null` where it is held, and where nothing here says, as of one that couldn't be read (rule: for
  *  `intake/sources`). */
-// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const itemLetGo: (inbox: Inbox, item: Id<string>) => "cleared" | "expunged" | null = itemLetGoImpl;
 

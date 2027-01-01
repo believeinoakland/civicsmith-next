@@ -552,7 +552,7 @@ export const Cases = casesObject({
       await fireOnce(w);
       assert.deepEqual(await told(), ["not_yet_due", [], [], []]);
       const bos = await told(w.ctx.bo);
-      assert.deepEqual(bos, ["overdue", [], [], []]);
+      assert.deepEqual(bos, ["overdue", [], [], [[]]], "raised for Bo by the day Bo reads");
 
       w.clock.advance(1000);
       await givesWay(w, letter, other);

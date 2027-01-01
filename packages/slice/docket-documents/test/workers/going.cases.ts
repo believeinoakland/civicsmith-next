@@ -8,7 +8,7 @@ import { markPhoto, originalShown } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, TIPS } from "@civicsmith/world-docket";
 import { ARCHIVE, fetchedAt, redacted, UNCOVERED } from "@civicsmith/world-docket/cases";
-import { NONE, SIGN, world } from "./world.ts";
+import { SIGN, world } from "./world.ts";
 
 const from = (origin: string) => ({ origin, printed: null });
 /** A picture of one point. */
@@ -98,7 +98,7 @@ export const Cases = casesObject({
       // The team holds these bytes openly, and they came once more in a limited archive that is gone: how that was
       // fetched can't be told any more.
       const open = await w.read(UNCOVERED);
-      const signedIn = async () => (await w.goes(open, "response")).file?.signedIn;
+      const signedIn = async () => (await w.goes(open, "response", from("A letter"))).file?.signedIn;
       const given = { came: "given", from: "a neighbor", where: null };
       const zip = { name: "letters.zip", mediaType: "application/zip", arrival: given, limitedTo: [TIPS] };
       const archive = await w.brought(ARCHIVE, zip as never);
@@ -115,7 +115,7 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const photo = await w.brought(PHOTO, { name: "sign.png", mediaType: "image/png" });
       await w.settle();
-      const covered = { ...NONE, printed: { is: "covered" } } as const;
+      const covered = { origin: "A photo by mail", printed: { is: "covered" } } as const;
       const told = async () => (await w.bars(photo, "disclosure", covered)).filter((bar) => bar !== "source_protected");
       assert.deepEqual(await told(), ["home_to_cover", "photo_unchecked"]);
       await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
@@ -123,5 +123,19 @@ export const Cases = casesObject({
       const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
       await w.done("ann", markPhoto, { document: photo, areas: [area], lists: false, publicAt: null });
       assert.deepEqual(await told(), []);
+    },
+
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+  "an entry gives no address by which somebody sent the document, and asks where it came from until the team fetched it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const text = "Dear team, this is our answer about the lease.\n";
+      const where = { address: "https://files.example.org/Jane/answer" };
+      const sent = await w.read(text, { arrival: { came: "given", from: "Jane, a friend", where, gave: "person" } });
+      assert.deepEqual(await w.whyNot(sent, "response"), ["origin_missing"]);
+      assert.equal((await w.goes(sent, "response", from("A letter"))).captured.origin, "A letter");
+      assert.equal(await w.fetched("answer", text), sent);
+      assert.equal((await w.goes(sent, "response")).captured.origin, "https://city.example.org/answer");
     },
 });

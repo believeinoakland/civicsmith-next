@@ -64,7 +64,8 @@ export class FileSource implements RangeSource {
   }
 }
 
-/** The whole of a file no longer than a reader of it takes, `null` for a longer one, which is not read at all. */
+/** The whole of a file no longer than a reader of it takes, `null` for a longer one, which is not read at all. An empty
+ *  file is not asked for either: no range of it can be. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export async function wholeFile(
   state: RenditionsState,
@@ -74,6 +75,7 @@ export async function wholeFile(
   most: number,
 ): Promise<Outcome<Uint8Array | null, Unread>> {
   if (size > most) return accept(null);
+  if (size === 0) return accept(new Uint8Array());
   const read = await readBytes(state, ctx, document, { offset: 0, length: size });
   return read.ok ? accept(read.value.bytes) : read;
 }

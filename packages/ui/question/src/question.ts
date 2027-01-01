@@ -54,14 +54,28 @@ import { leaningOn, waiting } from "./waiting.ts";
 import { putBack } from "./working.ts";
 
 /** The ways on from a question: bringing in a source for it, what is held and not vouched for yet, asking the record,
- *  what it is connected with, and, where a project's reading of it is shown, that project's cases (`ui/case`). */
-const waysOn = (question: string, project: string | null): View =>
+ *  what it is connected with, the plans about it with opening one for whoever may (`ui/matter`), and, where a project's
+ *  reading of it is shown, that project's cases (`ui/case`). */
+const waysOn = (me: QuestionView["me"], question: string, project: string | null): View =>
   layout(
     "links",
     link(screenAddress(AT.add, { subject: question }), withIcon("add", said("screen.question.to-add"))),
     link(screenAddress(AT.held, { subject: question }), withIcon("hold", said("screen.question.to-held"))),
     link(screenAddress(AT.ask, { subject: question }), withIcon("search", said("screen.question.to-ask"))),
     link(screenAddress(AT.explore, { subject: question }), withIcon("connection", said("screen.question.to-explore"))),
+    // canon:k78vkr — The member opens a plan while the inquiry is still young, and sees what it rests on
+    // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
+    link(
+      screenAddress(AT.plans, { subject: question }),
+      withIcon(
+        "plan",
+        said(
+          me?.active === true && me.capabilities.includes("contribute")
+            ? "screen.plan.begin"
+            : "screen.plan.list-of-question",
+        ),
+      ),
+    ),
     project === null
       ? null
       : link(`/app/case/${encodeURIComponent(project)}`, withIcon("case", said("screen.question.to-case"))),
@@ -166,7 +180,7 @@ const drawn = (view: QuestionView, question: Naming<Question>): View => {
       : null,
     state(shown, (one) => read(view, question, one)),
     shown.is === "read" ? history(view, given, shown.value) : null,
-    waysOn(given.question, stance?.is === "read" ? within : null),
+    waysOn(view.me, given.question, stance?.is === "read" ? within : null),
   );
 };
 

@@ -20,7 +20,7 @@ export const judgeFinding: typeof C.judgeFinding = async (handle, ctx, project, 
   return judged.ok ? accept({ rests: judged.value.rests, pin: judged.value.pin }) : judged;
 };
 export const findingStands: typeof C.findingStands = (handle, pin) => {
-  const { rests, because } = findingNow(State.of(handle), pin);
+  const { rests, because } = findingNow(State.of(handle), pin, "cited");
   return { rests, because };
 };
 /** To a call that may not read the project's work, a figure of it reads as one it may not see. */

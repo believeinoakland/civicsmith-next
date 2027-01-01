@@ -64,6 +64,7 @@ export const CAUSES: Readonly<Record<C.CauseCode, Row>> = Object.freeze({
   annotated: row("events", ["questions"], true),
   date_moved: row("events", ["questions"], true),
   participant_corrected: row("events", ["questions"], true),
+  event_withdrawn: row("events", ["questions"], true),
   record_flagged: row("events", ["questions"], false),
   rests_on_weaker: row("strengths", "whatever_moved_beneath", true),
   weakened: row("strengths", "whatever_moved_beneath", false),

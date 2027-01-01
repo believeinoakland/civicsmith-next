@@ -29,7 +29,7 @@ import { type Answer, OPS } from "./ops.ts";
 import { AT } from "./parts.ts";
 
 type Reads = { readonly languages: Answer<"teamLanguages"> };
-/** The words last looked for. */
+/** The words last looked for: `null` before any look, and empty after a press with nothing typed. */
 type Memory = { readonly words: string | null };
 type Translations = ScreenView<Reads, Memory>;
 
@@ -90,14 +90,16 @@ const every = ({ memory, remember }: Translations): View => {
         means: "screen.translations.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => remember({ words: typed("words").trim() || null }),
+        does: ({ typed }) => remember({ words: typed("words").trim() }),
       }),
     ),
     memory.words === null
       ? null
-      : found.length === 0
-        ? empty("screen.translations.none-found")
-        : together(layout("small", said(count)), layout("sheet", ...found.slice(0, SHOWN).map(wordRow))),
+      : memory.words === ""
+        ? layout("note", said("screen.find.look-words-needed"))
+        : found.length === 0
+          ? empty("screen.translations.none-found")
+          : together(layout("small", said(count)), layout("sheet", ...found.slice(0, SHOWN).map(wordRow))),
   );
 };
 

@@ -45,7 +45,12 @@ import {
 } from "./src/determinations.ts";
 import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.ts";
 import { caseEvidence as caseEvidenceImpl, textsHeld as textsHeldImpl } from "./src/evidence.ts";
-import { capturesOf as capturesOfImpl, chainFacts as chainFactsImpl, listsOf as listsOfImpl } from "./src/facts.ts";
+import {
+  capturesOf as capturesOfImpl,
+  chainFacts as chainFactsImpl,
+  documentsOfRule as documentsOfRuleImpl,
+  listsOf as listsOfImpl,
+} from "./src/facts.ts";
 import { writeFinding as writeFindingImpl } from "./src/finding.ts";
 import {
   CASE_FORMAT as CASE_FORMATImpl,
@@ -243,6 +248,12 @@ export type CaseRule = RuleStated & {
   readonly before?: ReadBefore;
   readonly open?: OpenWords;
 };
+/** Takes what a case, or a draft, states of one rule, and returns every document by whose fingerprint the outcome was
+ *  worked out: those laid before its questions or looked through, those that give a day, and those that hold the rule's
+ *  words; none for a rule of which no outcome is stated. What is stated of the rule rests on each of them. */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export const documentsOfRule: (rule: CaseRule) => ReadonlySet<Sha256Hex> = documentsOfRuleImpl;
 /** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
  *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
  *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
@@ -409,7 +420,8 @@ export type CaseAct = {
 /** What the evidence shows of one act of an office, as it stands when the case is prepared: the determination's id; the
  *  act (`CaseAct`), those who decided, signed or carried it out beside the office and never in its place; the findings it
  *  rests on; each rule set beside the act, with what Civicsmith states of it; why the act fell short, or that the cause is not established, and what
- *  came of it, `null` where that is not stated, both a member's words with what shows them and stated only where a rule
+ *  came of it, `null` where no member's words state it (the page then says which outcomes of the case are of the act, and that
+ *  nothing is stated only where there are none), both a member's words with what shows them and stated only where a rule
  *  was not followed; and `by`, who set the act beside the rules, credited as they chose, and when, which is never whose
  *  outcome it is. It has no strength of its own, and no finding's strength rests on it; a finding it rests on carries
  *  what is stated here. One that reads undetermined because a finding fell, or whose place another took, is not stated.
