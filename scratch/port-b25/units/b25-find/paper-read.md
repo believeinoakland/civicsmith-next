@@ -14,7 +14,8 @@
 - It goes to a text by the reading's key, then the document's index: `BODY` has no index by reading, and going by it alone would run through every text for each 200.
 - The condition `text_state` in a query asks the same count paper by paper (`DocumentFacts.ready`): it goes by the 200 too (BUILDERS.md 10).
 - `intake/interpretation`'s contract stands at 99,986 bytes, which the paper doesn't say: a text is shortened there too.
-- `isShort` and its callback go; `textStands` is told whether the index is short.
+- `isShort` goes from `text-index.ts`; `textStands` stays as it is and asks `DocumentFacts`, which counts by the 200. "Find in this" goes the same way.
+- By Arch's word after this was written, no trial follows: the notice closes on the count of reads.
 
 ## Smaller and as true?
 - `kindReadersNewer` with a default argument: one line. Taken.

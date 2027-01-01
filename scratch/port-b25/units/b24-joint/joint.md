@@ -50,3 +50,11 @@ Mended there: the head of the last row; a project's list showed a day that isn't
 - With time: money reads events by `eventOf`, `eventKinds`, `eventsRemoved`, `eventsOutside` and `statedOrder`, none of whose shapes changed, and no link's attestation; a figure's grade rests on no grade of time's.
 - Description: 1 to 105 unchanged; figures' 1 to 20 are 106 to 125. Two migrations, not one. figures' fold of s9p9w3 took out the words "for figures" alone; the joint builds the other two as well, so all of "(Not built yet ...)" goes (fold 16). nsexq9g6s and ngzzwgsts left "met in part".
 - Mended: owed/b24-figures.md. Its line on edge/words named no item ("who must act is not stated"); three packages that act here already, and two that only give `FigureRead` on, were named as having to act (six notices for nothing). All say none now.
+
+# The sixth round: rows
+- One conflict, edge/words CLAUDE.md, the line on screens.ts: figures' file and rows' stand in it both. screens.ts itself came together clean: `RECIPE_GROUP_SCREEN_WORDS` stands once in each of its four places, and its three keys nowhere else.
+- The joint had changed nothing in found/ai-exchange and found/ai-jobs since the two parted, so both are as 4dc60cc5d has them. `TableRecipe` is read outside ai-jobs by edge/words alone, which says `grouping`.
+- No old case of either side is made untrue by the other, by reading: rows' changed cases hold its own version and `grouping`, and nothing in the joint makes a recipe.
+- Description: 1 to 125 unchanged; rows' 1 to 16 are 126 to 141; its fold is 18; its table of parts has a heading of its own.
+- Mended: owed/b24-rows.md is new (the merge would have raised "who must act is not stated" twice).
+- `"not": false` in a condition, left open by rows' third reader, is settled by Arch #41: dropped, and the condition taken (ruling 129).

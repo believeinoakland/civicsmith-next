@@ -218,6 +218,4 @@ ui/shell ScreenDesk  changed, its comment alone  ← ui/ai (changed here), ui/en
 ui/shell ScreenView  changed, its comment alone  ← ui/action (changed here), ui/ai (changed here), ui/case (changed here), ui/document (changed here), ui/entry (changed here), ui/find (changed here), ui/home (changed here), ui/intake, ui/matter (changed here), ui/projects (changed here), ui/published (changed here), ui/question (changed here), ui/settings (changed here), ui/subjects (changed here), ui/wizards
 ui/shell startInterface  changed, its comment alone  ← dist/installer, ui/interface
 
-The merge would raise:
-contract notice on 18vwa4 found/ai-exchange: found/ai-exchange: who must act is not stated
-contract notice on 0cznyk found/ai-jobs: found/ai-jobs: who must act is not stated
+The merge would raise no contract notice.

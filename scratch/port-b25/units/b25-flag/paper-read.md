@@ -1,5 +1,7 @@
 # Reading of paper.md against the code (blind; nothing run). This page governs the build.
 
+**Changed on the way (this head governs).** Port's claude/br-case-words (1b02025c41) mends `flagOf` and `toldNow` by the same rule, the closer's exception included, and exports `isFlagEventTold`. It is merged here, its side whole in `slice/question-reading` and `slice/reevaluation`. This branch keeps what is about projects: `slice/project-stances` (with `slice/project-journal` and `slice/projects`, which go by it) and `eventMovesOn` of `substrate/time`. Where the page says `flagMovesSeen`, read `isFlagEventTold`, with the kinds of cause it is asked of named in `src/flag-events.ts`. To ask `eventMovesOn`, `slice/project-stances` is given the handle of time at its start. What Port's code leaves open against the table is in for-port.md.
+
 Ground of the paper: right. No main-chain package has to change (`determinations`, `success-records` already ask time).
 
 ## One rule
