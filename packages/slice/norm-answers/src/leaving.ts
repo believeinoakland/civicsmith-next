@@ -11,6 +11,7 @@ import type * as C from "../contract.ts";
 import { countsHere, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
 import { hides, holdsAll, phrasesRead, placesIn, searchedIn, spaced } from "./found.ts";
+import { rowsKnown } from "./known.ts";
 import { asksOf, lookLaid } from "./laid.ts";
 import { accuses, acted, keepAct, piecesMay, piecesTaken, questionIn, type Taken } from "./laying.ts";
 import type { Named } from "./named.ts";
@@ -40,16 +41,19 @@ type Leaving = {
   readonly row: LaidRow | null;
   readonly documents: readonly { readonly document: string; readonly kinds: readonly Settling[] }[];
 };
-/** What is named, where it stands before the question and the call is told of every document of it. */
+/** What is named, where it stands before the question and the call is told of it and of every document of it: what was laid
+ *  for an event joined to this one that the call didn't know, or had lost by then, stands there for nobody it isn't told. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function leavingOf(
   state: State,
   { eyes, pair }: Named,
   asked: string,
   what: LeaveAsked["what"],
 ): Refusing<Leaving, C.NothingAsked | C.NothingToLeaveOut> {
-  const working = workingOf(state, null, pair);
-  const question = questionIn(working, asked);
-  if (question === null || "none" in working) return refuse("nothing_asked");
+  const held = workingOf(state, null, pair);
+  const question = questionIn(held, asked);
+  if (question === null || "none" in held) return refuse("nothing_asked");
+  const working = { ...held, rows: rowsKnown(state, eyes.ctx, pair, held.rows) };
   const kinds = kindsOf(question);
   if ("document" in what) {
     const { document } = what;
