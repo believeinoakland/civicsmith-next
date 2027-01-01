@@ -4,7 +4,7 @@
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { Cite, Evidence, NormJudged, Sentence, SentenceEvidence } from "@civicsmith/slice-case-document";
 import type { SentenceFault } from "../contract.ts";
-import { ASKING, besideAsked, TEAM } from "./asking.ts";
+import { ASKING, besideAsked, besideQuestion, besideSought, TEAM } from "./asking.ts";
 import { allNotHeld, countsUnfound, type Held, heldIn, namesHeld, plain, type Stated, statedIn } from "./stated.ts";
 
 // ---- what a sentence says of a claim ----
@@ -258,10 +258,6 @@ const isOfTheTeam = (own: string): boolean => {
   return OF_THE_TEAM.some((form) => form.test(read)) || ONLY_AS_ENTERED.test(read);
 };
 
-/** Whether a sentence says that a search came to nothing: `The archive holds nothing on Acme`. */
-const cameToNothing = (own: string): boolean =>
-  /(?<!\p{L})(?:no|not|nothing|none|nobody|never)(?!\p{L})/iu.test(plain(own));
-
 // ---- how a sentence reads what it cites ----
 
 const anyOf = (list: string): RegExp => new RegExp(`(?<!\\p{L})(?:${list})(?!\\p{L})`, "iu");
@@ -359,6 +355,7 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     const held: Held[] = [];
     const theirs: Held[] = [];
     const asked: Held[] = [];
+    const sought: Held[] = [];
     const entered: Held[] = [];
     const cited: Evidence[] = [];
     // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
@@ -366,7 +363,9 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
     // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
     const isAsking = sentence.as === "question" && stated.own.trimEnd().endsWith("?");
     // What it states beside what it says that the team asked, for which nothing that is only asked shows anything.
-    const beside = besideAsked(sentence.text);
+    const beside = isAsking ? besideQuestion(sentence.text) : besideAsked(sentence.text);
+    // And beside what it says, too, that a search didn't find.
+    const besideNone = !isAsking && sentence.cites.some(({ to }) => to === "look") ? besideSought(sentence.text) : null;
     /** Whether a thing holds nothing but what members wrote, of which this sentence doesn't speak. */
     const isSilent = ({ texts, membersWords, asked = [] }: Evidence): boolean =>
       texts.length === 0 &&
@@ -380,9 +379,8 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
       }
       held.push(found.held);
       entered.push(...found.unfound);
-      const isAskedAgain = isAsking || (cite.to === "look" && cameToNothing(stated.own));
-      if (found.theirs !== null && (isTheirs || isAskedAgain)) theirs.push(found.theirs);
-      if (found.asked !== null && isAskedAgain) theirs.push(found.asked);
+      if (found.theirs !== null && (isTheirs || isAsking)) theirs.push(found.theirs);
+      if (found.asked !== null && cite.to === "look" && besideNone !== null) sought.push(found.asked);
       else if (found.asked !== null && beside !== null) asked.push(found.asked);
       cited.push(found.evidence);
       if (contradicts(own, found)) faults.push(fault("sentence_contradicted", cite, null));
@@ -396,8 +394,11 @@ export function checkSentences(sentences: readonly Sentence[], evidence: Sentenc
         faults.push(...sentence.cites.map((cite) => fault("sentence_unsupported", cite, null)));
       const shown = [...held, ...theirs];
       const missing =
-        firstMissing(stated, [...shown, ...asked], entered) ??
-        (beside === null || asked.length === 0 ? undefined : firstMissing(statedIn(beside), shown, entered));
+        firstMissing(stated, [...shown, ...asked, ...sought], entered) ??
+        (beside === null || asked.length === 0
+          ? undefined
+          : firstMissing(statedIn(beside), [...shown, ...sought], entered)) ??
+        (besideNone === null || sought.length === 0 ? undefined : firstMissing(statedIn(besideNone), shown, entered));
       if (missing !== undefined) faults.push(fault("sentence_fact_not_cited", null, missing));
     }
     return faults;

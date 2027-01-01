@@ -2,10 +2,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Cite, caseEvidence, type Evidence, type Sentence } from "@civicsmith/slice-case-document";
-import { checkSentences } from "../contract.ts";
-import { caseOf, determination, judged, said } from "./support.ts";
+import { checkCaseDocument, checkSentences } from "../contract.ts";
+import { caseOf, determination, instant, judged, said } from "./support.ts";
 
-const ASKS = ["Did 12 boats leave?", "Was $90,000 paid on May 3, 2026?", "Did Acme sign Resolution No. 14?"];
+const ASKS = [
+  "Did 12 boats leave?",
+  "Was $90,000 paid on May 3, 2026?",
+  "Did Acme sign Resolution No. 14?",
+  "Did John A. Smith pay it?",
+];
 const open = judged({ outcome: "unclear", questions: ASKS });
 const { of, names } = caseEvidence(
   caseOf({ determinations: [determination({ norms: [open], cause: "not_established" })] }),
@@ -28,8 +33,11 @@ test("what was only asked bears out what a sentence says that the team asked or 
     "We want to know whether $90,000 was paid.",
     "The calculation asks whether 12 boats left.",
     "We asked the clerk: “Was $90,000 paid on May 3, 2026?”",
+    "We asked whether 12 boats left; nobody answered.",
   ])
     assert.deepEqual(on(text), [], text);
+  for (const text of ["Did 12 boats leave, and was $90,000 paid?", "Did John A. Smith pay it?"])
+    assert.deepEqual(on(text, "question"), [], text);
 });
 
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
@@ -50,8 +58,23 @@ test("and nothing that the sentence states, whoever it names and whatever it ask
     ["The project sought $90,000.", "$90,000"],
     ["The team request for $90,000 was granted.", "$90,000"],
     ["We sought to show that 12 boats left.", "12"],
+    // What a sentence takes as so, or answers, it states.
+    ["We looked for the 12 boats that left.", "12"],
+    ["We asked for the $90,000 Acme paid.", "$90,000"],
+    ["We asked about the $90,000.", "$90,000"],
+    ["We asked whether 12 boats left, and they did.", "12"],
+    ["We asked whether 12 boats left. It was so.", "12"],
+    ["We looked for the 12 boats and found them.", "12"],
+    ["We asked whether 12 boats left\n$90,000 was paid.", "$90,000"],
+    ["Its team asked whether 12 boats left.", "12"],
   ] as const)
     assert.deepEqual(on(text), [["sentence_fact_not_cited", word]], text);
+  for (const text of [
+    "12 boats left, so why was $90,000 paid?",
+    "12 boats left. Who knew?",
+    "12 boats left, didn't they?",
+  ])
+    assert.deepEqual(on(text, "question"), [["sentence_fact_not_cited", "12"]], text);
   // A quotation's own question mark makes no question of what stands around it.
   const quoting = "We claim that $90,000 was paid: “Did 12 boats leave?”";
   assert.deepEqual(on(quoting, "question"), [["sentence_fact_not_cited", "Did 12 boats leave?"]]);
@@ -71,4 +94,52 @@ test("what a member wrote beside a question still bears out what the team says, 
   const alone = { membersWords: both.asked, asked: both.asked };
   assert.deepEqual(over("We say that no boat left.", alone), ["sentence_unsupported"]);
   assert.deepEqual(over("We asked whether any boat left.", alone), []);
+});
+
+// canon:e67qcz — Absence is recorded
+// canon:5bp3ng — Absence at one level is not evidence of absence at the next
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+test("what a search asked bears out that it was looked for or not found, and never that it isn't so", () => {
+  const asked = ["Acme's payment of $90,000 for 12 boats in 2019"];
+  const look: Evidence = { texts: ["It was not found."], membersWords: asked, asked, claim: null, role: null };
+  const of = (text: string) =>
+    checkSentences([said(text, { cites: [{ to: "look", item: 0 }] })], { of: () => look, names: [] }).map((one) => [
+      one.code,
+      one.said,
+    ]);
+  for (const text of [
+    "We found no payment of $90,000 to Acme.",
+    "We found no record that Acme paid $90,000.",
+    "We did not find 12 boats.",
+    "Nothing was found on Acme.",
+    "The archive holds nothing on Acme.",
+    "Acme's payment of $90,000 was not found.",
+    "We searched for a payment to Acme in 2019 and found nothing.",
+    "We searched the archive and found no payment of $90,000.",
+  ])
+    assert.deepEqual(of(text), [], text);
+  for (const [text, word] of [
+    ["Acme never paid $90,000.", "$90,000"],
+    ["No payment of $90,000 was made.", "$90,000"],
+    ["The county has no 2019 lease.", "2019"],
+    ["We did not find the $90,000 Acme paid.", "$90,000"],
+    ["Nothing was found, and Acme paid $90,000.", "$90,000"],
+    ["Acme was not found guilty of taking $90,000.", "$90,000"],
+    ["We state that $90,000 was paid.", "$90,000"],
+  ] as const)
+    assert.deepEqual(of(text), [["sentence_fact_not_cited", word]], text);
+});
+
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+test("nor does it bear out more in the statement on what was searched", () => {
+  const { searched, statements } = caseOf();
+  const cites = [{ to: "look", item: 0 }] as const;
+  const scope = [said("12 boats left.", { cites }), said("We searched for 12 boats.", { cites })];
+  const looks = [{ level: "internet", asked: "12 boats", outcome: "It was not found.", at: instant() }] as const;
+  const faults = checkCaseDocument(caseOf({ searched: { ...searched, looks }, statements: { ...statements, scope } }));
+  assert.deepEqual(
+    faults.flatMap(({ check, part, sentence }) => (check.startsWith("sentence_") ? [[check, part, sentence]] : [])),
+    [["sentence_fact_not_cited", "scope", 0]],
+  );
 });

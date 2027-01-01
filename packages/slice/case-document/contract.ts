@@ -150,7 +150,7 @@ export type Sentence = {
  *  question that a determination leaves open: they show only a sentence that says what the team says, sought or left
  *  out, or that asks it again, and never one about what happened. `asked` are those among them that only ask: the
  *  questions of a determination, of a calculation and of a rule's list, and what a search asked. They show no more than
- *  that it was asked or looked for, and nothing that the team states. What a finding against an office recommends
+ *  that it was asked or looked for, and of a search that it wasn't found, and nothing that the team states. What a finding against an office recommends
  *  is an opinion, and isn't among them. `unfound`, where there are any, are figures that show nothing: those of
  *  `TextHeld.unfound`, by which a count written out in words is known to rest on one that wasn't found. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites

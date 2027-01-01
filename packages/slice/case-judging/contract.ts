@@ -101,7 +101,9 @@ export type SentenceFault = {
  *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. But a question
  *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). What is only asked
  *  there (`Evidence.asked`) bears out besides what a sentence says that the team asked or looked for, to the end of that
- *  clause: "We asked whether 12 boats left", and not "We state that 12 boats left". A sentence
+ *  clause: "We asked whether 12 boats left", and not "We state that 12 boats left", nor "We asked whether 12 boats left, and
+ *  they did"; what a search asked, also what it says that a search didn't find: "We found no payment of $90,000", and not
+ *  "Acme never paid $90,000". Nor does a question ask what it states beside. A sentence
  *  with no fault states nothing the cited evidence lacks; it is not thereby shown to be true or well argued. It
  *  reads English. Never throws. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
