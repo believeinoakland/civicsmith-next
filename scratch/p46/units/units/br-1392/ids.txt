@@ -1,5 +1,5 @@
 close whole (canon notices-done <these> --by <pr>):
-nq156avry,nw0abr6yk,nwaka3m63,n2zjcwr20,nc42pcy04,nr0rnnrm5,nafw5bzyr,nak7qjn3r,nn22r65fj,nqefxvxcx,n8kzxc041,ndb1pnwrh,n8tf0qj4w,nrjt3hmg1,njy39pcmw,nt7a1dzdd,n4bas7xyw,n19tny7rv,nrtrfw6hf,na0664eqm,ng8jds25j,nydpfe3qt,ndepy6ha9,nw1p4hg6t,n0pdprcp6,nznm82tsv,n79eq0sjc,nhkqm33dv,nvnt661mq,na5khgqaf,n2nhj11xe
+nq156avry,nw0abr6yk,nwaka3m63,n2zjcwr20,nc42pcy04,nr0rnnrm5,nak7qjn3r,nn22r65fj,nqefxvxcx,ndb1pnwrh,n8tf0qj4w,nrjt3hmg1,njy39pcmw,nt7a1dzdd,n4bas7xyw,n19tny7rv,nrtrfw6hf,na0664eqm,ng8jds25j,nydpfe3qt,ndepy6ha9,nw1p4hg6t,n0pdprcp6,nznm82tsv,n79eq0sjc,nhkqm33dv,nvnt661mq,na5khgqaf,n2nhj11xe,nc0e1h7t1
 
 stay open:
 nx139b0s0 (its second part, 2-9, is mended)
@@ -18,3 +18,4 @@ nc0e1h7t1 (slice/filings Exhibit), raised today
 n93g8msyj: met by claude/sm-b25-single, already on main, not by these branches
 
 still to raise (texts in b/left.md, "Notices to file"): kernel/store (court orders), slice/determinations (newer_edition); and slice/review-copies clearGone (b/left.md, "A notice to file"; d/left.md). Raised by nobody here.
+n8kzxc041 (on br-case-links), nafw5bzyr (2-11): stay open, 08:40
