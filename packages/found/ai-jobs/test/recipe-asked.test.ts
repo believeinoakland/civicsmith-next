@@ -76,7 +76,7 @@ test("the message to the letter, with its version and its pin, and all that a me
   const job = onlyJob(made());
   assert.deepEqual(
     [job.version, pinOf(job, new Map())],
-    ["4", "9f4f76e5eef3f802e0481f44ae643eb551c627f2e6bebbb5dcae2d012905695b"],
+    ["5", "9f4f76e5eef3f802e0481f44ae643eb551c627f2e6bebbb5dcae2d012905695b"],
   );
   const nothing = { faults: [], open: null };
   const names = [
