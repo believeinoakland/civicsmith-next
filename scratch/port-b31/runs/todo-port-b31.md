@@ -62,3 +62,4 @@
 - 19:00 1415 (a)(b)(c) BUILT 62df1a4a4c (sm-b31-after), unread. BUILDER 2 going: (d),(g),(e) list (pr-b.md). Then builder 3: (f) + VERSION; then ONE reader of all with the whole message. Needless: 3 type rounds, no test.
 - 19:23 g1: all passed but app/plane names.test (slice/run-states lacked in LIBRARIES), MENDED a4b17dd02e, that file run again alone; g2 runs. 1415: (d)(g)(e) built a7e9e65d3e; BUILDER 3 going: (f)+VERSION; then ONE reader of all. The mend of names.test comes into sm-b31-after by a merge.
 - 19:41 1415 ALL BUILT 53cda23bb0. Going: ONE READER of all (code-read.md, pr.md, suites.txt in b31-after). Four clashes of words to ARCH (pr-f.md), my yes to all; build them on its answer, new pins, VERSION stays 2.
+- 19:41 g2: 30 ran, none failed; g3 runs. ARCH YES to the four word changes: the reader builds them, I read that commit. When g3 ends: tell Arch -> fold-1407 -> package-keys found/ai-jobs -> PR.
