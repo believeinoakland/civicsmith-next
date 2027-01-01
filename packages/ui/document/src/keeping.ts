@@ -1334,6 +1334,27 @@ export const removedForGood = ({ cutFrom, stillHeld, underHold }: NonNullable<Me
   );
 };
 
+/** That a document which nothing holds any more was removed for good, where the member could see it; `null` of any
+ *  other, which reads as one that never was. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function wentForGood({ readings: { document, wentForGood: went } }: DocumentView): View | null {
+  if (document.is !== "refused" || document.refusal.code !== "document_unknown" || went.is !== "read") return null;
+  const { at, act: done } = went.value;
+  return paragraph(
+    ...(done === null
+      ? [said("screen.document.removed"), space, moment(at)]
+      : [
+          said({ key: "screen.inbox.removed-by", values: { member: done.by } }),
+          called(", "),
+          moment(at),
+          called(". "),
+          said(codeWord("store", done.ground)),
+          called("."),
+        ]),
+  );
+}
+
 function away({ document, state: stands }: HeldDocument, view: DocumentView): View {
   return together(
     stands !== "verified" || !view.offers(OPS.retireDocument)
