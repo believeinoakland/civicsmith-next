@@ -60,7 +60,7 @@ export const aiJobs = vocabulary<Met>()({
   nothing: "An AI found nothing that a reader would now do or believe otherwise",
   // What the program marks where two sentences differ.
   number: "A number",
-  day: "A day",
+  day: "A day or a month",
   not: "“Not” or a word like it",
   may_or_must: "“May”, “shall” or “must”",
   and_or: "“And” or “or”",
