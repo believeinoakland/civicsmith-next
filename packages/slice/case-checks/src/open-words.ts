@@ -20,7 +20,7 @@ const openOf = (making: Making, { words, says, unsettledOn }: DraftOpen): OpenWo
   says: says.map((one) => ({
     is: one.is,
     says: one.says,
-    shownBy: one.cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])).filter(isHere),
+    shownBy: making.placesOf(one.cites).filter(isHere),
   })),
   unsettledOn,
 });
