@@ -1,36 +1,31 @@
-docs/engineering/slices/SUMMARY.md: six places, line numbers as on main 388dd1a1a2, where 1392's places stand and 1394's don't yet. 1394's go in first and move the lines, and 1396's come after these, so find each place by its words; go from the last to the first. (index.txt goes into HARVEST-MAP.md below the line of 1394.)
+docs/engineering/slices/SUMMARY.md: six places, line numbers as on main 388dd1a1a2, where 1392's places stand and 1394's don't yet; on main 54839c082a they are the same. 1394's go in first and move the lines, and 1396's come after these, so find each place by its words; go from the last to the first. (index.txt goes into HARVEST-MAP.md below the line of 1394.)
 
 1. Line 24, "**Figures.**", in two spots.
-   a. [stands on the unit still being read: figures with calculations]
-      After: "and a calculation shows them all and waits for the member's choice."
+   a. After: "and a calculation shows them all and waits for the member's choice."
       add:   " Beside each it says what of it wasn't found in the words cited *(a session's decision)*."
    b. At the line's end, after: "one with a wrong step is set aside and worked out by hand *(a session's decision)*."
-      add:   " A figure that was read in before its event was recorded is tied to that event afterward, by a member. The page says who tied it, and the tie can be taken back. Of several, the event tied last comes first *(sessions' decisions)*."
-      And, [the same unit]: " What was worked out already is listed on the Calculation page, the newest first, and for a money trail what was worked out from its figures *(a session's decision)*."
+      add:   " What was worked out already is listed on the Calculation page, the newest first, and for a money trail what was worked out from its figures *(a session's decision)*. A figure that was read in before its event was recorded is tied to that event afterward, by a member. The page says who tied it, and the tie can be taken back; one to an event that was withdrawn since, only once that is brought back. Of several, the event tied last comes first. Where the event that would date a figure was withdrawn, put off or canceled, the page says so and gives no day, even where another event has one *(sessions' decisions)*."
 
 2. Line 34, "**Investigations.**", at the line's end
    After: "what it waits for stands beside it *(your ruling)*."
    add:   " An owner who closes a project reads first whether an action, a plan or a milestone of it is still open. What its measure of success still lacked is kept, and which of those were open isn't *(a session's decision)*."
 
-3. Line 119, "- **An event entered by mistake.**", in two spots. (The mark *(sessions' decisions)* at the line's end covers them. Leave its end whole: 1396 adds after it.)
-   a. After: "and the member reads first which duties those are."
-      add:   " The duty's page then says that a date went so, and leads to the event. A rule's page says it of a vote that had repealed or amended what the rule goes by, with who withdrew it, when and why. Each is told only to who could see it before."
-   b. After: "A payment dated by it has no day"
-      add:   ", even where another event would give one"
+3. Line 119, "- **An event entered by mistake.**" (The mark *(sessions' decisions)* at the line's end covers them. Leave its end whole: 1396 adds after it.)
+   After: "and the member reads first which duties those are."
+   add:   " The duty's page then says that a date went so, and leads to the event. A rule's page says it of a vote that had repealed or amended what the rule goes by, with who withdrew it, when and why. Each is told only to who could see it before."
 
 4. Below line 119 a line of its own:
    - **What the page of an event tells beside it.** Where one event authorizes another, it says which of the two is the earlier by their dates, in the same plain words whichever it is, or that this is undetermined. Beneath whoever took part it says where the words cited have none of their names; nothing is refused for it, so "the Mayor" reads that way too. Before an event is recorded from a document, the events already recorded from it that the member can see are listed, up to twenty *(sessions' decisions)*.
 
 5. Line 134, "- **Words or a day that the paper doesn't have.**", at the line's end
    After: "or at a daily look since, holds while it can't be told *(sessions' decisions)*."
-   add:   " The daily look goes to each date of an action that cites a passage, also one that was told or met, or whose action ended. An amount that an objective asks for is neither met nor missed by a figure that wasn't found *(sessions' decisions)*."
-   And after that, [figures with calculations]: " Of a figure that was read from another, it is said that the other wasn't found *(a session's decision)*."
+   add:   " The daily look goes to each date of an action that cites a passage, also one that was told or met, or whose action ended. An amount that an objective asks for is neither met nor missed by a figure that wasn't found. Of a figure that was read from another, it is said that the other wasn't found, and it settles no more than that one would *(sessions' decisions)*."
 
 6. Line 152, "- **Money committed on a contract that goes with no award.**"
    Instead of: "a member reads the figure in again and chooses its award *(a session's decision)*."
    put:        "a member opens the figure and ties it to that award *(a session's decision)*."
 
-Nothing for readings 4, 5 and 11, which are too fine for this page.
+Nothing for readings 4, 5, 10 and 11, which are too fine for this page.
 
 1394 adds to line 134 in its middle, and 1396 to line 119 at its end: the words named here stay whole.
 What is kept of two events that were joined isn't told here.
