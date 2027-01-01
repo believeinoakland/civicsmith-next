@@ -255,7 +255,7 @@ function determinationsOf(state: State, of: NormAnswersChanged["of"]): readonly 
  *  and whoever sees the project may be told so, which a paper laid since may end. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:rmtktn — The consequences of a change are written before the record of the change
-function tellAnswers(state: State, tx: Transaction, { of, did, had, part, by, at }: NormAnswersChanged): void {
+function tellAnswers(state: State, tx: Transaction, { of, did, had, part, by, at, events }: NormAnswersChanged): void {
   const lines = new Map<string, C.DeterminationId>();
   for (const kept of determinationsOf(state, of)) {
     const { determination } = kept;
@@ -263,7 +263,9 @@ function tellAnswers(state: State, tx: Transaction, { of, did, had, part, by, at
     if (kept.cause !== null) renewBundle(state, tx, null, determination);
     if (supersededBy(state, determination) !== null) continue;
     const look = latestLook(state, determination);
-    if (did === "restated" && at >= look.at)
+    // What one of two events that were joined read as is no outcome that a determination of the other had.
+    const isIts = events === null || events.includes(kept.event);
+    if (did === "restated" && isIts && at >= look.at)
       runIn(
         tx,
         sql`INSERT INTO ${RESTATED} (determination, act, norm, had, part, by_actor, at) VALUES (${determination}, ${look.act}, ${normKey(of.norm, of.portion)}, ${had}, ${part === null ? null : canonicalJson(part)}, ${by}, ${at})`,

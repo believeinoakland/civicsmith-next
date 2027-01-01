@@ -935,6 +935,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.counts-lower": {
     en: "It counts one letter lower than this grade, since its source is not named and nothing else shows it to be genuine.",
   },
+  "screen.published.counts-unfound": {
+    en: "At least one figure this rests on was not found as entered in the words cited for it. The result rests on what a member of the team entered.",
+  },
   "screen.published.credit-project": { en: "a member of the project, not named" },
   "screen.published.credit-team": { en: "a member of the team, not named" },
   "screen.published.criteria": { en: "What it was to do (criteria)" },
@@ -1464,6 +1467,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.act-more": {
     en: "Of what it concerned, and of the others who took part, not named above: {names}",
   },
+  "screen.published.act-number_from": { en: "The number {number} stands in:" },
+  "screen.published.act-number_unnamed": { en: "The number {number} stands in a document that isn't named here." },
   "screen.published.rule-acted_by": { en: "Decided, signed or carried out by: {names}. The duty was the office's." },
   "screen.published.rule-cause": { en: "Why it happened: {says}" },
   "screen.published.rule-cause_not_established": { en: "Why it happened: cause not established." },

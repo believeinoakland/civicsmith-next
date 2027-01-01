@@ -1,6 +1,7 @@
-// The words of the codes of `slice/filings`.
+// The words of the codes of `slice/filings`, and of what it takes of `slice/filing-facts`.
 
 import type { SentenceFault } from "@civicsmith/slice-case-judging";
+import type * as Facts from "@civicsmith/slice-filing-facts";
 import type * as Filings from "@civicsmith/slice-filings";
 import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
@@ -22,17 +23,17 @@ type Told =
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Told
-  | At<Filings.BlankFilled, "why">
-  | Filings.PassageRemoved["why"]
-  | At<Filings.AccountPoint, "point">
-  | At<Filings.Exhibit, "borneOut">
-  | At<Filings.Exhibit, "atVenue">
-  | At<Filings.TextNotice, "notice">
-  | Filings.StatedAs
+  | At<Facts.BlankFilled, "why">
+  | Facts.PassageRemoved["why"]
+  | At<Facts.AccountPoint, "point">
+  | At<Facts.Exhibit, "borneOut">
+  | At<Facts.Exhibit, "atVenue">
+  | At<Facts.TextNotice, "notice">
+  | Facts.StatedAs
   | At<Filings.OutgoingShown, "template.since">
   | At<Filings.TextListed, "is">
   | At<Filings.TextListed, "sent.asApproved">
-  | Exclude<Filings.FaultShown["code"], SentenceFault["code"]>
+  | Exclude<Facts.FaultShown["code"], SentenceFault["code"]>
   | At<Filings.PointedOut, "for">
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
@@ -57,6 +58,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   withheld: "It is withheld.",
   not_for_all: "Not everyone who can read this letter may see it.",
   expunged: "Words were removed for good.",
+  cure_withdrawn:
+    "What was linked as putting this right goes by an event that was withdrawn as recorded by mistake. So Civicsmith states nothing of it here until a member brings that event back, or ends the link on the page of the act, in Matter.",
   passage_removed: "A passage was removed here.",
   yours_to_fill: "This is yours to fill in.",
   act: "What was done",
@@ -111,12 +114,14 @@ export const filings = vocabulary<Met, typeof UNMET>()({
 export const filingsStatementPlacedStands = vocabulary<Codes<At<Filings.StatementPlaced, "stands">>>()({
   stands: "Civicsmith still states this.",
   moved: "Civicsmith would say this otherwise now, or the action carries other statements.",
-  gone: "Civicsmith can state nothing here now.",
+  gone: "Civicsmith can state nothing here now. Either the evidence shows no outcome now, or another than the action carries; or a document that it rests on, or one that shows what put the act right, may not be told of outside your team, since it is limited to a project, or nobody said who gave it. That is put right on the document's own page. Of a letter that wasn't sent yet you can also take the statement off the action, and send the facts without it.",
+  cure_withdrawn:
+    "What was linked as putting this right goes by an event that was withdrawn as recorded by mistake. So Civicsmith states nothing of it here until a member brings that event back, or ends the link on the page of the act, in Matter.",
   no_case:
     "No case of your team's states that this rule was not followed, and none that your team accepted from another does so of what is certain to be the same act. A letter says so only once a case does.",
 });
 
-export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({
+export const filingsBlankFilledFrom = vocabulary<Codes<At<Facts.BlankFilled, "from">>>()({
   member: "A member filled it in.",
   team: "From what your team recorded about itself",
   profile: "From what is known of the place",

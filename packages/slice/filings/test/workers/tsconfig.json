@@ -282,6 +282,9 @@
       "path": "../../../../slice/case-drafts"
     },
     {
+      "path": "../../../filing-facts"
+    },
+    {
       "path": "../../../filing-templates"
     }
   ]

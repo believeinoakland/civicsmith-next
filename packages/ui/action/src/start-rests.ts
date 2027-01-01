@@ -37,6 +37,7 @@ import {
 } from "./parts.ts";
 import { determinationsOf, type Memory, type Rest, type StartView } from "./start-seen.ts";
 import { goneFrom, type StatedReads, standingSaid, statedIn, statesToCarry } from "./stating.ts";
+import { determinedApart } from "./told-apart.ts";
 import { strengthOf } from "./worth.ts";
 
 type Kept = Pick<Memory, "rests" | "states" | "looking" | "texts">;
@@ -44,7 +45,10 @@ type Kept = Pick<Memory, "rests" | "states" | "looking" | "texts">;
 export type RestsView = InLanguage & {
   readonly memory: Kept;
   readonly remember: (some: Partial<Pick<Memory, "rests" | "states" | "looking">>) => void;
-  readonly readings: Pick<StartView["readings"], "evidence" | "determined" | "successes" | "held"> & {
+  readonly readings: Pick<
+    StartView["readings"],
+    "evidence" | "determined" | "determinedApart" | "successes" | "held"
+  > & {
     readonly [K in keyof StatedReads]?: Reading<StatedReads[K]>;
   };
 };
@@ -112,7 +116,7 @@ function ofProject(view: RestsView, take: (rest: Omit<Rest, "as">) => void): Vie
       kind: "determination" as const,
       name: valueOf(labels)?.find(({ id }) => String(id) === String(one.act.office))?.label ?? "",
       words: together(said(KIND.determination), called(": "), subjectNamed(labels, String(one.act.office))),
-      beneath: listedSaid(one),
+      beneath: layout("stack", determinedApart(readings.determinedApart, String(one.act.office)), listedSaid(one)),
     })),
     ...(valueOf(asked(successes))?.items ?? []).map((one) => ({
       id: String(one.success),

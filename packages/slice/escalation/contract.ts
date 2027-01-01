@@ -26,7 +26,7 @@
 // says nothing of it.
 //
 // How a norm reads can be withheld from a call that sees the determination, since it may not see a document it rests on
-// (`mayTell` of `determinationSight`). An escalation is shown to it all the same: that the team presses a breach is the
+// (`mayTell` of `determinationSight`), or the act's event was withdrawn for it, as recorded by mistake. An escalation is shown to it all the same: that the team presses a breach is the
 // team's own act. But of a norm of which the call isn't told how it reads and once read, and not either that it reads now
 // as not followed, nothing is said: not whether it is pursued, nor what cured it or would clear it. While there is one such
 // norm in the line from the determination it was opened on, pursued or not, `breach` reads `null`, no edge is met for the
@@ -36,7 +36,10 @@
 //
 // Rule: one breach, one line. Determinations that took one another's place are one line, all of one project. An
 // escalation is of its line: it goes on with the last determination of it until it ends, and from then on keeps the one
-// it ended on. An escalation, a decline or an action of one determination is found by any other of its line.
+// it ended on. An escalation, a decline or an action of one determination is found by any other of its line. To a call
+// that withdrew the act's event the line ends with the last determination that it is told is of that act (`line` of
+// `determinationSight`), which stands as it reads it, and what was opened on, declined for or rests on one made since is
+// of no line that it knows: only who sees a paper that holds the event still can have made that one.
 //
 // Rule: the norms pursued. They are every norm that the determination it was opened on names, or one that took its place
 // since, and that read as not followed when the escalation was opened or at any time since, by what the evidence shows and
@@ -111,7 +114,8 @@
 // breach would else tell of a document that a case leaves unsaid. An end speaks of every norm pursued, so nothing is public
 // of one ended either while what settled any of them can't be given outside: that it was no breach, by that norm's
 // statement; a later act that followed, by the statement of its determination; an act undone, by the office's document
-// (`mayStandOutside`). No sentence of what is public says that a norm was not followed, nor of a cure that the norm was
+// (`mayStandOutside`). Of an act whose event not all the project sees, as once it was withdrawn as recorded by mistake, no
+// statement counts here, whether or not a paper out of some owner's sight holds it still. No sentence of what is public says that a norm was not followed, nor of a cure that the norm was
 // followed: what the evidence shows stands in the case, as Civicsmith's statement.
 //
 // | Act | In a published record | On the timeline |
@@ -411,7 +415,8 @@ export type AlreadyEscalated = "already_escalated";
  *  one's place. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export type BreachEnded = "breach_ended";
-/** How a norm that the act is about reads is withheld from the caller, who may not see a document it rests on: any norm of
+/** How a norm that the act is about reads is withheld from the caller, who may not see a document it rests on, or for whom
+ *  the act's event was withdrawn, as recorded by mistake, and who sees nothing else of it: any norm of
  *  the determination, to open or to decline; any of the line from the one it was opened on, to reopen or to end. It says
  *  neither which, nor what the norm reads, nor whether it is pursued, and comes in place of every code that turns on that
  *  (`NotABreach`, `DeterminationUnsettled`, what an ending wants), so that none of those tells it: somebody who may see it
@@ -878,8 +883,8 @@ export const takeUpEscalation: Op<
 
 // ---- reading ----
 
-/** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it
- *  ended on; whether that finds a breach now, `none_shown` where no norm of it reads as not followed, which says of none
+/** An escalation as it is listed: its id and project; the determination it pursues, the last of its line (rule: one
+ *  breach, one line), or the one it ended on; whether that finds a breach now, `none_shown` where no norm of it reads as not followed, which says of none
  *  that there was no breach, and `null` where how a norm of the line reads is withheld from the call; the norms
  *  it pursues, without those of which how they read is withheld; its stage and state; each stage and state it came to, with
  *  when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not

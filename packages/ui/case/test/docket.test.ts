@@ -59,7 +59,7 @@ const entry = (n: number, kind: string, body: object) => ({
 });
 const list = (items: readonly object[], more: object = {}) => yes({ items, next: null, ...more });
 const sent = (item: string, as: string, document: string | null = null) => ({
-  ...{ item, edition: 2, as, name: "Somebody", received: AT, document, fileStayed: false },
+  ...{ item, edition: 2, as, name: "Somebody", received: AT, document, fileStayed: false, messages: [] },
 });
 const roster = yes([{ key: "ssh-ed25519 AAAA", kind: "personal", accepted: true, status: "approved", why: null }]);
 const court = yes({ tell: true, told: [] });
@@ -246,7 +246,7 @@ test("what is owed is taken back by an owner alone, and nothing is changed while
 const told = {
   ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false, withdrawnOnce: false },
   ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, pointsToOriginal: false },
-  ...{ contacts: { found: [], readsStreets: true }, otherForms: [] },
+  ...{ contacts: { found: [], readsStreets: true }, otherForms: [], messages: [] },
 };
 /** A prepared entry, whose text states it. */
 const text = JSON.stringify({
@@ -275,11 +275,11 @@ test("a deletion is signed only once what it does and doesn't reach is told", ()
       from: [{ edition: 2, material: SHA, findings: [QUESTION], rules: [], ownWords: "readable", titled: true }],
       ...{ otherForms: [], neverWhole: true },
     },
-    ...{ goes: 1, stays: [], held: ["DOC-1"], underHold: null, elsewhere: true, host: true, seen: "seen" },
+    ...{ goes: 1, stays: [], held: ["DOC-1"], elsewhere: true, host: true, seen: "seen" },
   });
   const shown = whole("owner", { prepared, deletion }, memory);
   assert.ok(shown.acts.includes("delete_for_cause"));
-  for (const key of ["delete-never-whole", "delete-held", "delete-hold-untold", "delete-elsewhere", "delete-host"])
+  for (const key of ["delete-never-whole", "delete-held", "delete-locked", "delete-elsewhere", "delete-host"])
     assert.ok(shown.says(`screen.docket.${key}`), key);
 });
 

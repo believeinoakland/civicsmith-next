@@ -24,7 +24,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { lookingAgain, removingWords, replacing } from "./again.ts";
+import { causeOut, outOf } from "./carrying.ts";
 import { whyItHappened } from "./cause.ts";
+import { cureSaid } from "./cures.ts";
 import { whatCameOfIt } from "./harm.ts";
 import { makingForm } from "./making.ts";
 import { fromSides, waitingComparisons } from "./making-from.ts";
@@ -135,10 +137,25 @@ function made(view: MatterView): View {
 /** What is said of what came of it where the published form stands: that no harm is recorded, which is no zero, or
  *  whether all of it was put right. That a part is recorded under a rule tells that the rule wasn't followed. So where
  *  anything is withheld, that is said whatever stands under such a rule, and of the parts only that the rules told to the
- *  reader have none. */
+ *  reader have none. Beside it stands each cure that counts, as the office's undoing of the act is, with what shows it and
+ *  its day, and whether a case says so. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:m3nb22 — A count is a disclosure
-const effectOf = (view: MatterView, { judged }: Known): View =>
+const effectOf = (view: MatterView, known: Known): View =>
+  layout("stack", harmSaid(view, known), ...curesTold(view, known));
+function curesTold(view: MatterView, { judged, things }: Known): readonly View[] {
+  const cures = judged.curedBy.filter((cure) => cure.stands && cure.ended === null && isTold(judged, cure));
+  return cures.map((cure) => {
+    const out = outOf(view, String(cure.cure));
+    return layout(
+      "stack",
+      cureSaid(things, cure),
+      out === null ? small(said("screen.matter.published-cure-carried")) : causeOut(out),
+    );
+  });
+}
+const harmSaid = (view: MatterView, { judged }: Known): View =>
   state(harmOn(view), ({ harm: { addressed, parts } }) => {
     const own = parts.filter((part) => isTold(judged, part));
     return sentences(
@@ -166,6 +183,8 @@ function shown(view: MatterView, known: Known): View {
     );
   // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
   const mayAct = takesPart && judged.standing.is !== "superseded";
+  // Nobody makes another of an act whose event was withdrawn for them, nor looks at it again (`event_unknown`).
+  const mayAnew = mayAct && judged.act.withdrawn !== true;
   return layout(
     "stack",
     heading(
@@ -175,9 +194,10 @@ function shown(view: MatterView, known: Known): View {
     ),
     whoSet(known),
     judged.withheld ? small(said("screen.projects.some-withheld")) : null,
-    mayAct ? layout("acts", replacing(view, known)) : null,
+    mayAnew ? layout("acts", replacing(view, known)) : null,
     howItStands(known),
-    mayAct ? lookingAgain(view, known) : null,
+    mayAct && !mayAnew ? small(said("screen.matter.anew-withdrawn")) : null,
+    mayAnew ? lookingAgain(view, known) : null,
     ...judged.norms.map((one) => ruleShown(view, known, one, mayAct)),
     theActShown(view, known),
     restsShown(known),

@@ -49,6 +49,7 @@ import {
   documentAmong,
   documentAt,
   fileWith,
+  HOLDS,
   heldWhy,
   isProject,
   joined,
@@ -1072,7 +1073,7 @@ function whereTyped({ typed }: Given): WhereToGet | null {
 /** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover, or need say
  *  nothing (`free`), as where only the question on lists is left of a photo marked before, or nothing of it would be
  *  covered. */
-export function areaTyped({ typed, chosen, ticked }: Given, free = false) {
+export function areaTyped({ typed, chosen, ticked }: Given, free = false, isCoverable = true) {
   const sides = SIDES.map((side) => typed(`area-${side}`));
   const [shows, reason] = [SHOWS.find((one) => one === chosen("area-shows")), typed("area-why").trim()];
   if (ticked("photo-nothing").includes("nothing"))
@@ -1080,6 +1081,7 @@ export function areaTyped({ typed, chosen, ticked }: Given, free = false) {
       ? []
       : ({ missing: "screen.document.area-or-nothing" } satisfies Missing);
   if (free && shows === undefined && reason === "" && sides.every((one) => one === "")) return [];
+  if (!isCoverable) return { missing: "screen.document.photo-nothing-needed" } satisfies Missing;
   const [x0, y0, x1, y1] = sides.map(Number) as [number, number, number, number];
   if (sides.some((one) => one === "") || shows === undefined)
     return { missing: "screen.document.area-needed" } satisfies Missing;
@@ -1087,8 +1089,9 @@ export function areaTyped({ typed, chosen, ticked }: Given, free = false) {
 }
 
 /** What a photo's page says of it as it stands. */
-function photoSays({ checked, publicBy, copy }: PhotoRead): View {
-  const none = copy.is === "cannot" ? copy.why : null;
+function photoSays({ checked, publicBy, copy, uncoverable }: PhotoRead): View {
+  // Before anything is marked too, and of one that a case shows as it is: a docket would cover a home address in it.
+  const none = copy.is === "cannot" ? copy.why : uncoverable;
   return layout(
     "stack",
     // There is something to do where no copy can be made of one that was public.
@@ -1111,6 +1114,7 @@ function photoSays({ checked, publicBy, copy }: PhotoRead): View {
           space,
           said("screen.document.photo-other-file"),
         ),
+    uncoverable === null ? null : paragraph(strong(said("screen.document.photo-none-covered"))),
   );
 }
 type PhotoRead = Answer<"photoMarks">;
@@ -1184,12 +1188,16 @@ export function photo(
     "photo",
     "screen.document.photo",
     state(read, (shown) => {
-      const { checked, marks, publicBy } = shown;
+      const { checked, marks, publicBy, uncoverable } = shown;
+      const isCoverable = uncoverable === null;
       const hasMark = marks.some(({ withdrawn }) => withdrawn === null);
       return layout(
         "stack",
         layout("note", said("screen.document.photo-says")),
-        picture(fileAddress("picture", { document, place: WHOLE_DOCUMENT }), "screen.document.photo-picture"),
+        // What can't be covered for how it is coded can't be drawn either.
+        uncoverable === "unsupported-jpeg-process"
+          ? paragraph(said("screen.document.photo-not-shown"))
+          : picture(fileAddress("picture", { document, place: WHOLE_DOCUMENT }), "screen.document.photo-picture"),
         photoSays(shown),
         checked === "unchecked" && hasMark ? layout("small", said("screen.document.photo-before")) : null,
         marks.length === 0
@@ -1235,17 +1243,19 @@ export function photo(
                 });
               }),
             ),
-        publicBy?.by === "member" ? forDocket(document) : null,
+        publicBy?.by === "member" && isCoverable ? forDocket(document) : null,
         publicBy !== null || checked === "private_list"
           ? null
           : form(
               ...(hasMark
-                ? [fold("photo-more", "screen.document.photo-more", layout("stack", ...areaFields()))]
+                ? isCoverable
+                  ? [fold("photo-more", "screen.document.photo-more", layout("stack", ...areaFields()))]
+                  : []
                 : [
-                    ...areaFields(),
+                    ...(isCoverable ? areaFields() : []),
                     field({
                       name: "photo-nothing",
-                      label: "screen.document.photo-or",
+                      label: isCoverable ? "screen.document.photo-or" : "screen.document.photo-look",
                       takes: { any: [{ value: "nothing", words: said("screen.document.photo-nothing-here") }] },
                       choices: "plain",
                     }),
@@ -1285,7 +1295,7 @@ export function photo(
                   const publicAt = whereTyped(given);
                   const lists = { yes: true, no: false }[given.chosen("photo-lists") ?? ""] ?? null;
                   const free = publicAt !== null || lists === true || (hasMark && checked === "unchecked");
-                  const areas = areaTyped(given, free);
+                  const areas = areaTyped(given, free, isCoverable);
                   if ("missing" in areas) return areas;
                   return publicAt !== null && areas.length > 0
                     ? ({ missing: "screen.document.photo-anybody-area" } satisfies Missing)
@@ -1395,6 +1405,9 @@ function away({ document, state: stands }: HeldDocument, view: DocumentView): Vi
             field({ name: "ground-kind", label: "screen.intake.which-kind", takes: "line" }),
             field({ name: "ground-demand", label: "screen.intake.which-demand", takes: "line" }),
             layout("small", strong(said("screen.intake.reason-stays"))),
+            // One of these may stand in its way, and the refusal can't name it.
+            // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+            layout("small", link(HOLDS, said("screen.document.holds-see"))),
             act(OPS.expungeDocument, {
               on: document,
               reason: "asked",

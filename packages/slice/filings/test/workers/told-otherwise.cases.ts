@@ -2,6 +2,7 @@
 // that a rule in it had ended, or that the act was before it began: the rule, to a member who may see that paper, and
 // nothing to one who may not; and that nothing keeps it.
 import assert from "node:assert/strict";
+import { rulesToldOtherwise } from "@civicsmith/slice-filing-facts";
 import { declareNorm, type NormId, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { askForDate, attest, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,10 +12,10 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
-import { type BlankName, beforeApproving, FILINGS_PACKAGE, rulesToldOtherwise } from "../../contract.ts";
+import { type BlankName, beforeApproving, FILINGS_PACKAGE } from "../../contract.ts";
 import { carrying, mark, statementsOpened } from "./cited.ts";
 import { approve, prepare, readAs, send } from "./saying.ts";
-import { filingsOf, opened, world } from "./world.ts";
+import { factsOf, opened, world } from "./world.ts";
 
 const ENDED = "2026-04-01";
 /** Has a policy that only the other project may see repeal a norm, a month before the acts here; and answers that policy
@@ -123,7 +124,7 @@ export const Cases = casesObject({
       const action = await opened(w, one.office, carrying(one, "followed"));
       const [rule] = [{ determination: one.determination, norm: one.norm as NormId, portion: null }];
       const asked = async (who: Who, ...[rules, ...blanks]: [readonly (typeof rule)[], ...BlankName[]]) =>
-        rulesToldOtherwise(filingsOf(w), await w.as(who), rules, action, blanks).map(({ norm }) => norm);
+        rulesToldOtherwise(factsOf(w), await w.as(who), rules, action, blanks).map(({ norm }) => norm);
       assert.deepEqual(await asked("ann", [rule], "statement", "norms"), []);
       await repealedUnseen(w, "Order 4", one.norm);
       for (const [rules, ...blanks] of [

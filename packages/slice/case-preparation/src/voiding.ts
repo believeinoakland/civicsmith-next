@@ -3,7 +3,7 @@
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import { type Actor, askHoldOf, destroyLocked, isLocked, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CaseMoved, whatWent } from "@civicsmith/slice-case-checks";
-import { type Ended, type Held, stateOf } from "./held.ts";
+import { type Ended, type Held, rulesMoved, stateOf } from "./held.ts";
 import { nextAct, runIn, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, ENDED } from "./tables.ts";
 import { accept, json } from "./values.ts";
@@ -15,18 +15,24 @@ export function writeVoid(
   state: State,
   tx: Transaction,
   held: Held,
-  { why, findings }: Ended,
+  ended: Ended,
   by: Actor | null,
   moved: CaseMoved | null,
 ): boolean {
-  insertVoid(state, tx, held, { why, findings }, by);
+  insertVoid(state, tx, held, ended, by);
   return clearText(state, tx, held, moved);
 }
-function insertVoid(state: State, tx: Transaction, held: Held, { why, findings }: Ended, by: Actor | null): void {
+function insertVoid(
+  state: State,
+  tx: Transaction,
+  held: Held,
+  { why, findings, rules }: Ended,
+  by: Actor | null,
+): void {
   const { project } = held.draft;
   runIn(
     tx,
-    sql`INSERT INTO ${ENDED} (project, preparation, became, act, causes, findings, by_actor, at) VALUES (${project}, ${held.preparation}, 'void', ${nextAct(state, tx, project)}, ${json(why)}, ${json(findings)}, ${by}, ${state.instant()}) ON CONFLICT DO NOTHING`,
+    sql`INSERT INTO ${ENDED} (project, preparation, became, act, causes, findings, rules, by_actor, at) VALUES (${project}, ${held.preparation}, 'void', ${nextAct(state, tx, project)}, ${json(why)}, ${json(findings)}, ${json(rules)}, ${by}, ${state.instant()}) ON CONFLICT DO NOTHING`,
   );
 }
 
@@ -36,9 +42,11 @@ function insertVoid(state: State, tx: Transaction, held: Held, { why, findings }
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function toldOf(state: State, held: Held): ReturnType<typeof stateOf> {
   const found = stateOf(state, held);
-  const { stands } = found;
-  if (stands.is === "void" && held.ended === null)
-    state.transact(null, held.draft.project, (tx) => accept(insertVoid(state, tx, held, stands, null)));
+  const { stands, moved } = found;
+  if (stands.is === "void" && held.ended === null) {
+    const ended = { ...stands, rules: rulesMoved(held, moved) };
+    state.transact(null, held.draft.project, (tx) => accept(insertVoid(state, tx, held, ended, null)));
+  }
   return found;
 }
 

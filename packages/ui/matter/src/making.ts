@@ -31,7 +31,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { pickedRows } from "./cause.ts";
+import { pickedRows, withPicked } from "./cause.ts";
 import { choosingPiece, chosenRow, lookingFor, offeredRows } from "./choosing.ts";
 import { chosenRests, restsOn } from "./making-rests.ts";
 import {
@@ -64,6 +64,7 @@ import {
 import { isWithheld, partOf } from "./rule-seen.ts";
 import { otherDays, outcomeWord } from "./standing.ts";
 import { numbersOf, partKey, thingsOf, whenIt, whichEvent } from "./things.ts";
+import { besideChosen, besideFound } from "./told-apart.ts";
 
 const FORM = "making";
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -77,7 +78,9 @@ const remakeOf =
 
 // ---- the act ----
 
-/** The office whose duty it was, an event it took part in, and what shows that the act was done. */
+/** The office whose duty it was, told from another of its name as it is chosen and once it is; an event it took part in; and
+ *  what shows that the act was done. */
+// canon:b2hfhj — There is one entity per person across every role and every source
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 function theAct(view: MatterView, making: Making, remake: Remake): View {
   const { office, event, shownBy, looking, inPlaceOf } = making;
@@ -89,23 +92,31 @@ function theAct(view: MatterView, making: Making, remake: Remake): View {
       office === null ? null : strong(said("screen.matter.whose-duty")),
       office !== null
         ? isFixed
-          ? layout("sheet", row({ words: office.shown }))
-          : chosenRow("office", office.shown, () => remake({ office: null, event: null }))
+          ? layout("sheet", row({ words: office.shown, beneath: besideChosen(view.readings.officeApart) }))
+          : chosenRow(
+              "office",
+              office.shown,
+              () => remake({ office: null, event: null }),
+              besideChosen(view.readings.officeApart),
+            )
         : lookingFor({
             slot: "office",
             label: "screen.matter.look-office",
             looking,
             look: (next) => remake({ looking: next }),
             found: view.readings.bodies,
-            all: ({ items, next }) => ({
-              offered: items.map(({ id, label, kind }) => ({
-                key: String(id),
-                shown: strong(called(label)),
-                says: said(codeWord("entities", kind)),
-                take: () => remake({ office: { id: String(id), shown: called(label) }, looking: null }),
-              })),
-              isWhole: next === null,
-            }),
+            all: (found) => {
+              const beside = besideFound(found);
+              return {
+                offered: found.items.map((one) => ({
+                  key: String(one.id),
+                  shown: strong(called(one.label)),
+                  says: beside(one),
+                  take: () => remake({ office: { id: String(one.id), shown: called(one.label) }, looking: null }),
+                })),
+                isWhole: found.next === null,
+              };
+            },
           }),
       office === null
         ? null
@@ -122,7 +133,7 @@ function theAct(view: MatterView, making: Making, remake: Remake): View {
       choosingPiece(view, making, remake, {
         slot: "act",
         label: "screen.matter.look-shows",
-        take: (piece) => ({ shownBy: [...shownBy, piece] }),
+        take: (piece) => ({ shownBy: withPicked(shownBy, piece) }),
       }),
     ),
   );

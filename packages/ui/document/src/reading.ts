@@ -763,6 +763,11 @@ function howItWasRead(view: DocumentView, text: Text): View {
 // canon:315838 — Type a transcription of a part, and have a second member attest it
 export function readIt(view: DocumentView, held: HeldDocument): View {
   const { memory, remember, readings } = view;
+  // Of an empty file nothing else is true: nobody failed to read it, and there is nothing to read below.
+  if (held.bytes === 0)
+    return section("screen.document.read-it", layout("note", said("screen.document.file-empty")), {
+      means: "screen.document.read-it-means",
+    });
   return section(
     "screen.document.read-it",
     state(readings.text, (text) => {

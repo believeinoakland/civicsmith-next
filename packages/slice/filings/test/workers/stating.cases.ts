@@ -10,6 +10,7 @@ import { type Id } from "@civicsmith/kernel-grammar";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { actionOf, type OutcomeAccepted } from "@civicsmith/slice-action-keeping";
 import { actNamed, determinationOf } from "@civicsmith/slice-determinations";
+import { statementOutside } from "@civicsmith/slice-filing-facts";
 import { lay } from "@civicsmith/slice-norm-answers";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
@@ -20,16 +21,16 @@ import { PART, stateInCase } from "@civicsmith/world/stated-cases";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
-import { beforePreparing, FILINGS_PACKAGE, type OutgoingShown, statementOutside } from "../../contract.ts";
+import { beforePreparing, FILINGS_PACKAGE, type OutgoingShown } from "../../contract.ts";
+import { textSeen } from "../../src/eyes.ts";
 import { approvalsHeld } from "../../src/held.ts";
 import { approvalShown, latestOf } from "../../src/outgoing.ts";
-import { textSeen } from "../../src/sight.ts";
+import { placedShown } from "../../src/placed.ts";
 import { State } from "../../src/state.ts";
-import { placedShown } from "../../src/statement.ts";
 import { awarded, carrying, numbered, statementsOpened } from "./cited.ts";
 import { acceptedOf } from "./family.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, send } from "./saying.ts";
-import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
+import { actionsOf, factsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
 
 const LETTER = "We write about the lease. {{statement}} Please answer us in writing.";
 /** An action that carries a statement that a rule was not followed, or as is said, and another beside it. */
@@ -201,7 +202,7 @@ export const Cases = casesObject({
     assert.deepEqual(outside(), ["stands", as, false, null, false]);
     // A packet waits for no case, and is told the same words.
     const of = { determination: one.determination, norm: one.norm as never, portion: null };
-    assert.equal(value(statementOutside(filingsOf(w), await w.as("ann"), of)).says, said);
+    assert.equal(value(statementOutside(factsOf(w), await w.as("ann"), of)).says, said);
     // Limited to its project a paper may not stand outside, though the words would be the same.
     // The first that can be: a public one never is.
     for (const document of placed?.from ?? []) {

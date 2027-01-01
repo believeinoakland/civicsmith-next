@@ -33,6 +33,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     issue_flagged: "A problem was flagged in another team's work that the edition rests on.",
     gap_found: "Something was found missing from another team's work that the edition rests on.",
     outcome_over: "The edition states an outcome that your team stands by no longer.",
+    act_withdrawn: "The edition states an act of an office, and the record of that act was withdrawn since.",
     in_tension: "The case says that the two are in tension and that nobody has settled it.",
     explained: "The case says that the two have been explained, and that the explanation isn't shown yet.",
     held_irreconcilable: "The case says that the team holds the two to be irreconcilable.",
@@ -107,6 +108,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
       "because the copy that can be published doesn't give the document's day. Look at what is covered or left out of it.",
     not_carried:
       "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
+    cure_withdrawn:
+      "because the event behind what put this right was withdrawn, as recorded by mistake. Bring that event back on its own page, or end the link to what put it right on the page of the act.",
     replaced:
       "because another determination took the place of this one. Choose that one instead if the case is to say it.",
     not_of_case: "because it rests on no finding of the case, or the act isn't set beside this rule any more",
@@ -147,12 +150,14 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   ELSEWHERE,
 );
 
-/** An outcome that an edition states and that the team stands by no longer: what the edition says, and why it is over. */
+/** An outcome that an edition states and that the team stands by no longer, or an act whose event was withdrawn: what the
+ *  edition says, and why it is over. */
 export const caseChecksOverIs = vocabulary<Codes<At<CaseChecks.OutcomeOver, "is">>>()({
   success: "It says that something changed for the better.",
   addressed: "It says that a harm was put right.",
   cure: "It says that a later act of the office followed the rule.",
   undone: "It says that the office undid its act.",
+  act: "It says what an office did, and how a rule stood to that.",
 });
 export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "why">>>()({
   link_ended: "A member has ended the link that said so.",
@@ -162,6 +167,7 @@ export const caseChecksOverWhy = vocabulary<Codes<At<CaseChecks.OutcomeOver, "wh
   later_act_otherwise: "The evidence doesn't show any more that the later act followed the rule.",
   not_the_office: "The record doesn't tell any more that the document is the office's own.",
   order_untold: "The record doesn't tell any more that it came after the act.",
+  event_withdrawn: "A member withdrew the event that it goes by, as recorded by mistake.",
   own_acts_alone: "Nothing but what your team did itself shows it any more.",
   not_told: "Why is withheld from you.",
 });
@@ -186,12 +192,27 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
   determination_changed:
-    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or an event that either goes by was withdrawn or brought back, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
   left_out_changed:
     "What is held or was suggested against a claim of the case has changed. Prepare the case again, so that it says what it leaves out.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
+});
+
+/** Which of what `determination_changed` stands for it was. Only an owner who may see all that the case rests on reads
+ *  these: to anybody else the sentence of `determination_changed` names them all and says not which. */
+export const caseChecksRuleMoved = vocabulary<Codes<CheckForms.RuleMoved>>()({
+  worked_out: "What Civicsmith's statement of a rule was worked out from has changed.",
+  cause: "What was said of why a rule wasn't followed has changed.",
+  same_act:
+    "Another determination of an act in this case was made, or has changed, and the case may have to say that it leaves it out.",
+  outcome: "An outcome carried to the case has changed, or one was carried to it or withdrawn.",
+  withdrawn:
+    "The event of an act in this case, or of what put a broken rule right, was withdrawn as recorded by mistake, or was brought back.",
+  act_fits:
+    "What the case says of an act fits another act of the record now, or doesn't any more, so it may have to say more to tell the two apart.",
+  list: "A release of Civicsmith corrected the list of questions, or the calendar, by which a rule was worked out.",
 });
 
 /** What a case needs before it can be prepared. */

@@ -76,7 +76,7 @@ export async function endRun(
   const { stands, moved } = toldOf(state, held);
   if (!isOpen(stands)) return refuse("not_held");
   state.transact(ctx, args.project, (tx) => {
-    writeVoid(state, tx, held, { why: ["ended"], findings: [] }, ctx.caller, moved);
+    writeVoid(state, tx, held, { why: ["ended"], findings: [], rules: [] }, ctx.caller, moved);
     runIn(
       tx,
       sql`INSERT INTO ${ENDED_WORDS} (project, preparation, reason) VALUES (${held.draft.project}, ${held.preparation}, ${reason})`,

@@ -46,15 +46,36 @@ export type Named = {
   readonly lines?: readonly string[];
   /** Duties that the record holds. */
   readonly duties?: readonly string[];
+  /** Rules, each for an office, of which is told what had reversed or amended something that they go by, and was withdrawn as
+   *  recorded by mistake. */
+  readonly undone?: readonly RuleFor[];
   /** Acts with a rule, of which what the evidence shows is read. */
   readonly answers?: readonly Taken<"readNormAnswers">[];
 };
+export type RuleFor = { readonly norm: string; readonly office: string };
 export type RulePart = { readonly norm: string; readonly portion: string | null };
 /** A rule, and of each passage that is read out, one after another, its words and its document. */
 type OfWords =
   | { readonly of: "text"; readonly is: Answer<"readText"> }
   | { readonly of: "document"; readonly is: Answer<"heldDocument"> };
 type Words = { readonly given: Answer<"readNorm">; readonly each: readonly Reading<OfWords>[] };
+/** A rule, and of each event that it goes by what members put right of that. */
+type PutRight = {
+  readonly given: Answer<"readNorm">;
+  readonly each: readonly Reading<Answer<"eventPutRight">>[];
+};
+/** The events by which a rule is in force for an office: its enactment, its start and its end, and the office's adoption. */
+const eventsBehind = ({ norm: { basis, period }, whom }: Answer<"readNorm">, office: string): readonly string[] =>
+  once(
+    [
+      period.start,
+      period.end,
+      ...(basis !== null && "enactment" in basis ? [basis.enactment] : []),
+      ...whom.adoptions
+        .filter(({ body, withdrawn }) => withdrawn === null && String(body) === office)
+        .flatMap(({ act, from }) => [act, from]),
+    ].flatMap((one) => ("event" in one ? [String(one.event)] : [])),
+  );
 /** An event, with what tells it from another: the names of what it concerned and of the other parties, the numbers of the
  *  first of those, and the larger event it was within. */
 type OfAbout =
@@ -84,7 +105,8 @@ type Told =
         readonly each: readonly Reading<Answer<"labelsOf">>[];
       };
     }
-  | { readonly of: "answers"; readonly is: Answer<"readNormAnswers">["norm"] };
+  | { readonly of: "answers"; readonly is: Answer<"readNormAnswers">["norm"] }
+  | { readonly of: "undone"; readonly is: PutRight };
 type Of<Name extends Told["of"]> = Extract<Told, { readonly of: Name }>["is"];
 /** An answer with what it names. */
 export type With<T> = { readonly given: T; readonly each: readonly Reading<Told>[] };
@@ -231,6 +253,18 @@ function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])
         [
           `answers ${partKey(one)}`,
           taken(look(OPS.readNormAnswers, one), ({ norm: is }) => ({ of: "answers", is }) as const),
+        ] as const,
+    ),
+    ...[...new Map((named.undone ?? []).map((one) => [one.norm, one])).values()].map(
+      ({ norm, office }) =>
+        [
+          `undone ${norm}`,
+          taken(
+            each(look(OPS.readNorm, { norm }), (read) =>
+              eventsBehind(read, office).map((event) => look(OPS.eventPutRight, { event })),
+            ),
+            (is) => ({ of: "undone", is }) as const,
+          ),
         ] as const,
     ),
   ];

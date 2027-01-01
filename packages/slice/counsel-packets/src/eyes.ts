@@ -1,6 +1,6 @@
 // What a packet pins, and what one call may know of it. Every read, list, act and refusal asks `Eyes`, made once for a
 // call, and judges nothing again: it asks the owner of each thing, and keeps each answer for as long as the call lasts.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { wholeRestriction } from "@civicsmith/kernel-record";
@@ -23,7 +23,7 @@ import { type HoldFromAsked, pressureSeen } from "@civicsmith/slice-litigation-h
 import { gate, openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import { strengthOf } from "@civicsmith/slice-question-reading";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import { eventDocuments, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { THEORY_FREE_WORDS } from "./declare.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
@@ -56,6 +56,8 @@ export type Pin = {
   readonly thing: Id<string>;
   readonly named: Named;
   readonly was: Was;
+  /** When the version was made that pins it; none of what every version is about. */
+  readonly at?: Instant;
   /** How it stood, whoever may see it (`stood.ts`). */
   readonly stood: readonly Part[];
 };
@@ -88,8 +90,10 @@ const pinOf =
       stood: JSON.parse(String(row.stood)),
     }) as Pin;
 /** What one version pins, in its order. */
-export const pinsOf = (state: State, packet: C.PacketId, version: number): readonly Pin[] =>
-  state.pins(packet, version).map(pinOf(state));
+export const pinsOf = (state: State, packet: C.PacketId, version: number): readonly Pin[] => {
+  const at = state.versions(packet).find((one) => one.version === version)?.at;
+  return state.pins(packet, version).map((row) => ({ ...pinOf(state)(row), ...(at === undefined ? {} : { at }) }));
+};
 
 /** What any version of a packet is about, each once: of a packet not made yet, nothing. */
 export const barsOf = (state: State, packet: C.PacketId | null): readonly Pin[] =>
@@ -208,7 +212,7 @@ export class Eyes {
   }
 
   /** What the owner of a thing says of it to the call; `null` where it is not theirs to say, as of one held no longer. */
-  #owner(named: Named): Stands | null {
+  #owner(named: Named, at?: Instant): Stands | null {
     const { given } = this.state;
     switch (named.is) {
       case "action":
@@ -230,7 +234,15 @@ export class Eyes {
       }
       case "event": {
         const event = eventOf(given.time, this.ctx, named.event);
-        return event.ok || event.code === "when_stale" ? "seen" : null;
+        // One joined since to another that the call sees is as withheld from it as before, where it didn't know it by then.
+        const knew = () => knownBy(given.time, this.ctx, named.event, at ?? null).length > 0;
+        if (event.ok || event.code === "when_stale") return knew() ? "seen" : "withheld";
+        // Of one withdrawn for the call nothing is withheld from it, whatever a paper that it may not see still holds; but
+        // of a version made since, which only who sees such a paper can make.
+        const withdrawn = eventWithdrawn(given.time, this.ctx, named.event);
+        if (withdrawn.length === 0) return null;
+        if (!knew()) return "withheld";
+        return at !== undefined && withdrawn.every((one) => at >= one.at) ? "withheld" : "gone";
       }
       case "norm":
         return normOf(given.norms, this.ctx, named.norm).ok ? "seen" : null;
@@ -241,10 +253,10 @@ export class Eyes {
   /** How a thing pinned stands to the call (rule: what a version holds). `made` says whether the caller made a version
    *  of the packet. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  sees(pin: Pick<Pin, "named" | "was">, made: boolean): Stands {
+  sees(pin: Pick<Pin, "named" | "was" | "at">, made: boolean): Stands {
     // Two versions may pin one thing that others could see at each, so whose it was is part of what is asked.
-    return this.#once(`sees ${made} ${keyOf([pin.named, pin.was])}`, () => {
-      const owner = this.#owner(pin.named);
+    return this.#once(`sees ${made} ${keyOf([pin.named, pin.was, pin.at ?? null])}`, () => {
+      const owner = this.#owner(pin.named, pin.at);
       if (owner !== null) return owner;
       const [stands] = thingsSeen(this.state.given.stances, this.ctx, [thingOf(pin.named)]);
       if (stands === "gone") return "gone";

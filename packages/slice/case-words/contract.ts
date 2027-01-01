@@ -436,6 +436,9 @@ export type FixedWordKey =
   | "determination.no_strength"
   | "determination.act"
   | "determination.act_more"
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  | "determination.number_from"
+  | "determination.number_unnamed"
   | "determination.acted_by"
   | `determination.on.${"this_case" | "published" | "accepted"}`
   | "determination.its_claim"

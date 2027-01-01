@@ -26,7 +26,7 @@ import { placeIn, rulesLeftOutOf, type Stated } from "./rules.ts";
 type Facts = Stated["facts"];
 
 /** What it is called: a document by its title and the place in it, a rule as it is cited, a finding by its case. */
-function thingCalled(thing: LeftOutThing): View {
+export function thingCalled(thing: LeftOutThing): View {
   switch (thing.is) {
     case "document":
       return line(

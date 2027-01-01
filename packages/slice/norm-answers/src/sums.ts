@@ -9,6 +9,7 @@ import type { Wording } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
+import { rowsKnown } from "./known.ts";
 import type { Sum } from "./laid.ts";
 import { accuses, acted, keepAct, questionIn } from "./laying.ts";
 import type { Named } from "./named.ts";
@@ -75,7 +76,8 @@ function othersIn(state: State, { pair, rows, list, asked }: WorkedOut, { questi
   });
 }
 /** The same, as a call reads them; none of a document of which it isn't told. */
-export function sumsShown(state: State, eyes: Eyes, working: WorkedOut, question: RuleQuestion): readonly C.SumShown[] {
+export function sumsShown(state: State, eyes: Eyes, held: WorkedOut, question: RuleQuestion): readonly C.SumShown[] {
+  const working = { ...held, rows: rowsKnown(state, eyes.ctx, held.pair, held.rows) };
   const all = othersIn(state, working, question);
   const told = toldOf(
     state,
@@ -139,7 +141,7 @@ export async function runSayOfSums(state: State, ctx: CallContext, asked: SayAsk
     noteHeld(state, tx, at.value.pair);
     const now = judged(state, at.value, asked);
     if (!now.ok) return now;
-    const { project, pair } = at.value.pair;
+    const { project, pair } = at.value.own;
     const act = keepAct(state, tx, at.value, "say_of_sums", text.value.drafted);
     runIn(tx, sql`INSERT INTO ${WORDS} (act, project, words) VALUES (${act}, ${project}, ${text.value.words})`);
     for (const sum of now.value)

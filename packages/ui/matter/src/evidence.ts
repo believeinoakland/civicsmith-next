@@ -12,7 +12,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { pickedRows } from "./cause.ts";
+import { pickedRows, withPicked } from "./cause.ts";
 import { choosingPiece } from "./choosing.ts";
 import type { Seeking } from "./choosing-seen.ts";
 import type { Picked } from "./making-seen.ts";
@@ -58,7 +58,7 @@ export function evidenceToChoose<T extends Seeking & { readonly shownBy: readonl
     "stack",
     strong(said(label)),
     pickedRows(slot, made.shownBy, (shownBy) => remake(keep(shownBy))),
-    choosingPiece(view, made, remake, { slot, label: look, take: (piece) => keep([...made.shownBy, piece]) }),
+    choosingPiece(view, made, remake, { slot, label: look, take: (piece) => keep(withPicked(made.shownBy, piece)) }),
     all.length === 0
       ? instead
       : together(

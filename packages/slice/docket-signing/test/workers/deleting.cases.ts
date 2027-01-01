@@ -55,7 +55,7 @@ export const Cases = casesObject({
       otherForms: [],
       neverWhole: true,
     });
-    assert.deepEqual([told.goes, told.held, told.underHold], [0, [document], false]);
+    assert.deepEqual([told.goes, told.held], [0, [document]]);
     const theirs = value(caseFileOf(w.publication, other)).manifest.files;
     const text = fileOf(`the extracted text of ${document}: ${MINUTES}`);
     assert.deepEqual(
@@ -68,15 +68,15 @@ export const Cases = casesObject({
       ),
     );
 
-    // A hold placed since is something they weren't told of.
+    // What was told of another deletion is not what this one does.
     const signed = await preparedAndSigned(w, asked);
-    w.here.hold = null;
-    assert.equal(await w.refused("bo", deleteForCause, { ...signed, seen: told.seen }), "deletion_moved");
+    const less = await w.done("bo", beforeDeletion, deletionOf(of, { material: fileOf(MINUTES), from: 1 }));
+    assert.equal(await w.refused("bo", deleteForCause, { ...signed, seen: less.seen }), "deletion_moved");
     assert.deepEqual(await standing(w, of), [], "and nothing of it is kept");
+    // Nothing tells of a litigation hold placed since, and the deletion doesn't wait for it.
     w.here.hold = true;
-    const again = await w.done("bo", beforeDeletion, asked);
-    assert.equal(again.underHold, true);
-    const answer = await w.done("bo", deleteForCause, { ...signed, seen: again.seen });
+    assert.deepEqual(await w.done("bo", beforeDeletion, asked), told);
+    const answer = await w.done("bo", deleteForCause, { ...signed, seen: told.seen });
     assert.deepEqual(await w.done("bo", deleteForCause, { ...signed, seen: "" }), answer, "sent again it stands");
     for (const edition of [1, 2])
       assert.deepEqual(goneFrom(w, { case: of, edition }), new Set([fileOf(MINUTES), text]));

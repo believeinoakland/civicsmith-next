@@ -11,10 +11,12 @@ import type * as D from "@civicsmith/slice-determinations";
 import { determinationSight } from "@civicsmith/slice-determinations";
 import { type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { eventWithdrawn } from "@civicsmith/substrate-time";
 import { CONSEQUENCE_ID } from "./declare.ts";
-import { type ConsequenceKept, type CureKept, consequenceKept, cureKept, replacedBy } from "./kept.ts";
+import { type ConsequenceKept, type CureKept, consequenceKept, cureKept, replacedBy, type UndoneKept } from "./kept.ts";
 import { type InLine, lineOf } from "./line.ts";
 import type { State } from "./state.ts";
+import { undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
 import { actKept } from "./words.ts";
 
@@ -29,19 +31,22 @@ export class Eyes {
   readonly of: D.DeterminationId;
   readonly project: Id<string>;
   readonly gate: ProjectGate;
+  /** Those of its line that the call is told are of its act (`determinationSight`). */
+  readonly line: ReadonlySet<string>;
   readonly #seen = new Map<string, boolean>();
   readonly #told = new Map<string, boolean>();
   readonly #sight: Sight;
   /** `kept` are the documents of the determination's norms that are kept from the call, so each piece of one is too. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   constructor(state: State, ctx: CallContext, sight: Sight) {
-    const { determination, gate, kept } = sight;
+    const { determination, gate, kept, line } = sight;
     this.state = state;
     this.ctx = ctx;
     this.of = determination;
     this.project = gate.project;
     this.gate = gate;
     this.#sight = sight;
+    this.line = new Set(line);
     for (const document of kept) this.#seen.set(document, false);
   }
   /** Whether the call may be told that a norm of the determination wasn't followed, or once read so, as a part of a harm
@@ -172,6 +177,18 @@ export const partsTold = (eyes: Eyes, parts: readonly ConsequenceKept[]): readon
 export const isCureWithdrawn = (state: State, ctx: CallContext, { breach, by, ...norm }: CureKept): boolean =>
   determinationSeen(state, ctx, breach)?.eyes.tellsOfBreach(norm) === false ||
   ("followed" in by && determinationSeen(state, ctx, by.followed)?.eyes.tellsFollowed(norm) === false);
+/** Whether the office's document was linked only once the event that told whose it is was withdrawn for the call, to which
+ *  nothing else tells it: who sees that event by another paper alone can have linked it then, which would tell of the
+ *  paper. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isLinkedSince(state: State, ctx: CallContext, { cure }: CureKept, by: UndoneKept, act: InLine): boolean {
+  if (ctx.class === "scheduler") return false;
+  const withdrawn = eventWithdrawn(state.given.time, ctx, by.shownIn);
+  const at = withdrawn.length === 0 ? undefined : actKept(state, cure)?.at;
+  return (
+    at !== undefined && withdrawn.every((one) => at >= one.at) && undoneNot(state, ctx, by, act) === "not_the_office"
+  );
+}
 /** A cure is seen by who sees what it joins: both determinations, or the breach's and the office's document. To any other
  *  it is as none, so nothing tells that it is withheld. `eyes` are those on the breach's project, whose record it is. */
 export function cureSeen(state: State, ctx: CallContext, asked: unknown): Seen<CureKept> | null {
@@ -179,7 +196,10 @@ export function cureSeen(state: State, ctx: CallContext, asked: unknown): Seen<C
   const breach = kept === null ? null : determinationSeen(state, ctx, kept.breach);
   if (kept === null || breach === null || !breach.eyes.tellsRecord(kept.cure, kept, "not_followed")) return null;
   const { by } = kept;
-  if ("undone" in by) return breach.eyes.sees(by.undone.document) ? { kept, eyes: breach.eyes } : null;
+  if ("undone" in by)
+    return breach.eyes.sees(by.undone.document) && !isLinkedSince(state, ctx, kept, by, breach.kept)
+      ? { kept, eyes: breach.eyes }
+      : null;
   const later = determinationSeen(state, ctx, by.followed);
   return later?.eyes.tellsRecord(kept.cure, kept, "followed") === true ? { kept, eyes: breach.eyes } : null;
 }

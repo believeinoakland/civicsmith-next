@@ -15,7 +15,14 @@ import { type Answer, OPS, type Taken } from "./ops.ts";
 import { type Bundle, bundled, labelledEach, worded } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
 import { askStated, type Carried, type StatedReads } from "./stating.ts";
-import { type ApartReads, askApart, askSuggestedApart, type SuggestedApart } from "./told-apart.ts";
+import {
+  type ApartReads,
+  askApart,
+  askDeterminedApart,
+  askSuggestedApart,
+  type DeterminedApart,
+  type SuggestedApart,
+} from "./told-apart.ts";
 
 export type States = Taken<"createAction">;
 export type Whom = States["to"]["is"];
@@ -54,6 +61,7 @@ export type Reads = {
   readonly held?: Answer<"search">;
   readonly evidence?: Answer<"whereEvidenceStands">;
   readonly determined?: Standings;
+  readonly determinedApart?: DeterminedApart;
   readonly successes?: Answer<"successRecords">;
   readonly earlier?: Answer<"actions">;
   readonly judged?: Judged;
@@ -281,6 +289,7 @@ export function asks(
         }),
         ({ items }) => items.map(({ act }) => String(act.office)),
       ),
+      determinedApart: askDeterminedApart(project, now),
       successes: look(OPS.successRecords, { project, about: null, after: null, limit: PAGE }),
     }),
     ...(states !== null && {

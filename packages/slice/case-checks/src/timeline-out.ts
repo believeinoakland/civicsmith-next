@@ -6,6 +6,7 @@ import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import type { LeftOutOfCase } from "@civicsmith/slice-case-document";
 import type { CaseLeg } from "@civicsmith/slice-case-facts";
+import { eventKnownAs } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
 import type { EventHere, Making } from "./making.ts";
@@ -49,11 +50,12 @@ export function eventsLeftOut(
   const keyOf = (item: object): string => canonicalJson(asJson(item));
   const staying = new Set(making.events.flatMap(({ isOut, item }) => (isOut ? [] : [keyOf(item)])));
   const named = new Map<string, Named>();
-  // One left out goes by the id under which the draft holds it, by which it is put back, though it was merged since.
+  // One left out goes by the id under which the draft holds it, by which it is put back, though it was merged since;
+  // any other by the id that whoever composes the case knows it by.
   const heldAs = new Map(eventsOut(making.asked).map((id): [string, Id<string>] => [making.eventNow(id), id]));
   const told = making.events.map((one): EventsTold[number] => {
     const { id, item, plain, isOut } = one;
-    const event = isOut ? (heldAs.get(id) ?? id) : id;
+    const event = isOut ? (heldAs.get(id) ?? id) : eventKnownAs(making.state.given.time, making.ctx, id);
     const its = { event, item: asJson(item) as unknown as EventsTold[number]["item"], bears: isUntold || isKnown(one) };
     if (!isOut) return { ...its, stands: "in" };
     if (!its.bears) return { ...its, stands: "out" };

@@ -181,6 +181,7 @@ export function endingShown(
               "acts",
               act(OPS.endEscalation, {
                 key: `end ${mayEnd}`,
+                reason: "asked",
                 label: `screen.matter.end-${mayEnd}`,
                 ...court.after,
                 args: ({ reason }) => ({

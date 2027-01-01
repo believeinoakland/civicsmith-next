@@ -36,7 +36,7 @@ const [WARNED, SAYS, SAVE] = ["rule-otherwise", "rule-otherwise-says", "save"].m
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 test("a member is warned of it above the packet, and may take the file out or write the next version; and one who is told of none sees nothing of it", () => {
-  const warned = told([{ norm: "NORM-1", portion: null, citedAs: "P.E.B.L. § 41" }]);
+  const warned = told([{ norm: "NORM-1", portion: null, citedAs: "P.E.B.L. § 41", putRight: false }]);
   assert.ok(warned.says(WARNED) && warned.says(SAYS));
   assert.ok(warned.keys.indexOf(WARNED) < warned.keys.indexOf("screen.brief-counsel.matters"));
   const none = told([]);

@@ -135,6 +135,13 @@ export const COVERED = table(
 export const COVERED_TEXT = table("covered_text", { key: ["document", "digest", "part"], ...working }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, digest TEXT NOT NULL, part INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY (document, digest, part))`,
 ]);
+/** What a copy's file holds and no page of it shows, as it was read from that file (`Unseen` of the contract), by the
+ *  file's digest: kept once it was asked for, since a long file takes long to go through. `way` is how it was read: one
+ *  kept of an older way is read anew. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export const UNSEEN = table("unseen", { key: ["document", "digest"], ...working }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, digest TEXT NOT NULL, way TEXT NOT NULL, says TEXT NOT NULL, PRIMARY KEY (document, digest))`,
+]);
 /** The copy in which a photo goes on a public docket, where that is another than a case carries: of one that a member
  *  called public, with the areas marked as somebody's home details covered. `of` has those areas; `why` says why none
  *  could be made. */
@@ -162,6 +169,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COVERED,
   COVERED_TEXT,
   DOCKET_COPY,
+  UNSEEN,
   SEAL,
   REACHED,
 ]);

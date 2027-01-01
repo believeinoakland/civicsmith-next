@@ -8,9 +8,9 @@ import {
   type EntryShown,
 } from "@civicsmith/slice-action";
 import { courseOf } from "@civicsmith/slice-action-dates";
+import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import type { OpeningFacts } from "../contract.ts";
 import { actionSeen, type Reader, tells } from "./eyes.ts";
-import type { Line } from "./line.ts";
 import type { State } from "./state.ts";
 import { must } from "./values.ts";
 
@@ -23,7 +23,7 @@ export function courseSeen(state: State, reader: Reader, action: string) {
 export const wasSent = ({ is, stands }: EntryShown): boolean => is === "sent" && stands;
 
 /** The actions that rest on a determination of the line and that the call may see, each once. */
-export function actionsResting(state: State, reader: Reader, line: Line): readonly ActionId[] {
+export function actionsResting(state: State, reader: Reader, line: readonly DeterminationHeld[]): readonly ActionId[] {
   const by = { project: null, kind: null, state: null, move: null, to: null, basisMoved: false } as const;
   const found = new Set<ActionId>();
   for (const { determination } of line)
@@ -41,7 +41,7 @@ export function actionsResting(state: State, reader: Reader, line: Line): readon
 }
 /** What a reason to escalate may draw on of them; `withheld` where a letter or a date of one that the call sees is kept
  *  from it. */
-export function actionsOn(state: State, reader: Reader, line: Line) {
+export function actionsOn(state: State, reader: Reader, line: readonly DeterminationHeld[]) {
   let withheld = false;
   const shown = (id: string): boolean => {
     const kept = tells(state, reader, id);

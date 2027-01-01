@@ -13,7 +13,12 @@ import {
   type SaidAndShown,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import type { DeterminationHeld, NormShown, RestsOnHeld } from "@civicsmith/slice-determinations";
+import {
+  type DeterminationHeld,
+  determinationSight,
+  type NormShown,
+  type RestsOnHeld,
+} from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
@@ -26,6 +31,7 @@ import { heldWhole, onFindingsHeld, pieceHeld } from "./once.ts";
 import { asking, isUntold, type Ruled, ruled } from "./ruling.ts";
 import { COMPUTED, DONE, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
+import { actIs } from "./withdrawn.ts";
 
 type Accepted = Extract<DeterminedOn, { readonly from: "accepted" }>;
 /** Another team's finding as the case states it, `null` where it can't be told. */
@@ -74,7 +80,7 @@ export function restsHere(state: State, isStated: IsStated, of: OfCase, rests: r
 }
 
 /** Each determination on the case's findings, and what becomes of it: it is live, reads undetermined, or waits for the
- *  held finding it rests on, of which nothing is asked. Which of them the owners put into the case is no part of it. */
+ *  held finding it rests on, of which nothing is asked; or its act's event was withdrawn, as recorded by mistake. Which of them the owners put into the case is no part of it. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 export function* onFindings(state: State, project: Id<string>, of: RulesAsked, isStated: IsStated) {
@@ -86,6 +92,8 @@ export function* onFindings(state: State, project: Id<string>, of: RulesAsked, i
     const held = heldWhole(state, determination);
     if (held === null) yield { determination, is: "unread" } as const;
     else if (restsHere(state, isStated, of, held.rests).length === 0) continue;
+    else if (standing.is === "live" && actIs(state, project, determination) !== "counts")
+      yield { determination, is: "withdrawn" } as const;
     else if (standing.is === "live" || standing.is === "undetermined")
       yield { determination, is: standing.is } as const;
   }
@@ -227,10 +235,14 @@ export function isHadKept(state: State, ctx: CallContext, held: DeterminationHel
 function isKeptOf(
   state: State,
   ctx: CallContext,
-  { project, act, rests, norms, cause }: DeterminationHeld,
+  { determination, project, act, rests, norms, cause }: DeterminationHeld,
   beside: readonly NormShown[],
   isCaused: boolean,
 ): boolean {
+  // Of an event that the call didn't know before that was joined to one it sees, the case would tell it that the two are one.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const sight = determinationSight(state.given.determinations, ctx, determination);
+  if (act.event !== null && isHeld(state, act.event) && sight?.seesAct !== true) return true;
   const rows = beside.flatMap((one) => one.rows);
   const things = [
     act.event,

@@ -8,6 +8,7 @@ import type { VocabularyName } from "../contract.ts";
  *  and kinds of item are those that refuse with them and say them. */
 export const TOLD_AS: Readonly<Record<string, string>> = {
   "slice/case-check-forms": "slice/case-checks",
+  "slice/filing-facts": "slice/filings",
   "substrate/dataset-forms": "substrate/datasets",
   "substrate/event-forms": "substrate/time",
   "substrate/organisation-forms": "substrate/organisations",
@@ -282,8 +283,10 @@ export const READ_AS: Readonly<
   "slice/filing-templates": {
     refusal: ["TemplateNotOffered"],
   },
-  "slice/filings": {
+  "slice/filing-facts": {
     "action-dates": ["FaceDisclosure"],
+  },
+  "slice/filings": {
     "project-journal": ["checkOwnWords"],
   },
   "slice/find": {

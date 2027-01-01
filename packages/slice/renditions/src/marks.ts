@@ -1,6 +1,6 @@
 // Members' marks on photos: what a published copy covers.
 
-import { picturePixels } from "@civicsmith/found-images";
+import { picturePixels, whyNotCovered } from "@civicsmith/found-images";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { DocumentNotInUse, DocumentUnknown, FilesUnavailable, WordsMalformed } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -10,6 +10,7 @@ import type {
   AddressMalformed,
   AreaMalformed,
   AreaShows,
+  CopyUnmade,
   ListsUnsaid,
   MarkedArea,
   MarkId,
@@ -150,7 +151,18 @@ export function standsAt(state: RenditionsState, { document, heldFrom }: Seen): 
   return { is: "made", copy: copy.copy };
 }
 
-function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen): PhotoShown {
+/** Why no area of a photo can be covered, as its file tells; `null` where one can be, and where it isn't known now. */
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+async function uncoverableNow(state: RenditionsState, ctx: CallContext, seen: Seen): Promise<CopyUnmade | null> {
+  const { document, held, heldFrom } = seen;
+  // Nothing is covered in one that was public by the record, and one out of use isn't read.
+  if (heldFrom !== null || held.bytes === null || isPublic(state, document)) return null;
+  const file = await wholeFile(state, ctx, document, held.bytes, PHOTO_BYTES);
+  if (!file.ok) return null;
+  return file.value === null ? "photo-too-large" : (whyNotCovered(file.value)?.code ?? null);
+}
+
+function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen, uncoverable: CopyUnmade | null): PhotoShown {
   const marks = marksOn(state, seen.document);
   const { publicBy, lists, by: covering } = photoNow(state, seen.document);
   return {
@@ -160,6 +172,7 @@ function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen): Photo
     // canon:2x4bv8 — Why the evidence is shared and the thinking is not
     marks: marks.map(({ by, document: _, ...mark }) => ({ ...mark, mine: by === ctx.caller })),
     copy: standsAt(state, seen),
+    uncoverable: isPublic(state, seen.document) ? null : uncoverable,
   };
 }
 
@@ -182,10 +195,11 @@ export async function photoMarks(
 ): Promise<Outcome<PhotoShown, DocumentUnknown | NotAPhoto>> {
   const seen = seenNow(state, ctx, document);
   const isNone = seen !== null && (await isNoPhoto(state, ctx, seen));
+  const uncoverable = seen === null || isNone ? null : await uncoverableNow(state, ctx, seen);
   const still = seenNow(state, ctx, document);
   if (still === null) return refuse("document_unknown");
   if (isNone) return refuse("not_a_photo");
-  const shown = shownPhoto(state, ctx, still);
+  const shown = shownPhoto(state, ctx, still, uncoverable);
   if (shown.copy.is === "waiting") await askForCopy(state, still.document);
   return accept(shown);
 }
@@ -308,8 +322,10 @@ export async function markPhoto(
  *  then; `null` to a call that sees it no more. */
 async function afterMarks(state: RenditionsState, ctx: CallContext, document: Id<string>): Promise<PhotoShown | null> {
   await makeCopy(state, ctx, document, true);
+  const before = seenNow(state, ctx, document);
+  const uncoverable = before === null ? null : await uncoverableNow(state, ctx, before);
   const seen = seenNow(state, ctx, document);
-  return seen === null ? null : shownPhoto(state, ctx, seen);
+  return seen === null ? null : shownPhoto(state, ctx, seen, uncoverable);
 }
 
 /** Why a mark cannot be withdrawn by the call, or `null`. */

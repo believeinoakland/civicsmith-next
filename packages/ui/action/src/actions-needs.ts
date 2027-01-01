@@ -34,6 +34,7 @@ const OURS: readonly string[] = [
   "action_date_reminder",
   "action_dates_left",
   // `slice/filings`
+  "approved_told_otherwise",
   "approved_unsent",
   // `slice/litigation-holds`
   "hold_told",
@@ -128,7 +129,7 @@ function actsOf(view: DashboardView, item: Item): View {
   const reminded = remindedOf(item);
   const isHold = ON_HOLD.includes(String(item.kind));
   const action = actionOf(item);
-  const isText = String(item.kind) === "approved_unsent";
+  const isText = ["approved_told_otherwise", "approved_unsent"].includes(String(item.kind));
   return layout(
     "stack",
     reminded === null ? null : answering(view, reminded),

@@ -16,7 +16,7 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import type { HoldView } from "./hold-seen.ts";
+import { formOf, type HoldView, nowSent } from "./hold-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, space as gap, joined, note, small, valueOf, worded, wordsOf } from "./parts.ts";
 
@@ -27,9 +27,10 @@ const NOBODY = "nobody";
 type Members = Reading<Answer<"membersByHandle"> | undefined> | undefined;
 const namesOf = (place: string) => ({ dispute: `${place}-dispute`, tell: `${place}-tell`, also: `${place}-also` });
 
-/** The sentence and the names, under the form they stand in. Nobody is chosen beforehand, nobody at all neither. */
+/** The sentence and the names, under the form they stand in, without those who know of it already (`before`), the reader
+ *  among them. Nobody is chosen beforehand, nobody at all neither. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function disputeAsked(place: string, members: Members, before: readonly string[] = []): View {
+export function disputeAsked(place: string, members: Members, before: readonly string[]): View {
   const names = namesOf(place);
   const page = valueOf(members);
   const all = (page?.members ?? []).map(String).filter((one) => !before.includes(one));
@@ -61,11 +62,12 @@ export function disputeAsked(place: string, members: Members, before: readonly s
       : null,
   );
 }
-/** The members named, by a tick or by their handle; and whether anything was answered, that it is nobody among it. */
+/** The members named, by a tick or by their handle; whether anything was answered, that it is nobody among it; and whether
+ *  both were, which is no answer. */
 function namedIn(
   place: string,
   { typed, ticked }: Given,
-): { readonly isSaid: boolean; readonly tell: readonly string[] } {
+): { readonly isSaid: boolean; readonly isBoth: boolean; readonly tell: readonly string[] } {
   const names = namesOf(place);
   const ticks = ticked(names.tell);
   const also = typed(names.also)
@@ -73,7 +75,7 @@ function namedIn(
     .map((one) => one.trim())
     .filter((one) => one !== "");
   const tell = [...new Set([...ticks.filter((one) => one !== NOBODY), ...also])];
-  return { isSaid: ticks.length > 0 || also.length > 0, tell };
+  return { isSaid: ticks.length > 0 || also.length > 0, isBoth: ticks.includes(NOBODY) && tell.length > 0, tell };
 }
 /** What was given in those two, as `place_hold` takes it, or what is still missing. */
 export function disputeFrom(
@@ -82,12 +84,16 @@ export function disputeFrom(
 ): Missing | { readonly dispute: ReturnType<typeof worded>; readonly tell: readonly string[] } {
   const sentence = given.typed(namesOf(place).dispute).trim();
   if (sentence === "") return { missing: "screen.hold.dispute-needed" };
-  const { isSaid, tell } = namedIn(place, given);
+  const { isSaid, isBoth, tell } = namedIn(place, given);
+  if (isBoth) return { missing: "screen.hold.tell-either" };
   return isSaid ? { dispute: worded(sentence), tell } : { missing: "screen.hold.tell-needed" };
 }
 
-/** What the dispute of a hold that stands is about and who was told of it, and telling more; each once it is asked for. */
-export function telling({ memory, readings, remember, address }: HoldView, hold: string): View {
+/** What the dispute of a hold is about and who was told of it, and, while the hold stands, telling more; each once it is asked
+ *  for. */
+export function telling(view: HoldView, hold: string, stands: boolean): View {
+  const { memory, readings, remember, address, me } = view;
+  const of = formOf(view, "more");
   const isAlone = address.subject === hold;
   const isOpen = isAlone || memory.telling === hold;
   return together(
@@ -96,7 +102,11 @@ export function telling({ memory, readings, remember, address }: HoldView, hold:
       : press({
           key: `tell-${hold}`,
           label: isOpen ? "screen.hold.dispute-close" : "screen.hold.dispute-open",
-          means: isOpen ? "screen.hold.dispute-close-means" : "screen.hold.dispute-open-means",
+          means: isOpen
+            ? "screen.hold.dispute-close-means"
+            : stands
+              ? "screen.hold.dispute-open-means"
+              : "screen.hold.dispute-read-means",
           tone: "quiet",
           does: () => remember({ telling: isOpen ? null : hold }),
         }),
@@ -106,29 +116,34 @@ export function telling({ memory, readings, remember, address }: HoldView, hold:
           layout(
             "stack",
             dispute === null
-              ? note(said("screen.hold.dispute-none"))
+              ? stands
+                ? note(said("screen.hold.dispute-none"))
+                : null
               : paragraph(said("screen.hold.dispute-is"), gap, wordsOf(dispute)),
             told.length === 0
               ? small(said("screen.hold.told-nobody"))
               : small(said("screen.hold.told"), gap, joined(told.map(({ member }) => called(String(member))))),
-            form(
-              disputeAsked(
-                "more",
-                readings.members,
-                told.map(({ member }) => String(member)),
-              ),
-              act(OPS.tellOfHold, {
-                key: hold,
-                args: (given) => {
-                  const sentence = given.typed(namesOf("more").dispute).trim();
-                  const { tell } = namedIn("more", given);
-                  if (sentence === "" && (dispute === null || dispute.words === null))
-                    return { missing: "screen.hold.dispute-needed" };
-                  if (sentence === "" && tell.length === 0) return { missing: "screen.hold.tell-needed" };
-                  return { hold, dispute: sentence === "" ? null : worded(sentence), tell };
-                },
-              }),
-            ),
+            !stands
+              ? null
+              : form(
+                  disputeAsked(of, readings.members, [
+                    ...told.map(({ member }) => String(member)),
+                    ...(me === null ? [] : [String(me.member)]),
+                  ]),
+                  act(OPS.tellOfHold, {
+                    key: hold,
+                    args: (given) => {
+                      const sentence = given.typed(namesOf(of).dispute).trim();
+                      const { isBoth, tell } = namedIn(of, given);
+                      if (isBoth) return { missing: "screen.hold.tell-either" };
+                      if (sentence === "" && (dispute === null || dispute.words === null))
+                        return { missing: "screen.hold.dispute-needed" };
+                      if (sentence === "" && tell.length === 0) return { missing: "screen.hold.tell-needed" };
+                      return { hold, dispute: sentence === "" ? null : worded(sentence), tell };
+                    },
+                    then: () => remember(nowSent(view, "more")),
+                  }),
+                ),
           ),
         ),
   );

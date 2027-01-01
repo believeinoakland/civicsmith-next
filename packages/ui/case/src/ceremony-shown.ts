@@ -232,6 +232,7 @@ const reasonRemoved = (view: CeremonyView, document: string): View =>
     says: "screen.publish.reason-removed-says",
     act: act(OPS.expungeFromChecks, {
       key: document,
+      reason: "asked",
       args: (given) => {
         const ground = groundOf(view, given);
         const { project, draft } = which(view);

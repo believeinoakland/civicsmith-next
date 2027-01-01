@@ -5,8 +5,8 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, ruleListKnown, sameRuleText, validate } from "@civicsmith/found-jurisdictions";
 import { daysIn, type RuleList, readList, termStands } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import { type CaseDocument, listsOf } from "@civicsmith/slice-case-document";
-import { askedAgain, type Material, stateRule } from "@civicsmith/slice-case-facts";
+import { type CaseDetermination, type CaseDocument, listsOf } from "@civicsmith/slice-case-document";
+import { askedAgain, type Material, stateRule, thingCalled } from "@civicsmith/slice-case-facts";
 import type { StatedCheck, StatedFault, StatedParts } from "../contract.ts";
 import { accusingFaults } from "./accusing.ts";
 import { caseFilePath } from "./case-file.ts";
@@ -81,34 +81,36 @@ export function readStatedParts(document: CaseDocument, text: (path: string) => 
 const asJson = (value: unknown): string => canonicalJson(value as JsonValue);
 
 /** Whether a rule is stated, but for what an earlier edition read of it and what the team says of its open words, as whoever prepares a case states it from the same: its questions and what is said of them,
- *  how it stood and in what order, the ids and the order of what was laid, the outcome, and Civicsmith's sentences. */
+ *  how it stood and in what order, the ids and the order of what was laid, the outcome, and Civicsmith's sentences. These
+ *  name the office with the numbers that the case gives of it, or by its name alone, as a case could be signed before. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:pmnrez — An older case document is read in the form it was signed in
 function isStatedSo(
   { rows: _, before: __, open: ___, ...rule }: RuleWithOutcome,
-  act: { readonly what: string; readonly office: string },
+  { what, office, named }: CaseDetermination["act"],
   list: RuleList,
   place: Jurisdiction,
 ): boolean {
   const { by, worked, leftOut } = rule;
   // A list of another version is refused by its words being asked for, and nothing here may throw.
   if (list.list !== rule.list.list || list.version !== rule.list.version) return false;
-  const again = stateRule(
-    rule,
-    {
-      asked: askedAgain(rule, list, place),
-      comes: worked.states.is,
-      list: rule.list.sha256,
-      place: by.place,
-      actShownBy: by.actShownBy,
-      dated: by.dated,
-      leftOut: leftOut.map((one) => ({ ...one, checked: false })),
-    },
-    act,
-    // Whether the case lists each is a check of its own.
-    (document) => document as Sha256Hex,
+  const given = {
+    asked: askedAgain(rule, list, place),
+    comes: worked.states.is,
+    list: rule.list.sha256,
+    place: by.place,
+    actShownBy: by.actShownBy,
+    dated: by.dated,
+    leftOut: leftOut.map((one) => ({ ...one, checked: false })),
+  };
+  const stated = asJson(rule);
+  return [thingCalled({ name: office, numbers: named.office.numbers }), office].some(
+    // Whether the case lists each document is a check of its own.
+    (called) =>
+      asJson(stateRule(rule, given, { what, office: called }, (document) => document as Sha256Hex)) === stated,
   );
-  return asJson(again) === asJson(rule);
 }
 
 /** What is worked out from a key once. */

@@ -9,13 +9,15 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type DraftMark, parseDraftMark } from "@civicsmith/kernel-work";
 import { cite, contentNamed, type NotCitableNow, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
+import { keptAt } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { countsHere } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
 import { searchedIn } from "./found.ts";
+import { rowsKnown } from "./known.ts";
 import { letterOf, pieceRead, type Slot, slotsOf } from "./laid.ts";
 import { type Named, named } from "./named.ts";
-import { note, noteHeld } from "./noted.ts";
+import { keepPair, note, noteHeld } from "./noted.ts";
 import { type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { isWithheld, normShown } from "./reading.ts";
 import { type LaidRow, laidStill, type Rows } from "./standing.ts";
@@ -212,7 +214,8 @@ function judged(state: State, at: Named, asked: string, lays: C.LaidAsked, taken
   if (!isFormed(question, lays) || !slots.every(isOfItself)) return refuse("laid_malformed", atField("lays"));
   const may = piecesMay(state, at, [...new Set(slots.map(({ document }) => document))], piecesIn(slots), taken);
   if (!may.ok) return may;
-  const still = laidStill(working.rows, asked);
+  // So is what was laid for an event joined to this one that the call didn't know.
+  const still = laidStill(rowsKnown(state, at.eyes.ctx, at.pair, working.rows), asked);
   // What stands and doesn't count here is told to nobody, and so it moves no refusal either.
   const stands = still.filter((row) =>
     row.slots.every(({ document }) => countsHere(state, null, at.pair.project, document)),
@@ -302,20 +305,22 @@ export const mayBeLaid: typeof C.mayBeLaid = async (handle, ctx, of, lays) => {
 export function keepAct(
   state: State,
   tx: Transaction,
-  { eyes, pair }: Named,
+  { eyes, own }: Named,
   did: "lay" | "leave_out" | "say_of_sums" | "ask" | "say_handed" | "agree_handed" | "take_back_handed",
   drafted: DraftMark | null,
 ): string {
   const act = state.drawn();
+  const at = keptAt(state.given.time, eyes.ctx, [own.event], state.instant());
+  keepPair(tx, own);
   runIn(
     tx,
-    sql`INSERT INTO ${ACT} (act, project, pair, did, by_actor, at, drafted) VALUES (${act}, ${pair.project}, ${pair.pair}, ${did}, ${eyes.ctx.caller}, ${state.instant()}, ${drafted === null ? null : written(drafted)})`,
+    sql`INSERT INTO ${ACT} (act, project, pair, did, by_actor, at, drafted) VALUES (${act}, ${own.project}, ${own.pair}, ${did}, ${eyes.ctx.caller}, ${at}, ${drafted === null ? null : written(drafted)})`,
   );
   return act;
 }
 function keepLaid(state: State, tx: Transaction, act: string, lays: C.LaidAsked["lays"], one: Judged): C.LaidId {
   const { at, question, slots, gaveWay, working } = one;
-  const { project, pair } = at.pair;
+  const { project, pair } = at.own;
   const laid = state.drawn() as C.LaidId;
   runIn(
     tx,

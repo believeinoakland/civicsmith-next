@@ -11,6 +11,7 @@ const table = (
   exportClass: ExportClass,
   bundleColumn: string | null = "project",
   key: readonly string[] = [],
+  later: Parameters<typeof declareTable>[0]["migrations"] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -22,10 +23,12 @@ const table = (
       derivedFrom: [],
       bundleColumn,
       // A change to a merged table is a step more, never another first step.
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...later],
     }),
     `the table ${name}`,
   );
+
+const OF: Parameters<typeof table>[5] = [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN of TEXT`] }];
 
 /** An act and a norm for which something is held, under the ids it was first named by: `pair` is their one spelling
  *  (`spelling.ts`), and `portion` the path as it is written, `null` for the whole norm. */
@@ -128,7 +131,8 @@ export const REMOVED = table(
   ],
   "exported",
 );
-/** Each outcome a norm had, with the documents that counted while it stood, by their ids. */
+/** Each outcome a norm had, with the documents that counted while it stood, by their ids; and in `of` the further
+ *  spellings whose answers it was of too, where two events were one then, `NULL` for none. */
 export const HAD = table(
   "answers_outcome_had",
   (t) => [
@@ -136,6 +140,9 @@ export const HAD = table(
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair, n)`,
   ],
   "exported",
+  "project",
+  [],
+  OF,
 );
 /** What a norm turned on from a time on, with how it read: a row more whenever a noting finds either another, and none is
  *  written anew, so that what comes to count later changes nothing of what was told before (`before.ts`). */
@@ -156,13 +163,16 @@ export const ASKED = table(
   "exported",
 );
 /** What was noted of a norm at the last act or firing (`noted.ts`). Its digests are under this copy's secret; `moves` is
- *  how often `stood` was found to be another. */
+ *  how often `stood` was found to be another, and `of` is as of `HAD`. */
 export const NOTED = table(
   "answers_noted",
   (t) => [
     sql`CREATE TABLE ${t} (pair TEXT PRIMARY KEY, project TEXT NOT NULL, list TEXT, version INTEGER, part TEXT, outcome TEXT, since TEXT NOT NULL, stood TEXT NOT NULL, moves INTEGER NOT NULL, each TEXT NOT NULL, documents TEXT NOT NULL)`,
   ],
   "never",
+  "project",
+  [],
+  OF,
 );
 /** Where what a list asks after stands in one reading of a document: places alone. It goes with the document. */
 export const FOUND = table(
@@ -173,12 +183,16 @@ export const FOUND = table(
   "never",
   "document",
 );
+/** `events` names, where an outcome was of an event alone that was then joined to another, that event by its ids. */
 export const CHANGED = table(
   "answers_changed",
   (t) => [
     sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, had TEXT, part TEXT, by_actor TEXT, at TEXT NOT NULL)`,
   ],
   "never",
+  "project",
+  [],
+  [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN events TEXT`] }],
 );
 /** Each document of the team's record that was removed from it for good, by its id, with when: whoever lays answers is
  *  told how many of these they could see went since the act (`gone.ts`). It is no project's. */

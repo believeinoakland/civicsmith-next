@@ -90,12 +90,19 @@ export const VEIL = table(
   ],
   { exportClass: "administrators_only" },
 );
-/** That a check is void (`became` `void`), with every cause and the findings that moved, or that the case was closed as
+/** That a check is void (`became` `void`), with every cause, the findings that moved and, in `rules`, which of what
+ *  `determination_changed` stands for it was, which only an owner who may see the whole case is told; or that the case was closed as
  *  published (`published`). `by_actor` is the owner whose act it was, `null` where none was. */
-export const ENDED = table("ended", ["project", "preparation", "became"], (t) => [
+const ENDED_STEP_1 = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, became TEXT NOT NULL, act INTEGER NOT NULL, causes TEXT NOT NULL, findings TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, PRIMARY KEY (project, preparation, became)) WITHOUT ROWID`,
   sql`CREATE UNIQUE INDEX ${t}_act ON ${t} (project, act)`,
-]);
+];
+export const ENDED = table("ended", ["project", "preparation", "became"], ENDED_STEP_1, {
+  migrations: [
+    { step: 1, statements: ENDED_STEP_1 },
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN rules TEXT NOT NULL DEFAULT '[]'`] },
+  ],
+});
 export const ENDED_WORDS = table("ended_words", ["project", "preparation"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, preparation TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (project, preparation)) WITHOUT ROWID`,
 ]);

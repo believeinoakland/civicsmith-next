@@ -185,9 +185,11 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
     held.leg === null
       ? { to: "finding", finding: pin.key }
       : (making.places.get(JSON.stringify(["leg", pin.question, held.leg])) ?? null);
-  const says = wordsCarried(making, held.side) ?? unquoted(making, held.side);
-  if (at === null || says === null) return null;
-  const own: CarriedSide = { at, says, ...enteredOnly(held.side, says) };
+  const carried = wordsCarried(making, held.side);
+  const covered = carried === null ? unquoted(making, held.side) : null;
+  const its = covered === null ? carried : ({ says: covered, noWords: true } as const);
+  if (at === null || its === null) return null;
+  const own: CarriedSide = { at, ...its, ...enteredOnly(held.side, its.says) };
   const alike = {
     findings: [pin.key],
     acknowledged: act === null ? null : { by: making.creditOf(act.by), at: making.moment(act.at) },
@@ -216,16 +218,18 @@ function isCovered(making: Making, { document }: Pick<SideShown, "document">): b
     (travels !== undefined && "is" in travels && travels.is === "covered")
   );
 }
+type SideSaid = Pick<CarriedSide, "says" | "noWords">;
 /** What a side says, in its own words as they travel; or, of one that has none, why, in the case's voice. `null` where
  *  the case may not quote them. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
-function wordsCarried(making: Making, { side, words, wordsAbsent, document }: SideShown): string | null {
-  if (words === null) return WORDLESS[(wordsAbsent ?? "not_kept") as WordsAbsent];
-  if (document === null) return words;
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+function wordsCarried(making: Making, { side, words, wordsAbsent, document }: SideShown): SideSaid | null {
+  if (words === null) return { says: WORDLESS[(wordsAbsent ?? "not_kept") as WordsAbsent], noWords: true };
+  if (document === null) return { says: words };
   const one = making.stated(document.id);
   if (one === null) return null;
   // In what is covered no amount and no rule is looked for, so none of it is quoted.
-  if (!("passage" in side)) return isCovered(making, { document }) ? null : words;
+  if (!("passage" in side)) return isCovered(making, { document }) ? null : { says: words };
   const [piece] = contentNamed(making.state.given.contents, making.ctx, [side.passage as never]);
   if (piece == null) return null;
   making.quote({ document: document.id, address: piece.address });
@@ -236,14 +240,15 @@ function wordsCarried(making: Making, { side, words, wordsAbsent, document }: Si
     quoted: words,
     address: piece.address,
   };
-  return asCarried(making, one, passage)?.quoted ?? null;
+  const quoted = asCarried(making, one, passage)?.quoted;
+  return quoted === undefined ? null : { says: quoted };
 }
 
 /** The other side, which every member may see: where the case has it and what it says, or that it is not carried. */
 function otherStated(making: Making, shown: SideShown): CarriedSide | { readonly notCarried: true } {
   const at = placeOf(making, shown);
-  const says = at === null ? null : wordsCarried(making, shown);
-  return at === null || says === null ? { notCarried: true } : { at, says, ...enteredOnly(shown, says) };
+  const its = at === null ? null : wordsCarried(making, shown);
+  return at === null || its === null ? { notCarried: true } : { at, ...its, ...enteredOnly(shown, its.says) };
 }
 /** That a side's words are an amount that its passage was found not to have, where the case gives them. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there

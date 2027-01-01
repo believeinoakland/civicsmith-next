@@ -2,25 +2,37 @@
 // approves it gives back.
 
 import { passageText } from "@civicsmith/intake-text";
-import { canonicalJson, type Id, parseId, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
+import {
+  type BlankFilled,
+  blankTold,
+  type ClaimsRead,
+  citeSeen,
+  claimsRead,
+  determinationWhole,
+  disclosedBy,
+  findingsUnder,
+  noticesFor,
+  pieceKey,
+  thingsOf,
+  venueSeen,
+} from "@civicsmith/slice-filing-facts";
 import { versionSince } from "@civicsmith/slice-filing-templates";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
-import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
+import { EVENT_ID, eventKnownAs, eventOf, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { passageElsewhere } from "./as-sent.ts";
-import { basisMoved, basisSeen } from "./basis.ts";
-import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
+import { basisMoved, basisSeen, type RestsUpon, restsOnWithdrawn } from "./basis.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
-import { disclosedBy } from "./disclosures.ts";
-import { pieceKey } from "./exhibits.ts";
-import type { ClaimsRead, RestsUpon } from "./given.ts";
+import { Eyes, type TextSeen, textSeen } from "./eyes.ts";
+import { blanksGiven } from "./from-record.ts";
 import {
   type ApprovalHeld,
   actHeld,
@@ -40,21 +52,16 @@ import {
   type TextHeld,
   textsBefore,
   textsHeld,
-  thingsOf,
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
 import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
+import { notCurrent, placedFrom, placedIn, placedShown, statementsMoved } from "./placed.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
-import { noticesFor } from "./points.ts";
-import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
 import { sentencesRead, sentencesShown } from "./sentences.ts";
-import { Eyes, type TextSeen, textSeen } from "./sight.ts";
 import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
-import { notCurrent, placedIn, placedShown, statementsMoved } from "./statement.ts";
 import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
-import { venueSeen } from "./venue.ts";
 
 /** What a version rests on. */
 export const upon = (eyes: Eyes, of: VersionOf): RestsUpon => ({
@@ -87,7 +94,7 @@ export function listedAt(eyes: Eyes, { text, version }: VersionOf): C.TextListed
   const sent = sentNow(state, text.text);
   return {
     ...{ text: text.text, action: text.action, project: text.project, purpose: text.purpose },
-    is: venueSeen(eyes) ? "filing" : "communication",
+    is: venueSeen(eyes.sight) ? "filing" : "communication",
     ...{ version: version.version, by: version.by, at: version.at },
     approvedBy: [...new Set<Actor>(standing.map((one) => one.by))],
     sent: sent === null ? null : { version: sent.version, entry: sent.entry },
@@ -126,7 +133,7 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
   if (eyes.action === null) return [];
   const asking = Eyes.on(eyes.state, eyes.ctx, eyes.action.action);
   const open = names.every((name) => held.has(name)) || asking === null ? [] : blanksGiven(asking, claims);
-  return names.map((name): C.BlankFilled => {
+  return names.map((name): BlankFilled => {
     const filled = held.get(name);
     const blank = name as C.BlankName;
     if (filled === undefined) {
@@ -140,28 +147,36 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
       return { name: blank, value: null, ...removedFrom(eyes.state, version.act, name) };
     }
     const { value, from } = filled;
-    const things = thingsOf(filled).filter((one) => sourceSeen(eyes, one));
+    const things = thingsOf(filled)
+      .filter((one) => sourceSeen(eyes, one, version.at))
+      .map((one) => sourceKnown(eyes, one));
     if (typeof from === "string") return { name: blank, value, from };
     return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
 }
-/** That a passage was removed from a blank of a version, and when: `null` while a hold still stops that. */
+/** That a passage was removed from a blank of a version, and when: `null` until it is, at the next run. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const removedFrom = (state: State, act: string, blank: string) =>
   ({ why: "passage_removed", at: emptiedAt(state, act, fillSlot(blank)) }) as const;
-const blankWhy = (one: C.BlankFilled) =>
+const blankWhy = (one: BlankFilled) =>
   one.value === null && one.why !== "passage_removed" ? one.why : "yours_to_fill";
-/** Whether a call sees what a blank was read from: the text's own action, or a thing the record holds. */
-function sourceSeen(eyes: Eyes, thing: Id<string>): boolean {
+/** Whether a call sees what a blank was read from: the text's own action, or a thing the record holds; an event, where it
+ *  knew it by the id kept as the version was made, before another was joined to it or by then. */
+function sourceSeen(eyes: Eyes, thing: Id<string>, at: Instant): boolean {
   const { entities, time } = eyes.state.given;
   if (thing === eyes.action?.action) return true;
   const event = parseId(EVENT_ID, thing).ok;
   if (!event && !parseId(ENTITY_ID, thing).ok) return eyes.sees(thing);
   // An event is seen by the documents that state it, and an entity as the registry shows it.
-  const seen = event ? eventOf(time, eyes.ctx, thing).ok : entityOf(entities, eyes.ctx, thing).ok;
+  const knew = () => knownBy(time, eyes.ctx, thing, at).length > 0;
+  const seen = event ? eventOf(time, eyes.ctx, thing).ok && knew() : entityOf(entities, eyes.ctx, thing).ok;
   if (!seen) eyes.withheld = true;
   return seen && !eyes.tells(thing);
 }
+/** An event by the id that the call knows it by, and any other thing as it is. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const sourceKnown = ({ state, ctx }: Eyes, thing: Id<string>): Id<string> =>
+  parseId(EVENT_ID, thing).ok ? eventKnownAs(state.given.time, ctx, thing) : thing;
 
 /** Whether a call may see the day a file asks an answer by, with what sets it: as the date reads to the call, or as it
  *  is, where nothing of that is kept from the call. */
@@ -196,11 +211,11 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: File
       .map((name) => name.slice("rests:".length) as Id<string>);
     for (const thing of rested) asking.sees(thing);
     const cites = citesUnder(eyes, of);
-    for (const one of cites) citeSeen(asking, one);
+    for (const one of cites) citeSeen(asking.sight, one);
     const judged = rested.flatMap((thing) =>
-      determinationWhole(state, thing) === null ? [] : [{ determination: thing as DeterminationId }],
+      determinationWhole(state.facts, thing) === null ? [] : [{ determination: thing as DeterminationId }],
     );
-    disclosedBy(asking, null, findingsUnder(asking, [...judged, ...cites.map((one) => one.on)]));
+    disclosedBy(asking.sight, null, findingsUnder(asking.sight, [...judged, ...cites.map((one) => one.on)]));
   }
   return !asking.withheld;
 }
@@ -259,6 +274,7 @@ export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): bo
   const file = fileHeld(state, approval, of.version);
   const whole = Eyes.on(state, state.given.whole(), of.text.action);
   if (file === null || whole === null || !fileSeen(eyes, of, approval, file.rest)) return false;
+  if (restsOnWithdrawn(eyes, upon(eyes, of))) return false;
   const now = new Set(piecesListed(whole, of).map(pieceKey));
   return file.rest.exhibits.some(({ piece }) => !now.has(pieceKey(piece)));
 }
@@ -373,7 +389,7 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
   const { text, version } = of;
   // Asked first, since it may write; and a page is read by one that an act can give back.
   state.secret();
-  const claims = await claimsRead(eyes);
+  const claims = await claimsRead(eyes.sight);
   const sentences = sentencesShown(eyes, version);
   const words = eyes.writtenIn(version);
   const printed = printedWith(eyes, of);
@@ -387,7 +403,11 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
     template,
     ...{ language: version.language, phrasingsHeld: phrasingsHeld(version.language) },
     ...{ lines: gone ? [] : printed.lines, exhibits: gone ? [] : printed.exhibits, standard: printed.standard },
-    notices: noticesFor(eyes, { namesBallot: version.namesBallot, profiles, version }),
+    notices: noticesFor(eyes.sight, {
+      namesBallot: version.namesBallot,
+      profiles,
+      documents: placedFrom(state, version),
+    }),
     approvals: approvalsHeld(state, text.text)
       .filter((one) => one.version === version.version)
       .map((one) => approvalShown(eyes, of, one)),

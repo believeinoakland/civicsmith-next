@@ -111,8 +111,15 @@ function answer(why: readonly C.PublishBar[], goes: Goes, more: Partial<May> = {
   const each = new Map(why.map((one) => [JSON.stringify(one), one]));
   const [first, ...rest] = each.values();
   if (first !== undefined) return { may: false, why: [first, ...rest] };
-  return { may: true, senderUntold: false, withdrawnOnce: false, withdrawn: null, ...goes, ...more };
+  return { may: true, senderUntold: false, withdrawnOnce: false, withdrawn: null, unread: null, ...goes, ...more };
 }
+
+/** What no machine could look through of a document that goes; what can't be looked through just now holds it instead. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+const unreadOf = (looked: ReturnType<typeof contactsIn>): Partial<May> => {
+  const unread = looked?.unread ?? null;
+  return { unread: unread === "not_now" ? null : unread };
+};
 
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 function mayTellWithdrawn(state: State, ctx: CallContext, { filing }: OfWeighed, held: Held | null): C.MayPublish {
@@ -152,14 +159,15 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     const origin = what.origin === null || textRefused("origin", what.origin) !== null ? null : what.origin;
     const said = { origin, printed: placeRefused(prints) === null ? prints : null };
     const asked = ownersOf(what, document);
-    const found = contactsIn(asked, said, knownNow(documents, weighed.document, asked))?.found ?? [];
+    const contactsSeen = contactsIn(asked, said, knownNow(documents, weighed.document, asked));
+    const found = contactsSeen?.found ?? [];
     const why = new Map((what.looked ?? []).map((one) => [one.words, one.why]));
     const looked = found.flatMap(({ key, words }) => {
       const its = why.get(words);
       return its === undefined || textRefused("why", its) !== null ? [] : [{ key, why: its }];
     });
     const its = mayGo(documents, ctx, weighed.document, asked, { ...said, looked }, what.by);
-    if (its.may) return answer([], its);
+    if (its.may) return answer([], its, unreadOf(contactsSeen));
     const saidOfIt = new Set(looked.map(({ key }) => key));
     const contacts = [...new Set(found.flatMap(({ key, words }) => (saidOfIt.has(key) ? [] : [words])))];
     return { ...answer(its.why, NOTHING_GOES), ...(contacts.length > 0 && { contacts }) };
@@ -186,5 +194,9 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
   const says = statedTo(state, ctx, held);
   const publicBy = says === null ? null : publicSaid(state, held, says);
   const its = mayGo(documents, ctx, weighed.document, asked, saidOf(held, says), publicBy);
-  return its.may ? answer([...own, ...again], its, told) : answer([...its.why, ...own, ...again], NOTHING_GOES);
+  if (its.may) {
+    const looked = contactsIn(asked, saidOf(held, says), knownNow(documents, weighed.document, asked));
+    return answer([...own, ...again], its, { ...told, ...unreadOf(looked) });
+  }
+  return answer([...its.why, ...own, ...again], NOTHING_GOES);
 };

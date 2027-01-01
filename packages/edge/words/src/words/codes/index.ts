@@ -30,7 +30,7 @@ import { passages, passagesContainerKind, passagesUnmet } from "./found-passages
 import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
-import { redaction } from "./found-redaction.ts";
+import { redaction, redactionUnseen } from "./found-redaction.ts";
 import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
 import { ruleQuestions } from "./found-rule-questions.ts";
@@ -152,6 +152,7 @@ import {
   caseChecksNotice,
   caseChecksOverIs,
   caseChecksOverWhy,
+  caseChecksRuleMoved,
   caseChecksWant,
 } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -362,6 +363,7 @@ export const VOCABULARIES = {
   recognisers,
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
+  "redaction.unseen": redactionUnseen,
   "row-changes": rowChanges,
   "rule-questions": ruleQuestions,
   "runtime-limits": runtimeLimits,
@@ -583,6 +585,7 @@ export const VOCABULARIES = {
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
   "case-checks": caseChecks,
   "case-checks.cause": caseChecksCause,
+  "case-checks.rule-moved": caseChecksRuleMoved,
   "case-checks.want": caseChecksWant,
   "case-checks.left-from": caseChecksLeftFrom,
   "case-checks.aside": caseChecksAside,

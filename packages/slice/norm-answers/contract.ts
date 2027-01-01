@@ -59,6 +59,11 @@
 //
 // Never its id, nor what of it is withheld.
 //
+// Two events that were joined are one act, and what was done for either counts for it. To a call that didn't know one of
+// them as something was done for it (`knownBy` of `substrate/time`) the norm is withheld whole, and nothing of what was
+// done there is told; and so where a document is unread for that alone, that it was laid there before another norm. Each act is kept for the event that its member knew, and each outcome for the event that had it, so
+// that either has its own again once the two are parted; of what was read while they were one it isn't known whose it was.
+//
 // Rule: what was laid.
 //
 // | A thing laid | Counts | Moved on by | Comes to |
@@ -1041,7 +1046,8 @@ export const wordsHeld: (
  *  of it: one on which it came to read as followed since, or as asking nothing, is none, whatever part is asked about now; `toldToAll`, whether whoever sees the
  *  project, the assistant too, may be told how it reads, since the norm and each document it turns on are open to every
  *  member or limited to that project alone, so that what a search reads may turn on it (one limited to another too is
- *  kept from the assistant once that other says "no AI"); and `mark`, opaque and shown to
+ *  kept from the assistant once that other says "no AI"), and nothing of it was done for an event that is one with this by now
+ *  and that not all of the project knew; and `mark`, opaque and shown to
  *  nobody, which in one copy changes when anything does by which it was worked out, though it is put back: the list, by
  *  its digest, or why there is none; the digest of the place's profile; what was laid and left out, by the acts that did
  *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the
@@ -1288,6 +1294,9 @@ export type NormAnswersChanged = {
   readonly part: ListPart | null;
   readonly by: Actor | null;
   readonly at: Instant;
+  /** Of an outcome of one event that was joined to another since: that event by its ids, `null` of any other. It is
+   *  nothing that the other event's read as. */
+  readonly events: readonly EventId[] | null;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
  *  order. Internal: it applies no sight. */

@@ -459,7 +459,7 @@ export const ceremony: Screen<Reads, Memory> = {
     ];
   },
   memory: NOTHING,
-  asks,
+  asks: (address, memory, me, _beside, now) => asks(address, memory, me, now),
   begins: ({ window, me, remember }) => {
     if (me !== null) remember({ kept: keptHere(window, me.member) });
     return () => {};

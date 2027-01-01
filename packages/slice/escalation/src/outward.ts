@@ -8,6 +8,7 @@
 // between, it is taken as moved, though it may have been public all along.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import {
   type ActionChanged,
@@ -26,11 +27,13 @@ import {
   type DeterminationHeld,
   type DeterminationsChanged,
   type DeterminationsPosition,
+  determinationSight,
   determinationsChangedAfter,
   statementOf,
 } from "@civicsmith/slice-determinations";
 import { gate } from "@civicsmith/slice-project-stances";
 import { entityOf } from "@civicsmith/substrate-entities";
+import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { pursuedBy } from "./breach.ts";
 import { wasSent } from "./courses.ts";
@@ -115,23 +118,42 @@ const mayGo =
   ({ given }: State) =>
   (document: Id<string>) =>
     mayStandOutside(given.actions, document);
+/** Whether the whole project sees the event of a determination's act, by what every owner may see. One withdrawn as recorded
+ *  by mistake, which only a paper out of some owner's sight still holds, is none such, nor is one that only such a paper
+ *  told of, though it was joined since to one that all see: a published record would else tell them that there is one. */
+function isActOf(
+  { given: { determinations, time, whole } }: State,
+  project: Id<string>,
+  { determination, act: { event } }: DeterminationHeld,
+): boolean {
+  const own = {
+    ...whole(),
+    sight: { projects: [project], skeleton: [], administers: false },
+  } as unknown as CallContext;
+  const read = eventOf(time, own, event);
+  if (!read.ok && read.code !== "when_stale") return false;
+  return determinationSight(determinations, own, determination)?.seesAct === true;
+}
 /** Whether Civicsmith's statement of a norm can be given outside the team, by the newest determination of a line, the one
- *  that is live if any is. */
+ *  that is live if any is, of an act whose event the whole project sees. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-function isStated(state: State, of: string, { norm, portion }: Named): boolean {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isStated(state: State, project: Id<string>, of: string, { norm, portion }: Named): boolean {
   const { determinations, whole } = state.given;
   const line = lineFrom(state, of);
   if (line === null) return false;
-  const { determination } = lastOf(line);
+  const its = lastOf(line);
+  const { determination } = its;
+  if (its.act.event === null || !isActOf(state, project, its)) return false;
   return statementOf(determinations, whole(), determination, { norm, portion }, mayGo(state)).ok;
 }
 /** By what a norm was settled as an escalation ended, where that can be given outside: that there was no breach, by its
  *  statement; a later act, by that one's; and an act undone, by the office's document. */
-function isSettledOutside(state: State, { openedOn }: Held, { cured, noBreach, ...norm }: NormEnded): boolean {
-  if (noBreach !== null) return isStated(state, openedOn, norm);
+function isSettledOutside(state: State, { openedOn, project }: Held, { cured, noBreach, ...norm }: NormEnded): boolean {
+  if (noBreach !== null) return isStated(state, project, openedOn, norm);
   const cure = cureNow(state, cured);
   if (cure === null) return false;
-  return "undone" in cure.by ? mayGo(state)(cure.by.undone.document) : isStated(state, cure.by.followed, norm);
+  return "undone" in cure.by ? mayGo(state)(cure.by.undone.document) : isStated(state, project, cure.by.followed, norm);
 }
 function cureNow({ given }: State, cured: NormEnded["cured"]): CureShown | null {
   const held = cured === null ? null : cureOf(given.effects, given.whole(), cured.cure);
@@ -142,7 +164,7 @@ function cureNow({ given }: State, cured: NormEnded["cured"]): CureShown | null 
  *  a breach would tell of a document that a case leaves unsaid. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 const isShownOutside = (state: State, one: Held): boolean =>
-  [...pursuedBy(state, one).values()].some((norm) => isStated(state, one.openedOn, norm)) &&
+  [...pursuedBy(state, one).values()].some((norm) => isStated(state, one.project, one.openedOn, norm)) &&
   [...(one.stands.ended?.norms.values() ?? [])].every((norm) => isSettledOutside(state, one, norm));
 /** Whether anything of an escalation is public: its determination, the last of its line or the one it ended on, rests on
  *  nothing that is not published yet, and what the evidence shows of it can be given outside. */

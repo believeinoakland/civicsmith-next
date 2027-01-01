@@ -47,6 +47,9 @@
       "path": "../../intake/sources"
     },
     {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
