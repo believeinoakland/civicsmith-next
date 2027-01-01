@@ -292,6 +292,7 @@ const KINDS: Readonly<Record<string, readonly [name: Phrase, opens: string]>> = 
   action: ["screen.find.kind-action", "action"],
   plan: ["screen.find.kind-plan", "plan"],
   follow: ["screen.find.kind-follow", "follow"],
+  determination: ["screen.find.kind-determination", "determination"],
 };
 /** What a kind of thing is called. */
 export const kindNamed = (kind: string): Phrase => KINDS[kind]?.[0] ?? "screen.find.kind-other";

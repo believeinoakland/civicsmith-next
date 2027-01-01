@@ -45,7 +45,7 @@ import {
 } from "./segments.ts";
 import type { TextStands } from "./standing.ts";
 import type { FindState } from "./state.ts";
-import { spansOf, tokensOf } from "./tokens.ts";
+import { excerptAround, type Span, spansOf, tokensOf } from "./tokens.ts";
 import {
   DOCUMENTS_AT_ONCE,
   EXCERPT_MAX,
@@ -94,8 +94,14 @@ type Begun = {
 const AFTER_UNITS = "after";
 const START: Place = { done: "", begun: null, found: [], unread: [] };
 
-/** A match before what is recorded of it is known, with the range of a sheet its rows were read in, `null` for none. */
-type Match = Omit<FoundHere, "recorded" | "recordedMore"> & { readonly range: string | null };
+/** A match before what is recorded of it is known, with the range of a sheet its rows were read in, `null` for none, and
+ *  the text it stands in. */
+type Match = Omit<FoundHere, "recorded" | "recordedMore" | "around"> & {
+  readonly range: string | null;
+  readonly within: InText | null;
+};
+/** Where a match stands in a text, `null` where that is all of it. */
+type InText = { readonly text: string; readonly at: Span };
 
 // ---- one document ----
 
@@ -114,8 +120,14 @@ type Finder = {
   readonly people: EntityNames | null;
 };
 
-/** Things found at a place by the document's own readings, and not by its words. */
-type Placed = { readonly place: Extent; readonly words: string; readonly read: FoundAs; readonly machineRead: boolean };
+/** Something found at a place: by the document's own readings, or by the words of a text, and then where in it. */
+type Placed = {
+  readonly place: Extent;
+  readonly words: string;
+  readonly read: FoundAs;
+  readonly machineRead: boolean;
+  readonly within?: InText;
+};
 
 /** One document as it is gone through. */
 class Reading {
@@ -405,6 +417,7 @@ class Reading {
         machineRead: one.machineRead || unit.machineRead,
         read: one.read,
         row: null,
+        within: one.within ?? null,
         range: unit.kind === "sheet-rows" && unit.place?.kind === "sheet-range" ? unit.place.range : null,
       };
     };
@@ -441,6 +454,7 @@ class Reading {
         machineRead: one.machineRead,
         read: one.read,
         row: null,
+        within: null,
         range: null,
       };
     });
@@ -472,6 +486,7 @@ class Reading {
       words: text.slice(from, to),
       read,
       machineRead: false,
+      ...(to - from < text.trim().length && { within: { text, at: { from, to } } }),
     });
     if (matchers !== null) {
       if (kinds.includes("money") && column?.holds !== "money")
@@ -675,8 +690,10 @@ function located(
   return accept({
     ranges,
     found: plain({
-      matches: page.matches.map(({ range: _, ...one }) => ({
+      matches: page.matches.map(({ range: _, within, ...one }) => ({
         ...one,
+        // Of one longer than an excerpt the words it has are an excerpt already.
+        ...(within !== null && one.words.length < EXCERPT_MAX && { around: excerptAround(within.text, within.at) }),
         ...(recorded.of.get(one.key) ?? { recorded: [], recordedMore: false }),
       })),
       next: page.next === null ? null : sealed(state.secret(), made, page.next as unknown as JsonValue),

@@ -79,6 +79,7 @@ export const aiUseAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "abo
   another_model: "Another model answered than the one chosen.",
   term: "A provider's new term takes effect soon.",
   left_list: "It left the list.",
+  project_without: "A project you work in has no account of its own any more.",
   account_removed: "An account was removed.",
   list_old: "The list of AIs is out of date.",
   no_list: "There is no list of AIs.",

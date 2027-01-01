@@ -144,6 +144,9 @@ export const kindsOf = (groups: readonly string[]): readonly string[] | null =>
 /** Which of them a kind is of. */
 export const groupOf = (kind: string): Group | null => GROUPS.find((group) => KINDS[group].includes(kind)) ?? null;
 
+/** Whether a step is a figure of money, by whose id it goes. */
+export const isSum = ({ kind }: Pick<Hop, "kind">): boolean => kind === "money_flow";
+
 const OWN: Readonly<Record<string, Phrase>> = {
   money_flow: "screen.explore.step-paid",
   subcontract_of: "screen.explore.step-subcontract",

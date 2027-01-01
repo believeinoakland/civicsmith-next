@@ -222,6 +222,9 @@ function movesOn({ me }: Reader, item: Item): ViewPart {
       as: move === "ours" ? "strong" : "faint",
     });
   if (move === "administrators") return said("screen.queue.move-administrators");
+  // Work that anybody may take is whoever asked's until somebody does.
+  const [asker] = item.kind === "work_to_take" ? membersOf(item) : [];
+  if (asker !== undefined) return said({ key: "screen.shell.asked-until", values: { member: asker } });
   if (!isAsked && (item.class === "status" || membersOf(item).length > 0)) return null;
   if (move === "nobody" || typeof addressed === "string") return tag(codeWord("feed", "nobody_yet"));
   const isMine = isTold(item, me);

@@ -88,11 +88,17 @@ export const ACCOUNT = table(
 );
 
 /** Which accounts stand on an owner's list, and in what place; another owner's that left it keeps its row, so that the
- *  list's owners can be told. */
+ *  list's owners can be told. `left_by` is whoever had it leave, who needs no telling: `NULL` for one that stands there,
+ *  and for one that left by no act on the account, as where its project was hidden. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-export const LISTED = table("listed", {}, (t) => [
-  sql`CREATE TABLE ${t} (owner TEXT NOT NULL, account TEXT NOT NULL, place INTEGER NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (owner, account))`,
-]);
+export const LISTED = table(
+  "listed",
+  {},
+  (t) => [
+    sql`CREATE TABLE ${t} (owner TEXT NOT NULL, account TEXT NOT NULL, place INTEGER NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (owner, account))`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN left_by TEXT`],
+);
 
 /** Each member's account lent to a project, since when, and the limit on what teammates' work there may take of it. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it

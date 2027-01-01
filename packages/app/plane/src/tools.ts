@@ -676,8 +676,8 @@ const PROPOSALS: readonly Proposal[] = [
     },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
-  // It comes with its work alone, since a member who hasn't switched suggestions on is given none, and no run's call
-  // says whose it is (`handOverJudge`). Its owner has the project of the run itself.
+  // It comes with its work alone, since a member who hasn't switched suggestions on is given none they didn't ask for, and no
+  // run's call says whose it is (`handOverJudge`). Its owner has the project of the run itself.
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   [
     proposeToAnalysis,

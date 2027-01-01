@@ -39,6 +39,7 @@ import {
   sentences,
   space,
 } from "./parts.ts";
+import { alikeSaid, judgedNamed } from "./told-apart.ts";
 
 /** How much of a set is read at a time. */
 const PAGE = 100;
@@ -141,6 +142,7 @@ function inside(view: FindView, { selection, things, next }: Shown): View {
   const { memory, readings, remember } = view;
   const { within: named, questions } = readings;
   const known = named?.is === "read" ? named.value.given.items : [];
+  const beside = named?.is === "read" ? named.value.given.beside : undefined;
   const documents = named?.is === "read" ? named.value.each : [];
   const citable = things.some(({ held }) => "document" in held || isDocument(asText(held.id)));
   const fields = `cite-${selection.selection}`;
@@ -173,9 +175,10 @@ function inside(view: FindView, { selection, things, next }: Shown): View {
               ? cites
                 ? documentAmong(documents, id)
                 : said("screen.find.a-record")
-              : listedNamed(item),
+              : (judgedNamed(beside, item.kind, item.id) ?? listedNamed(item)),
           beneath: line(
             place === null ? (item === undefined ? null : said(kindNamed(item.kind))) : placeOf(place),
+            place === null ? alikeSaid(beside, id) : null,
             said(codeWord("find.held-now.since", since)),
             memory.cited.includes(key) ? strong(said("screen.find.cited")) : null,
           ),

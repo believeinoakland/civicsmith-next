@@ -4,13 +4,15 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Address, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Turned } from "./parts.ts";
+import type { Beside } from "./told-apart.ts";
 
-export type Found = Answer<"search">;
+/** What a search answers, and what tells apart those it found whose names don't. */
+export type Found = Answer<"search"> & { readonly beside?: Beside };
 /** An answer, with what those are called whom the records it found name by their ids. */
 export type FoundNamed = { readonly given: Found; readonly each: readonly Reading<Answer<"labelsOf">>[] };
 export type Lane = Found["lanes"][number];
 export type Searched = Extract<Lane, { readonly searched: true }>;
-export type Browsed = Answer<"browse">;
+export type Browsed = Answer<"browse"> & { readonly beside?: Beside };
 export type Shown = Answer<"readSelection">;
 export type Held = Answer<"mySelections">[number];
 

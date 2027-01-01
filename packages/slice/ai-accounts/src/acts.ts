@@ -16,6 +16,7 @@ import {
   orderOf,
   ownersList,
   putLast,
+  putLeft,
 } from "./account.ts";
 import { limitKey, unitOf } from "./amounts.ts";
 import { catalogNow, giveBuiltIn } from "./catalog.ts";
@@ -168,11 +169,15 @@ export async function openAccount(
   if ((to.projects || to.members) && !isOpenable) return refuse("not_openable");
   // One that stands open keeps the instant it was opened, so the lists it is on keep it.
   const since = (kind: "projects" | "members") => (to[kind] ? (openFor(state, held.value, kind) ?? state.now()) : null);
-  change(state, ctx, held.value, "opened", { ...to }, (put) =>
+  change(state, ctx, held.value, "opened", { ...to }, (put) => {
     put(
       sql`UPDATE ${ACCOUNT} SET open_projects = ${since("projects")}, open_members = ${since("members")} WHERE account = ${account}`,
-    ),
-  );
+    );
+    // A member's own is opened to nobody: it stands on a project's list by its loan, which this doesn't end.
+    if (owner.kind === "member") return;
+    if (!to.projects) putLeft(put, account, ctx.caller, "project:%");
+    if (!to.members) putLeft(put, account, ctx.caller, "member:%");
+  });
   return accept(await answered(state, ctx, account));
 }
 
@@ -277,7 +282,7 @@ export async function orderAccounts(
       else
         put(
           sql`INSERT INTO ${LISTED} (owner, account, place, added_at) VALUES (${key}, ${account}, ${place + 1}, ${state.now()})
-            ON CONFLICT (owner, account) DO UPDATE SET place = excluded.place, added_at = excluded.added_at`,
+            ON CONFLICT (owner, account) DO UPDATE SET place = excluded.place, added_at = excluded.added_at, left_by = NULL`,
         );
     put(sql`INSERT INTO ${ORDER_RULE} (owner) VALUES (${key}) ON CONFLICT (owner) DO NOTHING`);
     putChange(state, put, owner, ctx.caller, "ordered", null, { accounts: args.accounts });

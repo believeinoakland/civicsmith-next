@@ -8,6 +8,7 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
+import * as determining from "@civicsmith/slice-determinations";
 import * as finding from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
@@ -101,6 +102,7 @@ test("each op is asked for by its own name", () => {
     ...watches,
     ...citing,
     ...content,
+    ...determining,
     ...questionReading,
     ...registerImports,
     ...registerList,
@@ -475,7 +477,7 @@ test("what is found is recorded by the act of its own kind, and nothing is until
   assert.deepEqual(foundIn([person, body, date, period]).acts, ["ask_standing"]);
   for (const [one, doing, op] of [
     [person, "person", "record_person_fact"],
-    [date, "dated", "record_dated_facts"],
+    [date, "dated", "ask_for_date"],
     [period, "norm", "declare_norm"],
     [body, "cite", "cite_leg"],
   ] as const)

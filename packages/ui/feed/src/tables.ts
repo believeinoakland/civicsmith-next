@@ -160,7 +160,8 @@ export const REACHED = table(
 // ---- work asked for ----
 
 /** Each request for work, by who made it: its kind, the op that receives what comes of it, and how many things it names.
- *  How it ended is in `done`, as of any to-do that names no act of its own. */
+ *  How it ended is in `done`, as of any to-do that names no act of its own. One that was removed keeps this row alone,
+ *  naming nothing, by which who asked is known for what came of it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const ASKED = table(
   "asked",

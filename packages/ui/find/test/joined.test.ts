@@ -103,6 +103,7 @@ const NOTHING_YET: Readings = {
   between: WAITING,
   shorter: WAITING,
   stated: WAITING,
+  sums: WAITING,
   looked: WAITING,
   checked: WAITING,
   cited: WAITING,

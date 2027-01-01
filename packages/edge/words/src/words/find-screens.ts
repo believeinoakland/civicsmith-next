@@ -391,11 +391,8 @@ export const FIND_SCREEN_WORDS = {
   },
   "screen.find-in.dated-kind": { en: "What kind of date" },
   "screen.find-in.dated-kind-needed": { en: "Choose what kind of date it is first." },
-  "screen.find-in.dated-question-needed": {
-    en: "Choose a question above first. A date is taken from a document only for a question that cites it.",
-  },
   "screen.find-in.dated-says": {
-    en: "This keeps a date as you read it in these words. It doesn't say that what it is about happened. Choose above the question it is for, which has to cite this document.",
+    en: "This keeps a date as you read it in these words. It doesn't say that what it is about happened. If you chose a question above that cites this document, the date is kept with that too.",
   },
   "screen.find-in.dated-value": { en: "The date" },
   "screen.find-in.dated-value-needed": { en: "Write the date first." },
@@ -425,7 +422,7 @@ export const FIND_SCREEN_WORDS = {
   },
   "screen.find-in.for": { en: "For which question" },
   "screen.find-in.for-help": {
-    en: "To record a date, choose a question that cites this document. For anything else you may leave this as it is. A question chosen here is kept with what you record below, so others can see why it was looked for.",
+    en: "You may leave this as it is. A question chosen here is kept with what you record below, so others can see why it was looked for. A date is kept with it only if the question cites this document.",
   },
   "screen.find-in.goes-on": { en: "There is more to look through on the next page." },
   "screen.find-in.hold-standard": { en: "Hold this as a standard" },

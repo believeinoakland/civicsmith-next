@@ -23,8 +23,9 @@ import { OPS } from "./ops.ts";
 import { asked, cited, isProject, orNull, questionField, roleField, type Told } from "./parts.ts";
 
 /** What is called once a match is recorded; of a date or a fact about a person, with whether the passage was found to
- *  state it as it was entered, `null` where that can't be told. */
-type Done = (inText?: boolean | null) => void;
+ *  state it as it was entered, `null` where that can't be told; and, of a date, that it isn't kept with the question
+ *  that was chosen. */
+type Done = (inText?: boolean | null, apart?: true) => void;
 /** An act that records a match: its op, by which it is offered at all, and the form for it. */
 type Recording = {
   readonly op: { readonly name: string };
@@ -141,13 +142,27 @@ const DATED_FACTS = [
   "period_covered",
   "edited",
 ] as const;
-/** A date is drawn from a document only for something that cites it, so the question is asked for first. */
+/** A date is drawn from a document because a member asks for it, which is enough by itself. Where they chose a question,
+ *  it is then kept with that too, if it cites the document: the same press gives the same date for it. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 const dateStated: Recording = {
-  op: OPS.recordDatedFacts,
-  form: (_view, match, held, done) => {
+  op: OPS.askForDate,
+  form: ({ readings: { zone } }, match, held, done) => {
     const { key, read, document } = match;
     const of = (name: string): string => `dated-${name}-${key}`;
+    /** The date as the fields have it, or what is missing of it. */
+    const fact = (given: Given) => {
+      const kind = given.chosen(of("kind"));
+      const value = orNull(given.typed(of("value")));
+      if (kind === null) return missing("screen.find-in.dated-kind-needed");
+      if (value === null) return missing("screen.find-in.dated-value-needed");
+      // A whole day is read in the zone of the team's place by the op itself; a month or a year comes with one.
+      if (!WHOLE_DAY.test(value) && zone.is !== "read") return missing("screen.find-in.zone-unread");
+      const at = WHOLE_DAY.test(value) || zone.is !== "read" ? "" : zone.value.zone;
+      if (at === null) return missing("screen.find-in.zone-needed");
+      return { passage: passageOf(match), kind, value: at === "" ? value : dated(value, at), method: "typed" };
+    };
+    let isApart = false;
     return form(
       layout("small", said("screen.find-in.dated-says")),
       chooseOf(of("kind"), "screen.find-in.dated-kind", DATED_FACTS, (kind) => codeWord("time", kind)),
@@ -160,24 +175,21 @@ const dateStated: Recording = {
       }),
       layout(
         "acts",
-        act(OPS.recordDatedFacts, {
+        act(OPS.askForDate, {
           key,
           label: "screen.find-in.record-date",
           tone: "primary",
-          args: (given) => {
-            const kind = given.chosen(of("kind"));
-            const value = orNull(given.typed(of("value")));
-            const question = forWhich(given);
-            if (question === null) return missing("screen.find-in.dated-question-needed");
-            if (kind === null) return missing("screen.find-in.dated-kind-needed");
-            if (value === null) return missing("screen.find-in.dated-value-needed");
-            return {
-              document,
-              requestedBy: question,
-              facts: [{ passage: passageOf(match), kind, value, method: "typed", grade: held?.grade.letter ?? null }],
-            };
+          args: fact,
+          // Where the question can't have it, as one that doesn't cite the document, the date stands by itself.
+          next: async (_answer, given, send) => {
+            const [question, read] = [forWhich(given), fact(given)];
+            isApart = question !== null;
+            if (question === null || "missing" in read) return;
+            const facts = [{ ...read, grade: held?.grade.letter ?? null }];
+            await send(OPS.recordDatedFacts, { document, requestedBy: question, facts });
+            isApart = false;
           },
-          then: ({ written: [fact] }) => done(fact?.inText),
+          then: ({ written: { inText } }) => done(inText, isApart || undefined),
         }),
       ),
     );

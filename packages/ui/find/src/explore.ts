@@ -29,9 +29,9 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type Chosen, choosing } from "./choosing.ts";
-import { between, bounds, built, chainRow, further, untoldSaid } from "./explore-chains.ts";
+import { between, bounds, built, chainRow, further, sumDoubted, sumSaid, untoldSaid } from "./explore-chains.ts";
 import { joinedWalk, letterOf, relationOf, wordOf } from "./explore-joined.ts";
-import { drawnAs, GROUPS, type Group, groupNamed, type Step, type Walked } from "./explore-kinds.ts";
+import { drawnAs, GROUPS, type Group, groupNamed, isSum, type Step, type Walked } from "./explore-kinds.ts";
 import {
   asks,
   BEGINS,
@@ -199,10 +199,11 @@ function drawn(view: ExploreView, walk: Walked, way: Way): View | null {
         from: asText(hop.forward ? hop.leaves : hop.reaches),
         to: asText(hop.forward ? hop.reaches : hop.leaves),
         kind: drawnAs(hop),
-        word: said(wordOf(hop)),
+        word: isSum(hop) ? sumSaid(view, hop) : said(wordOf(hop)),
         grade: letter,
         card: [
           said(wordOf(hop)),
+          isSum(hop) ? sumDoubted(view, hop) : null,
           hop.states === undefined ? null : said("screen.explore.stated"),
           hop.alone ? said("screen.explore.stated-alone") : null,
           presented.presented === "graded"

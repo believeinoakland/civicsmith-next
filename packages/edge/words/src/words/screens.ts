@@ -13,6 +13,7 @@ import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
 import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
+import { LOOKING_SCREEN_WORDS } from "./looking-screens.ts";
 import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { OUTCOME_SCREEN_WORDS } from "./outcome-screens.ts";
@@ -7297,17 +7298,17 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.ask-remark": { en: "Ask what this means" },
   "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
   "screen.calculation.ask-remarks-says": {
-    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
+    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.ask-says": {
-    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
+    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.ask-table": { en: "A table it is worked out from" },
   "screen.calculation.ask-waits": { en: "What comes back waits for you under “What is proposed”, on the page" },
   "screen.calculation.ask-where": { en: "Not sure where the table is?" },
   "screen.calculation.ask-where-go": { en: "Ask where the table is" },
   "screen.calculation.ask-where-says": {
-    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
+    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
@@ -7739,7 +7740,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.proposed-lint": { en: "What a remark on a spreadsheet means" },
   "screen.calculation.proposed-measures-on": { en: "It measures how things stood on" },
   "screen.calculation.proposed-none": {
-    en: "Nothing waits here for you to decide. What the assistant proposes is shown to you only while its suggestions are switched on in your settings.",
+    en: "Nothing waits here for you to decide. What you ask the assistant for comes here. What it proposes that you didn't ask for is shown to you only while its suggestions are switched on in your settings.",
   },
   "screen.calculation.proposed-on": { en: "proposed on" },
   "screen.calculation.proposed-period": { en: "Worked out for" },
@@ -14408,6 +14409,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
+    | keyof typeof LOOKING_SCREEN_WORDS
     | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
     | keyof typeof PAPER_SCREEN_WORDS
@@ -14440,6 +14442,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
+  typeof LOOKING_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
   typeof PAPER_SCREEN_WORDS &
@@ -14468,6 +14471,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
+  ...LOOKING_SCREEN_WORDS,
   ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,
   ...PAPER_SCREEN_WORDS,

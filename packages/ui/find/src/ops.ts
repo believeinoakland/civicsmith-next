@@ -6,6 +6,7 @@ import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
+import type * as determining from "@civicsmith/slice-determinations";
 import type * as finding from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
 import type * as inquiry from "@civicsmith/slice-inquiry";
@@ -49,6 +50,7 @@ type Owned = Pick<
   Pick<typeof following, "followSubject" | "follows" | "stopFollow"> &
   Pick<typeof citing, "citeLeg"> &
   Pick<typeof content, "readObservation"> &
+  Pick<typeof determining, "readDetermination"> &
   Pick<typeof inquiry, "openQuestion"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<typeof looks, "readFrontier"> &
@@ -98,13 +100,13 @@ type Owned = Pick<
   > &
   Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
-  Pick<typeof money, "moneyOf" | "readFact" | "recordFact"> &
+  Pick<typeof money, "factLabelsOf" | "moneyOf" | "readFact" | "recordFact"> &
   Pick<typeof normBinding, "readNorm"> &
-  Pick<typeof norms, "declareNorm"> &
+  Pick<typeof norms, "declareNorm" | "namesOfNorms"> &
   Pick<typeof obligations, "readObligation"> &
   Pick<typeof people, "personFactsOf" | "recordPersonFact"> &
   Pick<typeof ties, "attachStepSource" | "readTheme" | "stepSources" | "themes" | "withdrawStepSource"> &
-  Pick<typeof time, "readEvent" | "recordDatedFacts"> &
+  Pick<typeof time, "askForDate" | "readEvent" | "recordDatedFacts"> &
   Pick<typeof traverse, "explore" | "verifyChain">;
 
 /** Every op of these screens, by the name its contract exports it under. */
@@ -112,6 +114,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   alerts: opRef("register_alerts"),
   alertServices: opRef("register_alert_services"),
   askForAlert: opRef("ask_for_register_alert"),
+  askForDate: opRef("ask_for_date"),
   askStanding: opRef("ask_standing"),
   attachStepSource: opRef("attach_step_source"),
   browse: opRef("browse"),
@@ -131,6 +134,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   disconnectAlerts: opRef("disconnect_register_alerts"),
   explore: opRef("explore"),
   expungeRegisterWords: opRef("expunge_register_words"),
+  factLabelsOf: opRef("money_fact_labels"),
   filesOfRegister: opRef("files_of_register"),
   findInThis: opRef("find_in_this"),
   flagSecondLook: opRef("flag_second_look"),
@@ -152,6 +156,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   moneyOf: opRef("money_of"),
   mySelections: opRef("my_selections"),
   nameRegister: opRef("name_register"),
+  namesOfNorms: opRef("names_of_norms"),
   openQuestion: opRef("open_question"),
   personFactsOf: opRef("person_facts_of"),
   planHeldImport: opRef("plan_held_register_import"),
@@ -159,6 +164,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   prefillFilter: opRef("prefill_register_filter"),
   projectStanding: opRef("project_standing"),
   questions: opRef("questions"),
+  readDetermination: opRef("read_determination"),
   readEvent: opRef("read_event"),
   readFact: opRef("read_money_fact"),
   readFrontier: opRef("read_frontier"),
