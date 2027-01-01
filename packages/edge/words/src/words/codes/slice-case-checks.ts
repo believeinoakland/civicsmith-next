@@ -188,12 +188,27 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
   determination_changed:
-    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
+    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or an event that either goes by was withdrawn or brought back, or which acts of the record fit what it says of an act has, or a release corrected its list of questions or its calendar. Prepare the case again.",
   left_out_changed:
     "What is held or was suggested against a claim of the case has changed. Prepare the case again, so that it says what it leaves out.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
+});
+
+/** Which of what `determination_changed` stands for it was. Only an owner who may see all that the case rests on reads
+ *  these: to anybody else the sentence of `determination_changed` names them all and says not which. */
+export const caseChecksRuleMoved = vocabulary<Codes<CheckForms.RuleMoved>>()({
+  worked_out: "What Civicsmith's statement of a rule was worked out from has changed.",
+  cause: "What was said of why a rule wasn't followed has changed.",
+  same_act:
+    "Another determination of an act in this case was made, or has changed, and the case may have to say that it leaves it out.",
+  outcome: "An outcome carried to the case has changed, or one was carried to it or withdrawn.",
+  withdrawn:
+    "The event of an act in this case, or of what put a broken rule right, was withdrawn as recorded by mistake, or was brought back.",
+  act_fits:
+    "What the case says of an act fits another act of the record now, or doesn't any more, so it may have to say more to tell the two apart.",
+  list: "A release of Civicsmith corrected the list of questions, or the calendar, by which a rule was worked out.",
 });
 
 /** What a case needs before it can be prepared. */

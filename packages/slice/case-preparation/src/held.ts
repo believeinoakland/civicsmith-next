@@ -1,6 +1,7 @@
 // A prepared case as it is kept, and where it stands: the one place that answers either.
 import { canonicalJson, type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
+import type { RuleMovement } from "@civicsmith/slice-case-check-forms";
 import {
   type CaseComposed,
   type CaseKept,
@@ -22,7 +23,12 @@ import { secretOf, veiled } from "./veil.ts";
 
 /** One finding of a case: its question, its key in the text, the version pinned and its role. */
 export type FindingHeld = C.PreparedShown["findings"][number] & { readonly key: string };
-export type Ended = { readonly why: readonly C.VoidCause[]; readonly findings: readonly QuestionId[] };
+export type Ended = {
+  readonly why: readonly C.VoidCause[];
+  readonly findings: readonly QuestionId[];
+  /** Which of what `determination_changed` stands for it was, for `caseShown` of `shown.ts` alone to tell. */
+  readonly rules: readonly RuleMovement[];
+};
 export type Held = {
   readonly act: number;
   readonly preparation: C.PreparationId;
@@ -61,7 +67,7 @@ function heldOf(state: State, row: Row): Held {
   const { pins, evidencePins, files } = fromJson<Pinned>(veiled(secret, "pinned", pinned));
   const ended = state.rows(
     project,
-    sql`SELECT became, causes, findings FROM ${ENDED} WHERE project = ${project} AND preparation = ${preparation}`,
+    sql`SELECT became, causes, findings, rules FROM ${ENDED} WHERE project = ${project} AND preparation = ${preparation}`,
   );
   const voided = ended.find(({ became }) => became === "void");
   const [dealt] = state.rows(
@@ -90,7 +96,10 @@ function heldOf(state: State, row: Row): Held {
     files,
     text: pieces(state, CASE_TEXT, project, preparation),
     mark: dealt === undefined ? null : fromJson<MovedMark | null>(dealt.mark),
-    ended: voided === undefined ? null : { why: fromJson(voided.causes), findings: fromJson(voided.findings) },
+    ended:
+      voided === undefined
+        ? null
+        : { why: fromJson(voided.causes), findings: fromJson(voided.findings), rules: fromJson(voided.rules) },
     closed: ended.some(({ became }) => became === "published"),
   };
 }
@@ -227,6 +236,10 @@ export const STANDS: readonly {
   { reads: "held", when: () => ({ is: "held" }) },
 ];
 
+/** Which of what `determination_changed` stands for moved under a case, by what was written and by what moved since. */
+export const rulesMoved = ({ ended }: Held, moved: CaseMoved | null): Ended["rules"] => [
+  ...new Map([...(ended?.rules ?? []), ...(moved?.rules ?? [])].map((one) => [json(one), one])).values(),
+];
 /** Where a prepared case stands at this instant, with what moved as it was asked: `null` where nothing could be asked.
  *  It applies no sight, and names every finding that moved. It writes nothing: what is told of a void is told by `toldOf` of
  *  `voiding.ts`, or by `lastingOf`. */

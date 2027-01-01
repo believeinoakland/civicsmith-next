@@ -464,7 +464,7 @@ export type MovedCause =
   /** A determination on a finding of the case was made or replaced, or came to read undetermined or live; something that
    *  an outcome it states was worked out from changed, or a release corrected the list or the calendar it was worked out
    *  by; what shows how a rule stood, or when the act was, may be published no more; or an outcome was carried to the
-   *  case, withdrawn, or came to hold or not to. One that waits for a held case to be published changes nothing until it
+   *  case, withdrawn, or came to hold or not to; or the event of an act or of a cure was withdrawn or brought back. One that waits for a held case to be published changes nothing until it
    *  waits no more. */
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_changed"
@@ -477,6 +477,23 @@ export type MovedCause =
   | "edition_overtaken"
   | "material_deleted"
   | "check_fails";
+
+/** Which of what `determination_changed` stands for it was:
+ *  - `worked_out`: what Civicsmith's statement of a rule was worked out from, or whether it still reads so;
+ *  - `cause`: what was said of why the rule wasn't followed;
+ *  - `same_act`: another determination of the same act was made or changed, which the case may have to name;
+ *  - `outcome`: an outcome was carried to the case, withdrawn or stated anew, or came to hold or not to;
+ *  - `withdrawn`: the event of an act it states, or the one behind what put a breach right, was withdrawn as recorded by
+ *    mistake, or brought back, as far as all its project could see;
+ *  - `act_fits`: whether what the case says of the act fits another act of the record too;
+ *  - `list`: a release corrected the list or the calendar a rule was worked out by. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export type RuleMoved = "worked_out" | "cause" | "same_act" | "outcome" | "withdrawn" | "act_fits" | "list";
+/** One of them, with the determination that the case states whose act it is of, `null` where that isn't told. It stands
+ *  beside `determination_changed`, which alone is told to whoever may not see all that the case rests on: which it was
+ *  would tell them that the case states an outcome, or that the record has another act like it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type RuleMovement = { readonly what: RuleMoved; readonly determination: Id<string> | null };
 
 /** What tells that something a check covers moved.
  *  - By a feed, one undone included: `stances` (`projectChangedAfter` of `slice/project-stances`), `questions`

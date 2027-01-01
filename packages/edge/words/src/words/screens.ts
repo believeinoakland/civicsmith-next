@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { DOCKET_SENT_SCREEN_WORDS } from "./docket-sent-screens.ts";
 import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
@@ -15,6 +16,7 @@ import { INSTALL_SCREEN_WORDS } from "./install-screens.ts";
 import { LOW_SCREEN_WORDS } from "./low-screens.ts";
 import { MONEY_SCREEN_WORDS } from "./money-screens.ts";
 import { OUTCOME_SCREEN_WORDS } from "./outcome-screens.ts";
+import { DOCKET_SAYS_SCREEN_WORDS } from "./outside/docket-says.ts";
 import { ENTRY_SCREEN_WORDS } from "./outside/entry-screens.ts";
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 import { PAPER_SCREEN_WORDS } from "./paper-screens.ts";
@@ -14402,6 +14404,8 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
     | keyof typeof DOCKET_TOLD_SCREEN_WORDS
+    | keyof typeof DOCKET_SAYS_SCREEN_WORDS
+    | keyof typeof DOCKET_SENT_SCREEN_WORDS
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
     | keyof typeof SAID_SO_SCREEN_WORDS
@@ -14431,6 +14435,8 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
   typeof DOCKET_TOLD_SCREEN_WORDS &
+  typeof DOCKET_SAYS_SCREEN_WORDS &
+  typeof DOCKET_SENT_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
   typeof SAID_SO_SCREEN_WORDS &
@@ -14456,6 +14462,8 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
   ...DOCKET_TOLD_SCREEN_WORDS,
+  ...DOCKET_SAYS_SCREEN_WORDS,
+  ...DOCKET_SENT_SCREEN_WORDS,
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
   ...SAID_SO_SCREEN_WORDS,

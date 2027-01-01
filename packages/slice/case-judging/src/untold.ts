@@ -1,12 +1,15 @@
 // The texts of a case that cite nothing, held to what shows them (`textsHeld` of `slice/case-document`). What nothing
 // shows is refused, but for what a program can't tell: an amount rounded, counted or worked out from others, an office
 // by its common or shorter name, a rule by its number, or what an exclusion names, which the case needn't have. Of that
-// the owner is told, and judges it.
+// the owner is told, and judges it. A count that stands in a calculation over a figure not found in its source, and in
+// nothing that shows the text, can be told, written out in words too: it rests on what a member entered.
 
 import { type CaseDocument, type HeldText, type TextHeld, textsHeld } from "@civicsmith/slice-case-document";
 import {
   allNotHeld,
+  countsUnfound,
   type Figure,
+  figureStands,
   fitsUnit,
   type Held,
   heldIn,
@@ -121,11 +124,17 @@ function mayBeNamed(part: string, held: readonly Held[], elsewhere: Held): boole
 
 const OF_A_RULE = /(?:§+|(?<!\p{L})(?:sections?|sec\.|articles?|chapters?|titles?|codes?|rules?|parts?)) ?$/iu;
 
-type Beside = { readonly mayShow: Held; readonly mayName: Held; readonly text: string };
+type Beside = {
+  readonly mayShow: Held;
+  readonly mayName: Held;
+  readonly unfound: readonly Held[];
+  readonly text: string;
+};
 
 /** Whether a program can't tell that something a text states is shown by nothing. */
 // canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
-function cannotTell(missing: Missing, held: readonly Held[], { mayShow, mayName, text }: Beside): boolean {
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function cannotTell(missing: Missing, held: readonly Held[], { mayShow, mayName, unfound, text }: Beside): boolean {
   switch (missing.is) {
     case "quotation":
       return mayShow.texts.holds(missing.said);
@@ -139,11 +148,12 @@ function cannotTell(missing: Missing, held: readonly Held[], { mayShow, mayName,
     case "figure": {
       const { figure } = missing;
       const all = [...held, mayShow];
-      const isCount = figure.readings.every(({ unit, value }) => unit === null && Math.abs(Number(value)) < 100);
-      if (isCount || roundsHeld(figure, all)) return true;
+      if (roundsHeld(figure, all)) return true;
       const at = text.indexOf(missing.said);
       if (OF_A_RULE.test(text.slice(Math.max(0, at - 12), at))) return true;
-      return mayShow.texts.holds(missing.said) || isWorkedOut(figure, all);
+      if (mayShow.texts.holds(missing.said) || isWorkedOut(figure, all)) return true;
+      const isCount = figure.readings.every(({ unit, value }) => unit === null && Math.abs(Number(value)) < 100);
+      return isCount && !figureStands(figure, unfound);
     }
     case "name":
       return missing.ways.some((parts) =>
@@ -172,14 +182,20 @@ export function unshownOf(all: readonly TextHeld[]): Unshown {
   };
   const refused: HeldText[] = [];
   const told: { is: HeldText; says: string }[] = [];
-  for (const { is, text, texts, names, mayShow, mayName, onlyTold } of all) {
+  for (const { is, text, texts, names, mayShow, mayName, unfound, onlyTold } of all) {
     const held = [heldOf(texts)];
     const stated = statedIn(text);
     const known = named.get(names) ?? namesHeld(names);
     named.set(names, known);
-    const missing = allNotHeld(stated, held, known);
+    const entered = unfound.length === 0 ? [] : [heldOf(unfound)];
+    const missing = [...allNotHeld(stated, held, known), ...countsUnfound(stated.own, held, entered)];
     if (missing.length === 0) continue;
-    const beside = { mayShow: heldOf(mayShow), mayName: heldOf(mayName), text: stated.own };
+    const beside = {
+      mayShow: heldOf(mayShow),
+      mayName: heldOf(mayName),
+      unfound: entered,
+      text: stated.own,
+    };
     const isTold = (one: Missing): boolean =>
       onlyTold === "all" || (onlyTold === "names" && one.is === "name") || cannotTell(one, held, beside);
     if (missing.every(isTold)) told.push(...missing.map(({ said: says }) => ({ is, says })));

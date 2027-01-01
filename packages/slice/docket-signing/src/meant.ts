@@ -142,8 +142,8 @@ const meets = (reach: Reach, side: Known): boolean =>
 
 type Carried = Extract<Stated["sides"][number], { readonly says: string }>;
 /** What a side is known by where an edition cites it, or `null` where the cite doesn't tell: a finding or a leg tells it
- *  of what says the very words there, and a document of whatever is in it. */
-function citedAt(edition: Edition, { at, says }: Carried, named: Names): readonly Reach[] | null {
+ *  of what says the very words there, or of all there where the side has none, and a document of whatever is in it. */
+function citedAt(edition: Edition, { at, says, noWords }: Carried, named: Names): readonly Reach[] | null {
   if (at.to === "material") {
     const documents = edition.materials.filter((one) => one.sha256 === at.material).map((one) => one.document);
     const its = documents.flatMap((one) =>
@@ -155,7 +155,7 @@ function citedAt(edition: Edition, { at, says }: Carried, named: Names): readonl
   const cited = edition.chain.find((one) => one.key === at.finding);
   const leg = at.to === "leg" ? cited?.legs[at.leg] : undefined;
   const there = at.to === "leg" ? leg && legHeld(edition, leg, named) : cited && [claimHeld(edition, cited)];
-  const its = (there ?? []).filter((one) => (one.words ?? says) === says);
+  const its = (there ?? []).filter((one) => noWords === true || (one.words ?? says) === says);
   return its.length === 0 ? null : its;
 }
 type Citing = {
@@ -188,27 +188,20 @@ export const isOfLaw = (
 };
 
 /** What says whether an edition may have stated a side by other words than its own, since something is covered in the side's
- *  document or nothing of that is given: of a passage of a covered copy, those that the copy leaves, marked where
- *  something is gone; and of an amount or a rule there, and of anything in a list that isn't given, a sentence that says
- *  why its words aren't. What is the own words of a side of one of these conflicts is never taken for such a sentence. */
+ *  document: of a passage of a covered copy, those that the copy leaves, marked where something is gone. What is the own
+ *  words of a side of one of these conflicts is never taken for such. That it gives none of a side it says by
+ *  `CarriedSide.noWords`. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function statedOtherwise(
   { materials }: Edition,
   conflicts: readonly Conflict[],
 ): (one: Known, says: string) => boolean {
-  const placesIn = (kinds: readonly ("passage" | "amount" | "rule_document")[], as: string) =>
-    materials.flatMap(({ document, travels }) =>
-      travels.as === as ? kinds.map((kind) => within(kind, document)) : [],
-    );
-  const marked = new Set(placesIn(["passage"], "covered_copy"));
-  const wordless = new Set([
-    ...placesIn(["amount", "rule_document"], "covered_copy"),
-    ...placesIn(["passage", "amount", "rule_document"], "private_list"),
-  ]);
+  const marked = new Set(
+    materials.flatMap(({ document, travels }) => (travels.as === "covered_copy" ? [within("passage", document)] : [])),
+  );
   const own = new Set(conflicts.flatMap(({ ways }) => ways.flatMap(({ held, other }) => [held.words, other?.words])));
-  return (one, says) =>
-    !own.has(says) && one.in.some((place) => wordless.has(place) || (marked.has(place) && says.includes(COVERED_MARK)));
+  return (one, says) => !own.has(says) && says.includes(COVERED_MARK) && one.in.some((place) => marked.has(place));
 }
 
 /** Takes an edition, the sides a finding of it holds, one of its disclosures and every conflict that may bear on them,
@@ -224,15 +217,17 @@ export function meaningOf(
   const carried = stated.sides.flatMap((side) => {
     if ("notCarried" in side) return [];
     const cited = citedAt(edition, side, named);
+    // A side without words is known by its place alone, whatever words the record has of it by now.
+    const isWordless = side.noWords === true;
     const fits = (one: Known) =>
-      ((one.words ?? side.says) === side.says || isOtherwise(one, side.says)) &&
+      (isWordless || (one.words ?? side.says) === side.says || isOtherwise(one, side.says)) &&
       (cited === null || cited.some((reach) => meets(reach, one)));
-    return [{ says: side.says, fits }];
+    return [{ says: side.says, isWordless, fits }];
   });
   const [may, whole] = [new Set<string>(), new Set<string>()];
-  for (const [i, { says, fits }] of carried.entries()) {
+  for (const [i, { says, isWordless, fits }] of carried.entries()) {
     const other = carried[1 - i];
-    const own = held.filter((one) => (one.words ?? says) === says);
+    const own = held.filter((one) => isWordless || (one.words ?? says) === says);
     // A side read says its words, which the edition may not have beside its name.
     const read = conflicts.flatMap((one) => (one.isRead ? one.ways.map((way) => way.held) : [])).filter(fits);
     const its = [...own, { keys: read.map((one) => one.key), in: [] }];
@@ -241,7 +236,8 @@ export function meaningOf(
         if (!fits(way.held) || !(isRead || its.some((one) => meets(one, way.held)))) continue;
         if (other !== undefined && way.other !== null && !other.fits(way.other)) continue;
         may.add(candidate);
-        if (way.held.words === says && other !== undefined && way.other?.words === other.says) whole.add(candidate);
+        if (isWordless || other === undefined || other.isWordless) continue;
+        if (way.held.words === says && way.other?.words === other.says) whole.add(candidate);
       }
   }
   return { may: [...may], whole: [...whole] };

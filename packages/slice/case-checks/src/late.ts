@@ -14,7 +14,8 @@ import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
 type Ctx = Parameters<LateDisclosures>[0];
-type Late = readonly LateDisclosure[] | null;
+/** What is told of one thing, or that it can't be. */
+type Late = LateDisclosure | "acceptance_ended" | null;
 const late = (
   code: C.LateDisclosureCode,
   values: LateDisclosure["values"],
@@ -37,9 +38,8 @@ export function gapLate(at: { readonly finding: string; readonly leg: number }, 
   return late("gap_found", { ...at, missing: is.code }, since, [at.finding, at.leg, thing]);
 }
 
-/** Everything, or `null` where any of it can't be told, and never nothing in its place. That an owner can't be told of an
- *  outcome, as where they don't see what it rests on, keeps nothing else from them, another outcome neither: `null` then
- *  stands among the rest. */
+/** Everything, with `null` in the place of each thing that can't be told, and never nothing: that an owner can't be told of
+ *  one, as where they don't see what an outcome rests on, keeps nothing else from them. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const lateDisclosuresOf =
   (state: State): LateDisclosures =>
@@ -49,27 +49,29 @@ export const lateDisclosuresOf =
     const { document } = signed.value;
     // What the case says of a workbook that nobody recomputed doesn't say that it differs, as is known since.
     const stated = document.calculations;
-    const found: (LateDisclosure | null)[] = [];
+    const found: Late[] = [];
     if (stated.length > 0) {
       const marked = markedStale(state, ctx);
       for (const { calculation } of stated) {
         const read = calculationIn(state, { of: ctx }, calculation);
-        if (!read.ok) return null;
+        if (!read.ok) {
+          found.push(null);
+          continue;
+        }
         const { status } = read.value.calculation;
         if (status !== "stale" && status !== "differs") continue;
         // One recomputed since without an answer reads as before, so that it differed is told as of the last of them.
         const since = status === "stale" ? marked?.get(calculation) : read.value.workbook?.recompute?.at;
         // Until the pass that marks one stale, nothing says since when.
-        if (since === undefined) return null;
-        found.push(late("calculation_differs", { calculation }, since));
+        found.push(since === undefined ? null : late("calculation_differs", { calculation }, since));
       }
     }
     for (const { key, legs } of document.chain)
       for (const [leg, one] of legs.entries()) {
         if (!("accepted" in one)) continue;
-        const told = await ofAnother(state, ctx, { finding: key, leg }, one.target as ImportedFindingRef, one.accepted);
-        if (told === null) return null;
-        found.push(...told);
+        found.push(
+          ...(await ofAnother(state, ctx, { finding: key, leg }, one.target as ImportedFindingRef, one.accepted)),
+        );
       }
     if (document.outcomes.length > 0) {
       // Who determined what, and what came of it, is the second slot's to tell. Until it is filled nobody can.
@@ -100,8 +102,8 @@ function markedStale({ given }: State, ctx: Ctx): ReadonlyMap<string, Instant> |
 
 type Leg = CaseDocument["chain"][number]["legs"][number];
 type Stated = Extract<Leg, { readonly accepted: unknown }>["accepted"];
-/** What was flagged on another team's finding, or found missing from it, since the case stated it; `null` where nobody
- *  accepts it any more, or its words were expunged, so that what stands can't be held against what was said. */
+/** What was flagged on another team's finding, or found missing from it, since the case stated it. Where nobody accepts it
+ *  any more, or the words of one of these were expunged, that can't be held against what was said. */
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 async function ofAnother(
   state: State,
@@ -109,21 +111,20 @@ async function ofAnother(
   at: { readonly finding: string; readonly leg: number },
   ref: ImportedFindingRef,
   stated: Stated,
-): Promise<Late> {
+): Promise<readonly Late[]> {
   const work = await acceptedWork(state.given.importing, ctx, ref);
-  if (!work.ok) return null;
+  if (!work.ok) return ["acceptance_ended"];
   const { openIssues, missing, caveats } = work.value;
   const issues = openIssues.filter(({ issue }) => !stated.openIssues.includes(issue as string));
   const said = new Set([...stated.missing, ...stated.unconfirmed]);
   const gaps = [...missing, ...caveats].filter(({ says }) => !said.has(says as string));
-  if (issues.length === 0 && gaps.length === 0) return [];
   const isExpunged = (words: unknown) => typeof words === "object" && words !== null;
-  if (issues.some(({ issue }) => isExpunged(issue)) || gaps.some(({ says }) => isExpunged(says))) return null;
   const { flagged, result_moved: moved } = lastOf(state, ref);
-  if ((issues.length > 0 && flagged === undefined) || (gaps.length > 0 && moved === undefined)) return null;
   return [
-    ...issues.map(({ flag }) => late("issue_flagged", { ...at, issue: flag }, flagged as Instant)),
-    ...gaps.map((gap) => gapLate(at, gap, moved as Instant)),
+    ...issues.map(({ issue, flag }) =>
+      isExpunged(issue) || flagged === undefined ? null : late("issue_flagged", { ...at, issue: flag }, flagged),
+    ),
+    ...gaps.map((gap) => (isExpunged(gap.says) || moved === undefined ? null : gapLate(at, gap, moved))),
   ];
 }
 /** When a flag was last raised on a finding or its edition, and when what it came to last moved. */
