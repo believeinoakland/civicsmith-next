@@ -219,9 +219,11 @@ async function coveredPhoto(photo: Uint8Array | null, areas: readonly Area[] | n
   return { file: bytes, row: { ...row, digest: sha256(bytes), bytes: bytes.length } };
 }
 
-/** What a member supplied, without its hidden details; the file itself, where it held none. */
+/** What a member supplied, without its hidden details; the file itself, where it held none. Of an empty file there is
+ *  nothing to make a copy of. */
 async function cleanedDocument(document: Usable, file: Uint8Array | null): Promise<Made> {
   if (file === null) return { why: "document-too-large" };
+  if (file.length === 0) return { why: "not-a-cleanable-format" };
   const cleaned = await cleanDocument(file, { openPdf, flavours: officeFlavours });
   if (!cleaned.ok) return { why: cleaned.code };
   const { format } = cleaned;
@@ -291,7 +293,8 @@ function endClaim(
 /** Makes what a document's copy is to be made from now, where that is not made: the photo's covered copy or the
  *  document's cleaned one; or answers `false` where the document is not in use, and writes nothing. What another run has
  *  claimed it leaves to that one, which looks at the end whether what it made the copy from still holds; and what cannot
- *  be made now, or only not by this call, which lost sight of the document, it leaves to the consumer. */
+ *  be made now, or only not by this call, which lost sight of the document, it leaves to the consumer. A fault of this
+ *  program's is thrown on once the claim is given back. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export async function makeCopy(
   state: RenditionsState,
@@ -302,7 +305,13 @@ export async function makeCopy(
   const usable = inUse(state, ctx, document);
   if (!usable.ok) return false;
   const claimed = claimCopy(state, usable.value, isAsked);
-  if (claimed !== null) await makeClaimed(state, ctx, usable.value, claimed);
+  if (claimed !== null)
+    try {
+      await makeClaimed(state, ctx, usable.value, claimed);
+    } catch (fault) {
+      endClaim(state, document, claimed, { is: null, made: null, due: state.now() + retryAfter(claimed.tries) });
+      throw fault;
+    }
   await state.arm();
   return true;
 }

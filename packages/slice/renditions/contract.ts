@@ -456,8 +456,8 @@ export type PhotoCopy = {
   readonly pixels: Sha256Hex | null;
 };
 
-/** Why no copy can be made, and signing must wait: `found/images`' code. Of a photo whose format cannot be covered, the
- *  way on is another file of the same photo, or not to rely on it. */
+/** Why no copy can be made, and signing must wait: `found/images`' code; of an empty file `not-a-cleanable-format`. Of a
+ *  photo whose format cannot be covered, the way on is another file of the same photo, or not to rely on it. */
 // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 export type CopyUnmade = CoverCode | CleanCode | StripCode | PixelsRefusal["code"];
 
