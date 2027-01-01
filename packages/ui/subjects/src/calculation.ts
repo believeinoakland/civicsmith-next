@@ -799,7 +799,8 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
           // Each form opens under its button, one at a time, so that none is emptied beneath the member as another opens.
           layout(
             "acts",
-            opens(view, "table", "screen.calculation.declare-table", true),
+            // A calculation is worked out from a table, so the way to one begins with that.
+            opens(view, "table", "screen.calculation.declare-table", true, [OPS.createCalculation]),
             opens(view, "ask", "screen.calculation.ask"),
           ),
           view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,

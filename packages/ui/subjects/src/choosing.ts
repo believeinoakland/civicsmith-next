@@ -25,9 +25,10 @@ import {
   together,
   type View,
   type ViewPart,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, documentName, entityThing, inLine, kindWord, note } from "./parts.ts";
+import { AT, documentName, entityThing, inLine, kindWord, note, placeSaid } from "./parts.ts";
 
 /** What is looked for in one place of a screen, and what was chosen of it. */
 export type Looking<T> = { readonly words: string; readonly chosen: T | null };
@@ -148,6 +149,17 @@ export const chooseWhom = (given: {
     more: ({ next }) => next !== null,
   });
 
+/** Where an organization that may or may not be part of government is chosen in a form: the way to its page, which says
+ *  what was recorded of that. Nothing is guessed of it here. */
+// canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
+export const lookAtSector = (chosen: Whom | null): ViewPart =>
+  chosen === null || (chosen.kind !== "institution" && chosen.kind !== "movement")
+    ? null
+    : layout(
+        "links",
+        link(screenAddress(AT.person, { subject: chosen.id }), withIcon("group", said("screen.person.sector-look"))),
+      );
+
 // ---- the passage that says something ----
 
 /** A passage chosen, with what it is called and says. */
@@ -178,7 +190,7 @@ export const sourceShown = ({ passage, document, excerpt }: Source): View =>
     excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
     inLine(
       documentName(document),
-      passage.extent.kind === "document" ? said("screen.subject.whole-document") : called(passage.extent.ref),
+      passage.extent.kind === "document" ? said("screen.subject.whole-document") : placeSaid(passage.extent),
     ),
   );
 
@@ -225,7 +237,7 @@ export const chooseSource = (given: {
             name: documentName(document),
             card: [said("screen.subject.document-card")],
           }),
-          passage.extent.kind === "document" ? null : together(called(", "), called(passage.extent.ref)),
+          passage.extent.kind === "document" ? null : together(called(", "), placeSaid(passage.extent)),
         ),
         excerpt === null ? null : layout("passage", foundIn(excerpt.text, excerpt.matches)),
       ),

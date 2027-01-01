@@ -473,19 +473,21 @@ export function settingAside(id: string, doing: (reasonIn: (given: Given) => str
   );
 }
 /** Opens a form, or closes the one that stands open: one form stands open at a time, and closing it drops what was
- *  written in it. */
+ *  written in it. Of a closed one a guide is told which acts stand in it (`acts`). */
 export const formButton = <F extends string>(
   open: F | "",
   change: (form: F | "") => void,
   name: F,
   label: Phrase,
   primary = false,
+  acts: readonly { readonly name: string }[] = [],
 ): View =>
   press({
     key: `open-${name}`,
     label: open === name ? "screen.timeline.close-form" : label,
     means: open === name ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
     ...(primary && open !== name && { tone: "primary" }),
+    ...(acts.length > 0 && open !== name && { opens: acts }),
     does: () => change(open === name ? "" : name),
   });
 /** One of several in a list that opens. */
@@ -605,12 +607,28 @@ export function placed(
     ? passage
     : { ...passage, unchecked: { within: one.within, level: one.level, why: one.why } };
 }
+/** What the readers call the one table of a file that has no sheets (`found/formats`): no name of the file's own. */
+const ONLY_TABLE = "csv";
+/** Where in a document a passage is, in words: as the document's reader names the place, but cells of a file with no
+ *  sheets by themselves. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+export function placeSaid(extent: {
+  readonly ref: string;
+  readonly sheet?: string;
+  readonly range?: string;
+  readonly cell?: string;
+}): View {
+  const cells = extent.range ?? extent.cell;
+  return extent.sheet === ONLY_TABLE && cells !== undefined
+    ? said({ key: "screen.document.cells", values: { cells } })
+    : called(extent.ref);
+}
 /** A passage: its document, and where in it, or that this could not be checked. */
 export const passageNamed = (names: Names, { document, extent, ...held }: CitedPassage & Unchecked): View =>
   inLine(
     extent.kind === "document"
       ? documentNamed(names, document)
-      : together(documentNamed(names, document), called(", "), called(extent.ref)),
+      : together(documentNamed(names, document), called(", "), placeSaid(extent)),
     ...doubtsOf(held),
   );
 

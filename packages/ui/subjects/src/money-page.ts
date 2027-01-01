@@ -447,13 +447,25 @@ export const periodOf = ({ period }: Pick<MoneyFact, "period">, names: Names): V
       ? null
       : dateShown(period.period.value);
 
+/** The acts that stand in a form, for a guide that looks for one. */
+const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }[]>>> = {
+  read: [OPS.recordFact],
+  start: [OPS.createSet],
+};
 export const opens = (
   view: MoneyView,
   name: FormName,
   label: Parameters<typeof formButton>[3],
   primary = false,
 ): View =>
-  formButton(view.memory.form, (form) => view.remember({ ...cleared(view.memory), form }), name, label, primary);
+  formButton(
+    view.memory.form,
+    (form) => view.remember({ ...cleared(view.memory), form }),
+    name,
+    label,
+    primary,
+    ACTS[name],
+  );
 /** Why a reading that stands beside others has nothing to show. */
 export const unread = (reading: Reading<unknown> | undefined): View =>
   reading === undefined || reading.is === "waiting"
