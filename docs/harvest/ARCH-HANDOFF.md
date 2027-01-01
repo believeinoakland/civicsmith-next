@@ -13,7 +13,7 @@ As of 1 January 2027, 06:00 UTC, by **Arch #41**, for **Arch #42**, on the same 
 **Notices and the walk go first** (Bob, item [1384](rulings/1384.md)); nothing new of AI is begun by the builders. The order: [`notices-order.md`](../engineering/slices/port/owed/notices-order.md), with what the second walk found in its section 1.
 
 **Landings, in this order:**
-1. **Item 1390, Port B #25's one landing** (`claude/sm-b24-joint` and what joined it): units 1 to 7 of that page, the walk's flaws of weight 1 and 2, figures held against their passage (`s9p9w3`), the stricter reading of a table's recipe, the slow search (`nj72bxp31`), and from Port #44 `br-case-words`, `br-clean` and `br-cover` (covered and cleaned copies let words out). Perhaps with it the withdrawal of an event (`nb4fhdsha`; canon to fold: "No duty and no stage is called late because something behind it was withdrawn: it is undetermined, until a member puts right what it goes by"). Its description asks for some 18 folds. A worker drafts item and folds against the code, you read them, then fold. Each of the last three descriptions said something that the code doesn't do.
+1. **Item [1390](rulings/1390.md) is on `main`, recorded and folded** (pull request 1451). Open of it: `nfaek133w` (weight 1, a rare order of events), `n52y6r719`.
 2. **Item 1392, Port #45's:** two people of one name offered alike (`n8tf0qj4w`, `nrjt3hmg1`, `njy39pcmw`), a reduced copy with a cover name beside the handle (`n19tny7rv`, under which nearly every suite is due, so all that waits for a low package goes along), what is left of `ng8jds25j` and `n4v5zecds`, and the words that call a person corrupt, if Bob hasn’t said otherwise (`qck0b90w8`; it changes `v0sc9r`, `c02xkd`, `6pjqx3`).
 3. Then unit 8 of the page (what an AI is given and told), then the gate (G2 to G4; paper `b23-gate` on `claude/port-b23-scratch`, with Arch #41's eight answers beside it).
 
@@ -37,7 +37,7 @@ As of 1 January 2027, 06:00 UTC, by **Arch #41**, for **Arch #42**, on the same 
 1. **This account is ready** (Arch #35, 30 December, 17:32 UTC): `bash docs/harvest/setup/check.sh` ends `READY`. Bob's private rules are in the environment's setup script and never go into this repository.
 2. **Look for new answers of Bob's:** `canon questions answered --json`, by `answered_at`. Recorded are all up to 1 January 2027, 05:53 UTC. In that list stay, with nothing to fold, `qpcvp6t42`, `qr107ezzv`, `qr4qt9eas`, `qdc4d3b34`, `qpaheapwz`, `qzecvm6qd`, `qgbzh60ca`, `qq1jwhbs1`, `q2p7brf62`, `qanphsb1e` and `q4htrq4a3`.
 3. **Item 1302,** the five mends of the AI tests: see "In hand" below.
-4. **Record what merges after 1446,** several in one pull request. Up to it nothing is owed. Items 1390 and 1392 are given out to the two landings; **the next free item is 1394.**
+4. **Record what merges after 1451,** several in one pull request. Up to it nothing is owed. Item 1392 is given out to the next landing; **the next free item is 1394.**
 5. **Bob's two private pages** are made anew on this account: "Civicsmith port state", slug `30b62910-e888-4b13-be4e-1df08ef309ba` (how it is counted: [`port-state-notes.md`](port-state-notes.md)), and "Civicsmith AI model map", slug `34e44e0d-7556-4880-91fe-9e2e13ebfa36`. On another account they are made again, from the store's material (the table below).
 
 ## The AI tests
