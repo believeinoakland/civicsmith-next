@@ -9,7 +9,7 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { materialHeld } from "@civicsmith/slice-content";
 import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
-import { restingOn } from "@civicsmith/slice-question-reading";
+import { flagMovesSeen, type MoveSetOff, restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import { markedStale } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
@@ -26,16 +26,21 @@ import { latestOf, readBack, written } from "./values.ts";
 const CLOSED_SHOWN = 200;
 
 /** The causes that tell of an event by itself, whose thing a leg may rest on without naming it, as an occurrence does on
- *  the event that began it. */
-const OF_AN_EVENT: ReadonlySet<C.CauseCode> = new Set([
-  "source_moved",
-  "annotated",
-  "date_moved",
-  "participant_corrected",
-]);
-/** What an event happened to, for a cause that tells of one. */
-const sourceOf = ({ code, says, thing }: HeldCause): string | null =>
-  code === "record_flagged" ? (says.event as { source: string }).source : OF_AN_EVENT.has(code) ? thing : null;
+ *  the event that began it, each with the cause of that event. */
+const OF_AN_EVENT: Readonly<Partial<Record<C.CauseCode, MoveSetOff["cause"]>>> = {
+  source_moved: "source_status",
+  annotated: "substantive_annotation",
+  date_moved: "date_moved",
+  participant_corrected: "participant_corrected",
+};
+/** The event under the record's flag that a cause tells of, for one that does. */
+function eventOf({ code, says, thing, since }: HeldCause): MoveSetOff | null {
+  const at = since as Instant;
+  if (code === "record_flagged") return { ...(says.event as Omit<MoveSetOff, "at">), at };
+  const cause = OF_AN_EVENT[code];
+  return cause === undefined ? null : { cause, source: thing as Id<string>, at };
+}
+const sourceOf = (one: HeldCause): string | null => eventOf(one)?.source ?? null;
 /** Every id by which a cause would be found once what it was reached through is purged or expunged: of a conflict that was
  *  told whole, both its sides, either of which withholds it once it is gone. */
 const idsIn = (one: HeldCause, sides: Between | undefined): readonly string[] => {
@@ -183,6 +188,14 @@ const seesStill = async (state: State, ctx: CallContext, question: string, id: s
 /** The one id that a leg's target is asked for by. */
 const nameOf = (target: LegTarget): string => idsOf(target)[0] as string;
 
+/** Whether the call may be told that the event came which a closed cause tells of: whoever closed it is still, and anyone
+ *  else as of one that stands. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+function isToldMove(state: State, ctx: CallContext, one: HeldCause, by: unknown): boolean {
+  const event = eventOf(one);
+  return event === null || by === ctx.caller || flagMovesSeen(state.given.reading, ctx, [event])[0] !== "withheld";
+}
+
 /** A closed cause as the call may be told of it now, or `null`: by the same rules as if it stood. */
 // canon:m3nb22 — A count is a disclosure
 async function toldNow(
@@ -202,7 +215,7 @@ async function toldNow(
     });
   }
   const again = { ...one, legs, told: true };
-  if (!isTold(again)) return null;
+  if (!isTold(again) || !isToldMove(state, ctx, one, by)) return null;
   const { says } = one;
   switch (one.code) {
     case "source_moved":

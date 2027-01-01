@@ -417,7 +417,9 @@ export type CauseCode = Cause["why"];
  *  note may speak of them all. That a calculation went stale is so told to whoever closed it, and to whoever sees now
  *  all that it was marked by on that day (`markedStale` of `substrate/analysis`), though it reads as before again; and
  *  that a duty moved, or is none any more, to whoever closed it and to whoever is told of that change of it
- *  (`transitionsFor` of `substrate/obligations`). Words of a member's in a cause, as why a side was found wrong, are read
+ *  (`transitionsFor` of `substrate/obligations`). That an event's date moved, a participant was corrected or an act was
+ *  done on a question is told, of those who see what it happened to, to whoever closed it and to whoever is told of that
+ *  move (`flagMovesSeen` of `slice/question-reading`). Words of a member's in a cause, as why a side was found wrong, are read
  *  where they are kept at each reading, so that once expunged they are here no more. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseClosed = {

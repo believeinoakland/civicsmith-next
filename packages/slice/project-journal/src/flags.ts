@@ -60,19 +60,15 @@ const isAllShown = (now: string, shown: string): boolean => {
 /** The names of the events that looks at a bundle's flag settled. */
 const settledIn = (acts: readonly Act[]): ReadonlySet<string> =>
   new Set(acts.filter(isDid("looked")).flatMap(({ settled }) => settled.map(({ name }) => name)));
-/** The names of the acts on questions among what a look settled. */
-export const actsSettled = (settled: readonly Settled[]): readonly string[] =>
-  settled.flatMap(({ name, source }) => (source === null ? [name] : []));
 /** Whether a call may be told of a look at a bundle's flag: as it may of any one thing that the look settled. */
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export function lookSeen(eyes: Eyes, bundle: Id<string>, settled: readonly Settled[]): FlagLookSeen {
-  const names = actsSettled(settled);
-  const each = settled.flatMap(({ source }): readonly FlagLookSeen[] => {
-    if (source === null) return [];
+  const each = settled.map(({ name, source }): FlagLookSeen => {
+    const move = flagLookSeen(eyes.state.given.stances, eyes.ctx, eyes.project, bundle, [name]);
+    if (move !== "seen" || source === null) return move;
     const stands = eyes.told(source);
-    return [stands === "untold" ? "nobody" : stands === "seen" || stands === "gone" ? "seen" : "withheld"];
+    return stands === "untold" ? "nobody" : stands === "seen" || stands === "gone" ? "seen" : "withheld";
   });
-  if (names.length > 0) each.push(flagLookSeen(eyes.state.given.stances, eyes.ctx, eyes.project, bundle, names));
   return each.includes("seen") ? "seen" : each.includes("withheld") ? "withheld" : "nobody";
 }
 
@@ -84,7 +80,7 @@ type Under = {
   readonly isLeft: boolean;
 };
 /** What stands under a bundle's flag for one call, and was settled by no look; `null` where the call is told of nothing.
- *  `left` then says that a source is withheld, and never that others are told of an act on a question. */
+ *  `left` then says that a source is withheld, and never that others are told of a move that the call is not. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
 function underFlag(
