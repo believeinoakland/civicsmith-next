@@ -224,6 +224,7 @@ import {
   nameRestorer,
   type PackageDeclaration,
   registerHoldCheck,
+  registerLocks,
   writesSoFar,
 } from "@civicsmith/kernel-store";
 import { leftWordsTakers, registerRoute, registerRunQuestions, wordsForgetters } from "@civicsmith/kernel-work";
@@ -444,10 +445,10 @@ import {
 } from "@civicsmith/slice-inquiry";
 import {
   holdCheck,
-  holdsExpungedUnderHold,
   holdsResting,
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
+  lockJudge,
   registerBundleAction,
   registerLeftWordsTakers,
   registerRemovedUnderHold,
@@ -857,7 +858,7 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFeed } from "@civicsmith/ui-feed";
+import { FEED_ITEMS, FEED_PACKAGE, memberRoute, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
@@ -881,7 +882,7 @@ import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
-import { casesOf, holdFeeds, source } from "./holds.ts";
+import { aloneIn, casesOf, hasPublished, removedFrom } from "./holds.ts";
 import { clauseReader, dayReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
@@ -2657,6 +2658,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       stances,
       cases: casesOf(publication, preparing),
+      aloneIn: aloneIn({ ...common, isPublished: hasPublished(publication) }),
     }),
   );
   const dates = kept(
@@ -2858,55 +2860,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   kept(registerHoldCheck(bound.store, holdCheck(litigation)));
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  kept(registerLocks(bound.store, lockJudge(litigation)));
   kept(registerLeftWordsTakers(litigation, () => leftWordsTakers(bound.work)));
-  const feeds = holdFeeds({
-    ...{
-      members,
-      authority: projects,
-      projects: everyProject,
-      looks,
-      withholding,
-      reviewing,
-      interpreting,
-      inbox,
-      sources,
-    },
-    ...{ entities, money },
-    ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, time, bindings, obligations, officeActs, moneySums, datasets, analysis, analysisProposals },
-    ...{
-      contents,
-      held,
-      citing,
-      publication,
-      contradictions,
-      steps,
-      understanding,
-      aspiring,
-      acts,
-      sweeping,
-      following,
-      watches,
-    },
-    ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
-    ...{
-      reevaluating,
-      stances,
-      pursued,
-      answering,
-      determining,
-      successes,
-      drafts,
-      copies: reviewCopies,
-      evidencing,
-      checking,
-      preparing,
-      journal,
-    },
-    ...{ guides, scripts, actions, dates, escalations, filings, packets, assistant, plans, planReplies },
-  });
-  for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
-  kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
+  kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(holds(LITIGATION_HOLDS_PACKAGE).store)));
 
   // ---- the slots: what one package makes for another ----
 
@@ -3284,7 +3241,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   assertAsked(bound.asked());
   kept(registerRoute(bound.work, memberRoute(feed)));
-  kept(registerRemovedUnderHold(litigation, "ui/feed", source(askedExpungedUnderHold, feed)));
 
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
