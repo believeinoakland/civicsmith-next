@@ -1467,7 +1467,7 @@ export const ACTS = {
   ],
   withdraw_connection: ["Take back this connection", "It stays readable, marked as taken back."],
   withdraw_from_theme: ["Take off this theme", "Who did so is kept."],
-  withdraw_step_source: ["Take back this source", "The connection stands as it was declared."],
+  withdraw_step_source: ["Take back this source", "The connection no longer rests on it."],
   accept_time_proposal: ["Accept", "What was proposed is entered as your own act."],
   act_on_local_fact: ["Confirm, correct or dispute", "Your word is recorded with what it rests on."],
   add_participant: ["Add who took part", "They are shown with the event."],
