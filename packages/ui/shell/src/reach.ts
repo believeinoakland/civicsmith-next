@@ -221,12 +221,14 @@ const nothingMore = (): never => {
   throw new Error("only what a screen asks may ask something of its answer");
 };
 
-/** Takes what came of an ask and returns it as a screen has it; `asking` reads each ask made of an answer. */
+/** Takes what came of an ask and returns it as a screen has it; `asking` reads each ask made of an answer. What came of it
+ *  before an act of the member's is marked (`isAgain`), and so is a whole of which any part is. */
 export function readingOf(
   ask: HeldAsk,
   came: Came,
   offered: ReadonlyMap<string, OpDescription>,
   asking: (ask: Ask<unknown>) => Reading<unknown> = nothingMore,
+  isAgain = false,
 ): Reading<unknown> {
   if (came.is === "unreached") return came;
   if (came.is === "refused") {
@@ -234,7 +236,9 @@ export function readingOf(
     return { is: "refused", refusal: came.refusal, op };
   }
   const given = made(ask.through, came.value);
-  if (ask.each === undefined) return { is: "read", value: given };
+  if (ask.each === undefined) return { is: "read", value: given, ...(isAgain && { again: true }) };
   const { then, through } = ask.each;
-  return { is: "read", value: made(through, { given, each: then(given as never).map(asking) }) };
+  const each = then(given as never).map(asking);
+  const again = isAgain || each.some((one) => one.is === "read" && one.again === true);
+  return { is: "read", value: made(through, { given, each }), ...(again && { again }) };
 }

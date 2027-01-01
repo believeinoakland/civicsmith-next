@@ -26,8 +26,8 @@ import { broughtIn } from "./brought.ts";
 import { daysBetween } from "./days.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
-import { calledOutside, type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
-import { Instance, type Surroundings } from "./instance.ts";
+import { calledOutside, type FrameState, framed, leaveAsked, lockedOver, type Panelled } from "./frame.ts";
+import { type Did, Instance, type Surroundings } from "./instance.ts";
 import { couldNotRead, empty, loading, refusal } from "./kit/states.ts";
 import { ROOT, TIP_BOX } from "./page.ts";
 import { keyOf, patch } from "./patch.ts";
@@ -82,6 +82,8 @@ const UNCOUNTED: OpenItems = { count: 0, whole: false };
 const LOOKED = 10 * SECOND;
 /** How often what is kept fresh is asked again. */
 const FRESH = 45 * SECOND;
+/** How long what is read again after an act may take before the page says so, in milliseconds. */
+const NOTICED = 400;
 /** When a member is asked whether to keep explanations as they are. */
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
 const MONTH = 30 * DAY;
@@ -176,6 +178,13 @@ class Running {
   /** Whether a screen has just opened, and the reader is still to be brought to its head. */
   #arriving = false;
   #away: Away | null = null;
+  /** What the member did last by which the page is read again, and whether that has taken long enough to say so. */
+  #reread: { readonly did: Did; isLate: boolean } | null = null;
+  /** The question asked of a member who is leaving: what it says, how they leave, and where the keyboard was. */
+  #asking: { readonly says: readonly Phrase[]; readonly leave: () => void; readonly from: Element | null } | null =
+    null;
+  /** Whether the page is being left on the member's word or by the shell itself, so that nothing asks of it again. */
+  #isLeaving = false;
   #retrying = false;
   #askingWho = false;
   #drawing = false;
@@ -290,8 +299,17 @@ class Running {
     window.addEventListener(
       "popstate",
       () => {
+        // First of all, whatever stands on the page: a secret is never left in an address.
         this.#takeSecret();
-        this.#open();
+        this.#wentElsewhere();
+      },
+      { signal },
+    );
+    // The browser asks in its own words, of a reload, of closing and of what it opens by itself.
+    window.addEventListener(
+      "beforeunload",
+      (event) => {
+        if (!this.#isLeaving && this.#holdsAny) event.preventDefault();
       },
       { signal },
     );
@@ -372,7 +390,8 @@ class Running {
    *  release that the team has replaced meanwhile, whose files are gone: it is loaded anew, as the one that stands. */
   async #loadAnew(isNeeded: () => boolean): Promise<void> {
     const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
-    if (!this.#ended && came.is !== "unreached" && isNeeded()) this.#window.location.reload();
+    // Whatever would be lost by it is waited for: whoever asked for this tries again.
+    if (!this.#ended && came.is !== "unreached" && isNeeded() && !this.#holdsAny) this.#window.location.reload();
   }
 
   // ---- who is here ----
@@ -499,6 +518,7 @@ class Running {
   }
 
   #forget(): void {
+    this.#asking = null;
     this.#me = null;
     this.#offers = null;
     this.#menuOpen = false;
@@ -621,6 +641,7 @@ class Running {
       one?.given.forgetSecrets();
       one?.acts.forgetSecrets();
     }
+    this.#asking = null;
     this.#menuOpen = false;
     this.#tips.close();
     this.#away = {
@@ -724,17 +745,83 @@ class Running {
   // ---- addresses ----
 
   go(address: string): void {
+    if (address === this.#window.location.pathname || !this.#asks(() => this.#goes(address))) this.#goes(address);
+  }
+  #goes(address: string): void {
     const { location, history } = this.#window;
     if (address !== location.pathname) {
-      if (this.#linked) return location.assign(address);
+      if (this.#linked) {
+        this.#isLeaving = true;
+        return location.assign(address);
+      }
       history.pushState(null, "", address);
     }
     this.#open();
   }
   #replace(address: string): void {
     const { location, history } = this.#window;
-    if (this.#linked && address !== location.pathname) location.replace(address);
-    else history.replaceState(null, "", address);
+    if (this.#linked && address !== location.pathname) {
+      this.#isLeaving = true;
+      location.replace(address);
+    } else history.replaceState(null, "", address);
+  }
+
+  // ---- leaving what would be lost ----
+
+  /** What would be lost if the member left the screen before them: a text shown only now, or words of theirs. Of a page
+   *  that was taken away for safety, nothing is. */
+  get #holds(): readonly Phrase[] {
+    const here = this.#away === null ? this.#here : null;
+    return [
+      ...(here?.given.holdsOnce === true ? (["screen.shell.leave-once"] as const) : []),
+      ...(here?.holdsWords === true ? (["screen.shell.leave-typed"] as const) : []),
+    ];
+  }
+  /** The same where the whole page goes, and the dock's panels with it, which stay as a screen is left for another. */
+  get #holdsAny(): boolean {
+    const panels = this.#away === null ? [this.#panels.assistant, this.#panels.guide] : [];
+    return this.#holds.length > 0 || panels.some((one) => one !== null && (one.given.holdsOnce || one.holdsWords));
+  }
+  /** Asks a member whether to leave, where something would be lost, and answers whether they are asked. */
+  #asks(leave: () => void): boolean {
+    const says = this.#holds;
+    if (says.length === 0) return false;
+    this.#tips.close();
+    this.#menuOpen = false;
+    this.#asking = { says, leave, from: this.#asking?.from ?? this.#window.document.activeElement };
+    this.#redraw();
+    return true;
+  }
+  #stays(): void {
+    const from = this.#asking?.from;
+    this.#asking = null;
+    this.#drawNow();
+    if (from?.isConnected === true) (from as HTMLElement).focus({ preventScroll: true });
+  }
+  #leaves(): void {
+    const asking = this.#asking;
+    this.#asking = null;
+    this.#redraw();
+    asking?.leave();
+  }
+  /** The browser has gone to another address, back or forward or by a link pasted in. Where the member is asked first, the
+   *  page's own address is put back before the question, and the secret of the other is held by the question alone. */
+  #wentElsewhere(): void {
+    const { location, history } = this.#window;
+    const [secret, isElsewhere] = [this.#secret, location.pathname !== this.#path];
+    if (this.#isLeaving || (!isElsewhere && secret === null)) {
+      this.#isLeaving = false;
+      return this.#open();
+    }
+    const isAsked = this.#asks(() => {
+      this.#secret = secret;
+      if (!isElsewhere) return this.#open();
+      this.#isLeaving = true;
+      history.back();
+    });
+    if (!isAsked) return this.#open();
+    this.#secret = null;
+    if (isElsewhere) history.pushState(null, "", this.#path);
   }
 
   /** Takes a link's secret out of the browser's address, so that neither its history nor whoever looks on has it. */
@@ -788,8 +875,9 @@ class Running {
         },
         sound: (kind) => this.#sound(kind),
         later: (run, after) => this.#later(run, after),
-        settled: () => {
-          this.#refresh("all");
+        settled: (did) => {
+          if (did !== "look") this.#notes(did);
+          this.#refresh("all", did !== "look");
           this.#frameAsks();
         },
       },
@@ -872,6 +960,7 @@ class Running {
     this.#here?.end();
     this.#here = opened === null ? null : this.#instance({ ...opened, address: { ...opened.address, secret } });
     this.#standPanels();
+    this.#asking = null;
     this.#menuOpen = false;
     this.#ring = null;
     this.#tips.close();
@@ -931,11 +1020,27 @@ class Running {
 
   // ---- asking again ----
 
-  #refresh(which: "all" | "live"): void {
+  #refresh(which: "all" | "live", isAct = false): void {
     void this.#readMe();
-    for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh(which);
+    for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh(which, isAct);
     if (which === "live") this.#frameAsks();
     this.#redraw();
+  }
+  /** Notes that the member did something, and says that the page is read again where that takes long. */
+  #notes(did: Did): void {
+    const reread = { did, isLate: false };
+    this.#reread = reread;
+    this.#later(() => {
+      reread.isLate = true;
+      this.#redraw();
+    }, NOTICED);
+  }
+  /** What is said at the foot of the page while what stands on it is from before that. */
+  #rereadSaid(): Phrase | null {
+    const again = this.#here?.again ?? "no";
+    if (this.#reread?.isLate !== true || again === "no") return null;
+    if (again === "missed") return "screen.shell.reread-part";
+    return this.#reread.did === "act" ? "screen.shell.reread-done" : "screen.shell.reread";
   }
   #askAgain(): void {
     if (this.#retrying) return;
@@ -1354,6 +1459,8 @@ class Running {
         screen.place === "home" &&
         !this.#device.get("paceAsked") &&
         this.#browser.now() - this.#device.get("firstSeen") >= MONTH,
+      reread: this.#rereadSaid(),
+      under: this.#asking !== null,
       look: {
         theme: this.#likes.theme,
         pace: this.#likes.pace,
@@ -1375,8 +1482,14 @@ class Running {
         signOut: () => void this.#signOut("signed_out"),
       },
     };
+    const asking = this.#asking;
     const drawn = draw(
-      framed(state, this.#window.innerWidth),
+      several(
+        framed(state, this.#window.innerWidth),
+        ...(asking === null
+          ? []
+          : [leaveAsked({ says: asking.says, stay: () => this.#stays(), leave: () => this.#leaves() })]),
+      ),
       wordsAlone(this.#say, (value) => value.toLocaleString(this.#language)),
     );
     const team = state.team?.name ?? null;

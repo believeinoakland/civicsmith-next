@@ -44,6 +44,11 @@ type TableState = {
 type Gap = { readonly column: number; readonly heading: Phrase; readonly why: readonly Content[] };
 
 const PHOTO = "image/*";
+/** What a drawing holds that may be lost as the member leaves: the texts shown only now; and the fields for words of the
+ *  member's own, each with what it began with. */
+type Losable = { readonly once: Set<string>; readonly words: Map<string, string> };
+const losable = (): Losable => ({ once: new Set(), words: new Map() });
+
 /** How long after the last key somebody is taken to have paused, in milliseconds. */
 const PAUSED = 500;
 
@@ -70,6 +75,13 @@ export class GivenHere {
   readonly #paused = new Map<string, (value: string) => void>();
   /** The text that was copied last, whose button says so. */
   #copied: string | null = null;
+  /** What of this may be lost: as the page stands, and as it is being drawn. */
+  #stands = losable();
+  #drawn = losable();
+  /** The texts shown only now that the member has taken with them, for as long as they stand there. */
+  readonly #taken = new Set<string>();
+  /** What an answered act took from each field for words. */
+  readonly #kept = new Map<string, string>();
   /** The middle each wide picture was last brought to: from then on where it stands is the member's. */
   readonly #middles = new WeakMap<Element, string>();
   /** What the member asked to be brought to, once it is drawn. */
@@ -83,10 +95,33 @@ export class GivenHere {
     this.#changed = changed;
   }
 
+  /** Begins a drawing of the screen. */
+  begin(): void {
+    this.#drawn = losable();
+  }
+
+  /** Whether a text stands here that is shown only now, which the member neither copied nor saved. */
+  get holdsOnce(): boolean {
+    return [...this.#stands.once].some((text) => !this.#taken.has(text));
+  }
+  /** Whether a field that stands here holds words that the member wrote and no answered act took. */
+  get holdsWords(): boolean {
+    return [...this.#stands.words].some(([name, starts]) => {
+      const now = this.#typed.get(name) ?? "";
+      return this.#theirs.has(name) && now.trim() !== "" && now !== starts && now !== this.#kept.get(name);
+    });
+  }
+  /** Notes what an answered act took, by the names of the fields; only of those for words, so never a password. */
+  took(words: ReadonlyMap<string, string>): void {
+    for (const [name, is] of words) if (this.#stands.words.has(name)) this.#kept.set(name, is);
+  }
+
   /** Puts right what a drawing cannot say, in the part of the page this screen is drawn in: a field drawn anew holds the
    *  file chosen in it, a picture wider than its place stands at its middle, and the member is brought to what they asked
    *  for, and to a row as it is lit. */
   settle(within: ParentNode, window: Window & typeof globalThis): void {
+    this.#stands = this.#drawn;
+    for (const text of this.#taken) if (!this.#stands.once.has(text)) this.#taken.delete(text);
     for (const [name, file] of this.#files) {
       const input = within.querySelector<HTMLInputElement>(`#${window.CSS.escape(`field-${name}`)}`);
       if (input?.type !== "file" || input.files?.length !== 0) continue;
@@ -173,6 +208,7 @@ export class GivenHere {
     const drafted = this.#drafted(name, starts ?? "", draft !== undefined);
     if (starts !== undefined && !this.#typed.has(name)) this.#typed.set(name, starts);
     if (takes === "password") this.#secrets.add(name);
+    if (takes === "lines" || (takes === "line" && options.ownWords === true)) this.#drawn.words.set(name, starts ?? "");
     if (options.paused === undefined || takes === "password") this.#paused.delete(name);
     else this.#paused.set(name, options.paused);
 
@@ -442,8 +478,13 @@ export class GivenHere {
 
   // ---- what is taken away ----
 
-  keep({ text, file, shown }: ToKeep): Content {
+  keep({ text, file, shown, once }: ToKeep): Content {
+    if (once === true) this.#drawn.once.add(text);
+    const taken = (): void => {
+      if (this.#stands.once.has(text)) this.#taken.add(text);
+    };
     const say = (copied: boolean) => (): void => {
+      if (copied) taken();
       this.#copied = copied ? text : null;
       this.#redraw();
     };
@@ -460,6 +501,7 @@ export class GivenHere {
       leads.href = address;
       leads.download = file ?? "";
       leads.click();
+      taken();
       setTimeout(() => URL.revokeObjectURL(address), 1_000);
     };
     const copied = this.#copied === text;

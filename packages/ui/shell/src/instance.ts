@@ -26,8 +26,20 @@ import { mayGoUnsaid } from "./weight.ts";
 
 /** One thing asked: the ask as last drawn, which drawing that was, the how manieth of all that was asked here it was the
  *  last time, or was told by an act's answer, what came of it, and whether that time it was not answered, so that it is
- *  to be asked again. */
-type Asked = { ask: HeldAsk; same: string; turn: number; nth: number; drawn: number; came: Came | null; owed: boolean };
+ *  to be asked again; and, of a value from before the member's last act, whether it is being read again or could not be
+ *  (`again`). */
+type Asked = {
+  ask: HeldAsk;
+  same: string;
+  turn: number;
+  nth: number;
+  drawn: number;
+  came: Came | null;
+  owed: boolean;
+  again: "no" | "asked" | "missed";
+};
+/** What the member did, by which everything is read again: an act, a part of one that was then not done, or a look. */
+export type Did = "act" | "part" | "look";
 
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
@@ -49,7 +61,7 @@ export type Surroundings = {
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
   readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "signedOut" | "pressed" | "sound" | "later"> & {
-    readonly settled: (op: string) => void;
+    readonly settled: (did: Did) => void;
   };
 };
 
@@ -100,17 +112,18 @@ export class Instance {
       given: (own) => this.given.given(own),
       needsOf: (target) =>
         this.#reading(`${NEEDS}${target.kind} ${target.id}`, needs(target)) as Reading<readonly ActNeeds[]>,
-      settled: (op, also) => {
+      took: (words) => this.given.took(words),
+      settled: (also, isLook) => {
         this.given.forgetSecrets();
         this.#answered = also === null ? [] : this.#take(also);
         try {
-          at.acting.settled(op);
+          at.acting.settled(isLook ? "look" : "act");
         } finally {
           this.#answered = [];
         }
       },
       asks: () => this.#asks,
-      reread: at.acting.settled,
+      reread: () => at.acting.settled("part"),
     });
     const me = at.me();
     this.#ends =
@@ -139,7 +152,7 @@ export class Instance {
 
   #remember(some: object): void {
     this.#memory = { ...this.#memory, ...some };
-    if (!this.#ended) this.#at.redraw();
+    if (!this.#ended && !this.acts.isJudging) this.#at.redraw();
   }
 
   /** Ends it: whatever comes back for it later is dropped. */
@@ -181,6 +194,7 @@ export class Instance {
 
   draw(view: ScreenView<Record<string, unknown>, object>): Content {
     this.#drawing += 1;
+    this.given.begin();
     this.acts.begin();
     return contentOf(this.screen.draw(view));
   }
@@ -192,7 +206,7 @@ export class Instance {
     const same = sameAs(ask);
     let asked = this.#asked.get(name);
     if (asked?.same !== same) {
-      asked = { ask, same, turn: 0, nth: 0, drawn: 0, came: null, owed: false };
+      asked = { ask, same, turn: 0, nth: 0, drawn: 0, came: null, owed: false, again: "no" };
       this.#asked.set(name, asked);
       void this.#ask(asked);
     }
@@ -201,8 +215,12 @@ export class Instance {
     // Made of the answer at each drawing, since what the screen makes of it may turn on its memory.
     return asked.came === null
       ? WAITING
-      : readingOf(ask, asked.came, this.#at.offers() ?? new Map(), (one) =>
-          this.#reading(`${EACH}${name} ${sameAs(held(one))}`, one),
+      : readingOf(
+          ask,
+          asked.came,
+          this.#at.offers() ?? new Map(),
+          (one) => this.#reading(`${EACH}${name} ${sameAs(held(one))}`, one),
+          asked.again !== "no",
         );
   }
 
@@ -217,7 +235,12 @@ export class Instance {
     asked.owed = mayPass(came);
     if (asked.owed) this.#at.again();
     // A value already shown stands while the program can't be reached: it was true, and it is asked again.
-    if (came.is === "unreached" && asked.came?.is === "read") return;
+    if (came.is === "unreached" && asked.came?.is === "read") {
+      if (asked.again === "no") return;
+      asked.again = "missed";
+      return this.#at.redraw();
+    }
+    asked.again = "no";
     asked.came = came;
     this.#at.redraw();
   }
@@ -233,13 +256,27 @@ export class Instance {
       this.#asks += 1;
       asked.nth = this.#asks;
       asked.owed = false;
+      asked.again = "no";
       asked.came = { is: "read", value: answer };
     }
     return its;
   }
 
-  /** Asks again: everything; what is kept fresh; or what was not answered. What is known stands until the answer comes. */
-  refresh(which: "all" | "live" | "unanswered"): void {
+  /** Whether anything drawn here is from before the member's last act: none is; some is being read again; or some of it
+   *  could not be. */
+  get again(): Asked["again"] {
+    const here = [...this.#asked.values()].filter(({ drawn }) => drawn >= this.#drawing - 1).map(({ again }) => again);
+    return here.includes("missed") ? "missed" : here.includes("asked") ? "asked" : "no";
+  }
+
+  /** Whether the member has written something here that no act has taken. */
+  get holdsWords(): boolean {
+    return this.given.holdsWords || this.acts.holdsReason;
+  }
+
+  /** Asks again: everything; what is kept fresh; or what was not answered. What is known stands until the answer comes,
+   *  marked where it is asked because the member did something (`isAct`). */
+  refresh(which: "all" | "live" | "unanswered", isAct = false): void {
     for (const [name, asked] of this.#asked) {
       if (which === "live" && !asked.ask.live) continue;
       if (which === "unanswered" && !asked.owed) continue;
@@ -248,7 +285,10 @@ export class Instance {
       // What a screen asks is read just before it is drawn, and so counts as of the drawing before.
       const last = name.startsWith(NEEDS) ? this.#drawing : name.startsWith(EACH) ? this.#drawing - 1 : asked.drawn;
       if (asked.drawn < last) this.#asked.delete(name);
-      else void this.#ask(asked);
+      else {
+        if (isAct && asked.came?.is === "read") asked.again = "asked";
+        void this.#ask(asked);
+      }
     }
   }
 }

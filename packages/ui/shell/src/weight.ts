@@ -26,6 +26,12 @@ export const neverUndoneHere = (op: OpDescription): OpDescription => ({
       : { ...op.weight, neverUndone: true },
 });
 
+/** An op as it weighs where its screen asks no reason (`none`): one that is asked for a reason elsewhere says here
+ *  neither that it asks one nor that it is heavier than an act that is undone. */
+// canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible
+export const asAsked = (op: OpDescription, reason: "own" | "asked" | "none" | undefined): OpDescription =>
+  reason === "none" && op.weight?.rung === "reasoned" ? { ...op, weight: { ...op.weight, rung: "reversible" } } : op;
+
 /** Whether an act is done with once it is answered, so that its button is not ready again. */
 export const forGood = (op: Pick<OpDescription, "weight">): boolean =>
   ["terminal", "attested", "irreversible"].includes(shownWeight(op));

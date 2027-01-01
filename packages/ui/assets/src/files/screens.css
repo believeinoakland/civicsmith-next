@@ -2660,3 +2660,76 @@ body {
     overflow: auto;
   }
 }
+/* An act that opens at a row's end opens beneath the row's words, as wide as the row, and its button stays at the end. */
+.cs-row > .end:has(:is(.cs-reason, .cs-dialog)),
+.cs-row:has(> :is(.meta, .mk-small)) > .end:has(.cs-btn):has(:is(.cs-reason, .cs-dialog)) {
+  grid-row: auto;
+  grid-column: 1 / -1;
+}
+:root:root .cs-row > .end.end:has(:is(.cs-reason, .cs-dialog)) {
+  grid-column: 1 / -1;
+}
+.cs-row > .end:has(:is(.cs-reason, .cs-dialog)) .mk-actwrap {
+  display: grid;
+  justify-items: stretch;
+}
+.cs-row > .end:has(:is(.cs-reason, .cs-dialog)) .mk-actwrap > .cs-btn {
+  justify-self: end;
+}
+/* That the page is being read again is said beneath the work, which gives way to it at its foot: nothing in it moves, and
+   nothing of it is covered. */
+.cs-frame {
+  position: relative;
+  --reread: 32px;
+}
+.cs-frame.with-dock {
+  --reread: 52px;
+}
+.mk-reread {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  height: var(--reread);
+  margin: 0;
+  padding: 6px var(--s-5);
+  overflow: hidden;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--c-ink-2);
+  background: var(--c-ground);
+  border-top: var(--hair);
+}
+.mk-reread:empty {
+  height: 0;
+  padding: 0;
+  border: 0;
+}
+.cs-frame.cs-shell > .mk-reread {
+  grid-area: 3 / 2;
+}
+.cs-frame[data-frame="published"] > .mk-reread {
+  grid-area: 2 / 1;
+}
+.cs-frame > main:has(+ .mk-reread:not(:empty)) {
+  margin-bottom: var(--reread);
+}
+@media (min-width: 761px) {
+  .cs-frame.cs-shell.dock-left > .mk-reread {
+    grid-column: 3;
+  }
+}
+@media (max-width: 760px) {
+  .cs-frame.cs-frame {
+    --reread: 52px;
+  }
+  .cs-frame.cs-shell > .mk-reread {
+    grid-column: 1;
+    padding: 6px 16px;
+  }
+}
+@media print {
+  .mk-reread,
+  .mk-scrim {
+    display: none;
+  }
+}
