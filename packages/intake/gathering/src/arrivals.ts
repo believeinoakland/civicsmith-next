@@ -1,11 +1,12 @@
 // What a member states of a file they bring, as the filing it becomes.
-import type { DocumentFiling } from "@civicsmith/intake-capture";
+import type { DocumentFiling, WordsMalformed } from "@civicsmith/intake-capture";
 import { type HandOverAbsent, takeHandOver } from "@civicsmith/intake-member-sign-ins";
 import { compareInstants, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type CopyStated,
   isCopyStated,
+  isOfficeName,
   type Locator,
   type Observation,
   type ObservationMalformed,
@@ -42,11 +43,13 @@ function observedOf(
   tx: Transaction,
   ctx: CallContext,
   arrival: C.Arrival,
-): Outcome<Observed, C.ArrivalMalformed | HandOverAbsent> {
+): Outcome<Observed, C.ArrivalMalformed | WordsMalformed | HandOverAbsent> {
   const now = state.instant();
   switch (arrival.came) {
     case "given": {
-      const source = { source: "stated", giver: arrival.from } as const;
+      const { from, gave } = arrival;
+      if (gave === "office" && !isOfficeName(from)) return refuse("words_malformed");
+      const source = { source: "stated", giver: from, ...(gave !== undefined && { gave }) } as const;
       const at = (locator: Locator, asked: Instant | null) =>
         accept({ observed: { route: "upload", locator, source }, asked } as const);
       const { where } = arrival;
@@ -89,7 +92,7 @@ export function filingOf(
   tx: Transaction,
   ctx: CallContext,
   stated: C.FileStated,
-): Outcome<DocumentFiling, C.ArrivalMalformed | HandOverAbsent> {
+): Outcome<DocumentFiling, C.ArrivalMalformed | WordsMalformed | HandOverAbsent> {
   const seen = observedOf(state, tx, ctx, stated.arrival);
   if (!seen.ok) return seen;
   return accept({ ...PLAIN, ...statedBy(ctx, stated), ...seen.value });

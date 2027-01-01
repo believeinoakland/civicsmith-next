@@ -41,7 +41,11 @@ import {
   authoritiesHeld as authoritiesHeldImpl,
   authoritiesRecorded as authoritiesRecordedImpl,
 } from "./src/authorities.ts";
-import { isCopyStated as isCopyStatedImpl, observationSound as observationSoundImpl } from "./src/chain.ts";
+import {
+  isCopyStated as isCopyStatedImpl,
+  isOfficeName as isOfficeNameImpl,
+  observationSound as observationSoundImpl,
+} from "./src/chain.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import {
@@ -286,6 +290,9 @@ export type GivenAs = "office" | "person" | "no_one";
  *  asked, and where it isn't. It names nobody, so it stays with the receipt where the words leave it. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 export type StatedGiver = { readonly source: "stated"; readonly giver: string; readonly gave?: GivenAs };
+/** Whether words can be an office's name, as an office that gave something is stated: one line that isn't blank, of at most
+ *  200 characters. */
+export const isOfficeName: (words: string) => boolean = isOfficeNameImpl;
 /** A sender with no name, identified by the receipt the doorbell gave their knock: its id, never a secret of the
  *  sender's or a way to reach them. */
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt

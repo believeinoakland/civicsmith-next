@@ -509,6 +509,9 @@ export const isCopyStated = ({ copy, takenAt, left }: CopyStated): boolean =>
   new Set(left.map(({ what }) => what)).size === left.length &&
   (copy !== "as_sent" || left.length === 0);
 
+export const isOfficeName = (words: string): boolean =>
+  named(words) && [...words].length <= 200 && !/[\r\n\t\u2028\u2029]/u.test(words);
+
 /** Whether the giver stated, or the receipt given for an unnamed sender, is the handle of the member who brought the
  *  material in. */
 // canon:hpw9ba — The capturing member is never recorded as the source

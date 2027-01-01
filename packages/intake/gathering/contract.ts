@@ -110,6 +110,7 @@ import type {
   CopyStated,
   DirectingAct,
   EvidenceClass,
+  GivenAs,
   ImportedEdition,
   ObservationMalformed,
   PartOfRegister,
@@ -908,7 +909,9 @@ export type Arrival =
    *  custody of a paper or a disk held in hand; never both, since a paper is matched with a posted copy by
    *  `corroborateCopy` of `intake/review`. With neither (`null`) it is recorded as in hand, its custody being the words
    *  of `from`. Whoever sees the document reads all of it, so a giver to be kept unnamed is stated as the team is to
-   *  see them. */
+   *  see them. `gave` is who that was, where they were asked: an office or a public body, whose name `from` then is
+   *  (`isOfficeName` of `kernel/provenance`), a person, or nobody, since they took it from a public place. It is left
+   *  out where they weren't asked, and `intake/sources` says what follows from it. */
   // canon:170x29 — An upload requires the member's statement of where the file came from
   // canon:hpw9ba — The capturing member is never recorded as the source
   // canon:sp88mx — A document obtained in hand carries the issuing body's authority, and a member's cross-check against a posted copy corroborates it
@@ -916,6 +919,7 @@ export type Arrival =
       readonly came: "given";
       readonly from: string;
       readonly where: { readonly address: string } | { readonly custody: string } | null;
+      readonly gave?: GivenAs;
     }
   /** They fetched it in their own browser, under the ticket `intake/member-sign-ins` gave them, which is spent as the
    *  upload begins. `copy` is what the browser stated of the copy: whether it is the file as it was sent or a page as
