@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { CALCULATION_LIST_SCREEN_WORDS } from "./calculation-list-screens.ts";
 import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
@@ -14401,6 +14402,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof RECIPE_SCREEN_WORDS
     | keyof typeof STAYING_SCREEN_WORDS
     | keyof typeof SUBJECT_SCREEN_WORDS
+    | keyof typeof CALCULATION_LIST_SCREEN_WORDS
     | keyof typeof FIGURE_SCREEN_WORDS
     | keyof typeof TIME_SCREEN_WORDS
     | keyof typeof TIMELINE_SCREEN_WORDS
@@ -14431,6 +14433,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof RECIPE_SCREEN_WORDS &
   typeof STAYING_SCREEN_WORDS &
   typeof SUBJECT_SCREEN_WORDS &
+  typeof CALCULATION_LIST_SCREEN_WORDS &
   typeof FIGURE_SCREEN_WORDS &
   typeof TIME_SCREEN_WORDS &
   typeof TIMELINE_SCREEN_WORDS &
@@ -14457,6 +14460,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...RECIPE_SCREEN_WORDS,
   ...STAYING_SCREEN_WORDS,
   ...SUBJECT_SCREEN_WORDS,
+  ...CALCULATION_LIST_SCREEN_WORDS,
   ...FIGURE_SCREEN_WORDS,
   ...TIME_SCREEN_WORDS,
   ...TIMELINE_SCREEN_WORDS,

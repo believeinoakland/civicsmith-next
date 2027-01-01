@@ -33,10 +33,10 @@ export const FIGURE_SCREEN_WORDS = {
   },
   "screen.money.parted-by": { en: "Parted from it by {member}" },
   "screen.money.sum-not-found": {
-    en: "{count} of the figures counted here weren't found as entered in the words cited for them. The result rests on what members entered.",
+    en: "{count} of the figures counted here, or the figures they were read from, weren't found as entered in the words cited for them. The result rests on what members entered.",
   },
   "screen.money.sum-not-found-one": {
-    en: "One of the figures counted here wasn't found as entered in the words cited for it. The result rests on what a member entered.",
+    en: "One of the figures counted here, or the figure it was read from, wasn't found as entered in the words cited for it. The result rests on what a member entered.",
   },
   "screen.money.tie": { en: "Tie it to this event" },
   "screen.money.tie-back": { en: "Take this back" },
