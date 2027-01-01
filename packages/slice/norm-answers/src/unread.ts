@@ -6,8 +6,10 @@ import { sql } from "@civicsmith/kernel-store";
 import type { ActHeld } from "./act.ts";
 import { countsHere } from "./counts.ts";
 import { holdsAll, mayHold, placesIn, searchedIn } from "./found.ts";
+import { isJoined, knewAct } from "./known.ts";
 import { asksOf, lookLaid } from "./laid.ts";
 import type { ListHeld } from "./list.ts";
+import type { Working } from "./outcome.ts";
 import { type Pair, pairsOfAct } from "./spelling.ts";
 import { documentsLaid, documentsLeft, isTerm, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -27,15 +29,23 @@ export const mayBe = (state: State, document: string, kinds: readonly Settling[]
 /** What ties documents to an act by the record: that they attest it, or were laid in this project for it, by question. */
 export type Tied = (question: string) => readonly string[];
 /** What was laid under another norm, portion or office of the same act, before a question of the same list, or before one
- *  that the list asks no more, which bears on any. One that only gave a look its terms was laid before none. */
+ *  that the list asks no more, which bears on any. One that only gave a look its terms was laid before none. For a call
+ *  (`told`) what was laid for an event that it didn't know then is left out. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-export function tiedTo(state: State, { project, event }: Pair, { ref, list }: ListHeld, act: ActHeld): Tied {
+export function tiedTo(
+  state: State,
+  { project, event }: Pair,
+  { ref, list }: ListHeld,
+  act: ActHeld,
+  told: CallContext | null = null,
+): Tied {
   const asked = new Set(list.questions.map(({ question }) => question));
   const laid = pairsOfAct(state, project, event).flatMap(({ pair }) =>
     state
       .rows(
-        sql`SELECT DISTINCT l.question, d.document FROM ${LAID} l JOIN ${LAID_DOCUMENT} d ON d.laid = l.laid WHERE l.pair = ${pair} AND l.list = ${ref.list} AND d.slot NOT LIKE 'term:%'`,
+        sql`SELECT DISTINCT l.question, l.act, d.document FROM ${LAID} l JOIN ${LAID_DOCUMENT} d ON d.laid = l.laid WHERE l.pair = ${pair} AND l.list = ${ref.list} AND d.slot NOT LIKE 'term:%'`,
       )
+      .filter(({ act: laidBy }) => told === null || knewAct(state, told, String(laidBy)))
       .map((row) => ({ question: String(row.question), document: String(row.document) })),
   );
   return (question) => [
@@ -107,4 +117,17 @@ export function unreadFor(
   return [...new Set([...tied(key), ...outs.flatMap(({ documents }) => documents)])]
     .filter((one) => !laid.has(one) && counts(one) && mayBe(state, one, kinds) && !isOut(one))
     .sort();
+}
+/** The documents tied to an act for that alone, that they were laid under another norm, portion or office for an event that
+ *  was joined to this one and that the call didn't know then: that one is of this act would tell that the two are one. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function tiesUntold(state: State, ctx: CallContext, working: Working): ReadonlySet<string> {
+  if ("none" in working || ctx === state.given.whole() || !isJoined(state, working.pair.event)) return new Set();
+  const { pair, list, act, rows } = working;
+  const tied = (told: CallContext | null) => {
+    const by = tiedTo(state, pair, list, act, told);
+    return list.list.questions.flatMap(({ question }) => by(question));
+  };
+  const told = new Set([...tied(ctx), ...rows.leftOut.flatMap((one) => documentsLeft(rows, one))]);
+  return new Set(tied(null).filter((one) => !told.has(one)));
 }

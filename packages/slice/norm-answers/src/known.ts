@@ -13,7 +13,7 @@ import type { State } from "./state.ts";
 import { ACT } from "./tables.ts";
 
 /** Whether another event was joined into the one that an id names; of one that nothing holds now, as if it were. */
-const isJoined = (state: State, event: string): boolean =>
+export const isJoined = (state: State, event: string): boolean =>
   onceHeld(state, `joined ${event}`, () => {
     const read = eventOf(state.given.time, state.given.whole(), event);
     return !read.ok || read.value.aliases.some((one) => one.startsWith("EVT-"));

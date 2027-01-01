@@ -32,7 +32,7 @@ import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { ACT_DAYS, outcomeOf, partOf, RULE, type Working, workingOf } from "./outcome.ts";
-import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
+import { bearingOnAny, documentsHad, isTiedUntold, normShown } from "./reading.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
@@ -183,6 +183,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const reads = outcomeOf(working);
     const part = partOf(working);
     const rests = [...new Set([pair.norm, ...bearingOnAny(working)])];
+    const own = ownSight(state, pair.project);
     return {
       reads,
       part,
@@ -193,7 +194,10 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       })),
       rests: rests.map(idOf),
       rested: documentsHad(state, working).map(idOf),
-      toldToAll: tellsProject(state, pair.project, rests) && knowsOf(state, ownSight(state, pair.project), pair),
+      toldToAll:
+        tellsProject(state, pair.project, rests) &&
+        knowsOf(state, own, pair) &&
+        !isTiedUntold(state, { ctx: own }, working),
       mark: markOf(state, working),
     };
   };
