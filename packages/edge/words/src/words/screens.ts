@@ -28,6 +28,7 @@ import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
 import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
+import { WENT_SCREEN_WORDS } from "./went-screens.ts";
 import { WIZARD_SCREEN_WORDS } from "./wizard-screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
@@ -14402,6 +14403,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof FIGURE_SCREEN_WORDS
     | keyof typeof TIME_SCREEN_WORDS
     | keyof typeof TWICE_SCREEN_WORDS
+    | keyof typeof WENT_SCREEN_WORDS
     | keyof typeof WIZARD_SCREEN_WORDS
     | keyof typeof OUTSIDE_SCREEN_WORDS]?: never;
 };
@@ -14430,6 +14432,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof FIGURE_SCREEN_WORDS &
   typeof TIME_SCREEN_WORDS &
   typeof TWICE_SCREEN_WORDS &
+  typeof WENT_SCREEN_WORDS &
   typeof WIZARD_SCREEN_WORDS &
   typeof OUTSIDE_SCREEN_WORDS = {
   ...INSIDE_SCREEN_WORDS,
@@ -14454,6 +14457,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...FIGURE_SCREEN_WORDS,
   ...TIME_SCREEN_WORDS,
   ...TWICE_SCREEN_WORDS,
+  ...WENT_SCREEN_WORDS,
   ...WIZARD_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
 };

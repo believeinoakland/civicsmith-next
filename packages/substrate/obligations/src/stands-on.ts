@@ -3,7 +3,8 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
-import { type EventId, eventOf, isDayUnfound } from "@civicsmith/substrate-time";
+import { concernsWithdrawn } from "@civicsmith/substrate-money";
+import { type EventId, eventOf, eventWithdrawn, isDayUnfound } from "@civicsmith/substrate-time";
 import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
@@ -18,7 +19,9 @@ import {
   dueOf,
   eventRests,
   eventTrigger,
+  factDate,
   governingMatch,
+  isByWithdrawn,
   matchDate,
   setOffOn,
   timedFromTrigger,
@@ -55,10 +58,18 @@ export function standsOnRead(
   const take = (ids: readonly string[]): void => {
     for (const id of ids) on.add(id);
   };
+  // Of an event of which the call sees only what was withdrawn, the papers by which it saw it too: whoever sees that event
+  // by another paper reads otherwise, and would learn here that one that they can't see was withdrawn.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const takeEvents = (ids: readonly string[]): void => {
+    take(ids);
+    for (const id of ids) take(eventWithdrawn(state.time, ctx, id).flatMap(({ documents }) => documents));
+  };
   const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
     if (source.kind !== "norm" && source.kind !== "court") return;
     const behind = forceBehind(state, ctx, { source, obligor }, read, asked, withEnd);
-    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn]);
+    take([...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event)]);
+    takeEvents(behind.withdrawn);
     take(portionsIn(state, ctx, behind.portions));
   };
   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
@@ -82,6 +93,13 @@ export function standsOnRead(
       const documents = factIn(state, ctx, fact);
       take(documents.length === 0 ? [fact] : documents);
     }
+  };
+  // What a payment was made by has no day where an event that says it was withdrawn.
+  const takePayment = (facts: NonNullable<NonNullable<Occurrence["match"]>["payment"]>): void => {
+    takeFacts(facts);
+    for (const fact of facts)
+      if (factDate(state, ctx, fact).isWithdrawn === true)
+        takeEvents(concernsWithdrawn(state.money, ctx, fact).map(({ event }) => event));
   };
   // Whoever doesn't see a line by which a due date was counted, or the day by which one was passed over, may read another.
   const takeLines = (trigger: Occurrence["trigger"]): void => {
@@ -138,16 +156,16 @@ export function standsOnRead(
     const of = { obligation, trigger, resting };
     const over = matchTakenBack === undefined ? [] : governingMatch(state, ctx, of, matchTakenBack.at).over;
     for (const { event, payment } of over) {
-      if (event !== null) take([event]);
-      takeFacts(payment ?? []);
+      if (event !== null) takeEvents([event]);
+      takePayment(payment ?? []);
     }
     if (match !== null) {
       for (const one of matchDate(state, ctx, match).from) {
         takeDated(one);
         takeGiving(one.event);
       }
-      if (match.event !== null) take([match.event]);
-      takeFacts(match.payment ?? []);
+      if (match.event !== null) takeEvents([match.event]);
+      takePayment(match.payment ?? []);
     }
     // What an exception excuses is so whenever it was due.
     if (!("nothingOwed" in due) && match?.exception == null) takeLines(trigger);
@@ -166,6 +184,11 @@ export function standsOnRead(
               ? [first]
               : [];
       take(counted.map(({ calculation }) => calculation));
+      // One that would say that the duty was met, but for an event withdrawn, says so to whoever sees that event still.
+      for (const { calculation, withdrawn = [] } of mayCount.filter(isByWithdrawn)) {
+        take([calculation]);
+        takeEvents(withdrawn);
+      }
     }
     // Of what was matched before an event had a paper, or was one with another, whoever sees that alone is told nothing.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

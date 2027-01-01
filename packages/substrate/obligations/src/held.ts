@@ -14,7 +14,15 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForceTurns, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
-import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import {
+  type Event,
+  type EventId,
+  eventOf,
+  knownBy,
+  type LimitedTo,
+  limitedTo,
+  seenOrGone,
+} from "@civicsmith/substrate-time";
 import type {
   InForceRead,
   Matter,
@@ -28,7 +36,6 @@ import type {
 } from "../contract.ts";
 import { type Behind, clauseKey, dueInTextOf } from "./behind.ts";
 import { answerFor, type Owed } from "./displaced.ts";
-import { ownIds, wasSeen } from "./event-keys.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
 import { usesRemoved } from "./matched.ts";
 import { passagesRemoved, whyRemoved } from "./removed.ts";
@@ -335,7 +342,7 @@ export function usesSeen(
     const isLinked = Number(row.linked) === 1;
     // Of two that were joined, what was done of one before that is told to whoever knew that one.
     const isJoined = event.aliases.some((one) => one.startsWith("EVT-"));
-    const isTold = () => ownIds(state, ctx, named).includes(named) || wasSeen(state, ctx, named, text(row.made_at));
+    const isTold = () => knownBy(state.time, ctx, named as Id<string>, text(row.made_at) as Instant).length > 0;
     if (isJoined && !((isLinked || out.has(event.id)) && isTold())) continue;
     const act = {
       linked: isLinked,

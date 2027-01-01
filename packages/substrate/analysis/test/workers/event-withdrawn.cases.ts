@@ -142,7 +142,7 @@ export const Cases = casesObject({
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a calculation that met a duty stays once the event was withdrawn at which the duty's rule began, and doesn't say any more that it was met":
+  "a calculation that met a duty stays once the event was withdrawn at which the duty's rule began, and doesn't say any more that it was met, naming the vote":
     async (s) => {
       const w = await world(s);
       const harbour = await entity(w, "body", "Harbour Board");
@@ -185,12 +185,13 @@ export const Cases = casesObject({
         return value(occurrenceEvidence(w.analysis)(w.ctx.ann, ask)).evidence.map((one) => [
           one.calculation,
           one.meets,
+          one.withdrawn,
         ]);
       };
-      assert.deepEqual(says(), [[id, true]]);
+      assert.deepEqual(says(), [[id, true, undefined]]);
       await wrote(w, withdrawEvent, { event: vote, reason: "I read the wrong line." });
-      assert.deepEqual(says(), [[id, null]]);
+      assert.deepEqual(says(), [[id, null, [vote]]]);
       await wrote(w, bringEventBack, { event: vote });
-      assert.deepEqual(says(), [[id, true]]);
+      assert.deepEqual(says(), [[id, true, undefined]]);
     },
 });

@@ -44,6 +44,7 @@ import type {
   OccurrenceEvidence,
   PassageUndetermined,
 } from "@civicsmith/substrate-obligations";
+import { type EventId, knownBy } from "@civicsmith/substrate-time";
 import type {
   Calculation,
   CalculationId,
@@ -79,7 +80,7 @@ import {
   STALING_ID,
 } from "./declare.ts";
 import { documentsBehind } from "./documents.ts";
-import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
+import { evidenceOf, keepEvidence, keyKnown, keysOf, type Started, startedSeen } from "./evidence.ts";
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import {
   bindInput,
@@ -171,15 +172,13 @@ const evidenceSeen = (state: AnalysisState, ctx: CallContext, row: Row): readonl
     .rows(
       sql`SELECT obligation, occurrence, started FROM ${CALC_EVIDENCE} WHERE calculation = ${text(row.id)} ORDER BY write_order`,
     )
-    .filter(
-      (one) =>
-        state.sees(ctx, text(one.obligation)) &&
-        startedSeen(state, ctx, one.started === null ? null : json<Started>(one.started), text(row.made_at) as Instant),
-    )
-    .map((one) => ({
-      obligation: text(one.obligation) as EvidenceOf["obligation"],
-      occurrence: text(one.occurrence) as EvidenceOf["occurrence"],
-    }));
+    .flatMap((one) => {
+      const obligation = text(one.obligation) as EvidenceOf["obligation"];
+      const started = one.started === null ? null : json<Started>(one.started);
+      if (!state.sees(ctx, obligation) || !startedSeen(state, ctx, started, text(row.made_at) as Instant)) return [];
+      const occurrence = text(one.occurrence) as EvidenceOf["occurrence"];
+      return [{ obligation, occurrence: keyKnown(state, ctx, obligation, { occurrence, started }) }];
+    });
 
 /** Creates a calculation, evaluated at once, its results stored under the result key, as the member's act. */
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
@@ -876,18 +875,31 @@ export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id
 }
 
 /** The source obligations' `registerOccurrenceEvidence` is filled with: the accepted calculations naming the
- *  occurrence as what they measure, that the call may see whole, each with the date its terms state it measures; and what
+ *  occurrence as what they measure, by its key, or by that of an event joined since into the one that sets it off, for
+ *  whoever knew that; that the call may see whole, each with the date its terms state it measures; and what
  *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:tnxf4b — The removal of cited material is never silent
 export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
   return (ctx, ask): Outcome<EvidenceRead, ForeignCode> => {
-    const rows = state
-      .serve()
-      .rows(
-        sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${ask.occurrence} IS NULL OR e.occurrence = ${ask.occurrence}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
-      );
+    state.serve();
+    const keys = ask.occurrence === null ? null : keysOf(state, ctx, ask);
+    const named = (key: string | null, by: Id<string> | null): readonly Row[] =>
+      state
+        .rows(
+          sql`SELECT DISTINCT c.* FROM ${CALC_EVIDENCE} e JOIN ${CALCULATION} c ON c.id = e.calculation WHERE (${key} IS NULL OR e.occurrence = ${key}) AND e.obligation = ${ask.obligation} AND c.accepted_by IS NOT NULL ORDER BY c.seq`,
+        )
+        .filter((row) => by === null || knownBy(state.time, ctx, by, text(row.made_at) as Instant).length > 0);
+    // One may be named under two of the keys.
+    const rows = [
+      ...new Map(
+        (keys === null ? named(null, null) : [...keys].flatMap(([key, by]) => named(key, by))).map((row) => [
+          text(row.id),
+          row,
+        ]),
+      ).values(),
+    ].sort((a, b) => Number(a.seq) - Number(b.seq));
     const evidence: MeasuredEvidence[] = [];
     for (const { id } of ask.occurrence === null ? [] : rows) {
       const row = calculationRow(state, ctx, text(id));
@@ -899,19 +911,25 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const stale = staleBy(state, ctx, text(row.id));
       // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
       const isDoubted =
-        meets !== false && stale.length > 0 && stale.every((by) => by === "limit" || by === "withdrawn");
+        meets !== false && stale.length > 0 && stale.every(({ by }) => by === "limit" || by === "withdrawn");
+      const isCurrent = isDoubted || stale.length === 0;
       // Nor does the pass have to come first where the portion that it was measured against was withdrawn, or an event that
       // it rests on.
+      const withdrawn =
+        meets === true && isCurrent
+          ? [
+              ...new Set([...restsOnWithdrawn(state, ctx, text(row.id)), ...stale.flatMap(({ events }) => events)]),
+            ].sort()
+          : [];
       const isWithdrawn =
-        meets === true &&
-        (withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0 ||
-          restsOnWithdrawn(state, ctx, text(row.id)));
+        meets === true && (withdrawn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
       evidence.push({
         calculation: text(row.id) as Id<string>,
         when: json<Terms>(row.terms).measuresOn,
         grade: gradeSeen(state, ctx, row).grade,
-        current: isDoubted || stale.length === 0,
+        current: isCurrent,
         meets: isDoubted || isWithdrawn ? null : meets,
+        ...(withdrawn.length === 0 ? {} : { withdrawn }),
         ...stalingsTold(state, ctx, text(row.id), meets),
       });
     }
@@ -985,15 +1003,15 @@ const isOfAll = (ctx: CallContext): boolean => ctx.class === "scheduler" && ctx.
 /** By what a cause that concerns a call makes a calculation stale to it now: its figures; whether its target's norm stands,
  *  and no figure; or anything else, as a supersession. */
 type MarkedBy = "figures" | "limit" | "other";
-/** The same, with its figures told apart where they may read otherwise since an event was withdrawn. */
-type StaleBy = MarkedBy | "withdrawn";
+/** The same, with its figures told apart where they may read otherwise since events were withdrawn, and these. */
+type StaleBy = { readonly by: MarkedBy | "withdrawn"; readonly events: readonly EventId[] };
 
-/** Whether a cause is a mark that figures read otherwise, which they may since an event was withdrawn: as whoever it
- *  concerns saw that event. So a mark of who never saw one stays what it was, and nothing tells them of the withdrawal. */
+/** Of a cause that is a mark that figures read otherwise, the events since whose withdrawal they may, as whoever it
+ *  concerns saw those; none of any other cause. So a mark of who never saw one stays what it was, and nothing tells them of the withdrawal. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:8ghvb1 — Undetermined is a first-class answer
-function isByWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string, by: Cause["by"]): boolean {
-  if (by === null || !by.startsWith(JUDGED)) return false;
+function byWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string, by: Cause["by"]): readonly EventId[] {
+  if (by === null || !by.startsWith(JUDGED)) return [];
   const [mark] = state.rows(sql`SELECT calculation FROM ${STALED} WHERE id = ${by.slice(JUDGED.length)}`);
   const concerned = isOfAll(ctx) ? concernedBy(state, by) : null;
   const reader = concerned === null ? ctx : within(ctx, concerned.set);
@@ -1036,7 +1054,9 @@ function staleBy(state: AnalysisState, ctx: CallContext, calculation: string): r
   const readNow = marksRead(state, ctx);
   return stalingsOf(state, calculation).flatMap(({ by, lapsed }): StaleBy | readonly [] => {
     const is = lapsed === null && (by === null || causeSeen(state, ctx, by)) ? readNow(by) : null;
-    return is === "figures" && isByWithdrawn(state, ctx, calculation, by) ? "withdrawn" : (is ?? []);
+    if (is === null) return [];
+    const events = is === "figures" ? byWithdrawn(state, ctx, calculation, by) : [];
+    return { by: events.length > 0 ? "withdrawn" : is, events };
   });
 }
 
@@ -1286,7 +1306,7 @@ function stalingsTold(
     if (by === null || isWhole || holds(by)) told.set(by, lapsed === null);
   const isForAll = (by: string | null) => isWhole && by !== null && holds(by) && holds(by, outside);
   const said = meets === false ? undefined : { meets };
-  const isDoubt = (by: Cause["by"]) => isOfLimit(state, by) || isByWithdrawn(state, ctx, calculation, by);
+  const isDoubt = (by: Cause["by"]) => isOfLimit(state, by) || byWithdrawn(state, ctx, calculation, by).length > 0;
   const limits = new Set(said === undefined ? [] : [...told.keys()].filter(isDoubt));
   const stalings: NonNullable<MeasuredEvidence["stalings"]>[number][] = [...told].map(([by, stands]) => ({
     ...{ by: isForAll(by) ? null : by, stands },

@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { type Event, type EventId, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
+import { type Event, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
@@ -159,11 +159,4 @@ export const ownIds = (state: ObligationsState, ctx: CallContext, event: string)
 export function keyWritten(state: ObligationsState, ctx: CallContext, of: Occurring): OccurrenceKey {
   const [own] = joinedInto(of).length === 0 ? [] : ownIds(state, ctx, of.trigger.ref);
   return keyOf(of, own);
-}
-
-/** The id that a match of the call's names its event by: the one given, or, where the call saw nothing of that before
- *  another was joined into it, that other's, so that it has its match still once the two are parted again. */
-export function eventWritten(state: ObligationsState, ctx: CallContext, event: string): EventId {
-  const own = ownIds(state, ctx, event);
-  return (own.includes(event) ? event : (own[0] ?? event)) as EventId;
 }

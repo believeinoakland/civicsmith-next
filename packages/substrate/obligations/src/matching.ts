@@ -1,14 +1,14 @@
 // A member's match of an occurrence, recorded beside the obligation and never in its place.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, sql } from "@civicsmith/kernel-store";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventKnownAs, eventOf } from "@civicsmith/substrate-time";
 import type { Match, MatchTakenBack, ObligationId } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
-import { asStands, eventWritten, keptUnder, keyWritten } from "./event-keys.ts";
+import { asStands, keptUnder, keyWritten } from "./event-keys.ts";
 import { hypothesisFence } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
@@ -99,7 +99,7 @@ export async function matchRun(
         seq,
         occurrence: governs?.row ? keptUnder(governs.row) : keyWritten(state, ctx, of),
         version: Number(held.row.version),
-        event: a.event === null ? null : eventWritten(state, ctx, a.event),
+        event: a.event === null ? null : eventKnownAs(state.time, ctx, a.event as Id<string>),
         exception: a.exception,
         payment: a.payment === null ? null : JSON.stringify([...new Set(a.payment)]),
         reason,

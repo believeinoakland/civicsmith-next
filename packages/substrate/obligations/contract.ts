@@ -342,7 +342,7 @@ export type EvidenceAgain = (ctx: CallContext, calculation: Id<string>) => void;
 /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
  *  one per name; the root gives `substrate/analysis`' `occurrenceEvidence`, as `analysis`. It counts only where no
  *  member's match governs: as a match where it meets the duty's own rule; where that can't be told, what would be overdue
- *  is undetermined (`measure_not_judged`). `again` is asked of stale evidence before a change is kept. */
+ *  is undetermined (`measure_not_judged`, or `event_withdrawn`). `again` is asked of stale evidence before a change is kept. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:dhg5qm — What each dimension supplies to an obligation
 export const registerOccurrenceEvidence: (
@@ -916,12 +916,12 @@ export const occurrenceAt: (
  *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
  *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
- *  matched to it, with what dates that, and a paper that each event had as it was matched; the documents and events of the lines that its due date was counted by; and the
- *  calculation that counted as its evidence. A money fact whose document
+ *  matched to it, with what dates that, and a paper that each event had as it was matched; of an event of which the
+ *  call sees only what was withdrawn, those papers too; the documents and events of the lines that its due date was
+ *  counted by; and each calculation that counted, or would have but for such an event. A money fact whose document
  *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
- *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes the source's
- *  answer for those days (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and
- *  `null`. Read by `substrate/datasets`, whose tables are shown to others later. */
+ *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes that answer
+ *  (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and `null`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export const standsOn: (
