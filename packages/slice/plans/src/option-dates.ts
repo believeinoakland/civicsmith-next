@@ -10,6 +10,7 @@ import { type ClockHeld, courseOf, isDateUnfound, takeReminder } from "@civicsmi
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
+import { eventKnownAs } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { type DateHeld, type Named, type OptionHeld, type PlanRows, rowsOf, type StatesHeld } from "./rows.ts";
@@ -58,9 +59,10 @@ const isHidden = (rows: PlanRows, eyes: Eyes, id: string): boolean =>
   !eyes.sees({ kind: "document", id }, rows) &&
   (eyes.tellsOfSource(id) || thingsSeen(eyes.state.given.stances, eyes.ctx, [id as Id<string>])[0] !== "gone");
 
-/** When a date was first stated with the basis that it has: a version written since that left the basis as it was tells
+/** When a date was last given the basis that it has: a version written since that left the basis as it was tells
  *  nothing of who knew the event it names, as whoever wrote it may not see that basis. */
-export function statedAt(rows: PlanRows, { date, basis }: Pick<DateHeld, "date" | "basis">): Instant {
+export function statedAt(rows: PlanRows, { date, basis, stated }: DateHeld): Instant {
+  if (stated !== undefined) return rows.act(stated).at;
   const isSo = (one: DateHeld) => one.date === date && JSON.stringify(one.basis) === JSON.stringify(basis);
   for (const [act, { dates }] of rows.stated) if (dates.some(isSo)) return rows.act(act).at;
   throw new TypeError("plans: a date is held that no act stated");
@@ -172,6 +174,16 @@ const uncited = (date: DueDate): DueDate =>
     ? ({ ...date, trace: { ...date.trace, citation: null } } as DueDate)
     : date;
 
+/** A basis with the event that it names by the id that the call knows it by, since another would tell that one was joined
+ *  to it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function asKnown({ state, ctx }: Eyes, basis: DateHeld["basis"]): DateHeld["basis"] {
+  const event = eventOf(basis);
+  if (event === null) return basis;
+  const known = eventKnownAs(state.given.time, ctx, event as Id<string>);
+  return ("precedes" in basis ? { ...basis, precedes: known } : { ...basis, anchor: { event: known } }) as typeof basis;
+}
+
 /** The basis of a date as a call may see it, `null` where it names something withheld or its words are gone. */
 export function basisShown({ rows, eyes }: Door, date: DateHeld, withheld: Withheld) {
   const { basis, why: at } = date;
@@ -181,7 +193,7 @@ export function basisShown({ rows, eyes }: Door, date: DateHeld, withheld: Withh
   if (!whole || why?.gone === "source") withheld.note();
   const its =
     basis.basis !== "dependency" ? basis : why === null || why.words === null ? null : { ...basis, why: why.words };
-  return { whole, basis: (whole ? its : null) as C.OptionDate["basis"] };
+  return { whole, basis: (whole && its !== null ? asKnown(eyes, its) : null) as C.OptionDate["basis"] };
 }
 
 /** A date as a call reads it. Its reminder is the caller's own, there or here, and none is told to a call that a

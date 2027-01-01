@@ -56,5 +56,15 @@ export const Cases = casesObject({
     const same = [{ date: date?.date ?? null, says: words("We write"), basis: null }];
     await writes(w, plan.plan, option([plan.about[0]?.matter ?? ""], { dates: same }), made.option, "bo");
     assert.deepEqual(await now(), expected);
+    // Given again by who knows it, it is of the one meeting, which each is told by the id that they know.
+    w.clock.advance(60_000);
+    const again = [{ date: date?.date ?? null, says: words("We write"), basis }];
+    await writes(w, plan.plan, option([plan.about[0]?.matter ?? ""], { dates: again }), made.option, "ann");
+    const from = async (who: Who) => {
+      const its = (await read(w, plan.plan, made.option, who)).dates[0]?.basis;
+      return its != null && "precedes" in its ? its.precedes : null;
+    };
+    assert.deepEqual([await from("ann"), await from("bo")], [hidden, open]);
+    assert.deepEqual(await told("bo"), [true, true]);
   },
 });

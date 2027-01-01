@@ -147,13 +147,15 @@ export type ToHeld =
   | { readonly is: "undetermined"; readonly why: WordsAt };
 /** A date an option hangs on. The words inside a dependency's basis stand by themselves (`why`), and `basis` holds none
  *  in their place. `dayMissing`: the passage its basis cites was found not to give its day, as that was
- *  written or, in an option's latest version, at a round since (`DAY_READ`). */
+ *  written or, in an option's latest version, at a round since (`DAY_READ`). `stated`: the act that gave its basis, where
+ *  one gave it once the date was there. */
 export type DateHeld = {
   readonly date: string;
   readonly says: WordsAt;
   readonly basis: ClockBasis;
   readonly why: WordsAt | null;
   readonly dayMissing?: true;
+  readonly stated?: C.PlanActId;
 };
 /** Where an option came from. Of a proposal, its text stands in the slot `proposed` of the act that adopted it. One adopted
  *  before `at` and `left` were kept has neither: it was proposed by when it was adopted, and nothing in it counts as left
