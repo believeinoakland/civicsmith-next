@@ -37,8 +37,8 @@
 // has ended none is told; reopened, one that passed meanwhile is told, once. Each call is told by the day it reads itself.
 //
 // Rule: a day that isn't in the words cited for it. Whether the passage that a date cites gives its day, or any paper the
-// day of the event it goes by, is asked at each read; and that a cited passage didn't give it as the date was stated is
-// kept with the date. Where it is found that none does, or the
+// day of the event it goes by, is asked at each read; and that a cited passage didn't give it, as the date was stated or at
+// a later look of the consumer's while it is open, is kept with the date, until a look finds that the passage gives it. Where it is found that none does, or the
 // record holds the paper that the date cites no more, so that nobody can look, the day stays, as a member entered it, and
 // is marked; and nobody is told that it passed. That holds too of a day that the paper gave while it was held. Where that
 // can't be told now of a paper still held, as while a scan holds the file, a date goes by what was kept; where nothing was,
@@ -343,7 +343,8 @@ export type ActionDatesStart = {
 
 /** What this package registers with the scheduler: `action-dates`. It notes once that a pending date passed, waking
  *  at the earliest that will; and it looks again, once a day at most and ever more seldom once nothing is to be told,
- *  while what an open date is counted by may move it with nobody told. It notes too what a case's record of actions
+ *  while what an open date is counted by may move it with nobody told. At a look it keeps whether the passage that the
+ *  date cites gives its day, where that can be told. It notes too what a case's record of actions
  *  takes from the profile, once that has changed. It decides nothing: whether a date is overdue is worked out at each
  *  read. It takes a bounded batch a firing, writes what it found before it moves its position, doubles nothing on a
  *  second run, and wants no wake with nothing to do. It makes no request to an outside host and asks no AI. */

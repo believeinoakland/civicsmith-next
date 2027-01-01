@@ -79,6 +79,7 @@ What goes through states, and which one place answers each fact, stand at the he
 - An act given no reading of the plan is run by `actAdding`, whose refusals have no `plan_moved`.
 - What an option states is judged over what it stated before: a part given as `null` that the call may not see stays as it was.
 - Whatever leaves an option or a phase with no row in `baseline` makes work for the consumer, which notes how it stands and marks nothing: an option taken up from a proposal, and all of them in a copy put back.
+- Whether the passage that an option's date cites gives its day is asked at each read. That it doesn't is kept in the version's `states` as it is written, and in `day_read` as the daily round finds another answer than is kept (`noteDays`); what is kept holds where the text can't tell. No read keeps anything.
 - The consumer asks first what must be waited for, and compares inside its transaction only where nobody wrote to the plan since. A mark names what the change turned on (`Named`), so a new kind of change says what a call must see to be given it.
 - `Eyes` of a call and those of the whole record (`wholeDoor`) never mix: the first for what is shown, the second for what is compared.
 - Where a plan stands is told in two steps, now and of a closed plan alike: `gathered` names what each word turned on, and `standsTold` asks the reader's sight of all of it. So a word added there is given what it turned on, and holds none of a member's words.
