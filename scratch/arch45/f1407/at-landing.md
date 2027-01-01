@@ -6,3 +6,5 @@ Items 1406 and 1407, by Arch #45 (held against claude/sm-b30-ai f41a843be7). The
 - Reading the results: a13, a16, a33, a50 take "some" alone; report a miss there apart. a10, a16, a17, a19, a33, a64 have a "No ..." line behind a needed one: compare first with last.
 - Told to Port B #31 (17:3x UTC): count days with "some" too; trace the filler line shown behind a right one.
 - NEWER, 18:00 UTC: trial branch at cf1e28b8c6, set 6a8b252d96578eac441f930c5ce0f3c2ff37b13bd422efecf1ed6752aab7c37e (set-2, keys of a13 a16 a33 a34 a50 "all" alone; papers and questions as before). `filler` and `causes` in results.json. 74 to 79 calls likely. The product's head then: claude/sm-b30-ai 5a0fdc1977.
+- With the next record: SUMMARY.md, **Cases**, still says "until you answer qck0b90w8"; by item 1403 it is Bob's ruling. Mend it.
+- 1396/1397 are recorded: pull request 1480. After the reset: the 88 notices on 8vc2p7, s9p9w3, e7r034 with what 1396's folds raised.
