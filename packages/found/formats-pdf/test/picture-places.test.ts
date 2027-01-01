@@ -67,13 +67,14 @@ test("nothing is told of a picture that may be hidden or covered", async () => {
     { content: `/OC /L BDC EMC ${WHOLE}` },
     over("/Subtype /Link /Rect [0 0 600 800] /AP << /N 21 0 R >>"),
     { ...over(`${stamp} /Rect [0 500 600 800]`), content: "600 0 0 400 0 0 cm /I Do" },
-    // Not known: a soft mask, seen through, a state nobody finds, a layer, painted over, and a stamp on it.
+    // Not known: a soft mask, seen through, a state nobody finds, a layer, painted over, and a stamp or a typed note on it.
     { content: `/M gs ${WHOLE}` },
     { content: `/T gs ${WHOLE}` },
     { content: `/Lost gs ${WHOLE}` },
     { content: `/OC /L BDC /Span << >> BDC EMC ${WHOLE} EMC` },
     { content: `q ${WHOLE} Q 9 9 99 99 re f` },
     over(`${stamp} /Rect [10 10 90 90]`),
+    over("/Subtype /FreeText /Rect [10 10 90 90]"),
   ];
   assert.deepEqual(
     (await placed(pages))?.map(({ page }) => page),

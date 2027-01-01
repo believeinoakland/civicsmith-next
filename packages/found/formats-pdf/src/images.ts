@@ -95,7 +95,8 @@ function isLaidOver(doc: PdfDoc, pageMap: PdfDictMap, seen: Rect): boolean {
     const map = doc.dictOf(one);
     if (map === null) return true;
     const subtype = nameOfIn(doc, map.Subtype);
-    if (map.AP === undefined || (subtype !== null && LEAVES_SEEN.has(subtype))) return false;
+    // One that states no look of its own is drawn by its viewer.
+    if (subtype !== null && LEAVES_SEEN.has(subtype)) return false;
     const rect = inheritedBox(doc, map, "Rect");
     return rect === null || rectArea(clipRect(rect, seen)) > 0;
   });

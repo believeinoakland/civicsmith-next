@@ -602,7 +602,7 @@ async function pageOf(
   for (const k in page) if (!PAGE_DROPPED_KEYS.has(k)) pageMap[k] = page[k]!;
   for (const k of PAGE_INHERITED_KEYS)
     if (pageMap[k] === undefined && inherited[k] !== undefined) pageMap[k] = inherited[k]!;
-  // That something may be laid over the page is told to who reads where its words stand, and not what.
+  // That something may be laid over the page is told to whoever reads where its words stand, and not what.
   const { Annots: laid } = page;
   if (withoutPictures && laid != null && !(isArr(laid) && laid.items.length === 0))
     pageMap.Annots = { t: "arr", items: [null] };
