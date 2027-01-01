@@ -11,7 +11,7 @@ import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kern
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import { type CascadePosition, cascadesSetOff, originalsOf } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, askHold, askHoldOf, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { resultWithout, wordsWithout } from "@civicsmith/slice-answer-check";
 import { type ExpungingWith, forgetWebOf, showDocument } from "@civicsmith/slice-run-web";
 import { leftOver, letGo } from "./answers.ts";
@@ -261,9 +261,12 @@ async function removesProposed(state: State, gone: Gone, n: number): Promise<Lef
 /** Removes what one of the holders has of a document, and answers why any of it is left. */
 async function removesOf(state: State, ctx: CallContext, gone: Gone, of: Of): Promise<Left | null> {
   const { document, until, ground, by } = gone;
+  // It goes the way that the document went.
+  const as = { ground: ground.ground, follows: document as Id<string> };
   if (of === "web") {
     const runs = [...readers(state, gone)];
-    const kept = await removesWeb(state, gone, { form: "bundle", bundle: document as Id<string> }, (tx, expunging) =>
+    const over = { form: "bundle", bundle: document as Id<string> } as const;
+    const kept = await removesWeb(state, gone, { over, ...as }, (tx, expunging) =>
       forgetWebOf(state.given.web, tx, document as Id<string>, expunging, runs),
     );
     if (until !== null && kept === null) {
@@ -278,7 +281,7 @@ async function removesOf(state: State, ctx: CallContext, gone: Gone, of: Of): Pr
   const run = "run" in of ? runAt(state, of.run) : null;
   if ("run" in of && run === null) return null;
   const over = run === null ? ({ form: "whole" } as const) : holdOver(run);
-  const removed = await askHold(state.given.store, over, (hold) =>
+  const removed = await askHoldOf(state.given.store, { over, ...as }, (hold) =>
     state.transact(by, (tx): Outcome<true, Kept> => {
       const expunging = { ground, by, hold };
       if ("find" in of) {

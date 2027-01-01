@@ -305,14 +305,14 @@ const noteWent = (state: StoreState, id: string): void =>
 // ---- what ends a copy ----
 
 // A file that goes whole takes each copy that names it, whether as a file of its own or as a part; what two files have in
-// common takes neither. Beside it goes every copy of the rows now expunged, and, where nothing else is removed, all that
+// common takes neither. Nor does it take what else is locked of the thing it was of, which may stay: a letter's file gives
+// way where only a passage of it goes. Beside it goes every copy of the rows now expunged, and, where nothing else is removed, all that
 // this commit copied before its ground was told.
 function destroyEarlier(state: StoreState, { files, keys, asked, removal, destroys }: Going): void {
   if (!areMade(state)) return;
   if (destroys && removal !== null) dropRows(state, `SELECT n FROM ${ROWS} WHERE removal = ?`, removal);
-  const whole = files.filter(({ isWhole }) => isWhole);
-  const things = new Set(whole.map(({ whose }) => whose));
-  for (const { digest } of whole)
+  const things = new Set<string>();
+  for (const { digest } of files.filter(({ isWhole }) => isWhole))
     for (const { whose } of state.exec(`SELECT DISTINCT whose FROM ${FILES} WHERE digest = ?`, digest))
       things.add(String(whose));
   for (const thing of things) destroyThing(state, thing);

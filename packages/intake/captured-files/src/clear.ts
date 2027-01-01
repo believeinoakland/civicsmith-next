@@ -90,6 +90,8 @@ async function clearFile(state: State, { capture }: FileRow): Promise<boolean> {
   for (const { upload } of made)
     if (upload !== null && !(await abandonFile(state.given.files, upload)).ok) return false;
   if (!(await removeUnwanted(state, capture))) return false;
+  // A copy locked meanwhile keeps the bytes, and with them the row by which they are found again.
+  if (isLocked(state.given.store, capture)) return true;
   // canon:18rb1g — The marker that says a piece of work is complete is written last
   // One kept again meanwhile is going no more, and stays.
   state.write((tx) => void runIn(tx, sql`DELETE FROM ${FILE} WHERE capture = ${capture} AND state = 'going'`));

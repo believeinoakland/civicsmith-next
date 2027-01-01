@@ -230,6 +230,7 @@ export const Cases = casesObject({
         ["n1", "ARCHIVE"],
         ["n2", "REPLY"],
         ["n3", "LETTER"],
+        ["n4", "LETTER"],
       ] as const)
         note(id, bundle);
       const go = (id: string, of: string, ground: ExpungeGround, held: readonly [typeof letter, boolean][]) =>
@@ -245,13 +246,15 @@ export const Cases = casesObject({
         [reply, true],
         [head, false],
       ]);
+      // Of a thing that may stay, as a letter of which one passage goes, what was locked before stays too.
+      await go("n4", "LETTER", CONFIDENTIAL, []);
       await go("n3", "LETTER", UNLAWFUL, [
         [letter, true],
         [head, false],
       ]);
       assert.deepEqual(
         copies(state).map(([, { id = null }]) => id),
-        ["n2"],
+        ["n2", "n4"],
       );
       assert.deepEqual(
         [letter, archive, reply, head].map((one) => isLocked(own, one)),
@@ -259,7 +262,7 @@ export const Cases = casesObject({
       );
       value(
         transact(own, attribution(), (tx) => {
-          destroyLocked(tx, "REPLY", UNLAWFUL, ana);
+          for (const one of ["REPLY", "LETTER"]) destroyLocked(tx, one, UNLAWFUL, ana);
           return DONE;
         }),
       );
