@@ -6,7 +6,7 @@
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type BindingPosition, bindingChangesSeen, outsideAll } from "@civicsmith/substrate-norm-binding";
-import { type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
+import { type NormId, type NormsPosition, normChangesSeen, normOf } from "@civicsmith/substrate-norms";
 import { type EventRelationPosition, eventMovesSeen, eventRelationChangesSeen } from "@civicsmith/substrate-time";
 import { heardOf, hearsLine as hearsLineOf, type Upward, upwardOf } from "./above.ts";
 import { bodiesOf, isAnySince, readSince, turnedSince, unsteadyBodies } from "./bodies.ts";
@@ -30,7 +30,7 @@ import {
   since,
   WITHDRAWN,
 } from "./moves.ts";
-import { eventNow, isOffice, normKey, officeNow, sameNorm } from "./spelling.ts";
+import { eventNow, isOffice, knewEvent, normKey, officeNow, sameNorm } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { readAs } from "./values.ts";
@@ -308,7 +308,12 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
   const upward = upwardOf(state, state.given.whole(), kept.office);
   const hears = hearing(state, ctx, ever);
   const sees = (thing: string): boolean => eyes.sees(thing);
-  const open = { hears, sees, hearsLine: hearsLineOf({ state, ctx, sees }) };
+  /** Of a version that nothing holds now, whether the call knew the event before any joining. */
+  const knew = (version: string, event: string): boolean => {
+    const its = normOf(state.given.norms, state.given.whole(), version as NormId);
+    return knewEvent(eyes, event, its.ok ? its.value.at : null);
+  };
+  const open = { hears, sees, hearsLine: hearsLineOf({ state, ctx, sees }), knew };
   for (const { norm, pin } of stood) {
     if (!eyes.sees(norm.norm)) continue;
     const left = pins
