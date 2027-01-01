@@ -12,3 +12,6 @@
 - `RulesTold.short` is still told by no job (asked of Arch by T2).
 - Not built: the other picks (`ai-adjust.md` §7, piece 2), any menu, `recipeOn` for the gate (`Conditions.taken` and `limitTaken` are what it needs).
 - Nothing is asked of Arch beyond the canon texts in pr-t3.md.
+
+# After the first reading (head 13b5e7a555)
+The suites of found/ai-exchange, found/ai-jobs and edge/words HAVE run, green, on 13b5e7a555; after it only a comment of columns.ts changed, 32375d0cf6 (they had ended before the word came to wait for G1). Only what G1 changes is to run again.
