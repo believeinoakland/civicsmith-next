@@ -1,6 +1,6 @@
 # A covered copy keeps nothing of what was covered (br-cover)
 
-Run, each alone: all new and changed test files of found/redaction, intake/withholding, app/plane and ui/document pass. `edge/words` bound.test.ts was not run: the gate wants main taken in first. No whole suite ran.
+Run, each alone, before the last mends: all new and changed test files of found/redaction, intake/withholding, app/plane and ui/document passed; after them those named at the end. `edge/words` bound.test.ts was not run: the gate wants main taken in first. No whole suite ran.
 
 ## What changes for a member
 - **Nothing that a file says of itself is in a covered copy, whatever it says** (walk 2, 4-1). PDF: every property, the second record of them (XMP), bookmarks, alternative texts and other descriptions, the words before page numbers, what form fields are described by, who wrote a comment, the names of layers and of places. Word, Excel, PowerPoint, OpenDocument: every property (author, last saved by, title, subject, company, a team's own), the names beside comments and tracked changes, the list of people, the folder a workbook lay in, the template's address. Pictures in any of them: all camera details and small previews. Web page: its title. The copy says "What the file says about itself".
@@ -18,7 +18,7 @@ By how they are written (`found/redaction` `src/parts-told.ts`), not by the clas
 - **Address:** house number with the street's name and kind, in full or short ("4 Mast Lane" finds "4 Mast Ln."). Where the name has no usual kind, the number and first word ("9 Lantern"). Not the town, nor the street without its number.
 - **A way to reach somebody:** telephone number, with its area's number or without, and a mail address.
 - **Number:** six digits or more, but no day, pair of years, sum of money or postal code.
-- **Name:** two or three capitalized words side by side, in either order, with initials and without, leaving out titles, offices, months and the like (so "the Town Clerk" stops nothing); and its last word alone. After a street and a comma a name counts as a town only where a state or a postal code follows it.
+- **Name:** two or three capitalized words side by side, in either order, with initials and without, leaving out titles, offices, months and the like (so "the Town Clerk" stops nothing); and its last word alone. "April", "May", "Ward", "West" and the like count within a name ("April Jones", "Nils Ward"). Of a name of three words the middle one is told of too, as is either last name of a longer one that is all its line says. After a street and a comma a name counts as a town only where a state or a postal code follows it; before a state and a postal code the town is the last word of three, or the last two of four, and what stands before it is somebody's name ("Nils Hart" above "Oakland, CA 94607" too).
 Everything else in the line stands beside too much else, and would refuse nearly every copy.
 
 ## Decisions, for Bob to overturn
@@ -29,7 +29,8 @@ Everything else in the line stands beside too much else, and would refuse nearly
 5. **A name is guessed by its capitals.** *Tradeoff:* a place's or a heading's name can stop a copy, and the member then says that it may stay. Names that are also titles or months ("May", "Page"), and names in other scripts, are looked for only as part of the whole line.
 6. **Copies for cases are made anew,** since those kept from before hold properties (`slice/renditions`, `MADE_AS`). In a case nobody is asked about words, so a refusal there would have no way on: a name beside a covered place never stops the copy, and a page covered whole doesn't for what stands on other pages, unless the same page stands there once more: each address and number there is found and asked for by itself.
 
-7. **The refusal holds the words that still stand,** so that the member knows what they answer for. They are kept for that member alone, never leave the team, and go with the document, with a passage removed from it and with the next try.
+7. **The refusal holds the words that still stand,** so that the member knows what they answer for. They are kept for that member alone, leave with no copy of the team's record, and go with the document, with a passage removed from it, and with the next copy made, by Civicsmith or by the member's own hand.
+8. **An answer "It stays readable" lasts for one copy.** It goes once the copy is made, and once nothing is left to cover. One for a picture, which no words tell, goes as soon as another place is added, and is asked again.
 
 ## What has to be made anew
 **Covered copies approved or waiting before this still hold what they held:** properties, and words that stood elsewhere. If the trial installation has any, they must be made again and the old ones removed. Nobody here looked whether there are any. Copies for cases are made anew by themselves.
@@ -43,4 +44,9 @@ Everything else in the line stands beside too much else, and would refuse nearly
 
 ## Known and not closed
 - A first and a last name in two cells of a delimited file (CSV) refuse the copy as "still in the file, out of sight", with no place named; covering the cells answers it. So was it before.
+- A town of two words in Idaho, or of three whose first word isn't one that towns' names begin with ("Half Moon Bay"), is asked for once as a name would be.
+- A long name within a longer line: its last names alone are not looked for; its words two by two are.
 - A house number and its street marked as two whole columns, one after the other, are looked for as one address only where they were marked next to each other.
+
+## Runs of the last reader
+what-tells, may-stand, text, office (found/redaction), withholding (intake/withholding), stays (ui/document): each once after the last mends, all pass. `edge/words` bound.test.ts still waits for main.

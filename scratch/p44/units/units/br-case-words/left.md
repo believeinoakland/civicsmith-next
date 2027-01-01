@@ -59,3 +59,8 @@ To be read with care, since they change who is told:
 
 ## Whole suites due, lowest first (the whole list, replaces the one above)
 slice/case-words, slice/case-document, slice/question-reading, slice/contradiction, slice/docket-signing, slice/reevaluation, slice/case-evidence, slice/case-checks, slice/success-records, edge/words (once main is in), tool/case-checker, ui/published, ui/case.
+
+## The last reading (on 7fcb6a313a; replaces what is said of success-records above)
+- Mended: slice/success-records src/own-acts.ts. A duty or connection undone by the success's own project's paper, while others still have it, showed a cause still. The chain is now read a second time by the project's own sight where something is gone to some alone. NEW test slice/success-records test/cause-undone (one run, passed; log runs/cause-undone.log).
+- Type checks pass: the six slices, edge/words, ui/case, ui/published, ui/matter, app/plane.
+- Whole suites due: the list above, unchanged.

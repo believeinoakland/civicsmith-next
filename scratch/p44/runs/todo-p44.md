@@ -36,3 +36,10 @@
 - 05:40 br-case-words 7fcb6a313a (both flaws mended, 6 files green): STARTED its LAST reader; then the head goes to Port B #25. nfhm10740 may close, njz8zvetm NOT whole. Nothing new after this but: walk 4 and the notice sorter are PORT #45's unless a slot frees before 42%.
 - 05:41 PORT B may add event_withdrawn in slice/case-checks moved.ts on sm-b25-withdraw, atop br-case-words; WE still read its lines in our packages.
 - 05:44 br-clean READY b1dae42beb (last commits read by Port #44), told Port B. STARTED the notice sorter (units/notices-1387). Updated not-shown.md (property values unseen; old DDE links) isn't raised again: add it to the notice when it is opened.
+- 05:44 br-cover 36c029e1c1 (Arch's ruling on names built, 10 files green, 2 avoidable): STARTED its LAST reader (reader 3). Suites due: found/redaction, intake/withholding, slice/renditions, edge/words, ui/document, app/plane, + those resting (slice/case-evidence).
+- 05:46 br-case-words READY 967e22a28b, told Port B (35 lines of own-acts.ts read by ITS reader). Owed to Port B: br-cover's head only.
+- 05:46 CONTEXT 42%: NOTHING NEW. To finish: br-cover's last reader -> head to Port B; walk 1 of the case; notice sorter. HANDOVER drafted by a worker (claude/port44-handover; STATE-COVER, STATE-WALK-CASE, STATE-NOTICES to fill).
+- 05:49 HANDOVER DRAFTED (claude/port44-handover 0478b7a09a). DECIDED: walks 2 and 3 of the case begin in THIS container when walk 1's snapshot stands (it lives here alone); walk 4 is Port #45's, from a fresh seed.
+- 05:50 SORTER DONE: 337 of 380 closed by 1442, 43 left (units/notices-1387/result.md): 30 are contract comments on 5qbxm3 (weight 5).
+- 05:53 br-cover READY 0581488e8c (last lines read by Port #44), told Port B: ALL THREE heads handed over. Left here: walk 1, then walks 2 and 3.
+- 05:56 ARCH is #42 = session_01RAN5eocgKu4BE2hDv718ng. Item 1392 is #45's landing.
