@@ -235,11 +235,12 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
       }),
     );
   }
-  // What else couldn't be looked for, `docketOwes` alone says: it is what this owner may not see, as what an outcome of
-  // the edition rests on, or what nobody can read any more, and no act of theirs would ever end a To-do on it.
+  // Of one thing that can't be told to this owner among the rest, as an outcome whose ground they may not see, `docketOwes`
+  // alone says so, since no act of theirs would ever end a To-do on it. Where none of the rest is told either, something
+  // known may be owed that no other To-do names, as a calculation that differs beside an acceptance that ended.
   const contradictions = beside.untold.has("contradictions");
   const others = beside.untold.has("other_disclosures") && state.lateDisclosures !== null;
-  if (contradictions) {
+  if (contradictions || beside.isUnread) {
     const words = { code: "not_looked_for", values: { edition: of.newest, contradictions, others } } as const;
     const door = act(placeEntry, { kind: "case", id: of.case });
     items.push(ofCase(of, { ...base, key: `${of.case}:not-looked`, words, at: of.publishedAt, door: [door] }));

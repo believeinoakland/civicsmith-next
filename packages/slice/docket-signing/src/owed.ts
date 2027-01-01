@@ -105,7 +105,8 @@ async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
     const answered = answeredOn(state, ref.case, { late: one.key });
     return answered === "answered" ? [] : [{ late: { ...one, since: later(answered.until, one.since) }, answered }];
   });
-  return { others, isWhole: told !== null && !told.includes(null) };
+  const isUnread = told === null && state.lateDisclosures !== null;
+  return { others, isWhole: told !== null && !told.includes(null), isUnread };
 }
 
 type OwedOf<Owes extends C.Owed["owes"]> = Extract<C.Owed, { readonly owes: Owes }>;
@@ -144,7 +145,7 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
     owed.push(...owedOn(ref, finding, conflicts));
     if (!isWhole) untold.add("contradictions");
   }
-  const { others, isWhole } = await othersOf(state, ctx, ref);
+  const { others, isWhole, isUnread } = await othersOf(state, ctx, ref);
   if (!isWhole) untold.add("other_disclosures");
   // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
   // disclosure of which it isn't known what it answered may be of it, but for one before the last that did.
@@ -154,7 +155,7 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
     const mayBeDisclosed = unsure?.disclosing(null, answered.after) ?? false;
     owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
   }
-  return { owed, untold };
+  return { owed, untold, isUnread };
 }
 
 /** Takes the call of whoever is to sign, an edition and what an entry on it is said to answer, and returns what it
@@ -248,7 +249,8 @@ export function editionsUnquoted(
   });
 }
 
-/** What a case's docket owes, as an owner of its project is told of it, but for its filings. */
+/** What a case's docket owes, as an owner of its project is told of it, but for its filings. `isUnread` says that none of
+ *  its other late disclosures could be told, though some may be known. */
 export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">) {
   const owed: C.Owed[] = [];
   const stand = numbersOf(state.given.publicDocket, of);
@@ -262,12 +264,13 @@ export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">)
   owed.push(...editionsUnquoted(state, of, unsure));
   const untold: readonly Untold[] = unsure?.takingBack() ? ["taken_back"] : [];
   const ref = newestHeld(state, of);
-  if (ref === null) return { owed, untold: new Set(untold) };
+  if (ref === null) return { owed, untold: new Set(untold), isUnread: false };
   // What an edition that isn't here would have to disclose, or discloses, nobody can look for.
   if (isLaterLost(state, ref))
-    return { owed, untold: new Set<Untold>([...untold, "contradictions", "other_disclosures"]) };
+    return { owed, untold: new Set<Untold>([...untold, "contradictions", "other_disclosures"]), isUnread: true };
   const late = await lateOf(state, ctx, ref);
-  return { owed: [...owed, ...late.owed], untold: new Set([...untold, ...late.untold]) };
+  const { isUnread } = late;
+  return { owed: [...owed, ...late.owed], untold: new Set([...untold, ...late.untold]), isUnread };
 }
 /** A filing as the docket owes it. */
 export const filingOwed = (

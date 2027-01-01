@@ -718,7 +718,7 @@ export type ContactTold = {
  *    to the same case before and withdrawn (`slice/docket`'s `mayPublish`). It is told whatever `senderUntold` says;
  *  - `messages`: of an entry that lists a response, or that one was received, the items in the inbox, sent by people with
  *    no account, that give the number its sender was given for it, as far as the owner may see them (`messagesNaming` of
- *    `intake/inbox`): any of them may take it back. The owner reads them first, and a member records a taking back, by
+ *    `intake/inbox`), given for it or for what it was cut from: any of them may take it back. The owner reads them first, and a member records a taking back, by
  *    which alone it is held; none found doesn't say that nobody took it back;
  *  - `mayBeListedAs`, `notAllNamed`: for a filing and a new edition, the entries of which one may list it already, as
  *    `Owed` has them, so that nobody lists it twice unawares; and one that a copy put back lacks and that is known to;
@@ -1258,11 +1258,11 @@ export type CaseWithdrawnCode = "edition_withdrawn" | "editions_withdrawn" | "wi
  *  listed already it says that first, with the entries, and what is to be done of it in its detail.
  *
  *  Of the same kind, one To-do for each case, to the owners, while the record couldn't be looked through for what
- *  contradicts its newest standing edition; raised as of when that edition was published. That only something else
- *  (`LateDisclosures`) couldn't be looked for, `docketOwes` alone says, in `untold`, and the case's page with it: that is
- *  what this owner may not see, or what nobody can read any more, and a To-do on it would stand as long as the edition
- *  does, whatever they or another owner did. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves
- *  by itself alone, once all is looked for.
+ *  contradicts its newest standing edition, or nothing could be told of what else it would have to disclose
+ *  (`LateDisclosures` answered `null` alone); raised as of when that edition was published. That one thing among the rest
+ *  can't be told, `docketOwes` alone says, in `untold`, and the case's page with it: that is what this owner may not see,
+ *  and a To-do on it would stand as long as the edition does, whatever they or another owner did. It leads to
+ *  `placeEntry`, for a disclosure an owner knows of all the same, and leaves by itself alone, once all is looked for.
  *
  *  A To-do for each case, to the owners, while `untold` has `taken_back` and the case's numbers were compared (rule: what
  *  a copy put back can't tell). It offers `placeEntry`, to take back here too what was taken back, and leaves by the

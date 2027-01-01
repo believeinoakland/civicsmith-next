@@ -45,6 +45,7 @@ import {
   factsOf,
   findingNamed,
   finished,
+  messagesNamed,
   owns,
 } from "./docket-seen.ts";
 import { printedSaid } from "./docket-stating.ts";
@@ -175,6 +176,7 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
       : null,
     its.senderUntold ? said("screen.docket.sender-untold") : null,
     its.withdrawnOnce ? said("screen.docket.withdrawn-once") : null,
+    its.messages.length === 0 ? null : together(said("screen.docket.messages-name"), messagesNamed(its.messages)),
     its.mayBeListedAs.length === 0
       ? null
       : sentences(
