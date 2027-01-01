@@ -182,7 +182,8 @@ export const Cases = casesObject({
       const { ofActs, ofRows } = await countsOf(w);
       const codesOn = async (calculation: string) => {
         const { asked } = await findingOf(w, { also: [{ target: { kind: "calculation", calculation } }] });
-        const words = "There were 40 permits.";
+        // Both are of that year, and each is asked about 40 permits, which bears out nothing.
+        const words = "There were permits in 2025.";
         const text = await stating(w, await opened(w, office), words, {
           marks: [mark(words, { cites: [{ finding: asked }] })],
         });

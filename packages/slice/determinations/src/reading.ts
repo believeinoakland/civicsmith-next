@@ -100,9 +100,9 @@ export function rowShown(
   const { calculation } = did;
   const found = calculationRead(eyes.state, eyes.ctx, calculation);
   if (eyes.tellsOfSource(calculation) || (!found.ok && found.code === "calculation_unknown")) return showing.leaveOut();
-  const { value, outOf, chosen, standings, stale } = found.ok ? found.value : calculationUnread();
+  const { grade: _, ...its } = found.ok ? found.value : calculationUnread();
   const removed = calculationGone(eyes, calculation);
-  return { ...read, did: { calculation, value, outOf, chosen, standings, stale }, removed };
+  return { ...read, did: { calculation, ...its }, removed };
 }
 /** Each norm of a determination as the evidence shows it to the call; none of one whose event it doesn't see, whose day a
  *  reading would tell. Whatever of it is withheld is said by the determination too. */

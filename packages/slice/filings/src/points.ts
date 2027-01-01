@@ -117,25 +117,34 @@ class Account {
     const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
     return stand.flatMap((one) => this.consequence(one) ?? []);
   }
+  /** One harm, without the amount where that isn't a fact that the record shows (`isAmountUnfound`). */
   private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
     const reached = "says" in affected ? affected.says.words : null;
     const who = reached ?? (affected.entity === null ? null : this.labelOf(affected.entity));
     if (who === null) return null;
     if (extent.state === "undetermined")
       return this.point("uncertain", extent.why.words === null ? who : `${who}: ${extent.why.words}`);
+    if (extent.state === "computed" && isAmountUnfound(extent)) return this.point("consequence", who);
     const each = "each" in measure ? (measure.each.words ?? "") : measure.in === "money" ? measure.currency : "";
     const amount = extent.state === "assessed" ? ends(extent.least, extent.most) : figureIn(extent.value);
     const how = extent.state === "assessed" ? extent.how.words : null;
     const says = [`${amount ?? ""} ${each}`.trim(), how ?? ""].filter((one) => one !== "").join("; ");
     return this.point("consequence", says === "" ? who : `${who}: ${says}`, "grade" in extent ? extent.grade : null);
   }
-  /** What is still uncertain: the questions that a norm's outcome waits on, and what the record doesn't show. */
+  private askedBy({ questions }: Pick<DeterminationShown["norms"][number], "questions">): readonly string[] {
+    return questions.flatMap((question) => {
+      const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
+      return held.ok ? [held.value.words] : [];
+    });
+  }
+  /** The questions that a norm's outcome waits on, in the words of whoever asked them. */
+  asked(): readonly string[] {
+    return this.held.norms.flatMap((one) => this.askedBy(one));
+  }
+  /** What is still uncertain: those questions, and what the record doesn't show. */
   uncertain(): readonly Point[] {
     return this.held.norms.flatMap(({ reads, questions, rows }) => [
-      ...questions.flatMap((question) => {
-        const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
-        return held.ok ? [this.point("uncertain", held.value.words)] : [];
-      }),
+      ...this.askedBy({ questions }).map((words) => this.point("uncertain", words)),
       ...(isOpen({ reads }) ? rows : []).flatMap(({ note, requires }) => {
         const words = note?.words ?? this.quoted(requires)?.words ?? null;
         return words === null ? [] : [this.point("uncertain", words)];
@@ -150,14 +159,23 @@ const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
   ...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values(),
 ];
 const ends = (least: string, most: string): string => (least === most ? least : `${least} to ${most}`);
+type Computed = Extract<ConsequenceShown["extent"], { readonly state: "computed" }>;
+/** Whether an amount wasn't found as entered in the words cited for it, or is worked out from one that wasn't: a letter
+ *  that gave it would state as a fact what a member entered. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+function isAmountUnfound({ from }: Pick<Computed, "from">): boolean {
+  if (from === null) return false;
+  return "calculation" in from ? from.countsUnfound === true : from.inText?.amount === false;
+}
 /** The digits of a figure that was worked out, `null` where the result is none. */
-function figureIn(value: Extract<ConsequenceShown["extent"], { state: "computed" }>["value"]): string | null {
+function figureIn(value: Computed["value"]): string | null {
   if (value === null || !("figure" in value)) return null;
   const { figure } = value;
   return "low" in figure ? ends(figure.low, figure.high) : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
 }
 
-/** A determination that the call may see, with its points, as far as it may see them. */
+/** A determination that the call may see, with its points, as far as it may see them, and which of those say what a
+ *  member `asked`. */
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
@@ -167,7 +185,7 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
-  return { held: held.value, points };
+  return { held: held.value, points, asked: account.asked() };
 }
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it

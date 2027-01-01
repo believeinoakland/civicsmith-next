@@ -29,13 +29,28 @@ import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
 import { calculationTexts, occurrenceTexts } from "./worked-out.ts";
 
-const evidence = (texts: readonly (string | null | undefined)[], more: Partial<Evidence> = {}): Evidence => ({
-  ...{ texts: texts.filter((one) => typeof one === "string"), claim: null, role: null },
+type Said = readonly (string | null | undefined)[];
+const saidOf = (texts: Said): readonly string[] => texts.filter((one) => typeof one === "string");
+const evidence = (texts: Said, more: Partial<Evidence> = {}): Evidence => ({
+  ...{ texts: saidOf(texts), claim: null, role: null },
   ...more,
 });
-/** A claim that is adopted, so that a sentence that denies it says other than the record holds. */
-const claiming = (question: string | null, claim: string | null, role: Evidence["role"] = null): Evidence =>
-  evidence([question, claim], { claim: claim === null ? null : { text: claim, adopted: true }, role });
+/** The same with what a member wrote there, which shows nothing that happened. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+const besideTheirs = (texts: Said, theirs: Said, more: Partial<Evidence> = {}): Evidence => {
+  const membersWords = saidOf(theirs);
+  return evidence(texts, membersWords.length === 0 ? more : { ...more, membersWords });
+};
+/** A claim that is adopted, so that a sentence that denies it says other than the record holds. The question is what a
+ *  member asked, whatever it says. */
+const claiming = (question: string | null, claim: string | null): Evidence =>
+  besideTheirs([claim], [question], { claim: claim === null ? null : { text: claim, adopted: true } });
+/** What a sentence is held to of something it cites. One that isn't stated as fact may say what a member asked there. */
+// canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+function heldTo(as: C.StatedAs, part: Evidence): Evidence {
+  const { membersWords, ...its } = part;
+  return as === "fact" || membersWords === undefined ? part : { ...its, texts: [...its.texts, ...membersWords] };
+}
 
 /** What a finding of a case document holds, with each of its legs, as that document states them. */
 function inDocument(document: CaseDocument | null, finding: string): readonly Evidence[] {
@@ -120,15 +135,16 @@ class Reading {
     }
     if (target.kind === "derived_connection")
       return evidence([this.labelOf(target.from), this.labelOf(target.to), target.asOf]);
-    const texts =
-      target.kind === "calculation"
-        ? calculationTexts(eyes, target.calculation)
-        : await occurrenceTexts(eyes, target, (entity) => this.labelOf(entity));
+    if (target.kind === "calculation") {
+      const held = calculationTexts(eyes, target.calculation);
+      return held === null ? null : besideTheirs(held.texts, held.membersWords);
+    }
+    const texts = await occurrenceTexts(eyes, target, (entity) => this.labelOf(entity));
     return texts === null ? null : evidence(texts);
   }
 
   /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it
-   *  found by each norm. */
+   *  found by each norm. The questions that it still waits on are what members asked. */
   async determination(id: string): Promise<readonly Evidence[]> {
     const { eyes, state } = this;
     const whole = determinationWhole(state, id);
@@ -136,17 +152,19 @@ class Reading {
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     if (account === null) return [];
     const { act, norms, cause } = account.held;
+    const asked = new Set(account.asked);
     const event = act.event === null ? null : this.given((ctx) => eventOf(state.given.time, ctx, act.event));
     const office = this.entity(act.office);
     return [
-      evidence(
+      besideTheirs(
         [
-          ...account.points.map((one) => one.says),
+          ...account.points.filter((one) => !(one.point === "uncertain" && asked.has(one.says))).map((one) => one.says),
           whole === null || event === null ? null : dayOf(actDayTold(state, whole, event)?.when ?? null),
           ...(office === null ? [] : [office.label, ...office.aliases]),
           ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
           cause?.says.words,
         ],
+        account.asked,
         // One that reads undetermined found neither, so a sentence that says either departs from it.
         { determined: norms.map(({ outcome }) => (outcome === "undetermined" ? "unclear" : outcome)) },
       ),
@@ -285,7 +303,9 @@ export async function checked(
     as: one.as === "own_doing" ? ("own_reason" as const) : one.as,
     cites: one.cites.flatMap((cite) => {
       const held = holds.get(keyOf(cite))?.parts ?? null;
-      return held === null || held.length === 0 ? [placed(fallen(cite))] : held.map(placed);
+      return held === null || held.length === 0
+        ? [placed(fallen(cite))]
+        : held.map((part) => placed(heldTo(one.as, part)));
     }),
   });
   const asked = sentences.map((one) => stated(one, () => null));

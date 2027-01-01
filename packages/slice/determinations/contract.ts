@@ -590,15 +590,16 @@ export type DidAsked = { readonly piece: PieceAsked } | { readonly calculation: 
 export type Did =
   | { readonly piece: PieceNamed }
   | ({ readonly calculation: CalculationId; readonly value: Value | null; readonly outOf: Value | null } & Behind);
-/** What stands behind a calculation's result: what was `chosen` of its figures, by its own terms; `standings`, each
- *  standing that one of them has; and `stale`, whether an input changed since. Each is `null` where it can't be read;
- *  the first two for a workbook; and `standings` where the calculation doesn't tell its figures. */
+/** What stands behind a calculation's result: what was `chosen` of its figures; `standings`, each that one of them has,
+ *  `null` too where it doesn't tell its figures; `stale`, whether an input changed since; each `null` where it can't be
+ *  read, and the first two for a workbook; and `countsUnfound`, as `Calculation` has it. */
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export type Behind = {
   readonly chosen: FiguresChosen | null;
   readonly standings: readonly FigureStanding[] | null;
   readonly stale: boolean | null;
+  readonly countsUnfound?: true;
 };
 /** One norm to set beside the act, unchecked: `portion` is `null` for the whole norm; and `rows`, which may be none, set
  *  its words beside what was done. */

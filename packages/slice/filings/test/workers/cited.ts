@@ -56,14 +56,18 @@ export async function awarded(w: World, label: string, number: string, on = "202
 type Rests = ArgsOf<typeof citeLeg>["rests"];
 const PREPARATION = id("PREP-2026-aaaaaaaaaaaaaaaa");
 /** A finding that a project's case holds, checked and not published: the lease was approved without a vote. It rests on
- *  the board's paper, and on what else a test gives. */
+ *  the board's paper, and on what else a test gives, and its question is what a test `asks`. */
 export async function findingOf(
   w: World,
-  { project = TIPS, also = [] }: { readonly project?: Id<string>; readonly also?: readonly Rests[] } = {},
+  {
+    project = TIPS,
+    also = [],
+    asks = "Was the lease put to a vote?",
+  }: { readonly project?: Id<string>; readonly also?: readonly Rests[]; readonly asks?: string } = {},
 ) {
   const paper = await bring(w, "The board approved the lease on March 3, 2026, for $4,200.");
   const claim = "The lease was approved without a vote";
-  const question = await asked(w, "Was the lease put to a vote?");
+  const question = await asked(w, asks);
   for (const rests of [{ document: paper.document, place: null }, ...also]) await cited(w, question, rests);
   await accepted(w, question, claim);
   const { seen } = await w.done("ann", readQuestion, { question });

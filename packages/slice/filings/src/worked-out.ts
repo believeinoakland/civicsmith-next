@@ -10,6 +10,9 @@ import { dayOf, dueOf, isWithdrawn } from "./blanks.ts";
 import type { Eyes } from "./sight.ts";
 
 type Texts = readonly (string | null)[];
+/** What something bears out a sentence by, and apart from that what a member wrote of it, which shows nothing that
+ *  happened (`membersWords` of `Evidence`). */
+export type Borne = { readonly texts: Texts; readonly membersWords: Texts };
 type Read<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 /** What a read gives a call. Of what it refuses the call and not the context that sees everything, something is
  *  withheld; what it refuses both holds nothing. */
@@ -31,12 +34,12 @@ function figureTold(figure: Worked): Texts {
 const periodOf = (when: { readonly value: string } | null): string | null =>
   dayOf(when) ?? when?.value.replace("/", " to ") ?? null;
 
-function calculationTold({ calculation, inputs, workbook }: CalculationForCase): Texts {
+function calculationTold({ calculation, inputs, workbook }: CalculationForCase): Borne {
   const { question, terms, period, results } = calculation;
   const { value, denominator, apart, figures } = results;
   const counted = (n: number, what: string) => (n === 0 ? null : `${n} ${what}`);
-  return [
-    ...[question, terms.counts, terms.population, terms.definition, periodOf(period), periodOf(terms.measuresOn)],
+  const texts = [
+    ...[periodOf(period), periodOf(terms.measuresOn)],
     ...("figure" in value ? figureTold(value.figure) : []),
     ...("comparison" in value ? [value.comparison] : []),
     ...("rows" in value ? [`${value.rows} rows`] : []),
@@ -51,15 +54,16 @@ function calculationTold({ calculation, inputs, workbook }: CalculationForCase):
     ]),
     ...[counted(apart.undetermined, "rows set aside"), counted(apart.withdrawn, "withdrawn")],
   ];
+  return { texts, membersWords: [question, terms.counts, terms.population, terms.definition] };
 }
-/** What a calculation says, `null` where the call may not see it whole; of one that goes by a frozen table of acts, or
- *  of which that can't be told, since nothing of it leaves the team yet; and of one that counts a figure that wasn't found
- *  as entered in the words cited for it, since what it comes to is no fact that the record shows, and its question could
- *  say the same number. */
+/** What a calculation says, and apart its question and its terms, which are what a member asked; `null` where the call
+ *  may not see it whole; of one that goes by a frozen table of acts, or of which that can't be told, since nothing of it
+ *  leaves the team yet; and of one that counts a figure that wasn't found as entered in the words cited for it, since what
+ *  it comes to is no fact that the record shows. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
-export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Texts | null {
+export function calculationTexts(eyes: Eyes, id: Id<"CALC">): Borne | null {
   if (!eyes.sees(id)) return null;
   const { analysis, likeCases, whole } = eyes.state.given;
   const read = (ctx: Eyes["ctx"]) => calculationForCase(analysis, ctx, id);
