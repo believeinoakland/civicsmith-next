@@ -173,7 +173,7 @@ function helped(row: Row): ViewPart {
     : layout(
         "stack",
         sides ? null : note("screen.money.party-helps"),
-        isOpen && day === null ? note("screen.money.moved-helps") : null,
+        isOpen && day === null && fact.withdrawn === null ? note("screen.money.moved-helps") : null,
         isToLookFor ? layout("links", lookIn(row)) : null,
         day === null || fact.withdrawn !== null ? null : dayHelps(row, day),
       );
