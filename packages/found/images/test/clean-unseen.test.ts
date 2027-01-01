@@ -85,3 +85,62 @@ test("a package whose properties stand elsewhere loses them too, and a web page 
   const page = '<html><head><title>Vera Colt</title><meta name="keywords" content="Colt"></head><p>Shown</p></html>';
   assert.equal(latin(await copy(enc(page))), "<html><head><title></title></head><p>Shown</p></html>");
 });
+
+test("a PDF's copy has no page that was taken out, nothing of a field that no page shows, and no address on a computer", async () => {
+  const file = makePdf([
+    "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R 7 0 R] >> /StructTreeRoot 9 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Annots [5 0 R 6 0 R 8 0 R 12 0 R] /PTEX.FileName (Colt.pdf) >>",
+    { dict: "<< >>", data: enc("/Artifact << /Lang (en) /Title (Colt) >> BDC q Q EMC") },
+    "<< /Type /Annot /Subtype /Widget /FT /Tx /T (a) /V (Answer) /Rect [0 0 9 9] >>",
+    "<< /Type /Annot /Subtype /Widget /FT /Tx /T (b) /V (Colt) /F 2 /Rect [0 0 9 9] >>",
+    "<< /FT /Tx /T (c) /V (Colt) >>",
+    "<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /A << /S /URI /URI (file:///C:/Users/Colt/a.pdf) >> >>",
+    "<< /Type /StructTreeRoot /K << /Type /StructElem /S /P /P 9 0 R /Pg 10 0 R /K 0 >> >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 11 0 R >>",
+    { dict: "<< >>", data: enc("BT (Colt) Tj ET") },
+    "<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /A << /S /URI /URI (https://example.org/) >> >>",
+  ]);
+  const bytes = await copy(file);
+  const said = saidIn(bytes);
+  assert.doesNotMatch(said, /Colt|PTEX/);
+  for (const kept of [/\/V \(Answer\)/, /\/URI \(https:\/\/example\.org\/\)/, /\/Lang \(en\)/])
+    assert.match(said, kept);
+  const again = await I.cleanDocument(bytes, { openPdf, flavours: FLAVOURS });
+  assert.deepEqual(again, { ok: true, clean: true, format: "pdf" });
+});
+
+test("an office file's copy has no picture of its first page, no signature, no address on a computer and no number of a sitting", async () => {
+  const rels = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const settings =
+    '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom/><w:rsids><w:rsid w:val="0C01700A"/></w:rsids></w:settings>';
+  const footer =
+    '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p w:rsidR="0C01700A"><w:r><w:instrText>LINK "C:\\\\Colt\\\\a.doc"</w:instrText></w:r><w:r><w:instrText>PAGE</w:instrText></w:r></w:p></w:ftr>';
+  const links =
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    `<Relationship Id="rId1" Type="${rels}/hyperlink" Target="file:///C:/Users/Colt/a.doc" TargetMode="External"/>` +
+    `<Relationship Id="rId2" Type="${rels}/hyperlink" Target="https://example.org/" TargetMode="External"/></Relationships>`;
+  const bytes = await copy(
+    docx({
+      extra: [
+        { name: "docProps/thumbnail.jpeg", data: "Colt" },
+        { name: "_xmlsignatures/sig1.xml", data: "<Signature>Colt</Signature>" },
+        { name: "word/settings.xml", data: settings },
+        { name: "word/footer1.xml", data: footer },
+        { name: "word/_rels/footer1.xml.rels", data: links },
+      ],
+    }),
+  );
+  const parts = new Map(partsOf(bytes).map(({ name, data }) => [name, latin(data)]));
+  assert.ok(!parts.has("docProps/thumbnail.jpeg") && !parts.has("_xmlsignatures/sig1.xml"));
+  for (const said of parts.values()) assert.doesNotMatch(said, /Colt|0C01700A/);
+  assert.match(parts.get("word/footer1.xml")!, /<w:instrText><\/w:instrText>.*PAGE/);
+  assert.match(parts.get("word/_rels/footer1.xml.rels")!, /Target="x" TargetMode="External".*https:\/\/example\.org\//);
+});
+
+test("a web page's copy holds nothing of its scripts and hidden fields, and no address on a computer", async () => {
+  const page = (own: string, said: string, where: string) =>
+    `<html><script>${said}</script><form>${own}<input name="q"></form><a href="${where}">Shown</a><a href="/b">b</a></html>`;
+  const given = page('<input type="hidden" name="user" value="Colt">', 'user = "Colt"', "file:///C:/Users/Colt/a.html");
+  assert.equal(latin(await copy(enc(given))), page("", "", ""));
+});

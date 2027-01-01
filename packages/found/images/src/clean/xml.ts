@@ -35,6 +35,14 @@ const NS = {
   x15ac: ["http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"],
   rel: ["http://schemas.openxmlformats.org/package/2006/relationships"],
   ct: ["http://schemas.openxmlformats.org/package/2006/content-types"],
+  w14: ["http://schemas.microsoft.com/office/word/2010/wordml"],
+  wp: [...OOXML("drawingml/2006/wordprocessingDrawing"), "http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing"],
+  pic: [...OOXML("drawingml/2006/picture"), "http://purl.oclc.org/ooxml/drawingml/picture"],
+  xdr: [...OOXML("drawingml/2006/spreadsheetDrawing"), "http://purl.oclc.org/ooxml/drawingml/spreadsheetDrawing"],
+  v: ["urn:schemas-microsoft-com:vml"],
+  o: ["urn:schemas-microsoft-com:office:office"],
+  xlink: ["http://www.w3.org/1999/xlink"],
+  officeooo: ["http://openoffice.org/2009/office"],
   meta: ["urn:oasis:names:tc:opendocument:xmlns:meta:1.0"],
   loext: ["urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"],
   r: [...OOXML("officeDocument/2006/relationships"), "http://purl.oclc.org/ooxml/officeDocument/relationships"],
@@ -166,7 +174,9 @@ export type QName = readonly [string, string];
 /** The date written where a format requires one, so that the copy opens and tells no time. It is as short as a date and
  *  time can be, so it never outgrows what it replaces. */
 export const FIXED_DATE = "1980-01-01T00:00:00";
-type Written = "" | typeof FIXED_DATE;
+/** What stands for an address where a format requires one: it leads nowhere. */
+export const NOWHERE = "x";
+type Written = "" | typeof FIXED_DATE | typeof NOWHERE;
 
 /** The edits to one part: elements removed whole; elements emptied; attributes set to "" or to the fixed date (to "" where
  *  it would not fit, what stood there being no date) or, value null, removed, on one element or any, when their value passes `when`; elements dropped when their attributes pass `when`; and
@@ -178,8 +188,11 @@ export interface XmlRules {
     readonly el?: QName;
     readonly attr: QName;
     readonly value: Written | null;
-    readonly when?: (v: string) => boolean;
+    /** Of its value, and of all that its element's tag states. */
+    readonly when?: (v: string, attrs: () => Readonly<Record<string, string>>) => boolean;
   }[];
+  /** Elements emptied where their text, up to the next tag, passes. */
+  readonly emptyWhen?: readonly { readonly el: QName; readonly when: (text: string) => boolean }[];
   readonly drop?: readonly {
     readonly el: QName;
     readonly when: (attrs: Readonly<Record<string, string>>) => boolean;
@@ -220,13 +233,19 @@ export async function editXml(
 }
 
 async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: string, scan: Scan): Promise<Uint8Array> {
-  const { remove = [], empty = [], attrs = [], drop = [], removeNs = [] } = rules;
+  const { remove = [], empty = [], attrs = [], drop = [], removeNs = [], emptyWhen = [] } = rules;
   const wholeNs = new Set<string | null>(removeNs);
   const removeSet = new Set(remove.map(key)),
     emptySet = new Set(empty.map(key));
   const dropBy = new Map(drop.map((r) => [key(r.el), r.when]));
+  const emptyBy = new Map(emptyWhen.map((r) => [key(r.el), r.when]));
   const locals = new Set(
-    [...remove, ...empty, ...drop.map((r) => r.el), ...attrs.flatMap((r) => (r.el ? [r.el] : []))].map((x) => x[1]),
+    [
+      ...remove,
+      ...empty,
+      ...[...drop, ...emptyWhen].map((r) => r.el),
+      ...attrs.flatMap((r) => (r.el ? [r.el] : [])),
+    ].map((x) => x[1]),
   );
   const attrLocals = new Set(attrs.map((r) => r.attr[1]));
   const prefixes = new Map<string, string>();
@@ -318,11 +337,8 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
           prefixes.set(a.name === "xmlns" ? "" : a.name.slice(6), str(d, a.vs, a.ve));
       const [prefix, local] = split(t.name);
       const el = locals.has(local) ? key([nsOf(prefix), local]) : null;
-      if (
-        (wholeNs.size && wholeNs.has(nsOf(prefix))) ||
-        (el &&
-          (removeSet.has(el) || dropBy.get(el)?.(Object.fromEntries(t.attrs.map((a) => [a.name, str(d, a.vs, a.ve)])))))
-      ) {
+      const stated = () => Object.fromEntries(t.attrs.map((a) => [a.name, str(d, a.vs, a.ve)]));
+      if ((wholeNs.size && wholeNs.has(nsOf(prefix))) || (el && (removeSet.has(el) || dropBy.get(el)?.(stated())))) {
         changed = true;
         if (!t.self) skip = { name: t.name, depth: 1, keepEnd: false };
         continue;
@@ -343,7 +359,7 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
               r.attr[1] === al &&
               r.attr[0] === ans &&
               (!r.el || (r.el[1] === local && r.el[0] === nsOf(prefix))) &&
-              (!r.when || r.when(str(d, a.vs, a.ve))),
+              (!r.when || r.when(str(d, a.vs, a.ve), stated)),
           );
           if (!rule) continue;
           const value = rule.value !== null && rule.value.length > a.ve - a.vs ? "" : rule.value;
@@ -363,8 +379,10 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
         }
         put(t.self ? "/>" : ">");
       }
-      if (el && emptySet.has(el) && !t.self) {
+      const textWhen = el ? emptyBy.get(el) : undefined;
+      if (el && (emptySet.has(el) || textWhen) && !t.self) {
         const next = idx(LT, t.end);
+        if (textWhen && !textWhen(str(d, t.end, next < 0 ? d.length : next))) continue;
         const room = next < 0 ? 0 : Math.min(d.length, next + TAG_MAX);
         const gt = next < 0 ? -1 : idx(GT, next, room);
         if (next !== t.end || d[next + 1] !== SLASH || gt < 0 || str(d, next + 2, gt).trim() !== t.name) {

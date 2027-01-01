@@ -282,7 +282,7 @@ test("a copy answers its bytes, its format and the counts of images stripped and
         },
       ],
       ops: "q 1 0 0 1 0 0 cm Q",
-      page: "/Thumb 9 0 R",
+      page: "/Resources << /XObject << /Im1 8 0 R /Im2 9 0 R >> /Font << /F1 5 0 R >> >>",
     }),
   );
   assert.deepEqual(p.images, { stripped: 1, unchanged: 1 });
@@ -303,7 +303,7 @@ test("a document carrying no image or document metadata answers clean: a PDF, a 
   assert.deepEqual(await clean(docx({ meta: false })), { ok: true, clean: true, format: "docx" });
   const noMeta = makeZip(
     partsOf(odf("odt"))
-      .filter((p) => p.name !== "meta.xml")
+      .filter((p) => p.name !== "meta.xml" && !p.name.startsWith("Thumbnails/"))
       .map((p) => ({
         name: p.name,
         method: p.method,
@@ -312,8 +312,8 @@ test("a document carrying no image or document metadata answers clean: a PDF, a 
             ? latin(p.data).replace(/<(dc:creator|dc:date|meta:creator-initials)>[^<]*<\/\1>/g, "")
             : p.name.endsWith(".jpg")
               ? jpeg({ meta: false })
-              : p.name.endsWith(".png")
-                ? png({ meta: false })
+              : p.name === "META-INF/manifest.xml"
+                ? latin(p.data).replace(/<manifest:file-entry manifest:full-path="Thumbnails[^>]*>/, "")
                 : p.data,
       })),
   );
@@ -392,7 +392,7 @@ test("a PDF copy is the latest revision rewritten whole: an incrementally replac
   assert.deepEqual(Object.keys(read.trailer).sort(), ["Root", "Size"]);
 });
 
-test("a PDF copy expands object streams and strips a page's /Thumb image", async () => {
+test("a PDF copy expands object streams and leaves out a page's /Thumb image", async () => {
   const page =
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 6 0 R >> >> /Contents 4 0 R /Thumb 5 0 R >>";
   const thumb = {
@@ -421,7 +421,8 @@ test("a PDF copy expands object streams and strips a page's /Thumb image", async
     assert.ok(!/\/ObjStm|\/XRef/.test(latin(r.bytes)));
     const { read } = await pdfObjects(r.bytes);
     assert.ok(dictsOf(read).some((m) => nameIs(m.BaseFont, "Helvetica")));
-    assert.equal(r.images.stripped, 1);
+    assert.ok(!latin(r.bytes).includes("/DCTDecode"));
+    assert.deepEqual(r.images, { stripped: 0, unchanged: 0 });
   }
 });
 
@@ -453,10 +454,10 @@ test("a package copy is the same parts in the same order, only image and metadat
     assert.equal(after.comment, 0);
     assert.deepEqual(
       after.parts.map((p) => p.name),
-      before.map((p) => p.name).filter((n) => n !== "docProps/custom.xml"),
+      before.map((p) => p.name).filter((n) => n !== "docProps/custom.xml" && !n.startsWith("Thumbnails/")),
     );
     const metaPart =
-      /^(docProps\/|meta\.xml$|content\.xml$|styles\.xml$|\[Content_Types\]\.xml$|_rels\/\.rels$|word\/|ppt\/comment|xl\/comments|xl\/workbook\.xml$)/;
+      /^(docProps\/|META-INF\/manifest\.xml$|meta\.xml$|content\.xml$|styles\.xml$|\[Content_Types\]\.xml$|_rels\/\.rels$|word\/|ppt\/comment|xl\/comments|xl\/workbook\.xml$)/;
     for (const p of after.parts) {
       assert.deepEqual([p.time, p.date, p.extra, p.comment], [0, 0x21, 0, 0], p.name);
       const o = before.find((x) => x.name === p.name)!;

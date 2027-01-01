@@ -7,6 +7,7 @@ import type { PdfStream, PdfValue } from "../../contract.ts";
 import { latin1 } from "../bytes.ts";
 import { utf8 } from "../platform.ts";
 import { refusedAt } from "../refusal.ts";
+import { isLocal } from "./places.ts";
 
 type Dict = Readonly<Record<string, PdfValue>>;
 type Held = PdfValue | PdfStream | undefined;
@@ -18,9 +19,17 @@ const isA = <T extends "str" | "name" | "arr" | "dict">(v: Held, t: T): v is Ext
 const nameOf = (v: Held): string | null => (isA(v, "name") ? v.v : null);
 
 /** What the catalog says of the file, or has done as it is opened. A file that is attached refuses the copy by itself. */
-const OF_FILE = new Set("Outlines Threads OpenAction SpiderInfo Legal".split(" "));
-/** Keys whose text describes, or names, and is no part of a page, whatever holds them. */
-const DESCRIBING = new Set("ActualText Alt E TU TM Subj NM Creator".split(" "));
+const OF_FILE = new Set("Outlines Threads OpenAction SpiderInfo Legal Collection".split(" "));
+/** Keys whose text describes, or names, and is no part of a page, whatever holds them: descriptions; what a file says of
+ *  itself, which a picture or a page that was put in brings along; where a file lay; and what a field held at first. */
+const DESCRIBING = new Set(
+  (
+    "ActualText Alt E TU TM Subj NM Summary Title Author Subject Keywords Creator Producer CreationDate ModDate " +
+    "F UF DOS Mac Unix Desc DV"
+  ).split(" "),
+);
+/** What a field that no page shows holds, or a comment that is hidden. */
+const HELD = new Set("V DV RV Contents RC AP MK Opt".split(" "));
 /** The annotations whose words a reader opens as a note; of any other they only describe it. */
 const SAYS_WORDS = new Set(
   "Text FreeText Line Square Circle Polygon PolyLine Highlight Underline Squiggly StrikeOut Stamp Caret Ink Popup Redact".split(
@@ -76,6 +85,8 @@ export interface Holder {
   readonly map: Dict;
   readonly isRoot: boolean;
   readonly isAnnot: boolean;
+  /** Whether it is a field, or a comment, that no page shows. */
+  readonly isHidden: () => boolean;
   readonly at: At;
   readonly aims: Aims;
   /** A number that no other name of the copy is made of, the same each time the dictionary is rewritten. */
@@ -89,7 +100,11 @@ const isPart = ({ map, isAnnot, at }: Holder): boolean =>
   !isAnnot && map.FT === undefined && isA(map.S, "name") && isA(at(map.P), "dict");
 
 const isBarred = (v: Held, at: At): boolean => {
-  if (isA(v, "dict")) return ACTIONS.has(nameOf(at(v.map.S)) ?? "");
+  if (isA(v, "dict")) {
+    const does = nameOf(at(v.map.S));
+    const address = does === "URI" ? at(v.map.URI) : undefined;
+    return ACTIONS.has(does ?? "") || (isA(address, "str") && isLocal(latin1(address.raw)));
+  }
   return isA(v, "arr") && v.items.some((one) => isBarred(at(one), at));
 };
 
@@ -97,21 +112,43 @@ const isBarred = (v: Held, at: At): boolean => {
 export function seenOf(holder: Holder, k: string, x: PdfValue): PdfValue | undefined {
   const { map, isRoot, isAnnot, at, aims } = holder;
   if (isRoot && OF_FILE.has(k)) return undefined;
+  // TeX says of each picture from which file it was put in, and what that file says of itself.
+  if (k.startsWith("PTEX.")) return undefined;
+  if (HELD.has(k) && holder.isHidden()) return undefined;
   if (DESCRIBING.has(k)) return isA(at(x), "str") ? undefined : x;
   const sub = nameOf(at(map.Subtype));
   switch (k) {
+    case "JS": {
+      const held = at(x);
+      return isA(held, "str") || (held !== null && typeof held === "object" && held.t === "stream") ? undefined : x;
+    }
+    case "Base": {
+      const held = at(x);
+      return isA(held, "str") && isLocal(latin1(held.raw)) ? undefined : x;
+    }
+    case "Lock":
+    case "SV":
+      // Which fields a signature holds fast, by their names, and who may sign.
+      return nameOf(at(map.FT)) === "Sig" ? undefined : x;
     case "AA":
     case "XFA":
     case "CreatorInfo":
       return undefined;
     case "Dests":
-    case "JavaScript": {
-      // A page may have a font or a picture of such a name.
+    case "JavaScript":
+    case "Templates":
+    case "IDS":
+    case "URLS":
+    case "AP": {
+      // Pages and looks that are kept for a program alone, and where the file was fetched. A page may have a font or a
+      // picture of such a name.
       const held = at(x);
       const isTree = isA(held, "dict") && (held.map.Names !== undefined || held.map.Kids !== undefined);
-      return isRoot || isTree ? undefined : x;
+      return (isRoot && k === "Dests") || isTree ? undefined : x;
     }
     case "B":
+    case "Thumb":
+      // The order of an article; and a small picture of the page as it was when that was made.
       return isPage(holder) ? undefined : x;
     case "Order":
       // The list of layers that a reader offers, with headings of its maker's.
@@ -179,8 +216,11 @@ function pastText(d: Uint8Array, i: number): number {
 function pastPicture(d: Uint8Array, i: number): number {
   while (i < d.length && !(isBlank(d[i - 1]) && d[i] === 0x49 && d[i + 1] === 0x44 && isBlank(d[i + 2]))) i++;
   for (i += 3; i < d.length; i++)
-    if (isBlank(d[i - 1]) && d[i] === 0x45 && d[i + 1] === 0x49 && (i + 2 >= d.length || isBlank(d[i + 2])))
-      return i + 2;
+    if (isBlank(d[i - 1]) && d[i] === 0x45 && d[i + 1] === 0x49 && (i + 2 >= d.length || isBlank(d[i + 2]))) {
+      // The picture's own data may hold the same two letters; what stands after its end is text.
+      const next = d.subarray(i + 2, i + 8);
+      if (next.every((c) => isBlank(c) || (c > 0x20 && c < 0x7f))) return i + 2;
+    }
   return d.length;
 }
 
@@ -212,11 +252,12 @@ export function withoutUnseen(d: Uint8Array): Uint8Array | null {
       while (i < d.length && !isBlank(d[i]) && !ENDS.has(d[i]!)) i++;
       const word = latin1(d, from, Math.min(i - from, 64));
       if (word === "BI" && depth === 0) i = pastPicture(d, i);
-      if (depth === 0 || c !== 0x2f) continue;
+      if (c !== 0x2f) continue;
       const called = word.replace(/#([0-9A-Fa-f]{2})/g, (_, hex: string) =>
         String.fromCharCode(Number.parseInt(hex, 16)),
       );
-      if (!/^\/(?:ActualText|Alt|E)$/.test(called)) continue;
+      // Whatever text stands in what a content states is painted nowhere; the language alone is of use.
+      if (depth === 0 ? !/^\/(?:ActualText|Alt|E)$/.test(called) : called === "/Lang") continue;
       let next = i;
       while (isBlank(d[next])) next++;
       if (d[next] !== 0x28 && (d[next] !== 0x3c || d[next + 1] === 0x3c)) continue;

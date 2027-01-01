@@ -757,11 +757,13 @@ export interface Cleaned {
  * rewritten whole without its document and object metadata, signatures or earlier revisions, nor anything else that it
  * says and no page shows: bookmarks, texts for those who can't see a page, the words before its pages' numbers, scripts,
  * links to other files, and the names of its form's fields, layers and places, for which a number stands or to which a link leads
- * without them; an office or ODF package
- * copied part by part without any of its properties, its title and subject among them, its writers' names, the dates its program recorded, logs of who edited it and
+ * without them; nor a page that is no longer among its pages, what a field holds that no page shows, or a small picture of
+ * a page; an office or ODF package
+ * copied part by part without any of its properties, its title and subject among them, its writers' names, the dates its program recorded, logs of who edited it, signatures,
+ * the picture of its first page, the numbers of the sittings it was written in, the addresses of files on somebody's computer and
  * printer settings, a date its format requires being written as the first of January 1980 at midnight; every embedded
  * image stripped or refused; a web page's bytes as they are without its comments, the properties an office program left in
- * it, its record of itself for programs, its title, and every description of it but those that say how it is shown. Text
+ * it, its record of itself for programs, its title, what its scripts and its hidden fields hold, and every description of it but those that say how it is shown. Text
  * carries nothing to remove. A PDF's copy is opened and read again, and refused as `document-unreadable` where any of this is
  * still in it. Not taken out, since a reader of the document is given them: a picture's description in an office file or a
  * web page, and the names of sheets, styles and bookmarks. The document's and each part's size are judged first.

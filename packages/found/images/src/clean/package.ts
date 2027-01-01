@@ -18,7 +18,8 @@ import { compress, latin1 } from "../bytes.ts";
 import { utf8 } from "../platform.ts";
 import { refused, refusedAt } from "../refusal.ts";
 import { cleanImage, imageKind, mediaKind } from "./images.ts";
-import { attributesAt, editXml, FIXED_DATE, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
+import { isFileName, isLocal, isPath, namesPath } from "./places.ts";
+import { attributesAt, editXml, FIXED_DATE, NOWHERE, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
 
 /** The most entries a package may hold. */
 const CLEAN_MAX_ENTRIES = boundOf("office", "entries");
@@ -29,13 +30,19 @@ export const CLEAN_MAX_PART_BYTES = boundOf("document", "part_bytes");
 
 const CUSTOM_PART = "docProps/custom.xml";
 // The OOXML parts removed: custom properties, custom XML data (which can carry a document library's properties,
-// people's names among them), printer settings (a printer's name) and PowerPoint's logs of a shared deck's edits (who
-// made each, and when).
+// people's names among them), printer settings (a printer's name), PowerPoint's logs of a shared deck's edits (who
+// made each, and when), the small picture of the first page, which shows it as it was when it was last saved, the
+// signatures, which hold their signers' certificates and are void in any copy, a label that names the office whose
+// rules the file was under, and the list of those to whom a letter goes.
 const REMOVED_PART = (n: string): boolean =>
   n === CUSTOM_PART ||
   /^customXml\//i.test(n) ||
   /(^|\/)printerSettings\//i.test(n) ||
-  /^ppt\/(?:revisionInfo[^/]*\.xml$|changesInfos\/)/i.test(n);
+  /^ppt\/(?:revisionInfo[^/]*\.xml$|changesInfos\/)/i.test(n) ||
+  /^(?:docProps\/thumbnail\.[^/]*$|_xmlsignatures\/|docMetadata\/|word\/recipientData[^/]*\.xml$)/i.test(n);
+/** The same of an OpenDocument package: its small picture, its signatures, and its earlier versions, each whole. */
+const REMOVED_ODF_PART = (n: string): boolean =>
+  /^(?:Thumbnails\/|Versions\/|VersionList\.xml$|META-INF\/[^/]*signatures?[^/]*\.xml$)/i.test(n);
 const named = (el: QName, attrs: readonly string[], value: "" | typeof FIXED_DATE | null = "") =>
   attrs.map((a) => ({ el, attr: ["", a] as const, value }));
 
@@ -88,20 +95,69 @@ function ooxmlRules(
   name: string,
   removed: ReadonlySet<string>,
   dropped: ReadonlySet<string> | undefined,
+  hasOwnViews: boolean,
 ): XmlRules | null {
-  const own = ownRules(name.toLowerCase(), name, removed);
+  const own = ownRules(name.toLowerCase(), name, removed, hasOwnViews);
   if (!dropped?.size) return own;
   const r: XmlRules = own ?? {};
   if (/(^|\/)_rels\/[^/]*\.rels$/.test(name))
-    return { ...r, drop: [...(r.drop ?? []), { el: ["rel", "Relationship"], when: (a) => dropped.has(a.Id ?? "") }] };
+    return {
+      ...r,
+      drop: [
+        {
+          el: ["rel", "Relationship"],
+          when: (a) => dropped.has(a.Id ?? "") || (r.drop ?? []).some(({ when }) => when(a)),
+        },
+      ],
+    };
   return { ...r, attrs: [...(r.attrs ?? []), { attr: ["r", "id"], value: null, when: (v: string) => dropped.has(v) }] };
 }
 
-function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRules | null {
+/** What a part leads to outside the package, where that is a file on somebody's computer: what it was is told no more. */
+const OUTWARD_TARGET = {
+  el: ["rel", "Relationship"],
+  attr: ["", "Target"],
+  value: NOWHERE,
+  when: (v: string, attrs: () => Readonly<Record<string, string>>) => attrs().TargetMode === "External" && isLocal(v),
+} as const;
+
+/** What a picture or another drawing is called where that is the file it was put in from, which the program writes by
+ *  itself. Any other description stays: whoever reads the document here is shown it. */
+const DRAWINGS = (
+  [
+    ["wp", "docPr"],
+    ["pic", "cNvPr"],
+    ["p", "cNvPr"],
+    ["xdr", "cNvPr"],
+  ] as QName[]
+).flatMap((el) => [
+  { el, attr: ["", "name"] as const, value: "" as const, when: isFileName },
+  { el, attr: ["", "descr"] as const, value: "" as const, when: isPath },
+  { el, attr: ["", "title"] as const, value: "" as const, when: isPath },
+]);
+/** The same of the older kind of drawing. */
+const OLD_DRAWINGS = [
+  { attr: ["o", "title"] as const, value: "" as const, when: isFileName },
+  ...["shape", "imagedata", "rect"].map((el) => ({
+    ...{ el: ["v", el] as const, attr: ["", "alt"] as const },
+    ...{ value: "" as const, when: isPath },
+  })),
+  { attr: ["o", "suggestedsigneremail"] as const, value: "" as const },
+];
+/** The numbers Word gives each sitting in which something was written: two papers that share one were written in one
+ *  file, so they lead from this one to others of the same hand. */
+const SITTINGS = "rsidR rsidRPr rsidRDefault rsidP rsidTr rsidSect rsidDel"
+  .split(" ")
+  .map((one) => ({ attr: ["w", one] as const, value: null }));
+
+function ownRules(n: string, name: string, removed: ReadonlySet<string>, hasOwnViews: boolean): XmlRules | null {
   if (name === "[Content_Types].xml" && removed.size)
     return { drop: [{ el: ["ct", "Override"], when: (a) => removed.has(normalizePartName(a.PartName ?? "")) }] };
-  if (n === "word/_rels/settings.xml.rels")
-    return { drop: [{ el: ["rel", "Relationship"], when: (a) => /\/attachedTemplate$/.test(a.Type ?? "") }] };
+  if (n.endsWith(".rels"))
+    return {
+      drop: [{ el: ["rel", "Relationship"], when: (a) => /\/(?:attachedTemplate|mailMerge\w+)$/.test(a.Type ?? "") }],
+      attrs: [OUTWARD_TARGET],
+    };
   if (/^(?:word|xl)\/documenttasks\/[^/]+\.xml$/.test(n))
     return {
       attrs: [
@@ -111,9 +167,31 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
         ),
       ],
     };
+  if (n.endsWith(".vml")) return { attrs: OLD_DRAWINGS };
+  if (
+    /^(?:ppt\/(?:slides|slidelayouts|slidemasters|notesslides|notesmasters|handoutmasters)|xl\/drawings)\/[^/]+\.xml$/.test(
+      n,
+    )
+  )
+    return { attrs: DRAWINGS };
+  if (hasOwnViews && /^xl\/(?:worksheets|chartsheets)\/[^/]+\.xml$/.test(n))
+    return { remove: [["x", "customSheetViews"]] };
+  if (n === "xl/connections.xml")
+    return {
+      attrs: [
+        ...named(["x", "connection"], ["sourceFile", "odcFile", "description"], null),
+        ...named(["x", "dbPr"], ["connection"]),
+        ...named(["x", "dbPr"], ["command", "serverCommand"], null),
+        ...named(["x", "textPr"], ["sourceFile"], null),
+      ],
+    };
   if (/^word\/.+\.xml$/.test(n))
     return {
       attrs: [
+        ...SITTINGS,
+        ...DRAWINGS,
+        ...OLD_DRAWINGS,
+        { el: ["w", "fldSimple"], attr: ["w", "instr"], value: "", when: namesPath },
         ...(
           [
             ["w", "author"],
@@ -134,13 +212,23 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
         ...named(["cr", "reactionInfo"], ["dateUtc"], null),
         ...named(["cr", "user"], ["userId", "userName", "userProvider"]),
       ],
-      remove:
-        n === "word/settings.xml"
-          ? [
+      emptyWhen: [{ el: ["w", "instrText"], when: namesPath }],
+      remove: [
+        // A box that repeats one of the file's properties would be filled anew from it, and so stand empty.
+        ["w", "dataBinding"],
+        ["w15", "dataBinding"],
+        ["w", "rsid"],
+        ...(/^word\/(?:glossary\/)?settings\.xml$/.test(n)
+          ? ([
               ["w", "attachedTemplate"],
               ["w", "docVars"],
-            ]
-          : [],
+              ["w", "mailMerge"],
+              ["w", "rsids"],
+              ["w14", "docId"],
+              ["w15", "docId"],
+            ] as QName[])
+          : []),
+      ],
     };
   if (n === "ppt/commentauthors.xml")
     return {
@@ -181,7 +269,14 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
       ],
     };
   if (n === "xl/workbook.xml")
-    return { attrs: named(["x", "fileSharing"], ["userName"]), remove: [["x15ac", "absPath"]] };
+    return {
+      attrs: named(["x", "fileSharing"], ["userName"]),
+      // Excel calls each member's own view of a shared workbook by that member's name.
+      remove: [
+        ["x15ac", "absPath"],
+        ["x", "customWorkbookViews"],
+      ],
+    };
   return null;
 }
 
@@ -195,20 +290,41 @@ const ODF_EMPTIED: readonly QName[] = [
   ["loext", "sender-initials"],
 ];
 
-// A settings item naming the printer: its `config:name`, under whatever prefix the part declares.
-const ODF_PRINTER_ITEMS = new Set(["PrinterName", "PrinterSetup"]);
+// A settings item naming the printer, a source of addresses, or the sittings in which something was written: its
+// `config:name`, under whatever prefix the part declares.
+const ODF_PRINTER_ITEMS = new Set(
+  "PrinterName PrinterSetup CurrentDatabaseDataSource CurrentDatabaseCommand Rsid RsidRoot".split(" "),
+);
+/** What the other parts state beside their words: a file on somebody's computer, and the sittings. */
+const ODF_ATTRS = [
+  { attr: ["xlink", "href"] as const, value: NOWHERE, when: (v: string) => isPath(v) || /^\s*\.\.\//.test(v) },
+  { attr: ["officeooo", "rsid"] as const, value: null },
+  { attr: ["officeooo", "paragraph-rsid"] as const, value: null },
+] as const;
 const isPrinterItem = ([k, v]: [string, string]): boolean =>
   (k === "name" || k.endsWith(":name")) && ODF_PRINTER_ITEMS.has(v);
 
 // The edits for one part of an ODF package, or null.
 function odfRules(name: string): XmlRules | null {
+  if (name === odfManifestPart)
+    return {
+      drop: [
+        {
+          el: ["manifest", "file-entry"],
+          when: (a) =>
+            Object.entries(a).some(
+              ([k, v]) => /(?:^|:)full-path$/.test(k) && v !== "/" && REMOVED_ODF_PART(normalizePartName(v)),
+            ),
+        },
+      ],
+    };
   // The printer's name and its driver's setup, which carries the name again, are the ODF printer settings.
   if (name === "settings.xml")
     return {
       drop: [{ el: ["config", "config-item"], when: (a) => Object.entries(a).some(isPrinterItem) }],
       empty: ODF_EMPTIED,
     };
-  if (/\.xml$/i.test(name) && name !== odfManifestPart) return { empty: ODF_EMPTIED };
+  if (/\.xml$/i.test(name)) return { empty: ODF_EMPTIED, attrs: ODF_ATTRS };
   return null;
 }
 
@@ -483,12 +599,15 @@ export async function cleanPackage(
         throw refusedAt("embedded-file", "odf-object", { part: path });
     }
   }
-  const removed = new Set(family === "ooxml" ? [...names].filter(REMOVED_PART) : []);
+  const removed = new Set([...names].filter(family === "ooxml" ? REMOVED_PART : REMOVED_ODF_PART));
   const dropped = removed.size ? await relsToRemoved(d, c, names, removed) : new Map<string, Set<string>>();
   const images = { stripped: 0, unchanged: 0 };
   const parts: ZipPart[] = [];
   let changed = removed.size > 0;
   const rootRels = family === "ooxml" && names.has("_rels/.rels") ? await readPart(d, c, "_rels/.rels") : null;
+  // Whether members of a shared workbook have views of their own in it, which each sheet holds too.
+  const workbook = family === "ooxml" && names.has("xl/workbook.xml") ? await readPart(d, c, "xl/workbook.xml") : null;
+  const hasOwnViews = Boolean(workbook?.ok && latin1(workbook.bytes).includes("customWorkbookView"));
   const propertiesOf = propertiesIn(family, rootRels?.ok ? rootRels.bytes : null);
   for (const e of c.entries) {
     const n = normalizePartName(e.name);
@@ -514,7 +633,7 @@ export async function cleanPackage(
         images.stripped++;
       } else images.unchanged++;
     } else {
-      const rules = family === "ooxml" ? ooxmlRules(n, removed, dropped.get(n)) : odfRules(n);
+      const rules = family === "ooxml" ? ooxmlRules(n, removed, dropped.get(n), hasOwnViews) : odfRules(n);
       if (rules?.authorRuns) bytes = withoutAuthorRuns(bytes);
       if (rules) bytes = await editXml(bytes, rules, { inPlace: e.method === 8 && bytes === r.bytes, where: n, scan });
     }

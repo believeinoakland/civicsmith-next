@@ -1,7 +1,11 @@
 // A web page's copy: its bytes as they are, less what it says of itself and doesn't show: who wrote it, with which program
 // and when, what it is called and what it is about. Comments go whole (a page that an office program saved holds its
 // properties in one), and so do the parts such a program keeps for itself, the page's record of itself for programs, its
-// title, and every description of it but those by which a browser shows it.
+// title, and every description of it but those by which a browser shows it. So do what its scripts hold and the fields of
+// it that are hidden, in which a page that somebody saved while signed in says who they are, and the address of a file on
+// somebody's computer.
+
+import { isPagePath } from "./places.ts";
 
 /** The elements whose content is no markup. */
 const RAW = /^(?:script|style|textarea|title|xmp|noembed|noframes|iframe)$/;
@@ -23,6 +27,18 @@ function valueOf(tag: string, names: RegExp): string | null {
   for (let one = ATTRIBUTE.exec(tag); one !== null; one = ATTRIBUTE.exec(tag))
     if (names.test(one[1]!)) return (one[2] ?? one[3] ?? one[4] ?? "").trim();
   return null;
+}
+
+const ADDRESS = /^(?:href|src|action|formaction|data|poster|background|cite|longdesc|xlink:href)$/i;
+/** Where the addresses of files on somebody's computer stand in a tag, each without its quotes; the tag's attributes begin at `start`. */
+function* pathsIn(tag: string, start: number): Generator<{ readonly from: number; readonly to: number }> {
+  ATTRIBUTE.lastIndex = 0;
+  for (let one = ATTRIBUTE.exec(tag); one !== null; one = ATTRIBUTE.exec(tag)) {
+    const value = one[2] ?? one[3] ?? one[4] ?? "";
+    if (!ADDRESS.test(one[1]!) || !isPagePath(value)) continue;
+    const to = start + ATTRIBUTE.lastIndex - (one[4] === undefined ? 1 : 0);
+    yield { from: to - value.length, to };
+  }
 }
 
 // Where a tag ends, after its `>`, from the first character of its name: one within a quoted value is none. A quote begins
@@ -87,7 +103,9 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
       if (said !== null && !KEPT.test(said)) yield { from, to: at };
     } else if (local === "link") {
       if (LINKED.test(valueOf(tag, /^rel$/i) ?? "")) yield { from, to: at };
-    } else if (local === "xml") {
+      else yield* pathsIn(tag, from + 1 + name.length);
+    } else if (local === "input" && /^hidden$/i.test(valueOf(tag, /^type$/i) ?? "")) yield { from, to: at };
+    else if (local === "xml") {
       // One that nothing ends holds the page.
       const end = /<\/xml\s*>/gi;
       end.lastIndex = at;
@@ -103,9 +121,11 @@ export function* untoldIn(s: string): Generator<{ readonly from: number; readonl
         at = tagEnd(s, close + 2);
         yield { from, to: at };
       } else {
-        if (local === "title" && s.slice(at, close).trim() !== "") yield { from: at, to: close };
+        yield* pathsIn(tag, from + 1 + name.length);
+        if ((local === "title" || local === "script") && s.slice(at, close).trim() !== "")
+          yield { from: at, to: close };
         at = close;
       }
-    }
+    } else yield* pathsIn(tag, from + 1 + name.length);
   }
 }
