@@ -4,6 +4,7 @@ import test from "node:test";
 import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as members from "@civicsmith/kernel-members";
 import * as acting from "@civicsmith/slice-action";
 import * as dates from "@civicsmith/slice-action-dates";
 import * as keeping from "@civicsmith/slice-action-keeping";
@@ -41,6 +42,7 @@ test("each op is asked for by its own name", () => {
     ...review,
     ...authority,
     ...instance,
+    ...members,
     ...acting,
     ...keeping,
     ...dates,
