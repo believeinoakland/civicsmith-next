@@ -231,9 +231,11 @@ export type AnalysisStart = {
   readonly obligations: Obligations;
   readonly norms: Norms;
   readonly bindings: NormBindings;
-  readonly lineSeenBy: (
-    line: Id<string>,
-  ) => { readonly documents: readonly Id<string>[]; readonly events: readonly Id<string>[] } | null;
+  readonly lineSeenBy: (line: Id<string>) => {
+    readonly documents: readonly Id<string>[];
+    readonly events: readonly Id<string>[];
+    readonly at: Instant | null;
+  } | null;
   readonly policies: Policies;
   readonly jurisdiction: JurisdictionReader;
   readonly position: PositionReader;
@@ -657,7 +659,7 @@ export type TypedInText = { readonly amount: boolean | null; readonly period?: b
  *  made; and its focus is told to who may see that project.
  *
  *  `inText` tells of each figure typed into it, by its input's name, as `threshold`, or by the id of a workbook's standing
- *  tie; absent where there is none. `countsUnfound`, which a list doesn't tell, says that a figure that its result counts,
+ *  tie; absent where there is none. `countsUnfound` says that a figure that its result counts,
  *  itself or by one beneath it, a money fact's too, wasn't found as entered: the result is then no fact that the record shows.
  *
  *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in

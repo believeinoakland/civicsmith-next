@@ -1,5 +1,6 @@
 // Whether what an obligation rests on was displaced, for whoever owes it: an override counts only by a norm that binds
 // them on the day. And what it turns on whether such a norm does.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type BindingRead,
@@ -7,6 +8,7 @@ import {
   bindingTurnsOn,
   binds,
   bodiesAbove,
+  factEvents,
 } from "@civicsmith/substrate-norm-binding";
 import { type InForceAnswer, type InForceAsk, inForce, type NormId } from "@civicsmith/substrate-norms";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
@@ -77,10 +79,14 @@ export function answerFor(
   return removed.length === 0 ? found : { ...found, removed };
 }
 
+/** An event by the id that something kept it by, and when that was recorded, `null` where that isn't kept. */
+export type KeptEvent = { readonly event: string; readonly at: Instant | null };
+
 /** What it turns on, as the call sees it, whether a norm binds whoever owes, on any day: the documents of the facts, of
  *  the lines and of what says that a vote was taken back; the events; the norms that lead to it, itself first, and the laws that impose one or by which one was
  *  adopted, whose own force counts, and the version that a vote enacted by which it took back the one before, since that tells what became of it; the portions by which these do so, `null` for one of which any part counts; and the
- *  days on which it may turn, which are never kept or shown. */
+ *  days on which it may turn, which are never kept or shown. `kept` answers each event that a fact or a line of these
+ *  names, as that was recorded (`waysKnown`): a line expunged has no time. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function bindingBehind(
   state: ObligationsState,
@@ -93,6 +99,7 @@ export function bindingBehind(
   readonly norms: readonly NormId[];
   readonly provisions: BindingTurnsOn["provisions"];
   readonly days: readonly string[];
+  readonly kept: () => readonly KeptEvent[];
 } {
   const ids = entityIds(state, ctx, obligor);
   const above = bodiesAbove(state.bindings, ctx, { body: obligor, date: null });
@@ -110,5 +117,9 @@ export function bindingBehind(
     norms: [...new Set([norm, ...turns.flatMap((one) => [one.norm, ...one.laws]), ...next])],
     provisions: turns.flatMap(({ provisions }) => provisions),
     days: turns.flatMap(({ days }) => days),
+    kept: () => [
+      ...lines.flatMap(({ events, at }) => events.map((event) => ({ event, at }))),
+      ...turns.flatMap(({ facts }) => factEvents(state.bindings, facts)),
+    ],
   };
 }

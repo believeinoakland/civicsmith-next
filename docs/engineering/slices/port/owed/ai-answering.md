@@ -51,6 +51,8 @@ All 45 misses of `gpt-6-luna` and `claude-haiku-5-5` in the [map](../../../ai-ma
 
 ## 4. The words, a first draft
 
+**Since 1 January 2027 the words of [`ai-answering-faults.md`](ai-answering-faults.md) §3 go before these,** with what the program does for them.
+
 ```text
 A member asks of the team's papers: "‹QUESTION›"
 Which sentences of the papers below answer it? Each line is one sentence, with its number before it. Write no answer yourself: the program shows the member the sentences you name.
