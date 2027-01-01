@@ -170,7 +170,11 @@ function byParagraph({ pieces }: Reading): (extent: Extent) => readonly number[]
 // All of a plain text is what its paragraphs say: a passage that stands in the whole more often than in them runs over
 // two of them, or is written in another way, or broken by tags.
 function provePlain(text: string, passages: Passages, inPlaces: Times): void {
-  for (const one of sayings(text)) if (passages.isPast(inPlaces, one)) throw unproven("still_hidden");
+  if (isPastPlain(text, passages, inPlaces)) throw unproven("still_hidden");
+}
+function isPastPlain(text: string, passages: Passages, inPlaces: Times): boolean {
+  for (const one of sayings(text)) if (passages.isPast(inPlaces, one)) return true;
+  return false;
 }
 
 // The stretches of one text, in order and joined where they touch.
@@ -560,11 +564,68 @@ async function redactRows(
       joined === null ? stood : bothStood(stood, passages.standing(joined)),
     );
   }
-  // One that stands in the whole more often than in its cells runs over two, or is written in another way.
-  provePlain(decode(copy, "delimited", null).text, passages, inCells);
+  // One that stands in the whole more often than in its cells runs over two, and is told by those, or is written in another
+  // way.
+  const whole = decode(copy, "delimited", null).text;
+  if (isPastPlain(whole, passages, inCells)) {
+    noteAcross(
+      fields.map((f) => ({ cell: f, says: now.get(`${f.row}:${f.column}`) ?? "" })),
+      passages,
+      still,
+      inCells,
+    );
+    provePlain(whole, passages, inCells);
+  }
   const { holdsFiles } = await readPieces(copy, "delimited", null, options.yieldNow, new Room(TEXTS_MOST), () => {});
   if (holdsFiles) throw unproven("part_unread");
   return { bytes: copy, stillShown: still.settled(options.allow), unread: [] };
+}
+
+/** Over how many cells beside each other a passage is looked for: a name over two or three, with an empty one between. */
+const ACROSS_CELLS = 4;
+
+/** Notes each cell over which, with those beside it, a removed passage still stands that none of them holds by itself, as a
+ *  first and a last name in two columns, and adds how often that is to `times`. */
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+function noteAcross(
+  cells: readonly { readonly cell: Pick<Field, "row" | "column">; readonly says: string }[],
+  passages: Passages,
+  still: StillShown,
+  times: Times,
+): void {
+  /** What the cells from `i` up to `to` say together. */
+  const said = (i: number, to: number): string =>
+    cells
+      .slice(i, to)
+      .map(({ says }) => says)
+      .join(" ");
+  for (let many = 2; many <= ACROSS_CELLS; many++)
+    for (let i = 0; i + many <= cells.length; i++) {
+      const [first, last] = [cells[i]!, cells[i + many - 1]!];
+      if (first.says.trim() === "" || last.says.trim() === "") continue;
+      const whole = passages.timesIn(said(i, i + many));
+      if (whole.size === 0) continue;
+      const within = [said(i, i + many - 1), said(i + 1, i + many)] as const;
+      const both = passages.timesIn(said(i + 1, i + many - 1));
+      const [a, b] = [passages.timesIn(within[0]), passages.timesIn(within[1])];
+      const isHome = many === 2 && first.cell.row === last.cell.row;
+      // A house number and its street in two cells were counted as the cells were gone through.
+      const counted: Times = isHome ? passages.timesAcross(first.says, last.says) : new Map();
+      const more: Times = new Map();
+      for (const [w, n] of whole) {
+        const own = n - (a.get(w) ?? 0) - (b.get(w) ?? 0) + (both.get(w) ?? 0) - (counted.get(w) ?? 0);
+        if (own > 0) more.set(w, own);
+      }
+      if (more.size === 0) continue;
+      addTimes(times, more);
+      const alone = new Set(within.flatMap((one) => [...passages.standing(one).stops.keys()]));
+      const stood = passages.standing(said(i, i + many));
+      const stops = new Map([...stood.stops].filter(([key]) => !alone.has(key)));
+      for (const { cell } of cells.slice(i, i + many)) {
+        const at = `${letters(cell.column)}${cell.row}`;
+        still.note({ kind: "sheet-cell", ref: `csv!${at}`, sheet: "csv", cell: at }, { ...stood, stops });
+      }
+    }
 }
 
 const letters = (n: number): string =>

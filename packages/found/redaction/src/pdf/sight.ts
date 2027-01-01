@@ -65,6 +65,17 @@ interface Letter {
   readonly layer: Shows;
   readonly isBlank: boolean;
   readonly isSpace: boolean;
+  readonly says: string | null;
+}
+
+/** What of a page's letters and pictures can be seen: the words of the letters that show nothing, and how many letters
+ *  those are, spaces apart; how many more there are of which it can't be told; and so of its pictures. */
+export interface Unshown {
+  readonly words: string;
+  readonly letters: number;
+  readonly unsure: number;
+  readonly pictures: number;
+  readonly unsurePictures: number;
 }
 
 const BLACK: Tone = [0, 0, 0];
@@ -103,6 +114,12 @@ const boundsOf = (points: readonly Point[]): Rect => {
   }
   return out;
 };
+/** Whether a letter stands off the one before it, as words do that no space is written between. */
+const isApart = (before: Rect, next: Rect): boolean => {
+  const high = Math.max(before[3] - before[1], 0.1);
+  const gap = next[0] - before[2];
+  return Math.abs(next[1] - before[1]) > high / 2 || gap > high * 0.15 || gap < -high;
+};
 const on = (m: Matrix, x: number, y: number): Point => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 const cornersOf = (m: Matrix, [x0, y0, x1, y1]: Rect): readonly Point[] => [
   on(m, x0, y0),
@@ -132,6 +149,9 @@ export class Sight {
   private readonly letters: Letter[] = [];
   private readonly paints: Paint[] = [];
   private readonly pictures: Rect[] = [];
+  /** Of each picture, its box, what it is painted within, and how many paintings there were once it was painted, `null`
+   *  where it paints nothing. */
+  private readonly painted: { readonly box: Rect; readonly clip: Clip; readonly after: number | null }[] = [];
   private readonly room = new Room(PAGE_MOST);
   private readonly blanks = new WeakMap<Font, (code: number, letters: string | null) => boolean>();
   private readonly layers: Shows[] = [];
@@ -301,8 +321,12 @@ export class Sight {
     if (this.goes) return;
     const { g } = this;
     const shown = this.under(this.layerOf(d.OC));
-    if (shown === "no") return;
     const box = boundsOf(cornersOf(m, [0, 0, 1, 1]));
+    if (shown === "no") {
+      this.room.take(WEIGHT);
+      this.painted.push({ box, clip: look.clip, after: null });
+      return;
+    }
     this.pictures.push(box);
     const isWhole =
       g.get(d.ImageMask) !== true &&
@@ -315,7 +339,10 @@ export class Sight {
       const [u, v] = [(dx * m[3] - dy * m[2]) / det, (dy * m[0] - dx * m[1]) / det];
       return u >= 0 && u <= 1 && v >= 0 && v <= 1;
     };
+    const before = this.paints.length;
     this.paint(look, box, isWhole && shown === "yes" && Math.abs(det) > 1e-9 ? holds : null, null, look.fillAlpha);
+    const after = this.paints.length > before ? this.paints.length : null;
+    this.painted.push({ box, clip: look.clip, after });
   }
 
   /** The shapes one operator paints, and clips by; answers what the content is seen by after. `scale` is how long a unit
@@ -389,6 +416,7 @@ export class Sight {
         Math.min(Math.hypot(em[0], em[1]), Math.hypot(em[2], em[3])) < SPECK ||
         (this.blanks.get(font)?.(code, letters) ?? false),
       isSpace: letters?.trim() === "",
+      says: letters,
     });
     return false;
   }
@@ -475,6 +503,60 @@ export class Sight {
     this.goes = goes;
     this.letters.length = this.paints.length = 0;
     return at ? many : null;
+  }
+
+  /** What of all that was met a reader of the page isn't shown, or may not be. */
+  unshown(): Unshown {
+    let steps = 0;
+    let words = "";
+    let isOpen = false;
+    let last: Rect | null = null;
+    const many = { no: 0, unsure: 0 };
+    for (const one of this.letters) {
+      steps += this.paints.length * one.at.length;
+      if (steps > STEPS_MOST) throw unreadable("too_large");
+      // A space shows nothing, wherever it stands.
+      if (one.isSpace) {
+        if (isOpen) words += " ";
+        continue;
+      }
+      const shows = this.isSeen(one);
+      if (shows !== "yes") many[shows]++;
+      if (last !== null && (shows !== "no" || isApart(last, one.box))) words += " ";
+      last = shows === "no" ? one.box : null;
+      isOpen = last !== null;
+      if (isOpen) words += one.says ?? "\ufffd";
+    }
+    const pictures = this.painted.map((one) => this.isPictureSeen(one));
+    return {
+      words: words.replace(/\s+/g, " ").trim(),
+      letters: many.no,
+      unsure: many.unsure,
+      pictures: pictures.filter((is) => is === "no").length,
+      unsurePictures: pictures.filter((is) => is === "unsure").length,
+    };
+  }
+
+  /** Whether all of a picture shows: surely only where nothing hides any of it. */
+  private isPictureSeen({ box, clip, after }: Sight["painted"][number]): Shows {
+    if (after === null || !meet(box, clip.outer)) return "no";
+    const [x0, y0, x1, y1] = box;
+    const middle: Point = [(x0 + x1) / 2, (y0 + y1) / 2];
+    const points: readonly Point[] = [
+      middle,
+      ...[x0, x1].flatMap((x) => [y0, y1].map((y): Point => [x + (middle[0] - x) * 0.05, y + (middle[1] - y) * 0.05])),
+    ];
+    const over = this.paints.flatMap((paint, i) =>
+      i >= after && !paint.isClear && meet(paint.box, box) && meet(both(paint.box, paint.clip.outer), box) ? [i] : [],
+    );
+    const isHidden = (p: Point): boolean =>
+      !has(clip.outer, p) || over.some((i) => this.paints[i]!.isSolid && this.isPainted(i, p) === "yes");
+    if (points.every(isHidden)) return "no";
+    const sheet = this.start.clip.outer;
+    const isPast = [clip.outer, sheet].some(
+      (r) => x0 < r[0] - THICK || y0 < r[1] - THICK || x1 > r[2] + THICK || y1 > r[3] + THICK,
+    );
+    return over.length > 0 || isPast || clip.inner === null ? "unsure" : "yes";
   }
 
   private isSeen(one: Letter): Shows {

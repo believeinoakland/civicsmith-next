@@ -21,6 +21,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import { tableDown as tableDownImpl } from "./src/beside.ts";
 import { findPlaces as findPlacesImpl } from "./src/find.ts";
 import { redactFile as redactFileImpl } from "./src/redact.ts";
+import { findUnseen as findUnseenImpl } from "./src/unseen.ts";
 
 // ---- what is removed ----
 
@@ -55,7 +56,8 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   `creator` for a PDF's `Author`). It goes wherever the file states it, under each name it has there. In a PDF
  *   `creator` is the author and `Creator` the program; in an OpenDocument file `creator` takes the author and whoever
  *   saved it last. For a picture, any name, since its details all go together. No property stays in a copy, whichever is
- *   named: naming one has what it says looked for in the file's other hidden parts too. */
+ *   named: naming one has what it says looked for in the file's other hidden parts too. Where a name may mean either of
+ *   two properties both are looked for so, or no copy is made, and `hidden_words` tells that more than one went. */
 export type Place =
   | { readonly at: "extent"; readonly extent: unknown; readonly chars?: readonly [from: number, to: number] }
   | {
@@ -268,7 +270,8 @@ export type RedactDetail =
   | "encrypted"
   /** The file is damaged, or not what its kind should be. */
   | "damaged"
-  /** A removed passage still stands in the copy where a reader sees it; `shownAt` says where, and `stands` what. Marking those
+  /** A removed passage still stands in the copy where a reader sees it; `shownAt` says where, and `stands` what. One that
+   *  stands over cells of a delimited file beside each other, as a first and a last name, is told by each of them. Marking those
    *  places too answers it, or saying of each such word that it stays. */
   | "still_shown"
   /** A removed passage still stands in the copy in a hidden part that could not be emptied. */
@@ -408,6 +411,11 @@ export interface RedactOptions {
  * say. A text, JSON, XML and a delimited file are shown whole, and are looked through as what they say with every way of
  * writing undone (references, escapes, codes, digits to the base 64, tags). Text is written as UTF-8. A picture keeps its format and its orientation, and none of its details. A copy
  * is not made of Word's and Excel's older binary formats, of archives, nor of any format `found/formats` does not read.
+ *
+ * What a file says of itself never stays. This may, and is looked through for what was removed by its words alone: a
+ * picture's description in an office file or a web page; the day of a comment or of a tracked change; the names of an
+ * office file's sheets, styles and bookmarks; and the details of a picture in a form out of which they can't be taken, as a
+ * drawing made of commands. `findUnseen` tells of what a copy holds so.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export const redactFile: (
@@ -530,3 +538,93 @@ export const findPlaces: <T extends Stretch>(
   look: (text: string, of: LookedAt, beside: CellBeside | null, at: Extent) => readonly T[],
   options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
 ) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;
+
+// ---- what a file holds and no page shows ----
+
+/** One thing that a file holds and that whoever reads its pages isn't shown:
+ *  - of a workbook: `hidden_sheet`, its name in `called`; `hidden_rows` and `hidden_columns`, by their sheet and how many;
+ *    `stored_rows`, the rows that a pivot table keeps of what it is reckoned from; `stored_values`, the cells kept of
+ *    another workbook; and `file_path`, a formula that names a file or a folder of somebody's computer;
+ *  - of a slide show: `hidden_slide`, `hidden_shape` and `speaker_note`;
+ *  - of a document: `hidden_words`, words formatted as hidden; of a PDF's page the letters on it that show nothing, as a scan's read
+ *    words do, or white ones, or ones beneath a picture, a shape or the page's edge; and of a web page what an element of
+ *    it hides;
+ *  - `deleted_words`, deleted with changes tracked; `comment`, which a program shows and paper doesn't; and
+ *    `picture_text`, what the file says of a picture for those who can't see it;
+ *  - of a PDF: `layer`, one that is switched off, by its name; `hidden_picture`; and `hidden_note`, a comment, a field or a
+ *    stamp that no page shows;
+ *  - `link`, one by which somebody is written to, or a folder of their own opened, or in which `look` finds something;
+ *  - `names`: of bookmarks, styles, defined names, fonts and the like, which `called` tells apart (`NamesOf`), in `says`. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+export type UnseenKind =
+  | "hidden_sheet"
+  | "hidden_rows"
+  | "hidden_columns"
+  | "stored_rows"
+  | "stored_values"
+  | "file_path"
+  | "hidden_slide"
+  | "hidden_shape"
+  | "speaker_note"
+  | "hidden_words"
+  | "deleted_words"
+  | "comment"
+  | "picture_text"
+  | "layer"
+  | "hidden_picture"
+  | "hidden_note"
+  | "link"
+  | "names";
+
+/** What the names of a `names` are of. Those that every file of its format has, or that begin as a program's own do, aren't told. */
+export type NamesOf =
+  "bookmarks" | "styles" | "defined_names" | "tables" | "connections" | "tags" | "controls" | "fonts";
+
+/** One thing unseen: where it stands, as far as an extent names it; what it is called, `null` where nothing calls it; how
+ *  many there are, where more than one is told together or what it holds is counted, as letters, rows and columns are; the first of a run of rows or columns; its
+ *  words, cut off past 200 characters, `null` where it has none or they aren't read; and what `look` found in all of them. */
+export type Unseen<T> = {
+  readonly what: UnseenKind;
+  readonly at: Extent | null;
+  readonly called: string | null;
+  readonly many: number | null;
+  readonly first: number | null;
+  readonly says: string | null;
+  readonly found: readonly T[];
+};
+
+/** What can't be told of a file, so that it may hold more than is listed:
+ *  - `letters`: whether some letters of a page show, as pale ones on a picture;
+ *  - `pictures`: whether all of a page's pictures show, since something is painted over them, or they reach past its edge;
+ *  - `page`: what a page shows at all, which couldn't be read, or is too much to be gone through;
+ *  - `style_sheet`: what a web page's style sheets hide;
+ *  - `part`: what a part of the file holds, which isn't read here;
+ *  - `words`: whether some of its words are hidden, or deleted, or which those are in a paragraph that has both;
+ *  - `more`: there are more things than are listed, which are 500. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type UnseenUntold = {
+  readonly why: "letters" | "pictures" | "page" | "style_sheet" | "part" | "words" | "more";
+  readonly at: Extent | null;
+};
+
+/** What a file holds and no page shows, as far as it is told. Nothing listed and nothing untold says only that none of
+ *  `UnseenKind` is in it. */
+export type UnseenRead<T> = {
+  readonly ok: true;
+  readonly holds: readonly Unseen<T>[];
+  readonly untold: readonly UnseenUntold[];
+};
+
+/**
+ * Takes a file, and what looks for something in a text, and answers what the file holds and no page of it shows, read from
+ * the file itself: each thing once, in the file's order by its kind. It is asked of a copy before it goes out, since a copy
+ * keeps these (`found/images`' `cleanDocument`, and `redactFile` but for what it takes out). What can't be told is told as that, and never as nothing. Of a
+ * text, a delimited file, JSON and XML there is none: they are shown whole. Of a picture none is told: what it was made from is no part of its file. It refuses as `findPlaces` does. Never rejects.
+ */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export const findUnseen: <T>(
+  source: Source,
+  look: (text: string) => readonly T[],
+  options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
+) => Promise<UnseenRead<T> | RedactRefusal> = findUnseenImpl;

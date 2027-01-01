@@ -119,7 +119,8 @@ test("a passage allowed to stand where it is shown is still not allowed where it
     [web.replace("Home", "Maria Gonzalez"), para(1, [9, 23]), "text/html"],
     ['{"a": "Zoë Quick",\n\n"b": "Zoë Quick",\n\n"c": "Zo\\u00eb Quick"}', para(0, [7, 16]), "application/json"],
     ["By Ana Maria Lopez\n\nAna Maria Lopez\n\nseen: Ana Maria\n\nLopez", para(0, [3, 18]), "text/plain"],
-    ["a,b\nPeter Marsh,x\nPeter Marsh,y\nPeter,Marsh\n", cells("csv", "A2"), "text/csv"],
+    // Over two cells it has a place (`across-cells.test.ts`), and written by a code it has none.
+    ["a,b\nPeter Marsh,x\nPeter Marsh,y\nx,Peter\\u0020Marsh\n", cells("csv", "A2"), "text/csv"],
   ];
   for (const [file, place, type] of files)
     assert.equal(
