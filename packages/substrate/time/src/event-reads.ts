@@ -46,6 +46,7 @@ import {
   seenStanding,
   standing,
 } from "./events.ts";
+import { asTold } from "./ids-seen.ts";
 import { accept, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { atRemoved, listRemoved, oneEach, sentRemoved } from "./removed.ts";
@@ -136,7 +137,9 @@ export async function readEventRun(
   given: unknown,
 ): Answer<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   const args = parseEventArgs(given);
-  return args.ok ? eventFor(state, ctx, args.value.event) : args;
+  if (!args.ok) return args;
+  const event = eventFor(state, ctx, args.value.event);
+  return event.ok ? accept(asTold(state, ctx, event.value)) : event;
 }
 
 /** The standing relations at any of the events named, each once and in the order recorded, where the call may see both its
@@ -269,7 +272,7 @@ export async function eventsForRun(
       state,
       ctx,
       page.map((event) => event.id),
-    ),
+    ).map((event) => asTold(state, ctx, event)),
     next: items.length > page.length && last !== undefined ? last.key : null,
     from: range.from,
     to: range.to,

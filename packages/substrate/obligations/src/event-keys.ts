@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { type EventId, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
+import { type Event, type EventId, eventIdsSeen, eventWithdrawn, limitedTo } from "@civicsmith/substrate-time";
 import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
@@ -25,6 +25,12 @@ export type Occurring = {
 /** The ids of the events joined into the one that sets it off, whoever sees something of them. */
 const joinedInto = ({ trigger, resting }: Occurring): readonly string[] =>
   trigger.kind === "event" ? (resting?.aliases ?? []).filter((one) => one.startsWith("EVT-")) : [];
+
+/** What an event that an op answered went by: its old acts, and every event joined into it, where the answer names only
+ *  those that the call knew. */
+export const allIdsOf = (state: ObligationsState, ctx: CallContext, { id, aliases }: Event): readonly string[] => [
+  ...new Set([...aliases, ...eventIdsSeen(state.time, ctx, id).flatMap((one) => (one.id === id ? [] : [one.id]))]),
+];
 
 const keyOf = ({ obligation, trigger }: Occurring, ref: string = trigger.ref): OccurrenceKey =>
   occurrenceKeyOf(obligation as ObligationId, trigger.kind, ref);

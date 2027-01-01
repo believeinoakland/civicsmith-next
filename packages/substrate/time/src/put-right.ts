@@ -17,6 +17,7 @@ import {
   withdrawnSeen,
   withinSeen,
 } from "./events.ts";
+import { asTold } from "./ids-seen.ts";
 import { accept, refuse } from "./outcome.ts";
 import { joiningOf, sinceSeen } from "./pieces.ts";
 import { text, textOrNull } from "./shapes.ts";
@@ -161,6 +162,8 @@ export async function eventPutRightRun(
     parted,
     recorded: attested.map(madeBy),
     withdrawn:
-      last === null || was === null || typeof was === "string" ? null : { ...whoOf(last), was: { ...was, ...byThen } },
+      last === null || was === null || typeof was === "string"
+        ? null
+        : { ...whoOf(last), was: asTold(state, ctx, { ...was, ...byThen }) },
   });
 }

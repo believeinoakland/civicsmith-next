@@ -4,9 +4,9 @@
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { EventId } from "../contract.ts";
+import type { Event, EventId } from "../contract.ts";
 import { idsRead } from "./cascade.ts";
-import { documentsOnce, seenOrGoneOf, standing } from "./events.ts";
+import { documentsOnce, eventIdOf, seenOrGoneOf, standing } from "./events.ts";
 import { text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CHANGE, EVENT, PIECE } from "./tables.ts";
@@ -159,4 +159,15 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
       by: each,
     };
   });
+}
+
+/** An event as an op answers it: of the events joined into it, it names those alone with no `since`, since any other id
+ *  would tell that there was another. The packages above read them all (`eventOf`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function asTold<E extends Event>(state: TimeState, ctx: CallContext, event: E): E {
+  if (!event.aliases.some((one) => eventIdOf(one) !== null)) return event;
+  const known = new Set<string>(
+    idsSeenBy(state, ctx, event.id).flatMap(({ id, since }) => (since === null ? [id] : [])),
+  );
+  return { ...event, aliases: event.aliases.filter((one) => eventIdOf(one) === null || known.has(one)) };
 }

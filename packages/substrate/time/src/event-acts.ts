@@ -73,6 +73,7 @@ import {
   withdrawnIn,
   withinLoops,
 } from "./events.ts";
+import { asTold } from "./ids-seen.ts";
 import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
 import { readersOf } from "./moves-seen.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -129,7 +130,7 @@ export function inTransaction<T, C extends string = never>(
 export function readBack(state: TimeState, ctx: CallContext, id: EventId): Event {
   const view = eventView(state, ctx, id);
   if (typeof view === "string") throw new TypeError(`time: an event just written reads ${view}`);
-  return view;
+  return asTold(state, ctx, view);
 }
 
 /** Writes a change to the event's history. */
