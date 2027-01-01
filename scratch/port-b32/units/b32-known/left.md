@@ -9,3 +9,24 @@
 **In this folder** my throwaway scripts (t.py, o.py, p.py, q.py) and ty-* stay: they can go.
 
 **After the first reader (code-read-1.md):** passed by `pnpm once` at the reader's head: app/plane test/event-names.test.ts and test/event-known.test.ts (new: the program's own door over every package), office-acts test/known-statement.test.ts (one case more). doorOf and eventNames over real packages are so tested. Types of app/plane, office-acts and what lies beneath app/plane passed. "To run" stands as it was. origin/main has moved since (#1488 to #1491) and is not merged into claude/sm-b32-read1.
+
+# Part 2 (flaw 1, eventsUndone, eventsMoved)
+**Done:** pushed, each a commit. New files passed once by `pnpm once`: time test/apart, events-undone, events-moved. Types of substrate/time passed. Needless runs: none.
+**To run, once, after the reader and the next builder:** the suites named above, and by rule the packages that use `eventWithdrawn`/`eventOf` behind an unchanged item where a case joins after a withdrawal (obligations, calendar, determinations, success-records): not searched by me. Wide types above time: not run; two exports more, no type changed.
+**The next builder of time:** flaw 2 and nc33tqa2x, then pr-2.md's rulings 17 on.
+**Reader, weigh:** ruling 11 (departs from finding 2 of time-paper-read.md); `sidesOf` in src/apart.ts, its `sawOf` and `keptBefore`; old act numbers in the kept half (ruling 10); `atRemoved` by an id apart tells only what went of its own papers, not of what was said to concern it; `aliasAct` of a number that an apart event brought answers as already given, where it was refused before (weight 1, left).
+**Not tested:** a file that gave way before a joining (only a document expunged whole); joinings within joinings; `neighboursOf`, `timeline` and `eventsRemoved` by an id apart.
+
+## Learned for flaw 2 (nothing written)
+`sequenceRun` is in src/event-reads.ts, `seenWhen` and its use (`order_settled`) in src/event-acts.ts. `isDayUnfound` of src/handle.ts takes `datedFactOf(time, ...)`: over `state` it is `datedFactOfRun` of src/dated-facts.ts. Canon s9p9w3, 0sqc31, tfvt4k. Events there are by `eventFor`, so an id apart is refused already.
+
+## Learned for nc33tqa2x (read, not walked to the end)
+- A `postponed` status keeps the same as a `rescheduled` one (`putOffFrom`, `PutOff`), so `dayPutOffFrom` has the day it was put off from. Where the event held no day then, it gives `null`.
+- `isPutOff` reads that `null` as not put off for `rescheduled` once any day is held. For `postponed` that is unsafe: a day entered afterwards may be the OLD day, entered late, and a duty would be told as overdue by it. So with `null` a postponed event should stay put off.
+- A second paper that gives the old day a little otherwise (another precision, another zone) is no new day: `order(...) === "undetermined"` holds only where the two overlap. A correction of the old day to a wholly other one can't be told from a new day by the days alone; only that what gives it was attested after the status. Walk that first.
+- The places that judge by the status alone: `isPutOff` (src/events.ts), `offsSeen` there (`off: ... || status === "postponed"`, and `judge` asks as "rescheduled"), src/moved.ts, src/day-moves.ts, and outside time a `"postponed"` in calendar due.ts and progressions.ts, obligations occurrences.ts and rests.ts, case-checks (Port) cited.ts, event-apart.ts, said.ts, and ui/home queue-sources.ts (grep by name, not opened).
+
+## eventWithdrawn and a paper removed for good (asked by the coordinator; nothing built)
+It is so: `withdrawnSeen` goes by `attestationSeen`, which needs every document seen now, so a withdrawn attestation whose paper was expunged since, or whose file gave way, is left out and the event reads as never held.
+Telling it need show nobody a hidden paper: `seenOrGoneOf` (src/events.ts) already judges who could see what is gone, by whom it was limited to, and `eventIdsSeen` goes by it. What it would tell anew is the withdrawal, its reason and the id of a paper that is gone, to who could see both.
+It would take some 10 lines in `eventWithdrawn` (src/handle.ts) alone, by rows with `withdrawn_at` and `seenOrGoneOf`, a comment in the contract and a case. NOT in `withdrawnSeen`: `bringEventBack` and `eventPutRight` go by that one, and would lift a mark of what is gone, or tell an event "before" that can't be read any more. Weigh first: packages say "withdrawn" where the list isn't empty, so such an event would read as withdrawn and no longer as removed.
