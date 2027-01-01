@@ -79,6 +79,18 @@
    "key": "8p0q9n",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 1396"
+  },
+  {
+   "op": "edit",
+   "key": "8ja28f",
+   "body": "An outside response is captured with its grade and an independent archive copy and linked to the edition it responds to. Where no public archive can hold a copy, as of a letter or an email, it is listed all the same and says that there is none. A member then chooses, with a reason: record only, public, or both. Where the member who filed a response or a statement said that it contests the edition, its public entry says that the team filed it so, unless the entry only lists it as received. That is the team's word, and not Civicsmith's judgement. Of a reaction elsewhere nothing of it is said in public.",
+   "note": "A response listed only as received says nothing in public of contesting. (item 1396)"
+  },
+  {
+   "op": "source",
+   "key": "8ja28f",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1396"
   }
  ]
 }

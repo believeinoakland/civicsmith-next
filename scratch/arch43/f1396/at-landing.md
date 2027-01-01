@@ -2,3 +2,4 @@
 - n0np4jq45 (weight 1): close only once cure-beside.test.ts has passed in the landing's list.
 - Port may join more (after-1395.md): draft folds for that part alone.
 - With unit 8 (claude/br-looking): reword vq7txc: the switch governs what nobody asked for (Bob, old ruling K1479); a member may start the assistant on a calculation that they asked for themselves.
+- From the notices of 1394's folds: natqnx4sn (case-judging, told to Port #48; close only if mended), nc4gch47k and n26752yt2 (the folds of zvg7vw and 8ja28f say it now), naa5jxw3v and ndbf6366w (told to Port; close if mended), nd1p0d39q (told to Port).

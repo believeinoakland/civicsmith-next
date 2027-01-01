@@ -100,6 +100,8 @@ f.edit('2acn4m','The line on where a document came from wasn\'t judged.',
  ("The member says what happened and what shows it.","Of an entry that holds for the line on where a document came from too, unless that is an address alone. The member says what happened and what shows it."))
 f.edit('8p0q9n','One thing that an owner can\'t be told kept everything else from them, and stood as a To-do that nothing they did would end.',
  end=" Where one thing that the case may have to disclose can't be told to an owner, such as an outcome that rests on what they can't see, they are told of the others all the same. The docket's page says that something couldn't be looked for, and no To-do does, since nothing that they do would end it.")
+f.edit('8ja28f','A response listed only as received says nothing in public of contesting.',
+ ("its public entry says that the team filed it so.","its public entry says that the team filed it so, unless the entry only lists it as received."))
 f.write()
 
 f=Fold('files','what a copy that goes out still holds and no page shows, a photo in which nothing can be covered, and a name divided over cells')
@@ -120,7 +122,8 @@ f.edit('5qbxm3','That an earlier cause went locked the text of a case that never
   "destroys no such text. Of why an act fell short only the cause that the case states counts: that an earlier one went for good neither voids a prepared case nor locks its text. Where a cause was said while the case was being composed, nobody can tell which one it gives, and its going locks the text while a hold stands."))
 f.edit('zvg7vw','Nothing said that a document which the whole team sees is mostly not covered by a hold.',
  ("that whole action is covered.",
-  "that whole action is covered. A document that the whole team sees is covered only where an action names it or where it prompted the hold; that a question or a case rests on it doesn't cover it. One that isn't covered can still be removed as given in confidence, and a locked copy then stays. Whoever placed the hold isn't told of that."))
+  "that whole action is covered. A document that the whole team sees is covered only where an action names it or where it prompted the hold; that a question or a case rests on it doesn't cover it. One that isn't covered can still be removed as given in confidence, and a locked copy then stays. Whoever placed the hold isn't told of that."),
+ ("To anybody else of them it says neither.","To anybody else of them it says neither. Of a case that is prepared and not published yet it gives no name."))
 f.edit('7vkb7r','What the page says of documents, and of a hold that was released.',
  ("whoever holds the hosting account can read the storage.",
   "whoever holds the hosting account can read the storage. Where a hold is placed, it says when a document that the whole team sees is covered, and that one which isn't can still be removed. Of a hold that was released it still shows what the dispute was about and who was told. Once a form was sent, it begins empty again, and no form stands where the address names nothing that the reader can see."))
