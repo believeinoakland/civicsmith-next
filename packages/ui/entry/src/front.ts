@@ -5,7 +5,6 @@ import type { CasesPage, TeamPage } from "@civicsmith/slice-public-read";
 import {
   called,
   changed,
-  day,
   empty,
   facts,
   fold,
@@ -16,6 +15,7 @@ import {
   link,
   list,
   look,
+  moment,
   paragraph,
   row,
   type Screen,
@@ -95,7 +95,7 @@ function about({ identity, account }: TeamPage): View {
               "screen.front.website",
               together(
                 identifier(domain.host),
-                layout("note", said("screen.front.website-checked"), called(" "), day(domain.verifiedAt.slice(0, 10))),
+                layout("note", said("screen.front.website-checked"), called(" "), moment(domain.verifiedAt)),
               ),
             ] as const,
           ]),
@@ -174,7 +174,7 @@ const published = (view: Front): View =>
                   together(
                     said({ key: "screen.front.edition", values: { edition: one.newest } }),
                     called(" · "),
-                    day(one.publishedAt.slice(0, 10)),
+                    moment(one.publishedAt),
                     called(" · "),
                     said("screen.front.signed"),
                   ),
@@ -259,7 +259,7 @@ const stakeOf = ({ identity: { stake } }: TeamPage): ViewPart =>
           called(" "),
           said("screen.front.since"),
           called(" "),
-          day(stake.since.slice(0, 10)),
+          moment(stake.since),
           called("."),
         ),
       );

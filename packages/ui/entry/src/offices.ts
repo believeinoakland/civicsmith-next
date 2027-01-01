@@ -406,17 +406,23 @@ function adding({ memory, remember }: Offices): View {
   );
 }
 
-/** What the part holds. */
-export const offices = (view: Offices): View => {
+/** What came of entering them. Where the places chosen have none, that is said, and no two counts of nothing. */
+const filledSaid = (filled: NonNullable<OfficeMemory["filled"]>, hasPlace: boolean): View =>
+  hasPlace && filled.created + filled.held === 0
+    ? layout("note", said("screen.setup.no-offices-held"))
+    : saved(said({ key: "screen.setup.offices-entered", values: filled }));
+/** What the part holds. `places` is how many places the team has chosen, `null` where that isn't known: with none,
+ *  nothing is sent. */
+export const offices = (view: Offices, places: number | null): View => {
   const { memory, remember } = view;
   return together(
     layout("note", said("screen.setup.offices-says")),
     act(OPS.seedOffices, {
-      args: () => ({}),
+      args: () => (places === 0 ? { missing: "screen.setup.no-place-yet" } : {}),
       reason: "none",
       then: ({ written: { created, held } }) => remember({ filled: { created: created.length, held } }),
     }),
-    memory.filled === null ? null : saved(said({ key: "screen.setup.offices-entered", values: memory.filled })),
+    memory.filled === null ? null : filledSaid(memory.filled, (places ?? 0) > 0),
     // canon:spk1pb — The founder reviews the offices, seats and holders Civicsmith filled in
     layout("note", said("screen.setup.offices-seats")),
     layout("note", said("screen.setup.offices-check")),

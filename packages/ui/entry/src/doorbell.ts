@@ -173,7 +173,8 @@ function received(receipt: KnockReceipt): View {
       ? null
       : together(
           row({ mark: withIcon("flagged"), words: said("screen.doorbell.secret-once") }),
-          toKeep({ text: secret }),
+          // Asked of once for both: the receipt goes with the phrase.
+          toKeep({ text: secret, once: true }),
         ),
     layout("note", said("screen.doorbell.more")),
   );

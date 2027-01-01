@@ -21,7 +21,6 @@ import {
   type Ask,
   act,
   called,
-  day,
   field,
   fold,
   form,
@@ -621,7 +620,13 @@ const places = (view: Setup): View =>
 
 // canon:4wkwsy — Open “The officials you deal with”: check the offices and who holds them, then confirm the list
 const officials = (view: Setup): View =>
-  part(4, "screen.setup.offices", "screen.setup.offices-why", officesStand(view), offices(view));
+  part(
+    4,
+    "screen.setup.offices",
+    "screen.setup.offices-why",
+    officesStand(view),
+    offices(view, value(view.readings.profiles)?.profiles.length ?? null),
+  );
 
 // canon:hgv5ve — Open “Privacy and the law” and read who will see facts about people
 // canon:j0yabq — In “Privacy and the law”, choose whether members are told what a court can reach
@@ -692,7 +697,7 @@ function assistant(view: Setup): View {
         ? together(
             layout("note", said("screen.setup.kept-away")),
             reason === null ? null : paragraph(written(reason)),
-            by === null || at === null ? null : saved(called(by), called(" · "), day(at.slice(0, 10))),
+            by === null || at === null ? null : saved(called(by), called(" · "), moment(at)),
             layout("note", said("screen.setup.kept-away-undo")),
             wayTo("providers"),
           )
@@ -707,7 +712,7 @@ function assistant(view: Setup): View {
                       called(" · "),
                       called(assistantChosen.by),
                       called(" · "),
-                      day(assistantChosen.at.slice(0, 10)),
+                      moment(assistantChosen.at),
                     ),
                     layout("note", said("screen.setup.assistant-connect")),
                     wayTo("providers"),
@@ -764,7 +769,7 @@ const ownAddress = ({ readings }: Setup): string =>
 /** A link that was made, shown once: whoever made it sends it themselves. */
 // canon:r78066 — An invitation is a one-time link, sent by the administrator's own channel
 const handed = (view: Setup, address: string, says: Phrase): View =>
-  together(paragraph(said(says)), toKeep({ text: `${ownAddress(view)}${address}` }));
+  together(paragraph(said(says)), toKeep({ text: `${ownAddress(view)}${address}`, once: true }));
 
 // canon:0s66vn — The founder records who holds the hosting account, and may add a second administrator
 // canon:hd52ne — One administrator is enough
@@ -901,7 +906,10 @@ const members = (view: Setup): View => {
           }),
           memory.websiteKey === null
             ? null
-            : together(layout("note", said("screen.setup.website-key-made")), toKeep({ text: memory.websiteKey })),
+            : together(
+                layout("note", said("screen.setup.website-key-made")),
+                toKeep({ text: memory.websiteKey, once: true }),
+              ),
         ),
       ),
     ),

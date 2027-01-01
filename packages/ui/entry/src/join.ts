@@ -103,6 +103,13 @@ const handleSaid = ({ memory, readings }: Join): View | null => {
   );
 };
 
+/** Whether a handle typed was already found to be one that can't be had, which the field says, with why. */
+const isBarred = ({ memory, readings: { handle } }: Join, typed: string): boolean =>
+  typed === memory.asked &&
+  (handle?.is === "refused"
+    ? handle.refusal.code === "handle_malformed" || handle.refusal.code === "handle_reserved"
+    : handle?.is === "read" && handle.value !== undefined && handle.value.handle !== "free");
+
 function byTeamLink({ address, remember }: Join): View {
   const { secret } = address;
   if (secret === null) return noLink;
@@ -131,17 +138,21 @@ const memberAlready: View = layout(
   link(screenAddress(AT.front), said("screen.entry.to-sign-in")),
 );
 
-/** What a live invitation offers, before it is used; one that is not live is told by its refusal, and nothing else. */
+/** What a live invitation offers, before it is used; of one that is not live only that it can't be used. That is an
+ *  answer, and nothing that could not be read. */
 function invited(view: Join, invitation: string): View {
   if (view.memory.joined !== null) return choosing(view, invitation);
+  if (isUnusable(view)) return noLink;
   return state(view.readings.offer as Reading<InvitationOffer>, () => choosing(view, invitation));
 }
+const isUnusable = ({ readings: { offer } }: Join): boolean =>
+  offer?.is === "refused" && offer.refusal.code === "invitation_unusable";
 /** The heading. It speaks of an invitation to the team only once the link has shown that there is one. */
 // canon:f726xp — A used or leaked invitation link reveals nothing
-function named({ address, me, team, memory, readings }: Join, byLink: boolean): Phrase {
+function named(view: Join, byLink: boolean): Phrase {
+  const { address, me, team, memory, readings } = view;
   const { offer } = readings;
-  const unusable = offer?.is === "refused" && offer.refusal.code === "invitation_unusable";
-  if (me === null && !byLink && (unusable || invitationIn(address, memory) === null))
+  if (me === null && !byLink && (isUnusable(view) || invitationIn(address, memory) === null))
     return "screen.join.no-link-title";
   if (team === null || !(byLink || offer?.is === "read" || memory.joined !== null)) return "screen.join.title";
   return { key: byLink ? "screen.join.link-title" : "screen.join.invited", values: { team } };
@@ -226,6 +237,8 @@ function choosing(view: Join, invitation: string): View {
       args: ({ typed }) => {
         const handle = memory.joined ?? handleTyped(typed("handle"));
         if (handle === "") return { missing: "screen.join.handle-needed" };
+        // Why stands at the field, and is said there alone.
+        if (!joined && isBarred(view, handle)) return { missing: "screen.join.handle-other" };
         const password = newPassword(typed);
         if (typeof password !== "string") return password;
         return computer === null
