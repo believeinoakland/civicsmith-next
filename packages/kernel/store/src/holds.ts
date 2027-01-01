@@ -2,14 +2,20 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type {
   HoldAnswer,
+  HoldAsking,
   HoldCheck,
   HoldCheckRegistered,
   HoldFound,
+  LockAsked,
+  LockJudge,
+  LockJudged,
+  LocksRegistered,
   OneBundle,
   PackageStore,
   Store,
   WholeStore,
 } from "../contract.ts";
+import { type Asked, askedOf, lockAskedOf } from "./locks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Handle, StoreState } from "./state.ts";
 
@@ -27,24 +33,27 @@ const written = (state: StoreState): number => Number(state.exec("SELECT total_c
 // How many times the check is asked while the storage object keeps changing under it.
 const ASKS = 5;
 
+/** Asks, and runs the work with the answer in the same turn. An answer is used only when nothing was written in the
+ *  storage object since it was asked for, since what was written may be a hold; else it is asked again, and past `ASKS`
+ *  times the answer is `none`. */
+async function inOneTurn<A, T>(state: StoreState, ask: () => Promise<A>, none: A, work: (answer: A) => T): Promise<T> {
+  for (let asks = 0; asks < ASKS; asks++) {
+    const before = written(state);
+    const answer = await ask();
+    if (written(state) === before) return work(answer);
+  }
+  return work(none);
+}
+
 /** Asks the registered check and runs the work with its answer in the same turn: `null` for no check, a check that
- *  fails, or any answer but a boolean. An answer is used only when nothing was written in the storage object since it
- *  was asked for, since what was written may be a hold; else the check is asked again, and past `ASKS` times the
- *  answer is `null`. */
+ *  fails, or any answer but a boolean, and where the storage object keeps changing meanwhile. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export async function onAnswer<T>(
+export const onAnswer = <T>(
   state: StoreState,
   target: WholeStore | OneBundle,
   work: (stands: boolean | null) => T,
-): Promise<T> {
-  for (let asks = 0; asks < ASKS; asks++) {
-    const before = written(state);
-    const stands = await ask(state, target);
-    if (written(state) === before) return work(stands);
-  }
-  return work(null);
-}
+): Promise<T> => inOneTurn(state, () => ask(state, target), null, work);
 
 async function ask(state: StoreState, target: WholeStore | OneBundle): Promise<boolean | null> {
   if (state.holdCheck === null) return null;
@@ -90,21 +99,58 @@ export class Answer {
 }
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export async function askHold<T>(
+export const askHold = <T>(
   store: PackageStore,
   over: WholeStore | OneBundle,
   work: (hold: HoldAnswer) => T,
-): Promise<T> {
-  const state = Handle.of(store).store;
-  const target = targetOf(over);
-  return onAnswer(state, target, (stands) => {
+): Promise<T> => askHoldOf(store, { over }, work);
+
+// Where no locks are registered, what an asking says beside what it is over changes nothing.
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export async function askHoldOf<T>(store: PackageStore, asking: HoldAsking, work: (hold: HoldAnswer) => T): Promise<T> {
+  const { store: state, project } = Handle.of(store);
+  const target = targetOf(asking.over);
+  const answering = (stands: boolean | null, asked: Asked | null): T => {
     const answer = new Answer(state, target, stands);
+    state.asked = asked;
     try {
       return work(answer as unknown as HoldAnswer);
     } finally {
+      state.asked = null;
       answer.spend();
     }
-  });
+  };
+  if (state.lockJudge === null) return onAnswer(state, target, (stands) => answering(stands, null));
+  const lockAsked = lockAskedOf(asking, target, project);
+  return inOneTurn(
+    state,
+    () => judged(state, lockAsked),
+    "unknown",
+    (answer) => {
+      const asked = askedOf(state, lockAsked, asking.follows ?? null, answer);
+      // What follows a removal waits for nothing: it goes, or is locked.
+      if (asking.follows !== undefined) return answering(false, asked);
+      return answering(answer === "unknown" ? null : answer === "covered", asked);
+    },
+  );
+}
+
+const ANSWERS: ReadonlySet<unknown> = new Set<LockJudged>(["no_hold", "free", "locked", "covered", "unknown"]);
+
+async function judged(state: StoreState, asked: LockAsked): Promise<LockJudged> {
+  try {
+    const answer = await state.lockJudge?.(asked);
+    return answer !== undefined && ANSWERS.has(answer) ? answer : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+export function registerLocks(store: Store, judge: LockJudge): Outcome<true, LocksRegistered> {
+  const state = StoreState.of(store);
+  if (state.lockJudge !== null) return refuse("locks_registered");
+  state.lockJudge = judge;
+  return accept(true);
 }
 
 /** What a purge or an expunging is over, by its own fields alone; any other value is a defect and throws. */

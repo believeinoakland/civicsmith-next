@@ -2,6 +2,12 @@
 // Reads and writes are synchronous: a handle reaches only the storage object the call runs in. Purge, which may reach
 // every object, the scheduler's memory, which the runtime keeps beside the alarm, and files, which are held outside
 // the storage object, are asynchronous.
+//
+// Rule: locked copies. Where locks are registered, each commit an asking's work opens keeps every row it updates or
+// removes as it was, if the judge answers `locked`; the package hears that no hold stands. Left out is a table derived
+// from others, as a full-text one must then be. Nobody can read a copy. It goes once the last hold ended, and with what
+// is destroyed on a ground that no hold stops. Nothing may go in a commit that the work didn't open. Where no locks are
+// registered, `askHoldOf` is `askHold` and the other items do nothing and find nothing.
 
 import type {
   Branded,
@@ -57,9 +63,21 @@ import {
   putFilePart as putFilePartImpl,
   readFile as readFileImpl,
 } from "./src/files.ts";
-import { askHold as askHoldImpl, registerHoldCheck as registerHoldCheckImpl } from "./src/holds.ts";
+import {
+  askHold as askHoldImpl,
+  askHoldOf as askHoldOfImpl,
+  registerHoldCheck as registerHoldCheckImpl,
+  registerLocks as registerLocksImpl,
+} from "./src/holds.ts";
 import { allocateId as allocateIdImpl, recordId as recordIdImpl } from "./src/ids.ts";
 import { acquireLease as acquireLeaseImpl, releaseLease as releaseLeaseImpl } from "./src/leases.ts";
+import {
+  destroyLocked as destroyLockedImpl,
+  fileGoes as fileGoesImpl,
+  isLocked as isLockedImpl,
+  releaseLocked as releaseLockedImpl,
+  removedWhileHeld as removedWhileHeldImpl,
+} from "./src/locks.ts";
 import { schedulerMemory as schedulerMemoryImpl } from "./src/memory.ts";
 import {
   parseActor as parseActorImpl,
@@ -843,6 +861,77 @@ export const tombstonesFor: (
   limit: number,
 ) => Outcome<{ readonly tombstones: readonly Tombstone[]; readonly next: number }, TableUnreachable | RowMalformed> =
   tombstonesForImpl;
+
+// ---- locked copies ----
+
+/** What an asking says of what its work removes: what it is `over`, as `askHold` takes it; the `ground`, left out where
+ *  a schedule clears it; the bundles `about` whose holds may refuse it, where it is over rows of none; whose `own` a
+ *  thing is that its member alone ever saw; and the document whose removal it `follows`. */
+export type HoldAsking = {
+  readonly over: WholeStore | OneBundle;
+  readonly ground?: ExpungeGround["ground"];
+  readonly about?: readonly Id<string>[];
+  readonly own?: { readonly member: Actor; readonly thing: string };
+  readonly follows?: Id<string>;
+};
+
+/** Asks as `askHold` does, saying more (rule: locked copies). One that `follows` a removal is never refused: it is locked
+ *  if that was, goes for good if that did, and is locked where neither is known. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const askHoldOf: <T>(store: PackageStore, asking: HoldAsking, work: (hold: HoldAnswer) => T) => Promise<T> =
+  askHoldOfImpl;
+
+/** An asking as it is judged; one over the whole of a project's store is over that project. */
+export type LockAsked = {
+  readonly over: WholeStore | OneBundle;
+  readonly about: readonly Id<string>[];
+  readonly own: NonNullable<HoldAsking["own"]> | null;
+  readonly ground: ExpungeGround["ground"] | null;
+};
+/** No hold stands; or one does, and this goes for good, is locked, or is covered so that it is refused as confidential;
+ *  or it can't be told, which refuses too. */
+export type LockJudged = "no_hold" | "free" | "locked" | "covered" | "unknown";
+/** Judges an asking, and writes nothing. One that fails is `unknown`. */
+export type LockJudge = (asked: LockAsked) => Promise<LockJudged>;
+/** A judge of locks is already registered. */
+export type LocksRegistered = "locks_registered";
+/** Takes the database handle and the judge that every asking but a purge's goes to from now on, and registers it. */
+export const registerLocks: (store: Store, judge: LockJudge) => Outcome<true, LocksRegistered> = registerLocksImpl;
+
+/** Says, in the commit that lets a file go, which it is, `of` what thing's id, and whether it is that thing's whole file
+ *  or a part. A file destroyed whole takes every locked thing that has it, whole or as a part; one part takes none. */
+export const fileGoes: (
+  tx: Transaction,
+  file: { readonly digest: Sha256Hex; readonly of: string; readonly isWhole: boolean },
+) => void = fileGoesImpl;
+
+/** Whether a locked copy names the file, whose bytes then stay; with `null`, whether any copy stands. */
+export const isLocked: (store: PackageStore, digest: Sha256Hex | null) => boolean = isLockedImpl;
+
+/** Drops the oldest copies, so many rows at most, and answers whether more are left; `null`, and none, while a hold stands
+ *  or it can't be told. */
+export const releaseLocked: (store: PackageStore, most: number) => Promise<boolean | null> = releaseLockedImpl;
+
+/** Destroys what is locked of a document or a thing by its id, on a ground other than confidential, and has what follows
+ *  go for good. The caller refuses the id of anything wider, as a project or an action. */
+export const destroyLocked: (tx: Transaction, id: string, ground: ExpungeGround, by: Actor) => void = destroyLockedImpl;
+
+/** A commit that expunged something while a hold stood, or may have, and locked it or rested on its being unlawful to
+ *  hold: what it was asked `about`, by id, in which project's store, on what ground, by whom and when. */
+export type HeldRemoval = {
+  readonly project: Id<string> | null;
+  readonly about: readonly string[];
+  readonly ground: ExpungeGround["ground"] | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly isLocked: boolean;
+};
+/** The removals after a position (0 for the start), of every scope, as `tombstones` pages. */
+export const removedWhileHeld: (
+  store: PackageStore,
+  after: number,
+  limit: number,
+) => { readonly removed: readonly HeldRemoval[]; readonly next: number } = removedWhileHeldImpl;
 
 // ---- purge ----
 

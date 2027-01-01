@@ -10,6 +10,7 @@ import type {
   Attribution,
   Clock,
   HoldCheck,
+  LockJudge,
   PackageName,
   PackageStore,
   ProjectScopes,
@@ -21,6 +22,7 @@ import type {
   Transaction,
 } from "../contract.ts";
 import type { CountedEngine, EngineValue } from "./engine.ts";
+import type { Asked, Going } from "./locks.ts";
 
 /** Every scope, in the order the store keeps them. */
 export const SCOPES: readonly Scope[] = Object.freeze(["head", "corpus", "meaning", "project", "published"]);
@@ -48,6 +50,9 @@ export class StoreState {
   /** Whether the store's own tables have been made in this object. */
   prepared = false;
   holdCheck: HoldCheck | null = null;
+  lockJudge: LockJudge | null = null;
+  /** What the asking whose work runs now said and was answered, where locks are registered; else `null`. */
+  asked: Asked | null = null;
   memoryHolder: PackageName | null = null;
   /** The package named to export the record, or `null` while none is. */
   exporter: PackageName | null = null;
@@ -138,14 +143,17 @@ export class RootTransaction {
   restoresNothing = false;
   /** The full-text tables to make again before the transaction commits, since rows of their package were expunged. */
   readonly remake = new Set<string>();
+  /** What goes in it, where it runs in the work of an asking and locks are registered; else `null`. */
+  readonly going: Going | null;
   readonly store: StoreState;
   readonly attribution: Attribution;
   readonly handle: Handle;
 
-  constructor(store: StoreState, attribution: Attribution, handle: Handle) {
+  constructor(store: StoreState, attribution: Attribution, handle: Handle, going: Going | null) {
     this.store = store;
     this.attribution = attribution;
     this.handle = handle;
+    this.going = going;
   }
 }
 
