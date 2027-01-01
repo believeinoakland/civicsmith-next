@@ -7,3 +7,5 @@
 03:24:03 slice/case-checks cut-open passed
 03:24:19 slice/case-checks cut-rules passed
 03:24:34 slice/case-checks cut-undone passed
+03:25:50 slice/case-checks duty-not-shown FAILED 1
+03:25:50 stopped

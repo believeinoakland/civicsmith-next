@@ -42,3 +42,4 @@
 - 03:48 WALK 2 story 2 DONE (24 of 24): filer told. Story 1 runs.
 - 03:30 HANDOVER written (claude/port43-handover 203a8c23fb): fill STATE-RUNS, STATE-1387, STATE-WALK, then PR, merge, start Port #44, delete the trigger. body.md of the joint is WHOLE now (undoing, program's start). Arch on uploads.ts:288: leave it.
 - 03:35 NOTICES of stories 3, 2 and 1-1..1-9 FILED (units/walk-2/notices.md); what story 1 finds after 1-9 isn't yet. Arch and Port B told.
+- 03:37 PORT B #24 takes F20, nhxerzkbg (unit 3), nq4ypb7z0 (unit 2), F21 and money trail's three; asked Arch whose the walk's others are (ui/home ui/find ui/feed ui/projects ui/document ui/intake substrate/money): it could take them after its units.
