@@ -7,7 +7,13 @@ import { restsOf as giverOf } from "@civicsmith/intake-sources";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { caseStating, mayStandOutside, statementsCarried } from "@civicsmith/slice-action";
+import {
+  type CureBeside,
+  caseStating,
+  curesOutside,
+  mayStandOutside,
+  statementsCarried,
+} from "@civicsmith/slice-action";
 import { civicsmithSays } from "@civicsmith/slice-case-facts";
 import { OBSERVATION_ID, type PieceNamed } from "@civicsmith/slice-content";
 import {
@@ -39,18 +45,20 @@ import { accept, asJson, jsonOf, refuse, spelled } from "./values.ts";
 export type Of = Pick<NormShown, "norm" | "portion"> & { readonly determination: DeterminationId };
 export const ofKey = ({ determination, norm, portion }: Of): string => canonicalJson([determination, norm, portion]);
 
-/** A statement as Civicsmith gives it now for outside the team: its paragraph, whole; the outcome and the part it speaks
- *  of; the documents it was worked out from, and the passages of them; and those of which it gives words or an amount,
- *  with which it goes. A day, or that a record is silent, is only known by a document. */
+/** A statement as Civicsmith gives it now for outside the team: its paragraph, whole, with what put a breach right; the
+ *  outcome and the part it speaks of; the documents it was worked out from, and the passages of them; and those of which it
+ *  gives words or an amount, with which it goes. A day, or that a record is silent, is only known by a document. */
 export type StatedNow = Of & {
   readonly reads: OutcomeKind;
   readonly part: Statement["from"]["list"]["part"];
   readonly says: string;
+  /** The end of it that tells what put the breach right, by the word of whoever linked that; empty where nothing did. */
+  readonly beside: string;
   readonly documents: readonly Id<string>[];
   readonly pieces: readonly PieceNamed[];
   readonly gives: readonly Id<string>[];
 };
-type Reason = "not_live" | "not_stated" | "withheld" | "not_publishable";
+type Reason = "not_live" | "not_stated" | "withheld" | "not_publishable" | "cure_withdrawn";
 type NoneNow = { readonly none: Reason; readonly inTheWay: readonly Id<string>[] };
 
 const documentsWithin = (value: unknown): readonly Id<string>[] => [
@@ -86,7 +94,7 @@ function piecesOf(state: State, of: Of, documents: readonly Id<string>[]): reado
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | NoneNow {
-  const { actions, determinations, entities, whole } = state.given;
+  const { actions, determinations } = state.given;
   const inTheWay = new Set<Id<string>>();
   const stated = statementOf(determinations, ctx, of.determination, of, (document) => {
     const may = mayStandOutside(actions, document);
@@ -94,14 +102,36 @@ export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | No
     return may;
   });
   if (!stated.ok) return { none: reasonOf(stated), inTheWay: [...inTheWay] };
-  const statement = stated.value;
+  const mine = worded(state, stated.value, of);
+  if (mine === null) return { none: "not_stated", inTheWay: [] };
+  const cured = mine.reads === "not_followed" ? curesOutside(actions, ctx, of) : { cures: [] };
+  if ("none" in cured) return cured;
+  const each = cured.cures.map((one) => cureSaid(state, one, of));
+  // What put the breach right can't be worded as it stands, and the breach isn't stated without it.
+  if (each.includes(null)) return { none: "not_stated", inTheWay: [] };
+  const cures = each.flatMap((one) => one ?? []);
+  const all = [mine, ...cures];
+  const once = <T>(many: readonly T[]): readonly T[] => [...new Set(many)];
+  const pieces = all.flatMap((one) => one.pieces);
+  return {
+    ...{ determination: of.determination, norm: of.norm, portion: of.portion, reads: mine.reads, part: mine.part },
+    says: spelled(`Civicsmith states what the evidence shows: ${all.map(({ says }) => says).join(" ")}`),
+    beside: spelled(cures.map(({ says }) => says).join(" ")),
+    documents: once(all.flatMap(({ documents }) => documents)).toSorted(),
+    pieces: [...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values()],
+    gives: once(all.flatMap(({ gives }) => gives)).toSorted(),
+  };
+}
+type Worded = Pick<StatedNow, "says" | "documents" | "pieces" | "gives">;
+/** A statement in Civicsmith's words, with what it was worked out from; `null` where they can't be told. */
+function worded(state: State, statement: Statement, of: Of): (Worded & Pick<StatedNow, "reads" | "part">) | null {
+  const { actions, determinations, entities, whole } = state.given;
   const { from, worked, reaches, leftOut, by } = statement;
   const list = ruleList(by.list);
   const office = entityOf(entities, whole(), statement.office);
   const held = determinationWhole(state, of.determination);
   const norm = held?.norms.find((one) => one.norm === of.norm && one.portion === of.portion);
-  if (list === null || list.sha256 !== by.sha256 || held === null || !office.ok)
-    return { none: "not_stated", inTheWay: [] };
+  if (list === null || list.sha256 !== by.sha256 || held === null || !office.ok) return null;
   const zone = norm?.dated?.zone ?? null;
   const others = new Set(leftOut.filter(({ why }) => why === "another_act").map(({ document }) => document));
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
@@ -120,15 +150,32 @@ export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | No
   });
   const { list: _, ...answered } = from;
   const known = documentsWithin([answered, statement.actShownBy, statement.datedBy, leftOut]);
-  const documents = [...new Set([...known, ...act.from])].sort();
+  const documents = [...new Set([...known, ...act.from])];
   return {
-    ...{ determination: of.determination, norm: of.norm, portion: of.portion },
-    ...{ reads: worked.states.is, part: from.list.part },
-    says: spelled(`Civicsmith states what the evidence shows: ${says}`),
-    documents,
+    ...{ says, reads: worked.states.is, part: from.list.part, documents },
     pieces: piecesOf(state, of, documents),
-    gives: [...new Set([...givesFrom(statement), ...act.from])].sort(),
+    gives: [...givesFrom(statement), ...act.from],
   };
+}
+/** What put a breach right, as it stands beside the breach: that the office undid the act, and never that the rule was
+ *  followed; or a later act, by Civicsmith's own statement of it, whole. Each was linked by a member, which it says. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:c3fsvd — Cure
+function cureSaid(state: State, cure: CureBeside, of: Of): Worded | null {
+  const lead = "What came of it, by the team's word:";
+  if ("undone" in cure) {
+    const { document, address } = cure.undone;
+    const dated = cure.on === null ? "dated after it" : `of ${cure.on}`;
+    return {
+      says: `${lead} the office undid the act. Its own document ${dated} shows it.`,
+      ...{ documents: [document], pieces: [{ document, address }], gives: [] },
+    };
+  }
+  const { determination } = cure.followed;
+  const later = worded(state, cure.followed, { determination, norm: of.norm, portion: of.portion });
+  return later === null
+    ? null
+    : { ...later, says: `${lead} another act of the office, of which the evidence shows this. ${later.says}` };
 }
 const REASONS: readonly Reason[] = ["not_live", "not_stated", "withheld", "not_publishable"];
 /** Why there is none, by the fact it is told by; one that isn't known here is told as withheld. */
@@ -248,7 +295,10 @@ export function standingOf(state: State, of: VersionOf): readonly Standing[] {
   );
   return placed.map((one): Standing => {
     const now = statedNow(state, one);
-    if (!("says" in now)) return { placed: one, now, stands: "gone", others: [], statedBy: null, onHeld: false };
+    if (!("says" in now)) {
+      const stands = now.none === "cure_withdrawn" ? now.none : "gone";
+      return { placed: one, now, stands, others: [], statedBy: null, onHeld: false };
+    }
     const statedBy = sent ? null : caseOf(state, now);
     const onHeld = !sent && now.reads === "not_followed" && (statedBy === null || "held" in statedBy);
     const of = { placed: one, now, others: [], statedBy, onHeld };

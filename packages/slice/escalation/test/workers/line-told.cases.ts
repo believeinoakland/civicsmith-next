@@ -1,13 +1,14 @@
 // What an escalation tells a member who withdrew the act's event of a determination made since: nothing, for only who sees
 // another paper that holds the event can have made it.
 import assert from "node:assert/strict";
+import { supersede } from "@civicsmith/slice-determinations";
 import { askForDate, attest, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { beforeEscalating, escalations, readEscalation } from "../../contract.ts";
-import { breach, judgedAnew, open } from "./breaches.ts";
+import { breach, heldIn, open, wrote } from "./breaches.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -33,7 +34,11 @@ export const Cases = casesObject({
     await w.pass(SECOND);
     await w.done("bo", withdrawEvent, { event: one.event, reason: "It was entered by mistake." });
     await w.pass(SECOND);
-    const later = await judgedAnew(w, one, { publish: "noncompliant", vote: "noncompliant" });
+    const act = { event: one.event, office: one.office, shownBy: [one.did] };
+    const norms = [{ norm: one.norm, portion: null, rows: [] }];
+    const by = { act, findings: [heldIn(one)], norms, cause: null, comparison: null };
+    const made = await w.done("ann", supersede, { determination: one.determination, by, reason: wrote("Anew.") });
+    const later = made.determination;
 
     const read = async (who: "ann" | "bo") =>
       (await w.done(who, readEscalation, { escalation })).escalation.determination;

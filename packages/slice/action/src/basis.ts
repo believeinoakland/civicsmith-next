@@ -23,6 +23,7 @@ import {
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { successOf } from "@civicsmith/slice-success-records";
 import type * as C from "../contract.ts";
+import { curesOutside } from "./cured.ts";
 import type { State } from "./state.ts";
 import { accept, atField, type Field, listRefused, type Refusal, refuse, spelled, told } from "./values.ts";
 
@@ -169,6 +170,11 @@ export function statesOf(
       const of = { determination, norm: norm.norm, portion: norm.portion, part: from.list.part };
       const gave = worked.states.is;
       // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+      const cured = gave === "not_followed" ? curesOutside(state, ctx, of) : null;
+      if (cured !== null && "none" in cured) {
+        none(cured.none, cured.inTheWay);
+        continue;
+      }
       const by = gave === "not_followed" ? caseStating(state.handle, of, ctx) : null;
       if (gave === "not_followed" && by === null) none("no_case");
       else kept.push({ ...of, gave });

@@ -184,6 +184,8 @@ export const outcomesOver =
       if (ended === "unread") return [null];
       if (ended === null) return [];
       const { is, determination } = kindOf(state, ctx, one.of);
+      // That an event was withdrawn was asked already of this call (`mayTellGone`).
+      const isKept = showing.withheld && ended.why !== "event_withdrawn";
       return [
         {
           carried: one.carried,
@@ -192,8 +194,8 @@ export const outcomesOver =
           says: writtenIn(state, one.carried)("says")?.words ?? null,
           determination,
           // Where something of it is withheld, why it ended may be what that tells, and so may when.
-          why: showing.withheld ? "not_told" : ended.why,
-          since: (showing.withheld ? null : ended.since) ?? edition.value.publishedAt,
+          why: isKept ? "not_told" : ended.why,
+          since: (isKept ? null : ended.since) ?? edition.value.publishedAt,
         },
       ];
     });

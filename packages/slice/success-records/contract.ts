@@ -105,6 +105,13 @@
 // where the later act's event was one that not all could see. A cure by a document that not all the project sees goes by
 // the rule of an act undone.
 //
+// Rule: what goes with a breach outside a case. Where Civicsmith states in a letter or a packet that a rule was not
+// followed, it says beside it every cure that stands and that the whole project sees (`stand` of `curesBeside`). While the
+// event behind one is withdrawn as above, and no other stands, it states nothing of that breach (`withdrawn`). A cure that
+// not all the project sees, by its document, its later act or the event of either, one linked only since its event was
+// withdrawn for the project among them, changes nothing of what is stated and is told by nothing: whoever sees it is
+// told before they let the words out (`apart`), since nobody else can know that the record shows more.
+//
 // Rule: what is said of the act. The event is read as though it held only those attestations that rest on no document, or
 // on documents that count in the project (open to every member, or limited to projects of which it is one), the project
 // being the determination's own. What another project alone holds, hidden or not, moves nothing here, and nothing says so
@@ -213,6 +220,7 @@ import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import type { Contents } from "@civicsmith/slice-content";
 import type {
+  CureShown,
   DemandKindUnlisted,
   DeterminationActId,
   DeterminationId,
@@ -249,6 +257,7 @@ import {
   SUCCESS_RECORDS_TEAM_TEXTS as SUCCESS_RECORDS_TEAM_TEXTSImpl,
   SUCCESS_RECORDS_TYPES as SUCCESS_RECORDS_TYPESImpl,
 } from "./src/bundles.ts";
+import { curesBeside as curesBesideImpl } from "./src/cures-beside.ts";
 import {
   carryOutcome as carryOutcomeImpl,
   expungeFromSuccessRecords as expungeFromSuccessRecordsImpl,
@@ -653,6 +662,27 @@ export const outcomesPublished: (
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 export const determinationsForCases: (successes: Successes) => DeterminationsForCases = determinationsForCasesImpl;
+
+/** What goes with a breach that is stated outside the team and outside a case (rule: what goes with a breach outside a
+ *  case): the cures that `stand`, the first linked first, as the whole record reads them; whether it is stated not at all,
+ *  since the event behind one was `withdrawn`; whether the call is told of either (`isTold`): it sees those cures, or saw
+ *  that event; and the cures that it sees and not all the project does (`apart`). */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export type CuresBeside = {
+  readonly stand: readonly CureShown[];
+  readonly withdrawn: boolean;
+  readonly isTold: boolean;
+  readonly apart: readonly CureShown[];
+};
+/** Takes the handle, the call's context and a norm of a determination that reads `not_followed`, and returns that at once. Which
+ *  documents may go outside isn't asked. Internal, but for `isTold` and `apart`: it goes by the project's sight. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const curesBeside: (
+  successes: Successes,
+  ctx: CallContext,
+  of: { readonly determination: string; readonly norm: string; readonly portion: string | null },
+) => CuresBeside = curesBesideImpl;
 
 // ---- removing what may not be held ----
 

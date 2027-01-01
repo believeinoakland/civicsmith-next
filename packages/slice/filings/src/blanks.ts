@@ -45,7 +45,10 @@ import type { BlankKept, PassageKept } from "./write.ts";
 
 type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
 /** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
-const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
+const WHYS: readonly Why[] = [
+  ...(["withheld", "not_for_all", "expunged", "cure_withdrawn"] as const),
+  ...(["undetermined", "yours_to_fill", "not_recorded"] as const),
+];
 type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through" | "passages" | "states">;
 const isWhy = (part: Part): part is Why => typeof part === "string";
 const from = (value: string, ...things: readonly Id<string>[]): Part => ({
@@ -314,7 +317,10 @@ class Filling {
       if (now !== null && "says" in now) {
         given.push(now);
         whys.push(...now.documents.flatMap((document) => this.kept(document) ?? []));
-      } else whys.push(why ?? (now !== null && now.none === "withheld" ? "withheld" : "undetermined"));
+      } else {
+        const none = now?.none ?? null;
+        whys.push(why ?? (none === "withheld" || none === "cure_withdrawn" ? none : "undetermined"));
+      }
     }
     if (whys.includes("withheld")) this.eyes.withheld = true;
     if (whys.length > 0) return joined(whys);
