@@ -689,6 +689,23 @@ export const doubtsOf = ({
   dayDoubt(inText),
 ];
 
+/** What rests on a day of time's: its grade, and whether the words cited for it give that day. */
+type OfDay = { readonly grade: Grade; readonly inText?: boolean | null };
+const isUngraded = ({ grade: { scale, letter } }: OfDay): boolean => scale !== "testimony" && letter === null;
+
+/** The grade of what rests on a day that a document states (`gradeOf`): undetermined, it says why, as far as what is known of
+ *  that day tells it. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function gradeByDay(of: OfDay): View {
+  if (isUngraded(of) && of.inText === false) return undetermined(said("screen.subject.grade-day-not-found"));
+  if (isUngraded(of) && of.inText === null) return undetermined(said("screen.subject.day-untold"));
+  return gradeOf(of.grade);
+}
+/** What is said beside that grade (`doubtsOf`), and not of the day a second time where the grade says it. */
+export const doubtsByDay = (of: OfDay & Stale & Unchecked): readonly ViewPart[] =>
+  doubtsOf(isUngraded(of) ? { ...of, inText: true } : of);
+
 /** The spaces identifiers are of, each in words. */
 const SPACES: Readonly<Record<SchemeIdentifier["space"], WordKey>> = {
   enactment: "screen.subject.space-enactment",
