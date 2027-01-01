@@ -179,6 +179,9 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is. `next_shown`:
  *    what comes next may turn it, and is one of these sentences itself, at the place `next`, which may be any but its own. Whoever
  *    shows it says so beneath it, with that place.
+ *  - `apart`: the places of those that an AI says another sentence here replaces or repeats, which nothing proves. Whoever shows them
+ *    shows them last and says whose word it is. None is in `differ` or is a `next`, and never all are here. An answer that an older
+ *    release kept has none.
  *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
  *    what no number of pages settles, as "which" and "the latest" do.
  *  - `days`: of the papers of these sentences, each with the one day that the record gives for it, as the AI was told it, by
@@ -203,6 +206,7 @@ export type AnswerSearched = {
   readonly answers: "all" | "some" | "none" | null;
   readonly notAnswered: readonly string[];
   readonly differ: readonly (readonly number[])[];
+  readonly apart?: readonly number[];
   readonly notes: readonly (
     | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
     | { readonly at: number; readonly why: "with_next"; readonly ends: number }
