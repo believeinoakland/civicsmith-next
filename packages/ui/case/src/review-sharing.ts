@@ -96,22 +96,29 @@ function grantRow(view: ReviewView, one: Grant, more: { readonly says?: View | n
   });
 }
 
-/** The link just made, whole, since it is told this once. */
+/** The links just made, whole, since each is told this once; but none that is known to have ended since. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
-function linkMade({ memory: { link } }: ReviewView): View | null {
-  return link === null
+function linksMade({ memory, readings }: ReviewView): View | null {
+  const ended = (valueIn(readings.grants)?.items ?? []).filter((one) => one.ended !== null).map(({ grant }) => grant);
+  const links = memory.links.filter(({ grant }) => !ended.some((one) => one === grant));
+  return links.length === 0
     ? null
     : section(
         "screen.review-copy.link",
         layout(
-          "box",
-          toKeep({ text: link.address, once: true }),
-          small(
-            link.recipient === null ? null : sentences(said("screen.review-copy.link-for"), called(link.recipient)),
-            space,
-            until(link.lastDay),
+          "stack",
+          ...links.map(({ address, recipient, lastDay }) =>
+            layout(
+              "box",
+              toKeep({ text: address, once: true }),
+              small(
+                recipient === null ? null : sentences(said("screen.review-copy.link-for"), called(recipient)),
+                space,
+                until(lastDay),
+              ),
+              small(said("screen.review-copy.link-once")),
+            ),
           ),
-          small(said("screen.review-copy.link-once")),
         ),
         { means: "screen.review-copy.link-means" },
       );
@@ -154,11 +161,15 @@ function sharing(view: ReviewView): View {
             reviewSecret({ project: view.address.subject ?? "", grant: grant.grant, secret }),
           );
           view.remember({
-            link: {
-              address: `${globalThis.location?.origin ?? ""}${opens}`,
-              recipient: grant.recipient,
-              lastDay: grant.lastDay,
-            },
+            links: [
+              {
+                grant: grant.grant,
+                address: `${globalThis.location?.origin ?? ""}${opens}`,
+                recipient: grant.recipient,
+                lastDay: grant.lastDay,
+              },
+              ...view.memory.links,
+            ],
             ...formDone(view, "share"),
           });
         },
@@ -200,7 +211,7 @@ export function shared(view: ReviewView, draft: Draft | null, read: Read | null)
       }),
       isOwner(view) || !isIn(view) ? null : small(said("screen.review-copy.owner-shares")),
       may ? sharing(view) : null,
-      linkMade(view),
+      linksMade(view),
       draft !== null && isIn(view) && !isCounsel(read) ? asFile(view, read, draft) : null,
       elsewhere(view),
     ),
