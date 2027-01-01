@@ -2273,6 +2273,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1413** [Answering from the record, first trial: Opus named the right lines in all 69 questions, and what was idle in the answers came from Civicsmith](rulings/1413.md). 1 January 2027, a session, under Bob's delegation
 - **1414** [No trial runs while known flaws could affect its results, and an earlier trial isn't run again after changes that improve on it](rulings/1414.md). 1 January 2027, Bob
 - **1416** [Answering from the record, second trial, on real public papers: 43 of 60 answers without fault, 9 right but too long, 2 incomplete, 2 misleading](rulings/1416.md). 1 January 2027, a session, under Bob's delegation
+- **1417** [Both porting sessions open new items again and work through the notices, lowest layer first, before the quota resets](rulings/1417.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
