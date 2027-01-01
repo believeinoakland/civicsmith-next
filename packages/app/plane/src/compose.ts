@@ -2775,7 +2775,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...holds(FILING_FACTS_PACKAGE),
     record: recordOf(FILING_FACTS_PACKAGE),
     ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-    ...{ norms, time, analysis, likeCases, obligations, entities, organisations, sources, effects },
+    ...{ norms, time, analysis, likeCases, obligations, entities, organisations, sources, effects, renditions },
     determinations: determining,
     answers: answering,
     texts: text,

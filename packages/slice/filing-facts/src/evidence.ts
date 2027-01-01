@@ -4,7 +4,7 @@ import { passageParts } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type EntryShown, entryOf } from "@civicsmith/slice-action";
 import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
-import { checkSentences } from "@civicsmith/slice-case-judging";
+import { checkSentences, countsSaid } from "@civicsmith/slice-case-judging";
 import { findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
@@ -25,6 +25,7 @@ import {
   documentPublished,
 } from "./rests.ts";
 import { Eyes } from "./sight.ts";
+import { smallCounts } from "./small-counts.ts";
 import type { State } from "./state.ts";
 import { calculationTexts, occurrenceTexts } from "./worked-out.ts";
 
@@ -81,6 +82,9 @@ class Reading {
   private readonly state: State;
   /** Whether the text of a document asked for is not read, or not all of it. */
   unread = false;
+  /** The numbers from one to nine that a calculation beneath what was asked for tells of people by race or the like, from
+   *  a list not known to have been public (`smallCounts`). */
+  readonly small = new Set<number>();
   constructor(eyes: Eyes) {
     this.eyes = eyes;
     this.state = eyes.state;
@@ -99,6 +103,24 @@ class Reading {
     return entity === null ? null : (this.entity(entity)?.label ?? null);
   }
 
+  /** Notes what each calculation tells on which a finding of the team's own rests, by itself or by a question beneath it: its
+   *  claim may say so whatever its legs are worth. What a published case states was judged before it went out. */
+  // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+  private smallBeneath(finding: Id<string>, version: string, seen: Set<string> = new Set()): void {
+    if (seen.has(finding)) return;
+    seen.add(finding);
+    for (const { target } of accountOf(this.state, finding, version)?.legs ?? []) {
+      if (target.kind === "calculation") this.smallIn(target.calculation);
+      if (target.kind !== "inquiry") continue;
+      const held = questionOf(this.state.given.inquiries, this.eyes.ctx, target.inquiry);
+      if (held.ok && held.value.conclusion !== null)
+        this.smallBeneath(target.inquiry, held.value.conclusion.version, seen);
+    }
+  }
+  private smallIn(calculation: Id<"CALC">): void {
+    for (const one of smallCounts(this.eyes, calculation)) this.small.add(one);
+  }
+
   async finding(rests: RestsOnHeld): Promise<readonly Evidence[]> {
     if (rests.from === "published") return inDocument(documentPublished(this.state, rests.at), rests.finding);
     if (rests.from === "accepted")
@@ -109,6 +131,7 @@ class Reading {
   private async heldFinding({ finding, version }: Extract<RestsOnHeld, { from: "held" }>) {
     const account = accountOf(this.state, finding, version);
     if (account === null || !this.eyes.sees(finding)) return [];
+    this.smallBeneath(finding, version);
     const legs: Evidence[] = [];
     // A hunch is no evidence.
     for (const { target, role } of account.legs.filter((one) => !one.hunch)) {
@@ -163,6 +186,9 @@ class Reading {
     const beneath = (whole?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : []));
     const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
     if (account === null) return [];
+    for (const one of whole?.rests ?? [])
+      if (one.from === "held" && eyes.sees(one.finding)) this.smallBeneath(one.finding, one.version);
+    for (const one of account.calculations) this.smallIn(one);
     const { act, norms, cause } = account.held;
     // What put the breach right was linked by a member, and is of another act or another paper, which a sentence cites itself.
     const cured = account.cured.toSorted((one, other) => other.length - one.length);
@@ -245,12 +271,19 @@ function noted(entry: EntryShown): readonly (string | null)[] {
 
 /** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
  *  call may see all of what it holds, and `unread` whether some of its document's text isn't read. */
-type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean; readonly unread: boolean };
+type Holds = {
+  readonly parts: readonly Evidence[] | null;
+  readonly whole: boolean;
+  readonly unread: boolean;
+  /** `small` of `Reading`. */
+  readonly small: ReadonlySet<number>;
+};
 async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds> {
   const { state, ctx } = eyes;
   // Eyes of its own, since what is withheld beneath one cite says nothing of another.
   const own = eyes.action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
-  if (own === null || !citeSeen(own, { on: cite, thing })) return { parts: [], whole: false, unread: false };
+  if (own === null || !citeSeen(own, { on: cite, thing }))
+    return { parts: [], whole: false, unread: false, small: new Set() };
   const reading = new Reading(own);
   const read = async (): Promise<readonly Evidence[] | null> => {
     if ("finding" in cite) {
@@ -264,7 +297,7 @@ async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds>
     return reading.entry(cite.entry);
   };
   const parts = await read();
-  return { parts, whole: !own.withheld, unread: reading.unread };
+  return { parts, whole: !own.withheld, unread: reading.unread, small: reading.small };
 }
 
 /** The names any sentence may use, whatever it cites: the team's, those of whom the action speaks to, its partners' and
@@ -352,9 +385,11 @@ export async function checked(
     // What is borne out by what was read stays so: what wasn't may only hold what is missing.
     else if (found.length > 0 && one.cites.some((cite) => holds.get(keyOf(cite))?.unread === true))
       found.push({ code: "document_unread", said: null });
+    const isSmall = (count: number) => one.cites.some((cite) => holds.get(keyOf(cite))?.small.has(count) === true);
     return {
       faults: found,
       lacks: one.as === "fact" ? (lacks.get(at) ?? null) : null,
+      smallCount: countsSaid(one.words).find(({ count }) => isSmall(count))?.said ?? null,
       whole: one.cites.every((cite) => holds.get(keyOf(cite))?.whole === true),
     };
   });

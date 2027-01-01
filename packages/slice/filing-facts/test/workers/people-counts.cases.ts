@@ -1,0 +1,98 @@
+// Which numbers under ten a calculation tells of people by their race, by where its list came from.
+import assert from "node:assert/strict";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { createCalculation } from "@civicsmith/substrate-analysis";
+import { declareTable } from "@civicsmith/substrate-datasets";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { TIPS, type Who, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { DRAFTS_FORGETTERS } from "@civicsmith/world-drafts";
+import { sightOnNone } from "../../contract.ts";
+import { Eyes } from "../../src/sight.ts";
+import { smallCounts } from "../../src/small-counts.ts";
+import { factsOf, world } from "./world.ts";
+
+/** Four Black applicants and fifteen White ones, all but three of whom were denied. */
+const LIST = [
+  "Race,outcome",
+  ...Array.from({ length: 4 }, () => "Black,denied"),
+  ...Array.from({ length: 12 }, () => "White,denied"),
+  ...Array.from({ length: 3 }, () => "White,granted"),
+]
+  .map((row) => `${row}\r\n`)
+  .join("");
+async function declared(w: World, bytes: Uint8Array) {
+  const column = { type: "string", role: null, resolves: null, unit: null, combinedMeasure: false, locale: null };
+  const { key } = await w.done("ann", declareTable, {
+    ...{ capture: sha256(bytes), extent: { whole: "file" } },
+    columns: ["Race", "outcome"].map((name) => ({ ...column, name })),
+    ...{ header: ["Race", "outcome"], vintage: null, focus: null },
+  } as never);
+  return { table: key };
+}
+type Ref = { readonly table: string } | { readonly calculation: string };
+async function calculated(w: World, refs: Readonly<Record<string, Ref>>, steps: readonly object[], output: string) {
+  const names = Object.entries(refs);
+  const { id } = await w.done("ann", createCalculation, {
+    question: "How many asked for a permit?",
+    terms: { counts: "applicants", population: null, definition: null, measuresOn: null },
+    period: { value: "2025", precision: "edtf", zone: "America/Halifax" },
+    kind: "count",
+    inputs: names.map(([name, ref]) => ({ name, ref })),
+    recipe: {
+      method: "bio-calc/2",
+      inputs: names.map(([name, ref]) => ({ name, kind: "table" in ref ? "table" : "figure" })),
+      ...{ steps, output },
+    },
+    ...{ threshold: null, methodNote: null, evidenceOf: [], focus: null },
+  } as never);
+  return id as Id<"CALC">;
+}
+const count = { op: "count" } as const;
+const groups = { as: "groups", op: "group", from: "a", by: ["Race"], measure: count };
+const ofBlack = { as: "some", op: "select", from: "a", where: [{ field: "Race", test: "eq", value: "Black" }] };
+
+export const Cases = casesObject({
+  // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a number from one to nine by race is told of a list that a member brought, by a group and through another calculation too, and of none that was public":
+    async (state, env) => {
+      const w = world(state, env, { forgetters: DRAFTS_FORGETTERS });
+      const small = async (id: Id<"CALC">, who: Who = "ann") =>
+        [...smallCounts(Eyes.of(sightOnNone(factsOf(w), await w.as(who))), id)].sort();
+      const made = async (a: Ref) => {
+        const each = (steps: readonly object[], output: string) => calculated(w, { a }, steps, output);
+        return {
+          grouped: await each([groups], "groups"),
+          // Two groups are no two people.
+          many: await each([groups, { as: "many", from: "groups", ...count }], "many"),
+          black: await each([ofBlack, { as: "n", from: "some", ...count }], "n"),
+          all: await each([{ as: "n", from: "a", ...count }], "n"),
+          granted: await each(
+            [
+              { ...ofBlack, where: [{ field: "outcome", test: "eq", value: "granted" }] },
+              { as: "n", from: "some", ...count },
+            ],
+            "n",
+          ),
+        };
+      };
+      const mine = await made(await declared(w, (await bring(w, LIST, { limitedTo: [TIPS] })).bytes));
+      assert.deepEqual([await small(mine.grouped), await small(mine.black)], [[4], [4]]);
+      assert.deepEqual([await small(mine.many), await small(mine.all), await small(mine.granted)], [[], [], []]);
+      const rest = await calculated(
+        w,
+        { whole: { calculation: mine.all }, part: { calculation: mine.black } },
+        [{ as: "left", op: "difference", a: "whole", b: "part" }],
+        "left",
+      );
+      assert.deepEqual(await small(rest), [4]);
+      // Who may not see the list is told of no number in it.
+      assert.deepEqual([await small(mine.grouped, "dee"), await small(rest, "dee")], [[], []]);
+
+      // The same rows in another file, that anybody could get.
+      const { bytes } = await capture(w, "https://port.example.gov/asked", `${LIST}White,denied\r\n`);
+      const open = await made(await declared(w, bytes));
+      assert.deepEqual([await small(open.grouped), await small(open.black)], [[], []]);
+    },
+});
