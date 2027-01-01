@@ -445,8 +445,8 @@ export type DueRead = AsJson<DueDate>;
  *  row in a debt instrument's schedule, and `substrate/contracts` offers no list of such facts, so nothing here dates
  *  it from a schedule. *
  *  Once two events were joined, what was matched to the occurrence of either counts for that of the one that stands: the
- *  latest governs, of those that the call may see. What was matched before is read by whoever sees something of the
- *  event that it was made of, and what was matched since by whoever sees either. A match taken back takes with it what it
+ *  latest governs, of those that the call may see. A match is read by whoever sees, or saw, a paper that its events
+ *  had as it was made; one added later opens none made before, and a joining neither. A match taken back takes with it what it
  *  had corrected: of its own event, and since they were joined of either. Parted again, each has its own.
  */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it

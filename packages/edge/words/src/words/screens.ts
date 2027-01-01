@@ -9370,7 +9370,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.no-name": { en: "something with no name in the record yet" },
   "screen.subject.no-start": { en: "its start not stated" },
   "screen.subject.overdue-asks": {
-    en: "The day has passed, and nothing held here meets it. That is a question to look into. It does not say that anyone broke a rule.",
+    en: "The day has passed, and nothing that you can see here meets it. That is a question to look into. It does not say that anyone broke a rule.",
   },
   "screen.subject.page-before": { en: "The page before" },
   "screen.subject.page-means": { en: "Turns the pages of this list." },

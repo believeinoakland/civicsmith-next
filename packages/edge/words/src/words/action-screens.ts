@@ -794,6 +794,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.exhibits": { en: "What this rests on:" },
   "screen.letter.from": { en: "From" },
   "screen.letter.grade": { en: "graded" },
+  "screen.letter.link-kept": { en: "{site} (a private link, which isn't given here)" },
   "screen.letter.no-bar": { en: "This project sets no minimum strength for its findings." },
   "screen.letter.no-day": { en: "a day that isn't settled yet" },
   "screen.letter.no-grade": { en: "with no grade yet" },

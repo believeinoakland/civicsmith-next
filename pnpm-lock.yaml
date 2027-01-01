@@ -9367,6 +9367,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../renditions
       '@civicsmith/slice-review-copies':
         specifier: workspace:*
         version: link:../review-copies
