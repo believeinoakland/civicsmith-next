@@ -1498,10 +1498,17 @@ export const judgeOption: (
   plan: PlanId,
   states: OptionAsked,
 ) => Outcome<true, OptionRefused, OffendingItems> = judgeOptionImpl;
-/** Takes the same, and returns whether the call may see everything that it names, one that was taken off the plan or
- *  is held no longer being no reason to say otherwise. */
-export const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: OptionAsked) => boolean =
-  optionSeenImpl;
+/** Takes the same, with when it was stated, and returns whether the call may see everything that it names, one that was
+ *  taken off the plan or is held no longer being no reason to say otherwise; an event by the id it had then, which one
+ *  joined to another since isn't seen by alone. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const optionSeen: (
+  plans: Plans,
+  ctx: CallContext,
+  plan: PlanId,
+  states: OptionAsked,
+  stated: Instant,
+) => boolean = optionSeenImpl;
 /** What an option was adopted from: the proposal, whole as it was proposed; whether the assistant proposed it, with
  *  its run and the versions of the instructions that run was told, each `null` where there is none or it could not
  *  be read; how it was taken up; when it was proposed; and `left`, of an edit, the places (`FreeWords` of `kernel/work`)

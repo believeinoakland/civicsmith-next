@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { occurrencesFor } from "@civicsmith/substrate-obligations";
 import { eventsRemoved } from "@civicsmith/substrate-time";
-import { eventOf } from "./option-dates.ts";
+import { eventOf, statedAt } from "./option-dates.ts";
 import { holderNow, seesTo } from "./option-shown.ts";
 import { waitedOf } from "./phases.ts";
 import { type Door, wholeEyes } from "./sight.ts";
@@ -19,10 +19,11 @@ type Notes = readonly RemovedNote[];
 function ofDates({ rows, eyes }: Door): Notes {
   const { state, ctx } = eyes;
   const events = new Set(
-    rows.options.flatMap(({ states, written }) =>
-      states.dates
-        .flatMap(({ basis }) => eventOf(basis) ?? [])
-        .filter((event) => eyes.knew(event, rows.act(written).at)),
+    rows.options.flatMap(({ states }) =>
+      states.dates.flatMap((date) => {
+        const event = eventOf(date.basis);
+        return event !== null && eyes.knew(event, statedAt(rows, date)) ? [event] : [];
+      }),
     ),
   );
   return [...events].flatMap((id) => {

@@ -230,6 +230,10 @@ export class Eyes {
       return isAlone || knownBy(time, this.ctx, id, at).length > 0;
     });
   }
+  /** Whether the call sees a thing by the id that something kept then names it by. */
+  sawThen(named: Named, rows: PlanRows, at: Instant): boolean {
+    return this.sees(named, rows) && (named.kind !== "event" || this.knew(named.id, at));
+  }
   /** Whether the call sees a matter of a plan it sees: by what the matter is about now. */
   seesMatter({ about }: Pick<MatterHeld, "about">): boolean {
     return this.seesAbout(about);
@@ -290,11 +294,8 @@ export const mattersSeen = (rows: PlanRows, eyes: Eyes): readonly MatterHeld[] =
  *  that the change turned on, an event by the id it had then. A mark whose reply was taken back is gone for everybody. */
 export function seesMark(rows: PlanRows, eyes: Eyes, mark: MarkHeld): boolean {
   const reply = eyes.entry(mark.reply);
-  return (
-    reply?.stands === true &&
-    mark.turnedOn.every((named) => eyes.sees(named, rows)) &&
-    mark.turnedOn.every(({ kind, id }) => kind !== "event" || eyes.knew(id, rows.act(mark.act).at))
-  );
+  const { at } = rows.act(mark.act);
+  return reply?.stands === true && mark.turnedOn.every((named) => eyes.sawThen(named, rows, at));
 }
 /** The marks that stand, as the call is given them, and the only ones an act of the caller's settles. Routes stand only
  *  of the latest reply that has any, among those the call is given, a settled one too. */

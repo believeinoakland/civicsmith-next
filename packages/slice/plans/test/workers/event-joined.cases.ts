@@ -50,5 +50,11 @@ export const Cases = casesObject({
     await w.done("ann", mergeEvents, { keep: open, absorb: hidden, reason: "One meeting." });
     await deeds.breathe();
     assert.deepEqual(await now(), expected);
+    // Whoever writes the option again and leaves the date's basis as it was, not seeing it, doesn't come to see it so.
+    w.clock.advance(60_000);
+    const [date] = (await read(w, plan.plan, made.option, "bo")).dates;
+    const same = [{ date: date?.date ?? null, says: words("We write"), basis: null }];
+    await writes(w, plan.plan, option([plan.about[0]?.matter ?? ""], { dates: same }), made.option, "bo");
+    assert.deepEqual(await now(), expected);
   },
 });

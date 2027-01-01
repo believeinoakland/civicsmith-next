@@ -1,5 +1,6 @@
 // Who sees what a proposal names, and what one may rest on: its plan alone doesn't tell, since it names things of the record
 // that fewer may see.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Reason } from "@civicsmith/slice-action";
 import { BIAS_SET_ID } from "@civicsmith/slice-bias";
@@ -154,7 +155,13 @@ export async function supportHunches(
   return [...lenses, ...hunches];
 }
 
-/** Whether the call sees everything that what is proposed names. */
-export const namesSeen = (state: State, ctx: CallContext, at: PlanAt, proposed: OptionProposal): boolean =>
-  optionSeen(state.given.plans, ctx, at.plan, asAsked(proposed)) &&
+/** Whether the call sees everything that what was proposed at an instant names. */
+export const namesSeen = (
+  state: State,
+  ctx: CallContext,
+  at: PlanAt,
+  proposed: OptionProposal,
+  when: Instant,
+): boolean =>
+  optionSeen(state.given.plans, ctx, at.plan, asAsked(proposed), when) &&
   supportMissing(state, ctx, at, proposed.from).length === 0;

@@ -447,14 +447,14 @@ export class PlanRows {
   option(id: string): OptionHeld | null {
     return this.options.find(({ option }) => option === id) ?? null;
   }
-  /** What each act that wrote an option stated, the earlier versions too. */
+  /** What each act that wrote an option stated, the earlier versions too, those of one in the order written. */
   get stated(): ReadonlyMap<string, StatesHeld> {
     return this.#once(
       "stated",
       () =>
         new Map(
           this.state
-            .rows(sql`SELECT act, states FROM ${OPTION_VERSION} WHERE plan = ${this.plan}`)
+            .rows(sql`SELECT act, states FROM ${OPTION_VERSION} WHERE plan = ${this.plan} ORDER BY option, version`)
             .map((row) => [String(row.act), parsed<StatesHeld>(row.states)]),
         ),
     );

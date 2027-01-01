@@ -58,24 +58,30 @@ const isHidden = (rows: PlanRows, eyes: Eyes, id: string): boolean =>
   !eyes.sees({ kind: "document", id }, rows) &&
   (eyes.tellsOfSource(id) || thingsSeen(eyes.state.given.stances, eyes.ctx, [id as Id<string>])[0] !== "gone");
 
-/** When an option was last written with a date: as it stands now, or the last time that it had it. */
-function statedAt(rows: PlanRows, option: OptionHeld, { date }: DateHeld): Instant {
-  return rows.act(dateOf(rows, option, date)?.act ?? option.written).at;
+/** When a date was first stated with the basis that it has: a version written since that left the basis as it was tells
+ *  nothing of who knew the event it names, as whoever wrote it may not see that basis. */
+export function statedAt(rows: PlanRows, { date, basis }: Pick<DateHeld, "date" | "basis">): Instant {
+  const isSo = (one: DateHeld) => one.date === date && JSON.stringify(one.basis) === JSON.stringify(basis);
+  for (const [act, { dates }] of rows.stated) if (dates.some(isSo)) return rows.act(act).at;
+  throw new TypeError("plans: a date is held that no act stated");
 }
+/** Whether the call sees something that a date's basis names: an event, by the id it had as that was stated. */
+const isNamedSeen = (rows: PlanRows, eyes: Eyes, date: DateHeld, named: Named): boolean =>
+  named.kind === "event" ? eyes.sawThen(named, rows, statedAt(rows, date)) : eyes.sees(named, rows);
 
-/** The date a basis gives now, by what the call may see, given when it was stated; `null` where the event it goes by is withheld, or the
+/** The date a basis gives now, by what the call may see; `null` where the event it goes by is withheld, or the
  *  passage it cites is and was found not to give the day, or is gone, which would else tell what that says or
  *  that it went. Whoever could see a passage that is gone keeps the day. One that can't be counted any more, its rule or its
  *  office having gone, is undetermined. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
-function counted(rows: PlanRows, eyes: Eyes, date: DateHeld, stated: Instant): DueDate | null {
+function counted(rows: PlanRows, eyes: Eyes, date: DateHeld): DueDate | null {
   const { basis } = date;
   // A day the other side stated is its own, which no law sets, as `slice/action-dates` tells one.
   if (basis.basis === "other_side") return due({ basis: "commitment", date: basis.date, citation: null });
   const ask: DueAsk = basis.basis === "dependency" ? { ...basis, why: whyOf(rows, eyes, date) ?? "" } : basis;
   const event = eventOf(basis);
-  if (event !== null && !(eyes.sees({ kind: "event", id: event }, rows) && eyes.knew(event, stated))) return null;
+  if (event !== null && !isNamedSeen(rows, eyes, date, { kind: "event", id: event })) return null;
   const document = citedBy(basis);
   if (document !== null && isHidden(rows, eyes, document) && isByUnfound({ eyes }, date)) return null;
   const answer = dueDate(eyes.state.given.calendar, eyes.ctx, ask);
@@ -152,7 +158,7 @@ export type DateNow = {
   readonly over: ClockHeld | null;
 };
 export function dateNow(door: Door, option: OptionHeld, date: DateHeld): DateNow {
-  const now = counted(door.rows, door.eyes, date, statedAt(door.rows, option, date));
+  const now = counted(door.rows, door.eyes, date);
   const entry = onClock(door, option, now);
   const isOver = entry !== null && isEnded(entry);
   return { due: now, clock: isOver ? null : entry, over: isOver ? entry : null };
@@ -166,11 +172,10 @@ const uncited = (date: DueDate): DueDate =>
     ? ({ ...date, trace: { ...date.trace, citation: null } } as DueDate)
     : date;
 
-/** The basis of a date as a call may see it, given when it was stated, `null` where it names something withheld or its words are gone. */
-export function basisShown({ rows, eyes }: Door, { basis, why: at }: DateHeld, stated: Instant, withheld: Withheld) {
-  const event = eventOf(basis);
-  const isKnown = event === null || eyes.knew(event, stated);
-  const whole = isKnown && namedBy(basis).every((named) => eyes.sees(named, rows));
+/** The basis of a date as a call may see it, `null` where it names something withheld or its words are gone. */
+export function basisShown({ rows, eyes }: Door, date: DateHeld, withheld: Withheld) {
+  const { basis, why: at } = date;
+  const whole = namedBy(basis).every((named) => isNamedSeen(rows, eyes, date, named));
   const why = at === null ? null : writtenAt(rows, eyes, at);
   // A reason expunged is gone for everybody, and withheld from nobody.
   if (!whole || why?.gone === "source") withheld.note();
@@ -186,7 +191,7 @@ export function basisShown({ rows, eyes }: Door, { basis, why: at }: DateHeld, s
 export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withheld: Withheld): C.OptionDate {
   const { rows, eyes } = door;
   const { due: now, clock, over } = dateNow(door, option, date);
-  const { whole, basis } = basisShown(door, date, statedAt(rows, option, date), withheld);
+  const { whole, basis } = basisShown(door, date, withheld);
   const reminder = clock?.reminder ?? reminderOf(rows, option.option, date.date, eyes.ctx.caller);
   return {
     date: date.date,
@@ -280,20 +285,19 @@ export function moveReminders(tx: Transaction, state: State, plan: string): void
   }
 }
 
-/** A date of an option by its key, as the option is written now; or, where it has it no longer, by its last words; and the
- *  act that wrote it so. */
+/** A date of an option by its key, as the option is written now; or, where it has it no longer, by its last words. */
 export function dateOf(
   rows: PlanRows,
   option: OptionHeld,
   key: string,
-): { readonly date: DateHeld; readonly has: boolean; readonly act: C.PlanActId } | null {
+): { readonly date: DateHeld; readonly has: boolean } | null {
   const its = option.states.dates.find(({ date }) => date === key);
-  if (its !== undefined) return { date: its, has: true, act: option.written };
+  if (its !== undefined) return { date: its, has: true };
   for (const row of rows.state.rows(
-    sql`SELECT act, states FROM ${OPTION_VERSION} WHERE option = ${option.option} ORDER BY version DESC`,
+    sql`SELECT states FROM ${OPTION_VERSION} WHERE option = ${option.option} ORDER BY version DESC`,
   )) {
     const last = (JSON.parse(String(row.states)) as StatesHeld).dates.find(({ date }) => date === key);
-    if (last !== undefined) return { date: last, has: false, act: row.act as C.PlanActId };
+    if (last !== undefined) return { date: last, has: false };
   }
   return null;
 }
