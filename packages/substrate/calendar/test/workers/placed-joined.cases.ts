@@ -40,8 +40,8 @@ const reason = "It is so.";
 const page = { after: null, limit: 10 };
 
 /** An event, a meeting of the first of December unless told otherwise, that a limited paper alone attests. */
-async function hidden(w: World, kind = "meeting", day = "2026-12-01") {
-  const attestation = { datedFact: (await datedFact(w, document(w, true), day)).id, passage: null };
+async function hidden(w: World, kind = "meeting", day = "2026-12-01", doc = document(w, true)) {
+  const attestation = { datedFact: (await datedFact(w, doc, day)).id, passage: null };
   const given = { kind, status: "scheduled", attestation, where: null, concerns: [], within: null };
   return (await wrote(w, holdEvent, given)).id;
 }
@@ -236,8 +236,9 @@ export const Cases = casesObject({
       const { ann, bo } = w.ctx;
       const own = await (await begun(w))("Harbor Council");
       const meeting = (await event(w)).id;
+      const doc = document(w, true);
       const [paper, open] = [
-        await hidden(w, "publication", "2026-12-05"),
+        await hidden(w, "publication", "2026-12-05", doc),
         (await event(w, "publication", "2026-12-05", [meeting])).id,
       ];
       await own.place(ann, meeting);
@@ -247,15 +248,24 @@ export const Cases = casesObject({
         since: null,
         asks: { stage: "minutes", days: 10 },
       };
-      const count = () => {
+      const count = (ctx = bo) => {
         const at = "2026-12-21T18:00:00Z" as Instant;
-        const read = lateStage(w.calendar).measure(bo, asked as unknown as LateStageAsked, at);
+        const read = lateStage(w.calendar).measure(ctx, asked as unknown as LateStageAsked, at);
         return [read?.holds, read?.of, read?.undetermined];
       };
       assert.deepEqual(count(), [0, 1, 1]);
       w.clock.advance(60_000);
       await wrote(w, mergeEvents, { keep: open, absorb: paper, reason: "One paper." });
       assert.deepEqual(count(), [0, 1, 1]);
+      await w.purgeBundle(doc);
+      assert.deepEqual(
+        [count(ann), count()],
+        [
+          [0, 1, 1],
+          [0, 1, 1],
+        ],
+        "nor once it is purged, for who saw it neither",
+      );
       await own.place(bo, open, "minutes");
       assert.deepEqual(count(), [0, 1, 0]);
     },
