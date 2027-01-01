@@ -1787,7 +1787,7 @@ export const WARNED_ACTS = {
   ],
   mark_paid_result: [
     "Mark as a paid result",
-    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. A mark made by mistake can be taken back here, but the address stays cut, and that can never be undone.",
+    "The address you captured it at is cut back in the record, so nobody can use it to see what you searched for. A mark made by mistake can be taken back here, but the address stays cut. What is cut off is removed for good.",
   ],
   record_team: [
     "Record your team",
@@ -2030,7 +2030,7 @@ export const WARNED_ACTS = {
   ],
   delete_step: [
     "Delete this step here",
-    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
+    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it. If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every such deletion, whether or not there is such a dispute.",
   ],
   expunge_from_step: ["Remove these words for good", "They are removed wherever they stand. This can never be undone."],
   expunge_step_proposal: [

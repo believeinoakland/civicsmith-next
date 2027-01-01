@@ -1,8 +1,8 @@
 // Removing for good what may not be held of a filing: its words, which all stand in `WORDS`, each part of an act by
 // itself. The rest of a filing holds none (`tables.ts`), so what is left needs no second look.
-import type { InformationId } from "@civicsmith/intake-capture";
+import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import type { InboxId } from "@civicsmith/intake-inbox";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
 import {
   askHoldOf,
@@ -135,20 +135,26 @@ function expunged(state: State, tx: Transaction, ctx: CallContext, args: Args, h
 }
 
 /** What the hold is asked of: the document that the filings named were filed on, where every word that is to go was said on
- *  it; else the whole store, whose answer alone covers words said on several or on none, and which a hold on any of
- *  these that the call sees covers too. */
+ *  it and the call sees it; else the whole store, whose answer alone covers words said on several or on none, and which a
+ *  hold on any of these that the call sees covers too. What was said on none everybody reads who sees the case, and of a
+ *  document that the call doesn't see it tells nothing: in place of either stands the published case, so that the words are
+ *  never taken for those of one member's own matter. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 function askingOf(state: State, ctx: CallContext, { places, ground }: Args): HoldAsking {
   const on = places.flatMap(({ at, filing }) => {
     const held = filingSeen(state, ctx, filing);
-    return held === null ? [] : [held.document, ...wordsAt(state, held, at).map(({ document }) => document)];
+    if (held === null) return [];
+    const all = [held.document, ...wordsAt(state, held, at).map(({ document }) => document)];
+    return all.map((one) => (one !== null && seesDocument(state, ctx, one) === true ? one : held.case));
   });
-  const all = [...new Set(on)].map((one) => one as InformationId | null);
-  const [one = null] = all;
+  const about = [...new Set<string>(on)] as Id<string>[];
+  const [one, ...more] = about;
+  const isOne = one !== undefined && more.length === 0 && parseId(INFORMATION_ID, one).ok;
   return {
-    over: one !== null && all.length === 1 ? { form: "bundle", bundle: one } : { form: "whole" },
+    over: isOne ? { form: "bundle", bundle: one } : { form: "whole" },
     ground: (ground as ExpungeGround).ground,
-    about: all.flatMap((one) => (one !== null && seesDocument(state, ctx, one) === true ? [one] : [])),
+    about,
   };
 }
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
