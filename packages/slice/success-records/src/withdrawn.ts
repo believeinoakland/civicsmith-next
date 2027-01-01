@@ -18,14 +18,7 @@ import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { type DeterminationId, determinationLine, determinationSight } from "@civicsmith/slice-determinations";
-import {
-  eventAttestedOnce,
-  eventIdsSeen,
-  eventKnownAs,
-  eventOf,
-  eventWithdrawn,
-  knownBy,
-} from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf, eventWithdrawn, knownBy, knownByEach } from "@civicsmith/substrate-time";
 import { countsIn } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
 import { ownSight } from "./own-acts.ts";
@@ -33,21 +26,15 @@ import type { State } from "./state.ts";
 
 export type EventIs = "counts" | "withdrawn" | "unseen";
 /** Whether what a project reads by the id of an event is another one, which was joined into it once all that the project knew of
- *  it was withdrawn: it is told nothing then of what was kept by that id before, and something that was withdrawn for it is
- *  none of what it knows the other by. What rests on the same documents is seen alike, so of each such it is told by how many
- *  the event holds: not by what counts now, since a file that gave way takes an attestation from that. */
-function isOtherSince({ given: { time } }: State, own: CallContext, event: string): boolean {
+ *  it was withdrawn: it is told nothing then of what was kept by that id before, and something that was withdrawn for it is of
+ *  the event that had the id before any joining, as the whole record tells. Not by what counts now, since a file that gave
+ *  way takes an attestation from that. */
+function isOtherSince({ given: { time, whole } }: State, own: CallContext, event: string): boolean {
   const id = event as Id<string>;
   if (knownBy(time, own, id, null).length > 0) return false;
-  const [known] = eventIdsSeen(time, own, id);
-  const spelled = (documents: readonly string[]): string => JSON.stringify([...documents].sort());
-  const countIn = (all: readonly (readonly string[])[], one: string): number =>
-    all.filter((documents) => spelled(documents) === one).length;
-  const [held, by] = [eventAttestedOnce(time, id), known?.by.map(({ documents }) => documents) ?? []];
-  return eventWithdrawn(time, own, event, true).some(({ documents }) => {
-    const one = spelled(documents);
-    return countIn(held, one) > countIn(by, one);
-  });
+  const spelled = (documents: readonly string[], at: Instant | null): string => JSON.stringify([documents, at]);
+  const its = new Set(knownByEach(time, whole(), id, null).map((one) => spelled(one.documents, one.withdrawn)));
+  return eventWithdrawn(time, own, event, true).some(({ documents, at }) => its.has(spelled(documents, at)));
 }
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIs = (state: State, project: Id<string>, event: string): EventIs =>

@@ -33,5 +33,6 @@ export const Cases = casesObject({
       await w.done("ann", mergeEvents, { keep: open, absorb: own, reason: "They are one signing." });
       await w.pass(SECOND);
       assert.deepEqual([await listed("bo", own), await listed("ann", open), await listed("ann", own)], [before, 1, 1]);
+      assert.equal(await listed("bo", open), 0, "by the other it is listed to him no more than before");
     },
 });
