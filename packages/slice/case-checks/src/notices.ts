@@ -377,11 +377,18 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       fits === null || stated.has(determination) ? [] : [fits],
     );
   },
-  outcome_left_out: ({ now: { pins, ofRules } }) => [
-    ...pins.leftOut.ended.map((carried) => ({ carried, why: "over" }) as const),
-    ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
-    ...(ofRules?.unshown ?? []).map((carried) => ({ carried, why: "not_carried" }) as const),
-  ],
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  outcome_left_out: ({ now: { pins, ofRules } }) => {
+    const told = new Map((ofRules?.whyOut ?? []).map((one) => [one.carried, one]));
+    // One of which nothing more was told is left out for what the list that it is in says.
+    const each = (all: readonly string[], why: "over" | "breach_not_stated" | "not_carried") =>
+      all.map((carried) => told.get(carried) ?? { carried, determination: null, why, paper: null, cannotGo: null });
+    return [
+      ...each(pins.leftOut.ended, "over"),
+      ...each(ofRules?.unbroken ?? [], "breach_not_stated"),
+      ...each(ofRules?.unshown ?? [], "not_carried"),
+    ];
+  },
   // What a slot couldn't read is wanted already (`readable`), so nothing of the rules is told then.
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
   rule_not_stated: ({ now: { ofRules } }) =>

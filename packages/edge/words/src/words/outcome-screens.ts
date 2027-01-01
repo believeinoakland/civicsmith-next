@@ -26,7 +26,8 @@ export const OUTCOME_SCREEN_WORDS = {
   "screen.case.outcome-where": {
     en: "Each is taken back, or carried again in other words, on the page of the act that it is about, in Matter.",
   },
-  "screen.case.outcome-acts": { en: "The acts that this case sets beside rules:" },
+  "screen.case.outcome-no-case": { en: "No case can state this as things stand now," },
+  "screen.case.outcome-to-act": { en: "Open the act" },
   "screen.case.outcomes": { en: "Outcomes carried to this edition" },
   "screen.case.outcomes-means": {
     en: "What got better, was put right or was undone since, which a member carried here for this edition to state.",

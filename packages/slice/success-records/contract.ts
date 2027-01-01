@@ -122,7 +122,9 @@
 // after the last on which the act may have been by that rule. The breach is stated all the same. Where the document counts in
 // the project and the call that prepares the case may not see it, and nothing else keeps the undoing out, the case waits for
 // an owner who may (`unseen`). One that another project alone holds counts for nothing: the case is the same for every
-// owner, and only who may see the document is told that the case can't show it (`unbroken`).
+// owner, and only who may see the document is told that the case can't show it (`unbroken`). Of each outcome left out the
+// owner who sees it is told the one cause to see to first and where (`whyOut`); where that rests on something out of their
+// sight, that the case can't state it, and no more.
 //
 // Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
 // document that the record holds shows it, or a question where that is what shows it.
@@ -194,6 +196,7 @@ import type {
   CureUnknown,
   DayMalformed,
 } from "@civicsmith/slice-breach-effects";
+import type { OutcomeOut } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import type { Contents } from "@civicsmith/slice-content";
 import type {
@@ -507,6 +510,10 @@ export type OutcomeCarriedAsked =
  *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
  *  since the day of the act behind it may not be known. `withheld` says whether something of it is (the head's rule).
+ *  `determination` is the one of the breach, `null` for a success; and `out`, the cause for which no case could state it
+ *  now, as far as the record tells that before a case is made: why it holds no more, or why what was linked couldn't be
+ *  shown in one, though the record counts the act as undone; `null` for none. What else a case leaves it out for, its
+ *  owners are told (`whyOut` of `DeterminationsForCases`).
  *  One that carries a cure the call may not see is not told. `removed` tells whoever carries or reads it what went of when
  *  the act was and of whether the norm of the breach, and of what cured it, was in force and binds the office
  *  (`NormShown` of `slice/determinations`): the outcome rests on what is left. No case states it. */
@@ -519,12 +526,14 @@ export type OutcomeCarried = {
     | { readonly success: SuccessId }
     | { readonly addressed: ConsequenceId }
     | { readonly cure: DeterminationActId };
+  readonly determination: DeterminationId | null;
   readonly on: string;
   readonly says: Written;
   readonly shownBy: readonly Evidence[];
   readonly by: Actor;
   readonly at: Instant;
   readonly holds: boolean;
+  readonly out: OutcomeOut | null;
   readonly withheld: boolean;
   readonly removed: readonly RemovedNote[];
 };

@@ -8,7 +8,7 @@ import { AT, yes } from "./drawn.ts";
 const NEXT = { stands: { as: "next_edition", case: "CASE-2026-0001", edition: 3 } };
 const CANCELED = "The office canceled the contract itself.";
 const carried = (id: string, words: string) => ({
-  ...{ carried: id, holds: true, withheld: false },
+  ...{ carried: id, determination: "DETR-1", holds: true, out: null, withheld: false },
   says: { act: id, words, gone: null, drafted: null },
 });
 const waiting = (...all: readonly object[]) => beside(draft({}, NEXT), [{ carried: all, past: [] }]);
@@ -18,7 +18,8 @@ const text = ({ view }: ReturnType<typeof at>): string => JSON.stringify(view);
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 test("an outcome that waits is told by its words, and to an owner that the edition leaves it out, with why", () => {
-  const notices = [{ notice: "outcome_left_out", carried: "A-1", why: "breach_not_stated" }];
+  const left = { determination: "DETR-1", why: "breach_not_stated", paper: null, cannotGo: null };
+  const notices = [{ notice: "outcome_left_out", carried: "A-1", ...left }];
   const [out, why] = ["screen.case.outcome-left-out", codeWord("case-checks", "breach_not_stated")];
   const outcomes = waiting(carried("A-1", CANCELED));
   const owner = at({ ...OWNER, outcomes, check: beside(checked({ notices })) });

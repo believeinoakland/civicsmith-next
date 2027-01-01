@@ -92,13 +92,20 @@ const MADE: ReadonlySet<DatedFactKind> = new Set([
   "published",
   "edited",
 ] satisfies readonly DatedFactKind[]);
-/** Of the dates that a document states of itself, the earliest by which it says when it was made or given out. */
+/** Whether the words of a date give it, as one whole day. */
+const isGiven = ({ value, inText }: DatedFact): boolean => inText === true && /^\d{4}-\d{2}-\d{2}$/.test(value.value);
+/** Whether two days may be one, by what each says. */
+const mayBeOne = (one: When, other: When): boolean => !isDayBefore(one, other) && !isDayBefore(other, one);
+/** Of the dates that a document states of itself, the earliest by which it says when it was made or given out. Where
+ *  several may be of that same day, one whose words give it goes before one that was only read so, whichever was read first:
+ *  a day read from a wrong line is put right by reading it from the line that gives it. */
 export function madeOn(dates: readonly DatedFact[]): DatedFactId | null {
-  const made = dates.filter(({ kind, stale, inText }) => MADE.has(kind) && !stale && inText !== false);
-  const [first] = made.toSorted((one, other) =>
-    isDayBefore(one.value, other.value) ? -1 : isDayBefore(other.value, one.value) ? 1 : 0,
-  );
-  return first?.id ?? null;
+  const made = dates
+    .filter(({ kind, stale, inText }) => MADE.has(kind) && !stale && inText !== false)
+    .toSorted((one, other) => (isDayBefore(one.value, other.value) ? -1 : isDayBefore(other.value, one.value) ? 1 : 0));
+  const [first] = made;
+  if (first === undefined || isGiven(first)) return first?.id ?? null;
+  return (made.find((one) => isGiven(one) && mayBeOne(first.value, one.value)) ?? first).id;
 }
 /** How a document stands to a day by every date by which it says when it was made or given out: the day of an act counts
  *  there as that of a thing that states none itself. */
@@ -135,8 +142,22 @@ export function undoneNot(
   if (!isOwn && ownBy(state, whole, document, act) === null) return "not_the_office";
   return isDatedAfter(state, document, act) ? null : "order_untold";
 }
-/** The day that the document gives of itself, as it is written, or `null` where that can't be told now. */
-export function dayOf(state: State, { dated }: UndoneKept): string | null {
-  const fact = datedFactOf(state.given.time, state.given.whole(), dated);
-  return fact === null || fact.stale || fact.inText === false ? null : fact.value.value;
+/** The reading by which the document that was linked gives its day now: the one kept, while its words give that day, and
+ *  else one of the same document on which the event rests that tells whose it is, by the same rule; `null` for none. */
+export function datedBy(state: State, { undone, dated, shownIn }: UndoneKept): DatedFact | null {
+  const { time, whole } = state.given;
+  const read = (id: DatedFactId): DatedFact | null => datedFactOf(time, whole(), id);
+  const kept = read(dated);
+  const stands = kept !== null && !kept.stale && kept.inText !== false ? kept : null;
+  if (stands !== null && isGiven(stands)) return stands;
+  const event = eventListed(time, whole(), eventNow(state, shownIn));
+  const others = (event?.attestations ?? []).flatMap(({ by }) => {
+    const one = "datedFact" in by && by.datedFact !== dated ? read(by.datedFact) : null;
+    return one !== null && one.passage.document === undone.document ? [one] : [];
+  });
+  const all = stands === null ? others : [stands, ...others.filter(({ value }) => mayBeOne(stands.value, value))];
+  const its = madeOn(all);
+  return all.find(({ id }) => id === its) ?? null;
 }
+/** The day that the document gives of itself, as it is written, or `null` where that can't be told now. */
+export const dayOf = (state: State, by: UndoneKept): string | null => datedBy(state, by)?.value.value ?? null;

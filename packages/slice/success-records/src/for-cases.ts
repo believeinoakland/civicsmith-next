@@ -7,9 +7,8 @@ import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
-import type { ActFits, RuleOf } from "@civicsmith/slice-case-check-forms";
+import type { ActFits, OutcomeOut, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type {
-  CarriedInCase,
   DeterminationsForCases,
   RulesAsked,
   RulesHad,
@@ -64,9 +63,10 @@ import {
   workOf,
 } from "./stating.ts";
 import { dayOf, successHeld } from "./successes.ts";
-import { type Undoing, undoingHeld, undoingIn } from "./undone.ts";
+import { outFor, type Undoing, type UndoingCan, uncarriedOut, undoingHeld, undoingIn, undoingRead } from "./undone.ts";
 import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
+import { whyOver } from "./why-out.ts";
 import { writtenIn } from "./words.ts";
 
 type Read = NonNullable<Awaited<ReturnType<DeterminationsForCases["read"]>>>;
@@ -140,46 +140,53 @@ function chosenIn(state: State, project: Id<string>, of: OfCase, isStated: IsSta
   };
 }
 /** Whether an outcome's breach reads so in the case, and the later act of a cure too, on the part that was broken or on
- *  all of the rule; `null` where a determination of it can't be told. */
+ *  all of the rule: why not, `null` where it does, and `unread` where a determination of it can't be told. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-function isOfBreach(determining: Determining, breach: NormOf, curedBy: NormOf | null): boolean | null {
+function notOfBreach(determining: Determining, breach: NormOf, curedBy: NormOf | null): OutcomeOut | "unread" | null {
   const all = [
-    { of: breach, reads: "not_followed" },
-    ...(curedBy === null ? [] : [{ of: curedBy, reads: "followed" }]),
-  ];
+    { of: breach, reads: "not_followed", out: "rule_not_chosen", unstated: "breach_unstated" },
+    ...(curedBy === null
+      ? []
+      : [{ of: curedBy, reads: "followed", out: "later_not_chosen", unstated: "later_unstated" } as const]),
+  ] as const;
   const parts: (ListPart | null)[] = [];
-  const each = all.map(({ of, reads }) => {
+  const each = all.map(({ of, reads, out, unstated }) => {
     const made = determining.of(of.determination);
-    if (made === "unread") return null;
+    if (made === "unread") return made;
     const one = isMade(made) ? readsIn(made, of) : null;
-    if (one?.reads !== reads) return false;
+    if (one === null) return outFor(determining.hasRule(of) ? "breach_not_stated" : out);
+    if (one.reads !== reads) return outFor(unstated);
     parts.push(partOf(one.norm));
-    return true;
+    return null;
   });
   const [broken = null, later = null] = parts;
-  if (each.includes(null)) return null;
-  return each.every((one) => one === true) && (curedBy === null || coversPart(later, broken));
+  if (each.includes("unread")) return "unread";
+  const first = each.find((one) => one !== null) ?? null;
+  return first ?? (curedBy === null || coversPart(later, broken) ? null : outFor("later_in_part"));
 }
 
+type Going = Extract<ReturnType<typeof undoingIn>, { readonly its: unknown }> | null;
 /** What becomes of a harm or a cure in a case whose papers `can` tells of: it is of no breach that the case states as one,
- *  or the case can't show that the act was undone (`not`); it can't be told; or it goes, with what shows the act undone, for
+ *  or the case can't show that the act was undone (`out`, with why); it can't be told; or it goes, with what shows the act undone, for
  *  which it may have to wait. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 function standsIn(
   state: State,
   determining: Determining,
-  can: Pick<CarriedInCase, "mayGo" | "asCarried" | "listed">,
+  can: UndoingCan,
   { one, breach, curedBy, isUndone }: Naming,
-): "not" | "unread" | { readonly undoing: ReturnType<typeof undoingIn> } {
-  const isOf = isOfBreach(determining, breach, curedBy);
-  if (isOf !== true) return isOf === null ? "unread" : "not";
+): "unread" | { readonly out: OutcomeOut } | { readonly undoing: Going } {
+  const not = notOfBreach(determining, breach, curedBy);
+  if (not !== null) return not === "unread" ? not : { out: not };
   if (!isUndone) return { undoing: null };
   const made = determining.of(breach.determination);
   const statement = isMade(made) ? (readsIn(made, breach)?.statement ?? null) : null;
-  const undoing = undoingIn(undoingHeld(state, one.of.id), can, statement);
-  return undoing === null ? "not" : { undoing };
+  const undoing = undoingIn(undoingRead(state, one.of.id), can, statement);
+  return "its" in undoing ? { undoing } : { out: undoing };
 }
+/** Whether an outcome goes, by what becomes of it. */
+const goesOn = (is: ReturnType<typeof standsIn>): boolean => typeof is === "object" && "undoing" in is;
 
 /** What a case could carry were nothing held back from it. */
 const ANY_GOES: Parameters<typeof standsIn>[2] = {
@@ -256,14 +263,14 @@ const settling =
     const determining = new Determining(state, can, chosen.rules);
     const live = chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : []));
     const asked = new Set<Id<string>>(live);
-    type Going = { readonly naming: Naming; readonly of: readonly Id<string>[]; readonly undoing: Undoing | null };
-    let going: readonly Going[] = [];
+    type Goes = { readonly naming: Naming; readonly of: readonly Id<string>[]; readonly undoing: Undoing | null };
+    let going: readonly Goes[] = [];
     for (const naming of namingOf(state, project, of.case)) {
       const is = standsIn(state, determining, can, naming);
       if (is === "unread") return null;
       const its = [naming.breach, naming.curedBy].flatMap((one) => (one === null ? [] : [one.determination]));
       for (const one of its) asked.add(one);
-      if (is !== "not") going = [...going, { naming, of: its, undoing: is.undoing?.its ?? null }];
+      if ("undoing" in is) going = [...going, { naming, of: its, undoing: is.undoing?.its ?? null }];
     }
     const made = (ids: Iterable<Id<string>>): readonly Determined[] | null => {
       const all = [...ids].map((id) => determining.of(id));
@@ -288,7 +295,7 @@ const settling =
       if (brings === null) return null;
       brought = bringing(brings);
       const isBrought = new Set<string>(brought.map(({ document }) => document));
-      const isShown = ({ naming: { one } }: Going): boolean =>
+      const isShown = ({ naming: { one } }: Goes): boolean =>
         [...outcomeShownBy(state, one.of), ...cureLaid(state, one.of)].some(
           (by) => can.shows(by) || ("piece" in by && isBrought.has(by.piece.document)),
         );
@@ -352,6 +359,8 @@ class Answering {
   readonly #unbroken: string[] = [];
   /** The outcomes that nothing the case carries shows, or a success that only the team's own acts do. */
   readonly #uncarried: string[] = [];
+  /** Why each of these is left out, and where that is seen to. */
+  readonly #whyOut: Read["whyOut"][number][] = [];
   readonly #acts: Read["acts"][number][] = [];
   readonly #causeless: Id<string>[] = [];
   readonly #shownNoMore: Read["shownNoMore"][number][] = [];
@@ -647,7 +656,7 @@ class Answering {
     const chosen = chosenIn(this.state, this.project, this.of, this.#isStated);
     if (chosen === "unread") return false;
     const determining = new Determining(this.state, stated, chosen.rules, listed);
-    return typeof standsIn(this.state, determining, stated, naming) === "object";
+    return goesOn(standsIn(this.state, determining, stated, naming));
   }
   /** Whether an act undone is unstated for that alone, that its document is kept from the call: judged as though it might
    *  go. A case that says nothing of the undoing isn't prepared by who can't be told that there is one. But a letter that
@@ -660,7 +669,7 @@ class Answering {
     const { state, project } = this;
     const letter = this.#undoingUnseen(naming);
     if (letter === null || !countsIn(state, project, letter)) return false;
-    return typeof standsIn(state, this.#determining, ANY_GOES, naming) === "object";
+    return goesOn(standsIn(state, this.#determining, ANY_GOES, naming));
   }
   /** The document that shows an act undone, where it is kept from the call; else `null`. */
   #undoingUnseen({ isUndone, one }: Naming): Id<string> | null {
@@ -703,13 +712,36 @@ class Answering {
       // One that no case could state is left out whoever asks, and named only to who may see that there is one.
       const isSeen = () => outcomeSeen(state, showing, one) !== null;
       if (is === "over") {
-        if (isSeen()) this.#ended.push(carried);
+        if (isSeen()) this.#isOut(one, whyOver(state, ctx, one, waited.shown), this.#ended);
       } else if (is === "shown_no_more") {
         if (isSeen()) this.#shownNoMore.push({ carried });
       } else if (is === "unread") this.unread = true;
       else if (is === "waits") this.#waits(one, isSeen());
       else this.#goes(one, showing, isSeen);
     }
+  }
+  /** Leaves an outcome out, and tells why. What is said of the act's days, which the whole record tells, is told only to who
+   *  may see all that the case would state of that act. */
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  #isOut({ carried, of }: Carried, out: OutcomeOut, among: string[]): void {
+    const { state, ctx } = this;
+    const named = subjectOf(state, of);
+    const at = (out.why.startsWith("later_") ? named?.curedBy : null) ?? named?.breach ?? null;
+    const made = named?.breach == null ? null : this.#determining.of(named.breach.determination);
+    const isOfDays = out.why === "act_day_untold" || out.why === "not_later";
+    const isKept = isOfDays && !(made !== null && isMade(made) && !isPartKept(state, ctx, made.held, made.rules));
+    among.push(carried);
+    this.#whyOut.push({
+      carried,
+      determination: at !== null && heldSeen(state, ctx, at.determination) !== null ? at.determination : null,
+      ...(isKept ? outFor("breach_not_stated") : out),
+    });
+  }
+  /** Why nothing that the case carries shows an outcome: of an act undone what keeps its document out, where that is told. */
+  #whyUncarried({ of }: Carried): OutcomeOut {
+    const held = of.kind === "cure" ? undoingHeld(this.state, of.id) : null;
+    return (held === null ? null : uncarriedOut(this.stated, held.document)) ?? outFor("not_carried");
   }
   /** What an outcome is of isn't in the case for what the outcome waits for, which its owner is told of. */
   #speaksOf({ of }: Carried): void {
@@ -750,21 +782,26 @@ class Answering {
     if (named?.breach != null) {
       const naming: Naming = { ...named, one, breach: named.breach };
       const is = standsIn(state, this.#determining, stated, naming);
-      if (is === "unread") this.unread = true;
-      if (is === "not" && this.#isUndoingKept(naming)) {
+      if (is === "unread") {
+        this.unread = true;
+        return;
+      }
+      if ("out" in is && this.#isUndoingKept(naming)) {
         this.unseen = true;
         this.#namesOf(one);
         this.#speaksOf(one);
         return;
       }
       // No case states it now, whoever prepares it, so it is named only to who may see it with all that it rests on.
-      if (is === "not" && this.#isUncarriedAlone(naming)) {
-        if (isSeen() && !this.#isKept(one, outcomeShownBy(state, one.of), showing)) {
-          this.#uncarried.push(carried);
-          this.#speaksOf(one);
-        }
-      } else if (is === "not" && this.#undoingUnseen(naming) === null && isSeen()) this.#unbroken.push(carried);
-      if (typeof is === "string") return;
+      if ("out" in is) {
+        if (this.#isUncarriedAlone(naming)) {
+          if (isSeen() && !this.#isKept(one, outcomeShownBy(state, one.of), showing)) {
+            this.#isOut(one, this.#whyUncarried(one), this.#uncarried);
+            this.#speaksOf(one);
+          }
+        } else if (this.#undoingUnseen(naming) === null && isSeen()) this.#isOut(one, is.out, this.#unbroken);
+        return;
+      }
       // While a copy is still to come the case waits for it, and nothing is stated of what it may show.
       const isWaiting = [named.breach, named.curedBy].some((of) => {
         const made = of === null ? null : this.#determining.of(of.determination);
@@ -787,7 +824,7 @@ class Answering {
     const shown = this.#shown(one, shownBy);
     // An act that only this outcome would bring isn't stated either: nothing in the case would say why it is there.
     if (shown.length === 0) {
-      this.#uncarried.push(carried);
+      this.#isOut(one, this.#whyUncarried(one), this.#uncarried);
       this.#speaksOf(one);
       return;
     }
@@ -830,6 +867,7 @@ class Answering {
       unmentioned: this.#unmentioned,
       unbroken: this.#unbroken,
       unshown: this.#uncarried,
+      whyOut: this.#whyOut,
       acts: this.#acts,
       causeless: this.#causeless,
       shownNoMore: this.#shownNoMore,

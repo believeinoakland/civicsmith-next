@@ -25,6 +25,7 @@ import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from 
 import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } from "./successes.ts";
 import { CARRIED } from "./tables.ts";
 import { accept, must, type Refusal, refuse, textOrNull } from "./values.ts";
+import { whyInNoCase, whyOver } from "./why-out.ts";
 import { keepWords, wordsJudged, writtenIn } from "./words.ts";
 
 /** What an outcome is of, and, of a harm put right, the statement it is carried on. */
@@ -246,6 +247,16 @@ export function outcomeSeen(
   showing.withheld ||= cure.value.withheld || by === null || by.withheld;
   return { on: dayOf(state, cure.value.at), shownBy };
 }
+/** The determination of the breach that an outcome is of, `null` for a success, as the call that sees the outcome reads it. */
+function breachSeen({ given: { effects } }: State, ctx: CallContext, { kind, id }: Subject) {
+  if (kind === "success") return null;
+  if (kind === "cure") {
+    const cure = cureOf(effects, ctx, id);
+    return cure.ok ? cure.value.breach : null;
+  }
+  const part = consequenceOf(effects, ctx, id);
+  return part.ok ? part.value.determination : null;
+}
 const whatOf = ({ of: { kind, id } }: Carried) => ({ [kind]: id }) as unknown as C.OutcomeCarried["what"];
 /** What a member wrote as they carried it. */
 function saysOf(state: State, one: Carried, showing: Showing): C.Written {
@@ -271,12 +282,14 @@ function carriedShown(
     carried: one.carried,
     case: one.case,
     what: whatOf(one),
+    determination: breachSeen(state, ctx, one.of),
     on: seen.on,
     says,
     shownBy: seen.shownBy,
     by: one.by,
     at: one.at,
     holds,
+    out: holds ? whyInNoCase(state, ctx, one) : whyOver(state, ctx, one, gathered),
     withheld: showing.withheld,
     removed: removedBeneath(state, ctx, one).filter(({ document }) => !showing.tells(document)),
   };

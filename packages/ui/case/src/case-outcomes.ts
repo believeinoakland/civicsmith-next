@@ -9,7 +9,6 @@ import {
   identifier,
   layout,
   link,
-  list,
   row,
   said,
   section,
@@ -18,10 +17,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Fault } from "./case-mending.ts";
-import { type CaseView, type Draft, type Evidence, isChecked, outcomesIn } from "./case-seen.ts";
+import { type CaseView, type Draft, documentHere, type Evidence, isChecked, outcomesIn } from "./case-seen.ts";
 import { asked, line, matterAt, sentences, small, unreadSaid, valueIn } from "./parts.ts";
-import { chosenRules, rulesHere } from "./rules-seen.ts";
-import { actInCase, actNamed } from "./rules-stated.ts";
+import { actInCase } from "./rules-stated.ts";
 
 type Carried = ReturnType<typeof outcomesIn>[number];
 const wordsOf = ({ says }: Pick<Carried, "says">): View => (says.words === null ? expunged : written(says.words));
@@ -33,25 +31,51 @@ export function outcomeCalled(view: CaseView, carried: string): View {
   return one === undefined ? identifier(carried) : wordsOf(one);
 }
 
+type Out = NonNullable<Carried["out"]>;
+const toAct = (determination: unknown): View | null =>
+  determination === null ? null : small(link(matterAt(String(determination)), said("screen.case.outcome-to-act")));
+/** Why an outcome is left out: the one cause to see to first, the document that it is about, and the way to the act. */
+// canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
+export const outWhy = (view: CaseView, { why, paper, cannotGo }: Out, determination: unknown, before?: View): View =>
+  layout(
+    "stack",
+    sentences(
+      before ?? null,
+      said(codeWord("case-checks", why)),
+      cannotGo === null ? null : said(codeWord("case-checks", cannotGo)),
+    ),
+    paper === null ? null : small(documentHere(view, String(paper))),
+    toAct(determination),
+  );
+
 /** What the owners' check tells of one outcome that this edition leaves out, by the act that carried it; `null` for
  *  every other notice. */
-function outSaid(one: CaseNotice): readonly [string, View] | null {
-  const whole = said(codeWord("case-checks.notice", one.notice));
+function outSaid(view: CaseView, one: CaseNotice): readonly [string, View] | null {
+  /** The notice's own sentence, with the way to the act that the outcome is of. */
+  const whole = (carried: string): readonly [string, View] => {
+    const its = outcomesIn(view).find((each) => String(each.carried) === carried);
+    return [
+      carried,
+      layout("stack", said(codeWord("case-checks.notice", one.notice)), toAct(its?.determination ?? null)),
+    ];
+  };
   switch (one.notice) {
     case "outcome_left_out":
-      return [one.carried, sentences(said("screen.case.outcome-left-out"), said(codeWord("case-checks", one.why)))];
+      return [one.carried, outWhy(view, one, one.determination, said("screen.case.outcome-left-out"))];
     case "waits_for_publication":
-      return "carried" in one.what ? [String(one.what.carried), whole] : null;
+      return "carried" in one.what ? whole(String(one.what.carried)) : null;
     // canon:tnxf4b — The removal of cited material is never silent
     case "shown_no_more":
-      return "carried" in one.of ? [one.of.carried, whole] : null;
+      return "carried" in one.of ? whole(one.of.carried) : null;
     default:
       return null;
   }
 }
 const leftOut = (view: CaseView): ReadonlyMap<string, View> =>
   new Map(
-    (valueIn(view.readings.check)?.given.notices ?? []).flatMap((one) => [outSaid(one)].filter((it) => it !== null)),
+    (valueIn(view.readings.check)?.given.notices ?? []).flatMap((one) =>
+      [outSaid(view, one)].filter((it) => it !== null),
+    ),
   );
 /** Whether an owner is told that the edition leaves one out. */
 export const leavesOneOut = (view: CaseView, draft: Draft): boolean => isChecked(view, draft) && leftOut(view).size > 0;
@@ -68,8 +92,10 @@ export function outcomes(view: CaseView, draft: Draft): View | null {
   const all = outcomesIn(view);
   const told = isChecked(view, draft) ? leftOut(view) : new Map<string, View>();
   if (its.is === "read" && all.length === 0 && told.size === 0) return null;
-  const holds = new Map(all.map((one) => [String(one.carried), one.holds]));
-  const acts = [...new Set(chosenRules(draft).map(({ determination }) => determination))];
+  const by = new Map(all.map((one) => [String(one.carried), one]));
+  // What no case could state is told to whoever sees the outcome; the rest by the check alone.
+  const inNoCase = ({ out, determination }: Carried): View | null =>
+    out === null ? toAct(determination) : outWhy(view, out, determination, said("screen.case.outcome-no-case"));
   return section(
     "screen.case.outcomes",
     layout(
@@ -78,24 +104,18 @@ export function outcomes(view: CaseView, draft: Draft): View | null {
       layout("note", said("screen.case.outcomes-say")),
       layout(
         "sheet",
-        ...[...new Set([...holds.keys(), ...told.keys()])].map((carried) =>
-          row({
+        ...[...new Set([...by.keys(), ...told.keys()])].map((carried) => {
+          const one = by.get(carried);
+          return row({
             key: `outcome-${carried}`,
             mark: withIcon("clock"),
             words: outcomeCalled(view, carried),
-            beneath: holds.get(carried) === false ? changed("screen.matter.waits-no-more") : null,
-            says: told.get(carried) ?? null,
-          }),
-        ),
+            beneath: one?.holds === false ? changed("screen.matter.waits-no-more") : null,
+            says: told.get(carried) ?? (one === undefined ? null : inNoCase(one)),
+          });
+        }),
       ),
       small(said("screen.case.outcome-where")),
-      acts.length === 0
-        ? null
-        : layout(
-            "stack",
-            small(said("screen.case.outcome-acts")),
-            list(acts.map((id) => actNamed(id, valueIn(rulesHere(view, draft).acts.get(id) ?? asked(undefined))))),
-          ),
     ),
     { means: "screen.case.outcomes-means" },
   );
