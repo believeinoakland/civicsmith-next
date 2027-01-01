@@ -19,7 +19,7 @@ Read on 1 January 2027 against claude/br-p1 (71a93fa5dc), each notice's full tex
 | `ne7rw81b2` | With "the tests' shared world" | Right (tools/world-stances src/reevaluating.ts:39). It alone makes 12 more suites due |
 | `ngpwsg44a`, `nwd2vjtvn`, `n6ewrae5m`, `n1wxrjd96`, `nmqmb75qh`, `nhad3b7vb`, `nzm6dc9re`, `nnrmq9b77` | Close once the clause is built | So; closed with unit L3 and J |
 | `n03m4ys80` | Among P2's comments in `comments.patch.md`, not in P2's row | The patch for `kernel/members`, `provenance`, `organisations`, `people` is Port B's. **P2 doesn't touch these four** |
-| `nepm8s8b6` and 15 more comments | Written out | All 15 of the patch still fit br-p1 but that of `contradiction`, which U5 has put in. `citing` and `plans` aren't in the patch (`nrw0313j3`, `n000ne8jx`) |
+| The comments on holds | Written out | The 14 that are P2's still fit br-p1; that of `contradiction` U5 has put in. `citing` and `plans` aren't in the patch (`nrw0313j3`, `n000ne8jx`) |
 | `nhhs976q8`, `n5bm7znf6`: "`litigation-holds`: contract" | | No change of a type: what a taking needs is there (`litigationHoldOf`, `holdDispute`). Two sentences of its head |
 | "Opens" | 25 packages | 29 for the askings and comments alone, 41 in all, two of them new (`slice/held-copies`, `found/lawyer-file`) |
 | Size | 3,000 and 250 lines | Some 4,500 |
