@@ -34,6 +34,7 @@ import {
   courtBefore,
   joined,
   line,
+  noneOf,
   orNull,
   sentences,
   space,
@@ -211,7 +212,7 @@ const reports = (view: ProjectView): View => {
     state(readings.reports, ({ given: { items, next, withheld }, each }) =>
       together(
         items.length === 0
-          ? layout("note", said("screen.project.reports-none"))
+          ? noneOf("screen.project.reports-none", withheld)
           : layout("sheet", ...items.map((one) => reportRow(view, each, one))),
         withheld ? layout("small", said("screen.projects.some-withheld")) : null,
         turning("reports", memory.reportsOn, next, (reportsOn) => remember({ reportsOn })),
@@ -572,7 +573,7 @@ const recalled = (view: ProjectView): View => {
     state(readings.accounts, ({ items, next, withheld }) =>
       together(
         items.length === 0
-          ? layout("note", said("screen.project.recalled-none"))
+          ? noneOf("screen.project.recalled-none", withheld)
           : layout("sheet", ...items.map((one) => accountRow(view, one))),
         withheld ? layout("small", said("screen.projects.some-withheld")) : null,
         turning("accounts", memory.accountsOn, next, (accountsOn) => remember({ accountsOn })),

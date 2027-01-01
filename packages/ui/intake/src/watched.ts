@@ -1,7 +1,7 @@
 // Watched addresses: everything the team's Civicsmith looks at by itself, whether that goes on, what is due, and asking
 // for something to be gathered regularly.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { ArchiveSaving } from "@civicsmith/intake-attestations";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { CaptureOutcome, PageAs } from "@civicsmith/intake-gathering";
@@ -15,6 +15,7 @@ import {
   type Ask,
   act,
   called,
+  checked,
   empty,
   field,
   fold,
@@ -28,6 +29,7 @@ import {
   type Phrase,
   paragraph,
   type Reading,
+  type RefusalCame,
   row,
   type Screen,
   type ScreenView,
@@ -105,7 +107,10 @@ type Memory = {
   /** The one of them that the member is bringing in all the same, by its key; and what the last such came to. */
   readonly bringing: string | null;
   readonly brought: { readonly link: string; readonly came: CaptureOutcome } | null;
+  /** Of the form that was last refused for what was entered, what was wrong with which field. */
+  readonly faults: { readonly of: "request" | "sweep"; readonly each: readonly FieldFault[] } | null;
 };
+type FieldFault = { readonly field: string; readonly fault: string };
 export type Watching = ScreenView<Reads, Memory>;
 
 const PAGE = 25;
@@ -163,6 +168,7 @@ const running = ({ readings, me }: Watching): View =>
                   "acts",
                   act(OPS.pauseFetching, {
                     args: ({ typed }) => ({ reason: orNull(typed("why-pause")) }),
+                    reason: "own",
                     label: "screen.watched.pause",
                   }),
                 ),
@@ -459,6 +465,37 @@ const followsOf = ({ readings, memory, remember }: Watching): View =>
 
 // ---- asking for something ----
 
+/** What was wrong with each field, as a refusal for what was entered tells it: a fact that names the field, and after it
+ *  one that says what is wrong. */
+export function faultsOf({ code, facts = [] }: RefusalCame): readonly FieldFault[] {
+  if (code !== "fields_refused") return [];
+  return facts.flatMap(({ name, value }, at) => {
+    const why = facts[at + 1];
+    return name === "field" && typeof value === "string" && why?.name === "reason" && typeof why.code === "string"
+      ? [{ field: value, fault: why.code }]
+      : [];
+  });
+}
+/** What was wrong with a field, as it stands beneath it. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+function marked({ memory: { faults } }: Watching, form: "request" | "sweep", field: string): View | null {
+  if (faults === null || faults.of !== form) return null;
+  const each = [...new Set(faults.each.filter((one) => one.field === field).map(({ fault }) => fault))];
+  if (each.length === 0) return null;
+  return checked(
+    false,
+    ...each.flatMap((fault, at) => [
+      at === 0 ? null : space,
+      said(
+        foreignCodeWord("@civicsmith/slice-sweeps" as never, fault) ??
+          foreignCodeWord("@civicsmith/slice-operations" as never, fault) ??
+          "screen.watched.look-again",
+      ),
+      fault === "address_malformed" ? [space, said("screen.watched.https")] : null,
+    ]),
+  );
+}
+
 const lines = (view: Watching, name: string, label: Phrase, help: Phrase): View =>
   field({ name: of(view, name), label, help, takes: "lines" });
 const cadence = <T extends string>(view: Watching, name: string, all: readonly T[], words: (one: T) => View): View =>
@@ -491,6 +528,7 @@ function asking(view: Watching): View {
               ),
         ),
         field({ name: of(view, "title"), label: "screen.watched.what", takes: "line", ownWords: true }),
+        marked(view, "request", "title"),
         field({
           name: of(view, "description"),
           label: "screen.watched.more-of-it",
@@ -498,7 +536,9 @@ function asking(view: Watching): View {
           takes: "lines",
           ownWords: true,
         }),
+        marked(view, "request", "description"),
         lines(view, "addresses", "screen.watched.where-to", "screen.watched.where-to-help"),
+        marked(view, "request", "addresses"),
         cadence(view, "cadence", TIMES, op),
         ...weighing(view, false),
         pageField(view),
@@ -529,7 +569,8 @@ function asking(view: Watching): View {
             },
             label: "screen.watched.ask-it",
             tone: "primary",
-            then: () => remember({ recorded: memory.recorded + 1, turnedRequests: [] }),
+            refused: (came) => remember({ faults: { of: "request", each: faultsOf(came) } }),
+            then: () => remember({ recorded: memory.recorded + 1, turnedRequests: [], faults: null }),
           }),
         ),
         layout("small", said("screen.watched.ask-says")),
@@ -551,9 +592,13 @@ function defining(view: Watching): View {
       form(
         paragraph(said("screen.watched.sweep-is")),
         field({ name: of(view, "name"), label: "screen.watched.name", takes: "line", ownWords: true }),
+        marked(view, "sweep", "title"),
         lines(view, "sites", "screen.watched.sites", "screen.watched.sites-help"),
+        marked(view, "sweep", "scope"),
         lines(view, "pages", "screen.watched.pages", "screen.watched.pages-help"),
+        marked(view, "sweep", "pages"),
         lines(view, "terms", "screen.watched.keeps", "screen.watched.keeps-help"),
+        marked(view, "sweep", "terms"),
         cadence(view, "turns", TURNS, op),
         field({
           name: of(view, "per-run"),
@@ -561,12 +606,14 @@ function defining(view: Watching): View {
           help: "screen.watched.most-run-help",
           takes: "number",
         }),
+        marked(view, "sweep", "budget.perRun"),
         field({
           name: of(view, "backlog"),
           label: "screen.watched.most-waiting",
           help: "screen.watched.most-waiting-help",
           takes: "number",
         }),
+        marked(view, "sweep", "budget.backlog"),
         saving(view),
         layout(
           "acts",
@@ -597,7 +644,8 @@ function defining(view: Watching): View {
             },
             label: "screen.watched.define-it",
             tone: "primary",
-            then: () => remember({ recorded: memory.recorded + 1, turnedSweeps: [] }),
+            refused: (came) => remember({ faults: { of: "sweep", each: faultsOf(came) } }),
+            then: () => remember({ recorded: memory.recorded + 1, turnedSweeps: [], faults: null }),
           }),
         ),
         layout("small", said("screen.watched.define-says")),
@@ -658,6 +706,7 @@ export const watched: Screen<Reads, Memory> = {
     turnedPassed: [],
     bringing: null,
     brought: null,
+    faults: null,
   },
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const listing = subject === null || isProject(subject);

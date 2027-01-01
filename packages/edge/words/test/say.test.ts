@@ -138,6 +138,9 @@ test("no word uses an exclamation mark, the words Civicsmith avoids, or British 
     "screen.security.credential-token",
     "screen.security.setting-instance",
     "screen.security.setting-rule",
+    // What Cloudflare's own page calls a button and a role, which the member has to find there.
+    "screen.ai.lasting-create",
+    "screen.ai.lasting-who-may",
     // The name of a published format.
     "export.fiscal_data_package",
     // A member's own word that they know who a source is, which a published case prints (canon:c9t9tb).
@@ -402,6 +405,7 @@ test("a sentence of an item asks only for the values its package gives with that
     ai_gateway_name_needed: ["ai"],
     case_not_published: ["edition"],
     asked_to_sign: ["by"],
+    detail_opened: ["by"],
     case_agreed: ["edition"],
     agreement_asked: ["by", "edition"],
     owner_objects: ["by", "edition"],
@@ -458,6 +462,7 @@ test("a sentence of an item asks only for the values its package gives with that
     key_pending: ["member"],
     noticed_finding: ["check", "count", "derivation", "denominator", "false_alarms", "version"],
     hypothesis_offered: ["statement", "false_alarms", "how"],
+    identity_claim_withdrawn: ["by", "person", "other", "reason"],
     own_tie_matched: [
       "member",
       "entity",

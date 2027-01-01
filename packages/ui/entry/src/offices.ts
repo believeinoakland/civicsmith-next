@@ -364,6 +364,8 @@ export const offices = (view: Offices): View => {
       then: ({ written: { created, held } }) => remember({ filled: { created: created.length, held } }),
     }),
     memory.filled === null ? null : saved(said({ key: "screen.setup.offices-entered", values: memory.filled })),
+    // canon:spk1pb — The founder reviews the offices, seats and holders Civicsmith filled in
+    layout("note", said("screen.setup.offices-seats")),
     layout("note", said("screen.setup.offices-check")),
     wayTo("places"),
     officesHeld(view),

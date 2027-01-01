@@ -472,7 +472,7 @@ export const REFUSALS = {
   not_aside: ["This document is not set aside.", "There is nothing more to do."],
   grade_too_low: [
     "The grade of this copy is below B, so it can't be vouched for.",
-    "Capture the document from its own address, then vouch for that copy.",
+    "If whoever issued it has published it, capture it from there, then vouch for that copy.",
   ],
   never_in_a_batch: [
     "This document is crucial or contested, or it can't be told whether it is, so it is never vouched for together with others.",
@@ -846,6 +846,10 @@ export const REFUSALS = {
     "Name at least one active member.",
   ],
   source_unknown: ["There is no such source that you can see.", "Choose one of the sources offered."],
+  source_link_unknown: [
+    "Nothing of that kind is said of this source that you may read.",
+    "Open the page again to see what is there now.",
+  ],
   administrator_needs_vote: [
     "This member is an administrator. One is removed by a vote of all administrators.",
     "Start a vote.",
@@ -1083,8 +1087,8 @@ export const REFUSALS = {
   ],
   ground_incomplete: ["The ground names no order or demand, and this one needs it.", "Name the order or the demand."],
   hold_in_place: [
-    "A litigation hold covers part of this, so it can't be removed.",
-    "The members who placed the hold can release it when it is over.",
+    "A litigation hold covers this, or may cover it, so it can't be removed now.",
+    "It can be removed once no hold is in the way. Whoever placed one releases it when it is over.",
   ],
   hold_unknown: [
     "It can't be told just now whether a litigation hold covers this, and what a hold covers may not be removed.",
@@ -1237,8 +1241,13 @@ export const REFUSALS = {
   ],
   federation_taken: ["Another account already uses that sign-in.", "Use that account, or have another sign-in set up."],
   key_not_found: ["No key was found where one should be.", "Enter the key again."],
+  key_store_not_installed: [
+    "Your team's Civicsmith was installed without what keeps AI keys.",
+    "An update can add it. Ask whoever installed your team's Civicsmith.",
+  ],
+  key_store_not_set_up: ["Your team can't keep AI keys yet.", "An administrator can set that up under AI providers."],
   key_store_unavailable: [
-    "The place where keys are kept did not answer, or your team's Civicsmith may not use it.",
+    "The place where keys are kept did not answer, or your team's Civicsmith has none.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
   limit_malformed: [

@@ -29,7 +29,7 @@ import * as genuine from "./genuine.ts";
 import * as givers from "./givers.ts";
 import { sourceTold } from "./history.ts";
 import { sayKnowsSource } from "./knowing.ts";
-import { producerOf } from "./notices.ts";
+import { producersOf } from "./notices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
 import * as paid from "./paid.ts";
@@ -67,7 +67,7 @@ function register(state: SourcesState, sources: Sources): Detail | null {
   const each: readonly (readonly [string, () => { readonly ok: boolean; readonly code?: string }])[] = [
     ["intake-capture", () => registerPaidReader(capturing, paidReader(sources))],
     ...consumersOf(state).map((one) => ["kernel-scheduler", () => registerConsumer(scheduler, one)] as const),
-    ["kernel-notice", () => registerItemProducer(items, producerOf(state))],
+    ...producersOf(state).map((one) => ["kernel-notice", () => registerItemProducer(items, one)] as const),
   ];
   for (const [name, attempt] of each) {
     const done = attempt();
@@ -244,7 +244,7 @@ function provide(state: SourcesState): ProvideCode | null {
     ON_SOURCE,
     ({ source }) => source,
     (ctx, { source, of, given, evidence }) =>
-      withoutClaim(consent.recordTold(state, ctx, { source, of, gives: "withdrawal", given, evidence })),
+      asWithdrawal(consent.recordTold(state, ctx, { source, of, gives: "withdrawal", given, evidence })),
   );
   op(
     D.settleConsent,
@@ -288,11 +288,10 @@ function provide(state: SourcesState): ProvideCode | null {
   }
 }
 
-/** A withdrawal is never refused for being of a claim. */
-function withoutClaim<T, C extends string>(
-  outcome: Outcome<T, C | "claim_unconfirmed">,
-): Outcome<T, Exclude<C, "claim_unconfirmed">> {
-  if (!outcome.ok && outcome.code === "claim_unconfirmed")
-    throw new TypeError("sources: a withdrawal was refused as of a claim");
-  return outcome as Outcome<T, Exclude<C, "claim_unconfirmed">>;
+type OfConsent = "claim_unconfirmed" | "detail_withheld";
+/** A withdrawal is never refused for being of a claim, or of a detail its member may not read. */
+function asWithdrawal<T, C extends string>(outcome: Outcome<T, C | OfConsent>): Outcome<T, Exclude<C, OfConsent>> {
+  if (!outcome.ok && (outcome.code === "claim_unconfirmed" || outcome.code === "detail_withheld"))
+    throw new TypeError("sources: a withdrawal was refused as only a consent is");
+  return outcome as Outcome<T, Exclude<C, OfConsent>>;
 }

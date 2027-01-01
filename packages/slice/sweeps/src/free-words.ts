@@ -3,32 +3,36 @@
 // litigation hold.
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { wholeExpunging } from "@civicsmith/kernel-record";
 import {
   type Actor,
   askHold,
   type ExpungeGround,
   expunge,
   type GroundIncomplete,
+  type HoldAnswer,
   type HoldInPlace,
   type HoldUnknown,
   type Row,
   sql,
   type Transaction,
+  tombstonesFor,
 } from "@civicsmith/kernel-store";
 import {
   freeWordsOf,
+  type LeftWordsTaker,
   proposalsTold,
   type SetAside,
   type Uptake,
   type WordsForgetter,
   withoutFreeWords,
 } from "@civicsmith/kernel-work";
-import { actSeen, type WordsBeneath } from "@civicsmith/slice-standing-acts";
+import { type ActId, actSeen, type WordsBeneath, wordsExpungedBy } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
-import { accept, refuse } from "./outcome.ts";
-import { runIn, SweepsState } from "./state.ts";
-import { PROPOSAL, UNDER_HOLD } from "./tables.ts";
-import { isSet, json, limitOf, textOrNull } from "./values.ts";
+import { accept, must, refuse } from "./outcome.ts";
+import { EXPUNGED, runIn, SweepsState, setReached } from "./state.ts";
+import { PROPOSAL, REACHED, UNDER_HOLD } from "./tables.ts";
+import { DAY, isSet, json, limitOf, numberOrNull, textOrNull } from "./values.ts";
 
 /** What a request or a sweep says is what is proposed. An address and a path are judged by their form alone, so a machine
  *  may have any from what it read. A document to watch is held to what the team holds. */
@@ -73,7 +77,8 @@ const saidIn = (row: Row): Said => ({
 
 /** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
  *  the call may not see all that these rest on, and to it there is none; else without why, and without why another member
- *  set it aside, where the call may not see all of that. */
+ *  set it aside, where the call may not see all of that; nor why they did themselves, once that was removed and a hold
+ *  alone keeps it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => Said | null {
   const tells = proposalsTold(state.given.work, ctx, STANDING_FREE_WORDS);
@@ -85,7 +90,16 @@ export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => S
     // Taken up in an edit it may be an act over another document, which the call may not see: it isn't told what a member
     // made theirs by that.
     const isSeen = row.act == null || actSeen(state.given.acts, ctx, String(row.act)) !== null;
-    return tells(made, said, isSeen ? howTaken(said.proposal, row) : null);
+    const told = tells(made, said, isSeen ? howTaken(said.proposal, row) : null);
+    // Of what is left it reads the rest already as it will once that goes, so their own reason alone tells them of a hold,
+    // and of the day it ended.
+    const own = told?.aside?.reason ?? null;
+    if (told === null || own === null || tells(made, ANY_WORDS) === ANY_WORDS) return told;
+    // Their own act takes it whatever a hold keeps (`runsAlone`), so while that is under way they are told it: else it
+    // would be left as words that they aren't told.
+    const by = leftBy(state, row);
+    if (by === null || by === ctx.caller) return told;
+    return { ...told, aside: told.aside && { ...told.aside, reason: null } };
   };
 }
 /** Whether any word stands in a proposal as it is told: what the proposer wrote, or why it was set aside. */
@@ -215,14 +229,23 @@ export const forgetProposedWords =
           if (left !== null) putBack(tx, left);
           went = true;
         }
-        if (went && hold.stands !== false)
-          runIn(
-            tx,
-            sql`INSERT INTO ${UNDER_HOLD} (position, ground, by, at, hold) SELECT max(ifnull(max(position), 0) + 1, ${state.now()}), ${ground.ground}, ${member}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"} FROM ${UNDER_HOLD}`,
-          );
+        if (went) tellHeld(state, tx, { ground, by: member }, hold);
         return accept(went);
       }),
     );
+/** Has the feed tell that an AI's words went though a hold stood, or could not be asked. */
+function tellHeld(
+  state: SweepsState,
+  tx: Transaction,
+  { ground, by }: { readonly ground: ExpungeGround; readonly by: Actor },
+  hold: HoldAnswer,
+): void {
+  if (hold.stands === false) return;
+  runIn(
+    tx,
+    sql`INSERT INTO ${UNDER_HOLD} (position, ground, by, at, hold) SELECT max(ifnull(max(position), 0) + 1, ${state.now()}), ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"} FROM ${UNDER_HOLD}`,
+  );
+}
 
 export function proposedWordsExpungedUnderHold(
   sweeping: C.Sweeps,
@@ -240,4 +263,98 @@ export function proposedWordsExpungedUnderHold(
       hold: String(row.hold) as "in_place" | "unknown",
     }));
   return { expunged, next: expunged.at(-1)?.position ?? after };
+}
+
+// ---- what a hold alone keeps ----
+
+/** By whose act a proposal is left with an AI's own words, or with why it was set aside, which that act would have taken
+ *  but for a hold: a member who isn't told them removed what they are told of the proposal, or the words of the act that
+ *  came of it; or the document to watch was expunged. `null` where none did. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function leftBy(state: SweepsState, row: Row): Actor | null {
+  if (withoutRuns(row) === row) return null;
+  const gone = row.document == null ? null : wholeExpunging(state.given.record, String(row.document) as Id<string>);
+  if (gone !== null) return gone.by;
+  // An expunging before it was set aside, as of its run's words, left nothing of what stands.
+  const since = row.aside_at == null ? 0 : Date.parse(String(row.aside_at));
+  let by: Actor | null = null;
+  for (let after = 0; ; ) {
+    const { tombstones, next } = must(
+      tombstonesFor(state.given.store, PROPOSAL, { id: String(row.id) }, after, 200),
+      "a proposal's tombstones",
+    );
+    by = tombstones.findLast(({ ground, at }) => ground.ground === "confidential" && Date.parse(at) >= since)?.by ?? by;
+    if (tombstones.length < 200) break;
+    after = next;
+  }
+  if (by !== null || row.act == null) return by;
+  return wordsExpungedBy(state.given.acts, String(row.act) as ActId, String(row.taken_at) as Instant);
+}
+type Left = { readonly row: Row; readonly by: Actor };
+/** Takes for good what is left of proposals, each in the name of whoever left it, once no hold stands. */
+function takeLeft(tx: Transaction, left: readonly Left[], hold: HoldAnswer): void {
+  for (const { row, by } of left) {
+    const stays = withoutRuns(row);
+    must(expunge(tx, PROPOSAL, { id: String(row.id) }, { ground: "confidential" }, by, hold), "what a hold kept");
+    if (stays !== null) putBack(tx, stays);
+  }
+}
+/** Takes for good what is left of each proposal, as `forgetProposedWords` takes an AI's words. Only of one that a member
+ *  decided on, or whose document is gone, is anything left: of any other whoever isn't told the words is told nothing that
+ *  they could remove. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const takeLeftWords =
+  (state: SweepsState): LeftWordsTaker =>
+  (hold, most) => {
+    const left: Left[] = [];
+    for (const row of state.rows(
+      sql`SELECT * FROM ${PROPOSAL} WHERE machine = 1 AND (uptake IS NOT NULL OR aside_by IS NOT NULL OR document IS NOT NULL) ORDER BY seq`,
+    )) {
+      if (left.length === most) break;
+      const by = leftBy(state, row);
+      if (by !== null) left.push({ row, by });
+    }
+    if (left.length === 0) return 0;
+    return state.write(null, (tx) => {
+      takeLeft(tx, left, hold);
+      return left.length;
+    });
+  };
+
+// ---- once the document that an AI proposed to watch is expunged ----
+
+/** From when the hold on the whole team is next asked for such a document, or `null`. */
+export const expungedNext = (state: SweepsState): number | null =>
+  numberOrNull(state.row(sql`SELECT MIN(value) AS next FROM ${REACHED} WHERE name LIKE ${`${EXPUNGED}%`}`)?.next);
+/** Asks the hold on the whole team of why an AI proposed to watch each document expunged since, and why a member set that
+ *  aside, which the forgetter can't ask (`forgetterOf`). What is confidential of it goes where none stands, and else stays
+ *  for `takeLeftWords`; where none can be asked it is asked again a day later. On any other ground it went with the
+ *  document, and the feed tells of the hold. Answers whether any was asked. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export async function settleExpunged(state: SweepsState): Promise<boolean> {
+  const { record, store } = state.given;
+  const marks = state.rows(
+    sql`SELECT name FROM ${REACHED} WHERE name LIKE ${`${EXPUNGED}%`} AND value <= ${state.now()} ORDER BY value`,
+  );
+  for (const name of marks.map((row) => String(row.name))) {
+    const document = name.slice(EXPUNGED.length) as Id<string>;
+    await askHold(store, { form: "whole" }, (hold) =>
+      state.write(null, (tx) => {
+        // Another run may have done it meanwhile.
+        if (runIn(tx, sql`DELETE FROM ${REACHED} WHERE name = ${name} RETURNING name`).length === 0) return;
+        const act = wholeExpunging(record, document);
+        const isConfidential = act?.ground.ground === "confidential";
+        if (act === null || (isConfidential && hold.stands === null)) setReached(tx, name, state.now() + DAY);
+        else if (!isConfidential) tellHeld(state, tx, act, hold);
+        else if (hold.stands === false) {
+          const rows = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE document = ${document} AND machine = 1`);
+          const left = rows.filter((row) => withoutRuns(row) !== row).map((row): Left => ({ row, by: act.by }));
+          takeLeft(tx, left, hold);
+        }
+      }),
+    );
+  }
+  return marks.length > 0;
 }

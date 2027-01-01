@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@civicsmith/found-html-capture": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",

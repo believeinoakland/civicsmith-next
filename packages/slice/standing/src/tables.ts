@@ -47,7 +47,8 @@ const table = (
  *  Of the reading: `reads`, whether the assistant is to; `asked_reader`, whether a reader ever was, so that there may
  *  be a run to close; the last run; and why it does not read, since when.
  *
- *  `claimed` is until when the question is worked on; `kept`, until when a hold is not asked of again. */
+ *  `claimed` is until when the question is worked on; `kept`, until when a hold is not asked of again, 0 for one that
+ *  no hold has kept: any other is gone for its member. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export const QUESTION = table("question", ["question"], null, (t) => [
   sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, member TEXT NOT NULL, asked INTEGER NOT NULL, words TEXT, ask TEXT NOT NULL, asked_over TEXT NOT NULL, every TEXT NOT NULL, counted_from TEXT NOT NULL, until TEXT NOT NULL, until_before TEXT NOT NULL, next TEXT NOT NULL, ended INTEGER, ended_by TEXT, look INTEGER NOT NULL DEFAULT 0, turn TEXT, whole INTEGER NOT NULL DEFAULT 1, restarts INTEGER NOT NULL DEFAULT 0, based INTEGER NOT NULL DEFAULT 0, looked INTEGER, looked_whole INTEGER, looked_why TEXT, failing INTEGER, filled INTEGER, left_out INTEGER NOT NULL DEFAULT 0, reads INTEGER NOT NULL, asked_reader INTEGER NOT NULL DEFAULT 0, run TEXT, unable TEXT, unable_since INTEGER, claimed INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0)`,

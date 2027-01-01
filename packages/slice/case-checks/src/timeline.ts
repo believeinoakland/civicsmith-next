@@ -63,8 +63,8 @@ function eventsOf(making: Making, entity: string): readonly Event[] | null {
 
 /** The documents of the case by which an event is told: that by which it is dated, first, with each that gives its kind, how
  *  it stands, and that it concerns whom the case tells it of (`about`); and those of whom one of these tells it. `null`
- *  where no document of the case gives one of these: what only something outside the case says is not told by the case, nor
- *  what a copy leaves out. */
+ *  where no document of the case gives one of these, or the day was found not to be in its words: what only something
+ *  outside the case says is not told by the case, nor what a copy leaves out. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 function statedBy(
   making: Making,
@@ -79,7 +79,8 @@ function statedBy(
   type By = Event["attestations"][number]["by"];
   const dating = (by: By | undefined): Stated | null => {
     const fact = by === undefined || !("datedFact" in by) ? null : datedFactOf(time, making.ctx, by.datedFact);
-    return fact === null ? null : standing(fact.passage);
+    // A day that the passage was found not to give is no paper's, and a published case never tells it as one's.
+    return fact === null || fact.inText === false ? null : standing(fact.passage);
   };
   // What happened may be stated by another document than the one that gives the day.
   const stating = (id: string | null): readonly Stated[] | null => {
@@ -127,7 +128,7 @@ function toldAs(making: Making, event: Event, about: ReadonlySet<string>): Told 
   const as = (one: Event | null): Told | null => {
     const told = one === null || one.status === null ? null : statedBy(making, one, about);
     if (one === null || one.status === null || told === null) return null;
-    return { event: one, isOwn: own !== null && !isAnother(own, one), status: one.status, told };
+    return { event: one, isOwn: own !== null && !isAnother(state, own, one), status: one.status, told };
   };
   return as(event) ?? as(own);
 }

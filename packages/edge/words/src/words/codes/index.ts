@@ -6,9 +6,17 @@ import { agent, agentUnmet } from "./fleet-agent.ts";
 import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
-import { keyholder, keyholderKeyReturnedRefused, keyholderUnmet } from "./fleet-keyholder.ts";
+import {
+  keyholder,
+  keyholderKeyReturnedRefused,
+  keyholderLastingGiveCode,
+  keyholderLastingKeyEnd,
+  keyholderUnmet,
+} from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
+import { aiExchange, aiExchangeUnmet } from "./found-ai-exchange.ts";
 import { aiGate } from "./found-ai-gate.ts";
+import { aiJobs } from "./found-ai-jobs.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
 import { civilTime, civilTimePeriodUnit } from "./found-civil-time.ts";
 import { formats } from "./found-formats.ts";
@@ -108,6 +116,8 @@ import {
   aiAccountsAccountOwnerKind,
   aiAccountsAiChangeWhat,
   aiAccountsConnectionGivenWay,
+  aiAccountsKeyStoreStandingGateways,
+  aiAccountsKeyStoreStandingState,
 } from "./slice-ai-accounts.ts";
 import {
   aiCatalog,
@@ -302,7 +312,7 @@ import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
 import { officeActs } from "./substrate-office-acts.ts";
 import { organisations } from "./substrate-organisations.ts";
-import { people, peoplePersonFactKind } from "./substrate-people.ts";
+import { people, peopleClaimBecause, peopleClaimThough, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
 import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
@@ -325,8 +335,12 @@ export const VOCABULARIES = {
   "file-scanner.target-code": fileScannerTargetCode,
   keyholder,
   "keyholder.key-returned.refused": keyholderKeyReturnedRefused,
+  "keyholder.lasting-give-code": keyholderLastingGiveCode,
+  "keyholder.lasting-key-end": keyholderLastingKeyEnd,
   "sheet-worker": sheetWorker,
+  "ai-exchange": aiExchange,
   "ai-gate": aiGate,
+  "ai-jobs": aiJobs,
   calc,
   "calc.standing": calcStanding,
   "civil-time": civilTime,
@@ -437,6 +451,8 @@ export const VOCABULARIES = {
   "ai-accounts.account-limit.per": aiAccountsAccountLimitPer,
   "ai-accounts.connection-given.way": aiAccountsConnectionGivenWay,
   "ai-accounts.ai-change.what": aiAccountsAiChangeWhat,
+  "ai-accounts.key-store-standing.state": aiAccountsKeyStoreStandingState,
+  "ai-accounts.key-store-standing.gateways": aiAccountsKeyStoreStandingGateways,
   "ai-use": aiUse,
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
@@ -628,6 +644,8 @@ export const VOCABULARIES = {
   "office-acts": officeActs,
   organisations,
   people,
+  "people.claim-because": peopleClaimBecause,
+  "people.claim-though": peopleClaimThough,
   "people.person-fact-kind": peoplePersonFactKind,
   policies,
   standards,
@@ -653,6 +671,7 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "fleet/agent": agentUnmet,
   "fleet/file-scanner": fileScannerUnmet,
   "fleet/keyholder": keyholderUnmet,
+  "found/ai-exchange": aiExchangeUnmet,
   "found/calc": calcUnmet,
   "found/formats-container": formatsContainerUnmet,
   "found/passages": passagesUnmet,

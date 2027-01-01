@@ -12,5 +12,6 @@ for (const cases of [
   "own-ai",
   "upkeep",
   "migrating",
+  "key-store",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

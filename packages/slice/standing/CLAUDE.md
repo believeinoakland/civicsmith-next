@@ -31,7 +31,7 @@ Nine rules a change must keep.
 6. Whether a look was whole is said. "Nothing new" is never said of what was not looked at.
 7. What the assistant answered is never kept, logged or put in an item here.
 8. A team with no assistant has all of it but the reading. No code path of a question waits for a reader that is not there.
-9. A hold is never told of to a member who doesn't see the project it covers.
+9. A hold is told of to nobody. Clearing answers the same whether or not one keeps the question: a question kept so (`kept`) is gone for its member, and the upkeep clears it once no hold covers it.
 
 ## How it is built
 

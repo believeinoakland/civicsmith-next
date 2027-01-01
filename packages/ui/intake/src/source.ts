@@ -23,7 +23,8 @@ import type {
   SourceEntry,
   SourceEvidence,
 } from "@civicsmith/intake-sources";
-import type { Entity } from "@civicsmith/substrate-entities";
+import type { labelsOf, subjectsNamed } from "@civicsmith/substrate-entities";
+import type { SourceLink, SourceLinkHeld } from "@civicsmith/substrate-people";
 import {
   type Arguments,
   type Ask,
@@ -41,6 +42,7 @@ import {
   identifier,
   layout,
   link,
+  list,
   look,
   type Missing,
   moment,
@@ -82,7 +84,7 @@ import {
   turning,
 } from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
-import { clockTyped, instantOf, lastInstantOf } from "./when.ts";
+import { clockTyped, instantOf, isDayAlone, lastInstantOf } from "./when.ts";
 
 type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type DetailTold = AnswerOf<typeof readDetail>;
@@ -94,7 +96,11 @@ type Reads = {
   /** What was given, and for each document among it (`documentsOf`) what was last said to show it genuine. */
   readonly genuine: { readonly given: Given; readonly each: readonly Reading<CapturePage<GenuineStated>>[] };
   readonly looks: CapturePage<DetailRead>;
-  readonly people: readonly Entity[];
+  readonly people: AnswerOf<typeof subjectsNamed>;
+  /** That it is said who the source is, as far as the member is named to read it; and what those persons are called whom
+   *  they asked to be told. */
+  readonly links: readonly SourceLinkHeld[];
+  readonly called: AnswerOf<typeof labelsOf>;
   readonly open: readonly Shown[];
   readonly parts: SourcePartStanding;
 };
@@ -115,6 +121,8 @@ type Memory = {
   readonly ground: Ground | null;
   readonly asked: string | null;
   readonly sought: string | null;
+  /** Whom the member asked to be told that the source is, by the link's id. */
+  readonly who: Readonly<Record<string, SourceLink | undefined>>;
   readonly turnedConsents: Turned;
   readonly turnedGiven: Turned;
   readonly turnedLooks: Turned;
@@ -557,6 +565,15 @@ function evidenceGone({ of: what }: ConsentEntry, { history }: Source): boolean 
   return history.some(({ entry, detail }) => entry === about && detail === "expunged");
 }
 
+/** Whether an agreement is said to be of a day before the entry it is about was recorded. It may be so, since a member may
+ *  record later what they were told then; it may be a slip of the day too, so it is said. */
+function beforeEntry({ of: what, gives, given }: ConsentEntry, { history }: Source): boolean {
+  if (gives !== "consent" || what === EVERYTHING) return false;
+  const about = "confirm" in what ? what.confirm : what.detail === PSEUDONYM ? null : what.detail.entry;
+  const entry = history.find((one) => one.entry === about);
+  return entry !== undefined && Date.parse(given) < new Date(entry.at).setHours(0, 0, 0, 0);
+}
+
 /** What was agreed to or taken back, in one line. */
 function agreedTo({ of: what }: ConsentEntry, { history }: Source): View {
   if (what === EVERYTHING) return word(EVERYTHING);
@@ -611,7 +628,7 @@ const openNow = ({ readings }: Told, { history }: Source): View =>
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 function inDoubt(
   { source }: Source,
-  { consent }: ConsentEntry,
+  { consent, of: to, mayRead }: ConsentEntry,
   { withdrawal, given, source: whose, settled }: ConsentDoubt,
   writes: boolean,
 ): View {
@@ -636,6 +653,9 @@ function inDoubt(
       args: ({ reason }) => ({ source, consent, withdrawal, holds, reason }),
       label: codeWord("sources.consent-doubt.holds", holds),
     });
+  // That an agreement holds shows its detail again, so only one of its readers says it.
+  // canon:zy2aav — A stored detail names who may read it, and every read is logged
+  const mayHold = mayRead || typeof to === "string" || !("detail" in to) || to.detail === PSEUDONYM;
   return layout(
     "box",
     paragraph(
@@ -650,7 +670,8 @@ function inDoubt(
     whose === null || whose === source
       ? null
       : paragraph(link(screenAddress(AT.source, { subject: whose }), said("screen.source.in-doubt-whose"))),
-    writes ? layout("acts", settle("consent"), settle("withdrawal")) : null,
+    writes ? layout("acts", mayHold ? settle("consent") : null, settle("withdrawal")) : null,
+    writes && !mayHold ? layout("small", said("screen.source.agreement-readers")) : null,
   );
 }
 
@@ -689,10 +710,11 @@ function publishing(view: Told, about: Source, writes: boolean): View {
                     agreedTo(one, about),
                   ],
                   beneath: [
-                    moment(one.given),
+                    isDayAlone(one.given) ? day(one.given) : moment(one.given),
                     one.bySecret
                       ? said("screen.source.by-secret")
                       : said({ key: "screen.source.recorded-by", values: { member: one.recordedBy } }),
+                    beforeEntry(one, about) ? said("screen.source.before-entry") : null,
                   ],
                   says: [
                     ...doubtsTold(one).map((doubt) => inDoubt(about, one, doubt, writes)),
@@ -763,6 +785,11 @@ function agreeing(view: Told, about: Source): View {
           args: (given) => {
             const to = consentOf(view, about, given);
             if ("missing" in to) return to;
+            // canon:zy2aav — A stored detail names who may read it, and every read is logged
+            const unread = about.history.some(
+              ({ entry, mayRead }) => !mayRead && given.chosen(of(view, "consent-to")) === entry,
+            );
+            if (unread && "detail" in to) return { missing: "screen.source.agreement-readers" };
             const at = whenGiven(view, given, "consent");
             if (typeof at !== "string") return at;
             const rests = evidenceOf(view, "agreement", given);
@@ -844,67 +871,143 @@ const vouching = ({ source, known: said_ }: Source): View =>
     ),
   );
 
+/** One link that names the member among its readers: who said it and when, who may read it and who did; and whom it
+ *  names with what shows it, once they ask, since that is written down. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
-function person(view: Told, { source }: Source): View {
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+function linkRow({ memory, readings, remember }: Told, { link: id, sight, by, at, reads }: SourceLinkHeld): View {
+  const who = memory.who[id];
+  const label =
+    readings.called?.is === "read"
+      ? (readings.called.value.find((one) => one.id === who?.person)?.label ?? null)
+      : null;
+  return row({
+    key: id,
+    mark: withIcon("subject"),
+    words: strong(said("screen.source.person-said")),
+    beneath: [said({ key: "screen.source.recorded-by", values: { member: by } }), moment(at)],
+    says: [
+      paragraph(said({ key: "screen.source.readers-are", values: { members: sight.join(", ") } })),
+      who === undefined
+        ? null
+        : layout(
+            "box",
+            paragraph(
+              thing({
+                kind: "entity",
+                id: who.person,
+                name: label === null ? said("screen.source.that-person") : called(label),
+                card: [said("screen.source.person-card")],
+              }),
+            ),
+            paragraph(said("screen.source.evidence-is"), space, written(who.evidence)),
+          ),
+      reads.length === 0
+        ? null
+        : fold(
+            `reads-${id}`,
+            "screen.source.person-reads",
+            list(
+              reads.map((one) =>
+                together(
+                  said({ key: "screen.source.read-by", values: { member: one.by } }),
+                  called(", "),
+                  moment(one.at),
+                ),
+              ),
+            ),
+          ),
+      who === undefined
+        ? layout(
+            "acts",
+            act(OPS.readSourceLink, {
+              key: id,
+              args: () => ({ link: id }),
+              then: ({ written: came }) => remember({ who: { ...memory.who, [id]: came } }),
+            }),
+          )
+        : null,
+    ],
+  });
+}
+
+/** Who the source is said to be, to those who may read it. To anybody else nothing says that there is such a link. */
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+const saidToBe = (view: Told): View | null => {
+  const { links } = view.readings;
+  return links?.is === "read" && links.value.length > 0
+    ? layout("sheet", ...links.value.map((one) => linkRow(view, one)))
+    : links?.is === "refused" || links?.is === "unreached"
+      ? state(links, () => null)
+      : null;
+};
+
+function person(view: Told, { source }: Source, writes: boolean): View | null {
   const { memory, readings, remember } = view;
-  const people = readings.people?.is === "read" ? readings.people.value.filter(({ kind }) => kind === "person") : [];
+  const people = readings.people?.is === "read" ? readings.people.value.items : [];
+  const stands = saidToBe(view);
+  if (!writes) return stands === null ? null : section("screen.source.person", stands);
   return section(
     "screen.source.person",
-    layout(
-      "panel",
-      paragraph(said("screen.source.person-says")),
-      searchBox(
-        { name: of(view, "person-name"), label: "screen.source.person-name" },
-        press({
-          label: "screen.source.look-up",
-          means: "screen.source.look-up-means",
-          icon: "search",
-          tone: "primary",
-          does: ({ typed }) => remember({ sought: orNull(typed(of(view, "person-name"))) }),
-        }),
-      ),
-      memory.sought === null
-        ? null
-        : state(
-            readings.people,
-            () =>
-              form(
-                field({
-                  name: of(view, "person"),
-                  label: "screen.source.which-person",
-                  takes: { one: people.map(({ id, label }) => ({ value: id, words: called(label) })) },
-                  choices: "plain",
-                }),
-                field({
-                  name: of(view, "person-why"),
-                  label: "screen.source.evidence",
-                  help: "screen.source.evidence-help",
-                  takes: "lines",
-                  ownWords: true,
-                }),
-                readersField(view, "person-readers", "screen.source.readers-help"),
-                layout(
-                  "acts",
-                  act(OPS.linkSourceToPerson, {
-                    args: ({ typed, chosen }) => {
-                      const which = chosen(of(view, "person"));
-                      const why = typed(of(view, "person-why")).trim();
-                      const sight = linesTyped(typed(of(view, "person-readers")));
-                      if (which === null) return { missing: "screen.source.person-needed" };
-                      if (why === "") return { missing: "screen.source.evidence-needed" };
-                      if (sight.length === 0) return { missing: "screen.source.readers-needed" };
-                      return { source, person: which, evidence: why, sight };
-                    },
-                    reason: "own",
-                    label: "screen.source.say-person",
-                    tone: "primary",
-                    then: () => remember({ recorded: memory.recorded + 1, sought: null }),
+    together(
+      stands,
+      layout(
+        "panel",
+        paragraph(said("screen.source.person-says")),
+        searchBox(
+          { name: of(view, "person-name"), label: "screen.source.person-name" },
+          press({
+            label: "screen.source.look-up",
+            means: "screen.source.look-up-means",
+            icon: "search",
+            tone: "primary",
+            does: ({ typed }) => remember({ sought: orNull(typed(of(view, "person-name"))) }),
+          }),
+        ),
+        memory.sought === null
+          ? null
+          : state(
+              readings.people,
+              ({ next }) =>
+                form(
+                  next === null ? null : layout("small", said("screen.source.person-more")),
+                  field({
+                    name: of(view, "person"),
+                    label: "screen.source.which-person",
+                    takes: { one: people.map(({ id, label }) => ({ value: id, words: called(label) })) },
+                    choices: "plain",
                   }),
+                  field({
+                    name: of(view, "person-why"),
+                    label: "screen.source.evidence",
+                    help: "screen.source.evidence-help",
+                    takes: "lines",
+                    ownWords: true,
+                  }),
+                  readersField(view, "person-readers", "screen.source.readers-help"),
+                  layout(
+                    "acts",
+                    act(OPS.linkSourceToPerson, {
+                      args: ({ typed, chosen }) => {
+                        const which = chosen(of(view, "person"));
+                        const why = typed(of(view, "person-why")).trim();
+                        const sight = linesTyped(typed(of(view, "person-readers")));
+                        if (which === null) return { missing: "screen.source.person-needed" };
+                        if (why === "") return { missing: "screen.source.evidence-needed" };
+                        if (sight.length === 0) return { missing: "screen.source.readers-needed" };
+                        return { source, person: which, evidence: why, sight };
+                      },
+                      reason: "own",
+                      label: "screen.source.say-person",
+                      tone: "primary",
+                      then: () => remember({ recorded: memory.recorded + 1, sought: null }),
+                    }),
+                  ),
+                  layout("small", said("screen.source.person-again")),
                 ),
-                layout("small", said("screen.source.person-again")),
-              ),
-            { none: () => people.length === 0, empty: empty("screen.source.person-none") },
-          ),
+              { none: () => people.length === 0, empty: empty("screen.source.person-none") },
+            ),
+      ),
     ),
   );
 }
@@ -1102,12 +1205,14 @@ export const source: Screen<Reads, Memory> = {
     ground: null,
     asked: null,
     sought: null,
+    who: {},
     turnedConsents: [],
     turnedGiven: [],
     turnedLooks: [],
   },
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const given = (source: string) => look(OPS.givenBy, { source, after: pageAt(memory.turnedGiven), limit: PAGE });
+    const persons = [...new Set(Object.values(memory.who).flatMap((one) => (one === undefined ? [] : [one.person])))];
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
       subject === null
         ? {}
@@ -1121,7 +1226,11 @@ export const source: Screen<Reads, Memory> = {
             ),
             parts: look(OPS.sourcePartStanding, {}),
             looks: look(OPS.detailReads, { source: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
-            ...(memory.sought !== null && { people: look(OPS.entitiesByAlias, { alias: memory.sought }) }),
+            links: look(OPS.sourceLinksOf, { source: subject, person: null }),
+            ...(persons.length > 0 && { called: look(OPS.labelsOf, { ids: persons }) }),
+            ...(memory.sought !== null && {
+              people: look(OPS.subjectsNamed, { words: memory.sought, kinds: ["person"], after: null, limit: PAGE }),
+            }),
           };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },
@@ -1170,7 +1279,7 @@ export const source: Screen<Reads, Memory> = {
           writes ? recording(view, about) : null,
           publishing(view, about, writes),
           writes ? vouching(about) : null,
-          writes ? person(view, about) : null,
+          person(view, about, writes),
         ),
       ),
       gave(view),

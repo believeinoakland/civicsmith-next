@@ -10,15 +10,16 @@
 // It lives in the corpus. A follow made for a project is seen only by those who see that project, and every read below
 // answers a call that may not see one as though it had never been made.
 //
-// Rule: whose words an AI's are, and who is told them. What an AI writes of its own as it proposes a follow rests on all
-// that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a call that
-// may see all of that. An address, an identifier and the field that tells rows apart are such words, and are what is
-// proposed: to any other call a proposal that holds one isn't there, in any list, act or refusal. Of any other, as of a
-// body, such a call is told all but why, a text of nothing standing there as where the AI gave none; and `null` for why
-// another member set it aside. What a member took as it was proposed, or left as it was, is theirs; what they weren't told
-// isn't. Nobody expunges by itself a proposal of which they are told no word. Once something that the run had read is
-// expunged, the words of an AI's that are left go for good, with why one was set aside, by a litigation hold on anything
-// in the team: one that was those words goes whole. What is followed stays.
+// Rule: whose words an AI's are, and who is told them. What an AI writes of its own as it proposes a follow rests on
+// all that its run had read by then (rule: on what a machine's words rest, of `kernel/work`), so it is told only to a
+// call that may see all of that. An address, an identifier and the field that tells rows apart are such words, and are
+// what is proposed: to any other call a proposal that holds one isn't there, in any list, act or refusal. Of any other,
+// as of a body, such a call is told all but why, a text of nothing standing there as where the AI gave none; and `null`
+// for why another member set it aside, and for why they did themself once another removed the rest. What a member took
+// as it was proposed, or left as it was, is theirs; what they weren't told isn't. Nobody expunges by itself a proposal
+// of which they are told no word. Once something that the run had read is expunged, the words of an AI's that are left
+// go for good, with why one was set aside, by a litigation hold on anything in the team: one that was those words goes
+// whole. What is followed stays.
 
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, OwnHost } from "@civicsmith/intake-fetch";
@@ -631,11 +632,12 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *
  *  Any member who contributes may expunge what they may read, their own words or another's. While a litigation hold
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, or on the project of a
- *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it, and for an
- *  AI's own words that no member made theirs, with why such a proposal was set aside, whether they are named or lie
- *  beneath a follow. Where the caller isn't told all of that, it stays by itself, and nothing says so. The other
- *  grounds proceed, the tombstone saying that a hold stood; a lawful demand only of a kind an active profile
- *  lists. Admitted to a member's session. Rung: terminal; it can never be undone. */
+ *  proposal, and any hold in the team for what belongs to no project, a follow for the team at large among it, and for
+ *  an AI's own words that no member made theirs, with why such a proposal was set aside, whether they are named or lie
+ *  beneath a follow. Where the caller isn't told all of that, it stays by itself, and nothing says so; it goes for good
+ *  once no hold stands (`LeftWordsTaker` of `kernel/work`). The other grounds proceed, the tombstone saying that a hold
+ *  stood; a lawful demand only of a kind an active profile lists. Admitted to a member's session. Rung: terminal; it
+ *  can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

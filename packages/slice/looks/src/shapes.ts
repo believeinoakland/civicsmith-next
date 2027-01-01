@@ -1,5 +1,6 @@
 // Values as they enter (text, ids, codes, plain JSON) and the text two equal subjects or authorities share. Pure: nothing
 // here reads storage or the clock.
+import { canonicalExtent, type Extent, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, compareInstants, type Instant, type JsonValue, parseSha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
@@ -85,10 +86,14 @@ export const keyOf = (value: LookAuthority | object): string => canonicalJson(va
 /** The key every look on a lead has as its subject's. */
 export const leadKey = (lead: string): string => keyOf({ kind: "lead", lead });
 
-function passageOf(value: unknown): { readonly document: string; readonly extent: JsonValue } | null {
+/** A passage with its place as it was read, so that no words of whoever sent it are kept beside it, or `null` for one
+ *  whose place is none. */
+// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
+function passageOf(value: unknown): { readonly document: string; readonly extent: Extent } | null {
   if (!isObject(value) || !said(value.document)) return null;
   const extent = asJson(value.extent);
-  return extent === undefined ? null : { document: value.document, extent };
+  const read = extent === undefined ? null : readExtent(extent);
+  return read?.ok === true ? { document: value.document, extent: read.extent } : null;
 }
 
 /** A subject with its own fields alone, or `null` for a value that is none or is past the limit of a part. */
@@ -108,7 +113,7 @@ function subjectRead(value: unknown): LookSubject | null {
     }
     case "passage": {
       const passage = passageOf(value.passage);
-      return passage === null ? null : ({ kind: "passage", passage } as LookSubject);
+      return passage === null ? null : ({ kind: "passage", passage } as unknown as LookSubject);
     }
     case "reference":
       return said(value.reference) && said(value.document)
@@ -213,6 +218,12 @@ export function matchOf(subject: LookSubject | WebSearchSubject): Match {
       return { key: null, rest: keyOf({ kind: "described" }), words: subject.words };
     case "reference":
       return { key: null, rest: keyOf({ kind: "reference", document: subject.document }), words: subject.reference };
+    case "passage": {
+      // Two forms that a person reads of one place are of one subject.
+      const { document, extent } = subject.passage;
+      const place = canonicalExtent(extent as unknown as Extent);
+      return { key: keyOf({ kind: "passage", document, place }), rest: null, words: null };
+    }
     default:
       return { key: keyOf(subject), rest: null, words: null };
   }
@@ -247,7 +258,7 @@ function resultRead(value: unknown): LookResult | null {
     }
     case "passage": {
       const passage = passageOf(value.passage);
-      return passage === null ? null : ({ kind: "passage", passage } as LookResult);
+      return passage === null ? null : ({ kind: "passage", passage } as unknown as LookResult);
     }
     case "record":
       return said(value.id) ? ({ kind: "record", id: value.id } as LookResult) : null;

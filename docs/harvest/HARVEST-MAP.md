@@ -2164,6 +2164,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1301** [The team itself makes the lasting Cloudflare key by which its AI keys are stored, when it first pastes one](rulings/1301.md). 30 December, Bob
 - **1302** [Five flaws of the AI tests are mended, although some answers then count as right that didn't](rulings/1302.md). 30 December, Bob
 - **1303** [No AI model is tried now](rulings/1303.md). 30 December, Bob
+- **1304** [A case says beside a rule that a record not shown is in conflict with how the rule stood](rulings/1304.md). 31 December, a session, under Bob's delegation
+- **1305** [That a vote was taken back, or two events merged, is told at once to what rests on it](rulings/1305.md). 31 December, a session, under Bob's delegation
 - **1306** [No Port session starts until the protocol with the Assistant's AIs is settled](rulings/1306.md). 30 December, Bob
 - **1307** [What the talk on the protocol with the Assistant's AIs aims at](rulings/1307.md). 30 December, Bob
 - **1308** [Anthropic allows Civicsmith's members to sign in directly with their own Claude subscription](rulings/1308.md). 30 December, Bob
@@ -2185,6 +2187,35 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1324** [The first walk runs on a fixed commit, and workflows are walked side by side](rulings/1324.md). 31 December, a session, at Bob's suggestion
 - **1325** [The program adds up, arguable questions are made plainer, and code builds the next question from a flawed answer](rulings/1325.md). 31 December, Bob, with what the session makes of it
 - **1326** [The exchange's new steps are tried once on Luna with fresh questions](rulings/1326.md). 31 December, Bob
+- **1327** [The new way of asking an AI is built into the product for three jobs](rulings/1327.md). 31 December, Bob
+- **1328** [The mends for evidence and for tables are tried once on Luna with fresh questions](rulings/1328.md). 31 December, Bob
+- **1329** [What the design of the three jobs left open for whoever builds them](rulings/1329.md). 31 December, the session
+- **1330** [Working from a table joins the jobs asked in the new way; evidence for and against fell short again](rulings/1330.md). 31 December, by the measures of item 1328
+- **1331** [The questions on evidence go to Haiku first](rulings/1331.md). 31 December, Bob
+- **1332** [Evidence for and against a claim joins the jobs asked in the new way: Haiku reached the mark](rulings/1332.md). 31 December, by the measures of item 1328
+- **1333** [An answer whose form the program put right counts as one without fault](rulings/1333.md). 31 December, Bob
+- **1334** [The session works toward the best architecture for every model without being prompted, and Opus 5.6 is tested](rulings/1334.md). 31 December, Bob
+- **1335** [A provision can be withdrawn, and what only another project's paper tells of a rule counts for nothing in a project](rulings/1335.md). 31 December, a session, under Bob's delegation
+- **1336** [What a litigation hold kept of an AI's words goes for good a day after the last hold ended](rulings/1336.md). 31 December, a session, under Bob's delegation
+- **1337** [No further rounds of test questions until the questions are free of bias](rulings/1337.md). 31 December, Bob
+- **1338** [How the first five AI jobs reach a member, put right against the code](rulings/1338.md). 31 December, a session, under Bob's delegation
+- **1339** [The name a person reads of a place is borne out by the place's own fields, or worked out from them](rulings/1339.md). 31 December, a session, under Bob's delegation
+- **1340** [A button may do reversible acts on the way to its own, and a press that breaks says so](rulings/1340.md). 31 December, a session, under Bob's delegation
+- **1341** [What a hold keeps of an AI's words in follows, letters and sweeps, and a file's property covered under every name it has](rulings/1341.md). 31 December, a session, under Bob's delegation
+- **1342** [What a member sees of the first five AI jobs where an answer falls short or nothing fits](rulings/1342.md). 31 December, a session, under Bob's delegation
+- **1343** [Three things that members were told though they may not know them](rulings/1343.md). 31 December, a session, under Bob's delegation
+- **1344** [An AI job larger than one message is done in parts](rulings/1344.md). 31 December, a session, under Bob's delegation
+- **1345** [What follows from Bob's blind judgments of 18 test questions](rulings/1345.md). 31 December, a session, under Bob's delegation
+- **1346** [Only a member named to read a source's stored detail records that the source agreed to its being shown](rulings/1346.md). 31 December, Bob
+- **1347** [Bob settled the seven test questions on which he and the key differed](rulings/1347.md). 31 December, Bob
+- **1348** [A certificate that an office handed to a member counts as the office's word once a second member agrees](rulings/1348.md). 31 December, Bob
+- **1349** [A litigation hold goes by what the dispute is about](rulings/1349.md). 31 December, Bob
+- **1350** [Evidence and rules wait for people's judgments, and the next AI run is on tables and editions alone](rulings/1350.md). 31 December, Bob
+- **1351** [What rests on a paper that is gone is told to whoever could see the paper as it went](rulings/1351.md). 31 December, a session, under Bob's delegation
+- **1352** [A session is refreshed at 50% of its context](rulings/1352.md). 31 December, Bob
+- **1353** [Opus is asked the new test questions first, on the subscription](rulings/1353.md). 31 December, Bob
+- **1354** [Six steps of four guides are worded and ordered to match the page](rulings/1354.md). 31 December, Bob
+- **1355** [Of a sentence worded otherwise a member always sees the words that differ, and an AI says only what a reader would now do or believe otherwise](rulings/1355.md). 31 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

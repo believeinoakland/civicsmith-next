@@ -92,6 +92,30 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
 export const questionsIn = ({ open, concluded, deferred, dismissed }: Answer<"readProject">["questions"]): number =>
   open + concluded + deferred + dismissed;
 
+/** That a list holds nothing, said only where nothing of it is withheld: else what stands beneath says that alone. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const noneOf = (words: Phrase, withheld: boolean): View | null =>
+  withheld ? null : layout("note", said(words));
+
+// ---- a day within a sentence ----
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** The values of an item's sentence, a day among them written out as the member's language writes one: the packages give
+ *  each as `YYYY-MM-DD`, and a sentence takes no more than text. */
+// canon:5zvp8j — Every wait says by when; dates are written out, and times carry their zone
+export const daysWritten = (
+  values: Readonly<Record<string, string | number | boolean | null>>,
+  language: string,
+): Readonly<Record<string, string | number | boolean | null>> =>
+  Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [
+      name,
+      typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(value))
+        ? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(value))
+        : value,
+    ]),
+  );
+
 // ---- what things are called ----
 
 /** A project by its name, which leads to its page. */

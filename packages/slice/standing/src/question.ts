@@ -113,8 +113,10 @@ export function endOf(state: StandingState, q: Pick<Question, "ended" | "until">
 }
 export const isOver = (state: StandingState, q: Pick<Question, "ended" | "until">): boolean => endOf(state, q) !== null;
 
-/** Whether a question ended so long ago that it answers as one that never was, though a hold may keep its rows. */
-export function isGone(state: StandingState, q: Pick<Question, "ended" | "until">): boolean {
+/** Whether a question answers as one that never was, though a hold may keep its rows: its member cleared it, or it ended
+ *  long ago. */
+export function isGone(state: StandingState, q: Pick<Question, "ended" | "until" | "kept">): boolean {
+  if (q.kept > 0) return true;
   const end = endOf(state, q);
   return end !== null && state.now() >= end.ms + STANDING_KEPT_DAYS * DAY;
 }

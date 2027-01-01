@@ -28,6 +28,7 @@ import {
   idsOf,
   logged,
   MINUTE,
+  onPage,
   present,
   purgeDocument,
   refusedWith,
@@ -106,7 +107,7 @@ export const Cases = casesObject({
     const shut = capture(w, "shut", TIPS);
     const made = { kind: "extraction", document: open.document } as const;
     const naming = (held: Captured): readonly Partial<LookGiven>[] => {
-      const passage = { document: held.document, extent: { page: 1 } };
+      const passage = { document: held.document, extent: onPage(1) };
       return [
         { authority: { kind: "link", document: held.document } },
         { authority: { kind: "capture", document: held.document } },

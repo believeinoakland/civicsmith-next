@@ -457,6 +457,9 @@ export const purgeDocument = (w: World, held: Captured): Promise<void> =>
 
 // ---- looks ----
 
+/** A page of a document, the first 1, as a place. */
+export const onPage = (n: number) => ({ kind: "pdf-page", ref: `page ${n}`, page: n - 1 }) as const;
+
 /** An address nothing is held for, looked at now by a sweep, and not found. */
 export const absent = (w: World, given: Partial<LookGiven> = {}): LookGiven => ({
   at: instant(w.clock.now()),

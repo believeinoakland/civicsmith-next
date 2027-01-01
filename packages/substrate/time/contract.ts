@@ -1,8 +1,7 @@
 // The contract of `substrate/time`: the time and events dimension. It holds the dates documents state (dated facts)
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
 // sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them. What is due,
-// expected or late is `substrate/calendar`'s, which reads events here. It reads what higher packages know only through
-// the slots below. All it holds is team-wide, in the meaning scope.
+// expected or late is `substrate/calendar`'s. All it holds is team-wide, in the meaning scope.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type {
@@ -123,9 +122,11 @@ import {
   eventsListed as eventsListedImpl,
   eventsOfDays as eventsOfDaysImpl,
   eventsRemoved as eventsRemovedImpl,
+  isDayUnfound as isDayUnfoundImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
   ownDaysOf as ownDaysOfImpl,
+  registerDayReader as registerDayReaderImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerTimelineSource as registerTimelineSourceImpl,
@@ -145,36 +146,30 @@ import { startTime as startTimeImpl } from "./src/start.ts";
 
 // ---- binding ----
 
-/** What time declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
- *  dependencies. */
+/** What time declares to the store and to ops. */
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = TIME_PACKAGEImpl;
 
-/** What time's rows name, for an export, stated for each table whose rows travel (an event's when travels as the rule
- *  it is derived by, so has none): nothing that a check follows, and no file or text. The composition root registers it
- *  with the package that exports the record. */
+/** What time's rows name, for an export, by each table whose rows travel (an event's when travels as the rule it is
+ *  derived by, so has none): nothing that a check follows, and no file or text. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const TIME_READINGS: OwnerReadings = TIME_READINGSImpl;
 
-/** Time's handle: given by the composition root to the packages that depend on time, and through which the slots
- *  below are filled. */
+/** Time's handle: given by the composition root to the packages above, and through which the slots below are filled. */
 export type Time = Branded<object, "Time">;
 
 /** Takes time's handle, and returns what time does over its own tables once a team's copy is put back: every event's
- *  when is derived again from its attestations. The composition root registers it with the package that puts a copy
- *  back. */
+ *  when is derived again from its attestations. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const timeRebuild: (time: Time) => OwnerRebuild = timeRebuildImpl;
 
-/** The one kind of work time asks for, a proposal in time that `proposeToTime` receives: given by the composition
- *  root to `kernel/work`'s `bindWorkPackage` when it binds time. Taking one up never has a member vouch for a legal
- *  or authored statement. */
+/** The one kind of work time asks for, a proposal in time that `proposeToTime` receives. Taking one up never has a member
+ *  vouch for a legal or authored statement. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const TIME_WORK_KIND: WorkKind<JsonValue, TimeProposal> = TIME_WORK_KINDImpl;
 
-/** What time is given at startup: its store handle; its holds on ops, the dimension registry, the record, the scheduler
- *  and work; the handle of entities; the jurisdiction reader; and the clock. */
+/** What time is given at startup. */
 export type TimeStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -222,8 +217,7 @@ export const startTime: (
 
 // ---- the slots time declares ----
 
-/** A slot was filled after time served its first call, or a one-filler slot was filled twice; registration is
- *  closed. */
+/** A slot was filled after time served its first call, or a one-filler slot twice. */
 export type SlotClosed = "slot_closed";
 
 /** The timeline's two lanes: what the bodies and people the record is about did, and what the team and the record
@@ -262,8 +256,7 @@ export type TimelineSource = {
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
 
-/** Takes the handle, a source's name and the source, and adds it to what `timeline` reads; one per name. Filled at
- *  startup by the composition root with `substrate/money`'s money lane (the money facts concerning the set's events
+/** Takes the handle, a source's name and the source, and adds it to what `timeline` reads; one per name. Filled with `substrate/money`'s money lane (the money facts concerning the set's events
  *  and entities, with their parties, in "what they did") and with the slices' sources of the team's own acts and the
  *  record's own acts (in "what we did"). */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
@@ -277,8 +270,7 @@ export const registerTimelineSource: (
 /** Whether an id names a hypothesis: the inquiry's own judgment, which time holds no table of. */
 export type HypothesisTest = (id: Id<string>) => boolean;
 
-/** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. Every act that writes a world
+/** Takes the handle and the test, and registers it; there is one, `slice/understanding`'s, which judges an id by its form alone and reads no row. Every act that writes a world
  *  fact (an attestation, a participant, a relation; and in `substrate/calendar`, a placement or a recurrence, which
  *  asks by `noHypothesisCited`) refuses one citing a hypothesis; until the test is filled, such acts are refused
  *  `hypotheses_unreadable`. */
@@ -286,9 +278,8 @@ export type HypothesisTest = (id: Id<string>) => boolean;
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
 
-/** Whether a member follows a body, or a proceeding, over a period: takes the call's context, the body and the period's
- *  inclusive local days, and answers true where some member follows that body for every day of it, or refuses with its
- *  owner's code. */
+/** Whether some member follows a body, or a proceeding, for every day of a period, given by its inclusive local days; or
+ *  refuses with its owner's code. */
 export type FollowReader = (
   ctx: CallContext,
   body: EntityId,
@@ -296,13 +287,20 @@ export type FollowReader = (
   to: string,
 ) => Outcome<boolean, ForeignCode>;
 
-/** Takes the handle and the follow reader, and registers it; there is one. Filled once, as it starts, by
- *  `slice/following`, which keeps members' following ("Standing intent and monitoring") and which time does not
- *  import. `importSourceRows` asks it before writing; until it is filled, every import is refused
+/** Takes the handle and the follow reader, and registers it; there is one, `slice/following`'s, which keeps members'
+ *  following. `importSourceRows` asks it before writing; until it is filled, every import is refused
  *  `follows_unreadable`, since the machine writes events only for a body and period a member follows. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 export const registerFollowReader: (time: Time, reader: FollowReader) => Outcome<true, SlotClosed> =
   registerFollowReaderImpl;
+
+/** Whether the words at a passage give a date's day, in whatever form they write it: `false` only where they were read
+ *  whole and nothing in them could be that day; else, and for an imprecise date they don't write, `null`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type DayReader = (ctx: CallContext, passage: CitedPassage, date: DateTime) => Promise<boolean | null>;
+
+/** Registers the reader; there is one. Until it is, that can be told of no dated fact (`DatedFact.inText`). */
+export const registerDayReader: (time: Time, reader: DayReader) => Outcome<true, SlotClosed> = registerDayReaderImpl;
 
 // ---- what time answers to a search ----
 
@@ -474,9 +472,11 @@ export type DrawnFor =
 
 /** A document's own stated date: which document and which passage, its kind, its value with its precision and zone
  *  (an imprecise date a band, never a guessed day), how it was read, and its grade on the capture scale. It is never
- *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. `drawnFor` is
- *  each thing it was drawn for that the call may see, in the order drawn. A date is drawn only for something, so an
- *  empty list says that the call may see none of what that was, and never that it was for nothing. */
+ *  the happening it may attest. It is `stale` where a later reading of its document no longer gives it. `inText`: whether
+ *  the passage's words, as last read when the date was given, give that day; `null` where that can't be told. Only where
+ *  it is `true` may the day be told as the document's own; else it is as whoever gave it read it. `drawnFor` is
+ *  each thing it was drawn for that the call may see, in the order drawn: an empty list says that the call may
+ *  see none of these, and never that it was for nothing. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:ez06sk — Dated fact
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
@@ -489,6 +489,7 @@ export type DatedFact = {
   readonly value: AsJson<DateTime>;
   readonly method: string;
   readonly grade: Grade;
+  readonly inText: boolean | null;
   readonly drawnFor: readonly DrawnFor[];
 } & Unchecked &
   Stale;
@@ -569,7 +570,7 @@ export const datesRemoved: Op<
 
 // ---- events ----
 
-/** An event's id kind: prefix `EVT`, opaque, the old record's form. */
+/** An event's id kind: prefix `EVT`, opaque. */
 export const EVENT_ID: IdKind<"EVT"> = EVENT_IDImpl;
 
 /** An event's id. */
@@ -629,7 +630,7 @@ export type AttestedBy =
 
 /** One record's support for an event: its id, what it rests on, whether it states the happening directly or reports
  *  it, its grade, and whether it is the governing one. `unchecked` is of the passage stating the happening; the dated
- *  fact says so of its own. `stale` is of the dated fact it rests on. */
+ *  fact says so of its own. `stale` and `inText` are of the dated fact it rests on, and absent where it rests on none. */
 // canon:5bg7fg — Attestation, of an event
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 export type Attestation = {
@@ -638,6 +639,7 @@ export type Attestation = {
   readonly directness: "direct" | "reported";
   readonly grade: Grade;
   readonly governs: boolean;
+  readonly inText?: boolean | null;
 } & Unchecked &
   Stale;
 
@@ -1143,8 +1145,7 @@ export const whoWasSent: Op<
 > = whoWasSentImpl;
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
- *  the days read and the record time the answer is as of: those naming it in a stating role through an attestation
- *  the call may see. `removed` is as of `eventsFor`. */
+ *  the days read and the record time: those naming it in a stating role through an attestation the call may see. `removed` is as of `eventsFor`. */
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const statementsOf: Op<
@@ -1185,9 +1186,9 @@ export const sequence: Op<
   "look"
 > = sequenceImpl;
 
-/** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, never interleaved
- *  as one, each in order (bands shown as bands, undated items last as "placed nowhere"), with the items of every
- *  registered source in their lanes, the sources that refused named with their codes, and what the call is told went of
+/** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, each in order (bands
+ *  as bands, undated items last as "placed nowhere"), with the items of every registered source in their lanes,
+ *  the sources that refused with their codes, and what the call is told went of
  *  what the set was read by, on whatever days. */
 // canon:7zfqcd — Timeline
 // canon:v6yft8 — The two lanes are never interleaved as one
@@ -1206,7 +1207,7 @@ export type Timeline = {
 
 /** Takes a set of entities or events (at most 500), inclusive local days and a limit per lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
  *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of
- *  sequence are calculations, never part of it. */
+ *  sequence are never part of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
 export const timeline: Op<
@@ -1231,7 +1232,7 @@ export const timeline: Op<
  *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
  *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
  *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
- *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
+ *  read there. `dateGiven` takes it. `isDayUnfound`: as that of this name says of an event, by such attestations.
  *
  *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
  *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone. The day it gives now (`dateGiven`)
@@ -1246,10 +1247,11 @@ export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "conce
   readonly putOffFrom: readonly AsJson<DateTime>[];
   readonly answers: readonly EventId[];
   readonly namesUnseen: boolean;
+  readonly isDayUnfound?: true;
 };
 
 /** A document open to the whole team: the dates it states that it was published on (its dated facts of that kind, one a
- *  later reading no longer gives among them), each as the band it is; and the standing events it attests, by an
+ *  later reading no longer gives among them, and none that its passage was found not to give), each as the band it is; and the standing events it attests, by an
  *  attestation open to every member that rests on a dated fact of it or cites a passage of it. */
 // canon:m3nb22 — A count is a disclosure
 export type TeamDocument = {
@@ -1271,8 +1273,7 @@ export type TeamTime = {
   readonly document: (id: Id<string>) => TeamDocument | null;
 };
 
-/** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls and whatever they
- *  see besides. Made for one reading and never kept, since it reads each document's limits once. A reader that sets
+/** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls. Made for one reading and never kept. A reader that sets
  *  `TeamEvent.putOffFrom` beside days counted in other zones than the team's names those (`zones`, none by default); they
  *  change nothing else. */
 // canon:m3nb22 — A count is a disclosure
@@ -1299,28 +1300,30 @@ export const eventOf: (
   id: unknown,
 ) => Outcome<Event, ArgumentsMalformed | EventUnknown | WhenStale> = eventOfImpl;
 
-/** Takes an event as a read gave it, and answers the when it gives to what is dated by it: a norm's bound, a post's, an
- *  amount's, what a duty is matched to. It gives none (`null`) while it is put off and its new day not known, and once
- *  canceled, since the day it holds is one it did not happen on; what it dated then has no date until a member says
- *  otherwise, and another event never stands in for it. Every package that dates something by an event asks this. */
+/** Takes an event as a read gave it, and answers the when it gives to what is dated by it. It gives none (`null`) while
+ *  it is put off and its new day not known, and once canceled, since the day it holds is one it did not happen on; what
+ *  it dated then has no date until a member says otherwise, and another event never stands in for it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Event["when"] = dateGivenImpl;
+
+/** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =
+  isDayUnfoundImpl;
 
 /** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
  *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
  *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
  *  never refused as stale. An attestation that rests on a document no longer held, or was read in a file that gave way,
- *  counts for nothing.
- *  For a package that must know it where no call asks. Internal: it takes no context and applies no sight, so what it
- *  tells is shown to nobody and counted for nobody but by the reads, under a call's sight. */
+ *  counts for nothing. Internal: it applies no sight, so what it tells is shown to nobody and counted for nobody but by
+ *  the reads, under a call's sight. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
 
 /** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
- *  one that rests on none; those deleted, expunged or purged since among them. For a package that tells of a change after
- *  the event's documents are gone, and judges by the record who could see each as it went. Internal: it applies no
- *  sight, and names no document to anybody. */
+ *  one that rests on none; those deleted, expunged or purged since among them. For telling of a change after they are gone.
+ *  Internal: it applies no sight, and names no document to anybody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   eventAttestedOnceImpl;
@@ -1334,7 +1337,7 @@ export type EventsAsked =
 
 /** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
  *  what the call is told went of what attests them, or links them so, as `removed` of `Event` has it, though the event be
- *  gone with it. For a package whose answer stands on them. */
+ *  gone with it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const eventsRemoved: (
   time: Time,
@@ -1356,8 +1359,8 @@ export type DocumentDated = { readonly document: DocumentId; readonly byMember: 
 
 /** Takes documents, and answers, whatever the call's class, which of any two is the earlier or the later by the dates
  *  they state of themselves, or `undetermined`, as with one that wasn't given. What counts is when one was made or
- *  given out (adopted, signed, entered, issued, published, edited), but for a date marked stale, never when it was
- *  captured. One is the later only where both state one such kind, and in every kind both state each of its dates is
+ *  given out (adopted, signed, entered, issued, published, edited), but for a date marked stale or that its passage was
+ *  found not to give, never when it was captured. One is the later only where both state one such kind, and in every kind both state each of its dates is
  *  wholly after each of the other's; one that the call may not see states none. A member's date (`DocumentDated`) counts
  *  only while the document, as the call sees it, states none, and is set beside each of the other's, or its member's date.
  *  Ask in the same turn: the dates are read once. */

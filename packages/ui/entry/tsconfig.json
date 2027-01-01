@@ -41,6 +41,9 @@
       "path": "../../kernel/instance"
     },
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {

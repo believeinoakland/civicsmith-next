@@ -20,7 +20,7 @@ test("source links alone leave locked, and each kind of record leaves as its tab
   const classes = new Map(PEOPLE_PACKAGE.tables.map((table) => [String(table.name), table.exportClass]));
   assert.deepEqual(
     [...classes].filter(([, exportClass]) => exportClass === "leaves_locked").map(([name]) => name),
-    ["source_link", "source_link_replaced", "source_link_removed"],
+    ["source_link", "source_link_replaced", "source_link_removed", "source_link_read"],
   );
   for (const [kind, exportClass] of Object.entries(PEOPLE_EXPORT_CLASSES))
     assert.equal(classes.get(kind), exportClass, kind);

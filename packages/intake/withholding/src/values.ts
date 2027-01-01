@@ -95,6 +95,17 @@ const removalPlace: Check = either(
   record({ at: word("page"), page: place }),
   record({ at: word("metadata"), field: text }),
 );
+/** The names that the formats themselves give a file's hidden fields: a PDF's, an office file's, an OpenDocument file's
+ *  and a picture's. Each stands as its file has it, since `found/redaction` takes a field out by that name alone. */
+export const HIDDEN_FIELDS: readonly string[] = [
+  ...["Author", "Title", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate"],
+  ...["creator", "lastModifiedBy", "title", "subject", "description", "keywords", "category", "contentStatus"],
+  ...["created", "modified", "lastPrinted", "revision", "version", "identifier", "language"],
+  ...["Manager", "Company", "Template", "Application", "HyperlinkBase"],
+  ...["initial-creator", "date", "creation-date", "printed-by", "print-date", "keyword", "generator", "editing-cycles"],
+  ...["Artist", "Copyright", "ImageDescription", "DateTimeOriginal", "GPSInfo"],
+];
+
 /** One removal: where, its class and why. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export const removal: Check = record({

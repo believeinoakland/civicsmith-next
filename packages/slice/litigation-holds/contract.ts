@@ -121,6 +121,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import type { LeftWordsTaker } from "@civicsmith/kernel-work";
 import type {
   ActionId,
   ActionPage,
@@ -173,6 +174,7 @@ import {
   registerBundleAction as registerBundleActionImpl,
 } from "./src/held-asked.ts";
 import { LITIGATION_HOLDS_ITEMS as LITIGATION_HOLDS_ITEMSImpl } from "./src/items.ts";
+import { registerLeftWordsTakers as registerLeftWordsTakersImpl } from "./src/left-words.ts";
 import { pressureSeen as pressureSeenImpl } from "./src/pressure.ts";
 import {
   holdsResting as holdsRestingImpl,
@@ -260,7 +262,12 @@ export type LitigationHoldsStart = {
  *  source registered, and keeps what is owed of telling it; reads which filings the docket marked as pressure; and
  *  finishes what a stop left of a release. It takes a bounded batch a firing, writes what it found before it moves its
  *  position, doubles nothing on a second run, and wants no wake with nothing to do. It makes no request to an outside
- *  host and asks no AI. */
+ *  host and asks no AI.
+ *
+ *  And `left-words`, which has each package take for good what a hold kept of an AI's words (`registerLeftWordsTakers`).
+ *  It runs only while no hold stands: a day after the last one ended, for which it wants a wake, and else a day after its
+ *  last whole pass, for which it wants none, on a firing that comes anyway. Where the hold can't be told, or a package
+ *  fails, it tries again a day later. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:rmtktn — The consequences of a change are written before the record of the change
@@ -268,7 +275,7 @@ export type LitigationHoldsStart = {
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
-export type LitigationHoldsConsumer = "action-holds";
+export type LitigationHoldsConsumer = "action-holds" | "left-words";
 
 /** Takes what this package is given; registers with the record its two kinds of row; gives `slice/case-drafts` and
  *  `slice/case-preparation` their reader of holds (`registerDraftHolds`, `registerPreparationHolds`), which is
@@ -718,6 +725,14 @@ export const registerRemovedUnderHold: (
   name: string,
   source: RemovedUnderHoldSource,
 ) => Outcome<true, SourceTaken> = registerRemovedUnderHoldImpl;
+
+/** Takes the handle and what answers the taker of each package that may have kept an AI's words under a hold
+ *  (`leftWordsTakers` of `kernel/work`), and registers it, once. While none is registered, such words stay. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const registerLeftWordsTakers: (
+  holds: LitigationHolds,
+  takers: () => readonly { readonly take: LeftWordsTaker }[],
+) => Outcome<true, SourceTaken> = registerLeftWordsTakersImpl;
 
 // ---- removing what may not be held ----
 

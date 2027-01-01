@@ -27,7 +27,7 @@ import {
 import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
-import type { BindingReader, ClaimKind, PeopleStart, SourceReader } from "../contract.ts";
+import type { BindingReader, ClaimKind, PeopleStart, SourceReader, StatedReader } from "../contract.ts";
 import type { LinkKey } from "./fingerprint.ts";
 import { GONE } from "./tables.ts";
 
@@ -38,6 +38,7 @@ export type Standing = (document: string | null, at: Instant) => boolean;
 export type Slots = {
   bindings: BindingReader | null;
   sources: SourceReader | null;
+  stated: StatedReader | null;
 };
 
 /** The names `kernel/dimension` gave people's kinds, one per identity claim's kind. */
@@ -58,7 +59,7 @@ export class PeopleState {
   kinds: KindNames | null = null;
   /** Whether people has served a call: from then on no slot is filled. */
   served = false;
-  readonly slots: Slots = { bindings: null, sources: null };
+  readonly slots: Slots = { bindings: null, sources: null, stated: null };
 
   constructor(given: PeopleStart, linkKey: LinkKey) {
     this.store = given.store;

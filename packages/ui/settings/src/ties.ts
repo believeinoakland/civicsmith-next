@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { Capacity, Line, LineKind } from "@civicsmith/substrate-organisations";
 import {
+  type Ask,
   act,
   called,
   each,
@@ -104,6 +105,13 @@ const ATTRIBUTIONS = {
   cover: "screen.ties.as-cover",
   name: "screen.ties.as-name",
 } as const satisfies Record<NonNullable<Line["attribution"]>, Phrase>;
+/** The same of another member, as an administrator reads it. */
+const THEIR_ATTRIBUTIONS = {
+  team: "screen.members.tie-as-team",
+  project: "screen.members.tie-as-project",
+  cover: "screen.members.tie-as-cover",
+  name: "screen.members.tie-as-name",
+} as const satisfies Record<NonNullable<Line["attribution"]>, Phrase>;
 const attributionField = (name: string, label: Phrase): View =>
   field({
     name,
@@ -112,8 +120,18 @@ const attributionField = (name: string, label: Phrase): View =>
     choices: "plain",
   });
 
-const nameOf = (view: Ties, entity: string): View => {
-  const { ties } = view.readings;
+/** What is read of a member's ties: each, and the names of what they are to. */
+export type TiesRead = Reads["ties"];
+/** What asks for the ties of a member, `null` for the one who asks. */
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const tiesAsked = (member: string | null): Ask<TiesRead> =>
+  each(look(OPS.tiesOf, { member }), (all) =>
+    all.length === 0
+      ? []
+      : [look(OPS.labelsOf, { ids: [...new Set(all.map(({ to }) => to.entity))].slice(0, LABELS) })],
+  );
+
+const nameOf = (ties: Reading<TiesRead>, entity: string): View => {
   const labels = ties.is === "read" ? ties.value.each.flatMap((one) => (one.is === "read" ? one.value : [])) : [];
   const held = labels.find(({ id }) => id === entity);
   const name = held?.label == null ? said("screen.ties.unnamed") : called(held.label);
@@ -124,12 +142,12 @@ const nameOf = (view: Ties, entity: string): View => {
     card: [name, ...(held?.kind == null ? [] : [said(codeWord("entities", held.kind))])],
   });
 };
-const tieSaid = (view: Ties, { kind, capacity, to }: Line): View =>
+const tieSaid = (ties: Reading<TiesRead>, { kind, capacity, to }: Line, theirs = false): View =>
   together(
-    strong(said(isTieKind(kind) ? TIE_KINDS[kind] : codeWord("organisations", kind))),
+    strong(said(isTieKind(kind) && !theirs ? TIE_KINDS[kind] : codeWord("organisations", kind))),
     capacity === null ? null : [called(" · "), said(codeWord("organisations", capacity))],
     called(" · "),
-    nameOf(view, to.entity),
+    nameOf(ties, to.entity),
   );
 
 // ---- the list ----
@@ -168,19 +186,24 @@ const whyAsked: View = fold(
 
 const wordsOf = ({ basis }: Line): string => ("testimony" in basis ? basis.testimony.statement : "");
 
-const tieRow = (view: Ties, tie: Line): RowParts => ({
+/** A tie as its member has it, who may take it back, or as an administrator reads it (`theirs`). */
+const tieRow = (ties: Reading<TiesRead>, tie: Line, theirs: boolean): RowParts => ({
   key: tie.id,
   mark: withIcon(tie.kind === "related_to" ? "subject" : "group"),
-  words: tieSaid(view, tie),
+  words: tieSaid(ties, tie, theirs),
   beneath: line(
     together(said("screen.ties.declared"), space, moment(tie.at)),
     tie.attribution === null
       ? null
-      : together(said("screen.ties.a-case-would"), space, said(ATTRIBUTIONS[tie.attribution])),
+      : together(
+          said("screen.ties.a-case-would"),
+          space,
+          said((theirs ? THEIR_ATTRIBUTIONS : ATTRIBUTIONS)[tie.attribution]),
+        ),
   ),
   says: written(wordsOf(tie)),
   end:
-    tie.withdrawn === null
+    tie.withdrawn === null && !theirs
       ? act(OPS.withdrawLine, {
           label: "screen.ties.remove",
           args: ({ reason }) => ({ line: tie.id, reason }),
@@ -188,26 +211,26 @@ const tieRow = (view: Ties, tie: Line): RowParts => ({
       : null,
 });
 
-const yours = (view: Ties): View =>
-  state(view.readings.ties, ({ given }) => {
+const listed = (ties: Reading<TiesRead>, theirs: boolean): View =>
+  state(ties, ({ given }) => {
     const [standing, back] = [
       given.filter((one) => one.withdrawn === null),
       given.filter((one) => one.withdrawn !== null),
     ];
     return together(
       standing.length === 0
-        ? empty("screen.ties.none")
-        : layout("sheet", ...standing.map((tie) => row(tieRow(view, tie)))),
+        ? empty(theirs ? "screen.members.ties-none" : "screen.ties.none")
+        : layout("sheet", ...standing.map((tie) => row(tieRow(ties, tie, theirs)))),
       back.length === 0
         ? null
         : fold(
             "taken-back",
-            "screen.ties.taken-back",
+            theirs ? "screen.members.ties-taken-back" : "screen.ties.taken-back",
             layout(
               "sheet",
               ...back.map((tie) =>
                 row({
-                  ...tieRow(view, tie),
+                  ...tieRow(ties, tie, theirs),
                   beneath: together(
                     said({ key: "screen.ties.taken-back-by", values: { member: tie.withdrawn?.by ?? "" } }),
                     space,
@@ -220,6 +243,11 @@ const yours = (view: Ties): View =>
           ),
     );
   });
+
+/** The ties of another member, as an administrator reads them. */
+// canon:656s3h — Your ties
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const theirTies = (ties: Reading<TiesRead>): View => listed(ties, true);
 
 // ---- adding one ----
 
@@ -404,7 +432,7 @@ function meeting(view: Ties): View | null {
               return row({
                 key: `${project}-${tie}`,
                 mark: withIcon("noticed"),
-                words: line(projectNamed(project, standings), nameOf(view, entity)),
+                words: line(projectNamed(project, standings), nameOf(view.readings.ties, entity)),
                 beneath: together(said("screen.ties.met-noticed"), space, moment(at)),
                 says: isTold
                   ? said("screen.ties.told-already")
@@ -450,7 +478,10 @@ const disclosed = (view: Ties): View | null => {
           return row({
             key: `${project}-${tie}`,
             mark: withIcon("project"),
-            words: line(projectNamed(project, standings), held === undefined ? null : tieSaid(view, held)),
+            words: line(
+              projectNamed(project, standings),
+              held === undefined ? null : tieSaid(view.readings.ties, held),
+            ),
             beneath: line(said(ATTRIBUTIONS[attribution]), moment(at)),
           });
         }),
@@ -470,11 +501,7 @@ export const ties: Screen<Reads, Memory> = {
   place: "settings",
   memory: { kind: null, words: null, chosen: null, added: 0, entered: 0, turned: [] },
   asks: (_address, { words, turned }) => ({
-    ties: each(look(OPS.tiesOf, { member: null }), (all) =>
-      all.length === 0
-        ? []
-        : [look(OPS.labelsOf, { ids: [...new Set(all.map(({ to }) => to.entity))].slice(0, LABELS) })],
-    ),
+    ties: tiesAsked(null),
     told: each(look(OPS.tieDisclosuresOf, { member: null }), (all) => all.map(({ project }) => standingOf(project))),
     matches: each(look(OPS.tieMatches, { member: null, after: pageAt(turned), limit: PAGE }), ({ items }) =>
       items.map(({ project }) => standingOf(project)),
@@ -485,7 +512,7 @@ export const ties: Screen<Reads, Memory> = {
     together(
       heading("screen.ties.purpose", "screen.ties.title", said("screen.ties.says")),
       whyAsked,
-      yours(view),
+      listed(view.readings.ties, false),
       meeting(view),
       disclosed(view),
       adding(view),

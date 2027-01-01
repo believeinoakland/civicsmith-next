@@ -741,7 +741,7 @@ export const whole = (document: string): CitedPassage =>
 
 /** A passage of one page of the document. */
 export const onPage = (document: string, page: number): CitedPassage =>
-  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page } }) as unknown as CitedPassage;
+  ({ document, extent: { kind: "pdf-page", ref: `page ${page}`, page: page - 1 } }) as unknown as CitedPassage;
 
 /** Draws one dated fact from a document for a member's request, a finding citing it, and answers it. */
 export async function datedFact(

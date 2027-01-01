@@ -45,8 +45,11 @@ function isAnother(own: Day, other: Day): boolean {
   const order = compare(own as never, other as never);
   return order === "before" || order === "after";
 }
-/** The same of what set a duty running and of when it was due, which follows from that where only that isn't alike. */
+/** The same of what set a duty running and of when it was due, which follows from that where only that isn't alike. Nothing
+ *  is told otherwise by a day that no paper was found to give, nor of one, since the case gives none such. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 function isApart(own: OccurrenceRead, other: OccurrenceRead): boolean {
+  if ([own, other].some(({ occurrence }) => occurrence.isDueUnfound === true)) return false;
   const [mine, its] = [own.occurrence.derivation, other.occurrence.derivation];
   if (isAnother(mine.triggerDate, its.triggerDate)) return true;
   const isSet = json(mine.triggerDate) === json(its.triggerDate);
@@ -57,12 +60,13 @@ function isApart(own: OccurrenceRead, other: OccurrenceRead): boolean {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 const asOwn = (
   read: OccurrenceRead,
-  { trigger, source, occurrence: { trigger: by, due, derivation } }: OccurrenceRead,
+  { trigger, source, occurrence: { trigger: by, due, isDueUnfound, derivation } }: OccurrenceRead,
 ): OccurrenceRead => {
   const { triggerDate, dueDate } = derivation;
-  const { occurrence } = read;
+  const { isDueUnfound: _, ...occurrence } = read.occurrence;
   const its = { ...occurrence.derivation, triggerDate, dueDate };
-  return { ...read, trigger, source, occurrence: { ...occurrence, trigger: by, due, derivation: its } };
+  const dated = { trigger: by, due, ...(isDueUnfound === true ? { isDueUnfound } : {}), derivation: its };
+  return { ...read, trigger, source, occurrence: { ...occurrence, ...dated } };
 };
 
 /** | The call has | The project's own papers have the duty, and the call sees all they do | Else |

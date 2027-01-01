@@ -34,7 +34,7 @@ export const calendar = vocabulary<Met, Record<never, never>, { time: readonly [
     never: "Never",
     unless_exception: "Unless an exception applies",
     order_undetermined: "because it can't be told which came first",
-    anchor_undated: "because what it is counted from has no date",
+    anchor_undated: "because the date of what it is counted from isn't known",
     anchor_postponed: "because what it is counted from was put off",
     calendar_undetermined: "because the calendar for it is not certain",
     basis_undetermined: "because the rule for it can't be told",

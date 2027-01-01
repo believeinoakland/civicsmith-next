@@ -44,6 +44,7 @@ import { quoteOf } from "./citing.ts";
 import { looksFor } from "./looked.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
+  allDone,
   alsoLeftOut,
   documentAmong,
   documentAt,
@@ -66,6 +67,9 @@ import { type Cover, type DocumentView, type Memory, type Reads, turnedIn, turne
 
 // ---- outside evidence of when it existed ----
 
+/** What came of asking, as a row says it beneath the act that asked. */
+const cameBeneath = ({ attested }: Memory, kind: "timestamp" | "archive_save"): Pick<RowParts, "says"> =>
+  attested?.kind === kind ? { says: cameOf(attested) } : {};
 /** What came of asking: held, with where or when; not given, and why; or put off, and until when. */
 function cameOf(attested: NonNullable<Memory["attested"]>): View {
   switch (attested.outcome) {
@@ -83,7 +87,11 @@ function cameOf(attested: NonNullable<Memory["attested"]>): View {
         ],
       });
     case "failed":
-      return turnedAway(said("screen.document.attest-failed"), space, said(codeWord("fetch", attested.why)));
+      return turnedAway(
+        said(attested.kind === "timestamp" ? "screen.document.timestamp-failed" : "screen.document.archive-failed"),
+        space,
+        said(codeWord("fetch", attested.why)),
+      );
     case "paced":
       return row({
         mark: withIcon("clock"),
@@ -110,6 +118,7 @@ function whenItExisted({ memory, remember }: DocumentView, { capture, address }:
           args: () => ({ capture }),
           then: ({ written: attested }) => remember({ attested }),
         }),
+        ...cameBeneath(memory, "timestamp"),
       }),
       ...(address === null
         ? []
@@ -122,9 +131,9 @@ function whenItExisted({ memory, remember }: DocumentView, { capture, address }:
                 args: () => ({ capture }),
                 then: ({ written: attested }) => remember({ attested }),
               }),
+              ...cameBeneath(memory, "archive_save"),
             }),
           ]),
-      ...(memory.attested === null ? [] : [cameOf(memory.attested)]),
     ),
   );
 }
@@ -160,6 +169,8 @@ function whoIssued(view: DocumentView, { document, capture }: HeldDocument): Vie
       }),
       act(OPS.determineAuthority, {
         label: "screen.document.authority-act",
+        // Refused where it is another member's to say, it names them.
+        names: (member) => called(member),
         args: ({ typed }) => {
           const [issuer, otherOrigins] = [typed("issuer").trim(), linesOf(typed("other-origins"))];
           if (issuer !== "" && otherOrigins.length > 0) return { missing: "screen.document.authority-one" };
@@ -279,29 +290,36 @@ function matches(view: DocumentView, { document, grade: { rests } }: HeldDocumen
 /** Where the document came from, as members say: a later word stands beside an earlier one, and takes nothing away. */
 // canon:20yswe — Declare where a document came from and whether its route can be shown
 export function cameFrom(view: DocumentView, { document }: HeldDocument): View {
-  return view.offers(OPS.declareOrigin)
-    ? section(
-        "screen.document.came-from",
+  if (!view.offers(OPS.declareOrigin)) return together();
+  return section(
+    "screen.document.came-from",
+    state(
+      view.readings.origins,
+      ({ systems }) =>
         form(
           field({
             name: "origin",
             label: "screen.document.origin-system",
             help: "screen.document.origin-help",
-            takes: "line",
+            takes: { one: systems.map(({ system, name }) => ({ value: system, words: called(name) })) },
+            choices: "menu",
           }),
           act(OPS.declareOrigin, {
             on: document,
             label: "screen.document.origin-act",
-            args: ({ typed, reason }) => {
-              const system = typed("origin").trim();
-              return system === "" ? { missing: "screen.document.origin-needed" } : { document, system, reason };
+            args: ({ chosen, reason }) => {
+              const system = chosen("origin");
+              return system === null || system === ""
+                ? { missing: "screen.document.origin-needed" }
+                : { document, system, reason };
             },
           }),
           layout("note", said("screen.document.origin-says")),
         ),
-        { means: "screen.document.came-from-means" },
-      )
-    : together();
+      { none: ({ systems }) => systems.length === 0, empty: empty("screen.document.origin-none") },
+    ),
+    { means: "screen.document.came-from-means" },
+  );
 }
 
 // ---- who may see it ----
@@ -400,7 +418,9 @@ function sharing(view: DocumentView, one: Confided): View {
                 ? { missing: "screen.document.share-none" }
                 : { documents: [one.document], projects, reason };
             },
-            then: () => remember({ confiding: null, listedOn: [] }),
+            then: ({ written: each }) => {
+              if (allDone(each)) remember({ confiding: null, listedOn: [] });
+            },
           }),
           leaveIt(view),
         ),
@@ -445,7 +465,9 @@ function handingOn(view: DocumentView, { document }: Confided): View {
           const to = typed("hand-to").trim();
           return to === "" ? { missing: "screen.project.member-needed" } : { documents: [document], to, reason };
         },
-        then: () => remember({ confiding: null, handle: null }),
+        then: ({ written: each }) => {
+          if (allDone(each)) remember({ confiding: null, handle: null });
+        },
       }),
       leaveIt(view),
     ),
@@ -458,7 +480,8 @@ function handingOn(view: DocumentView, { document }: Confided): View {
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 function confided(view: DocumentView, one: Confided, standings: Parameters<typeof projectNamed>[1]): View {
   const { document, holder, limitedTo, mayOpen } = one;
-  const { confiding } = view.memory;
+  // Once it is kept to some projects, picking the first of them is over.
+  const confiding = view.memory.confiding === "limit" ? null : view.memory.confiding;
   if (holder === null) return layout("small", said("screen.document.share-nobody"));
   if (holder !== view.me?.member)
     return layout("small", said({ key: "screen.document.share-holder", values: { holder } }));
@@ -509,9 +532,65 @@ function confided(view: DocumentView, one: Confided, standings: Parameters<typeo
   );
 }
 
-/** Keeping it to the project it was opened from; or, of one that is kept to some, what its holder may do. */
+/** Whether it came by a public way, as far as it says so itself. Such a one is never kept to some projects. */
+const isPublic = ({ address, grade: { rests } }: Pick<HeldDocument, "address" | "grade">): boolean =>
+  address !== null || rests === "fetched" || rests === "archived" || rests === "page";
+
+/** Picking the projects it is to be kept to, among those the member has joined, since they would else lose it themselves.
+ *  Nothing is ticked beforehand. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-function whoSees(view: DocumentView, { document, limitedTo }: HeldDocument): View {
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+function limiting(view: DocumentView, document: string): View {
+  const { memory, readings, remember } = view;
+  if (memory.confiding !== "limit")
+    return layout(
+      "acts",
+      press({
+        key: "limit",
+        label: "screen.document.limit-to",
+        means: "screen.document.limit-to-means",
+        does: () => remember({ confiding: "limit" }),
+      }),
+    );
+  return state(readings.ownProjects, (own) => {
+    const joined = own.filter(({ position, active }) => position !== "invited" && active !== false);
+    return form(
+      layout("note", said("screen.document.limit-to-says")),
+      joined.length === 0
+        ? empty("screen.document.limit-none")
+        : field({
+            name: "limit-to",
+            label: "screen.document.limit-which",
+            takes: { any: joined.map(({ project, name }) => ({ value: project, words: called(name) })) },
+            choices: "plain",
+          }),
+      layout(
+        "acts",
+        joined.length === 0
+          ? null
+          : act(OPS.limitToProjects, {
+              on: document,
+              label: "screen.document.limit-to",
+              reason: "asked",
+              args: ({ ticked, reason }) => {
+                const projects = ticked("limit-to");
+                return projects.length === 0
+                  ? { missing: "screen.document.share-none" }
+                  : { documents: [document], projects, reason };
+              },
+              then: () => remember({ confiding: null }),
+            }),
+        leaveIt(view),
+      ),
+    );
+  });
+}
+
+/** Keeping it to the project it was opened from, or to those the member picks; that this can't be, of one that is public;
+ *  or, of one that is kept to some, what its holder may do. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+function whoSees(view: DocumentView, held: HeldDocument): View {
+  const { document, limitedTo } = held;
   const { within } = view.address;
   if (limitedTo !== null)
     return state(view.readings.confided, ({ each: [listed] }) =>
@@ -521,8 +600,10 @@ function whoSees(view: DocumentView, { document, limitedTo }: HeldDocument): Vie
             one === undefined ? together() : confided(view, one, standings),
           ),
     );
+  if (isPublic(held)) return layout("small", said("screen.document.limit-public"));
+  if (!view.offers(OPS.limitToProjects)) return together();
   return within === null || !isProject(within)
-    ? layout("small", said("screen.document.limit-from-project"))
+    ? limiting(view, document)
     : together(
         layout("note", said("screen.document.limit-says")),
         act(OPS.limitToProjects, {

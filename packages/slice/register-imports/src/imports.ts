@@ -34,6 +34,7 @@ import {
   besideOf,
   type Confirmed,
   filesHeld,
+  placed,
   placeRefused,
   reasonRefused,
   type Stated,
@@ -412,11 +413,12 @@ function toReadAgain(state: State, ctx: CallContext, asked: AgainArgs) {
 export async function againRun(
   state: State,
   ctx: CallContext,
-  asked: AgainArgs,
+  { stated: given, ...rest }: AgainArgs,
 ): Answered<
   C.RegisterImport,
   "arguments_malformed" | "not_a_session" | "capability_missing" | "import_unknown" | "reading_under_way" | AgainRefused
 > {
+  const asked = { ...rest, stated: placed(given) };
   const first = toReadAgain(state, ctx, asked);
   if (!first.ok) return first;
   const misplaced = await placeRefused(state, ctx, asked.stated);

@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RuleUnshown } from "@civicsmith/slice-case-check-forms";
 import { actToldApart } from "@civicsmith/slice-norm-answers";
-import { datedFactOf, dateGiven, type Event, eventListed } from "@civicsmith/substrate-time";
+import { datedFactOf, dateGiven, type Event, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import { isAnotherDay } from "./ended.ts";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
@@ -17,10 +17,15 @@ import type { State } from "./state.ts";
 const dayOf = (one: Event) => dateGiven(one) as DateTime | null;
 const isOff = ({ putOff, status }: Event): boolean => putOff || status === "canceled" || status === "postponed";
 /** Whether an event as one sight has it can't be so beside what the project's own papers give: it was off to one of them
- *  alone, or its day lies wholly before or after theirs. */
+ *  alone, or its day lies wholly before or after theirs. A day that no paper was found to give is no paper's that could
+ *  disagree, and the case tells none that could be disagreed with. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-export const isAnother = (own: Event, other: Event): boolean =>
-  isOff(own) !== isOff(other) || isAnotherDay(dayOf(own), dayOf(other));
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function isAnother({ given }: State, own: Event, other: Event): boolean {
+  if (isOff(own) !== isOff(other)) return true;
+  const isGiven = [own, other].every((one) => !isDayUnfound(given.time, given.whole(), one));
+  return isGiven && isAnotherDay(dayOf(own), dayOf(other));
+}
 /** Whether all that a sight has of an event beside what the project's own papers say stands in documents that the case
  *  carries, as one limited to another project that a finding cites knowingly: then no record that isn't shown disagrees. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -52,7 +57,7 @@ export function isEventApart(
   const id = event as Id<string>;
   const [own, other] = [eventListed(time, ownSightOfRules(state, project), id), eventListed(time, sight, id)];
   if (own === null || other === null) return false;
-  const isApart = isAnother(own, other) && !isCarried(state, sight, own, other, carried);
+  const isApart = isAnother(state, own, other) && !isCarried(state, sight, own, other, carried);
   return isApart || isActApart(state, sight, project, event, carried);
 }
 /** The same of the act of a determination, by any attestation that counts, as an act is judged. */

@@ -251,7 +251,7 @@ export type CitedStandard = {
 };
 
 /** One occurrence of an obligation a leg rests on: the duty in words, who owes it and to whom, when it is due as held,
- *  before that day or after it (`null` where that is undetermined, and where it never fell due: its law or order ended
+ *  before that day or after it (`null` where that is undetermined, or the passage cited was found not to give it, and where it never fell due: its law or order ended
  *  first, or its event was canceled), and the documents of the case its rule and its starting date are held in. `ended`:
  *  that its law or order ended before it fell due, so that `due` is `null`: the last day in force, a local day
  *  (YYYY-MM-DD), `exact`, or the latest it may be; and the documents of the case that show it, none where what shows it

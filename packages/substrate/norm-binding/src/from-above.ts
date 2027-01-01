@@ -32,8 +32,9 @@ export type AskedOf = {
   readonly without: ReadonlySet<string>;
 };
 
-/** Whether what a body issued of the kind holds for its parts: a policy, a commitment being one, or a law; no standard,
- *  and nothing that a court or an agency decided. */
+/** Whether what a body issued of the kind binds it by that, and holds for its parts: a policy, a commitment being one, or a
+ *  law; no standard, and nothing that a court or an agency decided. */
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
 // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
 export const isCarried = ({ kind }: Pick<Norm, "kind">): boolean => kind !== "standard" && !isDecision(kind);

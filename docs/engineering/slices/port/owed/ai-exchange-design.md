@@ -337,3 +337,259 @@ Of the 17:
 4. These are built and tried on stored replies first, as far as that goes. A run needs new questions and Bob's yes.
 
 **The records:** `ed700608b1e2d80ccfd13fabcd78ba72ee9fda660c7ddbee68fcff1ae13199f3`, with the digests of the questions, which are used and no longer fresh.
+
+## 18. What the mends showed (31 December 2026)
+
+`gpt-6-luna`, exchange-5, rules `trial-2`, by item [1328](../../../../harvest/rulings/1328.md): 40 new questions on invented matters. The blind answers agreed with all 20 keys for tables, and for evidence with 535 of 537 papers; one question was mended for the other two and seven papers made plainer, and somebody new answered what had changed as the keys do.
+
+| Test | First answer | At the end | The step | What was settled beforehand |
+|---|---|---|---|---|
+| `table_recipe` | 14 of 20 | 16 of 20 | What came out, beside the question: 3 mended, 1 spoiled | It joins at 16, and the step stays |
+| `hard_sides` | 14 of 20; 24 of 537 papers wrong | 14 of 20; 21 wrong, 1 in 26 | "Both" asked again: 3 papers mended, 0 spoiled | It falls short (16, and 1 in 60). The step stays for whenever the job is taken up |
+
+**Tables:** three of the four misses take the wrong one of two columns, and one only calls a column of names a note, where the recipe itself is right.
+
+**Evidence:** the arguable words are no longer what does the harm: six of the 21 wrong papers are in claims that have one. 13 are in two questions where a figure has to be taken from another and compared (signatures handed in, struck out and needed; a bill and what was paid on it). The program adds figures of one kind that stand together, and subtracts none; Luna left such papers out, or gave them as both. The six on what an owner owes are "both" even after the second asking.
+
+**What follows** (item [1330](../../../../harvest/rulings/1330.md)): tables are the fourth job. Evidence gets no further round of mends; Bob has the choice between a stronger AI and leaving it out (`q15c4wbxh`). The way of asking stays as it is until then, so that the same questions are still a fair test for another model.
+
+**The same evidence questions to `claude-haiku-5-5`,** asked alike (items [1331](../../../../harvest/rulings/1331.md), [1332](../../../../harvest/rulings/1332.md)): 17 of 20 right, and 3 of 537 papers wrong, 1 in 179. So evidence joins as the fifth job. Its three misses are papers that say nothing of the claim and were given a side; one of them Luna had wrong too. Asking "both" again mended 2 papers and spoiled none. It took the two questions with subtractions without a fault. At the other four jobs it hasn't been asked in the new way. The records of both: `3a4dd4409e1d30d8a1e9411a3b220efd81cb5667cf2944850724029d84ad464c`.
+
+**The records of Luna's run:** `9744e0d3f23b70c9ae78285c3f63a72dbdfcf9caaa453aeeb335b8c26e3b2e81`, with the digests of the questions, the briefs and the scripts. The driver's branch is `claude/arch38-exchange`.
+
+## 19. For the jobs that come next: faults of form, and one thing too many
+
+*Decided by the session (item [1315](../../../../harvest/rulings/1315.md)), 31 December 2026, by Arch #38, after Bob asked in chat what can be done about both. Nothing of it is tried yet, and a trial needs his yes. The first five jobs are built without it; it is taken up with the jobs that follow.*
+
+It rests on the readers' reasons for the 140 answers of `claude-haiku-5-5` that were right but not in the form asked for, and the 78 that misled, all got in the old way. The kinds are sorted by one reading of the first line of each reason, so the counts are rough.
+
+**Faults of form**
+
+| Kind | About | What meets it |
+|---|---|---|
+| A quote cut short, a word of it changed, or a day, name or figure in the sentence that its quote doesn't hold | 45 | Sentence numbers in place of quotes, for jobs that write prose too. The program looks for each day, name and figure of a sentence in the sentences it cites, and names what is missing |
+| A capture asked for an address that nobody found; a passage named as read that wasn't opened | 15 | The program drops such a request, and fills in by itself what was read |
+| A sentence too many, or something added that nobody asked for | 25 | One field for each thing asked; the program counts the sentences, and what is over goes back once, to be shortened. It cuts nothing by itself |
+| Slips in copying a page's picture, poor Spanish, unclear wording | 55 | No one means. Some is the question's fault and some the model's limit |
+
+**One thing too many:** something related is reported that doesn't meet the definition. In `link_case` a paper that only mentions the matter was called an answer to the case six times in ten. In this order:
+1. **Each report is borne out by a sentence,** and the program makes the label from it, as in evidence. The question isn't "is this an answer?" but "which sentence takes up what was said?" Where none is named, nothing is reported.
+2. **The exclusions stand beside the choice,** after the papers too, and "nothing" is said to be a whole and frequent answer.
+3. **The program rejects what it can prove wrong,** such as a passage set against itself where two are asked for.
+4. **Each report is asked about once more, alone and neutrally,** as with "open" and "both". It isn't told as a doubt (§14). Whether it does here what it did there isn't known.
+5. **Another model looks at the reports alone,** if 1 to 4 aren't enough: Luna leaves things out rather than invent them.
+6. **Words for one model** come last ([`protocols.md`](protocols.md)).
+
+*Tradeoff:* an AI held to report less misses more, and nobody sees what is missed. So a job is held strictly where a false report would mislead, and loosely where a member looks through suggestions anyway. Both faults are counted apart in every trial.
+
+## 20. What a strong model shows (31 December 2026)
+
+`claude-opus-5-6` through Claude Code, by item [1334](../../../../harvest/rulings/1334.md): each question one fresh asking, without tools, in the words that the others had.
+
+| The new way | Opus | Luna | Haiku |
+|---|---|---|---|
+| Evidence, of 20 (papers wrong, of 537) | 20 (0) | 14 (21) | 17 (3) |
+| Tables, of 20 | 19 | 16 | not asked |
+| A rule beside the record, of 20 | 17 | 19 | not asked |
+| Two editions, of 10 | 10 | 9 | not asked |
+
+| 32 old tests, those without tools or pictures in which Luna or Haiku fell short three times in ten or oftener | Opus | Luna | Haiku |
+|---|---|---|---|
+| By the program's count, of 320 | 316 | 247 | 230 |
+
+**Whether it could have known the answers** (Bob asked in chat, 31 December 2026): no way was found. It ran in an empty folder, without tools, memory or skills, and nothing it was sent holds a key. Claude Code itself adds some general lines to each asking (the day, the machine, whose session it is), none of them on the questions.
+
+**How far it can be trusted.** The questions and keys were written and checked by workers that are the same model, so its score is flattered. The old tests were chosen for where the other two were weak. Nobody has read Opus' sentences; reading took 20 answers from Luna and 32 from Haiku. Another account wasn't asked, since it needs tools. Luna's figures for a rule and for editions are from earlier versions of the exchange.
+
+**Its eight misses:**
+- **Three are a flaw of our form.** Every verdict on a rule was right, but where an exception decides, two facts of the record are needed: that the case is one of the exception, and what was done. The form asks for one sentence, Opus gave the first and the key wants the second. *Decided by the session (item 1315):* the form takes every sentence that the verdict rests on, and a member sees them all.
+- **Two left out a field** whose content stands in the sentence beside it. The program can fill it.
+- **One mislabeled a column that the recipe doesn't use,** as Luna had. What doesn't change the outcome isn't asked for, or isn't counted.
+- **One raised what the key says is nothing,** and Haiku had raised the same. The key is to be looked at.
+- **One is its own:** it went by a table's headings.
+
+**So a strong model is the yardstick for our own work:** where it fails, the question, the key or the form is suspected first, and what it finds is mended for every model.
+
+**Two cheap models, and a strong one only where they differ.** By the stored answers to the evidence test: Luna and Haiku agree on 515 of 537 papers, of which one is wrong. They differ on 22, in 7 of the 20 questions; Opus is right on all 22, Haiku on 20, Luna on 2. So the arrangement would have had 1 paper wrong, at a fraction of Opus' use. It was reckoned from whole answers, on one set, and not run so. It gives the third stage (§1) its trigger: a difference, and not a doubt.
+
+**The records:** `6351fa333eca232fefd888d9c7d301a7ddec66b2ef4b9f66000ffc4086316c5f`, `1791b48768b9afcf04cfdc740e8638b70ad64574b397642152d66e97946f0ab5`, `05249b70d3beed75b747774eb3c81411537a2db288354700e96ee65eff453b5b`.
+
+## 21. Where our questions are biased, and how new ones are made (31 December 2026)
+
+*Bob, item [1337](../../../../harvest/rulings/1337.md): no further rounds "until we've refined the sample questions to be non-biased". What follows was counted by a script over the invented questions of the runs of items 1323, 1326 and 1328; no AI was asked. The remedies are decided by the session (item [1315](../../../../harvest/rulings/1315.md)).*
+
+**What is biased**
+
+| Bias | What shows it | What it does |
+|---|---|---|
+| **One mind wrote and checked everything.** Workers that are Opus wrote the questions and the keys, and others that are Opus answered them blind | The brief: where the checker differed or doubted, the question was mended or made plain | What Opus reads differently was taken out before anybody was tested. Opus' score is flattered, and by how much isn't known. Another model that reads a paper otherwise is called wrong |
+| **Every question is made up alike** | Evidence: each of 60 questions has exactly one paper that is "both", and always papers on each side. A rule: each of 30 has exactly one "open" point. Editions: each of 10 has exactly one sentence moved, one gone and one new | The commonest real cases were never asked: nothing speaks against the claim, nothing at all is found, nothing is open. Whether an AI invents something there isn't known. The steps that ask "open" and "both" again were tried only where there is always exactly one |
+| **Arguable questions were made plain** | The same brief | Real records are arguable. The marks tell how an AI does on tidied ones |
+| **New questions copy the old ones' form and mix** | The brief: "The mix of easy and hard is like the old set's" | A lean in the first ten is carried into all that follow |
+| **The old tests set beside Opus were picked** for where Luna or Haiku was weak | §20 | That comparison favors Opus |
+
+So the figures of §16 to §20 stand as what happened on these questions. They don't show how the models rank, nor how often each would be right for a member.
+
+**How new questions are made**
+
+1. **A program draws the make-up by lot** before anybody writes: how many papers fall on each side, how many points are open, how many sentences moved, each from none upward, and in which place. The writer writes to the draw. The draw is kept.
+2. **Where a key can be worked out, a program works it out,** and no mind decides it: the outcome of a table's recipe, the days between two dates, what was done to a text whose second edition the program itself made from a list of edits.
+3. **Where a key is a judgment** (evidence, a rule's exception, whether two wordings say the same), it counts only once a person has judged it without seeing the key. A worker's blind answer finds slips and is no proof.
+4. **A question on which fair readers differ stays in,** marked so before any AI is asked. Each fair answer counts as right, and such questions are counted apart.
+5. **Real public texts where they can be had,** for the matter and the wording; invented ones for traps that a real text doesn't offer. The two are counted apart.
+6. **Nothing is mended after an answer is seen,** but for a proven slip, and then for every model, with the result before and after.
+7. **Opus isn't ranked** beside other models on judgments whose keys no person has made.
+
+**When they are good enough to ask for a run:** the make-up is as drawn, the worked-out keys come from the program, and people's blind judgments have been set beside the keys, with each difference looked into. Bob's 18 blind judgments are the first of these. How many more are needed, and from whom, follows from how far his differ from the keys, and is put to him then.
+
+*Tradeoff:* people's judgments are slow, so sets with judgments stay small and their figures rough, while tables and editions can grow at no cost.
+
+**The program that draws them is built** (in the store: `7d4ed725aa550ff0fed00df2d0d9a51946a2c8a66bc609fe957947cc10df8386`; `draw.py`, `editions.py`, `tables.py`, `check.py`). It was tried on invented examples alone, and nothing of it has gone through the driver of a run.
+
+| Test | What the program settles | What stays a judgment |
+|---|---|---|
+| Tables | The rows, the question, the recipe and what comes out | Nothing, but for four kinds of question that only the words of the instructions keep to one answer; they stand at the head of `tables.py` |
+| Two editions | Same, moved, gone, new, changed by a value | Reworded in other words, and changed by a word |
+| Evidence, a rule | How many of each kind, and where | Every key |
+
+*What it costs in trueness, known now:* the questions about tables come from templates, so they are stiffer than a member's own words and test loose wording less. And a small set holds the cases where nothing is to be found oftener than life does, so its overall figure is no rate: the kinds are told apart.
+
+**Further leans of the old questions, found while building it:** two editions always had equally many sentences, and the first and last were never touched; evidence always had 26 to 28 papers; a table's first column was always the one with the row's number, and 49 of 50 questions kept 4 to 8 rows, never none and never all.
+
+**The first matter for them is collected,** held back like every fresh set (in the store: `cc4f7e1961b6f4e24d480d01a11ce63304dbded1af08155924083f32f84e48dd`, with the generator as mended by it, which goes before the digest above): 10 official texts for two editions and 10 public tables, one draw of each with its keys, and the address of each source. The texts were taken by a drawn place in the publisher's own list. In the tables every name of a firm, a group or a person is invented, since made-up rows would otherwise say untrue things of real ones; sentences that name a person are left out.
+- **12 of its wordings wait for a person's judgment** (reworded, or changed by a word); the rest is settled by program.
+- **Leans that remain:** a worker chose the kinds of text and three of the tables, and tightened the rule for a fit sentence after reading some; the sources lean to government prose, Oakland and California; "changed" falls mostly on sentences with figures, and four of the ten editions have no changed sentence.
+
+## 22. What Bob's blind judgments show (31 December 2026)
+
+Bob judged 18 of the questions used so far without seeing the keys. They had been picked for being tricky, and not drawn by lot, so none of these figures is a rate.
+
+| Of 14 papers for or against a claim, the same answer as | the key | Bob |
+|---|---|---|
+| Bob | 9 | |
+| Opus | 14 | 9 |
+| Haiku | 11 | 6 |
+| Luna | 8 | 4 |
+
+With the other four questions Bob agrees with the key on 11 of 18.
+
+**What it shows**
+1. **Opus and the keys are one mind.** Wherever Bob differs from the key on a paper, Opus has the key's answer. Whether the key or he reads better can't be told from this; that the two weren't independent can.
+2. **Two keys were wrong,** and both had been counted against Opus. In one, a list leaves something unexplained that he would want raised, and the key said that nothing was there; Opus and Haiku had raised it. In the other, a rule doesn't apply because of its exception: he asks only for the fact that shows the exception, as Opus had given, and the key wanted the other fact alone.
+3. **Three of the five papers hang on one word of the claim** ("morning", "on time", "shorter"). All three models took the narrow reading without a sign that there is another. So a member who means the wide one gets a wrong label and isn't warned.
+4. **On two papers he and the key differ without such a word.** They are set aside and count for nobody, since one judgment against another settles nothing.
+
+**What follows,** *decided by the session (item [1345](../../../../harvest/rulings/1345.md)):*
+1. The two keys are mended. Where an exception decides, the fact that shows the exception is what is needed; what was done may stand beside it and isn't asked for. That takes the place of what §20 decided on its first three misses.
+2. The five papers were set aside until he had looked at them again (below). No figure of §16 to §20 is reckoned anew but for the one named there: they stand under §21.
+3. A key that is a judgment needs a person who answers blind, and a second look at what differs (below).
+4. **What a word of a claim means is the member's to say, and not the AI's to guess.** An AI that was asked for second readings named them where there are none (§17), so it isn't asked. When a member changes the label of one paper because they mean a word otherwise, they can say so in the claim's remarks, and the other papers are then judged again by it. To be drawn on paper with evidence's act (`nr48trbre`).
+
+**His second look** (item [1347](../../../../harvest/rulings/1347.md)). He then saw the key, the models' answers and the session's thinking beside his own, and settled all seven differences: his answer counts on three, the key's on four. So 15 of the 18 keys stand.
+
+| Of 14 papers, right by what he settled | |
+|---|---|
+| Opus, and the key | 13 |
+| Haiku | 10 |
+| Bob's first answers | 10 |
+| Luna | 7 |
+
+1. **The keys were better than his first answers made them look:** one of 14 papers was wrong, a loan paid within its days of grace, which counts as on time. Opus shares that mistake with the key, and so do Haiku and Luna. In the run of §18 to §20 that makes one paper more wrong for each: Opus 1 of 537, Haiku 4, Luna 22. Haiku stays within 1 in 60.
+2. **A mistake that every model makes shows only to a person who answers blind.** Asking models where they differ would never have found it.
+3. **A person's first answer isn't a key either.** One of his was a misreading of the claim. What makes a key is the blind answer and then the second look, with reasons on both sides. The second look isn't blind, and leans to what is argued there.
+4. **One person in two steps might do** where two people were asked for. He has settled it otherwise (item [1350](../../../../harvest/rulings/1350.md)): evidence and rules wait until he and one other judge, and the next run is on tables and editions alone.
+
+## 23. What Opus shows of the new questions (31 December 2026)
+
+`claude-opus-5-6` through Claude Code, exchange-5, rules `trial-2`, by item [1353](../../../../harvest/rulings/1353.md): the ten questions on tables and the ten on two editions that were drawn by lot (§21), each once; 29 askings, no money.
+
+| | By the key | By what a member would get |
+|---|---|---|
+| Tables, of 10 | 7 | 10 |
+| Two editions, of 10 | 5, and 10 without the 12 sentences that a person has yet to judge | the same |
+
+**Every miss but those 12 is ours.** Among the questions were a table of which no row fits, tables of which only one or two parts matter, two editions that are the same word for word, and editions of uneven length. Nothing was made up where there was nothing to find.
+
+**What it shows of our design**
+1. **The kinds of columns cost right answers and tell a member nothing.** All three misses on tables are one column called a party where the key has a category, or a category where it has a note. No recipe used the difference, and the two words overlap (a conference's name, an agency that owns a rack). *Decided:* the program settles by itself what is a day, a sum, a number or an identifier. Of words there is one kind. The AI is asked for a column's kind only where the program can't tell and the recipe uses the column. A recipe is scored by what comes out.
+2. **"Which conferences does the table have?" can't be answered well.** The recipe's nearest is every row as it stands, so a member gets 27 lines with 11 names. The key says the same, and is wrong for a member. *Decided:* a recipe can give each name once; in the drawn questions the template is mended.
+3. **The scorer failed a right answer** because a sentence copied from the paper has the word "criminal". So every model would have been marked down for it. A flaw notice stands on `found/ai-gate`.
+4. **Showing the result was of no use to Opus:** nine askings of nine changed nothing. It stays for cheap models, which it helped (§18), and is a third of the cost of a strong one. So it is a setting of the model, and not of the job.
+5. **Two editions are nearly settled by the program:** 179 of 179 sentences beside the 12 were right. What is left to an AI is whether a word matters. The set tells good models from bad ones only by that.
+
+**What it doesn't show:** what a cheap model does; tables larger than 31 rows; questions in a member's own loose words, since these come from templates.
+
+**The records:** `fc37fa6c8dfe5d5497bffa37f81618552603b25dae09af8e15198c3d2417499e`. The questions are used and no longer fresh; new ones cost nothing to draw.
+
+## 24. Conditions in place of marking rows, and loose words (31 December 2026)
+
+`claude-opus-5-6` by item [1353](../../../../harvest/rulings/1353.md), 24 newly drawn questions on tables, 108 askings, no money. In the form "conditions" the AI sees no rows: only the title, and of each column its heading, what the program found it to hold, its range and its different values. It says by which conditions rows are kept, and the program applies them ([`ai-large-jobs.md`](ai-large-jobs.md)).
+
+| | Tables up to 30 rows | Tables of 200 to 2,000 rows |
+|---|---|---|
+| Marking each row | 12 of 12 | can't be asked |
+| Conditions | 12 of 12 | 12 of 12 |
+| Conditions, the question in looser words | 12 of 12 | 12 of 12 |
+
+**What it shows**
+1. **Conditions are sound,** and the size of a table no longer matters: 2,000 rows cost what 30 do. For the 12 long tables marking rows would have shown about twenty times as much.
+2. **Nothing is lost by not asking for the kinds of columns** (§23).
+3. **The questions no longer tell a strong model from a perfect one.** They are too easy for that, and the looser wordings came out tidy.
+4. **Scoring by the outcome alone lets luck pass.** With one condition dropped from the right answer, 11 of 28 still came out the same, and where no row is kept nearly any recipe does. One of Opus' own answers was right only so: it kept four lines that sum up others, which had no name to list.
+
+**Decided by the session** (item [1315](../../../../harvest/rulings/1315.md))
+1. Tables over the limit of 60 rows are asked by conditions; until now they were refused. Small ones follow once a cheap model has been tried on both.
+2. A recipe counts as right where it comes out right on the table and on several others that a program draws after the same pattern. So luck doesn't pass, and another way to the same answer does.
+3. A line that sums up others is told by its form too (one cell filled, a word such as "in all"), and not only by its sum.
+4. **The program says back to the member, in plain words, what the recipe does:** which rows, which limits and whether they are included, and what is given. It writes that from the recipe, and no AI does. That is the member's protection where their words could be taken in two ways.
+
+**Not tried:** a column of words with more than 40 different values, where names have to be read; conditions joined by "or"; and many sums and groups. They come next, with Opus alone.
+
+**The records:** `c7764b35dd449081c282dd1c919b8d44ba991bd8d4952ee459b1349b12a1baf2`.
+
+## 25. Whether a changed word matters: Bob's judgment of 12 sentences (31 December 2026)
+
+He judged them blind on a private page: would a reader learn exactly the same from both? Eight had been written as "changed by a word" and marked so in the key, and one more by a value of direction; three as "the same in other words".
+
+| Of the 11 that he answered | The same answer as Bob |
+|---|---|
+| The key | 3 |
+| Opus | 8 |
+
+- **The key was wrong on six.** The writer had changed one word for another of the same meaning ("ended" and "closed", "increased" and "raised") and called it a change. Opus and Bob both read them as the same. So four of the five answers of Opus that the key had marked wrong (§23) are right; the fifth hangs on one of the two below.
+- **On two he sees a change where Opus sees none** ("voluntarily" and "willingly"; a sentence turned from what a judge allows to what influences a judge's conduct).
+- **On one he saw none where there is one:** cross members "perpendicular" to a wall became "parallel" to it. Opus and the key have the change. *Read by the session as overlooked, for him to overturn.*
+
+**What it shows of the design**
+1. **"Reworded or changed" is no question with one answer** where one word stands for another of nearly the same meaning. Asking for it as a fact makes a key, a model and a member disagree over nothing.
+2. **What is worth an AI's work is what a member overlooks:** a word that turns the sense around, hidden in a long sentence.
+
+**Decided by the session,** item [1355](../../../../harvest/rulings/1355.md):
+1. For each sentence whose words differ, the member always sees the words that differ. That is the program's, and a fact.
+2. The AI answers one thing more: what a reader would now do or believe otherwise, in one short line, or nothing. What it names comes first in the list; the rest is shown as "worded otherwise". It is a proposal, and hides nothing.
+3. In a test only those count that are plain: a value, a direction, a "not", who does it, "may" and "shall". A word for a near synonym is counted for nobody.
+4. The form as built ("reworded", "changed") stays until this one is tried with Opus.
+
+*Tradeoff:* the member reads a line more for each changed sentence, and nobody tells them that a synonym is safe to skip.
+
+## 26. Harder questions on tables (31 December 2026)
+
+`claude-opus-5-6` by item [1353](../../../../harvest/rulings/1353.md): 24 newly drawn questions on tables of 30 to 3,000 rows, in the form "conditions" (§24) and in everyday words; 81 askings, no money. An answer counts as right where it comes out right on the table and on five others drawn after the same pattern.
+
+| Of 8 each | Right |
+|---|---|
+| Names that have to be read, such as the schools among up to 400 payees | 7, with 1,600 of 1,600 names sorted right |
+| Conditions joined by "or" or "neither ... nor", or a limit on a group's result | 8 |
+| Sums, counts and firsts by group, in order, the first few only | 8 |
+
+**The one miss is our form's:** three conditions came as a flat list, where the form wants a list of lists. Read as one group they are right. *Decided:* the program takes a flat list as one group, since that has only one meaning; the form is worded so that the outer list is plain.
+
+**The scoring is sound:** of 118 small slips made on purpose, 18 pass on the table itself and none on all six; all 47 other ways to write a right recipe pass. One name sorted wrongly often doesn't show in the outcome, so names are counted beside it.
+
+**One slip of ours was found:** a question said "by department" where its key goes by vendor. It was put right and asked anew; its first answer isn't counted.
+
+**So this form is what the table job is to be built on,** with "read", "or" and a limit on a result. What it can't say yet: how many different names there are; averages and shares; the largest by a number within each group; the first few of each group; one column against another; groups that have none.
+
+**What the set is fit for:** a first sieve of cheap models. Not for ranking good ones: Opus is at the top of it, eight of a kind are few, and Opus wrote the everyday wording. Whether Luna and Haiku are asked it is before Bob as `qy9vwbswm`.
+
+**The records and the set:** `26280b56e5be6c8827d5366f2001cb938407b96eb21328da36ce68ccb83544e9` (its README says how another model is asked).

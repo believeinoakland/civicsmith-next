@@ -7,7 +7,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { recordImposition } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordImposition } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { askForDate, relateEvents } from "@civicsmith/substrate-time";
@@ -256,10 +256,18 @@ export const Cases = casesObject({
       const until = { start: bound("2019-01-01", code), end: bound(LAST, code) };
       const undated = await normIn(w, code, { kind: "policy", citation: "Harbour rules 10", issuer, period: until });
       await repeals(w, seen, undated, await eventOn(w, vote, "2023-01-01"));
+      // One that is sold, which the board took on by a resolution of its own.
+      const sold = await known(await normIn(w, own, { ...standard(), period: from(own) }, 1), own);
+      const taking = { kind: "policy", citation: "Harbour rules 11", issuer, period: until };
+      await w.done("ann", recordAdoption, {
+        ...{ norm: sold, body: null, act: { norm: await normIn(w, code, taking) }, takes: { whole: true } },
+        ...{ cites: first(code), from: { date: "2020-01-01" }, reason },
+        detail: { edition: "2020", localAmendments: [], mode: "by_reference" },
+      } as never);
       const legs = [
         await rule("Harbour rules 6", gazette),
         await rule("Harbour rules 7", letter),
-        await known(await normIn(w, own, { ...standard(), issuer, period: from(own) }, 1), own),
+        sold,
         await imposed("Harbour rules 8", await theirs(w, "Order 8", "2023-01-01", TIPS)),
         await imposed("Harbour rules 9", seen),
         undated,

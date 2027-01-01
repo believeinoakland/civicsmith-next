@@ -397,10 +397,19 @@ function citing({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>
     ),
     edit.passagesFor === null
       ? null
-      : state(asked(readings.passages), ({ lanes, documents }) => {
+      : state(asked(readings.passages), ({ lanes, documents, tally, unread }) => {
           const hits = lanes.flatMap((lane) => (lane.searched && lane.of === "passages" ? lane.hits : []));
+          // canon:5bp3ng — Absence at one level is not evidence of absence at the next
+          const whole =
+            !unread && tally?.allSearched === true && lanes.every((lane) => lane.searched && lane.looked === "whole");
           return hits.length === 0
-            ? empty("screen.bias.passages-none")
+            ? empty(
+                whole
+                  ? "screen.bias.passages-none"
+                  : lanes.some((lane) => lane.searched)
+                    ? "screen.bias.passages-none-found"
+                    : "screen.bias.passages-unsearched",
+              )
             : layout(
                 "sheet",
                 ...hits.map((hit) => {

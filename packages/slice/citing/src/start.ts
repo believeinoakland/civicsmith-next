@@ -3,7 +3,7 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { registerWordsForgetter } from "@civicsmith/kernel-work";
+import { registerLeftWords, registerWordsForgetter } from "@civicsmith/kernel-work";
 import { armQuestions, registerQuestionWake } from "@civicsmith/slice-question-keeping";
 import { registerSuggestedVersions } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
@@ -14,7 +14,7 @@ import { concludeRun } from "./concluding.ts";
 import * as D from "./declare.ts";
 import { divideRun } from "./dividing.ts";
 import { expungeRun } from "./expunging.ts";
-import { forgetVersionWords } from "./free-words.ts";
+import { forgetVersionWords, takeLeftWords } from "./free-words.ts";
 import { groupRun } from "./grounds.ts";
 import { clearRun } from "./hunches.ts";
 import { noticedRun, producer } from "./items.ts";
@@ -42,6 +42,7 @@ export const startCiting: typeof C.startCiting = (start) => {
     ["slice/question-reading", () => registerSuggestedVersions(start.reading, suggestedReader(state))],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/work", () => registerWordsForgetter(start.work, forgetVersionWords(state))],
+    ["kernel/work", () => registerLeftWords(start.work, takeLeftWords(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, citationsConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, newerConsumer(state))],
   ];

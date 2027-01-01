@@ -80,7 +80,7 @@ export const Cases = casesObject({
       const fields = {
         ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, ...none, reviews: null, focus: null },
         ...{ performance: { act: "post the award", moneyFacts: [], reaches: [] }, source, exceptions: [] },
-        trigger: { kind: "event", eventKind: "award", entity: office, onlyWhere: null },
+        trigger: { kind: "event", eventKind: "award", entity: office },
         due: { basis: "window", date: day("2026-02-28") },
       };
       const { obligation } = await wrote(w, declareObligation, { fields, clause: "§ 2: shall post each award" });

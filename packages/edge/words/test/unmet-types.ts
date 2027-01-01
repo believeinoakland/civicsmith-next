@@ -131,6 +131,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "GatewayProviderMalformed",
       "KeyDoor",
       "Keyholder",
+      "LastingKeyState",
       "OtherProvider",
       "OwnAiNameMalformed",
       "PlaceMalformed",
@@ -230,6 +231,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkbookRefusal",
     ],
   },
+  "found/ai-exchange": {
+    between_packages: ["Ended", "FormRepair", "Later", "Purpose", "Repair", "Shape", "SourceRepair", "Way"],
+  },
   "found/ai-gate": {
     between_packages: [
       "AnswerField",
@@ -260,6 +264,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "VersionOther",
       "WordsTold",
     ],
+  },
+  "found/ai-jobs": {
+    names: ["JobName"],
+    shape: ["CameOut"],
   },
   "found/calc": {
     between_packages: [
@@ -1142,6 +1150,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "kernel/work": {
     starting: [
+      "LeftWordsRegistered",
       "RouteRegistered",
       "RunQuestionsRegistered",
       "RunReadsRegistered",

@@ -210,17 +210,19 @@ export type SweepsConsumer =
   /** Runs the sweeps that are due. */
   // canon:39a4cx — Keep named requests and ratified sweeps running
   | "gathering-sweep"
-  /** Goes on with runs that waited for a listing page's safety check or for a capture, and notes since when a sweep is
-   *  held at its ceiling. */
+  /** Goes on with runs that waited for a listing page's safety check or for a capture, notes since when a sweep is held
+   *  at its ceiling, and asks the hold on the whole team of what an AI wrote of a document expunged since. */
   // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
   | "sweep-findings";
 
 /** Takes what is given; registers with `slice/standing-acts` the kind `sweep` and the words of a proposal; with fetch
  *  what a sweep covers; with provenance and the log who may see a sweep; with withholding a forgetter
  *  (`registerDocumentForgetter`), by which each run that names a document expunged names it no longer, and keeps no
- *  words of one whose file alone goes; with work what removes an AI's words for good (`WordsForgetter`); registers its
- *  consumers (`SweepsConsumer`) and the producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle,
- *  or refuses. Called once by the composition root, at startup, after `startOperations` of `slice/operations`. Nothing
+ *  words of one whose file alone goes, and by which why it was proposed to watch it goes, but for an AI's own words,
+ *  with why another member set them aside: expunged as confidential, those stay while any hold stands in the team; with
+ *  work what removes an AI's words for good (`WordsForgetter`); registers its consumers (`SweepsConsumer`) and the
+ *  producers of `SWEEPS_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the
+ *  composition root, at startup, after `startOperations` of `slice/operations`. Nothing
  *  here fetches, writes or stops anything in a call made for a member who is away.
  *
  *  What it tells of its kind: a sweep's fields are its `SweepFields`; it has a title and no description; it names no
@@ -744,9 +746,10 @@ export const declineStanding: Op<
 /** A position in the feed below. Positions only increase, and are no count. */
 export type ProposedWordsPosition = Branded<number, "ProposedWordsPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns each time that an AI's words in
- *  what it had proposed went, once something its run had read was expunged, while a litigation hold stood, or could not be
- *  asked, in order, once however many it took, for the package that keeps the holds: what the hold was asked of (`over`,
- *  `null`, since any hold in the team covers them), the ground, by whom and when. What a member expunges of a proposal
+ *  what it had proposed went, once something its run had read, or what it proposed to watch, was expunged, while a
+ *  litigation hold stood, or could not be asked, in order, once however many it took, for the package that keeps the
+ *  holds: what the hold was asked of (`over`, `null`, since any hold in the team covers them), the ground, by whom and
+ *  when. What a member expunges of a proposal
  *  `standingWordsExpungedUnderHold` of `slice/standing-acts` tells. `next` is the position to read after: the one given
  *  where nothing followed. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

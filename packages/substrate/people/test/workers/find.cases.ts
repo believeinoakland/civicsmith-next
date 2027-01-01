@@ -69,7 +69,7 @@ const counted = (w: World, ask: Partial<CountAsk> = {}, ctx: CallContext = w.ctx
 /** Pat and Kim, a claim that the two are one, and a fact of Pat's; each read from the document given and recorded a
  *  second after the one before. */
 async function held(w: World, doc: string) {
-  const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+  const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "P. Lee")];
   w.clock.advance(1000);
   const claim = await wrote(w, claimIdentity, {
     a: pat,
@@ -277,7 +277,7 @@ export const Cases = casesObject({
     const [early, late, hidden] = [document(w), document(w), document(w, true)];
     await dated(w, early, "2015-03-01");
     await dated(w, late, "2016-03-01");
-    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "P. Lee")];
     const office = await entity(w, "office", "Town Clerk");
     const basis = { passage: onPage(hidden) };
     const a = await line(w, pat, office, { basis, valid: days("2014-01-01", "2015-12-31") });

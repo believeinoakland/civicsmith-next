@@ -39,6 +39,7 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
+  EndUnknown,
   NotAMember,
   NotThePlacer,
   OpenThemeProposal,
@@ -63,11 +64,12 @@ import {
   THEME_ID,
   THEME_PLACEMENT_WORK,
   type ThemesArgs,
+  type ThemesOfArgs,
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Aside, isToldOf, standingFor, wordsTold } from "./placed.ts";
-import { membersRemoved } from "./removed.ts";
+import { membersRemoved, themesLeft } from "./removed.ts";
 import {
   fold,
   heldBound,
@@ -675,4 +677,22 @@ export async function readThemeRun(
     },
     removed: membersRemoved(state, ctx, args.theme),
   });
+}
+
+/** The themes that a document was placed in or proposed for by a placement that nobody ended, by the first of each; and after
+ *  them those that something placed of it went from with a passage, since a theme alone tells that. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export async function themesOfRun(
+  state: TiesState,
+  ctx: CallContext,
+  { document }: ThemesOfArgs,
+): Answer<{ readonly themes: readonly ThemeId[] }, ArgumentsMalformed | EndUnknown> {
+  if (!state.sees(ctx, document, new Map())) return refuse("end_unknown");
+  const stands = state.standing();
+  const placed = state
+    .rows(sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document} AND ended IS NULL ORDER BY seq`)
+    .filter((row) => isToldOf(ctx, row) && stands(document, placedAt(row)));
+  const all = [...placed.map((row) => text(row.theme)), ...themesLeft(state, ctx, document)];
+  return accept({ themes: [...new Set(all)] as ThemeId[] });
 }

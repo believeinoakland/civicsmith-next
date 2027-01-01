@@ -1198,7 +1198,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  While a litigation hold covers the step, the confidential ground waits, and the other three go on. A step placed in
  *  a project is covered by a hold on that project; any other, while any hold stands, whatever project it was taken in; and
  *  so is why an AI proposed it, which no member made theirs, with why that was set aside: beneath words named it bars the
- *  act where the caller is told it, and else stays, shown to nobody, and nothing says so.
+ *  act where the caller is told it, and else stays till no hold stands, shown to nobody, and nothing says so.
  *  Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

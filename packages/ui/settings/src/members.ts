@@ -60,6 +60,7 @@ import {
   maySaid,
   oneMember,
   read,
+  removedSaid,
   standing,
   votesFor,
   votesSaid,
@@ -67,7 +68,8 @@ import {
   whoseBallot,
 } from "./one-member.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, done, handed, line, memberNamed, space, type Turned, turning, waysTo } from "./parts.ts";
+import { AT, asked, done, handed, line, memberNamed, space, type Turned, turning, waysTo } from "./parts.ts";
+import { tiesAsked } from "./ties.ts";
 
 type Reads = Partial<AdministratorReads> & {
   /** The member asked about, as every member may see them. */
@@ -164,6 +166,10 @@ const openVotes = (view: Members): View =>
 const ballotRow = (view: Members, one: AdministratorBallot): RowParts => {
   const who = whoseBallot(one);
   const isMember = one.kind === "administrator_removal" || "member" in one.candidate;
+  const made = read(view, "invitations");
+  // canon:zypght — An administrator's unused invitation stops working once somebody else becomes an administrator
+  const stopped =
+    !isMember && made.is === "read" && made.value.some((invited) => hasStopped(invited) && invited.cover === who);
   return {
     key: `${one.kind}-${isMember}-${who}`,
     mark: withIcon("clock"),
@@ -177,11 +183,16 @@ const ballotRow = (view: Members, one: AdministratorBallot): RowParts => {
             args: () => ({ candidate: { cover: who } }),
             then: ({ written: standing }) => view.remember({ agreed: standing }),
           }),
-    says: waiting(one),
+    says: together(waiting(one), stopped ? layout("small", said("screen.members.link-dead")) : null),
   };
 };
 
 // ---- invitations ----
+
+/** Whether it was to make an administrator and is over unused before its time: withdrawn, or by somebody else's becoming
+ *  one, which the record doesn't tell apart here. */
+const hasStopped = ({ administrator, state: stands }: Pick<InvitationEntry, "administrator" | "state">): boolean =>
+  administrator && stands === "withdrawn";
 
 const invitationRow = ({
   invitation,
@@ -200,7 +211,9 @@ const invitationRow = ({
   words: [
     strong(called(cover)),
     space,
-    tag(codeWord("authority", stands)),
+    hasStopped({ administrator, state: stands })
+      ? tag("screen.members.invitation-stopped")
+      : tag(codeWord("authority", stands)),
     member === null ? null : [space, said("screen.members.joined-as"), space, memberNamed(member)],
   ],
   beneath: line(
@@ -215,6 +228,9 @@ const invitationRow = ({
     maySaid({ active: true, administrator, capabilities }),
     stands === "open" ? together(said("screen.members.works-until"), space, moment(expiresAt)) : null,
   ),
+  says: hasStopped({ administrator, state: stands })
+    ? layout("small", said("screen.members.invitation-stopped-says"))
+    : null,
   end: stands === "open" ? act(OPS.withdrawInvitation, { args: () => ({ invitation }) }) : null,
 });
 
@@ -283,6 +299,8 @@ const throughWebsite = (view: Members): View => {
     "screen.members.by-themselves",
     together(
       layout("note", said("screen.members.by-themselves-says")),
+      // canon:cxqzk2 — Enabling the key or link warns once that anyone let through sees shared work
+      layout("note", said("screen.setup.let-in-sees")),
       memory.ended === null ? null : done(memory.ended),
       fold(
         "join-link",
@@ -478,6 +496,7 @@ const everyone = (view: Members): View => {
     // canon:hd52ne — One administrator is enough
     count === 1 ? layout("note", said("screen.members.one-administrator")) : null,
     state(all, ({ given }) => roster(view, given, counted(given))),
+    view.memory.removed === null ? null : removedSaid(view.memory.removed),
     openVotes(view),
     section("screen.members.invitations", invitations(view)),
     inviting(view),
@@ -507,6 +526,15 @@ const seen = (one: MemberFacts): View =>
     ["screen.members.expertise", expertiseSaid(one)],
     ...(one.cover === null ? [] : [["screen.members.cover", called(one.cover)] as const]),
   ]);
+
+/** Whoever was looked up. That no member has the handle is an answer, and nothing that could not be read. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const lookedUp = ({ readings }: Members): View => {
+  const facts = asked(readings.facts);
+  return facts.is === "refused" && facts.refusal.code === "member_absent"
+    ? empty("screen.members.unknown")
+    : state(facts, seen);
+};
 
 const lookUp = (view: Members): View =>
   together(
@@ -541,6 +569,8 @@ export const members: Screen<Reads, Memory> = {
   memory: {
     reset: null,
     leaving: null,
+    ties: null,
+    removed: null,
     invitation: null,
     invited: 0,
     administrator: null,
@@ -551,7 +581,7 @@ export const members: Screen<Reads, Memory> = {
     past: [],
   },
   // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
-  asks: ({ subject }, { leaving }, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+  asks: ({ subject }, { leaving, ties }, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const standings = (projects: readonly string[]) =>
       projects.map((project) => look(OPS.projectStanding, { project }));
     return {
@@ -563,6 +593,7 @@ export const members: Screen<Reads, Memory> = {
             identity: look(OPS.identitySettings, {}),
             ballots: look(OPS.administratorBallots, {}),
             linksUsed: look(OPS.administratorLinksUsed, { member: null }),
+            ...((subject ?? ties) !== null && { ties: tiesAsked(subject ?? ties) }),
             ...(leaving !== null && {
               pauses: each(look(OPS.memberPauses, { member: leaving }), ({ items }) =>
                 standings([...new Set(items.flatMap(({ project }) => (project === null ? [] : [project])))]),
@@ -585,7 +616,7 @@ export const members: Screen<Reads, Memory> = {
             const one = given.find(({ member }) => member === subject);
             return one === undefined ? empty("screen.members.unknown") : oneMember(view, one, counted(given));
           })
-        : state((view.readings.facts ?? { is: "waiting" }) as Reading<MemberFacts>, seen),
+        : lookedUp(view),
     );
   },
 };

@@ -34,8 +34,8 @@ const PSEUDONYM: ConsentTo = { detail: "pseudonym", audience: "public" };
 /** Answers at the door as whoever holds a secret. */
 const answer = (w: World, given: object, address = "192.0.2.50") =>
   w.atDoor("answer_as_source", { secret: SECRET, ask: null, answer: "withdraw", ...given }, address);
-const agreed = (w: World, one: string, to: ConsentTo, given = at(w.clock.now()), who: CallerName = "ann") =>
-  w.done(who, recordConsent, { source: one, to, given, evidence: WORDS });
+const agreed = (w: World, one: string, to: ConsentTo, given = at(w.clock.now())) =>
+  w.done("ann", recordConsent, { source: one, to, given, evidence: WORDS });
 const tookBack = (w: World, one: string, of: ConsentTo | "everything", given = at(w.clock.now())) =>
   w.done("ann", recordWithdrawal, { source: one, of, given, evidence: WORDS });
 const shown = async (w: World, one: string, audience: "team" | "public" = "public", who: CallerName = "bo") =>
@@ -297,7 +297,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const { one, entry } = await known(w);
-    const about = await agreed(w, one, show(entry), undefined, "bo");
+    const about = await agreed(w, one, show(entry));
     const all = await w.done("bo", recordWithdrawal, {
       source: one,
       of: "everything",

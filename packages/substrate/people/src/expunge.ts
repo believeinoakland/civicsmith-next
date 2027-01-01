@@ -23,7 +23,7 @@ import { factRow, factView, namesReader } from "./people.ts";
 import { KEPT, KEPT_OF_CONTACT, type Kept, type KeptIn, keepRemoved } from "./removed.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import type { PeopleState } from "./state.ts";
-import { CONTACT, IDENTITY_CLAIM, SOURCE_LINK, SOURCE_LINK_REPLACED } from "./tables.ts";
+import { CONTACT, IDENTITY_CLAIM, SOURCE_LINK, SOURCE_LINK_READ, SOURCE_LINK_REPLACED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -111,8 +111,13 @@ function removingOf(
     const replaced = state.rows(
       sql`SELECT version, sight, made_at FROM ${SOURCE_LINK_REPLACED} WHERE link = ${key.link}`,
     );
+    const isRead = state.rows(sql`SELECT 1 AS h FROM ${SOURCE_LINK_READ} WHERE link = ${key.link} LIMIT 1`).length > 0;
     return {
-      removals: [{ table: SOURCE_LINK, key }, ...(replaced.length > 0 ? [{ table: SOURCE_LINK_REPLACED, key }] : [])],
+      removals: [
+        { table: SOURCE_LINK, key },
+        ...(replaced.length > 0 ? [{ table: SOURCE_LINK_REPLACED, key }] : []),
+        ...(isRead ? [{ table: SOURCE_LINK_READ, key }] : []),
+      ],
       links: [row, ...replaced],
       pair,
     };

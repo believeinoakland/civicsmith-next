@@ -24,7 +24,7 @@ import {
   type SourceEnded,
   stateKnownOn,
 } from "@civicsmith/substrate-obligations";
-import { datedFactOf, dateGiven, type EventId, eventListed } from "@civicsmith/substrate-time";
+import { datedFactOf, dateGiven, type EventId, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
@@ -73,7 +73,8 @@ function endFound(
   const dated = (event: EventId): { readonly at: Place; readonly last: string | null } | null => {
     const by = eventListed(time, sight, event)?.attestations.find(({ governs }) => governs)?.by;
     const fact = by !== undefined && "datedFact" in by ? datedFactOf(time, sight, by.datedFact) : null;
-    if (fact === null) return null;
+    // By a paper found not to give the day nothing shows it.
+    if (fact === null || fact.inText === false) return null;
     const { document, extent } = fact.passage;
     return { at: { document, extent: extent as Extent }, last: lastOf(fact.value as unknown as DateTime) };
   };
@@ -193,10 +194,16 @@ function dayHere({ given }: State, day: string | null): DateTime | null {
   const its = { value: day, precision: "day", zone: typeof zone?.value === "string" ? zone.value : "UTC" };
   return day === null ? null : (its as unknown as DateTime);
 }
-/** The day that an event gives to what is dated by it, to a sight; `null` for none. */
+/** Whether an event has a day to a sight that no paper was found to give. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const isUngiven = ({ given }: State, sight: CallContext, event: string): boolean => {
+  const its = eventListed(given.time, sight, event as Id<string>);
+  return its !== null && isDayUnfound(given.time, sight, its);
+};
+/** The day that an event gives to what is dated by it, to a sight; `null` for none, and for one that no paper gives. */
 const eventDay = ({ given }: State, sight: CallContext, event: string): DateTime | null => {
   const its = eventListed(given.time, sight, event as Id<string>);
-  return its === null ? null : (dateGiven(its) as DateTime | null);
+  return its === null || isDayUnfound(given.time, sight, its) ? null : (dateGiven(its) as DateTime | null);
 };
 /** The one day that a duty was due to a sight, `null` for none, counted from what set it running as
  *  `substrate/obligations` counts it, but answered at once. */
@@ -271,9 +278,13 @@ function toldApart(
     return known.ok && known.value?.state === "met";
   });
   const [mine, its] = [whenOf(own), whenOf(all)];
-  const isMoved = isAnotherDay(mine, its);
+  // As `dutyBehind` has it: a day that no paper gives is another's beside none.
+  const isGiven = event === null || [own, all].every((sight) => !isUngiven(state, sight, event));
+  const isMoved = isGiven && isAnotherDay(mine, its);
   const [due1, due2] =
-    isMoved || by === null ? [null, null] : [own, all].map((sight) => dueTo(state, sight, held.value.fields, by));
+    isMoved || !isGiven || by === null
+      ? [null, null]
+      : [own, all].map((sight) => dueTo(state, sight, held.value.fields, by));
   const told = [
     // Nor is any to one met in time; and one less exact, within which the other lies, tells nothing otherwise.
     !isMet && isOtherwise(endIn(own), endIn(all)),

@@ -72,7 +72,13 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, registerRunReads, wordsForgetters } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  leftWordsTakers,
+  registerRunReads,
+  wordsForgetters,
+} from "@civicsmith/kernel-work";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, ENTITIES_PACKAGE, startEntities } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -383,6 +389,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     blind,
     /** What this package gave to remove an AI's words, once something the run had read is expunged. */
     forget: wordsForgetters(work)[0]?.forget ?? assert.fail("nothing was given that removes them"),
+    /** What it gave to take what a hold kept of them. */
+    takeLeft: leftWordsTakers(work)[0]?.take ?? assert.fail("nothing was given that takes what is left"),
     rows,
     untold,
     lines,

@@ -47,7 +47,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     }),
   },
   source_links_of: {
-    purpose: "Read the links between a source and a person. The assistant is always answered none.",
+    purpose: "Read whether links are held between a source and a person. The assistant is always answered none.",
     args: record("The source or the person, never both.", {
       source: orNull(text("The source's id; null where a person is given.")),
       person: orNull(text("The person's entity id; null where a source is given.")),

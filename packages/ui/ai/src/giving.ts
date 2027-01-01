@@ -27,6 +27,7 @@ import {
   moment,
   type Phrase,
   press,
+  type Reading,
   said,
   strong,
   together,
@@ -34,6 +35,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
+import { type KeyStore, keyFirst, type Lasting, type LastingBegun, lacksKey } from "./lasting.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   doubtShown,
@@ -77,10 +79,12 @@ export type Giving = {
   readonly way: string;
   readonly key: { readonly form: SecretForm; readonly account: AiAccount } | null;
   readonly signIn: SignInShown | null;
+  /** The giving of the team's own key to its Cloudflare account, where an administrator began that here. */
+  readonly lasting: LastingBegun | null;
   readonly before: Answer<"finishSignIn">["before"] | null;
   readonly tested: Answer<"testConnection"> | null;
 };
-export const NOT_BEGUN: Giving = { way: "", key: null, signIn: null, before: null, tested: null };
+export const NOT_BEGUN: Giving = { way: "", key: null, signIn: null, lasting: null, before: null, tested: null };
 
 /** What is connected: a plan for an owner, or an account again; and what the page does once something came of it. */
 export type Connected = {
@@ -90,6 +94,10 @@ export type Connected = {
   readonly again: AiAccount | null;
   /** The accounts that this copy's deployment names for the owner, `null` where it can name none. */
   readonly federated: Answer<"ownersAi">["federated"];
+  /** How the team's key store stands, by which alone an AI's key can be entered, here or at the gateway. */
+  readonly keyStore: Reading<KeyStore>;
+  /** Whether the reader is an administrator, who alone sets the key store up. */
+  readonly administers: boolean;
   readonly giving: Giving;
   readonly remember: (some: Partial<Giving>) => void;
   /** Goes to the page of an account that was just made. */
@@ -390,8 +398,18 @@ export function givingShown(connected: Connected, known: Known, suggested: strin
   const ways = plan.ways.filter((way) => offeredTo(way, connected));
   const [first] = ways;
   const way = ways.length === 1 ? first : ways.find((one) => one === giving.way);
-  const limits = way === undefined ? [] : limitsFor(way);
-  return form(
+  const { keyStore, administers } = connected;
+  // Without the team's own key no AI's key can be kept, nor looked for where a member entered it: that comes first.
+  const comesFirst =
+    (way === "key" || way === "key_at_gateway") && lacksKey(keyStore)
+      ? keyFirst(keyStore.value, {
+          begun: giving.lasting,
+          begin: (lasting) => remember({ lasting }),
+          administers,
+        } satisfies Lasting)
+      : null;
+  const limits = way === undefined || comesFirst !== null ? [] : limitsFor(way);
+  const step = form(
     giving.before === null || giving.before === "nothing"
       ? null
       : layout("note", said("screen.connect-ai.before"), space, said(codeWord("ai-accounts", giving.before))),
@@ -439,6 +457,15 @@ export function givingShown(connected: Connected, known: Known, suggested: strin
             ),
           ),
         ]),
-    way === undefined ? null : byWay(way, connected, known),
+    way === undefined || comesFirst !== null ? null : byWay(way, connected, known),
   );
+  // Its own form sends the key elsewhere, so it stands outside this one.
+  return comesFirst === null
+    ? step
+    : layout(
+        "stack",
+        step,
+        comesFirst,
+        giving.lasting === null ? null : layout("small", said("screen.connect-ai.lasting-leaves")),
+      );
 }

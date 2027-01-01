@@ -105,9 +105,16 @@ const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape"
 const counted = <V extends string | number>(name: string, value: V): V | number =>
   typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
 
+/** The name of a field that an owner found wrong, as the owner's form has it, where the list has one: the path by which
+ *  the program knows a field is no word of a member's. */
+function fieldNamed(owner: OpDescription["owner"] | null, field: string): Said | string {
+  return owner === null ? field : orItself(keyOf(`refusal.field.${shortOf(owner)}.${field}`), field);
+}
+
 /** The sentence that tells a refusal's fact. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 function factSaid(fact: RefusalFact, opOwner: OpDescription["owner"] | null): Said {
+  if (fact.name === "field" && typeof fact.value === "string") return told("field", fieldNamed(opOwner, fact.value));
   if (fact.code === undefined)
     return told(
       fact.name,

@@ -26,6 +26,7 @@ import {
   frictionOf,
   heldOnPhone,
   mayBeStep,
+  mayGoUnsaid,
   neverUndoneHere,
   notTheirs,
   shownWeight,
@@ -51,6 +52,9 @@ type Standing = {
   /** The refusal; the op that refused, the act's own or a step's; and whether nothing was changed, which is not so once
    *  a step was done. */
   refused: { readonly came: RefusalCame; readonly op: OpDescription | null; readonly whole: boolean } | null;
+  /** Whether a step was done that leaves something behind. Where the act is done too, a new standing takes this one's
+   *  place. */
+  partly: boolean;
   unreached: boolean;
   missing: Phrase | null;
   receipt: { readonly by: string; readonly at: string } | null;
@@ -70,6 +74,7 @@ const begun = (): Standing => ({
   foresight: { is: "none" },
   look: 0,
   refused: null,
+  partly: false,
   unreached: false,
   missing: null,
   receipt: null,
@@ -112,6 +117,8 @@ export type ActDesk = {
   readonly redraw: () => void;
   /** After an act was answered: everything the screen reads is read again. */
   readonly settled: (op: string) => void;
+  /** The same after an act that was not done though a step of it was; what the member typed in secret stays. */
+  readonly reread: (op: string) => void;
   readonly sessionOver: () => void;
   readonly signedIn: (device: SignsIn, opens: string | null) => void;
   readonly signedOut: () => void;
@@ -368,6 +375,14 @@ export class Acts {
           ]
         : []),
       ...(at.refused === null ? [] : [this.#refusal(at.refused.op, options, at.refused.came, at.refused.whole)]),
+      // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
+      ...(at.partly && !at.busy
+        ? [
+            element("p", { class: "cs-state", "data-state": "failed", role: "alert" }, [
+              sayIt("screen.shell.act-partly"),
+            ]),
+          ]
+        : []),
       ...(at.cut === null
         ? []
         : [
@@ -630,11 +645,31 @@ export class Acts {
     this.#desk.redraw();
   }
 
+  /** Sends an act. Where something in the page breaks, that is a defect and is thrown on, but the member is told. */
+  // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
   async #send(key: string, op: OpDescription, options: AnyActOptions): Promise<void> {
     const at = this.#at(key);
     if (at.busy) return;
+    try {
+      await this.#sending(key, at, op, options);
+    } catch (error) {
+      at.busy = false;
+      // Once the act was answered, what is said of it stands in the place of this.
+      if (this.#standing.get(key) === at) {
+        at.refused = { came: { code: "failed" }, op: null, whole: false };
+        this.#desk.pressed(op.name, false);
+        this.#desk.sound("refused");
+        if (at.partly) this.#desk.reread(op.name);
+      }
+      this.#desk.redraw();
+      throw error;
+    }
+  }
+
+  async #sending(key: string, at: Standing, op: OpDescription, options: AnyActOptions): Promise<void> {
     const asks = asksOf(op, options, at);
     at.refused = null;
+    at.partly = false;
     at.unreached = false;
     at.receipt = null;
     at.itemsRefused = [];
@@ -664,8 +699,10 @@ export class Acts {
         args = await options.first(
           args as never,
           made.given,
-          this.#stepping(() => {
+          this.#stepping(mayBeStep, ({ weight }) => {
             whole = false;
+            // A step on the ground of the member's own settings leaves nothing they would look for.
+            if (weight !== null && (weight.rung !== null || weight.ground !== "own_settings")) at.partly = true;
           }),
         );
         dropped();
@@ -673,6 +710,7 @@ export class Acts {
       at.missing = missingIn(args);
       if (at.missing !== null) {
         at.busy = false;
+        if (at.partly) this.#desk.reread(op.name);
         return this.#desk.redraw();
       }
       came = await this.#desk.program.send(
@@ -685,11 +723,9 @@ export class Acts {
         await (options.next as (...given: unknown[]) => Promise<void>)(
           came.value,
           made.given,
-          this.#stepping(() => {}),
+          this.#stepping(mayGoUnsaid, () => {}),
         ).catch(unlessStopped);
     } catch (error) {
-      at.busy = false;
-      this.#desk.redraw();
       if (!(error instanceof Stopped)) throw error;
       ({ came, op: by } = error);
     }
@@ -727,7 +763,7 @@ export class Acts {
         break;
       }
     }
-    if (last !== null) await options.once?.(this.#stepping(() => {})).catch(unlessStopped);
+    if (last !== null) await options.once?.(this.#stepping(mayGoUnsaid, () => {})).catch(unlessStopped);
     at.busy = false;
     if (last !== null)
       return this.#came(key, at, { op, by: op, whole: true, args: last.args, refused, cut }, options, last.came);
@@ -738,15 +774,15 @@ export class Acts {
     this.#desk.redraw();
   }
 
-  /** Sends a step of an act, and stops the act where it was not done. */
+  /** Sends a step of an act, one that `may` be sent there, and stops the act where it was not done. */
   // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
-  #stepping = (wrote: () => void): SendStep =>
+  #stepping = (may: typeof mayBeStep, wrote: (op: OpDescription) => void): SendStep =>
     (async ({ name }: { readonly name: string }, args: unknown, bytes) => {
       const op = this.#desk.offers()?.get(name);
-      if (op !== undefined && !mayBeStep(op)) throw new Error(`${name} is an act of its own, never a step of another`);
+      if (op !== undefined && !may(op)) throw new Error(`${name} is an act of its own, never a step of another`);
       const came = await this.#desk.program.send(name, args, bytes ?? null);
       if (came.is !== "read") throw new Stopped(name, came, op ?? null);
-      if (op?.nature === "authored") wrote();
+      if (op?.nature === "authored") wrote(op);
       return came.value;
     }) as SendStep;
 
@@ -784,6 +820,7 @@ export class Acts {
       at.password = "";
       if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
       if (came.is === "refused" && by === op) options.refused?.(came.refusal);
+      if (at.partly) this.#desk.reread(op.name);
       this.#desk.pressed(op.name, false);
       this.#desk.sound("refused");
       return this.#desk.redraw();

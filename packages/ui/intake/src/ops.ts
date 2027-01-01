@@ -63,8 +63,8 @@ type Owned = Pick<
     | "verdictNotes"
   > &
   Pick<typeof safeViews, "askSafeView" | "askWaitingView" | "safeView" | "waitingView"> &
-  Pick<typeof authority, "projectStanding"> &
-  Pick<typeof content, "recordObservation"> &
+  Pick<typeof authority, "ownProjects" | "projectStanding"> &
+  Pick<typeof content, "myObservations" | "openObservation" | "recordObservation" | "withdrawObservation"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<
     typeof operations,
@@ -121,8 +121,8 @@ type Owned = Pick<
   Pick<typeof looks, "listLeads" | "readLead" | "recordLead" | "recordLeadLook" | "shareLead"> &
   Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
   Pick<typeof followReadings, "readFollowNow"> &
-  Pick<typeof entities, "entitiesByAlias"> &
-  Pick<typeof people, "linkSourceToPerson">;
+  Pick<typeof entities, "labelsOf" | "subjectsNamed"> &
+  Pick<typeof people, "linkSourceToPerson" | "readSourceLink" | "sourceLinksOf">;
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
@@ -145,7 +145,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   discardItems: opRef("discard_items"),
   draftSweep: opRef("draft_sweep"),
   dueSlate: opRef("due_slate"),
-  entitiesByAlias: opRef("entities_by_alias"),
   expungeDetail: opRef("expunge_detail"),
   expungeItem: opRef("expunge_item"),
   fetchingPauses: opRef("fetching_pauses"),
@@ -154,20 +153,24 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   follows: opRef("follows"),
   forgetSavedPassword: opRef("forget_saved_password"),
   gatekeeper: opRef("gatekeeper"),
-  giveUpTeamAccount: opRef("give_up_team_account"),
   givenBy: opRef("given_by"),
+  giveUpTeamAccount: opRef("give_up_team_account"),
   heldCaptures: opRef("held_captures"),
   heldDocument: opRef("held_document"),
   heldSuggestions: opRef("held_suggestions"),
   inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
   knocksTurnedAway: opRef("knocks_turned_away"),
+  labelsOf: opRef("labels_of"),
   linkSourceToPerson: opRef("link_source_to_person"),
   listLeads: opRef("list_leads"),
   looksFor: opRef("looks_for"),
   mayBeShown: opRef("may_be_shown"),
+  myObservations: opRef("my_observations"),
   namedRequests: opRef("named_requests"),
+  openObservation: opRef("open_observation"),
   openUploads: opRef("open_uploads"),
+  ownProjects: opRef("own_projects"),
   pauseFetching: opRef("pause_fetching"),
   plantRequest: opRef("plant_request"),
   projectStanding: opRef("project_standing"),
@@ -181,6 +184,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readLead: opRef("read_lead"),
   readNamedRequest: opRef("read_named_request"),
   readQuestion: opRef("read_question"),
+  readSourceLink: opRef("read_source_link"),
   readSweep: opRef("read_sweep"),
   readWatch: opRef("read_watch"),
   recordAnswer: opRef("record_answer"),
@@ -205,16 +209,18 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   setAsideDocuments: opRef("set_aside_documents"),
   setFrequency: opRef("set_frequency"),
   setGatekeeper: opRef("set_gatekeeper"),
-  setWatchEnd: opRef("set_watch_end"),
   settleConsent: opRef("settle_consent"),
+  setWatchEnd: opRef("set_watch_end"),
   shareLead: opRef("share_lead"),
   shownGenuineStated: opRef("shown_genuine_stated"),
   source: opRef("source"),
+  sourceLinksOf: opRef("source_links_of"),
   sourceLogins: opRef("source_logins"),
   sourcePartStanding: opRef("source_part_standing"),
   standingHolds: opRef("standing_holds"),
   stopAct: opRef("stop_act"),
   stopFollow: opRef("stop_follow"),
+  subjectsNamed: opRef("subjects_named"),
   sweepPassedOver: opRef("sweep_passed_over"),
   sweepRuns: opRef("sweep_runs"),
   sweeps: opRef("sweeps"),
@@ -228,5 +234,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   watches: opRef("watches"),
   whyBroughtIn: opRef("why_brought_in"),
   withdrawCaptureRequest: opRef("withdraw_capture_request"),
+  withdrawObservation: opRef("withdraw_observation"),
   withdrawSourceLogin: opRef("withdraw_source_login"),
 };

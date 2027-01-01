@@ -463,7 +463,8 @@ export const progressionOf: (calendar: Calendar, key: string) => Outcome<Definit
   progressionOfImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off and its new
+ *  presupposes; `anchor_undated`, the item it is timed from has no when, or a day that the
+ *  passage cited for it was found not to give (`isDayUnfound` of `substrate/time`); `anchor_postponed`, it was put off and its new
  *  day is not known (`Event.putOff` of `substrate/time`), so nothing is overdue for it; `calendar_undetermined`, the
  *  count on the calendar is undetermined; `basis_undetermined`, the definition's basis names a norm that the call
  *  may see, and whose force is undetermined; of one it may not see nothing is told, and the stage reads as with no norm
@@ -834,8 +835,8 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *  the day it states it was published, or by the whole span of those days where it states several. A case bears
  *  lateness out where everything belonging to it was met after the last day, on every reading of the dates; does not
  *  where anything was met by then; and otherwise cannot be told: where nothing belonging to it was placed, however long
- *  ago, since the team's placing nothing does not say that nothing appeared; where a date is missing or a band does not
- *  settle it; where the case is an event put off, whose day may be the old one; or where what was placed is dated
+ *  ago, since the team's placing nothing does not say that nothing appeared; where a date is missing or was found not to be in the
+ *  passage cited for it, or a band does not settle it; where the case is an event put off, whose day may be the old one; or where what was placed is dated
  *  before the case. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts

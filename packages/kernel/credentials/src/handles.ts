@@ -14,7 +14,7 @@ export const signIn: typeof C.signIn = authoredOp({
   name: "sign_in",
   classes: STRANGER,
   weight: OWN_SETTINGS,
-  parse: args.unknownArgs("handle", "password", "computer", "browser"),
+  parse: args.unknownArgs("handle", "password", "computer", "device", "browser"),
 });
 
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
@@ -94,6 +94,13 @@ export const issueRecoveryCodes: typeof C.issueRecoveryCodes = authoredOp({
 // canon:btggfk — Recovery codes
 export const recoveryCodesLeft: typeof C.recoveryCodesLeft = lookOp({
   name: "recovery_codes_left",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
+// canon:btggfk — Recovery codes
+export const twoHoldRecoveryCodes: typeof C.twoHoldRecoveryCodes = lookOp({
+  name: "two_hold_recovery_codes",
   classes: SESSION,
   parse: args.noArgs,
 });

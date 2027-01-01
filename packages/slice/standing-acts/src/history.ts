@@ -2,11 +2,17 @@
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { ActEntry, ActUnknown, OperationsPage, PositionMalformed } from "../contract.ts";
+import type {
+  ActEntry,
+  ActUnknown,
+  OperationsPage,
+  PositionMalformed,
+  wordsExpungedBy as WordsExpungedBy,
+} from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pauseNow } from "./pausing.ts";
 import { seenAct, seesDocument } from "./sight.ts";
-import { type ActsState, add, runIn } from "./state.ts";
+import { ActsState, add, runIn } from "./state.ts";
 import { ENTRY } from "./tables.ts";
 import { json, pageOf } from "./values.ts";
 
@@ -27,6 +33,14 @@ const entryOf = (row: Row): ActEntry =>
     did: String(row.did),
     ...json<object>(row.detail),
   }) as unknown as ActEntry;
+
+export const wordsExpungedBy: typeof WordsExpungedBy = (acts, act, since) =>
+  ActsState.of(acts)
+    .rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND did = 'words_expunged' ORDER BY n`)
+    .map(entryOf)
+    .find(
+      (one) => one.did === "words_expunged" && one.ground === "confidential" && Date.parse(one.at) >= Date.parse(since),
+    )?.by ?? null;
 
 /** More entries than one act's history comes to. An entry's place counts its act's in front, so that no two acts share
  *  one: the place of an entry met in one act would else tell its number, and so what was passed over, in another. */

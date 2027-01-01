@@ -11,7 +11,8 @@ import type {
   SheetCellExtent,
   SheetRangeExtent,
 } from "../contract.ts";
-import { cellAt, orderedRect, rangeCorners, readExtent } from "./extent.ts";
+import { cellAt, rangeCorners } from "./a1.ts";
+import { orderedRect, readExtent } from "./extent.ts";
 
 type Container = Exclude<ContainerKind, null>;
 

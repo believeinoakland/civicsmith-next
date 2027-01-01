@@ -1,5 +1,6 @@
 // Options proposed for a plan: asking for some, holding one apart, listing them, and a member's taking one up or setting
 // it aside. An act judges, waits for whatever only waiting answers, and judges again inside its transaction.
+import { readExtent } from "@civicsmith/found-passages";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems, RunId } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -70,11 +71,26 @@ function instructionsOf(state: State, run: RunId | null): readonly string[] | nu
   return run === null ? null : state.given.instructions(run);
 }
 
+/** What is proposed, with each passage that a date's basis cites as its place was read: the form a person reads is the
+ *  place's own, never words of whoever sent it. One that can't be read stays as it is, to be refused as it is judged. */
+// canon:ca9j12 — An extent names its kind and carries a form a person can read
+function placed(proposal: OptionProposal): OptionProposal {
+  const dates = proposal.states.dates.map((date) => {
+    const { basis } = date;
+    if (!("cites" in basis)) return date;
+    // What it cites is judged only later, and may be anything until then, or nothing.
+    const read = readExtent(basis.cites?.extent);
+    return read.ok ? { ...date, basis: { ...basis, cites: { ...basis.cites, extent: read.extent } } } : date;
+  });
+  return { ...proposal, states: { ...proposal.states, dates } };
+}
+
 export async function proposeRun(
   state: State,
   ctx: CallContext,
-  { request, proposal }: Proposed<OptionProposal>,
+  { request, proposal: given }: Proposed<OptionProposal>,
 ): Promise<Outcome<{ readonly proposal: WorkProposalId }, CodesOf<typeof C.proposeOption>, OffendingItems>> {
+  const proposal = placed(given);
   const first = judged(state, ctx, proposal);
   if (!first.ok) return first;
   const later = await supportLater(state, ctx, first.value.at, proposal.from);
@@ -166,7 +182,7 @@ export async function adoptRun(
     ];
     if (left.some(({ asked, given }) => given && !asked)) return refuse("arguments_malformed");
     if (left.some(({ asked, given }) => asked && !given)) return refuse("reason_missing");
-    return accept({ held, at, proposed: held.states, taken });
+    return accept({ held, at, proposed: placed(held.states), taken });
   };
   const landed = state.transact(ctx, (tx) => {
     const now = judge();

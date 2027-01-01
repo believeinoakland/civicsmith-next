@@ -463,9 +463,6 @@ export const INSTALL_SCREEN_WORDS = {
   "screen.install.unbound.network": {
     en: "A security scanner that only your organization's own computers can reach can't be connected yet.",
   },
-  "screen.install.unbound.key_store": {
-    en: "Your team can't store an AI key in its Civicsmith yet.",
-  },
   "screen.install.unbound.declined": {
     en: "No AI, and no web search by a key, since you declined leave for the way to AI. An update can add it.",
   },
