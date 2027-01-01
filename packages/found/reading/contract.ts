@@ -33,6 +33,7 @@ import type {
 import type { Sha256Hex, Source } from "@civicsmith/found-formats-container";
 import type {
   ActiveItem,
+  LinesPlaced,
   LinkWhy,
   Marker,
   NotAPdf,
@@ -477,12 +478,15 @@ export interface PdfWorkerAnswer {
     readonly page: number;
     readonly text: string;
     readonly unread: "no-text-recovered" | "page-unreadable" | "page-over-bound" | null;
+    /** Where the text's lines stand, as `LadderPage` has it; left out where it can't tell. */
+    readonly lines?: LinesPlaced;
     // canon:8ghvb1 — Undetermined is a first-class answer
     readonly undetermined: number | null;
   }[];
 }
 
-/** One line an OCR engine read: its text, its confidence, and the rectangle of the image it was read from. */
+/** One line of a page or a picture: its text, its confidence, and its rectangle. One that an OCR engine read has the
+ *  rectangle of the image it was read from; one of a PDF page's own text that which it stands in, and no confidence. */
 export interface OcrLine {
   readonly text: string;
   readonly confidence: Confidence;
@@ -688,8 +692,9 @@ export interface StructureRead {
  * One piece to store: its number, from zero, which makes storing it twice one storing; its units; the pages it speaks
  * for (none for a document without pages), whose earlier units it takes the place of; `kept`, the pages of the held
  * reading whose stored units stand, a reading of some pages alone naming the pages it leaves with its first piece;
- * `stood`, those of them asked for now in vain; the lines an OCR engine read on those pages, each with the rectangle of the image
- * it came from; the document's chain through this piece; what its readers could not read; what a PDF's reader noted in
+ * `stood`, those of them asked for now in vain; the lines read on those pages, each with its rectangle: those an OCR
+ * engine read, and, of a PDF's page, those of its own text that have a letter, all of them in the text's order, or none
+ * where the place of any isn't known or the page is of several units; the document's chain through this piece; what its readers could not read; what a PDF's reader noted in
  * a range after the first, whose notes are among the document's facts (one about the document whole is noted again with
  * each range); a piece of what the document holds beside its text, or its reader's refusal of the rest of it, `null`
  * where this piece has none: they come in order, the last with its `end`, a PDF's with the pages they are read with and
@@ -786,10 +791,12 @@ export interface FinishedReading {
 
 // ---- the rules, each on its own ----
 
-/** A page in hand: its text, and what its reader could not decode. */
+/** A page in hand: its text, where its lines stand, as the PDF reader gives it (`LinesPlaced`), and what its reader could
+ *  not decode. */
 export interface LadderPage {
   readonly page: number;
   readonly text: string;
+  readonly lines?: LinesPlaced;
   readonly undetermined: readonly Marker[];
 }
 
@@ -818,7 +825,7 @@ export interface MergedPages {
  * text marks and those it left out (`undetermined`), than tier 1 marked, and more glyphs; a tie keeps tier 1, and so does
  * a count tier 2 cannot tell (`null`). A page tier 1 read nothing of, and marked with no count, has failed on every
  * character found there, so any glyph of tier 2's wins it. A page won keeps what tier 1 said of
- * its pictures, which tier 2 does not read, and what its text says tier 2 failed on is marked, the caller marking
+ * its pictures, which tier 2 does not read, has its lines where tier 2 says, and what its text says tier 2 failed on is marked, the caller marking
  * what tier 2 left out. No page of tier 1's is dropped, and a
  * page tier 1 lacks is taken.
  */
@@ -827,7 +834,7 @@ export interface MergedPages {
 // canon:e9yzxn — Why a character count never promotes a page
 export const mergePdfWorker: (
   pages: readonly LadderPage[],
-  answer: readonly Pick<PdfWorkerAnswer["pages"][number], "page" | "text" | "undetermined">[],
+  answer: readonly Pick<PdfWorkerAnswer["pages"][number], "page" | "text" | "lines" | "undetermined">[],
 ) => MergedPages = mergePdfWorkerImpl;
 
 /** Why a page read from its picture was not merged. */

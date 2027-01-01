@@ -15,12 +15,13 @@ import type {
   StatedWhy,
   StepFailed,
 } from "../../contract.ts";
+import { placesOf } from "../rules/line-places.ts";
 import { mergePdfWorker, needsPdfWorker, picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
 import { emptyBeside, gathered, isReached, propertiesOf, restTaken } from "./beside.ts";
 import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
 import { failedWhy, landed, noFacts, refusedWhole, unreadBy } from "./settle.ts";
-import type { Hand, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
+import type { Hand, LinesAt, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
 
 const RANGE = readBounds.reading.pdf_range_pages.standard;
 const PAGES_MAX = readBounds.document.pages;
@@ -42,6 +43,10 @@ const boxesOf = (boxes: PageBoxes | null): StoredFacts["pageBoxes"] =>
   boxes.boxes.map(
     ({ mediaBox }, at) => [mediaBox, boxes.ofPage.flatMap((box, page) => (box === at ? [page] : []))] as const,
   );
+
+/** The box of a page, `null` where it isn't known. */
+const boxAt = ({ facts }: Reading, page: number): Rect | null =>
+  facts?.pageBoxes?.find(([, of]) => of.includes(page))?.[0] ?? null;
 
 /** The boxes known, with those of the pages a further range tells of: a page keeps the first told of it. */
 function withBoxes(known: StoredFacts["pageBoxes"], more: PageBoxes | null, pages: number): StoredFacts["pageBoxes"] {
@@ -137,6 +142,7 @@ async function landPages(
   const first = pages[0]?.page ?? 0;
   const kept: number[] = [];
   const reads: PageRead[] = [];
+  const places: LinesAt[] = [];
   const pictures: OpenPicture[] = [];
   const main = placed(reading.producers, mainProducer(reading, 1));
   const own = placed(reading.ways, { by: "layer", tier: 1 });
@@ -203,6 +209,8 @@ async function landPages(
     });
     reads.push(read);
     lines.push(read.line);
+    const its = page.lines == null ? [] : placesOf(page, read.units, boxAt(reading, page.page));
+    if (its.length > 0) places.push([page.page, its]);
     if (isPicture && ocr && why === "not-reached") opens(read.line.glyphs > 0, false);
   }
   const to = first + pages.length;
@@ -218,6 +226,7 @@ async function landPages(
     {
       units: reads.flatMap((read) => read.units),
       pages: reads.map((read) => read.record),
+      places,
       kept,
       notes,
     },
@@ -436,9 +445,11 @@ export async function takePages(
   if (encrypted) return onwards(besideOf(withFacts, range, at.from), at.from, null, true);
   // The pages from the first asked for, as far as they follow one another: any other is asked for in its turn.
   const pages: LadderPage[] = [];
-  for (const { page, text, undetermined } of range.text.pages) {
+  for (const [nth, { page, text, undetermined }] of range.text.pages.entries()) {
     const due = at.from + pages.length;
-    if (page === due && due < Math.min(total, at.from + at.count)) pages.push({ page, text, undetermined });
+    const lines = range.text.lines?.[nth] ?? null;
+    if (page === due && due < Math.min(total, at.from + at.count))
+      pages.push({ page, text, ...(lines !== null && { lines }), undetermined });
   }
   const known = besideOf(withFacts, range, at.from + pages.length);
   if (pages.length === 0)

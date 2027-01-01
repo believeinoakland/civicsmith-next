@@ -81,7 +81,7 @@ export type Way =
 /** A picture still to be read: its page's own text, which is at most a page number, with the producers and parts of
  *  that text, the page's marks and its pictures; and who this reading asked for the page before, and answered, as places
  *  in the state's list. `standing` says the page has a held reading, which stands where this one fails. */
-export interface OpenPicture extends LadderPage {
+export interface OpenPicture extends Omit<LadderPage, "lines"> {
   readonly regions: readonly Rect[] | null;
   readonly by: readonly number[];
   readonly ways: readonly number[];
@@ -197,6 +197,9 @@ export interface PdfBeside {
   };
 }
 
+/** A page, and the rectangle of each line of its own text that has a letter: its words are the page's unit's. */
+export type LinesAt = readonly [page: number, places: readonly Rect[]];
+
 /** A piece to store. `classify` says that its text is what a recognizer reads, and what of the document that is. */
 export interface StoredPiece {
   readonly n: number;
@@ -205,6 +208,7 @@ export interface StoredPiece {
   readonly kept: readonly number[];
   readonly stood: readonly PageStood[];
   readonly lines: readonly OcrLine[];
+  readonly places: readonly LinesAt[];
   readonly chain: StoredChain | null;
   readonly unread: readonly Unread[];
   readonly notes: readonly Note[];
@@ -370,7 +374,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/9";
+const FORM = "reading-state/10";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */
