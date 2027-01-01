@@ -248,6 +248,10 @@ function mayBeWhole(text: string): readonly string[] {
 }
 /** The most groups of digits that one amount has: those of a thousand billion. */
 const GROUPS_MOST = 5;
+/** Words that say a number below a hundred, or a part of one, and that the language's list of numbers lacks, since a sum
+ *  of money is hardly told by them. */
+const SAYS_NUMBER =
+  /(?<!\p{L})(?:both|couple|dozens?|hal(?:f|ves)|once|pair|single|twice|(?:quarter|third|fourth|fifth|sixth|eighth|tenth)s?)(?!\p{L})/iu;
 /** Below this an amount in words has no word of scale. */
 const HUNDRED = parseDecimal("100");
 const isBelowHundred = (value: string): boolean => {
@@ -289,7 +293,9 @@ export function givesAmount({ pieces, isWhole }: Read, figure: Figure, view: Vie
     else if (!one.bracketed && !isOfCurrency(one)) given.push(...amountsOf(read));
   }
 
-  const isCounted = ofWords([...words.numbers, ...words.other_numbers]).test(text);
+  const isCounted =
+    ofWords([...words.numbers, ...words.other_numbers]).test(text) ||
+    (figure.currency === undefined && SAYS_NUMBER.test(text));
   /** Whether all that stands there is known for what it is, and something there is an amount. */
   const isSure = (): boolean => {
     if (!isWhole || !isRead || text.includes(ODD) || UNREAD.test(text) || /(?!\d)\p{Nd}|\p{Script=Han}/u.test(text))

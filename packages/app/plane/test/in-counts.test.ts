@@ -36,6 +36,11 @@ test("a count is found in a length of time and missed there, a sum of money is n
     // The same share, as a part of one.
     ["a share of 0.5", "50%", null],
     ["Permits given 14", "12%", false],
+    // A word may say it (`SAYS_NUMBER`), and no money is asked after by one.
+    ["a dozen permits, 14 refused", "12", null],
+    ["half of the 300 permits", "50%", null],
+    ["half of the 300 permits", "412", false],
+    ["half of the £300", "£41", false],
   ];
   for (const [text, figure, is] of rows) assert.equal(found(text, figure), is, `${text} of ${figure}`);
 });
