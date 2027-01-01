@@ -89,6 +89,11 @@
 // another is told alike to every call, and which other only of one that the call may see (`fits` of `acts`). A cure judged in a hidden project is
 // one.
 //
+// An event that the call didn't know before it was joined to one that it sees, nor as the determination was made, is one that
+// it may not see (`seesAct` of `determinationSight`): the determination's own page withholds from it which act that is, and so
+// the case waits for an owner who knew it. Whoever did, and states the case, states the act by what the project's papers say
+// of the one event, as of any: neither a paper that may not go, nor that there were two, stands in what they publish.
+//
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
 //

@@ -13,7 +13,12 @@ import {
   type SaidAndShown,
   statesNotFollowed,
 } from "@civicsmith/slice-case-document";
-import type { DeterminationHeld, NormShown, RestsOnHeld } from "@civicsmith/slice-determinations";
+import {
+  type DeterminationHeld,
+  determinationSight,
+  type NormShown,
+  type RestsOnHeld,
+} from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
@@ -230,10 +235,14 @@ export function isHadKept(state: State, ctx: CallContext, held: DeterminationHel
 function isKeptOf(
   state: State,
   ctx: CallContext,
-  { project, act, rests, norms, cause }: DeterminationHeld,
+  { determination, project, act, rests, norms, cause }: DeterminationHeld,
   beside: readonly NormShown[],
   isCaused: boolean,
 ): boolean {
+  // Of an event that the call didn't know before that was joined to one it sees, the case would tell it that the two are one.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const sight = determinationSight(state.given.determinations, ctx, determination);
+  if (act.event !== null && isHeld(state, act.event) && sight?.seesAct !== true) return true;
   const rows = beside.flatMap((one) => one.rows);
   const things = [
     act.event,
