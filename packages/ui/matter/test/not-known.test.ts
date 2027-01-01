@@ -132,6 +132,12 @@ test("a sum of money is written as a reader writes it, with every digit the reco
   // The two ends of a range carry their own signs, and what was given as about so much is told as that.
   assert.equal(figureText({ low: "-1200", high: "300", sign: "-", currency: "USD" }), "−$1,200 – $300");
   assert.equal(figureText({ value: "40", sign: "+", precision: "approximate" }), "≈ 40");
+  // So is what its source rounded, a range's two ends each by itself.
+  assert.equal(figureText({ value: "4200000", sign: "+", currency: "USD", precision: "rounded" }), "≈ $4,200,000");
+  assert.equal(
+    figureText({ low: "2000000", high: "3000000", currency: "USD", precision: "range", highPrecision: "rounded" }),
+    "$2,000,000 – ≈ $3,000,000",
+  );
 });
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
