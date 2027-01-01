@@ -74,7 +74,7 @@ import {
 } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
-import { EVENTS_UNREAD, OBLIGATION, RUN, SOURCE_SAID, TRANSITION } from "./tables.ts";
+import { EVENTS_UNREAD, MATCH, OBLIGATION, RUN, SOURCE_SAID, TRANSITION } from "./tables.ts";
 import { isPastApart, limitsBehind, measuredIn, namedIn, readingsBy } from "./whom.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -95,8 +95,8 @@ const INTERVAL_MS = 3_600_000;
 /** The consumer's phase: after the packages whose facts it reads, time's rebuild of the days that a purge left stale (40)
  *  among them. */
 const PHASE = 41;
-/** What the run says is due where a change waits for the next second, since one of its state has this instant. An act that
- *  marks a pass due at once takes its place. */
+/** What the run says is due where a change waits for the next second, since one of its state has this instant, or a match is
+ *  held as made in that. An act that marks a pass due at once takes its place. */
 const WAITING = 2;
 /** The most transitions `overdueNoticed` answers at once. */
 const NOTICED_MAX = 500;
@@ -745,18 +745,20 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
       };
       const [run] = served.rows(sql`SELECT * FROM ${RUN}`);
       const isUnderWay = run !== undefined && run.cursor !== null;
+      const asOf = secondOf(Date.parse(began)) as Instant;
+      // A match may be held as made in the next second (`keptAt` of time), which this pass doesn't read yet.
+      const isAhead = () => served.rows(sql`SELECT 1 AS one FROM ${MATCH} WHERE made_at > ${asOf} LIMIT 1`).length > 0;
       if (!isUnderWay)
         inTransaction(served, ctx, (tx) => {
           fillFeed(tx);
           runIn(
             tx,
-            sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', 0, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = 0, under = NULL, instance = NULL`,
+            sql`INSERT INTO ${RUN} (one, cursor, due, last_ms) VALUES (1, '', ${isAhead() ? WAITING : 0}, 0) ON CONFLICT (one) DO UPDATE SET cursor = '', due = excluded.due, under = NULL, instance = NULL`,
           );
           return accept(true);
         });
       const cursor = isUnderWay ? text(run.cursor) : "";
       const afterIn = (id: string): string => (isUnderWay && run.under === id ? text(run.instance) : "");
-      const asOf = secondOf(Date.parse(began)) as Instant;
       const listed = new Map<string, readonly Norm[]>();
       let taken = 0;
       for (const id of heldIds(served)) {

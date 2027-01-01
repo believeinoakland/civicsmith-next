@@ -1,5 +1,5 @@
-// The words of `substrate/money-sums`' codes: whether figures may be added, how two readings differ, the amount checks and
-// what a detector runs over; and the fields and faults that its refusals tell.
+// The words of `substrate/money-sums`' codes: whether figures may be added, how two readings differ, the amount checks,
+// what a detector runs over and why a chain of authority stops; and the fields and faults that its refusals tell.
 
 import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
@@ -35,6 +35,7 @@ type Met = Codes<
   | At<MoneySums.LeftOut, "why">
   | At<MoneySums.ReadingsRelated, "figure">
   | At<MoneySums.ReadingsRelated, "why">
+  | At<MoneySums.AuthorityChain, "chains.cut">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -113,6 +114,10 @@ export const moneySums = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     input_unstated: "it reads something that isn't among the settings given",
     not_a_share: "it is no single share, such as 10% or 0.1",
     output_no_share: "it does not end by comparing a share or a ratio",
+    depth: "because the chain is longer than is followed",
+    fanout: "because one step leads to too many others",
+    hub: "because one step leads nearly everywhere",
+    nodes: "because there are too many steps",
   },
   ELSEWHERE,
 );

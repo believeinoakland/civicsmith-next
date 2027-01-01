@@ -78,7 +78,7 @@ export function matchCame(
 }
 
 /** The measured evidence as it bears on a duty at the instant: without what measures something still to come, so that it
- *  hides none that counts; and, of what measures days that are running, as not judged yet. */
+ *  hides none that counts; and, of what measures days that are running, as not judged yet, whatever was withdrawn. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export const evidenceAsOf = <E extends MeasuredEvidence>(
   state: ObligationsState,
@@ -87,5 +87,6 @@ export const evidenceAsOf = <E extends MeasuredEvidence>(
 ): readonly E[] =>
   evidence.flatMap((one) => {
     const came = cameBy(state, one.when, asOf);
-    return came === "no" ? [] : [came === "unsure" && one.meets === true ? { ...one, meets: null } : one];
+    if (came === "no") return [];
+    return [came === "unsure" && one.meets !== false ? { ...one, meets: null, withdrawn: [] } : one];
   });

@@ -42,6 +42,9 @@ export const FIND = "/app/find";
 /** The address of `ui/subjects`' screen where a calculation begins, and what is proposed in analysis stands (its contract
  *  states it). */
 export const CALCULATION = "/app/calculation";
+/** The address of `ui/matter`'s screen where an act is set beside rules; the project it is for comes after it (its
+ *  contract states it). */
+export const NEW_MATTER = "/app/matter/new";
 /** The address of `ui/subjects`' screen that lists the rules held and those proposed for no project; and its address parts
  *  of the list with what was proposed for one, and of an office's power (its contract states them). */
 export const STANDARD = "/app/standard";

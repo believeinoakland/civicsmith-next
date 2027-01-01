@@ -11,6 +11,8 @@ import {
   form,
   layout,
   loading,
+  type Phrase,
+  type Reading,
   row,
   said,
   screenAddress,
@@ -191,6 +193,57 @@ export function starting(view: ProjectView): View | null {
 
 const CLOSED_AS = ["resolved", "superseded", "abandoned"] as const;
 
+/** Of a list of the project's work: whether any of it is open, among those read; else whether the whole list was read, so
+ *  that none is. Nothing is told while it is still being read. */
+function openIn<T>(
+  reading: Reading<T>,
+  isAny: (value: T) => boolean,
+  isPart: (value: T) => boolean,
+): "open" | "none" | "untold" | null {
+  if (reading.is === "waiting") return null;
+  if (reading.is !== "read") return "untold";
+  return isAny(reading.value) ? "open" : isPart(reading.value) ? "untold" : "none";
+}
+/** That an action, a plan or a milestone of the project is still open, never how many; or that it can't be told. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+// canon:m3nb22 — A count is a disclosure
+function workOpen({ memory, readings }: ProjectView): View {
+  const each: readonly (readonly [Phrase, ReturnType<typeof openIn>])[] = [
+    [
+      "screen.project.close-actions",
+      openIn(
+        readings.actions,
+        ({ items }) => items.some((one) => one.state !== "resolved" && one.state !== "abandoned"),
+        ({ next }) => next !== null || memory.actionsOn.length > 0,
+      ),
+    ],
+    [
+      "screen.project.close-plans",
+      openIn(
+        readings.plans,
+        ({ given }) => given.items.some((one) => one.state !== "closed"),
+        ({ given }) => given.next !== null,
+      ),
+    ],
+    [
+      "screen.project.close-dates",
+      openIn(
+        readings.milestones,
+        ({ items }) => items.some(({ stands }) => stands === "open" || stands === "stuck"),
+        ({ items, next, withheld }) =>
+          next !== null ||
+          withheld ||
+          memory.milestonesOn.length > 0 ||
+          items.some(({ stands }) => stands === "undetermined"),
+      ),
+    ],
+  ];
+  return together(
+    ...each.map(([words, is]) => (is === "open" ? layout("small", said(words)) : null)),
+    each.some(([, is]) => is === "untold") ? undetermined(said("screen.project.close-untold")) : null,
+  );
+}
+
 /** What would still be open: how far it has come, how many of its questions it concluded on, what is missing, and the
  *  work that still goes on. */
 function stillOpen(view: ProjectView): View {
@@ -215,6 +268,7 @@ function stillOpen(view: ProjectView): View {
             work.value.work.open ? layout("small", said("screen.project.close-steps")) : null,
             work.value.work.awaited ? layout("small", said("screen.project.close-awaited")) : null,
             work.value.work.fetches ? layout("small", said("screen.project.close-fetches")) : null,
+            workOpen(view),
             work.value.work.fetches === null ? undetermined(said("screen.project.close-fetches-untold")) : null,
             work.value.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
           ),
@@ -344,14 +398,16 @@ function closed(view: ProjectView, life: Closed): View {
       by === null ? null : layout("small", said("screen.project.closed-for"), space, by),
       left === null
         ? layout("small", said("screen.project.left-unkept"))
-        : together(
-            layout("small", strong(said("screen.project.left")), space, said(codeWord("projects", left.state))),
-            left.gaps.length === 0
-              ? null
-              : gapRows(view, left.gaps.slice(0, GAPS), names?.is === "read" ? names.value : []),
-            left.more || left.gaps.length > GAPS ? layout("small", said("screen.project.left-more")) : null,
-            left.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
-          ),
+        : left.state === "cannot_be_computed"
+          ? layout("small", said("screen.project.left-no-measure"))
+          : together(
+              layout("small", strong(said("screen.project.left")), space, said(codeWord("projects", left.state))),
+              left.gaps.length === 0
+                ? null
+                : gapRows(view, left.gaps.slice(0, GAPS), names?.is === "read" ? names.value : []),
+              left.more || left.gaps.length > GAPS ? layout("small", said("screen.project.left-more")) : null,
+              left.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
+            ),
       finishing(view, life),
       isOwner(view)
         ? together(

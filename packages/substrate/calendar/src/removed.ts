@@ -16,6 +16,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { eventListed, eventsRemoved } from "@civicsmith/substrate-time";
 import type { DefinitionBasis } from "../contract.ts";
+import { placingSeen } from "./placed.ts";
 import { json, text } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
 import { EXPUNGED, PLACEMENT, RECURRENCE, TAKEN_OUT } from "./tables.ts";
@@ -95,9 +96,11 @@ export function placedRemoved(
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.record, ctx);
   if (gaveWay.size === 0) return [];
-  const rows = state.rows(
+  const held = state.rows(
     sql`SELECT item, made_at FROM ${PLACEMENT} WHERE entity = ${entity} AND (${progression} IS NULL OR progression = ${progression}) UNION SELECT item, made_at FROM ${TAKEN_OUT} WHERE entity = ${entity} AND progression = ${progression}`,
   );
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const rows = held.filter((row) => placingSeen(state, ctx, row).isTold);
   const isAnswered = (item: Id<string>): boolean =>
     eventIdOf(item) === null
       ? !gaveWay.has(item) || state.sees(ctx, item)

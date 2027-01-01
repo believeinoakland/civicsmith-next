@@ -5,7 +5,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Row } from "@civicsmith/kernel-store";
 import { isTakenBack, type NormId, takenBack } from "@civicsmith/substrate-norms";
-import type { EventId } from "@civicsmith/substrate-time";
+import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { areEditions, othersAdopted } from "./editions.ts";
 import { rowSeen } from "./facts.ts";
@@ -37,6 +37,14 @@ export const actSaid = (row: Row): Said | null =>
 /** Something by which an adoption may have ended, and the first day on which it may have; `null` where that may be any. */
 type Sign = { readonly from: string | null };
 
+/** At what an adoption starts, to tell two apart: an event by the one that stands for it, since others may have been joined
+ *  into it, and each adoption keeps the id by which its member knew it. */
+function startsAt(state: BindingState, ctx: CallContext, { start }: Row): string {
+  const { event } = json<{ readonly event?: EventId }>(start);
+  const read = event === undefined ? null : eventOf(state.given.time, ctx, event);
+  return read?.ok ? read.value.id : text(start);
+}
+
 /** The adoptions by the same body, that the call may see, of another edition of the norm, each of which may start later. */
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
@@ -49,11 +57,12 @@ export function laterEditions(
   const its = others.length === 0 ? null : state.norm(ctx, row.norm);
   if (its === null) return [];
   const own = adoptionStart(state, ctx, row);
+  const at = startsAt(state, ctx, row);
   return others.flatMap((other) => {
     const start = adoptionStart(state, ctx, other);
     // Both start at one event, or on one known day.
     const isAtOnce =
-      other.start === row.start ||
+      startsAt(state, ctx, other) === at ||
       (start.earliest !== null && [start.latest, own.earliest, own.latest].every((day) => day === start.earliest));
     if (isAtOnce || start.unadopted) return [];
     if (start.latest !== null && own.earliest !== null && start.latest <= own.earliest) return [];

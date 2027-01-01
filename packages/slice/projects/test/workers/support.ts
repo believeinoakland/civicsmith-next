@@ -87,7 +87,14 @@ export const purchase = (w: World) =>
 export const placed = (w: World, of: string, stage: string, item: string, who: Who = "ann") =>
   w.done(who, placeInStage, { progression: "purchase", entity: of, stage, item, reason: "It is that." });
 /** A payment of the entity's, as one paragraph of a document states it. */
-export const paid = async (w: World, of: string, document: string, figure: string, day: string) =>
+export const paid = async (
+  w: World,
+  of: string,
+  document: string,
+  figure: string,
+  day: string,
+  source: object = { passage: { document, extent: paragraph(0) } },
+) =>
   (
     await w.done("ann", recordFact, {
       figure,
@@ -104,7 +111,7 @@ export const paid = async (w: World, of: string, document: string, figure: strin
       balanceClass: null,
       buys: null,
       concerns: [of],
-      source: { passage: { document, extent: paragraph(0) } },
+      source,
       method: "typed",
       inquiry: null,
     } as never)

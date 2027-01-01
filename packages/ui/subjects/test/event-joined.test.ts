@@ -56,7 +56,15 @@ const LINE: Timeline = {
   ...{ over: [], from: null, to: null, asOf: AT, whatTheyDid: [], whatWeDid: [], refused: [], removed: [] },
 };
 const putRight = (some: Partial<EventPutRight> = {}) =>
-  named<EventPutRight>({ participants: [], joined: [], parted: [], recorded: [], withdrawn: null, ...some });
+  named<EventPutRight>({
+    participants: [],
+    joined: [],
+    parted: [],
+    recorded: [],
+    withdrawn: null,
+    undone: [],
+    ...some,
+  });
 const CASCADE: CascadeReach = { flagged: [], named: [], unreached: [{ fact: SIGNING.id, why: "other_scope" }] };
 const page = (memory: Partial<Memory> = {}, more: Readonly<Record<string, Reading<unknown>>> = {}) =>
   shown(

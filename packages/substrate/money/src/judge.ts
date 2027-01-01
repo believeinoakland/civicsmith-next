@@ -9,7 +9,7 @@ import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
 import type {
   BalanceClass,
   CitationRefused,
@@ -237,7 +237,9 @@ function readConcerns(state: MoneyState, ctx: CallContext, given: readonly strin
       if (reader === null) return refuse("lines_unreadable");
       if (!reader(ctx, id as Id<string>)) return refuse("line_unknown", { items: [id as Id<string>] });
     } else if (!entityOf(state.entities, ctx, id).ok) return refuse("entity_unknown", { items: [id as Id<string>] });
-    if (!out.includes(id as Id<string>)) out.push(id as Id<string>);
+    // Kept by the id that the member knew, so that it is theirs still where two that were joined are parted again.
+    const named = id.startsWith(EVENT_PREFIX) ? eventKnownAs(state.time, ctx, id as Id<string>) : (id as Id<string>);
+    if (!out.includes(named)) out.push(named);
   }
   return out;
 }

@@ -39,7 +39,15 @@ const NAMES: Names = {
 const named = <T>(given: T): Reading<Named<T>> => ({ is: "read", value: { given, names: NAMES } });
 const UNKNOWN: Reading<never> = { is: "refused", refusal: { code: "event_unknown" }, op: null };
 const putRight = (some: Partial<EventPutRight> = {}) =>
-  named<EventPutRight>({ participants: [], joined: [], parted: [], recorded: [], withdrawn: null, ...some });
+  named<EventPutRight>({
+    participants: [],
+    joined: [],
+    parted: [],
+    recorded: [],
+    withdrawn: null,
+    undone: [],
+    ...some,
+  });
 const WITHDRAWN = { by: ANN, at: AT, reason: "It never took place.", was: SIGNING };
 const CASCADE: CascadeReach = { flagged: [], named: [], unreached: [{ fact: SIGNING.id, why: "other_scope" }] };
 

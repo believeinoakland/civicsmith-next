@@ -170,6 +170,11 @@ export const summable: typeof C.summable = lookOp("money_summable", parseSummabl
 export const parseReconcile = parser<Args<typeof C.reconcile>>({ a: "text", b: "text" });
 export const reconcile: typeof C.reconcile = lookOp("money_reconcile", parseReconcile, HOUSEKEEPING);
 
+// ---- what authorized the spending ----
+
+export const parseAuthorityChain = parser<Args<typeof C.authorityChain>>({ fact: "text" });
+export const authorityChain: typeof C.authorityChain = lookOp("authority_chain", parseAuthorityChain);
+
 // ---- amount checks ----
 
 export const parseStateParameter = parser<Args<typeof C.stateCheckParameter>>({

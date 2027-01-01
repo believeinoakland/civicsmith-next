@@ -164,7 +164,7 @@ export function figuresMarked<Mark extends { readonly input: string; readonly re
   const kindOf = (one: Judged): "as made" | "limit" | "withdrawn" | "figures" => {
     if (one.otherwise === null) return "as made";
     if (isOfLimit(one.otherwise)) return "limit";
-    const isByWithdrawn = counted.get(one.ctx) ?? countsByWithdrawn(state, one.ctx, calculation);
+    const isByWithdrawn = counted.get(one.ctx) ?? countsByWithdrawn(state, one.ctx, calculation).length > 0;
     counted.set(one.ctx, isByWithdrawn);
     return isByWithdrawn ? "withdrawn" : "figures";
   };

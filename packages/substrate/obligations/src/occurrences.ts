@@ -537,20 +537,24 @@ const datedOn = (state: ObligationsState, ctx: CallContext, event: Event): Dated
 /** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
  *  it is canceled, else its own period; but nowhere where what was recorded of an event that it concerns was withdrawn
  *  that comes before that one, or where there is none, since neither its period nor a later event says the day that it was
- *  paid on. The fact itself may be read by another sight (`by`) than its events. */
+ *  paid on. The fact itself may be read by another sight (`by`) than its events; an event that the fact was kept by under
+ *  an id that the call didn't know, and that it sees as one with another since, dates it for that sight alone. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId, by = ctx): DatedRead {
   const read = factOf(state.money, by, fact);
   if (!read.ok) return UNDATED;
   const withdrawn = concernsWithdrawn(state.money, ctx, fact);
+  const own = by === ctx ? read : factOf(state.money, ctx, fact);
   for (const target of read.value.concerns) {
-    if (!target.startsWith("EVT-")) continue;
+    if (!target.startsWith("EVT-") || (own.ok && !own.value.concerns.includes(target))) continue;
     const event = eventOf(state.time, ctx, target);
     if (!event.ok || event.value.when === null) continue;
     return withdrawn.every(({ before }) => before.includes(target)) ? datedOn(state, ctx, event.value) : WITHDRAWN;
   }
   if (withdrawn.length > 0) return WITHDRAWN;
-  return { ...UNDATED, when: read.value.period.period, isDayUnfound: read.value.inText?.period === false };
+  const { period, inText, beneath } = read.value;
+  return { ...UNDATED, when: period.period, isDayUnfound: (inText ?? beneath)?.period === false };
 }
 
 /** The date the money facts of a payment discharge it on, the latest of their own dates; `null` where one is placed
@@ -698,14 +702,19 @@ export function evidenceFor(
   return { evidence: inTurn.map(([, one]) => one), removed, read, unread };
 }
 
+/** Whether a calculation would say that the duty's own rule was met, but for an event of which what the call saw was
+ *  withdrawn. */
+export const isByWithdrawn = ({ withdrawn = [] }: MeasuredEvidence): boolean => withdrawn.length > 0;
+
 /** The measured evidence that counts, where no match governs: of what is current and dated, the first by which the duty's
- *  own rule is met; else the first of which it can't be told whether it is enough. One that says that the rule isn't met
- *  leaves the duty as it is without it. */
+ *  own rule is met; else the first that would say so but for an event that was withdrawn, since a figure that was never
+ *  judged by the rule mustn't hide the one that met the duty; else the first of which it can't be told whether it is enough.
+ *  One that says that the rule isn't met leaves the duty as it is without it. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function countedOf<E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined {
   const told = evidence.filter((one) => one.current && one.when !== null && one.meets !== false);
-  return told.find((one) => one.meets === true) ?? told[0];
+  return told.find((one) => one.meets === true) ?? told.find(isByWithdrawn) ?? told[0];
 }
 
 /** The rule by which alone a calculation meets the duty: that of its source, where it is a law or an order, for the body
@@ -798,7 +807,8 @@ export type Standing = {
  *  not to give (`DueInText`), be it that of the event it is counted from or that met it, nothing is overdue, met or met
  *  late: once it comes to that, it can't be told; nor can it, by the first two, once its source has ended, whether that
  *  was before it was due. Nor is it called late where what was recorded was withdrawn of an event that says when it was
- *  met, or, where its source isn't surely in force, of one behind that: that too can't be told (`event_withdrawn`). */
+ *  met, or by which a calculation would say that it was, or, where its source isn't surely in force, of one behind that:
+ *  that too can't be told (`event_withdrawn`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -916,7 +926,8 @@ export function deriveOccurrence(
     // it is pending with it or without it.
     if (over === "overdue" && counted !== undefined && measured === undefined) {
       const evidence = { ...restOn(counted), bare: true as const };
-      return { ...its, evidence, state: "undetermined", reason: "measure_not_judged" } as const;
+      const reason = isByWithdrawn(counted) ? "event_withdrawn" : "measure_not_judged";
+      return { ...its, evidence, state: "undetermined", reason } as const;
     }
     // An evidence source that could not be read might hold what meets it, so it is not said to be overdue.
     if (over === "overdue" && unread.length === 0) return { ...its, state: "overdue", reason: null } as const;

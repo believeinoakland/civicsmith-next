@@ -16,7 +16,15 @@ import {
   type NormKind,
   normOf,
 } from "@civicsmith/substrate-norms";
-import { dateGiven, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  type EventId,
+  eventKnownAs,
+  eventOf,
+  eventWithdrawn,
+  keptAt,
+  knownBy,
+} from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { EXPUNGED } from "./tables.ts";
@@ -64,14 +72,16 @@ export class BindingState {
   }
 
   /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
-   *  since what is made up to that instant counts as read in it (`readBefore`). */
+   *  since what is made up to that instant counts as read in it (`readBefore`); and, where it names events, when it is
+   *  the caller's own by them (`keptAt`). */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  nowOf(documents: readonly string[]): Instant {
+  nowOf(documents: readonly string[], ctx: CallContext, events: readonly string[]): Instant {
     const now = this.given.clock.now();
     const gone = documents.flatMap((document) =>
       originalsGone(this.given.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
     );
-    return instantAt(Math.max(now, ...gone), "millisecond");
+    const at = instantAt(Math.max(now, ...gone), "millisecond");
+    return keptAt(this.given.time, ctx, events as readonly Id<string>[], at);
   }
 
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */
@@ -124,13 +134,25 @@ export class BindingState {
 
   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it; or did, till
    *  what the call saw of it was withdrawn, so that what names it stays, with a day that isn't known. No act rests anything
-   *  new on one by this: it asks `isEvent`. */
+   *  new on one by this: it asks `isEvent`. Of one with others joined into it, what was kept by this id of it at the
+   *  instant given is told to whoever knew it by that, or saw the one event by then (`knownBy`), and to nobody else. */
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  seesEvent(ctx: CallContext, event: unknown): boolean {
-    return (
-      this.isEvent(ctx, event) || (typeof event === "string" && eventWithdrawn(this.given.time, ctx, event).length > 0)
-    );
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  seesEvent(ctx: CallContext, event: string, at: Instant): boolean {
+    const { time } = this.given;
+    const read = eventOf(time, ctx, event);
+    if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
+    if (!read.ok && eventWithdrawn(time, ctx, event).length === 0) return false;
+    return knownBy(time, ctx, event as Id<string>, at).length > 0;
+  }
+
+  /** The id by which an event that the call is told of is answered to it, and by which what it writes names one
+   *  (`eventKnownAs`), so that no id names another that was joined to it, and each member has their own still once two are
+   *  parted. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  knownAs(ctx: CallContext, event: string): EventId {
+    return eventKnownAs(this.given.time, ctx, event as Id<string>);
   }
 
   /** Whether the call sees the event as it stands now, so that something new may rest on it. */

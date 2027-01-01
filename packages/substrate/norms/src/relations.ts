@@ -26,7 +26,7 @@ import { eventSeen } from "./declare-norm.ts";
 import { appendRow, judgedDetail, newFact } from "./facts.ts";
 import { tell } from "./feed.ts";
 import { findDeclared } from "./find.ts";
-import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
+import { answered, eventsKnown, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
 import {
   heldText,
   kindOf,
@@ -225,6 +225,12 @@ export function roleKinds(norms: C.Norms): Readonly<Partial<Record<C.RelationRol
 
 // ---- relations ----
 
+/** When a relation takes effect or an override ends, an event by the id by which the call knows it. */
+const atKnown = <At extends object>(state: NormsState, ctx: CallContext, at: At): At =>
+  "event" in at ? { ...at, event: state.knownAs(ctx, String(at.event)) } : at;
+/** The event that it is, or none. */
+const eventAt = (at: object | null): readonly string[] => (at !== null && "event" in at ? [String(at.event)] : []);
+
 /** A relation as held, with its withdrawal, its detail as the call may read it. */
 export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.Relation {
   const id = text(row.id);
@@ -235,7 +241,7 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
     from: { norm: text(row.from_norm) as C.NormId, path: textOrNull(row.from_path) as PortionPath | null },
     to: { norm: text(row.to_norm) as C.NormId, path: textOrNull(row.to_path) as PortionPath | null },
     cites: json(row.cites),
-    effective: row.effective === null ? null : json(row.effective),
+    effective: row.effective === null ? null : atKnown(state, ctx, json(row.effective)),
     detail: relationDetailSeen(state, ctx, id, madeAt(row), json(row.detail)),
     grade: { scale: "connection", letter: "B" },
     proposal: proposalSeen(state, ctx, row),
@@ -256,7 +262,7 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
     state.normRow(ctx, row.from_norm) !== null &&
     state.normRow(ctx, row.to_norm) !== null &&
     state.seesPassage(ctx, json(row.cites), madeAt(row)) &&
-    (effective?.event === undefined || state.seesEvent(ctx, effective.event))
+    (effective?.event === undefined || state.seesEvent(ctx, effective.event, madeAt(row)))
   );
 }
 
@@ -385,7 +391,7 @@ function relationJudged<K extends string>(
   const detail = relationDetailJudged(state, info.layer, ctx, relation.kind, from, to, relation.detail);
   if (!detail.ok) return detail;
   // A passage or an event the detail names is the relation's own: the caller must see each, as it sees the citation.
-  const { detail: held, names } = detail.value;
+  const { detail: held, names } = eventsKnown(state, ctx, detail.value);
   if (!namedPassages(names).every((one) => state.sees(ctx, one.document))) return refuse("relation_uncited");
   if (!namedEvents(names).every((one) => eventSeen(state, ctx, one))) return refuse("event_unknown");
   const proposal = relation.proposal;
@@ -393,7 +399,8 @@ function relationJudged<K extends string>(
     cites: [cites, ...namedPassages(names)],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.readAt([cites, ...namedPassages(names)].map(({ document }) => document));
+        const read = [cites, ...namedPassages(names)].map(({ document }) => document);
+        const at = state.readAt(read, ctx, [...eventAt(effective), ...namedEvents(names)]);
         const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
         appendRow(tx, RELATION, {
           id,
@@ -404,7 +411,7 @@ function relationJudged<K extends string>(
           to_norm: toEnd.norm,
           to_path: toEnd.path,
           cites: canonical(cites),
-          effective: effective === null ? null : canonical(effective),
+          effective: effective === null ? null : canonical(atKnown(state, ctx, effective)),
           detail: canonical(held),
           proposal,
           by: ctx.caller,
@@ -510,7 +517,7 @@ export function overrideFrom(state: NormsState, ctx: CallContext, row: Row): C.O
     id: id as C.FactId,
     by: { norm: text(row.by_norm) as C.NormId, path: text(row.by_path) as PortionPath },
     target: { norm: text(row.target_norm) as C.NormId, path: text(row.target_path) as PortionPath },
-    until: json(row.until),
+    until: atKnown(state, ctx, json<C.Override["until"]>(row.until)),
     cites: json(row.cites),
     author: text(row.author) as C.Override["author"],
     at: text(row.at) as C.Override["at"],
@@ -571,7 +578,7 @@ function overrideJudged(
     cites: [override.cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.readAt([override.cites.document]);
+        const at = state.readAt([override.cites.document], ctx, eventAt(heldUntil));
         const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
         appendRow(tx, OVERRIDE, {
           id,
@@ -579,7 +586,7 @@ function overrideJudged(
           by_path: override.by.path,
           target_norm: override.target.norm,
           target_path: override.target.path,
-          until: canonical(heldUntil),
+          until: canonical(atKnown(state, ctx, heldUntil)),
           cites: canonical(override.cites),
           author: ctx.caller,
           at,

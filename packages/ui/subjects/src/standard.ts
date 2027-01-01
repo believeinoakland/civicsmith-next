@@ -143,15 +143,20 @@ const REQUIRED = 12;
 
 // ---- what is asked ----
 
+/** The event by which a version was enacted, where one is recorded. */
+const enactedBy = ({ basis }: Norm): readonly string[] =>
+  basis !== null && "enactment" in basis && "event" in basis.enactment ? [basis.enactment.event] : [];
 /** The events that tell when a rule is in force, and for whom. */
-const eventsBehind = ({ norm: { period }, overrides, whom: { adoptions } }: NormRead): readonly string[] => [
+const eventsBehind = ({ norm, overrides, whom: { adoptions } }: NormRead): readonly string[] => [
+  ...enactedBy(norm),
   ...adoptions
     .filter(({ withdrawn }) => withdrawn === null)
     .flatMap(({ act: by, from }) => [...("event" in by ? [by.event] : []), ...("event" in from ? [from.event] : [])]),
-  ...[period.start, period.end].flatMap((bound) => ("event" in bound ? [bound.event] : [])),
+  ...[norm.period.start, norm.period.end].flatMap((bound) => ("event" in bound ? [bound.event] : [])),
   ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
 ];
-/** A rule with the names of what it names, and which of the events that it goes by were withdrawn. */
+/** A rule with the names of what it names; which of the events that it goes by were withdrawn; and of what had reversed or
+ *  amended one of them, and was withdrawn, each event once. */
 const askNamed = (norm: string): Ask<NonNullable<Reads["read"]>> =>
   taken(askTold(norm), ({ beside, given, names }) => ({
     given,
@@ -161,6 +166,13 @@ const askNamed = (norm: string): Ask<NonNullable<Reads["read"]>> =>
         ? [one.value.withdrawn]
         : [],
     ),
+    undone: [
+      ...new Map(
+        beside.flatMap((one) =>
+          one.is === "read" ? one.value.undone.map((by) => [by.was.id as string, by] as const) : [],
+        ),
+      ).values(),
+    ],
   }));
 /** What a rule names, for their names. */
 const askTold = (norm: string) =>
@@ -183,6 +195,7 @@ const askTold = (norm: string) =>
           ...under.flatMap(({ contract, party }) => [contract, ...(party === null ? [] : [party])]),
         ],
         events: [
+          ...enactedBy(read.norm),
           ...adoptions.flatMap(({ act: by, from }) => [
             ...("event" in by ? [by.event] : []),
             ...("event" in from ? [from.event] : []),
@@ -213,7 +226,7 @@ const askTold = (norm: string) =>
     },
     (read) =>
       [...new Set(eventsBehind(read))].map((event) =>
-        taken(look(OPS.eventPutRight, { event }), ({ withdrawn }) => ({ event, withdrawn })),
+        taken(look(OPS.eventPutRight, { event }), ({ withdrawn, undone }) => ({ event, withdrawn, undone })),
       ),
   );
 /** The other rules that whom it binds rests on, and those it replaces or is replaced by. */
@@ -1513,6 +1526,7 @@ export const standard: Screen<Reads, Memory> = {
         together(
           removedSaid(wentOf(whole.given.norm), view.liking.language),
           withdrawnBehind(whole.withdrawn ?? []),
+          withdrawnBehind(whole.undone ?? [], "screen.standard.undone-withdrawn"),
           atAGlance(whole),
           itsWords(view, whole),
           provisionsOn(view, whole),

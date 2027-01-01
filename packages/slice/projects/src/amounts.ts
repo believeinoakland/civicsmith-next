@@ -5,14 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { Instance } from "@civicsmith/substrate-calendar";
-import {
-  factOf,
-  factsConcerning,
-  factsWent,
-  type MoneyFact,
-  type MoneyFactId,
-  moneyOf,
-} from "@civicsmith/substrate-money";
+import { factsWent, type MoneyFact, type MoneyFactId, moneyOf, standingFactsOn } from "@civicsmith/substrate-money";
 import { summable } from "@civicsmith/substrate-money-sums";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
@@ -81,6 +74,14 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
+/** Whether the words cited for a figure, or for the one that it was read from, were found not to have its amount, or not
+ *  its year or day. */
+const isNotFound = ({ inText, beneath }: MoneyFact, what: "amount" | "period"): boolean =>
+  (inText ?? beneath)?.[what] === false;
+const isUnfound = (fact: MoneyFact): boolean => isNotFound(fact, "amount") || isNotFound(fact, "period");
+/** Why a sum leaves a figure out by its period. */
+const BY_PERIOD: ReadonlySet<string> = new Set(["period_crosses_edge", "period_coarser", "period_outside"]);
+
 async function amountJudged(
   state: State,
   ctx: CallContext,
@@ -88,12 +89,10 @@ async function amountJudged(
   wanted: C.AmountWanted,
 ): Promise<AmountJudged> {
   const { money } = state.given;
-  const facts = factsConcerning(money, [entity, ...stages.flatMap(({ placed }) => placed)])
-    .flatMap((id) => {
-      const fact = factOf(money, ctx, id);
-      return fact.ok ? [fact.value] : [];
-    })
-    .filter((fact) => isCountedFor(wanted, fact));
+  const concerning = [entity, ...stages.flatMap(({ placed }) => placed)];
+  const facts = standingFactsOn(money, ctx, { concerning, phase: null, stage: null }).facts.filter((fact) =>
+    isCountedFor(wanted, fact),
+  );
   const from = facts.map(({ id }) => id);
   type Untold = Extract<AmountRead, { readonly total: null }>;
   let removed: readonly RemovedNote[] = [];
@@ -113,12 +112,20 @@ async function amountJudged(
     const { differs, overlapping, suggested } = sum;
     return untold("not_addable", { differs, overlapping, suggested });
   }
+  // One left out by a year or a day that its own words don't have may belong to the sum all the same.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const byPeriod = new Set(sum.leftOut.flatMap(({ fact, why }) => (BY_PERIOD.has(why) ? [fact] : [])));
+  if (facts.some((fact) => byPeriod.has(fact.id) && isNotFound(fact, "period"))) return untold("period_undetermined");
   if (sum.counted.length === 0) return untold("not_addable");
   const counted = facts.filter(({ id }) => sum.counted.includes(id)).map(valueOf);
   let total: Decimal | null = parseDecimal("0");
   for (const value of counted) total = total === null || value === null ? null : addDecimals(total, value);
   if (total === null || counted.length < sum.counted.length) return untold("not_addable");
   const [min, max] = [wanted.min, wanted.max].map((bound) => (bound === null ? null : parseDecimal(bound)));
+  const amount = { total: decimalText(total), from: sum.counted };
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const unfound = facts.filter((fact) => sum.counted.includes(fact.id) && isUnfound(fact)).map(({ id }) => id);
+  if (unfound.length > 0) return { amount: { ...amount, unfound }, fits: null, from, removed };
   const fits = (!min || compareDecimals(total, min) >= 0) && (!max || compareDecimals(total, max) <= 0);
-  return { amount: { total: decimalText(total), from: sum.counted }, fits, from, removed };
+  return { amount, fits, from, removed };
 }

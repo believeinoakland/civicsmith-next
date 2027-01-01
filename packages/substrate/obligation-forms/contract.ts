@@ -90,8 +90,10 @@ export type OccurrenceTrigger = {
  *  with `meets`, which is never `false`, leaves what was measured as it is, and only whether a rule stands not known, or
  *  whether its payments count as they did, an event that told two apart having been withdrawn: to
  *  whom no other makes it stale it is current, and its own `meets` is `null`, that of the cause being what it said before.
- *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These are
- *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. Only an
+ *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These, the stalings, are
+ *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. `withdrawn`, absent
+ *  where there are none: the events of which what the call saw was withdrawn (`eventWithdrawn` of `substrate/time`), and by
+ *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. Only an
  *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export type MeasuredEvidence = {
@@ -105,6 +107,7 @@ export type MeasuredEvidence = {
     readonly stands: boolean;
     readonly meets?: true | null;
   }[];
+  readonly withdrawn?: readonly EventId[];
 };
 
 // ---- what an obligation holds ----
@@ -391,8 +394,9 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  ended, that this was before it was due; the order of the
  *  match and the due date is not settled; a trigger or evidence source could not be read; it was due, and a
  *  calculation made for it doesn't say whether that was enough; or it was due, and what the call saw was withdrawn
- *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, or by which its
- *  law, or what stood in that law's place, was in force or not. So no duty is called late since something behind it was
+ *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, by which its
+ *  law, or what stood in that law's place, was in force or not, or that a calculation made for it goes by, which would
+ *  else say that it was enough. So no duty is called late since something behind it was
  *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
@@ -639,7 +643,14 @@ export type EventOutside = Omit<NotOwed, "sourceInForce"> & {
  *  (`Occurrence.triggerRemoved`, `matchRemoved`), wherever it is answered. Of a payment, which joins two parties, what
  *  went as confidential is told only to whoever could see the document that was removed too, and nothing to whoever
  *  can't see each of its facts. `notOwed` keeps what was recorded of what is no occurrence of the window (`NotOwed`); an event
- *  of a day on which the source is known not to have been in force, and of which nothing was recorded, is in no list. */
+ *  of a day on which the source is known not to have been in force, and of which nothing was recorded, is in no list.
+ *  `withdrawn`, absent where there is none, has what is no occurrence of the window any more since what the call saw of its
+ *  event was withdrawn, as recorded by mistake, all of it or what made the event one that the trigger gives: the key, the
+ *  event and when that was last done. It goes by what the call itself could see, and by the duty as it stands now: an event
+ *  that lay outside the condition for it, or on whose day the source wasn't in force, is not in it. One that others were
+ *  joined into has an entry for each id by which the call knew it. Who withdrew it and why is told by the event alone. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
@@ -654,6 +665,28 @@ export type Occurrences = {
   readonly notOwed: readonly NotOwed[];
   readonly unread: readonly SourceUnread[];
   readonly removed: Event["removed"];
+  readonly withdrawn?: readonly {
+    readonly key: OccurrenceKey;
+    readonly event: EventId;
+    readonly at: Instant;
+  }[];
+};
+
+// ---- a use of a power ----
+
+/** One held use of a power, as `substrate/datasets` freezes it into a table: the power, its office, the event, and
+ *  the event's kind. `known`, absent where no other event was joined into that one: by which documents the call knew the
+ *  event by the id that a link keeps, as it was linked, for each of the links that stand and each attestation by which it
+ *  did; whoever can't see all the documents of any one of these isn't told by the power's own page that the event is a
+ *  use of it. None are named of an attestation that rests on no document. */
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type HeldUse = {
+  readonly power: ObligationId;
+  readonly office: EntityId;
+  readonly event: EventId;
+  readonly kind: EventKind;
+  readonly known?: readonly (readonly Id<string>[])[];
 };
 
 // ---- what is said of both by their text alone ----

@@ -53,9 +53,18 @@ export type BoundHeld = PeriodHeld["start"];
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function boundSeen(state: NormsState, ctx: Asker, bound: BoundHeld, at: Instant): BoundHeld {
   if (!bound.stated) return bound;
-  const seen = "event" in bound ? state.seesEvent(ctx, bound.event) : state.seesPassage(ctx, bound.cites, at);
+  const seen = "event" in bound ? state.seesEvent(ctx, bound.event, at) : state.seesPassage(ctx, bound.cites, at);
   return seen ? bound : { stated: false };
 }
+/** A bound, and what a norm was enacted by, with the id by which the call knows an event that either is: as it is answered,
+ *  and as it is written. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const boundKnown = <B extends BoundHeld>(state: NormsState, ctx: CallContext, bound: B): B =>
+  bound.stated && "event" in bound ? { ...bound, event: state.knownAs(ctx, bound.event) } : bound;
+export const basisKnown = (state: NormsState, ctx: CallContext, basis: C.VersionBasis | null): C.VersionBasis | null =>
+  basis === null || "captures" in basis || !("event" in basis.enactment)
+    ? basis
+    : { enactment: { event: state.knownAs(ctx, basis.enactment.event) } };
 
 /** A norm's period as the call may read it, each bound by `boundSeen`; one not stated says what the call is told went from
  *  it. */
@@ -64,7 +73,9 @@ export function periodSeen(state: NormsState, ctx: CallContext, norm: Row): C.Pe
   const period = json<PeriodHeld>(norm.period);
   const read = (name: keyof C.Period): C.PeriodBound => {
     const bound = boundSeen(state, ctx, period[name], madeAt(norm));
-    return bound.stated ? bound : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
+    return bound.stated
+      ? boundKnown(state, ctx, bound)
+      : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
   };
   return { start: read("start"), end: read("end") };
 }
@@ -91,7 +102,7 @@ export function basisSeen(state: NormsState, ctx: CallContext, norm: Row): C.Ver
   if (basis === null) return null;
   if ("captures" in basis) return basis.captures.every(sees) ? basis : null;
   const on = basis.enactment;
-  return ("event" in on ? state.seesEvent(ctx, on.event) : sees(on)) ? basis : null;
+  return ("event" in on ? state.seesEvent(ctx, on.event, madeAt(norm)) : sees(on)) ? basis : null;
 }
 
 /** The proposal that a norm, a force or a relation takes up, where the package beside norms says that the call may see
@@ -202,7 +213,7 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
         : { undetermined: text(row.undetermined) as InstrumentKeyUndetermined },
     copy: copySeen(state, ctx, row),
     period: periodSeen(state, ctx, row),
-    basis: basisSeen(state, ctx, row),
+    basis: basisKnown(state, ctx, basisSeen(state, ctx, row)),
     supersedes,
     corrects: supersedes === null || row.corrects === null ? null : Number(row.corrects) === 1,
     supersededBy: successorOf(state, ctx, id),

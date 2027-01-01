@@ -18,6 +18,7 @@ import {
 import { AT, PROJECT_AI, wordsOf } from "./parts.ts";
 import { told } from "./project-accounts.ts";
 import { actionsHere } from "./project-actions.ts";
+import { actsBeside } from "./project-beside-rules.ts";
 import { cases, metSince } from "./project-cases.ts";
 import { flags, milestones, watching } from "./project-dates.ts";
 import { barSetting, kindsOfWork, outlook, stake, ways } from "./project-ground.ts";
@@ -41,6 +42,7 @@ import {
 import { stepsSuggested } from "./project-steps.ts";
 import { tiesTold } from "./project-ties.ts";
 import { documents, objective, standing } from "./project-work.ts";
+import { workedOut } from "./project-worked.ts";
 
 const nameOf = ({ readings: { standing: read } }: ProjectView): View | null =>
   read.is === "read" ? called(read.value.name) : null;
@@ -126,6 +128,7 @@ export const project: Screen<Reads, Memory> = {
       cases(view),
       metSince(view),
       plansHere(view),
+      actsBeside(view),
       actionsHere(view),
       reruns(view),
       milestones(view),
@@ -133,6 +136,7 @@ export const project: Screen<Reads, Memory> = {
       tiesTold(view),
       outlook(view),
       ways(view),
+      workedOut(view),
       watching(view),
       told(view),
       members(view),

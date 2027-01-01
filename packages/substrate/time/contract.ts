@@ -1135,7 +1135,7 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 /** The ids that an event goes by: its own first, then each joined into it, with when it came to be one with each other
  *  (`joined`, by that one's id). What was kept by an id before `since` is of an event that the call didn't see then
  *  (`null`: all of it is the call's); `by` says it of each attestation by its documents, for whoever sees these alone.
- *  None for one it never saw. Internal: an id with a `since` is named to nobody. */
+ *  None for one it never saw. Internal: an id that it didn't know before any joining (`knownBy`) is named to nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventIdsSeen: (
   time: Time,
@@ -1167,6 +1167,13 @@ export const knownBy: (
  *  answered, so that none is named to who never knew it. One never seen is answered as given. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const eventKnownAs: (time: Time, ctx: CallContext, id: Id<string>) => EventId = reads.eventKnownAs;
+
+/** When a package holds something as made that a member keeps now of these events, by `eventKnownAs`: the instant given;
+ *  or, where what is kept by that id is told to them only from a joining on, and the clock hasn't passed that, the first
+ *  after it, to the same precision, so that their own act is never hidden from them. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const keptAt: (time: Time, ctx: CallContext, events: readonly Id<string>[], at: Instant) => Instant =
+  reads.keptAt;
 
 /** Whether the passage cited for an event's when was found not to give it (`inText`), and no other that attests it may. */
 export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "when" | "attestations">) => boolean =

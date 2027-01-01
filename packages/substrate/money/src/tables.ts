@@ -76,7 +76,7 @@ export const FACT = table(
   ),
 );
 
-/** What each fact concerns: one row per event, entity or line named. */
+/** What each fact was recorded as concerning: one row per event, entity or line named. */
 export const CONCERN = table(
   "concern",
   "exported",
@@ -85,6 +85,21 @@ export const CONCERN = table(
   created((t) => [
     sql`CREATE TABLE ${t} (fact TEXT NOT NULL, target TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_target ON ${t} (target, fact)`,
+  ]),
+);
+
+/** Every act by which a member tied a fact to an event (`tied` is 1) or took that back, an event named as the fact was
+ *  recorded too, each at its place in the feed; the latest on the two governs, before what `CONCERN` holds. */
+// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+export const EVENT_TIE = table(
+  "event_tie",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, fact TEXT NOT NULL, event TEXT NOT NULL, tied INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_fact ON ${t} (fact, event, position)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event, fact, position)`,
   ]),
 );
 
@@ -219,6 +234,7 @@ export const GONE = EXPUNGED.gone;
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FACT,
   CONCERN,
+  EVENT_TIE,
   WITHDRAWAL,
   ATTESTATION,
   STANDING_SAID,

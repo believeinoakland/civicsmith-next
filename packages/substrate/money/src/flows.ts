@@ -1,6 +1,6 @@
 // Money as the one exploration walks it: each standing fact naming an entity or fund at both ends is a flow from payer to
 // payee, holding over the fact's accounting period, graded by its reading with the parties' grades as its ends. Following
-// a flow and reading a chain of authority are presets of traverse's walk; money holds no walk of its own.
+// a flow is a preset of traverse's walk; money holds no walk of its own.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type {
   Grade,
@@ -17,14 +17,13 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type EventId, eventKinds, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
-import { DEPTH_DEFAULT, type Hop, NODES_MAX, type Walked, walk } from "@civicsmith/substrate-traverse";
-import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from "../contract.ts";
-import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
-import { concernsOf, factSeen, factsNamingParty, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
+import { type Walked, walk } from "@civicsmith/substrate-traverse";
+import type { AccountingPeriod } from "../contract.ts";
+import { PACKAGE_NAME, parseFollowFlow } from "./declare.ts";
+import { factSeen, factsNamingParty, partiesGrade, readingGrade, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldAt, rowNow } from "./period.ts";
-import { datesRemoved, factsRemoved, oneEach } from "./removed.ts";
+import { factsRemoved } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import type { MoneyState } from "./state.ts";
 import { FACT } from "./tables.ts";
@@ -100,132 +99,6 @@ export function neighboursOf(
 // canon:tnxf4b — The removal of cited material is never silent
 export const flowsRemoved = (state: MoneyState, ctx: CallContext, node: string): readonly RemovedNote[] =>
   bundlesGaveWay(state.record, ctx).size === 0 ? [] : factsRemoved(state, ctx, node, factsNamingParty(state, node));
-
-/** A walk's refusal that only a defect can cause: money walks only kinds that are registered, from a node it checked. */
-function walked(state: MoneyState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
-  const answer = walk(state.traverse, ctx, ask);
-  if (!answer.ok) throw new TypeError(`money: a walk over registered kinds was refused (${answer.code})`);
-  return answer.value;
-}
-
-/** The events a fact concerns that the call may see. */
-export const factEvents = (state: MoneyState, ctx: CallContext, fact: string): readonly EventId[] =>
-  concernsOf(state, fact)
-    .filter((id) => id.startsWith("EVT-") && eventOf(state.time, ctx, id).ok)
-    .map((id) => id as EventId);
-
-/** A bound that cut the chain of authority: `nodes` stops the whole walk; `fanout` and `hub` leave one node's set
- *  unwalked while the rest goes on; `depth` leaves the last level unexpanded. */
-type ChainCut = "depth" | "fanout" | "hub" | "nodes";
-
-/** Which bound the chain answers where several met it: `nodes` first, which stopped the walk, then a node left
- *  unwalked by fan-out or as a hub, then the depth. */
-const CUT_ORDER: readonly ChainCut[] = ["nodes", "fanout", "hub", "depth"];
-
-/** The authorizing hops held toward one event: walked level by level, one hop at a time through traverse's walk over
- *  time's `authorizes` kind, following only hops walked against their relationship (from the event authorized to the
- *  one authorizing it), so an event the chain's events authorize is never part of it. A one-hop walk cannot be cut by
- *  depth, so the walk's own bounds are kept here, as traverse keeps them: `DEPTH_DEFAULT` levels and `NODES_MAX` nodes
- *  stop it; a node whose set is cut by the fan-out bound, or that is a hub, is left unwalked and named, and the other
- *  nodes and levels are walked on. */
-// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
-// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
-// canon:n3kccs — A hub is named "too common to walk" by its measured size
-function chainOf(
-  state: MoneyState,
-  ctx: CallContext,
-  event: EventId,
-): { readonly hops: readonly AuthorityHop[]; readonly cut: ChainCut | null; readonly reached: ReadonlySet<string> } {
-  const kind = eventKinds(state.time).relations.authorizes;
-  const hops = new Map<string, AuthorityHop>();
-  const visited = new Set<string>([event]);
-  const cuts = new Set<ChainCut>();
-  let level: readonly string[] = [event];
-  for (let depth = 0; level.length > 0 && !cuts.has("nodes"); depth++) {
-    if (depth === DEPTH_DEFAULT) {
-      cuts.add("depth");
-      break;
-    }
-    const next: string[] = [];
-    walking: for (const node of level) {
-      const found = walked(state, ctx, {
-        from: node as Id<string>,
-        to: null,
-        kinds: [kind],
-        at: state.now(),
-        depth: 1,
-      });
-      if (found.hubs.length > 0) cuts.add("hub");
-      if (found.truncated !== null) cuts.add(found.truncated.bound);
-      const against = found.paths.flatMap((path) => path.hops).filter((hop: Hop) => !hop.forward);
-      for (const hop of against) {
-        if (!hops.has(hop.id))
-          hops.set(hop.id, {
-            to: hop.leaves as EventId,
-            from: hop.reaches as EventId,
-            relation: hop.id as unknown as Id<string>,
-            cites: hop.cites,
-            grade: hop.presented.presented === "graded" ? hop.presented.grade : { scale: "connection", letter: null },
-          });
-        if (visited.has(hop.reaches)) continue;
-        if (visited.size >= NODES_MAX) {
-          cuts.add("nodes");
-          break walking;
-        }
-        visited.add(hop.reaches);
-        next.push(hop.reaches);
-      }
-    }
-    level = next;
-  }
-  return { hops: [...hops.values()], cut: CUT_ORDER.find((bound) => cuts.has(bound)) ?? null, reached: visited };
-}
-
-/** What the call is told went of a chain of authority: of the events that the fact concerns, and of those authorizing
- *  any event the chains reached, or of what said that they do. */
-// canon:tnxf4b — The removal of cited material is never silent
-function chainRemoved(
-  state: MoneyState,
-  ctx: CallContext,
-  fact: Row,
-  reached: ReadonlySet<string>,
-): readonly RemovedNote[] {
-  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
-  return oneEach([
-    ...datesRemoved(state, ctx, [fact]),
-    ...[...reached].flatMap((to) =>
-      eventsRemoved(state.time, ctx, { to: to as Id<string>, relation: "authorizes" }, "party"),
-    ),
-  ]);
-}
-
-/** The chain of authority from each event the fact concerns: the authorizing events held toward it, each hop cited and
- *  graded, with the level searched. */
-// canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
-// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
-// canon:1h5dck — Chain of authority
-export async function authorityChainRun(
-  state: MoneyState,
-  ctx: CallContext,
-  given: unknown,
-): Answer<AuthorityChain, "arguments_malformed" | "fact_unknown"> {
-  const args = parseFactArgs(given);
-  if (!args.ok) return args;
-  const row = seenRow(state, ctx, args.value.fact);
-  if (row === null) return refuse("fact_unknown");
-  const all = new Set<string>();
-  const chains = factEvents(state, ctx, text(row.id)).map((event) => {
-    const { hops, cut, reached } = chainOf(state, ctx, event);
-    for (const one of reached) all.add(one);
-    return { event, hops, held: hops.length > 0, cut };
-  });
-  return accept({
-    fact: text(row.id) as MoneyFactId,
-    chains,
-    level: "meaning",
-    removed: chainRemoved(state, ctx, row, all),
-  });
-}
 
 /** Follows flows from an entity, as of a moment: traverse's walk over the flow kind alone. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
