@@ -97,7 +97,8 @@ export type SentenceFault = {
 
 /** Takes sentences and what they are checked against, and returns every fault. An opinion, a question or the team's
  *  own reason need cite nothing. It is still held to every figure, date and quotation it states, to every name, and
- *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. A sentence
+ *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. But a question
+ *  that ends in its mark may ask again what was asked in a thing it cites (`Evidence.membersWords`). A sentence
  *  with no fault states nothing the cited evidence lacks; it is not thereby shown to be true or well argued. It
  *  reads English. Never throws. */
 // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium

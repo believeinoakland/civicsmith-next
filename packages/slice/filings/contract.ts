@@ -1,14 +1,13 @@
 // The contract of `slice/filings`: the words the team sends. A text is prepared for one action, from a template or in
 // the member's own words, with its blanks filled from the record; Civicsmith's own statement of what the evidence shows is
 // placed in it whole, or not at all, and one that a rule was not followed only once a case states it; each sentence is
-// checked against what it cites, and those that read as an assertion, a policy position or an ask for the team's own
-// benefit are pointed out; none says in the team's own words that somebody broke a rule, or followed one; and the member
+// checked against what it cites, and some are pointed out; none says in the team's own words that somebody broke a rule, or followed one; and the member
 // who sends it approves it. Templates are `slice/filing-templates`', beneath; packets that brief counsel are
 // `slice/counsel-packets`', above, which takes from here what a text and a packet must say alike.
 //
-// Nothing here sends anything: a member sends by the venue's own means, and records it (`slice/action`). Nothing is
-// refused for the grade of its evidence, nor for its wording but by "words that accuse"; a statement of fact that the
-// record contradicts is never approved. It lives in the meaning scope.
+// Nothing here sends anything: a member does, and records it (`slice/action`). Nothing is refused for its evidence's
+// grade, nor for its wording but by "words that accuse"; a statement of fact that the record contradicts is never
+// approved. It lives in the meaning scope.
 //
 // A text is seen by whoever sees its action. To any other call it is as none, and no list, count, position or refusal
 // turns on it. Whoever may not see something it draws on is told that something is withheld, not what or how many. A
@@ -132,6 +131,10 @@
 // | not borne out | a cite that bears it out, its words rewritten, or stated as other than fact; or nothing, since it stops no approval | as it then reads |
 // | contradicted | its words rewritten, or that cite taken away; no way of stating or resolving it | as it then reads |
 //
+// What a member asked bears out no statement of fact: the question of a finding or a calculation, a calculation's terms,
+// what a determination leaves open (`membersWords` of `Evidence`). No point of an account gives a harm's amount that
+// wasn't found in the words cited for it, or rests on such a one.
+//
 // Rule: how a blank is filled. By the member's own words, else from the record, the profile or the team, in one pass: a
 // blank within a value is never filled. The venue is that of whom the action speaks to (`kindForOffice` of
 // `slice/action`); one that the profile can't know, or that can't be told to be the one, is `undetermined`. Everybody who sees the action reads the text, so the record fills one by itself
@@ -148,31 +151,31 @@
 // `yours_to_fill`. What a member states in that blank is a passage they changed, and names its document (`changed`),
 // where the version before had one of it there, however little is left, or where it holds three words in a row of one
 // that the record gives now, or all of a shorter one; else it is their own. As they state it they give back how what
-// the record gives read to them (`GivenSeen`), so that no passage is written back whose document went meanwhile.
+// the record gives read to them (`GivenSeen`), so that none is written back whose document went meanwhile.
 //
 // Words, an amount or a count of votes that a statement gives from a document are a passage of it, and the statement goes whole
 // with it, here and in the letter as sent, since none stands in part; here its blank is emptied whole. A day, or that a
 // record is silent, is only known by it.
 //
 // Once that document is held no more, the passage is shown to nobody and no version with it is approved
-// (`passage_removed`). Soon after it is removed from every version and approved file, sent ones too, by the same
-// member's act and on its ground, unless a hold on the text stops that until it is released. The rest stays, with a
-// place where the passage was and the day it went; and so does what a member wrote themself, though it says the same,
-// what was only known by the document, as a day, and a norm's citation. A search finds a passage in its document alone.
+// (`passage_removed`). Soon after it goes from every version and approved file, sent ones too, by the same act and on its
+// ground, unless a hold on the text stops that. The rest stays, with the place where it was and the day it went; and so
+// does what a member wrote, though it says the same, what was only known by the document, as a day, and a norm's citation.
+// A search finds a passage in its document alone.
 //
 // It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
 // its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach,
-// stops it. It goes wherever it stands there, also where a page's head or number breaks it, and all else that was read
-// of that document stays, words that a machine read being labeled, and a few words that others say too, as a law's name.
-// Its text is waited for a week at most. Where it can't be read then, or is over a thousand pages or so, or this copy
-// lacks the secret that tells the passage, the document has the letter's own words alone from then on, as they are left
-// here; so too where nobody read the letter in it, or a machine alone and otherwise than it was, as in a poor scan.
-// Once every sending that names it is taken back, so that nothing was sent, the digest of what came goes too, for good
-// (`forgetAsItCame`), asked again each day that a hold on it stops that.
+// stops it. It goes wherever it stands there, also where a page's head or number breaks it, and all else read of that
+// document stays, a machine's words labeled, and a few that others say too, as a law's name.
+// Its text is waited for a week at most. Where it can't be read then, is over a thousand pages or so, or this copy lacks
+// the secret that tells the passage, the document has the letter's own words alone from then on; so too where nobody read
+// the letter in it, or a machine alone and wrongly, as in a poor scan.
+// Once every sending that names it is taken back, the digest of what came goes too, for good (`forgetAsItCame`), asked
+// again each day that a hold on it stops that.
 //
-// Words out of another letter of the team's are of the document that letter had them from. Where it can't be told which
-// those are, the blank is `undetermined`; one filled before that letter was recorded as sent then goes with whichever of
-// those documents is expunged first. A passage read from a letter whose file gave way since goes here alike.
+// Words out of another letter of the team's are of the document that letter had them from. Where it can't be told which,
+// the blank is `undetermined`; one filled before that letter was recorded as sent goes with whichever of them is expunged
+// first. A passage read from a letter whose file gave way since goes here alike.
 //
 // Rule: whose words, and whether they are gone. What a member wrote is held once, by the act that wrote it, and is
 // expunged with that act: a version with its words, its fills and the reasons in its marks; an approval's
@@ -189,13 +192,13 @@
 // Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
 // writes reads again, without waiting, all it judged by, what another team says of itself too (`workNamed` of
 // `slice/import`), and compares. So the second of two revisions is `text_moved`; of a revision and an approval, or an
-// approval and a fall of what the text rests on, whichever is second meets what the first left, and no file is made
+// approval and a fall of what the text rests on, the second meets what the first left, and no file is made
 // whose lines don't fit its own commit; the second of two sendings is `text_sent`; and no act writes back words expunged
 // meanwhile.
 //
 // Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
 // (`RefusalFact` of `kernel/ops`): each `sentence` and each `blank` by its words exactly as the text has them, none
-// left out; the `field` at fault; a `size` and its `bound`. What a package beneath told of its refusal is passed on
+// left out; the `field` at fault; a `size` and its `bound`. What a package beneath told is passed on
 // whole. A thing hidden from the caller is refused as one not held.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";

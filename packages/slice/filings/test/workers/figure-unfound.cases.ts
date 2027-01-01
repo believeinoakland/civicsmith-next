@@ -1,5 +1,6 @@
 // What a letter may rest on of a calculation that counts an amount which the passage cited for it was found not to have:
-// nothing, its question among it, in which a member could write the same number.
+// nothing, its question among it, in which a member could write the same number; and that of any other the question stands
+// apart, as what a member asked.
 import assert from "node:assert/strict";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { recordFact, registerFigureReader } from "@civicsmith/substrate-money";
@@ -41,8 +42,10 @@ export const Cases = casesObject({
         } as never);
         return calculationTexts(Eyes.onNone(stateOf(w), await w.as("ann")), id);
       };
-      assert.ok((await texts(true))?.includes(question));
-      assert.ok((await texts(null))?.includes(question));
+      for (const gives of [true, null]) {
+        const held = await texts(gives);
+        assert.deepEqual([held?.membersWords.includes(question), held?.texts.includes(question)], [true, false]);
+      }
       assert.equal(await texts(false), null);
     },
 });

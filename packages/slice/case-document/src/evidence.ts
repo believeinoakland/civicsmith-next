@@ -224,7 +224,7 @@ function daysLaid({ answers, by }: OutcomeTold): readonly DayOf[] {
 }
 
 /** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
- *  nothing. */
+ *  nothing; and so does what the rule's list asks (`askedOf`). */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
   const { norm, title, citedAs, portion, words, inForce, binding, rows, open } = rule;
@@ -246,11 +246,20 @@ function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
       : [
           rule.says,
           rule.before === undefined ? null : say(`rule.before.${rule.before.reads}`, { edition: rule.before.edition }),
-          ...rule.questions.flatMap(({ asks, quotes, ways }) => [asks, ...quotes, ...ways]),
+          ...rule.questions.flatMap(({ quotes }) => quotes),
           ...readIn(rule).map((one) => one.words),
         ]),
   ];
 }
+
+/** What is asked by a determination, in words that say nothing of what happened: the questions that an unclear outcome
+ *  leaves open, and those of a rule's list with the ways in which one may be read. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+const askedOf = ({ norms, rules = [] }: CaseDetermination): readonly string[] => [
+  ...norms.flatMap(({ questions }) => questions),
+  ...rules.flatMap((rule) => ("none" in rule ? [] : rule.questions.flatMap(({ asks, ways }) => [asks, ...ways]))),
+];
 
 /** What a determination is called by a rule, or nothing where it is called neither. */
 // canon:16nmcn — Determination
@@ -284,7 +293,7 @@ function determinationTexts(
     ...thingsUnnamed(act.named),
     ...act.actedBy,
     ...rests.flatMap((on) => determinedOnTexts(say, chain, on)),
-    ...norms.flatMap(({ norm, title, citedAs, portion, inForce, binding, outcome, asked, done, questions }) => [
+    ...norms.flatMap(({ norm, title, citedAs, portion, inForce, binding, outcome, asked, done }) => [
       norm,
       title,
       citedAs,
@@ -294,7 +303,6 @@ function determinationTexts(
       say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
       asked.says,
       done === null ? say("determination.done_not_shown") : done.says,
-      ...questions,
     ]),
     ...(rules ?? []).flatMap((rule) => ruleTexts(say, rule)),
     cause !== "not_established" ? cause.says : short ? say("determination.cause_not_established") : null,
@@ -313,6 +321,7 @@ function determinationTexts(
     at,
   );
   const called = (rules ?? []).flatMap((rule) => ("none" in rule ? [] : CALLED[rule.worked.states.is]));
+  const asks = askedOf(one);
   // That nothing the team holds settles a rule's words is the team's word alone, which no program finds in its record.
   const unsettled = (rules ?? []).flatMap(({ open }) =>
     open === undefined || open.unsettledOn === null ? [] : [say("rule.open.unsettled", { day: open.unsettledOn })],
@@ -320,7 +329,7 @@ function determinationTexts(
   return {
     ...held,
     determined: rules === undefined ? norms.map(({ outcome }) => outcome) : called,
-    ...(unsettled.length === 0 ? {} : { membersWords: unsettled }),
+    ...(asks.length + unsettled.length === 0 ? {} : { membersWords: [...asks, ...unsettled] }),
   };
 }
 

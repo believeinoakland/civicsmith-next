@@ -515,13 +515,18 @@ function whichTemplate(view: TextView, { templates, blanks }: Before): View {
 
 /** The marks for an account that is put together from the record: each point it kept as one sentence, with its cites. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
-const marksOf = (points: Before["points"], words: string): readonly Mark[] =>
+export const marksOf = (points: Before["points"], words: string): readonly Mark[] =>
   points
     .filter(
       ({ says, cites }) => cites.length > 0 && !/\n|[.?!]\s+[^\s\p{Ll}]/u.test(says) && holdsSentence(words, says),
     )
     .filter(({ says }, nth, all) => all.findIndex((one) => one.says === says) === nth)
-    .map(({ says, cites }) => ({ sentence: says, as: "fact", cites: cites.map(citeAsked), resolved: null }));
+    .map(({ point, says, cites }) => ({
+      sentence: says,
+      as: point === "uncertain" ? "question" : "fact",
+      cites: cites.map(citeAsked),
+      resolved: null,
+    }));
 
 /** The words that an account begins with: each point as the record has it. Of Civicsmith's statements it has the blank, once,
  *  where the action carries any, since the team's own words never say what those do. */
