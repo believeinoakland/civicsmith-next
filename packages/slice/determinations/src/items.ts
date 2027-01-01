@@ -7,7 +7,7 @@ import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { eventWithdrawn } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { partOf, readFor } from "./answers.ts";
+import { partOf } from "./answers.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { reevaluate, supersede } from "./determining.ts";
 import { determinationSeen, type Eyes } from "./eyes.ts";
@@ -15,7 +15,7 @@ import { HANDED_WAITS } from "./handed-waits.ts";
 import { type DeterminationKept, latestLook, supersededBy } from "./kept.ts";
 import { pageOf } from "./pages.ts";
 import { normKey } from "./spelling.ts";
-import { isOfWithdrawn, standingShown } from "./standing.ts";
+import { isOfWithdrawn, readTold, standingShown } from "./standing.ts";
 import type { State } from "./state.ts";
 import { FELL, RESTATED } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -134,7 +134,7 @@ function tellsMoved(eyes: Eyes, kept: DeterminationKept, looked: string, n: numb
   const first = ofNorm.slice(ofNorm.findLastIndex(({ by }) => by === looked) + 1)[0];
   const norm = kept.norms.find((one) => normKey(one.norm, one.portion) === its.norm);
   if (first?.n !== its.n || norm === undefined || !eyes.sees(norm.norm)) return false;
-  const [read = null] = readFor(state, ctx, kept, [norm]);
+  const [read = null] = readTold(eyes, kept, [norm]);
   return read !== null && !read.withheld && (read.reads !== its.had || !samePart(partOf(read), its.part));
 }
 /** One that reads live again by itself has none any more, whether or not the consumer saw it. Whom a published case alone

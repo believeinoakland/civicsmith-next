@@ -4,6 +4,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { flagOn, readBundle, recordReevaluation } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { keptAt } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { determinationDocument, makeBundle, wordsGiven } from "./bundles.ts";
 import { EFFECTS, type EffectOf } from "./effects.ts";
@@ -11,7 +12,7 @@ import { type ActorRefused, actorRefused, type Eyes, mayAct, type Seen } from ".
 import { endFall } from "./falls.ts";
 import { tell } from "./feed.ts";
 import { type DeterminationKept, type DeterminationStated, keepRests, keepStood, type Pinned } from "./kept.ts";
-import { runIn, type State } from "./state.ts";
+import { idOf, runIn, type State } from "./state.ts";
 import { ACT, DETERMINATION, JUDGED, RESTATED } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
 import { keepTexts, slotsOf, type Texts } from "./words.ts";
@@ -60,7 +61,8 @@ export function onRecord<Found extends Seen<unknown>, Unknown extends string>(
 
 type RestsPinned = Parameters<typeof keepRests>[3];
 
-/** Keeps an act, by the member whose call it is, and gives it its id. `on` is `null` while its bundle is being made. */
+/** Keeps an act, by the member whose call it is, and gives it its id. `on` is `null` while its bundle is being made, and
+ *  `event` the one that it judges then, which the member is to be told of by it from then on (`keptAt`). */
 function keepAct(
   state: State,
   tx: Transaction,
@@ -69,11 +71,14 @@ function keepAct(
   project: string,
   on: string | null,
   texts: Texts,
+  event: string | null = null,
 ): C.DeterminationActId {
   const act = state.drawn() as C.DeterminationActId;
+  const now = state.instant();
+  const at = event === null ? now : keptAt(state.given.time, ctx, [idOf(event)], now);
   runIn(
     tx,
-    sql`INSERT INTO ${ACT} (act, did, project, on_bundle, by_actor, at, slots) VALUES (${act}, ${did}, ${project}, ${on}, ${ctx.caller}, ${state.instant()}, ${slotsOf(texts)})`,
+    sql`INSERT INTO ${ACT} (act, did, project, on_bundle, by_actor, at, slots) VALUES (${act}, ${did}, ${project}, ${on}, ${ctx.caller}, ${at}, ${slotsOf(texts)})`,
   );
   if (on !== null) keepTexts(tx, act, on, texts);
   return act;
@@ -157,7 +162,7 @@ export function makeDetermination(
 ): C.DeterminationId {
   const { inPlaceOf, texts } = made;
   const did = inPlaceOf === null ? "begin" : "supersede";
-  const act = keepAct(state, tx, eyes.ctx, did, stated.project, null, texts);
+  const act = keepAct(state, tx, eyes.ctx, did, stated.project, null, texts, stated.event);
   const says = determinationDocument(state, act, stated, made.rests, wordsGiven(texts));
   const determination = makeBundle(state, tx, eyes.ctx, stated.project, says) as C.DeterminationId;
   runIn(tx, sql`UPDATE ${ACT} SET on_bundle = ${determination} WHERE act = ${act}`);

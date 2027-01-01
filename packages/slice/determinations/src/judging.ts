@@ -2,7 +2,7 @@
 // stated. Only what has to be waited for is taken before: its pieces and its findings.
 import { type Extent, type Passage, type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import { accusingUnlessGiven } from "@civicsmith/found-rule-questions";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
@@ -10,7 +10,7 @@ import { type NotAnOffice, normNamed, type WordsAccuse } from "@civicsmith/slice
 import type { CalculationId } from "@civicsmith/substrate-analysis";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type NormId, normOf, type PortionNotInText, portionOf } from "@civicsmith/substrate-norms";
-import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type EventId, eventKnownAs, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type ActOf, isBroken, readFor } from "./answers.ts";
 import { drawOn } from "./comparisons.ts";
@@ -52,7 +52,8 @@ export function tooMany({ findings = [], norms, shownBy = [] }: Sized): Judged<t
 // ---- the act ----
 
 export type ActJudged = { readonly event: EventId; readonly office: EntityId };
-/** The event as its owner names it for the call today, and the office, which no person and no other body is. */
+/** The event by the id that the call knows it by, under which it keeps what it does, so that once two events that were
+ *  joined are parted each has its own still (`eventKnownAs`); and the office, which no person and no other body is. */
 // canon:ca7gvc — The act a determination judges is an event
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 export function judgeAct(
@@ -64,7 +65,7 @@ export function judgeAct(
   const entity = entityOf(state.given.entities, ctx, office);
   if (!entity.ok) return refuse("entity_unknown", about(office));
   if (entity.value.kind !== "office") return refuse("not_an_office", about(office));
-  return accept({ event: read.value.id, office: entity.value.id });
+  return accept({ event: eventKnownAs(state.given.time, ctx, event as Id<string>), office: entity.value.id });
 }
 
 // ---- its findings ----

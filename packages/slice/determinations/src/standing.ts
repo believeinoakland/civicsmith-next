@@ -1,11 +1,11 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored.
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { upwardMark } from "./above.ts";
-import { answersPinned, heldFor, isBroken } from "./answers.ts";
+import { answersPinned, heldFor, isBroken, readFor } from "./answers.ts";
 import { type BodiesPin, bodiesPinned } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
@@ -26,7 +26,7 @@ import {
 import { type Mark, mark } from "./moves.ts";
 import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { isActWithdrawn, isOurs, normKey, tellsOfAct } from "./spelling.ts";
+import { isActWithdrawn, isOurs, knewEvent, normKey, tellsOfAct } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { actKept } from "./words.ts";
 
@@ -117,17 +117,32 @@ const STATES = Object.freeze({
 export const standingOf: StandingOf = (state, kept) =>
   STATES.superseded(state, kept) ?? STATES.undetermined(state, kept) ?? STATES.live();
 
-/** Whether a call is told of which act a determination is, and so in whose place it was made (`tellsOfAct`). */
-export const isActTold = (eyes: Eyes, { event, act }: Pick<DeterminationKept, "event" | "act">): boolean => {
-  if (!isActWithdrawn(eyes.state, eyes.ctx, event)) return true;
-  const made = actKept(eyes.state, act);
-  return made === null || tellsOfAct(eyes, event, made.at);
+type OfAct = Pick<DeterminationKept, "event" | "act">;
+const madeAt = (state: State, act: string): Instant => {
+  const made = actKept(state, act);
+  if (made === null) throw new TypeError("determinations: a determination no act made");
+  return made.at;
 };
+/** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
+export const isActSeen = (eyes: Eyes, { event, act }: OfAct): boolean => eyes.seesEvent(event, madeAt(eyes.state, act));
+/** How its norms read to a call, `null` for each where it doesn't see the act, whose day a reading would tell. */
+export const readTold = (
+  eyes: Eyes,
+  kept: DeterminationKept,
+  norms: Parameters<typeof readFor>[3],
+): ReturnType<typeof readFor> =>
+  isActSeen(eyes, kept) ? readFor(eyes.state, eyes.ctx, kept, norms) : norms.map(() => null);
+/** Whether the event of a determination's act, which the call knew, was withdrawn for it (`isActWithdrawn`). */
+export const isWithdrawnFor = (eyes: Eyes, { event, act }: OfAct): boolean =>
+  isActWithdrawn(eyes.state, eyes.ctx, event) && knewEvent(eyes, event, madeAt(eyes.state, act));
+/** Whether a call is told of which act a determination is, and so in whose place it was made (`tellsOfAct`). */
+export const isActTold = (eyes: Eyes, { event, act }: OfAct): boolean =>
+  !isWithdrawnFor(eyes, { event, act }) || tellsOfAct(eyes, event, madeAt(eyes.state, act));
 /** Whether a call is told that a determination is of an act whose event was withdrawn for it, so that it makes nothing more
  *  of that one. One made since reads to it as to who never saw the event, and is acted on alike. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const isOfWithdrawn = (eyes: Eyes, kept: DeterminationKept): boolean =>
-  isActWithdrawn(eyes.state, eyes.ctx, kept.event) && isActTold(eyes, kept);
+  isWithdrawnFor(eyes, kept) && isActTold(eyes, kept);
 /** The determinations of a line as a call is told them: those of which it is told that they are of one act, and apart from
  *  them those made since that act's event was withdrawn for it. */
 export const lineTold = (eyes: Eyes, kept: DeterminationKept): readonly DeterminationKept[] =>

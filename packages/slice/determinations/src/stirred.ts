@@ -3,7 +3,7 @@
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { answersName, answersStirred, heldFor, readFor } from "./answers.ts";
+import { answersName, answersStirred, heldFor } from "./answers.ts";
 import { normChanges } from "./changed.ts";
 import { pieceKey } from "./evidence.ts";
 import { type Eyes, wholeEyes } from "./eyes.ts";
@@ -23,8 +23,8 @@ import {
 } from "./questions.ts";
 import { unnoted } from "./removed.ts";
 import { goneIn } from "./shown.ts";
-import { eventNow, findingKey } from "./spelling.ts";
-import { eventReads, pinIn, pinOf, standingOf } from "./standing.ts";
+import { findingKey } from "./spelling.ts";
+import { eventReads, pinIn, pinOf, readTold, standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
 import { IN_COPY } from "./tables.ts";
 
@@ -68,11 +68,9 @@ export const underPins = (eyes: Eyes, kept: DeterminationKept, read: CausesRead)
 
 /** What of the evidence before its norms moved, but of an act whose event the call doesn't see. */
 function evidenceMoved(eyes: Eyes, kept: DeterminationKept): readonly C.Stirred[] {
-  const { state, ctx } = eyes;
-  if (!eyes.sees(eventNow(state, kept.event))) return [];
-  const pins = stoodOf(state, kept.determination)?.pins ?? [];
+  const pins = stoodOf(eyes.state, kept.determination)?.pins ?? [];
   const norms = kept.norms.filter(({ norm }) => eyes.sees(norm));
-  return readFor(state, ctx, kept, norms).flatMap((read, at) => {
+  return readTold(eyes, kept, norms).flatMap((read, at) => {
     const one = norms[at];
     return one === undefined ? [] : answersStirred(read, pinOf(pins, "answers", answersName(one)));
   });

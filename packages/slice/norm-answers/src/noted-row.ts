@@ -18,6 +18,9 @@ export type EachNoted = {
   };
 };
 export type NotedRow = {
+  /** The spelling under which it was noted, and those besides whose answers it was of (`HAD`). */
+  readonly pair: string;
+  readonly of: readonly string[] | null;
   readonly list: string | null;
   readonly version: number | null;
   /** The part of the norm that the outcome speaks of; none where it speaks of all of it, or there is none. */
@@ -34,6 +37,8 @@ export const eachNotedOf = (state: State, pair: Pair): readonly NotedRow[] =>
   spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT * FROM ${NOTED} WHERE pair = ${one}`))
     .map((row) => ({
+      pair: String(row.pair),
+      of: row.of === null ? null : readAs<readonly string[]>(row.of),
       list: orNullText(row.list),
       version: row.version === null ? null : Number(row.version),
       part: row.part === null ? null : readAs<ListPart>(row.part),

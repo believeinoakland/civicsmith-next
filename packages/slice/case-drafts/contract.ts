@@ -1285,6 +1285,9 @@ export type LinksEnd =
  *    `comment_unknown`.
  *  - `sees`: of each cite, whether this caller may see what it names, `false` where it names nothing or that can't be
  *    told. A question, a level, an exclusion and the edition before are judged here and never asked.
+ *  - `knownAs` takes a context and an event of the timeline, and answers the id by which that caller knows it. An event is
+ *    kept in a draft by that, so that it is told to whoever knew it, and to nobody by another that was joined to it. A
+ *    throw answers nothing, and the id then stays as it was given.
  *  - `gone`: of each cite, a question's too, whether it is known that nobody at all may see what it names any more, as
  *    where that was removed, or is a bias statement in force no longer; `false` where somebody may, and where that can't
  *    be told. It asks no caller. A keeper that can't tell leaves it out, and then nothing is taken for gone. */
@@ -1301,6 +1304,7 @@ export type CopyKeeper = {
   readonly comments: (of: DraftAt, asked: readonly string[]) => readonly boolean[];
   readonly sees: (ctx: CallContext, project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
   readonly gone?: (project: Id<string>, cites: readonly DraftCite[]) => readonly boolean[];
+  readonly knownAs?: (ctx: CallContext, event: Id<string>) => Id<string>;
 };
 
 /** The keeper of copies is registered already. */

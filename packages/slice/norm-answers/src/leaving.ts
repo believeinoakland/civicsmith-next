@@ -218,7 +218,7 @@ function leftOutHere(state: State, { pair }: Named, { rows }: WorkedOut, questio
   }).length;
 }
 function keepLeft(state: State, tx: Transaction, at: Named, asked: LeaveAsked, text: Text, one: Judged): void {
-  const { pair, project } = at.pair;
+  const { pair, project } = at.own;
   const act = keepAct(state, tx, at, "leave_out", text.drafted);
   const { row, documents } = one.leaving;
   const document = row === null ? (documents[0]?.document ?? null) : null;

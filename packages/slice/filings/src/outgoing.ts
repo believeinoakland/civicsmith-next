@@ -2,7 +2,7 @@
 // approves it gives back.
 
 import { passageText } from "@civicsmith/intake-text";
-import { canonicalJson, type Id, parseId, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { entryOf } from "@civicsmith/slice-action";
@@ -11,7 +11,7 @@ import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { versionSince } from "@civicsmith/slice-filing-templates";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
-import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
+import { EVENT_ID, eventKnownAs, eventOf, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { passageElsewhere } from "./as-sent.ts";
 import { basisMoved, basisSeen } from "./basis.ts";
@@ -140,7 +140,9 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
       return { name: blank, value: null, ...removedFrom(eyes.state, version.act, name) };
     }
     const { value, from } = filled;
-    const things = thingsOf(filled).filter((one) => sourceSeen(eyes, one));
+    const things = thingsOf(filled)
+      .filter((one) => sourceSeen(eyes, one, version.at))
+      .map((one) => sourceKnown(eyes, one));
     if (typeof from === "string") return { name: blank, value, from };
     return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
@@ -151,17 +153,23 @@ const removedFrom = (state: State, act: string, blank: string) =>
   ({ why: "passage_removed", at: emptiedAt(state, act, fillSlot(blank)) }) as const;
 const blankWhy = (one: C.BlankFilled) =>
   one.value === null && one.why !== "passage_removed" ? one.why : "yours_to_fill";
-/** Whether a call sees what a blank was read from: the text's own action, or a thing the record holds. */
-function sourceSeen(eyes: Eyes, thing: Id<string>): boolean {
+/** Whether a call sees what a blank was read from: the text's own action, or a thing the record holds; an event, where it
+ *  knew it by the id kept as the version was made, before another was joined to it or by then. */
+function sourceSeen(eyes: Eyes, thing: Id<string>, at: Instant): boolean {
   const { entities, time } = eyes.state.given;
   if (thing === eyes.action?.action) return true;
   const event = parseId(EVENT_ID, thing).ok;
   if (!event && !parseId(ENTITY_ID, thing).ok) return eyes.sees(thing);
   // An event is seen by the documents that state it, and an entity as the registry shows it.
-  const seen = event ? eventOf(time, eyes.ctx, thing).ok : entityOf(entities, eyes.ctx, thing).ok;
+  const knew = () => knownBy(time, eyes.ctx, thing, at).length > 0;
+  const seen = event ? eventOf(time, eyes.ctx, thing).ok && knew() : entityOf(entities, eyes.ctx, thing).ok;
   if (!seen) eyes.withheld = true;
   return seen && !eyes.tells(thing);
 }
+/** An event by the id that the call knows it by, and any other thing as it is. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const sourceKnown = ({ state, ctx }: Eyes, thing: Id<string>): Id<string> =>
+  parseId(EVENT_ID, thing).ok ? eventKnownAs(state.given.time, ctx, thing) : thing;
 
 /** Whether a call may see the day a file asks an answer by, with what sets it: as the date reads to the call, or as it
  *  is, where nothing of that is kept from the call. */

@@ -59,6 +59,11 @@
 //
 // Never its id, nor what of it is withheld.
 //
+// Two events that were joined are one act, and what was done for either counts for it. To a call that didn't know one of
+// them as something was done for it (`knownBy` of `substrate/time`) the norm is withheld whole, and nothing of what was
+// done there is told. Each act is kept for the event that its member knew, and each outcome for the event that had it, so
+// that either has its own again once the two are parted; of what was read while they were one it isn't known whose it was.
+//
 // Rule: what was laid.
 //
 // | A thing laid | Counts | Moved on by | Comes to |
@@ -1288,6 +1293,9 @@ export type NormAnswersChanged = {
   readonly part: ListPart | null;
   readonly by: Actor | null;
   readonly at: Instant;
+  /** Of an outcome of one event that was joined to another since: that event by its ids, `null` of any other. It is
+   *  nothing that the other event's read as. */
+  readonly events: readonly EventId[] | null;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
  *  order. Internal: it applies no sight. */

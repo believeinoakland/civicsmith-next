@@ -113,7 +113,7 @@ export async function runAsk(state: State, ctx: CallContext, asked: AskAsked) {
     const size = open.add(question.value).size;
     if (size > NORM_ANSWERS_MAX.asked) return refuse("too_many", overBound("by", size, NORM_ANSWERS_MAX.asked));
     if (!held.some((one) => one.needs === written(needs) && one.question === question.value)) {
-      const { project, pair } = at.value.pair;
+      const { project, pair } = at.value.own;
       const act = keepAct(state, tx, at.value, "ask", "ask" in from.value ? from.value.ask.drafted : null);
       runIn(
         tx,

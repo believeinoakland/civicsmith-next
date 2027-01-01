@@ -39,7 +39,8 @@ function readOn(state: State, ctx: CallContext, { of }: HandedWaiting): C.Determ
     const determination = String(row.determination) as C.DeterminationId;
     const kept = determinationSeen(state, ctx, determination)?.kept;
     if (kept === undefined || supersededBy(state, determination) !== null) continue;
-    const isOfAct = eventNow(state, kept.event) === of.event && officeNow(state, kept.office) === of.office;
+    const isOfAct =
+      eventNow(state, kept.event) === eventNow(state, of.event) && officeNow(state, kept.office) === of.office;
     if (isOfAct && kept.norms.some((one) => sameNorm(one, of))) return determination;
   }
   return null;

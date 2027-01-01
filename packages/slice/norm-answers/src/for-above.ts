@@ -134,20 +134,27 @@ type Read = { readonly outcome: string | null; readonly part: ListPart | null };
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 function partsBroken(state: State, pair: Pair, now: Read): readonly (ListPart | null)[] {
   const had = spellingsOf(state, pair)
-    .flatMap((one) => state.rows(sql`SELECT outcome, part, from_at, until_at FROM ${HAD} WHERE pair = ${one}`))
+    .flatMap((one) => state.rows(sql`SELECT outcome, part, from_at, until_at, of FROM ${HAD} WHERE pair = ${one}`))
     .map((row) => ({
       outcome: orNullText(row.outcome),
       part: row.part === null ? null : readAs<ListPart>(row.part),
       from: String(row.from_at),
       until: String(row.until_at),
+      of: row.of === null ? null : readAs<readonly string[]>(row.of),
     }));
-  const noted = eachNotedOf(state, pair).map(({ outcome, part, since }) => ({
+  const noted = eachNotedOf(state, pair).map(({ outcome, part, since, of }) => ({
     outcome,
     part,
     from: since,
     until: null,
+    of,
   }));
-  const before = [...had, ...noted].sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
+  // What was read while another event was one with this, and is parted from it by now, may be that one's.
+  const spelled = new Set(spellingsOf(state, pair));
+  const isOwn = ({ of }: { readonly of: readonly string[] | null }) => of?.every((one) => spelled.has(one)) !== false;
+  const before = [...had, ...noted]
+    .filter(isOwn)
+    .sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
   // Of two acts found to be one, what the one read says nothing of the other, so only what it read afterwards does.
   const isStill = (one: (typeof before)[number]): boolean => {
     const { until } = one;

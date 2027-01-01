@@ -380,7 +380,6 @@ export class Making {
         return this.asked.as === null || this.asked.as.edition === 1 ? null : cite;
       case "exclusion":
       case "lens":
-      case "timeline":
       case "determination":
       case "outcome":
       case "action":
@@ -390,6 +389,11 @@ export class Making {
       case "finding":
       case "leg":
         return this.places.get(citeKey(cite)) ?? null;
+      // By the one id that two events have that were joined since the sentence was written.
+      case "timeline": {
+        const occurrence = this.eventNow(cite.occurrence) as typeof cite.occurrence;
+        return this.places.get(citeKey({ ...cite, occurrence })) ?? null;
+      }
       case "material": {
         const one = this.stated(cite.document);
         // A cite of another capture than the case states is of nothing in it.

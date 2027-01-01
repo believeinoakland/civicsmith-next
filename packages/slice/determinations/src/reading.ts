@@ -10,7 +10,7 @@ import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { aboveOf, upwardMark } from "./above.ts";
-import { heldFor, isBroken, partOf, readFor, readWhole, spokenOf, untold } from "./answers.ts";
+import { heldFor, isBroken, partOf, readWhole, spokenOf, untold } from "./answers.ts";
 import { turnedSince, unsteadyBodies } from "./bodies.ts";
 import { normChanges } from "./changed.ts";
 import { foundToLay } from "./comparisons.ts";
@@ -29,8 +29,18 @@ import { actDay, boundBy } from "./norms.ts";
 import { causesRead } from "./questions.ts";
 import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
-import { eventNow, eventTold, isActWithdrawn, isOffice, normKey, officeNow } from "./spelling.ts";
-import { isActTold, type NormPin, pinIn, pinOf, standingShown, standingTold } from "./standing.ts";
+import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
+import {
+  isActSeen,
+  isActTold,
+  isWithdrawnFor,
+  type NormPin,
+  pinIn,
+  pinOf,
+  readTold,
+  standingShown,
+  standingTold,
+} from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
 import { ACT, COMPARISON_USED, WORDS } from "./tables.ts";
@@ -44,7 +54,8 @@ const ACTORS: ReadonlySet<string> = new Set(["actor", "decider", "voted", "signa
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
 function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
   const { state, ctx } = showing.eyes;
-  const event = isActTold(showing.eyes, kept) ? showing.thing(eventTold(showing.eyes, kept.event)) : showing.leaveOut();
+  const isTold = isActTold(showing.eyes, kept) && isActSeen(showing.eyes, kept);
+  const event = isTold ? showing.thing(eventTold(showing.eyes, kept.event)) : showing.leaveOut();
   const read = event === null ? null : eventOf(state.given.time, ctx, event);
   const took = read?.ok ? read.value.participants : [];
   const actors = took.filter(
@@ -56,7 +67,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
     removed: event === null ? [] : eventGone(showing.eyes, event),
-    ...(event !== null && isActWithdrawn(state, ctx, kept.event) && { withdrawn: true as const }),
+    ...(event !== null && isWithdrawnFor(showing.eyes, kept) && { withdrawn: true as const }),
   };
 }
 
@@ -98,9 +109,8 @@ export function rowShown(
 /** Each norm of a determination as the evidence shows it to the call; none of one whose event it doesn't see, whose day a
  *  reading would tell. Whatever of it is withheld is said by the determination too. */
 function answersShown(showing: Showing, kept: DeterminationKept): readonly NormRead[] {
-  const { state, ctx } = showing.eyes;
-  const isActSeen = showing.thing(eventNow(state, kept.event)) !== null;
-  const read = isActSeen ? readFor(state, ctx, kept, kept.norms) : [];
+  if (!isActSeen(showing.eyes, kept)) showing.leaveOut();
+  const read = readTold(showing.eyes, kept, kept.norms);
   return kept.norms.map((one, at) => read[at] ?? untold(one));
 }
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
@@ -188,9 +198,9 @@ function causeShown(
  *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
 function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const { state, ctx, gate } = eyes;
-  if (gate.reads === "opened" || isActWithdrawn(state, ctx, kept.event)) return true;
+  if (gate.reads === "opened" || !isActSeen(eyes, kept) || isWithdrawnFor(eyes, kept)) return true;
   const whole = wholeEyes(state, kept.project);
-  const reads = readFor(state, ctx, kept, kept.norms);
+  const reads = readTold(eyes, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);
   // Since when something went is counted from each caller's own look, and withholds nothing.
   const said = (read: NormRead | null | undefined) =>

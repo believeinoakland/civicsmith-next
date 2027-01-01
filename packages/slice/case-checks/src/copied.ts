@@ -24,7 +24,7 @@ import type { BasisHeld } from "@civicsmith/slice-question-reading";
 import type { Composed, CopyEvidence, WayWent } from "@civicsmith/slice-review-copies";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
+import { eventDocuments, eventListed, knownBy, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
@@ -398,7 +398,11 @@ function sightOf(
       case "calculation":
         return toldBy(calculationIn(state, { of: ctx }, cite.calculation), "calculation_unknown");
       case "timeline":
-        return eventListed(given.time, ctx, cite.occurrence) !== null;
+        // Of an event joined to another, whoever knew it by this id before that is told.
+        return (
+          eventListed(given.time, ctx, cite.occurrence) !== null &&
+          knownBy(given.time, ctx, cite.occurrence as Id<string>, null).length > 0
+        );
       case "look":
         return toldBy(readLook(given.looks, ctx, cite.look as LookId), "look_unknown");
       case "lens":

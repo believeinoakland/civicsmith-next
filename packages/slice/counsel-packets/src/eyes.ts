@@ -23,7 +23,7 @@ import { type HoldFromAsked, pressureSeen } from "@civicsmith/slice-litigation-h
 import { gate, openToAll, thingsSeen } from "@civicsmith/slice-project-stances";
 import { strengthOf } from "@civicsmith/slice-question-reading";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { eventDocuments, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
+import { eventDocuments, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { THEORY_FREE_WORDS } from "./declare.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
@@ -234,11 +234,14 @@ export class Eyes {
       }
       case "event": {
         const event = eventOf(given.time, this.ctx, named.event);
-        if (event.ok || event.code === "when_stale") return "seen";
+        // One joined since to another that the call sees is as withheld from it as before, where it didn't know it by then.
+        const knew = () => knownBy(given.time, this.ctx, named.event, at ?? null).length > 0;
+        if (event.ok || event.code === "when_stale") return knew() ? "seen" : "withheld";
         // Of one withdrawn for the call nothing is withheld from it, whatever a paper that it may not see still holds; but
         // of a version made since, which only who sees such a paper can make.
         const withdrawn = eventWithdrawn(given.time, this.ctx, named.event);
         if (withdrawn.length === 0) return null;
+        if (!knew()) return "withheld";
         return at !== undefined && withdrawn.every((one) => at >= one.at) ? "withheld" : "gone";
       }
       case "norm":

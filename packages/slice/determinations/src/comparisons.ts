@@ -12,6 +12,7 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { LaidAsked, NormRead } from "@civicsmith/slice-norm-answers";
+import { keptAt } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type ActOf, readFor } from "./answers.ts";
 import { type Eyes, eyesOn, wholeEyes } from "./eyes.ts";
@@ -92,9 +93,10 @@ export function holdApart(
       found: norm.found.map((found) => ({ ...found, draft: draft() })),
     })),
   };
+  const at = keptAt(state.given.time, ctx, [idOf(one.event)], state.instant());
   runIn(
     tx,
-    sql`INSERT INTO ${COMPARISON} (proposal, project, event, office, request, machine, by_actor, at, state) VALUES (${one.proposal}, ${one.project}, ${one.event}, ${one.office}, ${one.request}, ${machine}, ${ctx.caller}, ${state.instant()}, 'open')`,
+    sql`INSERT INTO ${COMPARISON} (proposal, project, event, office, request, machine, by_actor, at, state) VALUES (${one.proposal}, ${one.project}, ${one.event}, ${one.office}, ${one.request}, ${machine}, ${ctx.caller}, ${at}, 'open')`,
   );
   runIn(
     tx,
@@ -225,7 +227,7 @@ function* namedIn({ proposal, event, office, at, content }: NamedIn): Generator<
       return (read.ok || read.code === "calculation_stale") && !eyes.tellsOfSource(id);
     };
   yield (eyes) => !eyes.tellsOfSource(proposal);
-  yield thing(event);
+  yield (eyes) => eyes.seesEvent(event, at);
   yield (eyes) => tellsOfAct(eyes, event, at);
   yield (eyes) => eyes.seesEntity(office);
   for (const { norm, rows, found } of content.norms) {
