@@ -64,7 +64,7 @@ export const determinations = vocabulary<Met | Told>()({
   source_moved: "The team that published a finding it rests on withdrew or replaced it since.",
   acceptance_ended: "The acceptance of another team's finding ended, or began anew.",
   acceptance_unread: "The acceptance of another team's finding can't be read right now.",
-  edition_withdrawn: "A published edition it rests on was withdrawn.",
+  edition_withdrawn: "The published case it rests on was withdrawn.",
   finding_reopened: "A question it rests on was reopened, or something under it changed.",
   norm_reads_otherwise: "Something about whether a rule it names applies changed.",
   event_moved: "The act was placed at another date, or who took part in it was corrected.",
@@ -108,9 +108,9 @@ export const determinationsOtherStates = vocabulary<Codes<At<Determinations.Figu
 
 /** Why what cured a breach shows it no more. */
 export const determinationsCureBecause = vocabulary<Codes<At<Determinations.CureShown, "because">>>()({
-  breach_reads_otherwise: "The evidence doesn't show now that the rule wasn't followed by this act.",
+  breach_reads_otherwise: "It isn't stated now that the rule wasn't followed by this act.",
   act_reads_otherwise:
-    "The evidence doesn't show now that the later act followed the rule on every part of it that wasn't followed here.",
+    "It isn't stated now that the later act followed the rule on every part of it that wasn't followed here.",
   document_gone: "The passage that shows the act undone can't be read now.",
   not_the_office: "Nothing recorded shows any more that the document is the office's own.",
   order_untold: "The dates don't show any more that this came after the act.",

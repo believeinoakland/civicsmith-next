@@ -5,8 +5,7 @@
 // changed for the better, and what a case states of all this, `slice/success-records`'.
 //
 // No member and no assistant gives, words or changes an outcome, and no act here takes one. Nothing here holds a
-// significance, severity, priority or score, joins the outcomes of several norms, or adds up computed amounts. What to
-// do about a breach is for `slice/action` and `slice/escalation`. No record is edited: a later one takes its place,
+// significance, severity, priority or score, joins the outcomes of several norms, or adds up computed amounts. No record is edited: a later one takes its place,
 // with a reason; the earlier stays readable.
 //
 // Rule: who sees a record. Each record here names the project it was made in. `gate` of `slice/project-stances` alone
@@ -40,8 +39,9 @@
 // | held | void otherwise | falls, `check_void`, while that is so |
 // | held | undetermined, or no such prepared case | falls, `check_unread`, while that is so |
 // | held | published | is from then on published, at that edition, by itself, and keeps when it was checked |
-// | published | the newest, or a newer one is out | stands; a newer one stirs |
-// | published | withdrawn | falls, `edition_withdrawn`, for good |
+// | published | not withdrawn | stands; a newer one stirs, and a look moves it there |
+// | published | withdrawn, another with the finding isn't | stands by the newest such |
+// | published | withdrawn, as is every other | falls, `edition_withdrawn`, while that is so |
 // | accepted | in force since the same instant, its publisher having moved nothing | stands |
 // | accepted | that can't be told, or not since when | falls, `acceptance_unread`, while that is so |
 // | accepted | not in force, suspended, expunged, or in force since another instant | falls, `acceptance_ended`, until a member looks |
@@ -654,8 +654,8 @@ export type NormRefused = NormUnknown | PortionUnknown | NormsMalformed | NormNo
  *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, unclear for `undetermined`; and
  *  `null` for any other. `changed` tells whoever may see the change that something about whether the norm applies was
  *  changed since the last look, what the office is part of too, though undone, or moving no answer; never what. Two things
- *  recorded and withdrawn again between two looks are told to nobody: a line, since nothing says who may hear of it, and
- *  that an office is outside all of a body, since nothing says any more of which of its rules. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
+ *  recorded and withdrawn again between two looks are told to nobody, since nothing says who may hear of them: a line, and
+ *  that an office is outside all of a body. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
  *  of `slice/case-facts`), as a letter or a case would have it inside the team, but that of the documents left out as about
  *  another act it counts those alone that the call may see; `null` where `shows` gives no outcome. It is there too while
  *  the determination is undetermined, and is then what the documents show, and placed nowhere. `outcome`, `determined`
@@ -683,7 +683,7 @@ export type CauseAsked = { readonly says: Wording; readonly shownBy: readonly Ev
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseUnshown = "cause_unshown";
 /** A cause is stated, and no norm reads `not_followed` to the call, as while the determination is undetermined. One
- *  stated while one did stays in the record, and is told as none while none does. No case could state one (`slice/case-judging`). */
+ *  stated while one did stays in the record, and is told as none while none does. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseOfNoBreach = "cause_of_no_breach";
 
@@ -1223,7 +1223,8 @@ export const judgeFinding: (
 ) => Promise<Outcome<{ readonly rests: RestsOn; readonly pin: FindingPin }, FindingRefused, OffendingItems>> =
   above.judgeFinding;
 /** Takes a pin, and returns at once the finding as it is now, a held one at the edition it was published in, and why it
- *  is none to rest on any more, nothing while it stands (rule: a finding pinned). Internal: it applies no sight. */
+ *  is none to rest on any more, nothing while it stands (rule: a finding pinned; but one published falls with its own
+ *  edition). Internal: it applies no sight. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const findingStands: (

@@ -11,7 +11,7 @@ import {
 } from "@civicsmith/slice-import";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
-import { findingAt } from "@civicsmith/slice-publication";
+import { editionsOf, findingAt } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { eyesOn } from "./eyes.ts";
 import type { FindingJudged, FindingNow, JudgeFinding, PinAnew } from "./forms.ts";
@@ -118,6 +118,26 @@ function atEdition(state: State, at: EditionRef, finding: QuestionId) {
   const { withdrawn, newest } = read.value.standing;
   return accept({ isWithdrawn: withdrawn, newest: newest ?? at.edition });
 }
+type PublishedPin = Extract<Pin, { readonly arm: "published" }>;
+/** The pin at the newest edition of its case that has the finding and isn't withdrawn, or `null` where there is none. */
+function newestWith(state: State, pin: PublishedPin): PublishedPin | null {
+  const { publication } = state.given;
+  for (const { edition, standing } of [...editionsOf(publication, pin.at.case)].reverse()) {
+    if (edition === pin.at.edition && !standing.withdrawn) return pin;
+    const at = { case: pin.at.case, edition };
+    // When a held case was checked is said of the edition it became alone.
+    if (!standing.withdrawn && findingAt(publication, at, pin.finding).ok) return { ...pin, at, checkedAt: null };
+  }
+  return null;
+}
+/** A published finding as an outcome rests on it now: at the edition it was pinned at, until that is withdrawn; then, while another
+ *  edition of the case that has the finding stands, at the newest such. */
+// canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+function standingIn(state: State, pin: PublishedPin): PublishedPin {
+  const own = atEdition(state, pin.at, pin.finding);
+  return own.ok && own.value.isWithdrawn ? (newestWith(state, pin) ?? pin) : pin;
+}
 /** What an acceptance reads now, and what its publisher did. */
 const acceptance = (state: State, ref: ImportedFindingRef): NowOf["accepted"] => {
   const read = acceptedFindings(state.given.importing)(ref);
@@ -151,8 +171,9 @@ const namedBy = (pin: Pin): FindingNamed => {
   }
 };
 
-export const findingNow: FindingNow = (state, given) => {
-  const { pin, now } = current(state, readPin(given));
+export const findingNow: FindingNow = (state, given, as = "rested_on") => {
+  const { pin: pinnedAt, now } = current(state, readPin(given));
+  const pin = pinnedAt.arm === "published" && as === "rested_on" ? standingIn(state, pinnedAt) : pinnedAt;
   const named = namedBy(pin);
   if (pin.arm === "held")
     return { named, rests: { from: "held", ...pin.finding }, because: fellBy("held", pin, now), newerEdition: false };
@@ -183,14 +204,16 @@ export function pinPublished(
   const { pin } = current(state, was);
   return was.arm === "held" && pin.arm === "published" ? { named: namedBy(pin), pin: pinned(pin) } : null;
 }
-/** What can't be told now keeps what stood of it, so that it is judged by that once it can be read again. Of a finding
+/** A published finding is from the look on at the newest edition that has it and stands. What can't be told now keeps what stood of it, so that it is judged by that once it can be read again. Of a finding
  *  that whoever looked doesn't see, a newer edition stirs still. */
 export const pinAnew: PinAnew = (state, given, isSeen) => {
   const { pin } = current(state, readPin(given));
   if (pin.arm === "held") return pinned(pin);
   if (pin.arm === "published") {
-    const edition = atEdition(state, pin.at, pin.finding);
-    return pinned(edition.ok && isSeen ? { ...pin, newest: edition.value.newest } : pin);
+    if (!isSeen) return pinned(pin);
+    const its = newestWith(state, pin) ?? pin;
+    const edition = atEdition(state, its.at, its.finding);
+    return pinned(edition.ok ? { ...its, newest: edition.value.newest } : its);
   }
   const now = acceptance(state, pin.finding);
   return pinned(now === null || now.since === null ? pin : { ...pin, since: now.since, moves: now.moves });
