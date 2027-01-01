@@ -1004,8 +1004,9 @@ export type DetailPlace = {
  *  e-mail address, in order and apart; `of` is that one's. A file's ending is no part of an address, ".zip" in a name
  *  alone. All three are looked for in the text by its plain signs, and told by where they stand in it as it is written:
  *  without what shows nothing, and with each sign that an address of the web writes by its bytes ("jane%40mail.example",
- *  "412%20Elm%20Street") or a layout by one of its own, as it is on a keyboard. A line may end right before or after an
- *  address's sign, within the first part of its domain and beside the first point of that; right before it only where the
+ *  "412%20Elm%20Street") or a layout by one of its own, as it is on a keyboard; a dash is a hyphen's in the first part
+ *  of a domain alone, since about an address it parts words. A line may end right before or after an address's sign,
+ *  within the first part of its domain and beside the first point of that; right before it only where the
  *  name there is no word, as "jane.doe" or "jane7", since an account's name may stand beneath somebody's. One written out,
  *  "jane at mail.example", isn't found, nor is an account's name at a site, "@jane@social.example". An e-mail address is passed over where the view names it as an
  *  office's or an organization's: one it gives (`pointers`, `legal_organisations`), and any at the host of their pages, of `mixed_hosts` or of `systems`, or beneath

@@ -13,8 +13,8 @@ const HIDDEN = "(?:[\\p{Cf}\\p{Default_Ignorable_Code_Point}]|(?!\\s)\\p{Cc})+";
 const ESCAPE = "%(?:25)*";
 const MORE = `${ESCAPE}[89abAB][\\da-fA-F]`;
 const ESCAPED = `${ESCAPE}(?:[fF][0-4](?:${MORE}){3}|[eE][\\da-fA-F](?:${MORE}){2}|[cCdD][\\da-fA-F]${MORE}|[\\da-fA-F]{2})`;
-/** What a layout writes for a sign of the keyboard: a hyphen or a dash, a point, and the signs of full width. */
-const LAID_OUT = "[\\u2010-\\u2013\\u2212\\ufe63\\u2024\\ufe52\\ufe6b\\uff01-\\uff5e]";
+/** What a layout writes for a sign of the keyboard: a hyphen, a point, and the signs of full width. */
+const LAID_OUT = "[\\u2010\\u2011\\ufe63\\u2024\\ufe52\\ufe6b\\uff01-\\uff5e]";
 const OTHERS = new RegExp(`${HIDDEN}|${ESCAPED}|${LAID_OUT}`, "gu");
 /** The same, and a line's end with the blanks about it, which parts a number's digits or a street's words as one sign. */
 const OTHERS_AND_ENDS = new RegExp(`${OTHERS.source}|[^\\S\\n]{1,9}\\n[^\\S\\n]{0,9}|\\n[^\\S\\n]{1,9}`, "gu");
@@ -32,7 +32,7 @@ function plainSign(other: string, hidden: string): string {
       sign = "ÿ";
     }
   if (IS_HIDDEN.test(sign)) return hidden;
-  return sign.includes("\n") ? "\n" : sign.normalize("NFKC").replace(/[\u2010-\u2013\u2212]/g, "-");
+  return sign.includes("\n") ? "\n" : sign.normalize("NFKC").replace(/\u2010/g, "-");
 }
 
 type Stretch = { readonly from: number; readonly to: number };
@@ -80,16 +80,20 @@ function plainText(written: string, others: RegExp, hidden: string): Plain {
 /** What an address's name ends with, read back from its sign, and how far back that is read. */
 const NAME = /[\p{L}\p{N}%](?:[\p{L}\p{M}\p{N}.+_'’~%-]*[\p{L}\p{M}\p{N}.+_-])?$/u;
 const NAME_MOST = 64;
-/** The end of a line, with the blanks about it. */
-const BREAK = "[^\\S\\n]{0,9}[\\n\\v\\f\\r\\u2028\\u2029]\\s{0,9}";
+/** The end of a line, with the blanks about it, which can be read one way alone: else a long row of them takes long. */
+const BREAK = "[^\\S\\n\\v\\f\\r\\u2028\\u2029]{0,9}[\\n\\v\\f\\r\\u2028\\u2029]\\s{0,9}";
 const BREAK_LAST = new RegExp(`${BREAK}$`, "u");
 const LABEL = "[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}-]{0,62}";
+/** A dash, which may be a hyphen's in the first part of a domain. Before a name, and after a domain, it parts words, as
+ *  a telephone number from an address: "510-555-0134–jane@mail.example". */
+const DASH = "\\u2012\\u2013\\u2212";
+const FIRST = `[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}${DASH}-]{0,62}`;
 /** The last part of a domain, with no figure first: of one script, so that words run on to it in another are none of it. */
 const LAST = "(?:xn--[a-z\\d-]{1,58}[a-z\\d]|[a-z][a-z\\d]{1,62}|(?![a-z])\\p{L}(?:(?![a-z])[\\p{L}\\p{M}]){1,62})";
 /** What follows the sign: a domain of two parts at least. A line may end before it, within its first part and beside its
  *  first point; after that, where a line ends the address may too. */
 const DOMAIN = new RegExp(
-  `\\s{0,18}${LABEL}(?:${BREAK}${LABEL})?(?:${BREAK})?\\.(?:${BREAK})?(?:${LABEL}\\.){0,125}${LAST}`,
+  `\\s{0,18}${FIRST}(?:${BREAK}${FIRST})?(?:${BREAK})?\\.(?:${BREAK})?(?:${LABEL}\\.){0,125}${LAST}`,
   "iuy",
 );
 /** A file's endings, which are no domain's: "from jane@mail.example.pdf", "tool@18.2.min.js". */
@@ -112,14 +116,19 @@ function domainAt(text: string, at: number, isOfName: boolean): string {
   };
   const whole = read(text, at);
   // ".zip" ends domains too, and a file's name more often.
-  const bare = (isOfName ? whole.replace(/(?<=\..*)\.zip$/i, "") : whole).replace(FILE, "");
+  const bare = (isOfName ? whole.replace(/(?<=\.[^.]*)\.zip$/i, "") : whole).replace(FILE, "");
   return bare === whole ? whole : read(bare, 0);
 }
 /** Whether what stands before a sign names an account at a site, and no mailbox: "@jane@social.example". */
 const isHandle = (text: string, from: number): boolean =>
   /(?:^|[^\p{L}\p{M}\p{N}])@$/u.test(text.slice(Math.max(0, from - 3), from));
 /** An address as the view writes one. */
-const asGiven = (address: string): string => address.replace(/\s+/g, "").normalize("NFKC").toLowerCase();
+const asGiven = (address: string): string =>
+  address
+    .replace(/\s+/g, "")
+    .normalize("NFKC")
+    .replace(/[\u2010\u2012\u2013\u2212]/g, "-")
+    .toLowerCase();
 
 /** Where a text has e-mail addresses, in order and apart, each with the address as it is written by itself. */
 function emailsIn(whole: string, isOfName: boolean): readonly (Stretch & { readonly address: string })[] {

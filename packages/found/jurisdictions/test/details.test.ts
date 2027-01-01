@@ -20,6 +20,7 @@ test("an e-mail address is found beside a street and a telephone number, each as
     ["phone", "510-555-0134"],
   ]);
   assert.deepEqual(foundIn("Write to 5105550134@mail.example."), [["email", "5105550134@mail.example"]]);
+  assert.deepEqual(foundIn("510-555-0134\u2013harbour.ward@port-ellery.example"), [["phone", "510-555-0134"]]);
   assert.deepEqual(foundIn("mailto:jane@mail.example?subject=pier"), [["email", "jane@mail.example"]]);
   for (const none of ["the 5 members @ noon", "logo@2x.png", "https://social.example/@jane.doe", "tool@1.2.3", "a@b"])
     assert.deepEqual(foundIn(none), [], none);
@@ -35,7 +36,12 @@ test("one in another script, or broken over a line, is found whole, and nothing 
     assert.deepEqual(foundIn(`Ask (${one}).`), [["email", one]], one);
   for (const one of ["jane@\nmail.example", "jane@mail.\n  example", "jane@mail\n.example", "jane@ma\u00adil.example"])
     assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
-  for (const one of ["jane@free-\nspeech.example", "jane@free\u2011speech.example", "jane@ma\u200eil.example"])
+  for (const one of [
+    "jane@free-\nspeech.example",
+    "jane@free\u2011speech.example",
+    "jane@ma\u200eil.example",
+    "jane@free\u2013speech.example",
+  ])
     assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
   for (const one of ["jane.doe\n@mail.example", "jane@mai\r\nl.example", "j%61ne\uff20mail%EF%BC%8Eexample"])
     assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);

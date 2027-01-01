@@ -1,7 +1,7 @@
 // Which texts of a copy's evidence are put anew for a reader outside: the case's own words, and no document's.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ownWordsPut } from "../src/own-words.ts";
+import { namesCut, ownWordsPut } from "../src/own-words.ts";
 
 const [PAPER, ACCOUNT] = ["a".repeat(64), "b".repeat(64)];
 const passage = (capture: string, quoted: string) => ({ capture, quoted });
@@ -69,4 +69,20 @@ test("a claim, its question and grounds, an account quoted and a side that repea
   );
   // Nothing tells whose a quotation is while the documents are unread.
   assert.ok(put({ ...FACTS, materials: null }).includes("paper"));
+});
+
+// canon:0wm9wa — A person materially involved in what a work product documents is told of in it, by name or by title as its owners choose
+test("a name told by title alone is cut from a claim and from a side that repeats it, and stays in a document's words", () => {
+  const sides = [
+    { at: { to: "leg", finding: "f0", leg: 0 }, says: "Ana Ruiz signed" },
+    { at: { to: "material", material: PAPER }, says: "Ana Ruiz wrote" },
+  ];
+  const facts = { chain: [{ key: "f0", claim: "Ana Ruiz signed" }], contradictions: [{ sides }] };
+  const [names, given] = [() => ["Ana Ruiz"], () => []];
+  const cut = namesCut({ names, given, inside: names }, { facts } as unknown as Parameters<typeof namesCut>[1]).facts;
+  assert.equal(cut.chain?.[0]?.claim, "▮▮▮ signed");
+  assert.deepEqual(
+    cut.contradictions?.[0]?.sides.map((side) => "says" in side && side.says),
+    ["▮▮▮ signed", "Ana Ruiz wrote"],
+  );
 });
