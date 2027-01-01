@@ -5,6 +5,7 @@ What rests on a withdrawn event stays, and reads its day as not known. What each
 ## Must act
 
 - `kernel/record-declared` `CascadeEvent`, `EventWithdrawn` -> none: `slice/question-reading` and `slice/reevaluation`, which name every cause, have its row here.
+- `kernel/record-declared` `ParticipantCorrected` -> none: the comment alone, which says what else the same cause tells of.
 - `kernel/record` `CascadeEvent` -> none: the same cause, passed on.
 - `substrate/time` `startTime`, `EventUnknown`, `EventPutRight`, `eventPutRight`, `CascadeReach` -> none: what the pages and the packages above read of them is changed here.
 - `substrate/time` `withdrawEvent`, `bringEventBack`, `eventWithdrawn`, `EventFromSource`, `EventWithdrawal` -> none: new.
@@ -21,6 +22,7 @@ What rests on a withdrawn event stays, and reads its day as not known. What each
 - `slice/reevaluation` `Cause`, `CauseCode` -> none: one cause more, whose words are here.
 - `substrate/contracts` `DebtService` -> none: an amount whose first event was withdrawn has no day, by a reason that is there, as `substrate/money-sums` answers it here.
 - `substrate/obligations` `startedByEvent` -> none: new, asked by `ui/subjects` before an event is withdrawn.
+- `substrate/obligations` `standsOn` -> none: the comment alone; which papers of a match it names is worked out here, and whoever asks goes by them as before.
 - `substrate/obligations` `startedBy` -> none: the comment alone, in fewer words with no duty changed.
 - `substrate/time` `eventIdsSeen` -> none: what was withdrawn of an event still gives the call what was kept by that event's id, as `substrate/obligations` needs it.
 - `substrate/calendar` `StageUndetermined`, `LateStageCount` -> none: one reason more, whose words are here.
