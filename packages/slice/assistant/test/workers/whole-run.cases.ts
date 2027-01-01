@@ -34,7 +34,17 @@ export const Cases = casesObject({
     const reply = names("all", ["P1.1", "P2.1", "P3.1"]);
     assert.deepEqual(await desk.next(held(run), did(await ordered(run), reply)), { halt: true });
     assert.deepEqual([ends(run), said(run)], [{ why: "finished" }, [both, row, line]]);
-    assert.deepEqual([searched(run).answers, searched(run).notes], ["all", [{ at: 1, why: "table_row" }]]);
+    assert.deepEqual(
+      [searched(run).answers, searched(run).notes],
+      [
+        "all",
+        [
+          // "The city paid the vendor."
+          { at: 0, why: "with_next", ends: 25 },
+          { at: 1, why: "table_row" },
+        ],
+      ],
+    );
   },
 
   // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
@@ -133,7 +143,7 @@ export const Cases = casesObject({
     await w.done("ann", expungeDocument, { document: id(second), ...why });
     await w.settle();
     assert.equal(wordsOf(own, kept(run), 1, "exchange"), null);
-    assert.deepEqual([said(run), result(run).searched], [[PAID], { withheld: true }]);
+    assert.deepEqual([said(run), result(run).searched], [[PAID], { withheld: true, notes: [] }]);
     const order = await ordered(run);
     assert.ok(String(order.asked).includes(PAID) && !String(order.asked).includes("6,000"));
     assert.deepEqual(await desk.next(held(run), did(order, names("all", ["P1.1"]))), { halt: true });
@@ -155,7 +165,7 @@ export const Cases = casesObject({
     assert.ok(result?.is === "answer");
     assert.deepEqual(
       [result.sentences.map(({ words }) => words), result.searched, result.withheld],
-      [[PAID], { withheld: true }, ["no_longer_seen"]],
+      [[PAID], { withheld: true, notes: [] }, ["no_longer_seen"]],
     );
     assert.deepEqual(await w.done("bo", answerTaken, { run, mark: mark ?? "" }), { run });
   },

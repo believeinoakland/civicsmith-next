@@ -104,6 +104,12 @@ export function resultWithout(
       const stay = isPapersOwn
         ? kept(result.sentences, (one) => standsQuoted(one, readings))
         : sentences(result.sentences, null);
+      // A note is of its own sentence's page, so it tells nothing of what goes.
+      const notes = (result.searched?.notes ?? []).flatMap((note) => {
+        const one = result.sentences[note.at];
+        const at = one === undefined ? -1 : stay.indexOf(one);
+        return at === -1 ? [] : [{ ...note, at }];
+      });
       return {
         ...both,
         is: result.is,
@@ -112,7 +118,7 @@ export function resultWithout(
         offers: kept(result.offers, ({ on }) => on !== null && readings.all.some((one) => one.names(on.id))),
         legal: result.legal && stay.some(speaksOfLaw),
         determinations: kept(result.determinations, (one) => isDetermination(one, readings)),
-        ...(isPapersOwn ? { searched: { withheld: true } } : {}),
+        ...(isPapersOwn ? { searched: { withheld: true, notes } } : {}),
       };
     }
     if (result.is === "draft") {

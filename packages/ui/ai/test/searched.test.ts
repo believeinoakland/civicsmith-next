@@ -85,7 +85,7 @@ test("beneath sentences that differ stands that they do, and what one is, and un
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 test("whoever may no longer see all that was read learns that something was left out, and nothing more", () => {
   const withheld = ["no_longer_seen"];
-  const left = drawn({ withheld, searched: { withheld: true } });
+  const left = drawn({ withheld, searched: { withheld: true, notes: [] } });
   assert.deepEqual(left, drawn({ withheld }));
   assert.ok(left.includes("screen.assistant.left-out"));
 });

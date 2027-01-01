@@ -171,7 +171,9 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    the whole record; `null` where that isn't settled, and then nothing is said of it. `notAnswered` are, with "some",
  *    the question's own words that nothing answers.
  *  - `differ`: the places, among the sentences, of those that give one thing differently. `notes`: of a sentence that
- *    may be taken for more than it is, that it asks something, or that it is a row of a table.
+ *    may be taken for more than it is, that it asks something, that it is a row of a table, or that what stands around it in its
+ *    paper may turn it (`around`). `with_next`: it stands with what comes next in its paper, since that may turn it; `ends` is
+ *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is.
  *  - `counted`: days that the program counted between two that the sentences give. `mayBeMore`: the question asks for
  *    what no number of pages settles, as "which" and "the latest" do.
  *  - `words`: what was searched for, and which of it an AI thought of (`byAi`).
@@ -188,7 +190,10 @@ export type AnswerSearched = {
   readonly answers: "all" | "some" | "none" | null;
   readonly notAnswered: readonly string[];
   readonly differ: readonly number[];
-  readonly notes: readonly { readonly at: number; readonly why: "asks" | "table_row" }[];
+  readonly notes: readonly (
+    | { readonly at: number; readonly why: "asks" | "table_row" | "around" }
+    | { readonly at: number; readonly why: "with_next"; readonly ends: number }
+  )[];
   readonly counted: { readonly from: string; readonly to: string; readonly days: number } | null;
   readonly mayBeMore: boolean;
   readonly words: readonly { readonly says: string; readonly byAi: boolean }[];
@@ -218,7 +223,8 @@ export type AnswerSearched = {
  *    Civicsmith itself states, as each reads then, to a reader who may see it.
  *    `searched` stands only where the sentences are the papers' own, whole, named by an AI that wrote none: by it
  *    `resultWithout` knows that nothing but where they stand is to be judged. `withheld` is what is left of it for whoever
- *    may see no more all that the run read, since each number would tell of the rest.
+ *    may see no more all that the run read, since each number would tell of the rest: the notes alone, of the sentences that
+ *    are left, at their places among these. Each is made of its own sentence's page and of nothing else.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
@@ -243,7 +249,7 @@ export type RunResult = {
       readonly offers: readonly { readonly act: OpName; readonly on: ItemRef | null }[];
       readonly legal: boolean;
       readonly determinations: readonly Id<string>[];
-      readonly searched?: AnswerSearched | { readonly withheld: true };
+      readonly searched?: AnswerSearched | { readonly withheld: true; readonly notes: AnswerSearched["notes"] };
     }
   | {
       readonly is: "draft";

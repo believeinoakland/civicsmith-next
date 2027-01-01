@@ -383,7 +383,7 @@ const quoting = (paper: string, address: string, quote: string): AnswerSentence 
   rests: [{ on: "words", document: paper as Id<string>, address, quote }],
 });
 /** What the program knows of a sentence that may be taken for more than it is. */
-function noteOf(text: string): AnswerSearched["notes"][number]["why"] | null {
+function noteOf(text: string): "asks" | "table_row" | null {
   if (/\?["'”’)\]\s]*$/u.test(text)) return "asks";
   // The mark of a list's item is no cell.
   const words = text.replace(/^\s*(?:\(?[\p{L}\d]{1,4}[.)]|[•*▪‣-])\s+/u, "");
@@ -399,8 +399,8 @@ function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null
 }
 
 /** The answer as it stands: each sentence named, whole and in its paper's own words. The check decides only whether a sentence is
- *  shown with the next one beside it, never whether it is shown; but one that doesn't stand in what the run read, as its AI may
- *  have that now, is left out. */
+ *  shown with the next one beside it, and the word on why, never whether it is shown; but one that doesn't stand in what the run
+ *  read, as its AI may have that now, is left out. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, came: AnswerFromRecord): RunResult {
   const { given } = state;
@@ -444,14 +444,10 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
     return words === null ? null : quoting(paper, address, words);
   });
   const second = wrongIn(withTheNext.filter((one) => one !== null));
-  const shown = named.map((one, at) => {
-    const both = withTheNext[at] ?? null;
-    return first.why.get(one.words) === "quote_not_read"
-      ? null
-      : both === null || second.why.has(both.words)
-        ? one
-        : both;
-  });
+  const isWithNext = withTheNext.map((both) => both !== null && !second.why.has(both.words));
+  const shown = named.map((one, at) =>
+    first.why.get(one.words) === "quote_not_read" ? null : isWithNext[at] === true ? (withTheNext[at] ?? one) : one,
+  );
   const places = shown.map((one, at) =>
     one === null ? null : shown.slice(0, at).filter((other) => other !== null).length,
   );
@@ -468,9 +464,15 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
       notAnswered: isAll ? came.notAnswered : [],
       // One that is left of two that differ would tell of the other.
       differ: isAll ? came.differ : [],
-      notes: came.sentences.flatMap(({ text }, n) => {
-        const [at, why] = [places[n] ?? null, noteOf(text)];
-        return at === null || why === null ? [] : [{ at, why }];
+      notes: came.sentences.flatMap(({ text }, n): AnswerSearched["notes"] => {
+        const at = places[n] ?? null;
+        if (at === null) return [];
+        // What the next line may take back isn't shown as one answer with it: this says where the one ends. Of one held back that
+        // stands alone there is one word on why, and that it asks something or is a row says that already.
+        const isNext = isWithNext[n] === true;
+        const why = noteOf(text) ?? (first.why.has(text) && !isNext ? "around" : null);
+        const own: AnswerSearched["notes"] = why === null ? [] : [{ at, why }];
+        return isNext ? [...own, { at, why: "with_next", ends: text.length }] : own;
       }),
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,

@@ -52,8 +52,8 @@ test("a paper's own sentences stay as they were set, but for those of a paper th
   const left = resultWithout(RESULT, [MINUTES], [], "no_longer_seen");
   assert.ok(left.is === "answer");
   assert.deepEqual(left.sentences, HELD_BACK);
-  // Each number told of the letter too.
-  assert.deepEqual(left.searched, { withheld: true });
+  // Each number told of the letter too; what a sentence is that stays, did not.
+  assert.deepEqual(left.searched, { withheld: true, notes: [{ at: 0, why: "asks" }] });
   assert.deepEqual(left.withheld, ["no_longer_seen"]);
   // Judged again, it is judged alike.
   assert.deepEqual(resultWithout(left, [MINUTES], [], "no_longer_seen"), left);

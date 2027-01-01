@@ -2,23 +2,49 @@
 // and what was looked through. Civicsmith counted all of it; of an AI are only the words marked so.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AnswerSearched } from "@civicsmith/slice-answer-check";
+import type { AnswerSearched, AnswerSentence } from "@civicsmith/slice-answer-check";
 import { called, day, layout, paragraph, said, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
+type Notes = Pick<AnswerSearched, "differ" | "notes">;
+/** Where among its words the sentence at a place ends that was named, `null` where nothing stands behind it. */
+const endOf = (at: number, notes: Notes["notes"]): number | null =>
+  notes.flatMap((note) => (note.why === "with_next" && note.at === at ? [note.ends] : []))[0] ?? null;
+/** The sentences that were named, without what comes next in their papers: `papersShown` says that beneath each. */
+export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]): readonly AnswerSentence[] =>
+  all.map((one, at) => {
+    const end = endOf(at, notes);
+    return end === null ? one : { ...one, words: one.words.slice(0, end) };
+  });
+
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
- *  a heading stands before its row. */
-export function papersShown(shown: readonly View[], { differ, notes }: AnswerSearched): readonly View[] {
+ *  a heading stands before its row. `all` are the same with all their words: what comes next in a paper and may change what the
+ *  sentence says stands right beneath it, always, and for what it is. */
+export function papersShown(
+  shown: readonly View[],
+  all: readonly AnswerSentence[],
+  { differ, notes }: Notes,
+): readonly View[] {
   const differs = said(differ.length === 1 ? "screen.assistant.paper-differs" : "screen.assistant.papers-differ");
   return shown.map((one, at) => {
     const beneath = [
       ...(differ.includes(at) ? [differs] : []),
       ...notes
-        .filter((note) => note.at === at)
+        .filter((note) => note.at === at && note.why !== "with_next")
         .map(({ why }) => said(codeWord("answer-check.answer-searched.notes.why", why))),
     ];
-    return beneath.length === 0 ? one : layout("stack", one, ...beneath.map((words) => layout("small", words)));
+    const end = endOf(at, notes);
+    const next = end === null ? null : (all[at]?.words.slice(end).trim() ?? null);
+    if (beneath.length === 0 && next === null) return one;
+    return layout(
+      "stack",
+      one,
+      ...beneath.map((words) => layout("small", words)),
+      next === null
+        ? null
+        : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
+    );
   });
 }
 

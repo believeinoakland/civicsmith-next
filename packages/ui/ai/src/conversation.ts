@@ -52,7 +52,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
-import { papersShown, searchedShown } from "./searched.ts";
+import { namedAlone, papersShown, searchedShown } from "./searched.ts";
 import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
@@ -563,12 +563,14 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
   switch (result.is) {
     case "answer": {
       // An answer that an AI wrote has nothing of it. And whoever may see less than the run read is told that something was left
-      // out, and nothing more.
-      const { searched = { withheld: true } } = result;
-      const shown = spokenShown(result.sentences, at);
+      // out, and nothing more but what each sentence is that they still see.
+      const { searched = { withheld: true, notes: [] } } = result;
+      const { notes } = searched;
+      const shown = spokenShown(namedAlone(result.sentences, notes), at);
+      const papers = "withheld" in searched ? { differ: [], notes } : searched;
       return layout(
         "stack",
-        ...(shown.length === 0 ? [paragraph(none)] : "withheld" in searched ? shown : papersShown(shown, searched)),
+        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, result.sentences, papers)),
         "withheld" in searched ? null : searchedShown(searched),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null

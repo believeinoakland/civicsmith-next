@@ -38,4 +38,7 @@ export const answerCheckAnswerSearchedAnswers = vocabulary<Codes<At<AnswerCheck.
 export const answerCheckAnswerSearchedNotesWhy = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "notes.why">>>()({
   asks: "This is a question in the paper.",
   table_row: "This is a row of a table. Look at it on its page.",
+  around: "What stands around this in the paper may change what it says. Read it there.",
+  // Behind it stands what comes next.
+  with_next: "What comes next in the paper may change what this says:",
 });
