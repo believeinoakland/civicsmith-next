@@ -473,6 +473,7 @@ export const periodOf = ({ period }: Pick<MoneyFact, "period">, names: Names): V
 /** The acts that stand in a form, for a guide that looks for one. */
 const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }[]>>> = {
   read: [OPS.recordFact],
+  bring: [OPS.actInSet],
   start: [OPS.createSet],
 };
 export const opens = (

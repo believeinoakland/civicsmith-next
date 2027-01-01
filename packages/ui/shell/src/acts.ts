@@ -151,6 +151,22 @@ function refusedOf(written: unknown): Standing["itemsRefused"] {
   });
 }
 
+/** What the program wrote, as the answer to an act holds it. */
+const writtenIn = (op: OpDescription, answer: unknown): unknown =>
+  op.nature === "authored" && isObject(answer) ? answer.written : answer;
+
+/** Whether an act that answers item by item did none of them: nothing was written, so nothing is told as recorded. */
+// canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
+function didNone(op: OpDescription, answer: unknown): boolean {
+  const written = writtenIn(op, answer);
+  return (
+    (op.applies === "proceed_and_report" || op.applies === "item_by_item") &&
+    Array.isArray(written) &&
+    written.length > 0 &&
+    written.every((one: unknown) => isObject(one) && isObject(one.outcome) && one.outcome.ok === false)
+  );
+}
+
 // canon:my39fm — A member can tell, before acting, which application mode an act has
 const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> = {
   all_or_nothing: "screen.shell.applies-all-or-nothing",
@@ -731,7 +747,7 @@ export class Acts {
         options.bytes?.(made.given) ?? null,
         asks.password && (op.asksPassword !== "never" || at.wantsPassword) ? at.password : undefined,
       );
-      if (came.is === "read" && options.next !== undefined)
+      if (came.is === "read" && options.next !== undefined && !didNone(op, came.value))
         await (options.next as (...given: unknown[]) => Promise<void>)(
           came.value,
           made.given,
@@ -846,8 +862,17 @@ export class Acts {
       this.#desk.sound("refused");
       return this.#desk.redraw();
     }
+    const written = writtenIn(op, came.value);
+    // Every item was refused: what the member typed stays, and each says why beside it.
+    if (didNone(op, came.value)) {
+      at.itemsRefused = refusedOf(written);
+      at.password = "";
+      if (at.partly) this.#desk.reread(op.name);
+      this.#desk.pressed(op.name, false);
+      this.#desk.sound("refused");
+      return this.#desk.redraw();
+    }
     this.#desk.pressed(op.name, true);
-    const written = op.nature === "authored" && isObject(came.value) ? came.value.written : came.value;
     const [member, stamped] = [textIn(came.value, "by"), textIn(came.value, "at")];
     const now: Standing = {
       ...begun(),

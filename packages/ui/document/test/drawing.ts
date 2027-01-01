@@ -14,7 +14,7 @@ export const BROUGHT = {
   bytes: 1,
   uncaptured: null,
   name: "notes.txt",
-  mediaType: null,
+  mediaType: null as string | null,
   note: null,
   address: null as string | null,
   addressCut: false,

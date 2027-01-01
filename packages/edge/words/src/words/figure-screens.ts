@@ -22,7 +22,7 @@ export const FIGURE_SCREEN_WORDS = {
   },
   "screen.money.moved-day-is": { en: "Its period is one day:" },
   "screen.money.never-one": {
-    en: "These are figures of different kinds, stages, currencies or ways of counting, as shown below, so they are never recorded as one amount. They may still belong to one contract.",
+    en: "These are figures of different kinds, stages, periods, currencies or ways of counting, as shown below, so they are never recorded as one amount. They may still belong to one contract.",
   },
   "screen.money.not-found-help": {
     en: "Look at the passage. If the figure was entered wrongly, or the wrong passage was cited, withdraw it and read it in again.",
