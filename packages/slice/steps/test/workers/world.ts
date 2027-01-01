@@ -941,6 +941,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     items: value(bindItemPackage(catalog, STEPS_PACKAGE.name, [...STEPS_ITEMS])),
     inquiries,
     looks,
+    contents,
     entities,
     contribute,
     position,

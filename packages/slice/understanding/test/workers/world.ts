@@ -60,6 +60,7 @@ export const stepsOf = starter("slice-steps", (w) => {
       items: own.items(STEPS_ITEMS),
       inquiries: inquiriesOf(w),
       looks: looksOf(w),
+      contents: contentsOf(w),
       entities: entitiesOf(w),
       contribute: authority.contribute,
       position: authority.position,

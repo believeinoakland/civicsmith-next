@@ -2051,6 +2051,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(STEPS_PACKAGE, STEPS_ITEMS),
       inquiries,
       looks,
+      contents,
       entities,
     }),
   );
