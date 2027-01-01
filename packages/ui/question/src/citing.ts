@@ -537,9 +537,13 @@ export function cite(view: QuestionView, question: Question, shown: Shown): View
               means: "screen.find.look-means",
               icon: "search",
               tone: "primary",
-              does: ({ typed }) => remember({ citing: { words: typed("cite-look").trim(), picked: null } }),
+              does: ({ typed }) => {
+                const sought = typed("cite-look").trim();
+                remember({ citing: { words: sought, picked: null, empty: sought === "" } });
+              },
             }),
           ),
+          now.empty === true ? layout("note", said("screen.find.look-words-needed")) : null,
           words === "" ? null : state(asked(readings.found), (found) => foundOf(view, id, found, words)),
         )
       : form(

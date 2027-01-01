@@ -602,9 +602,13 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
         means: "screen.subject.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => remember({ law: { words: typed("law-words").trim(), chosen: null } }),
+        does: ({ typed }) => {
+          const words = typed("law-words").trim();
+          remember({ law: { words, chosen: null, empty: words === "" } });
+        },
       }),
     ),
+    law.empty === true ? note("screen.find.look-words-needed") : null,
     laws === undefined
       ? null
       : state(laws, ({ items, next }) =>
