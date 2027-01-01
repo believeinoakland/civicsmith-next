@@ -124,6 +124,7 @@ import {
 import {
   attributionOf as attributionOfImpl,
   isSourceUnnamed as isSourceUnnamedImpl,
+  mayTellHanded as mayTellHandedImpl,
   officeGiven as officeGivenImpl,
   restsOf as restsOfImpl,
   sameGiver as sameGiverImpl,
@@ -1109,7 +1110,11 @@ export type TimestampsShown = "any" | "day_end" | { readonly since: Instant };
  *  where nobody has said that anything does. The member is told for that package to say to whoever prepares the case,
  *  who judges whether it is independent, as where it is the one who brought the document or knows its source; only
  *  `shown` is for the case. Whether evidence is independent is `sameGiver`'s to say. What a document's own words, its
- *  name, its note or its custody tell of a source, and what else in a case tells the hour, is not judged here. */
+ *  note or its custody tell of a source, and what else in a case tells the hour, is not judged here.
+ *
+ *  `called` is the file's name by the arrivals a case tells of: those from no person, else those of a source it names,
+ *  else any, and whoever signs then looks at it. Of a document on `no_source` alone it has the address so found too,
+ *  whether that was cut back, and whether the document, having none, was cut from an archive that has one. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type Attribution = {
@@ -1119,13 +1124,19 @@ export type Attribution = {
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   readonly genuine: { readonly shown: GenuineKept; readonly by: Actor } | null;
   readonly handed: HandedIn | null;
+  readonly called: {
+    readonly name: string | null;
+    readonly address: string | null;
+    readonly addressCut: boolean;
+    readonly cutFromServed: boolean;
+  };
 };
 
-/** The arrival by which a case tells how a document that stands on `no_source` reached the team, where a member brought
- *  it in: when; by whom; the name of the office that gave it, `null` where the member took it from a public place; and
- *  whether it came inside another document, such as the archive it was cut from.
- *  `null` alone where it came by itself as well, as a fetch does, or through the inbox from nobody that is said. Where a
- *  person gave the document too, it is never their arrival, and nothing tells that there was one. */
+/** The arrival by which a case tells how a document on `no_source` reached the team, where a member brought it in, or the
+ *  first from a source it names: when; by whom; the office that gave it, `null` for none; and whether it came inside
+ *  another document, such as the archive it was cut from. `null` alone where nobody may be named, and where it came by itself
+ *  as well, as a fetch does, or through the inbox from nobody that is said. It is never the arrival of a person who isn't
+ *  named, and nothing tells that there was one. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type HandedIn = {
@@ -1168,6 +1179,13 @@ export const restsOf: (
  *  person gave it. `false` where it stands on `no_source`. Internal: no sight. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export const isSourceUnnamed: (sources: Sources, document: Id<string>) => boolean = isSourceUnnamedImpl;
+
+/** Takes the handle, a document and a member's words on who handed it over, and returns whether they, and the day beside
+ *  them, may be told outside the team: not where somebody who isn't named gave it, or may have, as one that came before a
+ *  team's copy was put back, unless the words name the office by which a case tells of it. Internal: no sight. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
+export const mayTellHanded: (sources: Sources, document: Id<string>, from: string) => boolean = mayTellHandedImpl;
 
 /** Takes the handle, a call's context and a document, and returns the name of the office by whose arrival a case would
  *  tell how it came (`Attribution.handed`); or `null`, as where the call may not see the document or what it was made

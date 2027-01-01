@@ -57,6 +57,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       isSourceUnnamed: (document) => unnamed.get(w)?.(document) === true,
       offices: {
         given: (_, document) => officesOf(w).get(document) ?? null,
+        mayTell: (document) => unnamed.get(w)?.(document) !== true,
         give: (ctx, document, { office, why }) => {
           if (bringers.get(w) !== ctx.caller || officesOf(w).has(document)) return;
           officesOf(w).set(document, office);

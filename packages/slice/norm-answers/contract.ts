@@ -122,8 +122,8 @@
 //
 // So in a team of one such a paper never comes to count. Members are told apart by their handles alone: that two are one
 // person Civicsmith can't know, and it checks nothing of that. Outside the team a word that nobody agreed to isn't told, and
-// the paper counts for nothing there; nor does one whose source the team doesn't name (`isSourceUnnamed`), since by whom and
-// when it was given would tell of them. What shows that something was done never counts by being handed over.
+// the paper counts for nothing there; nor does one whose words may tell of a source the team doesn't name (`OfficesGiven`,
+// `mayTell`). What shows that something was done never counts by being handed over.
 //
 // That an office gave a paper is a fact of its arrival, which `intake/sources` keeps (`OfficesGiven`). Where it stands there
 // it is shown here, and the day alone is asked. Where nobody has said who gave it, what the member who brought the paper in
@@ -321,12 +321,14 @@ export type PlaceGiven = {
 };
 
 /** Which office gave a document, as `intake/sources` keeps it: `given`, its name, `null` for
- *  none or where the call may not see all that the document was made from; and `give`, which
+ *  none or where the call may not see all that the document was made from; `mayTell`, whether words on who handed it
+ *  over may be told outside the team; and `give`, which
  *  records for the member who brought the document in that the office they name gave it, and why they say so, where
- *  nothing is said of who did, and does nothing otherwise. The shapes of its `officeGiven` and `giveOffice`. */
+ *  nothing is said of who did, and does nothing otherwise. The shapes of its `officeGiven`, `mayTellHanded` and `giveOffice`. */
 // canon:d5fzkw — Source and disclosure
 export type OfficesGiven = {
   readonly given: (ctx: CallContext, document: Id<string>) => string | null;
+  readonly mayTell: (document: Id<string>, from: string) => boolean;
   readonly give: (
     ctx: CallContext,
     document: Id<string>,

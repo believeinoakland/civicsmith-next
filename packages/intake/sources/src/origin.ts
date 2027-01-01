@@ -28,6 +28,8 @@ export type Behind = {
   readonly document: string;
   readonly arrival: string | null;
   readonly at: Instant;
+  /** The instant of the receipt that states it, `null` for none. */
+  readonly stated: Instant | null;
   readonly broughtBy: string | null;
   readonly gave: Gave;
   /** The other sources that an opened part of a team's copy says gave it, whose giver was stated here before that part
@@ -66,13 +68,19 @@ export function isMember(state: SourcesState, words: string, broughtBy: string |
   return actor.ok && state.given.activeMember(actor.value);
 }
 
+/** What the receipt of an arrival says of it, `null` for one that no receipt states, of which another's says nothing. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+export const receiptSays = (state: SourcesState, { document, stated }: Pick<Came, "document" | "stated">) =>
+  stated === null ? null : arrivalStated(state.given.provenance, idOf(document), stated);
+
 /** Who gave an arrival by what its member said as they brought it in, where nobody has stated it since: an office, or
  *  nobody. That a person did makes no source, so a member has still to say who, and it reads as not said. So does one
  *  that came before the copy was put back here: what was stated of it since may stand in a part that isn't opened. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-function gaveAtFirst(state: SourcesState, { document, at, by }: Came): Gave {
-  const source = state.hadHere(at) ? arrivalStated(state.given.provenance, idOf(document), at)?.source : null;
+function gaveAtFirst(state: SourcesState, came: Came): Gave {
+  const { at, by } = came;
+  const source = state.hadHere(at) ? receiptSays(state, came)?.source : null;
   if (source?.source !== "stated") return "unstated";
   if (source.gave === "no_one") return "no_one";
   const isOffice = source.gave === "office" && isOfficeName(source.giver) && !isMember(state, source.giver, by);
@@ -81,13 +89,19 @@ function gaveAtFirst(state: SourcesState, { document, at, by }: Came): Gave {
 
 /** Whether the member who brought an arrival in said then that a person gave it. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
-export function saidPerson(state: SourcesState, { document, at }: Pick<Came, "document" | "at">): boolean {
-  const source = arrivalStated(state.given.provenance, idOf(document), at)?.source;
+export function saidPerson(state: SourcesState, came: Pick<Came, "document" | "stated">): boolean {
+  const source = receiptSays(state, came)?.source;
   return source != null && "gave" in source && source.gave === "person";
 }
 
 /** One arrival as its receipt is found by. */
-type Came = { readonly document: string; readonly arrival: string; readonly at: Instant; readonly by: string | null };
+type Came = {
+  readonly document: string;
+  readonly arrival: string;
+  readonly at: Instant;
+  readonly stated: Instant | null;
+  readonly by: string | null;
+};
 
 /** What the statement of an arrival made last says, or else what its receipt does; and what a part opened after it says
  *  besides. */
@@ -118,11 +132,11 @@ const gaveAs = (state: SourcesState, came: Came, item: ItemKnown | null): Stated
 
 // canon:d5fzkw — Source and disclosure
 // canon:hpw9ba — The capturing member is never recorded as the source
-function behindOf(state: SourcesState, document: string, { arrival, at, by, came }: Arrived): Behind {
-  const one = { document, arrival, at, broughtBy: by, throughInbox: came === "pulled" };
+function behindOf(state: SourcesState, document: string, { arrival, at, stated, by, came }: Arrived): Behind {
+  const one = { document, arrival, at, stated, broughtBy: by, throughInbox: came === "pulled" };
   if (came !== "given" && came !== "pulled") return { ...one, gave: "no_one", beside: [], statable: false, item: null };
   const item = itemOfArrival(state, arrival);
-  return { ...one, ...gaveAs(state, { document, arrival, at, by }, item), item };
+  return { ...one, ...gaveAs(state, { document, arrival, at, stated, by }, item), item };
 }
 
 /** The arrivals still known here of a document that is gone, when capture no longer says how it arrived: those that
@@ -136,9 +150,10 @@ function remembered(state: SourcesState, document: string): readonly Behind[] {
             document,
             arrival: String(item.filed.arrival),
             at: item.filed.arrived,
+            stated: null,
             broughtBy: item.filed.by,
             throughInbox: true,
-            ...gaveAs(state, { ...item.filed, document, at: item.filed.arrived }, item),
+            ...gaveAs(state, { ...item.filed, document, at: item.filed.arrived, stated: null }, item),
             item,
           },
         ],
@@ -148,14 +163,14 @@ function remembered(state: SourcesState, document: string): readonly Behind[] {
     const at = String(row.arrived) as Instant;
     const by = textOrNull(row.brought_by);
     const throughInbox = isSet(row.pulled);
-    const given = gaveAs(state, { document, arrival, at, by }, null);
-    return { document, arrival, at, broughtBy: by, throughInbox, ...given, item: null };
+    const given = gaveAs(state, { document, arrival, at, stated: null, by }, null);
+    return { document, arrival, at, stated: null, broughtBy: by, throughInbox, ...given, item: null };
   });
   return [...items, ...stated.filter((one) => items.every(({ arrival }) => arrival !== one.arrival))];
 }
 
 /** What a document that is gone was made from, as it was read while it was held: capture forgets it with the document. */
-const madeOf = (
+export const madeOf = (
   state: SourcesState,
   document: string,
 ): readonly { readonly origin: string; readonly byCopy: boolean }[] =>
@@ -209,6 +224,7 @@ export function originOf(state: SourcesState, document: string, { untold = false
           document: one,
           arrival: null,
           at: from,
+          stated: null,
           broughtBy: null,
           gave: "unstated",
           beside: [],

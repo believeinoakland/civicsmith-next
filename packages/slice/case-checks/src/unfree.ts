@@ -821,7 +821,7 @@ export class UnfreeTexts {
     const one =
       known.find(({ access }) => access !== "undetermined") ?? known.find((one) => one.citedAs !== null) ?? known[0];
     if (one === undefined) return null;
-    const name = one.citedAs ?? nameTold(this.#making, its, (await heldAs(this.#making, material))?.name ?? null);
+    const name = one.citedAs ?? nameTold(this.#making, its);
     return passagesOnly(name ?? stated, one.access);
   }
   /** The files that a member has to open before a document goes along: itself, or those in it where it is an archive; and

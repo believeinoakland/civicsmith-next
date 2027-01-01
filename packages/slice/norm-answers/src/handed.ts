@@ -36,13 +36,14 @@ function handedNow(state: State, { handed }: Pick<Rows, "handed">, document: str
   return { said, from: String(words.words), agreed: agreed ?? null };
 }
 /** How a paper reached the team by its members' words, as the outcome is worked out by it; `null` where they say nothing.
- *  Outside the team a word that nobody agreed to is none, nor is one of a paper whose source isn't named. */
+ *  Outside the team a word that nobody agreed to is none, nor is one that may tell of somebody who isn't named. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export function handedHad(state: State, rows: Rows, document: string): DocumentLaid["had"] | null {
   const now = handedNow(state, rows, document);
   if (now === null || now.said.on === null) return null;
-  if (state.mayGo !== null && (now.agreed === null || state.given.isSourceUnnamed(idOf(document)))) return null;
+  if (state.mayGo !== null && (now.agreed === null || !state.given.offices.mayTell(idOf(document), now.from)))
+    return null;
   return { handed: { from: now.from, on: now.said.on, agreed: now.agreed !== null } };
 }
 /** Whether a question takes what its record's keeper wrote only as had from the body itself. */

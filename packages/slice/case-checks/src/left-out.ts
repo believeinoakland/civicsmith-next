@@ -298,9 +298,9 @@ class Naming {
     const read = await call(this.#making.state.given.ops, this.#making.ctx, heldDocument, { document: id });
     if (here === null || !read.ok) return null;
     // It is called by its title, or by the address its site served it from, and never by a fingerprint alone.
-    const { address } = read.value;
-    const name = nameTold(this.#making, here, read.value.name);
-    const title = name ?? (here.source.rests === "no_source" && address !== null ? addressGiven(here, address) : null);
+    const { address } = here.source.called;
+    const name = nameTold(this.#making, here);
+    const title = name ?? (address !== null ? addressGiven(here, address) : null);
     if (title === null) return null;
     const passage = documentIn(thing);
     const place = passage === null ? null : placeOf(this.#making, this.#own, id, passage.address);

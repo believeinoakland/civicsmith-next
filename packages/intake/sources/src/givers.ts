@@ -10,7 +10,7 @@ import {
 import { makeSender, type SourceId } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { arrivalStated, isOfficeName } from "@civicsmith/kernel-provenance";
+import { isOfficeName } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
   ArrivalGiver,
@@ -23,7 +23,7 @@ import type {
   SourceUnknown,
 } from "../contract.ts";
 import { isKnown, rungOnAll } from "./history.ts";
-import { isMember, officeOf, originOf, saidPerson, sourceOf } from "./origin.ts";
+import { type Behind, isMember, officeOf, originOf, receiptSays, saidPerson, sourceOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { pageAfter } from "./pages.ts";
 import { idOf, runIn, SourcesState } from "./state.ts";
@@ -111,8 +111,8 @@ export function giveOffice(
 /** What the member who brought an arrival in wrote of it then. Who it is told to has seen the document's receipts. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
-function writtenOf(state: SourcesState, document: string, at: Instant): ArrivalGiver["wrote"] {
-  const stated = arrivalStated(state.given.provenance, idOf(document), at);
+function writtenOf(state: SourcesState, arrival: Behind): ArrivalGiver["wrote"] {
+  const stated = receiptSays(state, arrival);
   if (stated === null) return null;
   const { source, custody, made, isHere } = stated;
   if (!isHere) return "not_carried";
@@ -133,7 +133,8 @@ export function sourcesOf(
   const { origins, arrivals } = originOf(state, document);
   if (!origins.every((origin) => view.document(origin))) return accept({ arrivals: [], originUnseen: true });
   return accept({
-    arrivals: arrivals.map(({ document: of, at, broughtBy, gave }) => {
+    arrivals: arrivals.map((arrival) => {
+      const { document: of, at, broughtBy, gave } = arrival;
       const source = sourceOf(gave);
       const office = officeOf(gave);
       return {
@@ -143,7 +144,7 @@ export function sourcesOf(
         gave: typeof gave === "string" ? gave : source !== null ? "person" : "office",
         source: source === null ? null : view.sourceId(source),
         office,
-        wrote: writtenOf(state, of, at),
+        wrote: writtenOf(state, arrival),
       };
     }),
     originUnseen: false,

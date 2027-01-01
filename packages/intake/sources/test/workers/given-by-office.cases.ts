@@ -8,6 +8,7 @@ import {
   giveOffice,
   giversStated,
   isSourceUnnamed,
+  mayTellHanded,
   officeGiven,
   type Rests,
   recordConsent,
@@ -48,7 +49,9 @@ const TABLE: Readonly<Record<Kind, Readonly<Partial<Record<Kind, Told>>>>> = {
 async function arrive(w: World, who: CallerName, text: string, kind: Kind) {
   w.clock.advance(MINUTE);
   const gave = kind === "office" ? "office" : kind === "nobody" ? "no_one" : undefined;
-  const document = await w.bring(who, text, said(kind === "office" ? `${CLERK} (${who})` : "Jane, a friend", gave));
+  const name = `${kind} to ${who}.txt`;
+  const from = kind === "office" ? `${CLERK} (${who})` : "Jane, a friend";
+  const document = await w.bring(who, text, { ...said(from, gave), name });
   const arrived = at(w.clock.now());
   if (kind === "named" || kind === "withheld") {
     const { source } = await stated(w, who, document, "someone_new", arrived);
@@ -58,7 +61,7 @@ async function arrive(w: World, who: CallerName, text: string, kind: Kind) {
       await w.done(who, recordConsent, { source: source ?? "", to, given: at(w.clock.now()), evidence: WORDS });
     }
   }
-  return { document, arrived, kind, who };
+  return { document, arrived, kind, who, name };
 }
 
 export const Cases = casesObject({
@@ -83,9 +86,18 @@ export const Cases = casesObject({
         assert.equal(told.rests, rests, label);
         assert.deepEqual(told.timestamps, timestamps === "since" ? { since: impersonal?.arrived } : timestamps, label);
         const office = impersonal?.kind === "office" ? `${CLERK} (${impersonal.who})` : null;
-        const handed =
-          impersonal === undefined ? null : { at: impersonal.arrived, by: impersonal.who, office, inside: false };
+        const told_ = impersonal ?? [first, second].find(({ kind }) => kind === "named");
+        const handed = told_ === undefined ? null : { at: told_.arrived, by: told_.who, office, inside: false };
         assert.deepEqual(told.handed, handed, label);
+        // A file's name may be that of whoever isn't named only where the case says that it has such a source.
+        assert.equal(told.called.name, (told_ ?? first).name, label);
+        const unasked = one === "unsaid" && other === "unsaid";
+        const may = ["Jane", office ?? CLERK].map((from) => mayTellHanded(w.sources, id(first.document), from));
+        assert.deepEqual(
+          may,
+          [timestamps === "any" || unasked, timestamps === "any" || unasked || office !== null],
+          label,
+        );
         if (impersonal !== undefined) assert.ok(!JSON.stringify(told).includes("Jane"), label);
       }
   },
@@ -168,11 +180,14 @@ export const Cases = casesObject({
       const nothing = [["unstated", null, null]];
       assert.deepEqual([await gave(righted), await gave(certificate)], [nothing, nothing]);
       assert.equal((await back.attribution(righted)).rests, "undetermined");
+      const may = () => [righted, certificate].map((document) => mayTellHanded(back.sources, id(document), CLERK));
+      assert.deepEqual(may(), [false, false]);
       assert.equal(back.opens(part), 0);
       assert.deepEqual(
         [await gave(righted), await gave(certificate)],
         [[["person", one, null]], [["office", null, CLERK]]],
       );
+      assert.deepEqual(may(), [false, true]);
       // What comes in here since is taken by its receipt again.
       const leaflet = await back.bring("ann", "a leaflet", said("the counter", "no_one"));
       assert.deepEqual(await gave(leaflet), [["no_one", null, null]]);

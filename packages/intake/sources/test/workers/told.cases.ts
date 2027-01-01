@@ -218,7 +218,9 @@ export const Cases = casesObject({
       withheld: "nothing_allows_naming",
       said: [],
     };
-    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end", genuine: null, handed: null };
+    const arrived = at(w.clock.now());
+    const called = { name: null, address: null, addressCut: false, cutFromServed: false };
+    const withheld = { rests: "withheld", sources: [told], timestamps: "day_end", genuine: null, handed: null, called };
     assert.deepEqual(await w.attribution(document), withheld);
     assert.equal(JSON.stringify(withheld).includes(receipt), false);
     const { entry } = await w.disclosed("ann", one);
@@ -238,7 +240,8 @@ export const Cases = casesObject({
       ],
       timestamps: "any",
       genuine: null,
-      handed: null,
+      handed: { at: arrived, by: "bo", office: null, inside: false },
+      called,
     });
   },
 
