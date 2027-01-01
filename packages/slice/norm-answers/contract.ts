@@ -340,7 +340,7 @@ export type OfficesGiven = {
  *  scheduler's own call, which sees all, for what is shown to nobody; and `writes`, a number that has grown wherever
  *  anything was written (`writesSoFar` of `kernel/store`), by which what was worked out is worked out anew;
  *  `activeMembers`, every member active now; and `isSourceUnnamed`, whether a person gave a document whom the team may not
- *  name in public (that of `intake/sources`), and `offices`, which offices gave what there. */
+ *  name in public, as far as the call may see (that of `intake/sources`), and `offices`, which offices gave what there. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NormAnswersStart = {
   readonly store: PackageStore;
@@ -362,7 +362,7 @@ export type NormAnswersStart = {
   readonly contribute: ContributeReader;
   readonly joined: JoinedReader;
   readonly activeMembers: () => readonly Actor[];
-  readonly isSourceUnnamed: (document: Id<string>) => boolean;
+  readonly isSourceUnnamed: (ctx: CallContext, document: Id<string>) => boolean;
   readonly offices: OfficesGiven;
   readonly jurisdiction: () => Jurisdiction;
   readonly view: () => View;
@@ -629,7 +629,9 @@ export type ReadsAs =
  *  from whom and on what day, by which member and when; who agreed; and what the caller may do there now: say so, or
  *  another; agree; and take back each of these words by its act. `known` is the office that is said to have given it
  *  already, `null` for none. `closed`, why nobody may say or agree: a person gave it
- *  whom the team doesn't name, or the team is of one. */
+ *  whom the team doesn't name, or the team is of one. Whoever may not see what the paper was made from is asked as
+ *  though nothing were hidden; what they say of one that such a person gave still counts nowhere outside the team
+ *  (`mayTell`). */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type HandedShown = {
   readonly said: (HandedWord & { readonly from: AnswerWritten; readonly on: string }) | null;

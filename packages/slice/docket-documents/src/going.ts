@@ -1,7 +1,8 @@
 // Whether a document may go now, and what then goes of it. What can only be waited for is worked out first
 // (`weighDocument`): which copy of it would go, and whether anything of a person was found in one of which nothing goes.
 // All else is judged in the turn in which it is asked (`mayGo`), by what bars it (`bars.ts`).
-import { arrivalsOf, arrivalsUntold, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import { arrivalsOf, arrivalsUntold, type InformationId } from "@civicsmith/intake-capture";
+import { addressTold } from "@civicsmith/intake-sources";
 import { instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type HeldFile, readBundle } from "@civicsmith/kernel-record";
@@ -146,9 +147,9 @@ function goes(
   said: C.PublicBySaid | null,
 ): C.DocumentGoes | null {
   const state = State.of(documents);
-  const { capturing, renditions } = state.given;
+  const { renditions } = state.given;
   const file = captureOf(state, ctx, document);
-  const address = documentFacts(capturing, [document])[0]?.address ?? null;
+  const address = addressTold(state.given.sources, ctx, document);
   if (file === null || (stated === null && address === null)) return null;
   const carries = as !== "reaction";
   const carried = goesAsCarried(as) ? (copies.get(document) ?? null) : null;

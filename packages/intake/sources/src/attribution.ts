@@ -23,7 +23,16 @@ import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
 import { detailRow, History, opened, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
-import { type Behind, isNoPerson, officeOf, originOf, receiptSays, saidPerson, sourceOf } from "./origin.ts";
+import {
+  type Behind,
+  isNoPerson,
+  type Origin,
+  officeOf,
+  originOf,
+  receiptSays,
+  saidPerson,
+  sourceOf,
+} from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { DETAIL, ENTRY, GIVER, LEARNED_FROM } from "./tables.ts";
@@ -139,9 +148,9 @@ function attributed(
   state: SourcesState,
   document: string,
   audience: Audience,
+  { arrivals } = originOf(state, document),
 ): Omit<Attribution, "called"> & { readonly tellers: readonly Behind[] } {
   const view = new View(state, null);
-  const { arrivals } = originOf(state, document);
   const sources = new Map<string, Behind[]>();
   for (const arrival of arrivals) {
     const source = sourceOf(arrival.gave);
@@ -221,6 +230,14 @@ export function attributionOf(
   return accept({ ...told, called: { name, ...(told.rests === "no_source" ? from : nowhere) } });
 }
 
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function addressTold(sources: Sources, ctx: CallContext, document: Id<string>): string | null {
+  const state = SourcesState.of(sources);
+  if (!seesHeld(state, ctx, document)) return null;
+  const { rests, tellers } = attributed(state, document, "public");
+  return rests === "no_source" ? calledBy(new View(state, ctx), document, tellers).address : null;
+}
+
 // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
 export function restsOf(
   sources: Sources,
@@ -235,15 +252,19 @@ export function restsOf(
 }
 
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export function isSourceUnnamed(sources: Sources, document: Id<string>): boolean {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isSourceUnnamed(sources: Sources, ctx: CallContext, document: Id<string>): boolean {
   const state = SourcesState.of(sources);
-  const { rests, sources: stated } = attributed(state, document, "public");
+  const view = new View(state, ctx);
+  const origin = originOf(state, document, { seen: (one) => view.document(one) });
+  // Of one that came from what the call may not see alone, nobody is known to it to have given anything.
+  return origin.arrivals.length > 0 && isUnnamed(state, document, origin);
+}
+function isUnnamed(state: SourcesState, document: string, origin: Origin): boolean {
+  const { rests, sources: stated } = attributed(state, document, "public", origin);
   // Of one nobody named, and beside it an arrival of which nothing is said, a person is known to have given it all the same.
   if (rests !== "undetermined") return rests === "withheld";
-  return (
-    stated.length > 0 ||
-    originOf(state, document).arrivals.some((one) => one.gave === "unstated" && saidPerson(state, one))
-  );
+  return stated.length > 0 || origin.arrivals.some((one) => one.gave === "unstated" && saidPerson(state, one));
 }
 
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
@@ -255,7 +276,7 @@ export function mayTellHanded(sources: Sources, document: Id<string>, from: stri
   if (rests !== "undetermined") return rests !== "withheld" && timestamps === "any";
   // What was stated of one that came before the copy was put back may stand in a part that isn't opened.
   return (
-    !isSourceUnnamed(sources, document) &&
+    !isUnnamed(state, document, originOf(state, document)) &&
     tellers.every((one) => one.gave !== "unstated" || (state.hadHere(one.at) && receiptSays(state, one) !== null))
   );
 }

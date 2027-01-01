@@ -241,9 +241,14 @@ function handedUnnamed({ answers }: NormShown, statement: Statement | null, can:
   const stands = answers
     .flatMap(({ laid }) => laid)
     .filter(({ is, handed }) => is === "stands" && handed?.agreed != null);
-  const lacking = stands
-    .filter(({ handed }) => handed?.closed === "source_unnamed")
-    .flatMap(({ documents }) => documents.flatMap(({ document }) => document ?? []));
+  // Whoever may not see what the paper was made from is told nothing of it there, and learns it of the case alone.
+  const lacking = stands.flatMap(({ documents, handed }) =>
+    documents.flatMap(({ document }) =>
+      document !== null && (handed?.closed === "source_unnamed" || can.listed(document)?.isUnnamed === true)
+        ? [document]
+        : [],
+    ),
+  );
   const used = (statement?.from.answers ?? [])
     .flatMap(({ keeper }) => keeper)
     .flatMap(({ of }) =>

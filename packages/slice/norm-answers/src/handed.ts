@@ -84,7 +84,7 @@ export function handedShown(
   const now = handedNow(state, rows, slot.document);
   const { ctx, gate } = eyes;
   const isOwn = ctx.class === "interface" && ctx.session !== null && !ctx.away && state.given.contribute(ctx);
-  const closed = state.given.isSourceUnnamed(idOf(slot.document))
+  const closed = state.given.isSourceUnnamed(ctx, idOf(slot.document))
     ? ("source_unnamed" as const)
     : state.given.activeMembers().length < 2
       ? ("team_of_one" as const)
@@ -134,7 +134,9 @@ function askedOf(
   const isTold = toldOf(state, eyes, [document]).has(document) && countsHere(state, null, pair.project, document);
   if (!isLaid || !isTold) return refuse("handed_not_asked");
   if (isFetched(state, document)) return refuse("handed_fetched", about);
-  return state.given.isSourceUnnamed(idOf(document)) ? refuse("handed_source_unnamed", about) : accept(working);
+  return state.given.isSourceUnnamed(eyes.ctx, idOf(document))
+    ? refuse("handed_source_unnamed", about)
+    : accept(working);
 }
 /** Whether a day lies before the one that the paper gives as its own, wherever it is laid: nobody hands over what isn't
  *  written yet. */

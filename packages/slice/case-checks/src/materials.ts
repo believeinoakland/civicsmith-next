@@ -18,7 +18,7 @@ import {
   type Travels,
 } from "@civicsmith/slice-case-facts";
 import { readObservation } from "@civicsmith/slice-content";
-import { extractOf } from "@civicsmith/slice-registers";
+import { extractOf, type FileTraveling } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { confirmedAs, isWithArchive } from "./confirming.ts";
 import { type Making, type Stated, thingKey } from "./making.ts";
@@ -198,25 +198,21 @@ const waitsFor = (
 
 /** The rows of a register's kept file that legs cite or rules read, each once. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-async function extractsStated(making: Making, { material }: Stated): Promise<Travels | null> {
+async function extractsStated(making: Making, { material, source: from }: Stated): Promise<Travels | null> {
   const { moment } = making;
   const rows: RegisterExtract[] = [];
   for (const { address, place } of making.cited.get(material)?.values() ?? []) {
     const read = await extractOf(making.state.given.registers, making.ctx, material, place);
     if (!read.ok) return null;
     const { row, registerId, register, cells, leftOut, source, line, standing, laterVersion, useLimit } = read.value;
-    const { origin, inside, bytes, sha256, of } = source;
+    const { bytes, sha256, of } = source;
     rows.push({
       address,
       register: { name: register.name, source: register.source, address: register.address },
       cells: cells.map(({ heading, written }) => ({ heading, written })),
       leftOut: [...leftOut],
       file: {
-        origin:
-          origin.came === "served"
-            ? { came: "served", address: origin.address, at: moment(origin.at), changed: origin.changed }
-            : { came: "given", at: moment(origin.at), published: origin.published },
-        inside,
+        ...fileCame(making, from, source),
         bytes,
         sha256,
         of,
@@ -232,6 +228,29 @@ async function extractsStated(making: Making, { material }: Stated): Promise<Tra
     making.rowNames.set(material, [...new Set([...named, ...read.value.names])]);
   }
   return { as: "register_extract", rows };
+}
+
+/** How a register's file came, as the case tells it. Where somebody who isn't named gave it, or gave it as well, neither
+ *  the address nor the archive that one arrival alone names is told, nor an hour that isn't that of the arrival told. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+function fileCame(
+  { moment }: Making,
+  { withheld, timestamps, handed, called }: Stated["source"],
+  { origin, inside, sha256 }: FileTraveling,
+): Pick<RegisterExtract["file"], "origin" | "inside"> {
+  const isAll = !withheld && timestamps === "any";
+  // Of a file expunged since, which has no fingerprint any more, no address is told either (`RegisterFile`).
+  const address = sha256 === null ? null : called.address;
+  if (origin.came === "served") {
+    const from = isAll ? origin.address : address;
+    return { origin: { came: "served", address: from, at: moment(origin.at), changed: origin.changed }, inside };
+  }
+  if (isAll) return { origin: { came: "given", at: moment(origin.at), published: origin.published }, inside };
+  const since = typeof timestamps === "object" ? timestamps.since : origin.at;
+  return address !== null && handed === null
+    ? { origin: { came: "served", address, at: moment(since), changed: null }, inside: null }
+    : { origin: { came: "given", at: moment(handed?.at ?? since), published: null }, inside: null };
 }
 
 // ---- who vouches ----

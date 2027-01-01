@@ -5,6 +5,7 @@ import type { Arrival } from "@civicsmith/intake-gathering";
 import type { GivenAs } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  addressTold,
   giveOffice,
   giversStated,
   isSourceUnnamed,
@@ -146,7 +147,10 @@ export const Cases = casesObject({
       assert.equal(office(unasked), null);
       for (const document of [unasked, asked]) giveOffice(w.sources, ann, id(document), said_);
       assert.deepEqual([office(unasked), office(asked)], [CLERK, null]);
-      assert.deepEqual([isSourceUnnamed(w.sources, id(unasked)), isSourceUnnamed(w.sources, id(asked))], [false, true]);
+      assert.deepEqual(
+        [isSourceUnnamed(w.sources, ann, id(unasked)), isSourceUnnamed(w.sources, ann, id(asked))],
+        [false, true],
+      );
       assert.equal((await w.attribution(asked)).rests, "undetermined");
 
       // Of two arrivals nobody can tell which the words are of; and a person stated for the one isn't named by the other.
@@ -155,13 +159,20 @@ export const Cases = casesObject({
       w.clock.advance(MINUTE);
       assert.equal(await w.bring("ann", "a ledger"), twice);
       giveOffice(w.sources, ann, id(twice), said_);
-      assert.deepEqual([office(twice), isSourceUnnamed(w.sources, id(twice))], [null, false]);
+      assert.deepEqual([office(twice), isSourceUnnamed(w.sources, ann, id(twice))], [null, false]);
       await stated(w, "ann", twice, "someone_new", arrived);
-      assert.equal(isSourceUnnamed(w.sources, id(twice)), true);
+      assert.equal(isSourceUnnamed(w.sources, ann, id(twice)), true);
 
       const limited = await w.bring("ann", "a letter", { ...said(CLERK, "office"), limitedTo: [TIPS] });
       const copy = await w.redacted("ann", limited, "a let");
       assert.deepEqual([office(copy), officeGiven(w.sources, await w.as("cy"), id(copy))], [CLERK, null]);
+
+      // Whoever may not see the original reads of its copy what they would if nobody had given anything.
+      const given = await w.bring("ann", "a diary", { ...said("Jane", "person"), limitedTo: [TIPS] });
+      const shared = await w.redacted("ann", given, "a dia");
+      const unnamed = async (who: CallerName) => isSourceUnnamed(w.sources, await w.as(who), id(shared));
+      assert.deepEqual([await unnamed("ann"), await unnamed("cy")], [true, false]);
+      assert.equal(mayTellHanded(w.sources, id(shared), CLERK), false);
     },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
@@ -192,4 +203,19 @@ export const Cases = casesObject({
       const leaflet = await back.bring("ann", "a leaflet", said("the counter", "no_one"));
       assert.deepEqual(await gave(leaflet), [["no_one", null, null]]);
     },
+
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "the address that goes outside is never one that came with what somebody unnamed gave": async (state, env) => {
+    const w = await world(state, env);
+    const sent = (address: string, gave: GivenAs) =>
+      ({ arrival: { came: "given", from: "the counter", where: { address }, gave } }) as const;
+    const bo = await w.as("bo");
+    const told = (document: string) => addressTold(w.sources, bo, id(document));
+    const document = await w.bring("ann", "a lease", sent("https://files.example.org/Jane/lease", "person"));
+    assert.equal(told(document), null);
+    w.clock.advance(MINUTE);
+    const public_ = "https://port.example.org/lease";
+    assert.equal(await w.bring("bo", "a lease", sent(public_, "no_one")), document);
+    assert.equal(told(document), public_);
+  },
 });

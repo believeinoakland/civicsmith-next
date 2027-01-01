@@ -122,6 +122,7 @@ import {
   withdrawnOf as withdrawnOfImpl,
 } from "./src/arrivals.ts";
 import {
+  addressTold as addressToldImpl,
   attributionOf as attributionOfImpl,
   isSourceUnnamed as isSourceUnnamedImpl,
   mayTellHanded as mayTellHandedImpl,
@@ -1174,30 +1175,34 @@ export const restsOf: (
   audience: Audience,
 ) => Outcome<Rests, DocumentUnknown> = restsOfImpl;
 
-/** Takes the handle and a document, and returns whether a person gave it whom the team may not name in public: one
- *  stated, though another arrival be still to be said; or of whom the member said alone, as they brought it in, that a
- *  person gave it. `false` where it stands on `no_source`. Internal: no sight. */
+/** Takes the handle, a context and a document, and returns whether, by the arrivals the call may see alone, a person gave
+ *  it whom the team may not name in public: one stated, though another arrival be still to be said; or of whom the
+ *  member said alone that a person did. `false` on `no_source`. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export const isSourceUnnamed: (sources: Sources, document: Id<string>) => boolean = isSourceUnnamedImpl;
+export const isSourceUnnamed: (sources: Sources, ctx: CallContext, document: Id<string>) => boolean =
+  isSourceUnnamedImpl;
 
-/** Takes the handle, a document and a member's words on who handed it over, and returns whether they, and the day beside
- *  them, may be told outside the team: not where somebody who isn't named gave it, or may have, as one that came before a
- *  team's copy was put back, unless the words name the office by which a case tells of it. Internal: no sight. */
+/** Whether a member's words on who handed a document over, and the day beside them, may be told outside the team: not
+ *  where somebody who isn't named gave it, or may have, as before a team's copy was put back, unless they name the
+ *  office by which a case tells of it. Internal: no sight. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
 export const mayTellHanded: (sources: Sources, document: Id<string>, from: string) => boolean = mayTellHandedImpl;
 
-/** Takes the handle, a call's context and a document, and returns the name of the office by whose arrival a case would
- *  tell how it came (`Attribution.handed`); or `null`, as where the call may not see the document or what it was made
- *  from. */
+/** The name of the office by whose arrival a case would tell how a document came (`Attribution.handed`); or `null`, as
+ *  where the call may not see the document or what it was made from. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export const officeGiven: (sources: Sources, ctx: CallContext, document: Id<string>) => string | null = officeGivenImpl;
 
+/** The address a case would give a document (`Attribution.called`), for a call of any class; `null` for none, and for
+ *  one it may not see. */
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export const addressTold: (sources: Sources, ctx: CallContext, document: Id<string>) => string | null = addressToldImpl;
+
 /** Takes the handle, the context of a member's own act, a document, an office and why the member says so, and records
- *  that the office gave the one arrival of that very document which they brought in and of which nothing is said yet, as
- *  `recordGiver` does; and does nothing of any other, nor where they said as they brought it in that a person gave it,
- *  nor where the words can't be an office's, nor where several of their arrivals are still to be said, since these words
- *  don't tell which is meant. Whether the member may act at all is judged by the package that calls. */
+ *  that it gave the one arrival of that very document which they brought in and of which nothing is said yet, as
+ *  `recordGiver` does; and nothing where they said as they brought it in that a person gave it, where the words can't be
+ *  an office's, or where several such are still unsaid. The caller judges whether they may act. */
 // canon:d5fzkw — Source and disclosure
 // canon:hpw9ba — The capturing member is never recorded as the source
 export const giveOffice: (
@@ -1211,7 +1216,7 @@ export const giveOffice: (
  *  entry says are one person or who presented the same secret (`Sender.same`), so that neither is independent evidence
  *  beside the other. Behind a document stands, beside the giver stated, one that an opened part of a team's copy says
  *  gave it (rule: a consent in doubt), and whoever gave its bytes untold (`arrivalsUntold` of `intake/capture`). A
- *  document that stands on `no_source` is in no pair, one that an office gave among them. Internal: it applies no sight, and says nothing of who. */
+ *  document that stands on `no_source` is in no pair. Internal: it applies no sight, and says nothing of who. */
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
 // canon:54kb1a — A claim that two sources are one person does not merge them
 export const sameGiver: (

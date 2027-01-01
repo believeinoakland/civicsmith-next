@@ -186,13 +186,19 @@ const heldFiles = (state: SourcesState, document: string): boolean =>
   state.row(sql`SELECT 1 FROM ${MADE_FROM} WHERE origin = ${document} AND redacted = 0 LIMIT 1`) !== null;
 
 /** What a document stands on. `untold` has it follow as well each document from which the bytes came though no arrival
- *  says so: only for an answer that tells of none the call may not see, since such a one is limited. */
+ *  says so: only for an answer that tells of none the call may not see, since such a one is limited. `seen` has it
+ *  follow those alone of which it holds, as though nothing else lay behind the document. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-export function originOf(state: SourcesState, document: string, { untold = false } = {}): Origin {
+export function originOf(
+  state: SourcesState,
+  document: string,
+  { untold = false, seen = () => true }: { readonly untold?: boolean; readonly seen?: (one: string) => boolean } = {},
+): Origin {
   const arrivals: Behind[] = [];
   const ways = new Map<string, ByCopy>();
   let whole = true;
   const follow = (one: string, from: Instant | null, byCopy: ByCopy): void => {
+    if (one !== document && !seen(one)) return;
     const known = ways.get(one);
     // One met again by a surer way is followed again, for what lies behind it, and its arrivals are not taken twice.
     if (known !== undefined && sureness(known) <= sureness(byCopy)) return;

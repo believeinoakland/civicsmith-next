@@ -12,7 +12,7 @@ import { bytesOf, MINUTE, TIPS, value, type Who, type World } from "@civicsmith/
 import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { digestOf, keyOf, sign } from "@civicsmith/world/keys";
-import { composed, drafted, finding, judged, tarred, wants } from "./support.ts";
+import { composed, drafted, finding, judged, rowFrom, tarred, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 const JANE = "Jane, a friend";
@@ -144,5 +144,30 @@ export const Cases = casesObject({
         signed.map(({ statement }) => statement),
         [words],
       );
+    },
+
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "the extract of a register's file that an office gave tells nothing of somebody unnamed who had given it, or of the address they sent it by":
+    async (state, env) => {
+      const w = world(state, env);
+      const text = "7|Harbor Tugs|10.00\n8|Quay Cranes|20.00\n";
+      const file = new TextEncoder().encode(text);
+      const link = { file, name: "licenses.txt", address: "https://files.example.org/Jane/licenses.txt" };
+      const { document } = await handed(w, JANE, "person", link);
+      await givenBySomeone(w, document);
+      const before = new Date(w.clock.now()).toISOString().slice(0, 16);
+      await w.pass(90 * MINUTE);
+      const { address, document: kept } = await rowFrom(w, document);
+      await w.pass(90 * MINUTE);
+      assert.equal((await handed(w, CLERK, "office", { file, name: "licenses.txt" })).document, document);
+      const target = { kind: "content", document: kept, address };
+      const made = await composed(w, await drafted(w, [await finding(w, [{ target } as never])], []));
+      const [one] = made.evidence.facts.materials ?? assert.fail(`no material: ${wants(made).join(", ")}`);
+      const row = (one?.travels.as === "register_extract" ? one.travels.rows[0] : null) ?? assert.fail("no row");
+      const { origin, inside } = row.file;
+      assert.deepEqual([origin.came, "published" in origin && origin.published, inside], ["given", null, null]);
+      const all = JSON.stringify(one);
+      assert.ok(!all.includes("Jane") && !all.includes(before), all);
     },
 });

@@ -54,7 +54,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       contribute: authority.contribute,
       joined: authority.joined,
       activeMembers: () => [...w.here.members].flatMap(([name, one]) => (one.active ? [name as Actor] : [])),
-      isSourceUnnamed: (document) => unnamed.get(w)?.(document) === true,
+      isSourceUnnamed: (ctx, document) => unnamed.get(w)?.(document) === true && blind.get(w) !== ctx.caller,
       offices: {
         given: (_, document) => officesOf(w).get(document) ?? null,
         mayTell: (document) => unnamed.get(w)?.(document) !== true,
@@ -93,6 +93,8 @@ export const bringers = new WeakMap<object, string>();
 export const whys: string[] = [];
 /** Which documents a person gave whom the team doesn't name, in a world whose test says so. */
 export const unnamed = new WeakMap<object, (document: string) => boolean>();
+/** The member who may not see what such a document was made from, where a test names one. */
+export const blind = new WeakMap<object, string>();
 
 /** What a test has done before each norm is worked out, as to stop the work there. */
 export const beforeEach = new WeakMap<object, () => void>();
