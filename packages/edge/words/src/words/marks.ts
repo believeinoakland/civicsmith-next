@@ -15,7 +15,7 @@ type Term = readonly [name: string, means: string];
 // canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 export const WEIGHTS = {
-  reversible: ["Reversible", "You can undo this."],
+  reversible: ["Reversible", "You can undo this, or it only adds to the record."],
   reasoned: ["Reasoned", "You are asked why, and your reason becomes part of the record."],
   terminal: ["Terminal", "No act takes it back. What it ends or removes doesn't return."],
   attested: [

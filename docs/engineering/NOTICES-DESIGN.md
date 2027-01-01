@@ -5,7 +5,8 @@
 - one builder per package, all of the package's open notices in one change, a lower tier's notices before those they cause above it, a flaw raised as a notice, a notice carrying its own diff (item 199);
 - every tier stable before the next, so notices exist before the port (item 200); since 23 December a unit is held only by the notices on its own packages and on the items it uses of others (item 440);
 - notices for entries a merge newly cites, with no halt of the merge (items 184, 191);
-- a contract notice only to the packages that the change's author says must act (item 469, 24 December 2026).
+- a contract notice only to the packages that the change's author says must act (item 469, 24 December 2026);
+- a requirement notice only to the packages that the change's author names (item 1408, 1 January 2027).
 
 `INDEXING-RESEARCH.md` §5 gives the triggers.
 
@@ -25,7 +26,7 @@ One row per package and subject, stored beside the questions.
 | `subject` | the entry key, or the contract item's name |
 | `since` | the change id that raised it; the diff starts from the entry as it was just before that change |
 | `sources` | every change, merge or report that touched the subject while the notice was open, in order |
-| `detail` | for a flaw or a contract change: the evidence or the item's before and after, as given |
+| `detail` | for a flaw or a contract change: the evidence or the item's before and after, as given; for a requirement: what the change's author asks of the package |
 | `state` | `open`, `taken`, `done`, with who took it, when, and the pull request that closed it |
 | `sender` | who raised it: the package that reported the flaw or changed the contract, or the change that raised a requirement notice; NULL where not known |
 
@@ -33,20 +34,20 @@ One row per package and subject, stored beside the questions.
 
 ## When a notice is raised
 
-**By a fold**, as soon as the change is applied (an approved Foundation change included, and a back-out). For each entry the change touches, the packages concerned are:
+**By a fold**, as soon as the change is applied (an approved Foundation change included, and a back-out), to the packages that its author names (item 1408). Bob: "If whoever lands a change already knows which packages it covers, then why aren't they just producing notices for the packages it knows the change covers?" The fold's `owes` gives, for each entry, the packages that still have to act, each with a sentence, or an empty list; a fold that leaves one out is refused, with the places to look at (`tools/canon/README.md`, "Update notices"). Those it then doesn't name are kept with the change, in its `ops`. The packages concerned, which the refusal lists, are:
 - those whose code or tests cite the entry (the citation table);
 - those that `implement` the entry or any group above it.
 
-**Only packages that exist.** A package gets notices once it has code, that is once CI has published at least one citation in its code or tests, or one use of another package, for it. The key list in its `CLAUDE.md` does not count: it is there from the scaffold. Before that, its builder reads its entries whole when it builds it, and item 184's check at its first merge catches anything that changed while it was being written. Otherwise every fold would raise notices for some 70 packages not yet written.
+**Only packages that exist.** A package is listed once it has code, that is once CI has published at least one citation in its code or tests, or one use of another package, for it. The key list in its `CLAUDE.md` does not count: it is there from the scaffold. Before that, its builder reads its entries whole when it builds it, and item 184's check at its first merge catches anything that changed while it was being written. Until item 1408 every package concerned got a notice, asked something or not.
 
-What raises a notice:
+What the author must speak of:
 - an entry added under a group a package implements;
 - a change to an entry's body, why, standing or kind;
 - an entry retired;
 - an `implements` link added or removed;
-- an entry moved into or out of a group a package implements.
+- an entry moved.
 
-What does not:
+What not:
 - a title-only edit, because a retitled citation is rewritten lazily, with the package's next change (items 181, 190);
 - source rows;
 - links other than `implements`, and a change of position alone.
@@ -95,7 +96,7 @@ The extraction pins TypeScript 5.9 for the `canon` tool alone. TypeScript 7's pa
 
 **After a merge** (items 184, 191). On every push to `main`, CI publishes the merged packages' citations and uses, then runs `canon merged --base <before> --head <after>`. The merge is never halted. For each package the merge touched, it compares the two commits.
 
-- *Entries newly cited.* The entries the package cites after the merge and did not cite before. A package that had no code before cites everything anew, its `CLAUDE.md`'s keys included: its builder read those entries when the branch began. For each such entry that changed in substance after the branch left `main`, the package gets a `requirement` notice. Its sources are those changes, and its diff runs from the entry as the branch saw it. The branch left `main` where the merge commit's parents meet.
+- *Entries newly cited.* The entries the package cites after the merge and did not cite before. A package that had no code before cites everything anew, its `CLAUDE.md`'s keys included: its builder read those entries when the branch began. For each such entry that changed in substance after the branch left `main`, the package gets a `requirement` notice, but for a change whose author looked at that package and asked nothing of it. Its sources are those changes, and its diff runs from the entry as the branch saw it. The branch left `main` where the merge commit's parents meet.
 - *Contract items changed.* The items `contract.ts` exports, each with its doc comment and declaration. A line comment, a citation among them, is not part of an item, so a retitled citation is no contract change. For the items changed or removed, the packages that the author names get a `contract` notice ("Who must act", below). Its subject is the items' names with their package (`found/signatures.sign`), and its detail holds the author's words, and each item before and after. An item added has no users yet.
 
 The rules of part 1 hold here too: only packages with code get notices, and there is one open notice per package and subject. A change or merge that a notice on the same package and subject already lists is not raised again, so a rerun of CI raises nothing new.

@@ -534,8 +534,9 @@ export type InstanceUnknown = "instance_unknown";
  *  only while the question stands in the AI's words. Once a member has taken it up or worded it otherwise, or its owners
  *  published it, or its words went, it is `null` for everybody, that member too. Otherwise whoever then sees a question of
  *  a hidden project's could tell by the missing name, beside one that has it, where it came from. While the words stand, a
- *  name missing tells of no such project: of its question there is nothing to see. It is missing too where the run was over
- *  the whole record, which its member alone sees, where the team's own account explored, and where no run is known. */
+ *  name missing tells of no such project: of its question there is nothing to see. It is missing too where the run is one
+ *  that its member alone sees, as one over the whole record, where the team's own account explored, and where no run is
+ *  known. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
