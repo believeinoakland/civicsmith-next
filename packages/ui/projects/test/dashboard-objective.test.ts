@@ -269,15 +269,18 @@ test("whoever takes no part acts on no aspiration of the project's, and another 
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 test("whom an act was refused for is looked up and can be said to be meant, though no word of the form names them", () => {
   let naming: Naming = null;
-  const persons = yes({ persons: [{ person: "ENT-9", label: "Ana Ruiz", publicRole: false }], truncated: false });
+  const persons = yes({
+    given: { persons: [{ person: "ENT-9", label: "Ana Ruiz", publicRole: false }], truncated: false },
+    each: [],
+  });
   const form = () =>
     whomIn({ memory: { naming }, readings: { persons }, remember: (change) => ({ naming } = change) }, "success");
   const ticked = { ticked: () => ["ENT-9"] } as unknown as Given;
   assert.equal(form().shown, null);
   form().onRefused.refused({ code: "moved" });
-  assert.deepEqual(askPersons(naming), {});
+  assert.deepEqual(askPersons(naming, Date.now), {});
   form().onRefused.refused({ code: "person_unacknowledged", items: ["ENT-9"] });
-  assert.ok(form().shown !== null && "persons" in askPersons(naming));
+  assert.ok(form().shown !== null && "persons" in askPersons(naming, Date.now));
   assert.deepEqual(form().meant(ticked), ["ENT-9"]);
 });
 
