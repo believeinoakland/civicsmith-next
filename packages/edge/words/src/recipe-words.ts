@@ -114,6 +114,13 @@ export function recipeWords(made: TableRecipe, headings: readonly string[]): rea
         : group === null
           ? say(`take-${take}`, { column })
           : say(`take-${take}-each`, { column, group: columnOf(group) });
+  /** What the cells show against the groups, where they do. */
+  const grouped = (): readonly Said[] => {
+    if (made.grouping === null || group === null) return [];
+    const { rows, groups } = made.grouping;
+    const name = groups === 1 ? "groups-one" : groups === rows ? "groups-each" : "groups-nearly";
+    return [say(name, { column: columnOf(group), rows: counted(rows), groups: counted(groups) })];
+  };
   const ordered = (): readonly Said[] => {
     if (sort === null || order === null || given === 0) return [];
     if (sort === "result") return [say(`order-result-${order}`)];
@@ -168,6 +175,7 @@ export function recipeWords(made: TableRecipe, headings: readonly string[]): rea
       return one("always", say("read-by-ai", { column: columnOf(at), kept: counted(fit), all: counted(cells.length) }));
     }),
     one("take", taken),
+    ...grouped().map((says) => one("group", says)),
     ...(limit === null ? [] : [one("limit", say("limit", { which: asks(say("figure"), limit) }))]),
     ...ordered().map((says) => one("sort", says)),
     ...first().map((says) => one("most", says)),

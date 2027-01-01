@@ -34,8 +34,11 @@ export type Passed = {
   /** Whether the record has nothing by this id that the caller may see, which is all it says of something hidden. */
   readonly absent?: true;
 };
-/** A walk, the sources of its declared steps (`joinedWalk`), and what the things it passes are called. */
-export type Named<T> = { readonly given: T; readonly each: readonly Reading<readonly Passed[] | Stated>[] };
+/** Whether money is recorded that somebody paid or received, or that is about them. */
+type MoneyOn = { readonly moneyOn: boolean };
+/** A walk, the sources of its declared steps (`joinedWalk`), and what the things it passes are called; and of one from
+ *  which money is followed and nothing was found, whether any is recorded there all the same. */
+export type Named<T> = { readonly given: T; readonly each: readonly Reading<readonly Passed[] | Stated | MoneyOn>[] };
 
 export type Reads = {
   /** What the start is called. */
@@ -219,9 +222,26 @@ export function namesOf(ids: readonly string[]): readonly Ask<readonly Passed[]>
   ];
 }
 
-/** The sources of a walk's declared steps, and then everything it names, with what it is called. */
-const naming = (walk: Ask<Walked>): Ask<Named<Walked>> =>
-  each<Walked, readonly Passed[] | Stated>(walk, ({ paths, hubs }) => {
+/** Money is walked from who paid to who was paid alone, so that what a figure is about, a contract above all, is joined
+ *  to nothing by it. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const askMoneyOn = (entity: string): Ask<MoneyOn> =>
+  taken(
+    look(OPS.moneyOf, { entity, period: null, kinds: null, phases: null, withdrawn: false, after: null, limit: 1 }),
+    ({ items }) => ({ moneyOn: items.length > 0 }),
+  );
+/** What came of that, `null` where it wasn't asked. */
+export const moneyOnIn = (all: Named<Walked>["each"]): Reading<boolean> | null => {
+  const [one] = all;
+  if (one === undefined || one.is !== "read") return one ?? null;
+  return "moneyOn" in one.value ? { is: "read", value: one.value.moneyOn } : null;
+};
+
+/** The sources of a walk's declared steps, and then everything it names, with what it is called. `money` is whom the
+ *  walk goes from, where money is among what is followed. */
+const naming = (walk: Ask<Walked>, money: string | null = null): Ask<Named<Walked>> =>
+  each<Walked, readonly Passed[] | Stated | MoneyOn>(walk, ({ paths, hubs, truncated }) => {
+    if (money !== null && paths.length + hubs.length === 0 && truncated === null) return [askMoneyOn(money)];
     const hops = paths.flatMap((path) => path.hops);
     return [
       ...statedAsks(hops),
@@ -262,14 +282,20 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   const built = builtOf(address, memory);
   const [stated] = statedAsks(built);
   const inquiry = start !== null && isQuestion(start) ? start : null;
-  const walk = (from: string, end: string | null, depth: number) =>
-    naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }));
+  const walk = (from: string, end: string | null, depth: number, money: string | null = null) =>
+    naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }), money);
+  const followsMoney = settings.kinds.length === 0 || settings.kinds.includes("money" satisfies Group);
   const looked = lookedFor(looking, looking?.for === "passage" ? ["passages"] : ["subjects", "documents", "team"]);
   return {
     ...(start !== null && { start: firstOf(start, dayOf(memory, now)) }),
     ...(walks &&
       center !== undefined && {
-        around: walk(center, null, to === null ? (settings.depth ?? FROM_ONE) : FROM_ONE),
+        around: walk(
+          center,
+          null,
+          to === null ? (settings.depth ?? FROM_ONE) : FROM_ONE,
+          followsMoney && center.startsWith("ENT-") ? center : null,
+        ),
       }),
     ...(walks && start !== null && to !== null && { between: walk(start, to.id, settings.depth ?? BETWEEN) }),
     ...(walks &&
@@ -306,7 +332,7 @@ export function passedIn({ readings, memory }: ExploreView): (id: string) => Pas
   const { start, around, between, shorter } = readings;
   const read = [around, between, shorter]
     .flatMap((one) => (one?.is === "read" ? one.value.each : []))
-    .flatMap((one) => (one.is === "read" && !("steps" in one.value) ? one.value : []));
+    .flatMap((one) => (one.is === "read" && !("steps" in one.value) && !("moneyOn" in one.value) ? one.value : []));
   const all = new Map(
     [...memory.kept, ...(start?.is === "read" ? start.value : []), ...read].map((one) => [one.id, one]),
   );

@@ -58,6 +58,7 @@ export const figuresRead = ({ readings: { figures } }: DocumentView): View =>
                         beneath: line(
                           said(codeWord("money", label.kind)),
                           said(codeWord("money", label.stage ?? label.phase)),
+                          label.inText?.amount === false ? said("screen.money.amount-not-found") : null,
                         ),
                       }),
                     ),

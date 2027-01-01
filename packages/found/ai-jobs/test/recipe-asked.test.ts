@@ -76,7 +76,7 @@ test("the message to the letter, with its version and its pin, and all that a me
   const job = onlyJob(made());
   assert.deepEqual(
     [job.version, pinOf(job, new Map())],
-    ["3", "9f4f76e5eef3f802e0481f44ae643eb551c627f2e6bebbb5dcae2d012905695b"],
+    ["4", "9f4f76e5eef3f802e0481f44ae643eb551c627f2e6bebbb5dcae2d012905695b"],
   );
   const nothing = { faults: [], open: null };
   const names = [
@@ -96,7 +96,7 @@ test("the message to the letter, with its version and its pin, and all that a me
       ...{ take: nothing, limit: nothing, sort: nothing, order: nothing, most: nothing },
     },
     ...{ came: { is: "names", isWhole: true, names }, notCarried: null, apart: ["names_once", "order_by_letters"] },
-    ...{ twice: [], passed: [], sums: ["k-5"], read: [], absent: [], alike: [], cut: null, days: [] },
+    ...{ twice: [], passed: [], sums: ["k-5"], read: [], absent: [], alike: [], cut: null, days: [], grouping: null },
   });
 });
 

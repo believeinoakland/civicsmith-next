@@ -20,7 +20,7 @@ import {
   write,
 } from "./support.ts";
 
-const LACKS = ["lacks.sources", "lacks.giver_words", "lacks.waiting_files", "lacks.earlier_parts"];
+const LACKS = ["lacks.sources", "lacks.giver_words", "lacks.waiting_files", "lacks.earlier_parts", "lacks.held_copies"];
 const TAKEN = [
   ...LACKS,
   "program.begun",
@@ -94,7 +94,10 @@ export const Cases = casesObject({
     const again = await take(w, folder);
     assert.deepEqual(
       [again.status, again.keys],
-      [0, ["program.goes_on", "kind.reduced", ...TAKEN.slice(7, -1), ...LACKS, "left_out.private_leads"]],
+      [
+        0,
+        ["program.goes_on", "kind.reduced", ...TAKEN.slice(LACKS.length + 3, -1), ...LACKS, "left_out.private_leads"],
+      ],
       "its kind is said again, and nothing is taken twice",
     );
     assert.equal(fingerprintIn(again.lines), fingerprint);

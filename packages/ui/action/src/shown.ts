@@ -16,7 +16,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
-import { basisSaid, type DueTold, dueInLine, endedSaid } from "./due.ts";
+import { type DueTold, dueInLine, endedSaid, whoseSaid } from "./due.ts";
 import type { Answer } from "./ops.ts";
 import {
   type InLanguage,
@@ -200,8 +200,7 @@ export function clockSaid(view: InLanguage, clock: ClockShown): View {
     layout(
       "small",
       sentences(
-        // A day that isn't in the words cited for it is told as nobody's.
-        due === null || (clock.isDueUnfound === true && "statedBy" in due) ? null : basisSaid(due as DueTold),
+        due === null ? null : whoseSaid(due as DueTold, clock.isDueUnfound === true),
         law,
         clock.lawSets || law === null ? null : said("screen.action.not-by-law"),
         endedSaid(ended),

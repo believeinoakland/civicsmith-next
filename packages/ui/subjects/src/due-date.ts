@@ -82,11 +82,11 @@ import {
   type DueTold,
   daysSaid,
   dayTold,
-  displacedBy,
+  doubtOnDue,
+  doubtOnForce,
   dueInLine,
   endedSaid,
   forceSaid,
-  whyUntold,
   workedOut,
 } from "./due-working.ts";
 import { askPlaces, type PlacesRead } from "./from-places.ts";
@@ -106,6 +106,7 @@ import {
   entityNamed,
   gapless,
   inLine,
+  labelSaid,
   type Named,
   named,
   note,
@@ -113,6 +114,7 @@ import {
   passageNamed,
   placeSaid,
   powerAt,
+  proceedingAt,
   removedSaid,
   standardAt,
   thisMinute,
@@ -356,7 +358,9 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
       const norm = besideOf(view, NORM);
       return inLine(
         said(codeWord("obligations", source.kind)),
-        norm?.is === "read" && "norm" in norm.value ? strong(called(norm.value.norm.norm.citation)) : untoldOf(norm),
+        norm?.is === "read" && "norm" in norm.value
+          ? strong(link(standardAt(source.norm), called(norm.value.norm.norm.citation)))
+          : untoldOf(norm),
         source.path === null ? null : called(source.path),
       );
     }
@@ -382,17 +386,9 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
       );
   }
 }
-/** Beside a time that is late, that it isn't known whether what the duty rests on was in force on the day that counts,
- *  with why; nothing where that is known, or where the time is not late. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const doubtBeside = ({ state: at, derivation: { sourceInForce }, cited }: Shown): View | null =>
-  (at === "overdue" || at === "met_late") && "answer" in sourceInForce && sourceInForce.answer.answer === "undetermined"
-    ? inLine(
-        said("screen.due-date.force-beside"),
-        said(whyUntold(sourceInForce.answer.reason)),
-        ...displacedBy(sourceInForce).map((norm) => otherRule(cited, norm)),
-      )
-    : null;
+/** Beside a time that is late, that it isn't known whether what the duty rests on was in force, by what that is called. */
+const doubtBeside = ({ state: at, derivation, cited }: Shown): View | null =>
+  doubtOnForce(at, derivation.sourceInForce, (norm) => otherRule(cited, norm));
 
 /** The law or order that states the day of a duty resting on something else, and whether it was in force on that day. */
 // canon:9080e6 — The member sees the due date's basis
@@ -423,7 +419,9 @@ export const wentOf = ({
   triggerRemoved,
   matchRemoved,
   derivation: { sourceInForce },
-}: Occurrence): readonly RemovedFrom[] => [
+}: Pick<Occurrence, "triggerRemoved" | "matchRemoved"> & {
+  readonly derivation: Pick<Occurrence["derivation"], "sourceInForce">;
+}): readonly RemovedFrom[] => [
   ...triggerRemoved,
   ...matchRemoved,
   ...("answer" in sourceInForce ? (sourceInForce.answer.removed ?? []) : []),
@@ -433,17 +431,20 @@ export const wentOf = ({
 const wentOutside = (all: readonly EventOutside[]): readonly RemovedFrom[] =>
   all.flatMap(({ triggerRemoved, matchRemoved }) => [...triggerRemoved, ...matchRemoved]);
 
-/** What is said beside the day that a duty falls due on, where its passage wasn't found to give what it is counted by. */
-const dueDoubt = ({ versions }: Obligation): ViewPart => dayDoubt(versions.at(-1)?.dueInText);
+/** Whether the passage that states a duty's day was found to give it: as its last version has it. */
+const dueInTextOf = ({ versions }: Obligation): boolean | null | undefined => versions.at(-1)?.dueInText;
 
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
   const { due, trigger, met, derivation } = one;
   const { given, names } = duty;
-  const { due: basis } = given.fields;
+  const { due: basis, matter } = given.fields;
   const lies = liesSaid(one, one.labels);
-  const doubt = dueDoubt(given);
+  const dueInText = dueInTextOf(given);
+  const doubt = dayDoubt(dueInText);
+  // The day of an event that it is counted from.
+  const counted = dueInText === false ? null : doubtOnDue(one, undefined);
   const windows = [{ from: null, to: null }, windowOf(given.fields.trigger, view.now)];
   const dayLaw = besideOf(view, DAY_LAW_HELD);
   const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
@@ -453,6 +454,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
       standing(one, given.withdrawn !== null),
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
+    doubt !== null || counted === null ? null : layout("note", counted),
     doubtBeside(one),
     endedSaid(derivation.sourceEnded),
     one.state === "overdue" && given.withdrawn === null ? noticed() : null,
@@ -471,6 +473,14 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
       together(
         facts([
           ["screen.due-date.rests-on", restsOnWhat(view, duty)],
+          ...(matter !== null && "proceeding" in matter
+            ? [
+                [
+                  "screen.due-date.case",
+                  link(proceedingAt(matter.proceeding), labelSaid(names, matter.proceeding)),
+                ] as const,
+              ]
+            : []),
           ["screen.due-date.part-named", clauseSaid(given)],
           ["screen.due-date.in-force", forceSaid(derivation.sourceInForce, (norm) => otherRule(one.cited, norm))],
           [
@@ -489,7 +499,10 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
           ...lawOfDaySaid(view, given.fields),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
-        workedOut(due, null, doubt),
+        workedOut(due, {
+          doubt: doubt === null ? counted : inLine(doubt, counted),
+          isUnfound: dueInText === false || one.isDueUnfound === true,
+        }),
         trigger.kind === "event" && isEvent(trigger.ref)
           ? layout("links", link(timelineOf([trigger.ref]), withIcon("timeline", said("screen.due-date.to-event"))))
           : null,
@@ -568,8 +581,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
   const duty = atTimes(view.readings.duty);
   const cited = duty?.is === "read" ? duty.value.given.passagesRemoved : [];
   const isWithdrawn = duty?.is === "read" && duty.value.given.withdrawn !== null;
-  const doubt = duty?.is === "read" ? dueDoubt(duty.value.given) : null;
-  const isUnfound = duty?.is === "read" && duty.value.given.versions.at(-1)?.dueInText === false;
+  const dueInText = duty?.is === "read" ? dueInTextOf(duty.value.given) : undefined;
   return state(timesOf(view), ({ all, outside, notOwed, untold, removed }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
@@ -609,9 +621,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
           : null,
         liesSaid(each, each.labels),
         doubtBeside(each) ?? endedSaid(derivation.sourceEnded),
-        // Where that leaves open how it stands, the reason beside it says so already; but it is also the reason where the
-        // day of an event wasn't found, and then it tells nothing of this one.
-        each.reason === "due_day_not_found" && isUnfound ? null : doubt,
+        doubtOnDue(each, dueInText),
       ].filter((one) => one !== null);
       return row({
         key: each.key,
@@ -931,15 +941,15 @@ function working(view: DueView, event: string | null): View {
         : state(worked, (told) =>
             together(
               strong("due" in told ? together(said("screen.due-date.due"), gapless, dueInLine(told)) : basisSaid(told)),
-              workedOut(
-                told,
-                memory.cited === null
-                  ? null
-                  : inLine(
-                      documentName(memory.cited.document),
-                      memory.cited.passage.extent.kind === "document" ? null : placeSaid(memory.cited.passage.extent),
-                    ),
-              ),
+              workedOut(told, {
+                cited:
+                  memory.cited === null
+                    ? null
+                    : inLine(
+                        documentName(memory.cited.document),
+                        memory.cited.passage.extent.kind === "document" ? null : placeSaid(memory.cited.passage.extent),
+                      ),
+              }),
               removedSaid(told.removed, view.liking.language),
               memory.cited === null ? null : note("screen.due-date.not-checked"),
               note("screen.due-date.nothing-kept"),

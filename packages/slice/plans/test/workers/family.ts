@@ -215,7 +215,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
     startActionDates({
       ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
       ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
-      ...{ actions: actionsOf(w), holds: holdsOf(w) },
+      ...{ actions: actionsOf(w), holds: holdsOf(w), contents: contentsOf(w) },
       ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
       time: timeOf(w),
       ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },

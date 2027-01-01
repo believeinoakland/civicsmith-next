@@ -147,7 +147,7 @@ export function tallyOf(call: Call, ways: readonly Way[], scope: Scope): TextTal
   let [undetermined, membersOnly] = [0, 0];
   let nothingReads: NothingReads | null = null;
   for (const group of inGroups(first, ROWS)) {
-    call.facts.texts.ready(group);
+    call.facts.textsReady(group);
     for (const document of group) {
       if (call.keptIn(document) !== null) membersOnly += 1;
       const [told, text] = [call.facts.texts.of(document), call.facts.textOf(document)];

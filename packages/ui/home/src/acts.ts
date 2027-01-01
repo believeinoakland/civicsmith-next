@@ -7,6 +7,7 @@ import {
   layout,
   link,
   openAssistant,
+  type Phrase,
   said,
   together,
   type View,
@@ -142,6 +143,7 @@ const PRESSED: readonly Row[] = [
     draw: about("who", (member, view, project) =>
       act(OPS.voteOwnerRemoval, {
         on: project,
+        ...(member === view.me?.member && { label: "screen.project.stop-owning" as const }),
         reason: "asked",
         args: ({ reason }) => ({ project, member, reason }),
         ...toldOf(view, OPS.voteOwnerRemoval),
@@ -152,6 +154,7 @@ const PRESSED: readonly Row[] = [
     op: OPS.voteAdministratorRemoval,
     draw: (view, _, member) =>
       act(OPS.voteAdministratorRemoval, {
+        ...(member === view.me?.member && { label: "screen.members.stop-administering" as const }),
         reason: "asked",
         args: ({ reason }) => ({ member, reason }),
         ...toldOf(view, OPS.voteAdministratorRemoval),
@@ -370,6 +373,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
+  claim_identity: onIt("person"),
   clear_ai_account_stop: onAi,
   close_project: onProject("project"),
   compare_captures: onDocument("document"),
@@ -495,6 +499,27 @@ const ended = (view: ActsView, reader: Reader, item: Item): readonly View[] =>
       ]
     : [];
 
+/** Whether an item is a vote to remove the reader, whose own vote is a vote against themself. */
+const isVoteOnReader = ({ me }: ActsView, { summary }: Item, names: readonly string[]): boolean =>
+  me !== null &&
+  summary.values["who"] === me.member &&
+  [OPS.voteOwnerRemoval, OPS.voteAdministratorRemoval].some(({ name }) => names.includes(name));
+
+/** What a page that is led to shows, by the first part of its address, where several are led to at once. */
+const LEADS_TO: Readonly<Record<string, Phrase>> = {
+  add: "screen.queue.see-add",
+  ask: "screen.queue.see-standing",
+  calculation: "screen.queue.see-calculation",
+  document: "screen.queue.see-document",
+  file: "screen.queue.see-file",
+  matter: "screen.queue.see-matter",
+  project: "screen.queue.see-project",
+  question: "screen.queue.see-question",
+  standard: "screen.queue.see-standard",
+  watched: "screen.queue.see-watched",
+};
+const leadsWhere = (to: string): Phrase => LEADS_TO[to.split("/")[2] ?? ""] ?? "screen.queue.see-to-it";
+
 /** Everything a member can do about an item, the act it leads with first. */
 // canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 // canon:z23afj — An item's door belongs to its producer
@@ -527,11 +552,18 @@ export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   ]);
   return [
     ...drawn,
+    // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+    isVoteOnReader(view, item, names) ? layout("small", said("screen.queue.vote-on-you")) : null,
     panel === null ? null : layout("acts", panel),
     DUTIES.includes(item.kind) ? layout("small", said("screen.queue.duty-leaves")) : null,
     pages.size === 0
       ? null
-      : layout("links", ...[...pages].map((to) => link(to, withIcon("next", said("screen.queue.see-to-it"))))),
+      : layout(
+          "links",
+          ...[...pages].map((to) =>
+            link(to, withIcon("next", said(pages.size === 1 ? "screen.queue.see-to-it" : leadsWhere(to)))),
+          ),
+        ),
   ];
 }
 

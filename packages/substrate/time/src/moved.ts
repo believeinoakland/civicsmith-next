@@ -17,6 +17,7 @@ import {
   daysHeld,
   documentsOnce,
   documentsWent,
+  isOpen,
   isOutdated,
   putOffInZone,
   putOffOf,
@@ -57,9 +58,9 @@ export function dateHeld(tx: Transaction, event: EventId): DateHeld {
   }));
   const attested = runIn(
     tx,
-    sql`SELECT id, form FROM ${ATTESTATION} WHERE event = ${event} ORDER BY form = 'dated_fact', seq`,
+    sql`SELECT id, form FROM ${ATTESTATION} WHERE event = ${event} ORDER BY form IN ('testimony', 'source_row') DESC, seq`,
   );
-  const open = attested.findIndex(({ form }) => form !== "dated_fact");
+  const open = attested.findIndex(({ form }) => isOpen(form));
   const ids = attested.map(({ id }) => text(id) as AttestationId);
   return { days: daysHeld(tx, event), statuses, attested: open === -1 ? ids : ids.slice(open, open + 1) };
 }

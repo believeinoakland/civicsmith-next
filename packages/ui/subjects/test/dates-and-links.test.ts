@@ -90,7 +90,7 @@ test("a cause rests on a document alone, though one's own word was chosen before
     ],
   );
   const chosen = given({ "basis-0": "I was there." }, { "other-0": "EVT-2" });
-  assert.deepEqual(cause.of(OPS.relateEvents)[0]?.args(chosen), { missing: "screen.timeline.says-needed" });
+  assert.deepEqual(cause.of(OPS.relateEvents)[0]?.args(chosen), { missing: "screen.subject.source-needed" });
 });
 
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart

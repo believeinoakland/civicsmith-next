@@ -116,9 +116,12 @@ export class Stated {
   async sideDisclosed(side: Side): Promise<SideShown> {
     const { words, absent, inPart } = this.eyes.words(side);
     const document = this.eyes.documentOf(side);
+    // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+    const isNotInText = "amount" in side && words !== null && this.eyes.fact(side.amount)?.inText?.amount === false;
     return {
       side: asData(side),
       words,
+      ...(isNotInText && { notInText: true as const }),
       wordsAbsent: absent,
       readInPart: inPart,
       document: document === null ? null : { id: document, title: await this.title(document) },

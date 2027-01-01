@@ -51,7 +51,8 @@ import {
   seenOrGoneOf,
   standing,
 } from "./events.ts";
-import { movesGone } from "./moves-seen.ts";
+import { idsSeenBy } from "./ids-seen.ts";
+import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
@@ -137,6 +138,12 @@ export const eventMovesGone = (
   changes: Parameters<typeof movesGone>[1],
 ): readonly (readonly DocumentId[])[] =>
   movesGone(TimeState.of(time).serve(), changes) as readonly (readonly DocumentId[])[];
+
+export const eventMovesOn = (time: Time, changes: Parameters<typeof movesOn>[1]): readonly (readonly DocumentId[])[] =>
+  movesOn(TimeState.of(time).serve(), changes) as readonly (readonly DocumentId[])[];
+
+export const eventIdsSeen = (time: Time, ctx: CallContext, id: Id<string>) =>
+  idsSeenBy(TimeState.of(time).serve(), ctx, id);
 
 export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);

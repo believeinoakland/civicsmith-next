@@ -120,6 +120,7 @@ export class State {
   readonly resting = new Map<PackageName, C.RestingReader>();
   published: C.PublishedReader | null = null;
   sentLetters: C.SentLetterReader | null = null;
+  places: C.PlaceJudge | null = null;
   constructor(given: C.WithholdingStart) {
     this.given = given;
   }

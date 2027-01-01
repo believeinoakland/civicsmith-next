@@ -52,6 +52,7 @@ export const PARSE = {
     inside: orNull(text),
     form: orNull(form),
   }),
+  lookAtHeldRegister: parser<ArgsOf<typeof C.lookAtHeldRegister>>({ document: text, inside: orNull(text) }),
   nameRegister: (input: unknown): Outcome<C.RegisterStated, "arguments_malformed"> =>
     stated(input) ? { ok: true, value: input as C.RegisterStated } : { ok: false, code: "arguments_malformed" },
   correctRegister: parser<ArgsOf<typeof C.correctRegister>>({ register: text, stated }),
@@ -59,7 +60,7 @@ export const PARSE = {
 
 const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
 /** An act of a member's own session. Each can be taken back in the record, by saying otherwise; a request made of a
- *  source can't be. */
+ *  source can't be (`effectOutside`). */
 const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, "arguments_malformed">,
@@ -103,5 +104,11 @@ export const registers: Look<typeof C.registers> = must(
 ) as unknown as Look<typeof C.registers>;
 export const measureRegister: typeof C.measureRegister = act("measure_register", PARSE.measureRegister, true);
 export const lookAtRegister: typeof C.lookAtRegister = act("look_at_register", PARSE.lookAtRegister, true);
+// A weight is an op's, whatever its arguments: what asks no site is an op of its own.
+export const lookAtHeldRegister: typeof C.lookAtHeldRegister = act(
+  "look_at_held_register",
+  PARSE.lookAtHeldRegister,
+  false,
+);
 export const nameRegister: typeof C.nameRegister = act("name_register", PARSE.nameRegister, false);
 export const correctRegister: typeof C.correctRegister = act("correct_register", PARSE.correctRegister, false);

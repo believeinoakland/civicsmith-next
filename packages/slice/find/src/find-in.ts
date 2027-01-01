@@ -717,7 +717,7 @@ function through(finder: Finder, documents: readonly Id<string>[], from: Place, 
   const left = documents.filter((id) => !done.has(id));
   const isBegun = (id: string): boolean => id === from.begun?.document;
   const wanted = [...left.filter(isBegun), ...left.filter((id) => !isBegun(id))];
-  finder.call.facts.texts.ready(wanted.slice(0, FIND_DOCUMENTS_MAX));
+  finder.call.facts.textsReady(wanted.slice(0, FIND_DOCUMENTS_MAX));
   let characters = 0;
   /** Looks in one document, answering where it is where the page ended first. */
   const lookedIn = (document: Id<string>, begun: Begun | null): Begun | null => {

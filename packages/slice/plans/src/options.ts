@@ -1,16 +1,16 @@
 // Writing an option, one again or one taken up from a proposal, and deciding what the team does with some. What an option
 // states is judged in one place, at once, for a member's act and for the package above alike.
-import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AddresseeAsked, judgeAddressee, type Wording } from "@civicsmith/slice-action";
-import { type ClockBasis, judgeClockBasis } from "@civicsmith/slice-action-dates";
+import { type ClockBasis, isDateUnfound, judgeClockBasis } from "@civicsmith/slice-action-dates";
 import type * as C from "../contract.ts";
 import { actOn, actWithin, type DoorRefused, type Working } from "./acting.ts";
 import { noteOption, type Supports, supportsOf } from "./compared.ts";
 import { type ArgsOf, OPTION_ID } from "./declare.ts";
 import { offeredNow } from "./matters.ts";
-import { remindOf } from "./option-dates.ts";
+import { citedBy, remindOf } from "./option-dates.ts";
 import { marksOn, optionShown, seesTo, serving } from "./option-shown.ts";
 import type { DateHeld, OptionHeld, OriginHeld, StatesHeld, ToHeld, WordsAt } from "./rows.ts";
 import { type Door, doorOf, wholeEyes } from "./sight.ts";
@@ -164,9 +164,12 @@ const textsOfTo = (to: ToHeld | null): readonly [WordsAt | null, WordsAt | null]
 };
 const plain = (words: string): Wording => ({ words, drafted: null });
 
+const isAlike = (one: ClockBasis, other: ClockBasis): boolean =>
+  canonicalJson(one as unknown as JsonValue) === canonicalJson(other as unknown as JsonValue);
+
 /** Writes the texts of what an option states under an act, each that reads as before staying the act's that wrote it, and
  *  answers what is to be held. */
-function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { rows }: Door): StatesHeld {
+function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { rows, eyes }: Door): StatesHeld {
   const put = (slot: string, text: Text, was: WordsAt | null) => act.replace(slot, text, was, rows);
   const said = (slot: string, { words, drafted }: Wording, was: WordsAt | null) =>
     put(slot, { words: words.trim(), drafted }, was);
@@ -200,9 +203,18 @@ function held(act: Writing, judged: StatesJudged, before: StatesHeld | null, { r
       // A date keeps its key for good, so that its reminders and its marks stay its own.
       const date = was?.date ?? sha256(`${act.act}\n${n}`).slice(0, 16);
       const its = { date, says: put(`date_${date}`, says, was?.says ?? null) };
-      if (basis === null) return { ...its, basis: (was as DateHeld).basis, why: (was as DateHeld).why };
+      if (basis === null) {
+        const { basis: same, why, dayMissing } = was as DateHeld;
+        return { ...its, basis: same, why, ...(dayMissing === true && { dayMissing }) };
+      }
       const why = basis.why === null ? null : put(`why_${date}`, basis.why, was?.why ?? null);
-      return { ...its, basis: basis.basis, why };
+      // An event keeps its own; of a passage it is asked once as the date is written, for where it can't be told later.
+      // The same basis sent again keeps what was found, where that can't be told now.
+      const isSame = was !== null && isAlike(was.basis, basis.basis);
+      const isMissing =
+        citedBy(basis.basis) !== null &&
+        isDateUnfound(eyes.state.given.dates, eyes.ctx, basis.basis, isSame && was.dayMissing === true);
+      return { ...its, basis: basis.basis, why, ...(isMissing && { dayMissing: true }) };
     }),
   };
 }

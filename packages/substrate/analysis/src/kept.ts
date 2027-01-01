@@ -71,6 +71,12 @@ function inputsKept(state: AnalysisState, ctx: CallContext): (ref: InputRef) => 
   return isKept;
 }
 
+/** The money facts of an input that count, by the rows kept of it; all that it rests on where none were kept. */
+export function factsCounted(state: AnalysisState, calculation: string, input: InputGiven): readonly MoneyFactId[] {
+  const counted = keptRows(state, calculation, input.name).map((row) => row.fact as MoneyFactId);
+  return counted.length > 0 ? counted : factsUnder(state, calculation, input);
+}
+
 /** How surely the parties of a money input are who they are said to be, as a call is told it: as it was when computed
  *  (`made`), but where anything is kept from the call of what one of the facts counted was read from, as money tells that
  *  call of each now. */
@@ -83,8 +89,7 @@ export function partiesTold(
   made: Grade | null,
 ): Grade | null {
   if (made === null) return null;
-  const counted = keptRows(state, calculation, input.name).map((row) => row.fact as MoneyFactId);
-  const facts = (counted.length > 0 ? counted : factsUnder(state, calculation, input)).map((id) => {
+  const facts = factsCounted(state, calculation, input).map((id) => {
     const fact = factOf(state.money, ctx, id);
     return fact.ok ? fact.value : null;
   });

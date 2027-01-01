@@ -1,14 +1,20 @@
 // A refusal inside the package: thrown where it is found and caught once, at the contract's edge.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { RedactCode, RedactDetail, RedactRefusal } from "../contract.ts";
+import type { RedactCode, RedactDetail, RedactRefusal, StillStands } from "../contract.ts";
 
 /** A copy that is not to be made. */
 export class Refused extends Error {
   readonly refusal: RedactRefusal;
-  constructor(code: RedactCode, detail: RedactDetail, place: number | null = null, shownAt: readonly Extent[] = []) {
+  constructor(
+    code: RedactCode,
+    detail: RedactDetail,
+    place: number | null = null,
+    shownAt: readonly Extent[] = [],
+    stands: readonly StillStands[] = [],
+  ) {
     super(`${code}: ${detail}`);
-    this.refusal = { ok: false, code, detail, place, shownAt };
+    this.refusal = { ok: false, code, detail, place, shownAt, stands };
   }
 }
 

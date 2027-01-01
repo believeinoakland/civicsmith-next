@@ -58,8 +58,10 @@ const STANDARD = new Set(
   ).split(" "),
 );
 
-/** What a program and a page are told by, whatever a passage says: the font's own name among them. */
-const KEPT_UNDER = new Set("Type Subtype BaseFont FontName FontFamily CMapName Filter FFilter".split(" "));
+/** What a program and a page are told by, whatever a passage says. */
+const KEPT_UNDER = new Set("Type Subtype CMapName Filter FFilter".split(" "));
+/** What a font is called by. One made of somebody's hand is often called by them; one word of it says nothing. */
+const OF_FONT = new Set(["BaseFont", "FontName"]);
 
 export class Names {
   private readonly passages: Passages;
@@ -71,6 +73,7 @@ export class Names {
   /** Whether a name of its maker's, under `key`, repeats a removed passage. */
   tells(name: string, key = ""): boolean {
     if (name.length < 2 || KEPT_UNDER.has(key) || STANDARD.has(name) || letterOf(name) !== null) return false;
+    if (OF_FONT.has(key)) return this.passages.inNameOf(name);
     const says = /[\x80-\xff]/.test(name) && !/[^\0-\xff]/.test(name) ? decodeAs(bytesOf(name), "utf-8") : name;
     return this.passages.inHidden(name) || (says !== name && this.passages.inHidden(says));
   }
@@ -78,8 +81,9 @@ export class Names {
   /** The name to write for `name`: its own, or the one made for it. */
   of(name: string, key = ""): string {
     const made = this.made.get(name);
-    if (made !== undefined && !KEPT_UNDER.has(key)) return made;
+    if (made !== undefined && !KEPT_UNDER.has(key) && !OF_FONT.has(key)) return made;
     if (!this.tells(name, key)) return name;
+    if (made !== undefined) return made;
     const to = `Renamed${this.made.size + 1}`;
     this.made.set(name, to);
     return to;

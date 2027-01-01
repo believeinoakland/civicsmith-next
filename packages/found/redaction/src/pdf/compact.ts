@@ -5,7 +5,7 @@
 // coarse screen: these are left out, and the letters are as they were.
 
 import { bytesOf, concat, latin1 } from "../platform.ts";
-import { STANDARD_NAMES, standardName } from "./compact-names.ts";
+import { EXPERT_LISTS, expertName, STANDARD_NAMES, standardName, standardNumber } from "./compact-names.ts";
 import { bytes16, bytes32, s16, u16, u32 } from "./font-file.ts";
 
 /** An operator of a compact program's dictionary with its operands, as numbers and as they are written. */
@@ -150,12 +150,14 @@ export const operand = (value: number): Operand => ({
 const pastOf = (parts: Items): number => (parts.length < 1240 ? 107 : parts.length < 33_900 ? 1131 : 32_768);
 
 /** What a glyph's outline is read by: the parts that all the program's glyphs may call and those of its own font alone,
- *  and how wide one is that doesn't say so, and what is added where it does; and the steps taken so far for all of them. */
+ *  and how wide one is that doesn't say so, and what is added where it does; the glyph of a letter by its code in the
+ *  standard encoding, where the program names its glyphs; and the steps taken so far for all of them. */
 interface Within {
   readonly shared: Items;
   readonly own: Items;
   readonly usual: number;
   readonly nominal: number;
+  readonly letter: (code: number) => Uint8Array | undefined;
   readonly taken: { steps: number };
 }
 
@@ -164,18 +166,71 @@ interface Within {
 const STEPS = 200_000;
 const STEPS_OF_ALL = 30_000_000;
 
-/** A glyph's outline with every part that it calls written out and its width stated; null where it isn't understood. */
-function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, taken }: Within): Uint8Array | null {
+/** Along which way each number of a line or a curve goes, by its operator: in turns, from the beginning on. The one that
+ *  may stand before the turns or behind them, and how many there must be, are told in `reachOf`. */
+const TURNS: Readonly<Record<number, string>> = {
+  ...{
+    5: "xy",
+    6: "xy",
+    7: "yx",
+    8: "xyxyxy",
+    24: "xy",
+    25: "xy",
+    26: "yxyy",
+    27: "xxyx",
+    30: "yxyxxxyy",
+    31: "xxyyyxyx",
+  },
+  // The shallow curves; of some the height goes up and down again, and the last of one is how shallow it is.
+  ...{ 1234: "xx-xxxx", 1235: "xyxyxyxyxyxy-", 1236: "x-x-xxx-x", 1237: "xyxyxyxyxy-" },
+};
+/** How far a line or a curve ends from where it begins; null where its numbers aren't as many as it takes. */
+function reachOf(op: number, numbers: readonly number[]): readonly [x: number, y: number] | null {
+  const turns = TURNS[op];
+  const many = numbers.length;
+  if (turns === undefined || many === 0) return null;
+  const isOdd = many % 4 === 1;
+  let ways = turns.repeat(Math.ceil(many / turns.length)).slice(0, many);
+  if (op === 5 && many % 2 !== 0) return null;
+  if (op === 8 && many % 6 !== 0) return null;
+  if (op === 24 && (many < 8 || many % 6 !== 2)) return null;
+  if (op === 25 && (many < 8 || many % 2 !== 0)) return null;
+  if (op > 1200 && many !== turns.length) return null;
+  if (op >= 26 && op <= 31) {
+    if (many < 4 || many % 4 > 1) return null;
+    if (isOdd && op < 30) ways = (op === 26 ? "x" : "y") + ways.slice(0, -1);
+    // The last one is how far the last curve ends aside: across the way that it ends in.
+    else if (isOdd) ways = ways.slice(0, -1) + ((many - 1) % 8 === 4 ? (op === 30 ? "y" : "x") : op === 30 ? "x" : "y");
+  }
+  let [x, y] = [0, 0];
+  numbers.forEach((n, i) => {
+    if (ways[i] === "x") x += n;
+    else if (ways[i] === "y") y += n;
+  });
+  // One that ends as high, or as far aside, as it began: whichever of the two it has gone less.
+  if (op === 1237) return Math.abs(x) > Math.abs(y) ? [x + numbers[10]!, 0] : [0, y + numbers[10]!];
+  return [x, y];
+}
+
+/** A glyph's outline with every part that it calls written out and its width stated, and with both letters that it may be
+ *  made of, without the stems by which those are fitted to a coarse screen; null where it isn't understood. */
+function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, letter, taken }: Within): Uint8Array | null {
   const out: number[] = [];
   let stack: Operand[] = [];
   let [hints, steps, isBegun, isOver] = [0, 0, false, false];
+  // Of a glyph made of two: where the letter now read has come to, and where what is written has.
+  let [isOfTwo, isMoved, x, y, writtenX, writtenY] = [false, false, 0, 0, 0, 0];
+  // Takes the width off the first operation of a glyph, or of a letter of one made of two, whose own width says nothing.
+  const begin = (needs?: number): void => {
+    if (isBegun) return;
+    const isStated = needs === undefined ? stack.length % 2 === 1 : stack.length > needs;
+    const width = isStated ? nominal + stack.shift()!.value : usual;
+    if (!isOfTwo) out.push(...operand(width).raw);
+    isBegun = true;
+  };
   // Ends an operation that takes `needs` numbers, or any that are pairs; the first may have the width before them.
   const end = (by: readonly number[], needs?: number): void => {
-    if (!isBegun) {
-      const isStated = needs === undefined ? stack.length % 2 === 1 : stack.length > needs;
-      out.push(...operand(isStated ? nominal + stack.shift()!.value : usual).raw);
-      isBegun = true;
-    }
+    begin(needs);
     for (const { raw } of stack) out.push(...raw);
     out.push(...by);
     stack = [];
@@ -184,6 +239,60 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, taken }: W
     steps += by;
     taken.steps += by;
     return steps <= STEPS && taken.steps <= STEPS_OF_ALL;
+  };
+  const fit = (by: readonly number[]): void => {
+    if (!isOfTwo) return end(by);
+    begin();
+    stack = [];
+  };
+  // As exact as a program states a number.
+  const exact = (n: number): number => Math.round(n * 65_536) / 65_536;
+  const values = (): readonly number[] => stack.map(({ value }) => exact(value));
+  const move = (by: number, needs: number): boolean => {
+    if (!isOfTwo) {
+      end([by], needs);
+      return true;
+    }
+    begin(needs);
+    if (stack.length !== needs) return false;
+    const [a = 0, b = 0] = values();
+    [x, y] = [x + (by === 4 ? 0 : a), y + (by === 4 ? a : b)];
+    const numbers = [x - writtenX, y - writtenY];
+    if (!numbers.every((n) => Math.abs(n) < 32_768)) return false;
+    [writtenX, writtenY, isMoved] = [x, y, true];
+    stack = numbers.map(operand);
+    end([21]);
+    return true;
+  };
+  const draw = (op: number, by: readonly number[]): boolean => {
+    if (isOfTwo) {
+      const reach = isMoved ? reachOf(op, values()) : null;
+      if (!reach) return false;
+      [x, y] = [x + reach[0], y + reach[1]];
+      [writtenX, writtenY] = [x, y];
+    }
+    end(by);
+    return true;
+  };
+  // An accented letter is a letter and an accent, each by its code in the standard encoding, and neither made of two.
+  const drawTwo = (): boolean => {
+    if (isBegun || isOfTwo || stack.length < 4 || stack.length > 5) return false;
+    begin(4);
+    const [byX = 0, byY = 0, base = 0, accent = 0] = values();
+    isOfTwo = true;
+    const places = [
+      [base, 0, 0],
+      [accent, byX, byY],
+    ] as const;
+    for (const [code, atX, atY] of places) {
+      const one = letter(code);
+      [x, y, hints, stack, isBegun, isMoved, isOver] = [atX, atY, 0, [], false, false, false];
+      if (!one || !run(one, 0) || stack.length > 1) return false;
+    }
+    out.push(14);
+    stack = [];
+    isOver = true;
+    return true;
   };
   const run = (d: Uint8Array, depth: number): boolean => {
     for (let i = 0; i < d.length && !isOver; ) {
@@ -217,8 +326,8 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, taken }: W
           return true;
         case 14:
           // One made of two others names them by their letters.
-          if (stack.length > 1) return false;
-          end([b], 0);
+          if (stack.length > 1) return drawTwo();
+          if (!isOfTwo) end([b], 0);
           isOver = true;
           break;
         case 1:
@@ -226,7 +335,7 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, taken }: W
         case 18:
         case 23:
           hints += stack.length >> 1;
-          end([b]);
+          fit([b]);
           break;
         case 19:
         case 20: {
@@ -234,30 +343,31 @@ function writtenOut(glyph: Uint8Array, { shared, own, usual, nominal, taken }: W
           const mask = d.subarray(i, i + Math.ceil(hints / 8));
           i += mask.length;
           if (!mayStep(mask.length)) return false;
-          end([b, ...mask]);
+          fit([b, ...mask]);
           break;
         }
         case 4:
         case 22:
-          end([b], 1);
+          if (!move(b, 1)) return false;
           break;
         case 21:
-          end([b], 2);
+          if (!move(b, 2)) return false;
           break;
         case 12: {
           const second = d[i++]!;
           if (second === 12 && stack.length > 1) {
             const [x, y] = stack.splice(-2) as [Operand, Operand];
             stack.push({ value: x.value / y.value, raw: [...x.raw, ...y.raw, 12, 12] });
-          } else if (isBegun && second >= 34 && second <= 37) end([b, second]);
+          } else if (isBegun && second >= 34 && second <= 37) {
+            if (!draw(1200 + second, [b, second])) return false;
+          }
           // One that says nothing any longer, of programs made from the older kind.
           else if (isBegun && second === 0) stack = [];
           else return false;
           break;
         }
         default:
-          if (!isBegun || b < 5 || (b > 8 && b < 24)) return false;
-          end([b]);
+          if (!isBegun || b < 5 || (b > 8 && b < 24) || !draw(b, [b])) return false;
       }
     }
     return true;
@@ -310,6 +420,13 @@ function opened(file: Uint8Array): Opened | null {
   const glyphs = stated(STRINGS) > 0 ? indexAt(d, stated(STRINGS)).items : NONE;
   if (glyphs.length === 0 || (top.some((e) => e.op === KIND) && stated(KIND) !== 2)) return null;
   const taken = { steps: 0 };
+  // The glyphs by the numbers of their names, made where a glyph is made of two others. Codes are no names.
+  let byNumber: ReadonlyMap<number, number> | null = null;
+  const letter = (code: number): Uint8Array | undefined => {
+    const [n, numbers] = [standardNumber(code), byNumber ? null : namesOf({ d, top, stated, glyphs })];
+    byNumber ??= new Map((numbers ?? []).map((number, g) => [number, g] as const).reverse());
+    return n === null ? undefined : glyphs.item(byNumber.get(n) ?? -1);
+  };
   const partOf = (says: readonly Entry[]): Part => {
     const [size = 0, from = 0] = says.find((e) => e.op === PRIVATE)?.args ?? [];
     const inner = entriesIn(d, from, from + size);
@@ -317,7 +434,7 @@ function opened(file: Uint8Array): Opened | null {
     return {
       says: drawnBy(says),
       ...{ shared, own: first(SUBRS) > 0 ? indexAt(d, from + first(SUBRS)).items : NONE },
-      ...{ usual: first(USUAL), nominal: first(NOMINAL), taken },
+      ...{ usual: first(USUAL), nominal: first(NOMINAL), letter, taken },
     };
   };
   return { d, top, stated, texts: texts.items, glyphs, partOf };
@@ -458,24 +575,29 @@ export interface NamedGlyphs {
   readonly drawn: (called: string | null, code: number) => Uint8Array | null | undefined;
 }
 
-/** The number of each glyph's name, or null where they have none here: by codes, or by one of the two lists of names that
- *  only fonts of small capitals and the like have. */
-function namesOf({ d, top, stated, glyphs }: Opened): readonly number[] | null {
+/** The number of each glyph's name; null where they have codes and no names, or are more than the list has that the
+ *  program names. By such codes no reader shows a letter of a simple font: each shows the glyph for what is missing. */
+function namesOf({
+  d,
+  top,
+  stated,
+  glyphs,
+}: Pick<Opened, "d" | "top" | "stated" | "glyphs">): readonly number[] | null {
   const at = stated(CHARSET);
-  if (top[0]?.op === COLLECTION || at === 1 || at === 2) return null;
+  if (top[0]?.op === COLLECTION) return null;
+  if (at === 1 || at === 2)
+    return glyphs.length > EXPERT_LISTS[at].length ? null : EXPERT_LISTS[at].slice(0, glyphs.length);
   return at === 0 ? Array.from({ length: glyphs.length }, (_, g) => g) : codesAt(d, at, glyphs.length);
 }
-/** The glyphs of the codes by the program's own encoding: the standard one, or one that it states; `named` are its glyphs
- *  by their names, and `numbers` the names' own. */
+/** The glyphs of the codes by the program's own encoding: the standard one, that of expert fonts, or one that it states;
+ *  `named` are its glyphs by their names, and `numbers` the names' own. */
 function glyphsByCode(
   { d, stated }: Opened,
   named: ReadonlyMap<string, number>,
   numbers: readonly number[],
 ): (code: number) => number | undefined {
   const at = stated(ENCODING);
-  if (at === 0) return (code) => named.get(standardName(code) ?? "");
-  // The other that isn't stated is of the same rare fonts.
-  if (at === 1) return () => undefined;
+  if (at === 0 || at === 1) return (code) => named.get((at === 0 ? standardName(code) : expertName(code)) ?? "");
   const by = new Map<number, number>();
   const [isInRanges, many] = [(d[at]! & 127) === 1, d[at + 1] ?? 0];
   let g = 1;

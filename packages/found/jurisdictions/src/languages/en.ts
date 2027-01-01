@@ -603,6 +603,7 @@ export const en: {
       { pattern: { re: R`Gov` } },
       { pattern: { re: R`Dept` } },
       { pattern: { re: R`Cal` } },
+      { pattern: { re: R`Stat` } },
       { pattern: { re: R`Co` } },
       { pattern: { re: R`Corp` } },
       { pattern: { re: R`Ltd` } },

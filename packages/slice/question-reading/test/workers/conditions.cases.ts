@@ -137,7 +137,7 @@ export const Cases = casesObject({
       // What its readers answer of a text read otherwise, or cleared, is the same but for whether one is held.
       const [leg] = passage.legs;
       assert.ok(leg !== undefined);
-      const held = nowOf(State.of(t.w.reading), leg.target);
+      const held = nowOf(State.of(t.w.reading), leg.target, null);
       assert.ok(held.kind === "content" && held.piece !== null);
       const piece = { ...held.piece, earlierSince: at(t.w.clock.now()) };
       const read = (cleared: boolean) => raisedOn(State.of(t.w.reading), leg, { ...held, piece, cleared });

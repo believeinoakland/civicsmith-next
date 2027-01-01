@@ -32,9 +32,22 @@ const NS = {
   tasks: ["http://schemas.microsoft.com/office/tasks/2019/documenttasks"],
   x: [...OOXML("spreadsheetml/2006/main"), "http://purl.oclc.org/ooxml/spreadsheetml/main"],
   xtc: ["http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"],
+  x15: ["http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"],
   x15ac: ["http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"],
   rel: ["http://schemas.openxmlformats.org/package/2006/relationships"],
   ct: ["http://schemas.openxmlformats.org/package/2006/content-types"],
+  w14: ["http://schemas.microsoft.com/office/word/2010/wordml"],
+  wp: [...OOXML("drawingml/2006/wordprocessingDrawing"), "http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing"],
+  pic: [...OOXML("drawingml/2006/picture"), "http://purl.oclc.org/ooxml/drawingml/picture"],
+  xdr: [...OOXML("drawingml/2006/spreadsheetDrawing"), "http://purl.oclc.org/ooxml/drawingml/spreadsheetDrawing"],
+  v: ["urn:schemas-microsoft-com:vml"],
+  o: ["urn:schemas-microsoft-com:office:office"],
+  xlink: ["http://www.w3.org/1999/xlink"],
+  text: ["urn:oasis:names:tc:opendocument:xmlns:text:1.0"],
+  table: ["urn:oasis:names:tc:opendocument:xmlns:table:1.0"],
+  style: ["urn:oasis:names:tc:opendocument:xmlns:style:1.0"],
+  calcext: ["urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0"],
+  officeooo: ["http://openoffice.org/2009/office"],
   meta: ["urn:oasis:names:tc:opendocument:xmlns:meta:1.0"],
   loext: ["urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"],
   r: [...OOXML("officeDocument/2006/relationships"), "http://purl.oclc.org/ooxml/officeDocument/relationships"],
@@ -166,20 +179,34 @@ export type QName = readonly [string, string];
 /** The date written where a format requires one, so that the copy opens and tells no time. It is as short as a date and
  *  time can be, so it never outgrows what it replaces. */
 export const FIXED_DATE = "1980-01-01T00:00:00";
-type Written = "" | typeof FIXED_DATE;
+/** What stands for an address where a format requires one: it leads nowhere. */
+export const NOWHERE = "x";
+/** What stands for a field's instruction in Word, so that the field goes on showing what it showed: Word and others never
+ *  draw a field of this kind anew. */
+export const AS_SHOWN = "ADDIN";
+type Written = "" | typeof FIXED_DATE | typeof NOWHERE | typeof AS_SHOWN;
 
-/** The edits to one part: elements removed whole; elements emptied; attributes set to "" or to the fixed date (to "" where
+/** The edits to one part: elements removed whole; elements emptied; elements whose tags alone go, so that
+ *  what they show stands as plain text; attributes set to "" or to the fixed date (to "" where
  *  it would not fit, what stood there being no date) or, value null, removed, on one element or any, when their value passes `when`; elements dropped when their attributes pass `when`; and
  *  namespaces whose every element and attribute is removed. */
 export interface XmlRules {
   readonly remove?: readonly QName[];
   readonly empty?: readonly QName[];
+  readonly unwrap?: readonly QName[];
   readonly attrs?: readonly {
     readonly el?: QName;
     readonly attr: QName;
-    readonly value: Written | null;
-    readonly when?: (v: string) => boolean;
+    /** What stands in its place, or is made of it, which is no longer than it. */
+    readonly value: Written | null | ((v: string) => string);
+    /** Of its value, and of all that its element's tag states. */
+    readonly when?: (v: string, attrs: () => Readonly<Record<string, string>>) => boolean;
   }[];
+  /** Elements whose text, up to the next tag, gives way to `to` where it passes; to nothing where that is longer. */
+  readonly textWhen?: readonly { readonly el: QName; readonly when: (text: string) => boolean; readonly to: Written }[];
+  /** The element, and its attribute, that says where a field begins and ends: between the two, what follows a text that
+   *  gave way is more of the same instruction, and is emptied. A field inside another is judged by itself. */
+  readonly fieldMark?: { readonly el: QName; readonly attr: string };
   readonly drop?: readonly {
     readonly el: QName;
     readonly when: (attrs: Readonly<Record<string, string>>) => boolean;
@@ -220,14 +247,35 @@ export async function editXml(
 }
 
 async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: string, scan: Scan): Promise<Uint8Array> {
-  const { remove = [], empty = [], attrs = [], drop = [], removeNs = [] } = rules;
+  const {
+    remove = [],
+    empty = [],
+    attrs = [],
+    drop = [],
+    removeNs = [],
+    textWhen = [],
+    unwrap = [],
+    fieldMark,
+  } = rules;
   const wholeNs = new Set<string | null>(removeNs);
   const removeSet = new Set(remove.map(key)),
-    emptySet = new Set(empty.map(key));
+    emptySet = new Set(empty.map(key)),
+    unwrapSet = new Set(unwrap.map(key));
   const dropBy = new Map(drop.map((r) => [key(r.el), r.when]));
+  const textBy = new Map(textWhen.map((r) => [key(r.el), r]));
   const locals = new Set(
-    [...remove, ...empty, ...drop.map((r) => r.el), ...attrs.flatMap((r) => (r.el ? [r.el] : []))].map((x) => x[1]),
+    [
+      ...remove,
+      ...empty,
+      ...unwrap,
+      ...(fieldMark ? [fieldMark.el] : []),
+      ...[...drop, ...textWhen].map((r) => r.el),
+      ...attrs.flatMap((r) => (r.el ? [r.el] : [])),
+    ].map((x) => x[1]),
   );
+  const markEl = fieldMark ? key(fieldMark.el) : null;
+  // The fields that stand open, the innermost last: whether the instruction of each gave way.
+  const open: boolean[] = [];
   const attrLocals = new Set(attrs.map((r) => r.attr[1]));
   const prefixes = new Map<string, string>();
   const nsOf = (prefix: string): string | null => URI_NS.get(prefixes.get(prefix) ?? "") ?? null;
@@ -301,6 +349,13 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
           continue;
         }
       }
+      if (end > 0 && !skip && unwrapSet.size) {
+        const [prefix, local] = split(str(d, lt + 2, gt).trim());
+        if (unwrapSet.has(key([nsOf(prefix), local]))) {
+          i = end;
+          continue;
+        }
+      }
     } else {
       const t = startTag(d, lt, stop, over);
       if (!t) {
@@ -318,16 +373,17 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
           prefixes.set(a.name === "xmlns" ? "" : a.name.slice(6), str(d, a.vs, a.ve));
       const [prefix, local] = split(t.name);
       const el = locals.has(local) ? key([nsOf(prefix), local]) : null;
-      if (
-        (wholeNs.size && wholeNs.has(nsOf(prefix))) ||
-        (el &&
-          (removeSet.has(el) || dropBy.get(el)?.(Object.fromEntries(t.attrs.map((a) => [a.name, str(d, a.vs, a.ve)])))))
-      ) {
+      const stated = () => Object.fromEntries(t.attrs.map((a) => [a.name, str(d, a.vs, a.ve)]));
+      if ((wholeNs.size && wholeNs.has(nsOf(prefix))) || (el && (removeSet.has(el) || dropBy.get(el)?.(stated())))) {
         changed = true;
         if (!t.self) skip = { name: t.name, depth: 1, keepEnd: false };
         continue;
       }
-      let edits: Map<Attr, Written | null> | null = null;
+      if (el && unwrapSet.has(el)) {
+        changed = true;
+        continue;
+      }
+      let edits: Map<Attr, string | null> | null = null;
       if (wholeNs.size)
         for (const a of t.attrs) {
           const ap = split(a.name)[0];
@@ -343,10 +399,11 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
               r.attr[1] === al &&
               r.attr[0] === ans &&
               (!r.el || (r.el[1] === local && r.el[0] === nsOf(prefix))) &&
-              (!r.when || r.when(str(d, a.vs, a.ve))),
+              (!r.when || r.when(str(d, a.vs, a.ve), stated)),
           );
           if (!rule) continue;
-          const value = rule.value !== null && rule.value.length > a.ve - a.vs ? "" : rule.value;
+          const made = typeof rule.value === "function" ? rule.value(str(d, a.vs, a.ve)) : rule.value;
+          const value = made !== null && made.length > a.ve - a.vs ? "" : made;
           if (value === null || str(d, a.vs, a.ve) !== value) (edits ??= new Map()).set(a, value);
         }
       if (!edits) copy(lt, t.end);
@@ -363,12 +420,26 @@ async function edit(d: Uint8Array, rules: XmlRules, inPlace: boolean, where: str
         }
         put(t.self ? "/>" : ">");
       }
-      if (el && emptySet.has(el) && !t.self) {
+      if (el && el === markEl) {
+        const mark = t.attrs.find((a) => split(a.name)[1] === fieldMark?.attr);
+        const said = mark && str(d, mark.vs, mark.ve);
+        if (said === "begin") open.push(false);
+        else if (said === "end") open.pop();
+      }
+      const told = el ? textBy.get(el) : undefined;
+      if (el && (emptySet.has(el) || told) && !t.self) {
         const next = idx(LT, t.end);
+        const text = told ? str(d, t.end, next < 0 ? d.length : next) : "";
+        const isMore = told !== undefined && open.at(-1) === true;
+        if (told && !isMore) {
+          if (text === told.to || !told.when(text)) continue;
+          if (open.length > 0) open[open.length - 1] = true;
+        }
         const room = next < 0 ? 0 : Math.min(d.length, next + TAG_MAX);
         const gt = next < 0 ? -1 : idx(GT, next, room);
         if (next !== t.end || d[next + 1] !== SLASH || gt < 0 || str(d, next + 2, gt).trim() !== t.name) {
           changed = true;
+          if (told && !isMore && told.to.length <= text.length) put(told.to);
           skip = { name: t.name, depth: 1, keepEnd: true };
         }
       }

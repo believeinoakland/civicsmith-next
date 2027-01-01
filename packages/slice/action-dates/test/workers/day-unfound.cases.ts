@@ -4,60 +4,24 @@ import assert from "node:assert/strict";
 import { planStep } from "@civicsmith/slice-steps";
 import { askForDate, attest, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, DUES, id, TIPS, value, type Who } from "@civicsmith/world";
+import { DAY, DUES, id, TIPS, type Who } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { daysReadOf } from "@civicsmith/world/substrate-time";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   ACTION_DATES_PACKAGE,
-  actionHistory,
   actionReader,
   type ClockAsked,
   type ClockShown,
-  clocks,
   deadlinesFile,
   openRequestsFor,
   readAction,
-  registerDayReader,
   settleClock,
 } from "../../contract.ts";
+import { all, cited, dayOf, passagesOf, passings, promised, read, told } from "./passages.ts";
 import { clock, datesOf, day, eventOn, lawUntil, opened, sent, shown, stated, words, world } from "./world.ts";
 
-type World = ReturnType<typeof world>;
-/** What a case says of whether the passage of a document gives the day of a date: that can't be told, until it does. */
-function passagesOf(w: World) {
-  const found = new Map<string, boolean | null>();
-  value(registerDayReader(datesOf(w), (_ctx, { document }) => found.get(document) ?? null));
-  return found;
-}
-const cited = (document: string) => ({ document, extent: paragraph(0) });
-const promised = (document: string, on: string) =>
-  ({ basis: { basis: "commitment", date: day(on), cites: cited(document) } }) as Partial<ClockAsked>;
-const all = async (w: World, action: string, who: Who = "ann") =>
-  (await w.done(who, clocks, { project: null, action, owedBy: null, stands: null, after: null, limit: 50 })).items;
-const dayOf = ({ due }: Pick<ClockShown, "due">) =>
-  due !== null && "due" in due && "value" in due.due ? due.due.value : null;
-/** How each of some dates reads: how it stands, whether it says that its day wasn't found, and the day. */
-async function read(w: World, action: string, which: readonly { readonly clock: string }[]) {
-  const items = await all(w, action);
-  return which.map(({ clock: one }) => {
-    const held = items.find((date) => date.clock === one) ?? assert.fail("no such date");
-    return [held.stands, held.isDueUnfound ?? false, dayOf(held)];
-  });
-}
-/** The dates whose passing the history has, and those that a member is told of, each with its item. */
-const passings = async (w: World, action: string) =>
-  (await w.done("ann", actionHistory, { action, after: null, limit: 50 })).items
-    .filter((one) => one.did === "date_passed")
-    .map((one) => String(one.on));
-const told = async (w: World) =>
-  new Map(
-    (await w.items("ann", ACTION_DATES_PACKAGE))
-      .filter(({ kind }) => String(kind.name) === "action_date_passed")
-      .flatMap((item) => item.instances.map((one) => [String(one.id), item.id] as const)),
-  );
 const law = (norm: string) => ({ level: "city", citation: words("Ordinance 4"), norm }) as never;
 
 export const Cases = casesObject({
@@ -98,13 +62,14 @@ export const Cases = casesObject({
       const text = made.file.replaceAll("\r\n ", "");
       const count = (words_: RegExp) => text.match(words_)?.length ?? 0;
       return [
-        ...[count(/BEGIN:VEVENT/g), count(/wasn't found in the words cited for it/g), count(/Due by law/g)],
+        ...[count(/BEGIN:VEVENT/g), count(/can't be found in the words cited for it/g), count(/Due by law/g)],
+        count(/Entered as a day that a law or an order states itself: Ordinance 4\./g),
         made.undated,
       ];
     };
     assert.deepEqual(await read(w, action, unfound), Array(3).fill(["pending", true, "2026-12-24"]));
     assert.deepEqual(await read(w, action, others), Array(6).fill(["pending", false, "2026-12-25"]));
-    assert.deepEqual(await file(), [9, 3, 2, 0]);
+    assert.deepEqual(await file(), [9, 3, 2, 1, 0]);
 
     await w.pass(4 * DAY);
     assert.deepEqual(await read(w, action, unfound), Array(3).fill(["undetermined", true, "2026-12-24"]));
@@ -112,7 +77,7 @@ export const Cases = casesObject({
     const passed = others.map((one) => String(one.clock)).sort();
     assert.deepEqual((await passings(w, action)).sort(), passed);
     assert.deepEqual([...(await told(w)).keys()].sort(), passed);
-    assert.deepEqual(await file(), [0, 0, 0, 3]);
+    assert.deepEqual(await file(), [0, 0, 0, 0, 3]);
     const { next } = (await w.done("ann", readAction, { action })).action;
     assert.equal(next?.isDueUnfound, true);
 
@@ -129,7 +94,7 @@ export const Cases = casesObject({
     );
 
     // Read anew, the text may give it, or take it away again.
-    gives.set(missing, null);
+    gives.set(missing, true);
     await w.pass(8 * DAY);
     const item = (await told(w)).get(first.clock);
     assert.ok(item !== undefined);

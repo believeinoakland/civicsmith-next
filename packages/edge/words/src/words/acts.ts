@@ -5,6 +5,7 @@
 
 import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
+import { STAYING_ACTS } from "./staying-in.ts";
 
 export const ACTS = {
   open_plan: [
@@ -325,11 +326,11 @@ export const ACTS = {
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them. Whoever can get into your team's hosting account still can: have its credential replaced too.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. A vote can't be taken back, and there is none against: whoever doesn't vote counts as against it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them. Whoever can get into your team's hosting account still can: have its credential replaced too.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
-    "Whoever it is about stops being an owner, and stays in the project, once more than half of all owners have voted for it. Every owner, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. Once it is decided, everybody who joined the project can read who decided and the reason.",
+    "Whoever it is about stops being an owner, and stays in the project, once more than half of all owners have voted for it. A vote can't be taken back, and there is none against: whoever doesn't vote counts as against it. Every owner, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. Once it is decided, everybody who joined the project can read who decided and the reason.",
   ],
   withdraw_confirmation: ["Take back my confirmation", "It stays readable that you confirmed it and took it back."],
   withdraw_invitation: ["Withdraw this invitation", "Its link no longer works."],
@@ -1556,6 +1557,7 @@ export const ACTS = {
     "Your words stand beside what you checked, under your name. They change nothing in it.",
   ],
   ...OUTSIDE_ACTS,
+  ...STAYING_ACTS,
   declare_aspiration: [
     "Say what you want to achieve",
     "It sets which work goes first, and never what is recorded, kept or shown. Every member can read your team's and your own. A project's is read only by whoever can see the project's own work.",
@@ -1742,7 +1744,7 @@ export const WARNED_ACTS = {
   ],
   expunge_document: [
     "Remove for good",
-    "The document, its files, its text and its history are removed. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
+    "The document, its files, its text and its history are removed. An approved copy of it with parts covered is a document of its own, and stays until it is removed too. Only a mark stays that something was removed, by whom and on what ground. This can never be undone.",
   ],
   open_my_part: [
     "Open my part of this copy",
@@ -1928,12 +1930,12 @@ export const WARNED_ACTS = {
   read_register_import_again: ["Read it again", "Its site is asked again, under your name in the record."],
   look_at_register: [
     "Look at this file",
-    "At an address, its site is asked for the beginning of the file, under your name in the record. A document your team holds is read here, and no site is asked.",
+    "Its site is asked for the beginning of the file, under your name in the record.",
   ],
   measure_register: ["Find out how large it is", "Its site is asked now, under your name in the record."],
   plan_register_import: [
     "Plan it",
-    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. Rows from a document your team holds are read here, and no site is asked.",
+    "Its site is asked for a small part now, or for all of it if you have every row counted, under your name in the record. For rows from a document, it is asked for the headings alone, where the register keeps them apart.",
   ],
   remove_row: [
     "Remove this row for good",

@@ -5,10 +5,10 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { type HeldLeg, type HeldQuestion, type TargetLimit, targetLimit } from "@civicsmith/slice-question-keeping";
+import type { HeldLeg, HeldQuestion } from "@civicsmith/slice-question-keeping";
 import { occurrenceAt, type Transition } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
-import { comparedOf, isNone, isRead, moveOf, NO_DUTY, type OccurrenceNow, onEvent } from "./now.ts";
+import { comparedOf, isNone, isRead, moveOf, NO_DUTY, type OccurrenceNow, readers } from "./now.ts";
 import type { State } from "./state.ts";
 
 type Duty = Extract<LegTarget, { readonly kind: "occurrence" }>;
@@ -40,42 +40,6 @@ async function readBy(
     startedBy: of?.trigger.kind === "event" ? (of.trigger.ref as Id<string>) : null,
     changes: of?.transitions ?? [],
   };
-}
-
-/** By which sights a finding and a duty under it are read: each has one project of every limit that stands on either, so
- *  that whoever may read both sees at least as much as one of these. None where something of it was purged. Each stays the
- *  scheduler's call, since of a text kept inside the team only that call and a member's own are told of the sections, and
- *  so of when the law behind such a duty ended. */
-// canon:wtjztg — The evidence stays shared, with named exceptions
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function readers(
-  state: State,
-  target: Duty,
-  limitedTo: HeldQuestion["limitedTo"],
-  startedBy: Id<string> | null,
-): readonly CallContext[] {
-  const { held } = state.given;
-  const limits: readonly TargetLimit[] = [
-    limitedTo,
-    targetLimit(held, target),
-    startedBy === null ? null : targetLimit(held, onEvent(target, startedBy)),
-  ];
-  let sets: readonly (readonly Id<string>[])[] = [[]];
-  for (const limit of limits) {
-    if (limit === "purged") return [];
-    if (limit !== null)
-      sets = sets.flatMap((set) =>
-        set.some((one) => limit.includes(one)) ? [set] : limit.map((one) => [...set, one].sort()),
-      );
-  }
-  const apart = new Map(sets.map((projects) => [projects.join(" "), projects]));
-  return [...apart.values()].map(
-    (projects) =>
-      ({
-        ...state.whole,
-        sight: { projects, skeleton: [], administers: false },
-      }) as unknown as CallContext,
-  );
 }
 
 /** The duty as the letters of a finding go by it, the same whoever asks: as the whole record has it; and where that has no

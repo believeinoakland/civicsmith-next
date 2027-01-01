@@ -93,6 +93,7 @@ type Owned = Pick<
     | "correctParticipant"
     | "datedFactsFor"
     | "datesRemoved"
+    | "eventPutRight"
     | "eventsFor"
     | "holdEvent"
     | "readEvent"
@@ -102,6 +103,7 @@ type Owned = Pick<
     | "setStatus"
     | "timeline"
     | "withdrawEventRelation"
+    | "withdrawParticipant"
   > &
   Pick<
     typeof calendar,
@@ -123,10 +125,12 @@ type Owned = Pick<
     | "correctProceeding"
     | "judgmentsIn"
     | "linkJudgment"
+    | "proceedingPutRight"
     | "proceedings"
     | "readProceeding"
     | "registerProceeding"
     | "stillStanding"
+    | "withdrawProceeding"
   > &
   Pick<typeof norms, "declareNorm" | "holdPortion" | "inForceAt" | "normsIn" | "recordKnownThrough" | "versionsOf"> &
   Pick<
@@ -300,6 +304,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   drawsFrom: opRef("draws_from"),
   drawsHeld: opRef("draws_held"),
   entityDirectory: opRef("entity_directory"),
+  eventPutRight: opRef("event_put_right"),
   eventsFor: opRef("events_for"),
   explore: opRef("explore"),
   expunge: opRef("expunge_organisations_item"),
@@ -353,6 +358,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),
   proceedingKinds: opRef("proceeding_kinds"),
+  proceedingPutRight: opRef("proceeding_put_right"),
   proceedings: opRef("proceedings_held"),
   proposals: opRef("norm_proposals"),
   progressions: opRef("progressions"),
@@ -442,7 +448,9 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   withdrawMoneyFact: opRef("withdraw_money_fact"),
   withdrawNormFact: opRef("withdraw_norm_fact"),
   withdrawObligation: opRef("withdraw_obligation"),
+  withdrawParticipant: opRef("withdraw_participant"),
   withdrawPersonFact: opRef("withdraw_person_fact"),
+  withdrawProceeding: opRef("withdraw_proceeding"),
   withdrawRelation: opRef("withdraw_relation"),
   withdrawStatement: opRef("withdraw_office_act_statement"),
 };

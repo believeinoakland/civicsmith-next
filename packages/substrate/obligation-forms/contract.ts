@@ -82,7 +82,8 @@ export type OccurrenceTrigger = {
  *  its terms state it measures, read as the match's date (`null` when they state none, and then it matches nothing);
  *  its grade on the capture scale; whether it is current or stale; whether the limit it was judged by, which is the duty's
  *  own rule (`EvidenceAsk.rule` of `substrate/obligations`) and binds, was met (`meets`), `null` where that can't be told,
- *  as of a figure that is set against no limit or against another rule's; and, where it is or was stale to the call, by what
+ *  as of a figure that is set against no limit or against another rule's, or that counts one whose passage was found not to
+ *  have its amount or its period; and, where it is or was stale to the call, by what
  *  (`stalings`): each cause, as an id held opaque or `null`, and whether it stands still, as last marked, while `current` is
  *  as the call reads it now. The scheduler's own call with every
  *  project in sight is told each cause that makes it stale to anybody, and `null` for one that does to everybody. A cause
@@ -368,7 +369,8 @@ export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESIm
 /** Why it can't be told whether an event lies within a trigger's condition, a closed list: no amount of the kind asked for
  *  is held of it, as the call sees it; one is held in another currency than the limit's, and none is converted; what is
  *  held doesn't settle it, as where two states of the figure lie on two sides, a range or a figure that its source
- *  rounds or calls approximate spans the limit, or several amounts are held; or the limit's own figure is held no more,
+ *  rounds or calls approximate spans the limit, or several amounts are held, or one of them, or the limit's own, wasn't
+ *  found in the words cited for it (`inText` of `substrate/money`'s `MoneyFact`); or the limit's own figure is held no more,
  *  its fact having been withdrawn or gone with its document. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type ConditionUndetermined = "amount_not_held" | "currency_differs" | "amount_unsettled" | "limit_not_held";
@@ -434,7 +436,12 @@ export type DueRead = AsJson<DueDate>;
  *  (`MoneyFact.period.period` is `null`) and it concerns no dated event, the payment is placed nowhere, and the
  *  occurrence it matches reads undetermined for want of a date (`match_undated`). A debt fact on no dated event has no
  *  row in a debt instrument's schedule, and `substrate/contracts` offers no list of such facts, so nothing here dates
- *  it from a schedule. */
+ *  it from a schedule. *
+ *  Once two events were joined, what was matched to the occurrence of either counts for that of the one that stands: the
+ *  latest governs, of those that the call may see. What was matched before is read by whoever sees something of the
+ *  event that it was made of, and what was matched since by whoever sees either. A match taken back takes with it what it
+ *  had corrected: of its own event, and since they were joined of either. Parted again, each has its own.
+ */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:qv9g37 — An exception that lawfully discharges a duty is held with it

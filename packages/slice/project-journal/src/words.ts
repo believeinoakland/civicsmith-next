@@ -17,7 +17,7 @@ import { accountsKept } from "./accounts.ts";
 import { type Act, type Holds, isDid, type TextOn, textsOf, type Waited } from "./acts.ts";
 import { actsOf, bundleOf, held, writeAct } from "./documents.ts";
 import { type Eyes, everything, eyesOf, Left } from "./eyes.ts";
-import { actsSettled, lookSeen } from "./flags.ts";
+import { lookSeen } from "./flags.ts";
 import { milestonesFrom, thingOf, waitedKey } from "./folds.ts";
 import { ownAct } from "./own-words.ts";
 import { type Entry, orderOf, pageOf } from "./pages.ts";
@@ -178,9 +178,10 @@ function onPurged(state: State, project: Id<string>, thing: Id<string>): readonl
       .filter(isDid("looked"))
       .filter(
         ({ settled }) =>
-          (settled.some(({ source }) => source === thing) ||
-            flagLookPurged(state.given.stances, project, bundle, actsSettled(settled), thing)) &&
-          lookSeen(eyes, bundle, settled) === "nobody",
+          settled.some(
+            ({ name, source }) =>
+              source === thing || flagLookPurged(state.given.stances, project, bundle, [name], thing),
+          ) && lookSeen(eyes, bundle, settled) === "nobody",
       );
   });
   // A look may be at a row that went, too, of which the record keeps no trace that says so.

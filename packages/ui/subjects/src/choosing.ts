@@ -10,7 +10,7 @@ import {
   field,
   foundIn,
   layout,
-  link,
+  linkBeside,
   look,
   moment,
   type Phrase,
@@ -47,8 +47,8 @@ import {
 } from "./parts.ts";
 import { askWho, type Who, whoSaid } from "./people-rows.ts";
 
-/** What is looked for in one place of a screen, and what was chosen of it. */
-export type Looking<T> = { readonly words: string; readonly chosen: T | null };
+/** What is looked for in one place of a screen, what was chosen of it, and that it was pressed with nothing typed. */
+export type Looking<T> = { readonly words: string; readonly chosen: T | null; readonly empty?: boolean };
 export const NOWHERE = { words: "", chosen: null } as const;
 
 /** How many are offered at once: more are found by more words. */
@@ -98,9 +98,13 @@ function choosing<T, A>(given: {
         means: "screen.subject.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => change({ words: typed(`${key}-words`).trim(), chosen: null }),
+        does: ({ typed }) => {
+          const words = typed(`${key}-words`).trim();
+          change({ words, chosen: null, empty: words === "" });
+        },
       }),
     ),
+    stands.empty === true ? note("screen.find.look-words-needed") : null,
     stands.words === "" || found === undefined
       ? null
       : state(found, (answer) => {
@@ -181,6 +185,27 @@ export const apartSaid = (
     together(said("screen.subject.added-on"), gapless, moment(registered)),
   );
 
+/** What is asked of somebody who is named by themselves, to tell them from another of their name: the record of them, and
+ *  who they are today. */
+export type ApartAsked = { readonly entity: Entity } | { readonly who: Named<Who> };
+export const askApart = (id: string, now: () => number): readonly Ask<ApartAsked>[] => {
+  const who = askWho({ id: id as Entity["id"], kind: "person" }, now);
+  return [
+    taken(look(OPS.readEntity, { entity: id }), (entity): ApartAsked => ({ entity })),
+    ...(who === null ? [] : [taken(who, (it): ApartAsked => ({ who: it }))]),
+  ];
+};
+/** The same in words, by what came of each of the two asks; nothing while the record of them is on its way. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+export function apartOf([entity, who]: readonly (Reading<ApartAsked> | undefined)[]): ViewPart {
+  if (entity === undefined || entity.is === "waiting") return null;
+  if (entity.is !== "read" || !("entity" in entity.value)) return said("screen.subject.who-unread");
+  const { identifiers, registered } = entity.value.entity;
+  return apartSaid({ identifiers, registered, who: who === undefined ? null : whoIn(who) }, entityNamed);
+}
+const whoIn = (asked: Reading<ApartAsked>): Reading<Named<Who>> | null =>
+  asked.is !== "read" ? asked : "who" in asked.value ? { is: "read", value: asked.value.who } : null;
+
 // canon:8fbmdz — A statement's subject is a registry entry, never free text
 export const chooseWhom = (given: {
   readonly key: string;
@@ -226,20 +251,23 @@ export const chooseWhom = (given: {
           ? note("screen.subject.whom-only-this")
           : note(given.kinds === null ? "screen.subject.whom-none" : "screen.subject.whom-none-of-kind"),
         next === null ? null : note("screen.subject.choose-more"),
-        layout("links", link(screenAddress(AT.people), said("screen.subject.whom-people"))),
+        layout("links", linkBeside(screenAddress(AT.people), said("screen.subject.whom-people"))),
       ),
     more: ({ next }) => next !== null,
   });
 
 /** Where an organization that may or may not be part of government is chosen in a form: the way to its page, which says
- *  what was recorded of that. Nothing is guessed of it here. */
+ *  what was recorded of that, beside this one, where what was filled in waits. Nothing is guessed of it here. */
 // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
 export const lookAtSector = (chosen: Whom | null): ViewPart =>
   chosen === null || (chosen.kind !== "institution" && chosen.kind !== "movement")
     ? null
     : layout(
         "links",
-        link(screenAddress(AT.person, { subject: chosen.id }), withIcon("group", said("screen.person.sector-look"))),
+        linkBeside(
+          screenAddress(AT.person, { subject: chosen.id }),
+          withIcon("group", said("screen.person.sector-look")),
+        ),
       );
 
 // ---- the passage that says something ----

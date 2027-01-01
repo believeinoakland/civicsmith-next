@@ -67,6 +67,7 @@ export const Cases = casesObject({
           "lacks.giver_words",
           "lacks.waiting_files",
           "lacks.earlier_parts",
+          "lacks.held_copies",
           "left_out.private_leads",
           "program.checking_there",
           "verdict.verified",
@@ -116,7 +117,7 @@ export const Cases = casesObject({
       return answered;
     };
     const took = await program(TAKE, folder, taking, old.own);
-    assert.deepEqual([took.status, took.keys.slice(4, 7)], [0, ["program.begun", "kind.reduced", "program.took"]]);
+    assert.deepEqual([took.status, took.keys.slice(5, 8)], [0, ["program.begun", "kind.reduced", "program.took"]]);
     kinds.push(await kindOf(old, "export_log", { after: null }, "entries"));
     kinds.push(await kindOf(old, "export_notices", {}, "notices"));
     const manifest = folder.text("manifest.json");
@@ -311,6 +312,7 @@ export const Cases = casesObject({
             "lacks.giver_words",
             "lacks.waiting_files",
             "lacks.earlier_parts",
+            "lacks.held_copies",
             "left_out.private_leads",
             "misfit.table_unknown",
           ],

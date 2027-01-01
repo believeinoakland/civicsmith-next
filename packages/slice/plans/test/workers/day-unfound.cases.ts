@@ -7,7 +7,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { PLANS_PACKAGE, remindMeOfOption, startOption } from "../../contract.ts";
+import { daysReadOf } from "@civicsmith/world/substrate-time";
+import { PLANS_PACKAGE, remindMeOfOption, startOption, whereItStands } from "../../contract.ts";
 import * as deeds from "./deeds.ts";
 import { datesOf } from "./family.ts";
 import { decides, opens, option, read, reads, starting, words, world, writes } from "./world.ts";
@@ -68,7 +69,15 @@ export const Cases = casesObject({
       } as const;
       const { clock } = await w.done("ann", stateClock, { action, entry: null, states: stated } as never);
       assert.deepEqual([clock.stands, clock.isDueUnfound], ["undetermined", true]);
-      assert.equal((await read(w, plan.plan, made.option)).dates[0]?.onClock, clock.clock);
+      const [dated] = (await read(w, plan.plan, made.option)).dates;
+      assert.deepEqual([dated?.onClock, dated?.isDueUnfound], [clock.clock, true]);
+      const waits = async () =>
+        (await w.done("ann", whereItStands, { plan: plan.plan })).waits
+          .filter((one) => one.clock === clock.clock)
+          .map(({ due, isDueUnfound }) => [due !== null, isDueUnfound]);
+      assert.deepEqual(await waits(), [[true, true]]);
+      gives.set(document, true);
+      assert.deepEqual(await waits(), [[true, undefined]]);
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -82,6 +91,7 @@ export const Cases = casesObject({
     const { plan } = await opens(w, { about: [breachOf(one)] });
     const limited = async (says: string) => cited((await bring(w, says, { limitedTo: [DUES] } as never)).document);
     const [promise, notice] = [await limited("The office answers soon."), await limited("The council meets.")];
+    daysReadOf(w).gives = () => false;
     const { id: event } = await w.done("ann", holdEventFound, {
       ...{ kind: "meeting", status: "scheduled", passage: notice, directness: "direct" },
       ...{ where: null, concerns: [], within: null },
@@ -109,9 +119,16 @@ export const Cases = casesObject({
     gives.set(promise.document, false);
     const [byPassage, byEvent] = await shown("bo");
     assert.deepEqual(byPassage, byEvent);
-    assert.deepEqual(
-      (await shown("ann")).map(({ due }) => due === null),
-      [false, false],
-    );
+    // Who sees both is told that the day wasn't found, until the passage gives it.
+    const unfound = async () => (await shown("ann")).map(({ due, isDueUnfound }) => [due !== null, isDueUnfound]);
+    assert.deepEqual(await unfound(), [
+      [true, true],
+      [true, true],
+    ]);
+    gives.set(promise.document, true);
+    assert.deepEqual(await unfound(), [
+      [true, undefined],
+      [true, true],
+    ]);
   },
 });

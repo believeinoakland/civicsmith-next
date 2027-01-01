@@ -505,11 +505,8 @@ export const Cases = casesObject({
     assert.equal(await reads(letter, { kind: "doc-table", ref: "x", table: 0, cell: "B2" }), "table 1, B2");
     const page = await w.read(pdf([{ text: ["Top line"], pictures: [[100, 100, 500, 500]] }]));
     assert.equal(await reads(page, { ...PAGE(0), ref: "x", rect: [30, 730, 300, 760] }), "page 1, region");
-    const said = "the mayor confessed";
-    assert.equal(
-      await reads(letter, { kind: "doc-part", ref: "x", part: "word/document.xml", element: said }),
-      "part word/document.xml",
-    );
+    const body = "word/document.xml";
+    assert.equal(await reads(letter, { kind: "doc-part", ref: "x", part: body, element: body }), `part ${body}`);
     const image = { kind: "image", ref: "x", page: 0, rect: [100, 100, 500, 500] };
     assert.equal(await reads(page, image), "page 1, image");
     const typed = { document: page, place: { ...PAGE(0), ref: "page 99, signed by the mayor" }, typed: "Top" };

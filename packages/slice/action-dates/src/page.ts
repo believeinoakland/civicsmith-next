@@ -21,6 +21,7 @@ import { PAGE_MAX } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { removalTo } from "./gone.ts";
 import { clockById } from "./held.ts";
+import { isLineTold } from "./passed.ts";
 import { clockHeld, clockShown } from "./shown.ts";
 import { placeAfter, positionAt, type State } from "./state.ts";
 import { DEED, PROPOSAL } from "./tables.ts";
@@ -28,11 +29,12 @@ import { accept, limitOf, refuse, textOf } from "./values.ts";
 
 // ---- what a list shows of an action ----
 
-/** The dated entry that comes next or passed longest ago: the first of those still running that has a day. */
+/** The dated entry that comes next or passed longest ago: the first of those still running. One with no day stands after
+ *  every other, so it is answered only where none has a day, and never passed over as if there were no date. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 async function nextOf(eyes: Eyes, action: ActionId): Promise<C.ClockShown | null> {
-  const first = inOrder(eyes, [action]).find(
-    ({ reading: { stands, days } }) =>
-      ["pending", "possibly_overdue", "overdue"].includes(stands) || (stands === "undetermined" && days !== null),
+  const first = inOrder(eyes, [action]).find(({ reading: { stands } }) =>
+    ["pending", "possibly_overdue", "overdue", "undetermined"].includes(stands),
   );
   return first === undefined ? null : clockShown(eyes, first.date);
 }
@@ -209,7 +211,7 @@ export async function actionHistoryRun(
   const more = acts.length > most || (theirs.value.length === most && doneBefore(theirs.value.at(-1) ?? null));
   return accept({ items, next: last !== undefined && more ? positionAt(state, list, `${last.at}|${last.act}`) : null });
 }
-/** What was done to an action's dates, before an act. */
+/** What was done to an action's dates, before an act, as the call is told of it: of a line that it isn't, nothing says so. */
 function datesDone(
   eyes: Eyes,
   action: string,
@@ -219,14 +221,14 @@ function datesDone(
   const telling = removalTo(state, eyes.ctx);
   return state
     .rows(
-      sql`SELECT d.act, d.clock, d.did, d.by_actor, d.at, d.wrote, d.project, d.proposal, d.aside_by, p.by_actor AS made_by, p.at AS made_at, p.machine FROM ${DEED} d LEFT JOIN ${PROPOSAL} p ON p.proposal = d.proposal WHERE d.action = ${action}`,
+      sql`SELECT d.act, d.clock, d.did, d.by_actor, d.at, d.wrote, d.project, d.proposal, d.aside_by, d.day, d.day_by, p.by_actor AS made_by, p.at AS made_at, p.machine FROM ${DEED} d LEFT JOIN ${PROPOSAL} p ON p.proposal = d.proposal WHERE d.action = ${action}`,
     )
     .filter(
       (row) => before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at),
     )
     .flatMap((row) => {
       const told = telling(row);
-      if (told === null) return [];
+      if (told === null || !isLineTold(eyes, row)) return [];
       const on = textOf(row.clock) as C.ClockId | null;
       const at = { action: action as ActionId, project: eyes.action(action)?.project ?? null };
       const [act, slot] = [String(row.act), textOf(row.wrote)];

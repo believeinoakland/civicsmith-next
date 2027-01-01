@@ -274,9 +274,23 @@ export const PARSE = {
     stated: SETTLED_LIST,
     by: oneOf("estimate", "count"),
   }),
+  planHeldImport: parser<ArgsOf<typeof C.planHeldImport>>({
+    register: text,
+    parts: PARTS,
+    filter: FILTER,
+    document: text,
+    for: FOR,
+    stated: SETTLED_LIST,
+    by: oneOf("estimate", "count"),
+  }),
   readPlan: parser<ArgsOf<typeof C.readPlan>>({ plan: text }),
   stopCounting: parser<ArgsOf<typeof C.stopCounting>>({ plan: text }),
   importRegister: parser<ArgsOf<typeof C.importRegister>>({
+    plan: text,
+    confirmed: listOf(fields({ part: text, covers: COVERS }), 200),
+    reason: orNull(text),
+  }),
+  importHeldRegister: parser<ArgsOf<typeof C.importHeldRegister>>({
     plan: text,
     confirmed: listOf(fields({ part: text, covers: COVERS }), 200),
     reason: orNull(text),
@@ -292,6 +306,12 @@ export const PARSE = {
   readImportAgain: parser<ArgsOf<typeof C.readImportAgain>>({
     import: text,
     from: FROM,
+    stated: SETTLED_LIST,
+    reason: orNull(text),
+  }),
+  readHeldImportAgain: parser<ArgsOf<typeof C.readHeldImportAgain>>({
+    import: text,
+    document: text,
     stated: SETTLED_LIST,
     reason: orNull(text),
   }),
@@ -337,9 +357,21 @@ export const PARSE = {
 
 export const prefillFilter: typeof C.prefillFilter = look("prefill_register_filter", PARSE.prefillFilter);
 export const planImport: typeof C.planImport = act("plan_register_import", PARSE.planImport, ASKS_OUTSIDE);
+// A weight is an op's, whatever its arguments: what asks no site is an op of its own, and its handler (`hereAlone` of
+// `plans.ts`) refuses what would have to ask one.
+export const planHeldImport: typeof C.planHeldImport = act(
+  "plan_held_register_import",
+  PARSE.planHeldImport,
+  REVERSIBLE,
+);
 export const readPlan: typeof C.readPlan = look("read_register_plan", PARSE.readPlan);
 export const stopCounting: typeof C.stopCounting = act("stop_register_count", PARSE.stopCounting, REVERSIBLE);
 export const importRegister: typeof C.importRegister = act("import_register", PARSE.importRegister, ASKS_OUTSIDE);
+export const importHeldRegister: typeof C.importHeldRegister = act(
+  "import_held_register",
+  PARSE.importHeldRegister,
+  REVERSIBLE,
+);
 
 const said = shapes.text;
 const PLACE = shapes.orNull(said("The position the page before answered as `next`, or null for the first page."));
@@ -368,6 +400,11 @@ export const readImportAgain: typeof C.readImportAgain = act(
   "read_register_import_again",
   PARSE.readImportAgain,
   ASKS_OUTSIDE,
+);
+export const readHeldImportAgain: typeof C.readHeldImportAgain = act(
+  "read_held_register_again",
+  PARSE.readHeldImportAgain,
+  REVERSIBLE,
 );
 export const stopReading: typeof C.stopReading = act("stop_register_reading", PARSE.stopReading, REVERSIBLE);
 export const setWatched: typeof C.setWatched = act("set_register_import_watched", PARSE.setWatched, REVERSIBLE);

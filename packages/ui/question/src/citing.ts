@@ -369,18 +369,44 @@ const ofRule = (view: QuestionView, question: string, norm: string, name: string
   },
 });
 
-type Ended = NonNullable<Answer<"occurrencesOf">["occurrences"][number]["derivation"]["sourceEnded"]>;
+type Time = Answer<"occurrencesOf">["occurrences"][number];
+type Ended = NonNullable<Time["derivation"]["sourceEnded"]>;
 /** That what a duty rests on has ended, and the last day it was in force, or the latest day that may have been. */
 const endedSaid = ({ exact, lastDay }: Ended): View =>
   together(said(exact ? "screen.subject.source-ended" : "screen.subject.source-ended-latest"), space, day(lastDay));
-/** One time that a duty falls due. Of one that is owed no more because the law or order behind it ended, that is said. */
+type InForce = Extract<Time["derivation"]["sourceInForce"], { readonly answer: unknown }>["answer"];
+/** Why it can't be told whether what a duty rests on was in force, in a few words. */
+const whyUntold = (reason: InForce["reason"]): Phrase =>
+  "boundNotStated" in reason
+    ? reason.boundNotStated === "start"
+      ? "screen.standard.start-untold"
+      : "screen.standard.end-untold"
+    : "movedBy" in reason
+      ? "screen.due-date.source-moved"
+      : "partChanged" in reason
+        ? "screen.due-date.source-changed-in-part"
+        : "overriddenBy" in reason
+          ? "screen.due-date.source-displaced"
+          : "takenBackBy" in reason
+            ? "screen.due-date.source-taken-back"
+            : "screen.due-date.force-untold";
+/** Of a time that is late, the answer by which it isn't known whether what the duty rests on was in force on the day that
+ *  counts; `null` where that is known, or where the time isn't late. */
+function doubtOf({ state: stands, derivation: { sourceInForce } }: Time): InForce | null {
+  if ((stands !== "overdue" && stands !== "met_late") || !("answer" in sourceInForce)) return null;
+  return sourceInForce.answer.answer === "undetermined" ? sourceInForce.answer : null;
+}
+/** One time that a duty falls due, with how it stands: why, where that can't be told; and beside one that is late, that it
+ *  isn't known whether what it rests on was in force. Of one that is owed no more because the law or order behind it
+ *  ended, that is said. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 const ofDuty = (view: QuestionView, question: string, obligation: string, name: string): Part => ({
   ask: state(asked(view.readings.times), ({ occurrences, undated, removed }) => {
     const all = [...occurrences, ...undated];
     const went = [
       ...removed,
-      ...all.flatMap(({ triggerRemoved, matchRemoved }) => [...triggerRemoved, ...matchRemoved]),
+      ...all.flatMap((time) => [...time.triggerRemoved, ...time.matchRemoved, ...(doubtOf(time)?.removed ?? [])]),
     ];
     return [
       wentFrom(view, question, went),
@@ -390,14 +416,22 @@ const ofDuty = (view: QuestionView, question: string, obligation: string, name: 
             name,
             "screen.question.which-time",
             "screen.question.which-time-help",
-            all.map(({ key, trigger, state: stands, derivation: { sourceEnded } }) => ({
-              value: text(key),
-              words: line(
-                called(trigger.label ?? trigger.ref),
-                said(codeWord("obligations", stands)),
-                sourceEnded === undefined ? null : endedSaid(sourceEnded),
-              ),
-            })),
+            all.map((time) => {
+              const { key, trigger, reason, derivation } = time;
+              const stands = said(codeWord("obligations", time.state));
+              const doubt = doubtOf(time);
+              return {
+                value: text(key),
+                words: line(
+                  called(trigger.label ?? trigger.ref),
+                  reason === null ? stands : together(stands, called(", "), said(codeWord("obligations", reason))),
+                  doubt === null
+                    ? null
+                    : together(said("screen.due-date.force-beside"), space, said(whyUntold(doubt.reason))),
+                  derivation.sourceEnded === undefined ? null : endedSaid(derivation.sourceEnded),
+                ),
+              };
+            }),
           ),
     ];
   }),
@@ -537,9 +571,13 @@ export function cite(view: QuestionView, question: Question, shown: Shown): View
               means: "screen.find.look-means",
               icon: "search",
               tone: "primary",
-              does: ({ typed }) => remember({ citing: { words: typed("cite-look").trim(), picked: null } }),
+              does: ({ typed }) => {
+                const sought = typed("cite-look").trim();
+                remember({ citing: { words: sought, picked: null, empty: sought === "" } });
+              },
             }),
           ),
+          now.empty === true ? layout("note", said("screen.find.look-words-needed")) : null,
           words === "" ? null : state(asked(readings.found), (found) => foundOf(view, id, found, words)),
         )
       : form(

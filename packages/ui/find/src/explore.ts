@@ -12,8 +12,10 @@ import {
   graph,
   heading,
   layout,
+  link,
   type Phrase,
   press,
+  type Reading,
   type Screen,
   said,
   screenAddress,
@@ -24,10 +26,11 @@ import {
   together,
   undetermined,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { type Chosen, choosing } from "./choosing.ts";
 import { between, bounds, built, chainRow, further, untoldSaid } from "./explore-chains.ts";
-import { joinedWalk, letterOf, wordOf } from "./explore-joined.ts";
+import { joinedWalk, letterOf, relationOf, wordOf } from "./explore-joined.ts";
 import { drawnAs, GROUPS, type Group, groupNamed, type Step, type Walked } from "./explore-kinds.ts";
 import {
   asks,
@@ -38,6 +41,7 @@ import {
   type ExploreView,
   FARTHEST,
   type Memory,
+  moneyOnIn,
   passedIn,
   passedShown,
   type Reads,
@@ -45,7 +49,7 @@ import {
   trailOf,
   WALKED_ANEW,
 } from "./explore-seen.ts";
-import { AT, asked, asText, orNull, sentences, space, wentFrom } from "./parts.ts";
+import { AT, asked, asText, moneyAt, orNull, sentences, space, wentFrom } from "./parts.ts";
 
 /** The presets: each ticks the kinds of one well-trodden way. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
@@ -128,21 +132,45 @@ function settings(view: ExploreView): View {
   );
 }
 
-/** The connections around the center, two steps out, as a picture that the member walks through. */
+/** The most direct chain between the two ends, from the center on, with where the walk between them stopped. */
+type Way = Pick<Walked, "hubs" | "truncated"> & { readonly hops: readonly Step[] };
+const NO_WAY: Way = { hops: [], hubs: [], truncated: null };
+/** That chain as it goes on from the center: with no steps where there is none or it isn't known, and at its end; or
+ *  `null` where the center isn't on it. */
+// canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
+function wayOn({ memory: { to }, readings: { between: reading } }: ExploreView, center: string): Way | null {
+  const came = asked(reading);
+  if (to === null || center === to.id || came.is !== "read") return NO_WAY;
+  const { paths, hubs, truncated } = joinedWalk(came.value);
+  const [direct] = paths;
+  if (direct === undefined) return NO_WAY;
+  const at = direct.hops.findIndex(({ leaves }) => asText(leaves) === center);
+  return at === -1 ? null : { hops: direct.hops.slice(at), hubs, truncated };
+}
+
+/** The connections around the center, two steps out, and the way on to the other end, as a picture that the member walks
+ *  through. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
-function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | null {
+function drawn(view: ExploreView, walk: Walked, way: Way): View | null {
   const { address, memory, remember } = view;
   const passed = passedIn(view);
   const [start, ...rest] = trailOf(address, memory);
   if (start === undefined) return null;
-  const hops = new Map(paths.flatMap((path) => path.hops.map((hop) => [asText(hop.id), hop] as const)));
+  // The way on comes after the walk, whose steps are drawn where both have one.
+  const paths = [...walk.paths, way];
+  const walked = walk.paths.flatMap((path) => path.hops);
+  const has = new Set(walked.flatMap((hop) => [asText(hop.id), relationOf(hop)]));
+  const added = way.hops.filter((hop) => !has.has(asText(hop.id)) && !has.has(relationOf(hop)));
+  const hops = new Map([...walked, ...added].map((hop) => [asText(hop.id), hop] as const));
   const keys = new Set([
     start,
     ...rest,
-    ...[...hops.values()].flatMap((hop) => [asText(hop.leaves), asText(hop.reaches)]),
+    ...[...hops.values(), ...way.hops].flatMap((hop) => [asText(hop.leaves), asText(hop.reaches)]),
   ]);
-  const stopped = new Set([...hubs, ...(truncated?.cut ?? [])].map(({ node }) => asText(node)));
+  const stopped = new Set(
+    [walk, way].flatMap(({ hubs, truncated }) => [...hubs, ...(truncated?.cut ?? [])]).map(({ node }) => asText(node)),
+  );
   const things: readonly GraphThing[] = [...keys].map((key) => {
     const { name, is, says } = passed(key);
     // What has no name of its own is drawn by what it is, as an event by its kind.
@@ -187,12 +215,14 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
         ],
       };
     }),
+    ...(way.hops.length > 0 && {
+      chain: [asText((way.hops[0] as Step).leaves), ...way.hops.map(({ reaches }) => asText(reaches))],
+    }),
     choose: (trail) => {
       const last = trail.at(-1);
       if (last === undefined) return;
       const goes = trail.length > rest.length + 1;
-      const way = goes ? wayTo(last) : [];
-      const steps = goes ? { ...memory.steps, [last]: way } : memory.steps;
+      const steps = goes ? { ...memory.steps, [last]: wayTo(last) } : memory.steps;
       // What the chain built so far passes keeps its name, though the next walk may not come by it.
       const passes = trail.slice(1).flatMap((key) => steps[key] ?? []);
       const kept = [...new Set([...trail, ...passes.map(({ reaches }) => asText(reaches))])].map(passed);
@@ -210,6 +240,19 @@ function wentOn({ readings: { around: near, between: far, shorter }, liking }: E
   );
 }
 
+/** That nothing is joined to the center; or that only money is recorded on it, with the way to it. */
+function nothingFrom(center: string, money: Reading<boolean> | null): View {
+  if (money === null) return layout("note", said("screen.explore.nothing-joined"));
+  if (money.is === "waiting") return layout("note", said("screen.shell.loading"));
+  if (money.is !== "read") return layout("note", said("screen.explore.money-unread"));
+  return money.value
+    ? together(
+        layout("note", said("screen.explore.money-on-it")),
+        layout("links", link(moneyAt(center), withIcon("money", said("screen.explore.see-money")))),
+      )
+    : layout("note", said("screen.explore.nothing-joined"));
+}
+
 /** What is joined to the center: the picture, and with no other end chosen, every chain. */
 function around(view: ExploreView): View {
   const { address, memory, readings, remember } = view;
@@ -218,18 +261,22 @@ function around(view: ExploreView): View {
     const walk = joinedWalk(read);
     const { paths, hubs, depth, atDepth, truncated } = walk;
     const limits = bounds(view, walk);
+    const onward = wayOn(view, center);
+    const way = onward ?? NO_WAY;
     return together(
       section(
         "screen.explore.graph",
-        paths.length > 0
-          ? (drawn(view, walk) ?? together())
-          : layout(
-              "note",
-              // That nothing is joined is said only where all that is joined was looked through.
+        together(
+          paths.length > 0 || way.hops.length > 0
+            ? drawn(view, walk, way)
+            : // That nothing is joined is said only where all that is joined was looked through.
               hubs.length === 0 && truncated === null
-                ? said("screen.explore.nothing-joined")
-                : undetermined(said("screen.explore.joined-untold")),
-            ),
+              ? nothingFrom(center, moneyOnIn(read.each))
+              : layout("note", undetermined(said("screen.explore.joined-untold"))),
+          onward === null && memory.to !== null
+            ? layout("note", said({ key: "screen.explore.chain-not-drawn", values: { name: memory.to.name } }))
+            : null,
+        ),
         { means: "screen.explore.graph-means" },
       ),
       memory.to !== null || paths.length === 0

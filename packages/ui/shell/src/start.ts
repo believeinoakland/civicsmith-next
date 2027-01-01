@@ -895,6 +895,8 @@ class Running {
     const link = target.closest("a[href]");
     if (link === null || event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute("download")) return;
+    // One that opens beside the page leaves what stands on it.
+    if (link.getAttribute("target") === "_blank") return;
     const to = new URL(link.getAttribute("href") ?? "", this.#window.location.href);
     if (to.origin !== this.#window.location.origin || to.search !== "") return;
     if (to.hash !== "") {

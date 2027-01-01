@@ -833,9 +833,10 @@ test("a test is run only after its parts were chosen and its cost told, and neve
 // canon:jg6v82 — Test an AI that isn't listed
 test("a test says how far it is, what came of it, and what its results hold before they are sent or not", () => {
   const [stop, start, send] = [OPS.stopTest.name, OPS.startTest.name, OPS.sendTestResults.name];
+  const keep = OPS.keepTestResults.name;
   const chosen = { memory: { parts: ["ask"] } };
   const has = ({ acts }: { readonly acts: readonly string[] }) =>
-    [stop, start, send].filter((name) => acts.includes(name));
+    [stop, start, send, keep].filter((name) => acts.includes(name));
 
   const running = tested({}, [ofTest()], chosen);
   assert.deepEqual(has(running), [stop]);
@@ -855,14 +856,14 @@ test("a test says how far it is, what came of it, and what its results hold befo
   assert.ok(unread.says("ai-gate.not_suitable") && unread.says("screen.test-ai.reported"));
   // Until what they hold is shown, nothing sends them.
   assert.deepEqual(has(unread), []);
-  assert.deepEqual(has(tested({}, [found], { holds: { format: "one" } })), [send]);
+  assert.deepEqual(has(tested({}, [found], { holds: { format: "one" } })), [send, keep]);
   for (const [over, key] of [
     [{ sent: true }, "screen.test-ai.sent"],
     [{ sent: false }, "screen.test-ai.kept"],
     [{ unsealed: "no_challenge" }, "ai-tester.no_challenge"],
   ] as const) {
     const settled = tested({}, [{ ...found, ...over }]);
-    assert.ok(settled.says(key) && !settled.acts.includes(send), key);
+    assert.ok(settled.says(key) && !settled.acts.includes(send) && !settled.acts.includes(keep), key);
   }
 });
 

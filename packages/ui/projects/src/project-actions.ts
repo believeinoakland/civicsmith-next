@@ -1,7 +1,7 @@
 // The project's actions, its records requests among them, on Project and on its dashboard: whose move each is and its next
 // date; and, on Project, the ways to start one. Each is worked on at its own page (`ui/action`).
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, findWord } from "@civicsmith/edge-words";
 import {
   called,
   day,
@@ -19,6 +19,7 @@ import {
   tag,
   thing,
   together,
+  undetermined,
   type View,
   withIcon,
   written,
@@ -44,21 +45,31 @@ const kindSaid = ({ kind, label }: { readonly kind: string; readonly label: stri
   return label !== null ? called(label) : own === undefined ? called(kind.replaceAll("_", " ")) : said(own);
 };
 
-/** Its next date: what is due, and the day; or how that stands, where it is not one settled day still to come. How it was
- *  counted, and which law it is from, stand on the action's page; that something went of what it is counted from stands
- *  here too. */
+type Due = NonNullable<NonNullable<Listed["next"]>["due"]>;
+/** Why no day can be told of a date. */
+const becauseOf = ({ code, fills }: Extract<Due, { readonly undetermined: unknown }>["why"]): View => {
+  const key = findWord(`civil-time.${code}`)?.key ?? null;
+  return said(key === null ? "screen.due-date.because-unworded" : ({ key, values: fills } as Phrase));
+};
+/** Its next date: what is due, and the day; or how that stands, where it is not one settled day still to come, and why
+ *  where no day can be told. How it was counted, and which law it is from, stand on the action's page; that its day isn't in
+ *  the words cited for it, and that something went of what it is counted from, stand here too. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 function nextSaid(view: Parameters<typeof wentFrom>[0], { next }: Listed): View {
   if (next === null) return said("screen.actions.no-date");
-  const { says, due, stands, removed } = next;
+  const { says, due, stands, isDueUnfound, removed } = next;
   const at = due !== null && "due" in due && !("candidates" in due.due) ? due.due : null;
   const value = at === null ? null : typeof at === "string" ? at : String((at as { readonly value: unknown }).value);
   const isDay = value !== null && /^\d{4}-\d{2}-\d{2}/.test(value);
+  if (due !== null && "undetermined" in due)
+    return together(line(nameSaid(says), undetermined(becauseOf(due.why))), wentFrom(view, removed));
   return together(
     line(
       nameSaid(says),
       stands === "pending" ? null : said(codeWord("action-dates", stands)),
       isDay ? day(value.slice(0, 10)) : due === null ? gap("withheld") : said("screen.project.action-day-untold"),
     ),
+    isDueUnfound === true ? layout("small", said("screen.actions.day-not-found")) : null,
     wentFrom(view, removed),
   );
 }

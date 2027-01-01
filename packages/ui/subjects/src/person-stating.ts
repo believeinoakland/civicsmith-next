@@ -23,6 +23,7 @@ import {
 import { chooseSource, chooseWhom, lookAtSector, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, DATE, note, sortOf } from "./parts.ts";
+import { isOneDay } from "./person-facts.ts";
 import {
   type FormKey,
   type Memory,
@@ -98,6 +99,9 @@ const CAPACITIES = {
   contractor: true,
   other: true,
 } as const satisfies Readonly<Record<Capacity, true>>;
+
+/** Whether it is a birth or a death, whose day is the fact itself. */
+const isOneDayOf = (one: Stated): boolean => "fact" in one && isOneDay(one.fact);
 
 const valueOf = (one: Stated, prefix: string): string => `${prefix}${"line" in one ? one.line : one.fact}`;
 const wordOf = (one: Stated): Phrase => {
@@ -275,7 +279,12 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
           if (chosen === undefined) return first;
           const value = given.typed(`${key}-value`).trim();
           if (value === "") return { missing: "screen.person.fact-value-needed" };
-          const held = heldFor(given.typed(`${key}-from`), given.typed(`${key}-to`));
+          // Who was alive on a date is read of the day alone, and never of the words: where these aren't themselves a date,
+          // such as "20 September 2026", the member gives it beside them.
+          const on = given.typed(`${key}-on`).trim();
+          const held = isOneDayOf(one)
+            ? heldFor(on === "" && DATE.test(value) ? value : on, "")
+            : heldFor(given.typed(`${key}-from`), given.typed(`${key}-to`));
           if ("missing" in held) return held;
           const source = memory.source.state.chosen;
           if (source === null) return { missing: "screen.subject.source-needed" };
@@ -343,7 +352,14 @@ function stating({ part, prefix, kinds, offices, word }: Stating): View {
       : together(
           fields(chosen),
           "line" in chosen && chosen.line === "acts_for" ? lookAtSector(memory.whom.state.chosen) : null,
-          dates(key),
+          isOneDayOf(chosen)
+            ? field({
+                name: `${key}-on`,
+                label: "screen.person.fact-on",
+                help: "screen.person.fact-on-help",
+                takes: "line",
+              })
+            : dates(key),
           word
             ? field({
                 name: `${key}-by`,

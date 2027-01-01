@@ -202,8 +202,8 @@ export type Memory = {
   /** The thing cited that the member asked to be shown among the others; `null` for none. */
   readonly lit: string | null;
   readonly turned: Turned;
-  /** What the member looks for and picked to cite; `null` until they begin. */
-  readonly citing: { readonly words: string; readonly picked: Picked | null } | null;
+  /** What the member looks for and picked to cite, and that they looked with nothing typed; `null` until they begin. */
+  readonly citing: { readonly words: string; readonly picked: Picked | null; readonly empty?: boolean } | null;
   /** The other team's case and edition being cited from. */
   readonly imported: { readonly case: string | null; readonly edition: number | null };
   /** The one passage cited that is being looked into, in which reading, and for what. */

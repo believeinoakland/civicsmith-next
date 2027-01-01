@@ -26,6 +26,7 @@ import type {
   Party,
   Withdrawal,
 } from "../contract.ts";
+import { inTextOf } from "./in-text.ts";
 import { areWordsKept, factUnquoted, isGivenAll } from "./kept.ts";
 import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
@@ -287,6 +288,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: 
     buys: row.buys === null ? null : json<MoneyFact["buys"]>(row.buys),
     concerns: concernsSeen(state, ctx, id),
     source: json<FactSource>(row.source),
+    ...inTextOf(row),
     method: text(row.method) as MoneyFact["method"],
     grade: gradeOf(state, ctx, row),
     attestations: attestationsOf(state, id),

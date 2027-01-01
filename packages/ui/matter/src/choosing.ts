@@ -75,22 +75,29 @@ export function lookingFor<T>(given: {
         means: "screen.find.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => given.look({ slot, words: typed(`look-${slot}`).trim(), document: null, name: null }),
+        does: ({ typed }) => {
+          const words = typed(`look-${slot}`).trim();
+          given.look({ slot, words, document: null, name: null, empty: words === "" });
+        },
       }),
     ),
-    looking?.slot !== slot || looking.words === "" || looking.document !== null
+    looking?.slot !== slot || looking.document !== null
       ? null
-      : state(asked(given.found), (found) => {
-          const { offered, isWhole } = given.all(found);
-          return offered.length === 0
-            ? small(
-                said({
-                  key: isWhole ? "screen.find.look-none" : "screen.find.look-none-so-far",
-                  values: { words: looking.words },
-                }),
-              )
-            : together(offeredRows(slot, offered), isWhole ? null : small(said("screen.find.look-more")));
-        }),
+      : looking.words === ""
+        ? looking.empty === true
+          ? layout("note", said("screen.find.look-words-needed"))
+          : null
+        : state(asked(given.found), (found) => {
+            const { offered, isWhole } = given.all(found);
+            return offered.length === 0
+              ? small(
+                  said({
+                    key: isWhole ? "screen.find.look-none" : "screen.find.look-none-so-far",
+                    values: { words: looking.words },
+                  }),
+                )
+              : together(offeredRows(slot, offered), isWhole ? null : small(said("screen.find.look-more")));
+          }),
   );
 }
 

@@ -15,7 +15,7 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { amountOf, type Known, type MoneyView, partySaid, periodOf } from "./money-page.ts";
+import { amountOf, doubtsOf, type Known, type MoneyView, partySaid, periodOf } from "./money-page.ts";
 import {
   atTimes,
   gapless,
@@ -107,8 +107,8 @@ function lineFor({ from, to, figures }: Between): Connection {
       side("screen.money.column-from", fact.payer, from),
       side("screen.money.column-to", fact.payee, to),
       ...(isOne
-        ? [said(codeWord("money", fact.kind))]
-        : figures.map((one) => inLine(figureSaid(one), said(codeWord("money", one.fact.kind))))),
+        ? [said(codeWord("money", fact.kind)), ...doubtsOf(fact)]
+        : figures.map((one) => inLine(figureSaid(one), said(codeWord("money", one.fact.kind)), ...doubtsOf(one.fact)))),
     ],
   };
 }

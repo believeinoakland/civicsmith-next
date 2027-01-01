@@ -75,6 +75,8 @@ export type Candidate = Answer<"readCandidate">;
 export type Side = Candidate["a"];
 export type Conflict = Answer<"unseenConflicts">["items"][number];
 
+type Labels = Answer<"factLabelsOf">;
+
 export type Reads = {
   /** The work that members asked for about the two. */
   readonly askedWork: AskedRead;
@@ -97,6 +99,10 @@ export type Reads = {
   readonly persons: Answer<"personsNamed">;
   /** The version the member concludes on, with its legs. */
   readonly concludedOn: With<Candidate, Answer<"readVersion">>;
+  /** What each amount among the sides is called, by which it is told whether the words cited for it give it; and of the
+   *  side of a conflict whose other side the member may not see. */
+  readonly amounts?: With<Candidate, Labels>;
+  readonly unseenAmounts?: With<Answer<"unseenConflicts">, Labels>;
   /** The persons in no public role whom the question it became names, where nobody has asked it yet. */
   readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
 };
@@ -207,11 +213,30 @@ function settled({ standing: is, document }: Side): View | null {
 const unsettled = (why: keyof typeof UNSTATED): View =>
   why === "several" ? unstated(why) : undetermined(said(codeWord("money", why)));
 
+/** Asks what those sides that are amounts are called, where there are any. */
+const askAmounts = (sides: readonly Side[]): readonly Ask<Labels>[] => {
+  const ids = sides.flatMap(({ side }) => ("amount" in side ? [asText(side.amount)] : []));
+  return ids.length === 0 ? [] : [look(OPS.factLabelsOf, { ids })];
+};
+/** That a side's amount wasn't found in the words cited for it, or that this could not be read: it stands here as the
+ *  side's own words. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+function amountUnfound({ readings: { amounts, unseenAmounts } }: TensionView, { side }: Side): View | null {
+  if (!("amount" in side)) return null;
+  const [read] = [amounts, unseenAmounts].flatMap((one) => (one?.is === "read" ? (one.value?.each ?? []) : []));
+  if (read === undefined || read.is === "waiting") return null;
+  if (read.is !== "read") return undetermined(said("screen.money.not-found-unread"));
+  const label = read.value.find(({ id }) => id === asText(side.amount))?.label;
+  return label?.inText?.amount === false ? said("screen.money.amount-not-found") : null;
+}
+
 /** One side as it is written, with where it is from, its date, its kind and how settled it is said to be. */
 // canon:8x26f7 — Two documents in tension
-export function sideShown(view: Parameters<typeof wentFrom>[0], title: Phrase, one: Side, held: boolean): View {
+export function sideShown(view: TensionView, title: Phrase, one: Side, held: boolean): View {
   const { words, wordsAbsent, readInPart, date, kind, by, standingRemoved = [] } = one;
   const standing = settled(one);
+  const unfound = amountUnfound(view, one);
   return layout(
     "box",
     strong(said(title)),
@@ -221,6 +246,7 @@ export function sideShown(view: Parameters<typeof wentFrom>[0], title: Phrase, o
       : wordsAbsent === null
         ? undetermined(said("screen.contradiction.no-words"))
         : wordsMissing(wordsAbsent),
+    unfound === null ? null : layout("small", unfound),
     // canon:8ghvb1 — Undetermined is a first-class answer
     readInPart && wordsAbsent !== "not_read" ? layout("small", said("screen.document.more-stands-here")) : null,
     layout(
@@ -578,6 +604,7 @@ function asks(
     takenUp === null || memory.version === null
       ? []
       : [look(OPS.readVersion, { question: takenUp.question, version: memory.version })];
+  const unseen = (of: string) => look(OPS.unseenConflicts, { project: of, after: pageAt(memory.unseen), limit: 200 });
   return {
     candidate: withProjects(read, ({ waitsFor, asking, facts }) => [
       ...waitsFor,
@@ -608,30 +635,35 @@ function asks(
         : [look(OPS.versionsOf, { question: takenUp.question, after: pageAt(memory.versions), limit: PAGE })],
     ),
     concludedOn: each(read, version),
+    amounts: each(read, ({ a, b }) => askAmounts([a, b])),
     ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
     ...(project !== null && {
       unseen: withProjects(
-        look(OPS.unseenConflicts, { project, after: pageAt(memory.unseen), limit: 200 }),
+        unseen(project),
         ({ items }) => items.find((one) => one.candidate === candidate)?.named ?? [],
+      ),
+      unseenAmounts: each(unseen(project), ({ items }) =>
+        askAmounts(items.filter((one) => one.candidate === candidate).map(({ side }) => side)),
       ),
       responses: withProjects(
         look(OPS.conflictResponses, { project, candidate, after: pageAt(memory.responses), limit: PAGE }),
         ({ items }) => items.map((one) => one.project),
       ),
     }),
-    ...(finds !== null && {
-      found: documentsFound(finds.words),
-      ...(finds.chosen !== null && {
-        showing: each(
-          look(OPS.contentOfDocument, {
-            document: finds.chosen.id,
-            after: pageAt(memory.showing[finds.chosen.id] ?? []),
-            limit: PAGE,
-          }),
-          ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
-        ),
+    ...(finds !== null &&
+      finds.words !== "" && {
+        found: documentsFound(finds.words),
+        ...(finds.chosen !== null && {
+          showing: each(
+            look(OPS.contentOfDocument, {
+              document: finds.chosen.id,
+              after: pageAt(memory.showing[finds.chosen.id] ?? []),
+              limit: PAGE,
+            }),
+            ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
+          ),
+        }),
       }),
-    }),
   };
 }
 

@@ -628,7 +628,7 @@ export type ReceivingView =
   | { readonly at: "receiving"; readonly offered: Offered; readonly received: number }
   /** The copy is here. The page shows the member what it is, with everything `offered` states, and the costs of
    *  `intake/fetch` that filing tells; it asks what any upload asks, whose account the browser was signed in under
-   *  among it; and files it by the member's press alone, by `beginOwnBrowserFetch` and then `beginUpload`. Until then
+   *  among it; and files it by the member's press alone, by `beginHeldCopy` and then `beginUpload`. Until then
    *  nothing of it has reached the team. */
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
   // canon:170x29 — An upload requires the member's statement of where the file came from

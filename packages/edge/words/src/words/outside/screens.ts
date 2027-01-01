@@ -4,6 +4,8 @@
 // canon:tb0cph — Every sentence a screen draws is read by key from the word list, and a screen's count of unkeyed sentences may only fall
 // canon:gy6n52 — A sentence that carries a screen's data is keyed when the screen is built, as screen.<id>.<part>, with placeholders
 
+import { PICTURE_WORDS } from "./picture-screens.ts";
+
 /** A sentence of a screen; `protected` where it warns before an act that is outward, signed or can't be undone, is the
  *  court notice, or says who can see something. */
 export type ScreenWord = { readonly en: string; readonly protected?: true };
@@ -249,7 +251,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.give.as-you": { en: "Your own account" },
   "screen.give.class": { en: "What it is" },
   "screen.give.close": { en: "You can close this page." },
-  "screen.give.costs": { en: "What giving it tells others", protected: true },
+  "screen.give.costs": { en: "What the site saw, and what the record will say", protected: true },
   "screen.give.file-it": { en: "File it with your team" },
   "screen.give.filed": {
     en: "It is filed as a document, held until its file has been checked and a member has reviewed it.",
@@ -711,7 +713,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph": { en: "Connections from {name}: {count} joined to it, by {steps} steps" },
   "screen.shell.graph-center": {
-    en: "The center: everything drawn is joined to it, directly or one step further out.",
+    en: "The center: everything drawn is joined to it, directly or through something else.",
   },
   "screen.shell.graph-click": { en: "Press to make it the center and follow its connections." },
   "screen.shell.graph-document": { en: "a document or decision" },
@@ -1225,6 +1227,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.self-attested": { en: "Self-attested only" },
   "screen.published.self-attested-by": { en: "Relied on all the same by" },
+  "screen.published.side-amount-entered": {
+    en: "This amount was not found in the words cited for it. It is what a member of the team entered, and not the source's own words.",
+  },
   "screen.published.side-hidden": {
     en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
@@ -1416,6 +1421,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.place-run": { en: "run {number}, counting the first as 0" },
   "screen.published.place-cell": { en: "cell {cell} of sheet {sheet}" },
   "screen.published.place-range": { en: "cells {range} of sheet {sheet}" },
+  "screen.published.place-cell_alone": { en: "cell {cell}" },
+  "screen.published.place-cells_alone": { en: "cells {range}" },
   "screen.published.place-slide": { en: "slide {number}" },
   "screen.published.place-shape": { en: "shape {number}, counting the first as 0" },
   "screen.published.place-paragraph": { en: "paragraph {number}, counting the first as 1" },
@@ -1555,4 +1562,5 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.review-outside.until": { en: "Your link works through" },
   "screen.review-outside.until-ended": { en: "Your link works until the team ends it or publishes this edition." },
   "screen.review-outside.untitled": { en: "A case with no title yet" },
+  ...PICTURE_WORDS,
 } as const satisfies Record<string, ScreenWord>;

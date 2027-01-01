@@ -266,7 +266,9 @@ export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = n
     // Its day is told where the call may see the event it goes by, which is asked of the entry as it stands; and how it
     // was counted, with its words, only where it still falls so.
     const isSame = JSON.stringify(wordless(entry.due)) === JSON.stringify(due);
-    return [{ clock, action, basis: entry.basis, due: entry.due === null || isSame ? entry.due : due }];
+    const told = { clock, action, basis: entry.basis, due: entry.due === null || isSame ? entry.due : due };
+    // Nobody can tell whose an older day is either, where the one it goes by now isn't in the words cited for it.
+    return [{ ...told, ...(told.due !== null && entry.isDueUnfound && { isDueUnfound: entry.isDueUnfound }) }];
   });
   const owns = await Promise.all(held.checkpoints.map((one) => (one.ended ? ownReading(door, one, held.asOf) : null)));
   const checkpoints = held.checkpoints.flatMap(({ scenario, phase, stood }, n) => {

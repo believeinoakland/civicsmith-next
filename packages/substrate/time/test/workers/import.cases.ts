@@ -116,7 +116,7 @@ export const Cases = casesObject({
           w.ctx.scheduler,
         ),
       );
-      assert.equal(imported.by, "scheduler");
+      assert.equal(imported.by, "class:scheduler");
       const [meeting, item] = imported.written.written;
       assert.deepEqual(imported.written.moved, []);
       assert.deepEqual(imported.written.cascade, { flagged: [], named: [], unreached: [] });

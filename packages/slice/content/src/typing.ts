@@ -2,6 +2,7 @@
 import type { Extent } from "@civicsmith/found-passages";
 import { canonicalChain, readChain } from "@civicsmith/found-text-chain";
 import type { DocumentNotInUse, DocumentUnknown, NothingCaptured, PositionMalformed } from "@civicsmith/intake-capture";
+import { nameOutside } from "@civicsmith/intake-text";
 import { type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -39,7 +40,7 @@ export function placeOf(
   const facts = viewer.current(document)?.facts ?? NO_FACTS;
   const parsed = parsePlace(value, facts);
   if (!parsed.ok) return parsed;
-  const bounds = held(parsed.value, facts);
+  const bounds = held(parsed.value, facts, nameOutside(viewer.state.given.text, document, parsed.value));
   if (!bounds.ok) return bounds;
   return accept({ place: parsed.value, unchecked: bounds.value.unchecked, order: orderOf(parsed.value, facts) });
 }

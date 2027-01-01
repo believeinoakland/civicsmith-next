@@ -59,13 +59,13 @@ type Owned = Pick<
   > &
   Pick<typeof sources, "answerAsSource"> &
   Pick<typeof inbox, "doorbell" | "knock"> &
-  Pick<typeof memberSignIns, "beginOwnBrowserFetch" | "judgeOwnBrowserAddress"> &
+  Pick<typeof memberSignIns, "beginHeldCopy" | "judgeOwnBrowserAddress"> &
   Pick<typeof gathering, "beginUpload" | "finishUpload" | "putUploadPart">;
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   answerAsSource: opRef("answer_as_source"),
-  beginOwnBrowserFetch: opRef("begin_own_browser_fetch"),
+  beginHeldCopy: opRef("begin_held_copy"),
   beginUpload: opRef("begin_upload"),
   checkDomain: opRef("check_domain"),
   checkHandle: opRef("check_handle"),

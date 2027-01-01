@@ -5,6 +5,7 @@
 import {
   type Ask,
   called,
+  each,
   layout,
   look,
   type Phrase,
@@ -15,15 +16,32 @@ import {
   searchBox,
   state,
   strong,
+  taken,
   together,
   type View,
 } from "@civicsmith/ui-shell";
+import { askKnown, type Known, knownSaid } from "./known.ts";
 import { type Answer, OPS } from "./ops.ts";
 
 /** What is being looked for: for what, and by which words. */
 export type Looking = { readonly for: "question" | "selected" | "about" | "flow"; readonly words: string } | null;
-type Found = Answer<"search">;
+/** What was found; and, by their ids, what tells those apart that share a name with another of them. */
+export type Found = Answer<"search"> & { readonly known?: Readonly<Record<string, Reading<Known>>> };
 type Lane = Found["lanes"][number];
+type Subject = Extract<Lane, { readonly of: "subjects" }>["hits"][number]["subject"];
+
+const folded = (name: string): string => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+/** The subjects found that share a name with another found, by what they are called or by another name of theirs. */
+// canon:b2hfhj — There is one entity per person across every role and every source
+function alikeIn(lanes: readonly Lane[]): readonly string[] {
+  const all: readonly Subject[] = lanes.flatMap((lane) =>
+    lane.searched && lane.of === "subjects" ? lane.hits.map(({ subject }) => subject) : [],
+  );
+  const names = all.map(({ id, label, aliases }) => ({ id, names: new Set([label, ...aliases].map(folded)) }));
+  return names
+    .filter((one) => names.some((other) => other.id !== one.id && [...one.names].some((name) => other.names.has(name))))
+    .map(({ id }) => String(id));
+}
 
 const LANES = {
   question: ["team"],
@@ -37,20 +55,31 @@ const ASKED = 50;
 export const lookedFor = (looking: Looking): Ask<Found> | null =>
   looking === null || looking.words === ""
     ? null
-    : look(OPS.search, {
-        ask: {
-          query: looking.words,
-          within: { in: "whole", from: null },
-          only: null,
-          lanes: LANES[looking.for],
-          on: null,
-          join: null,
-        },
-        after: null,
-        limit: ASKED,
-      });
+    : taken(
+        each(
+          look(OPS.search, {
+            ask: {
+              query: looking.words,
+              within: { in: "whole", from: null },
+              only: null,
+              lanes: LANES[looking.for],
+              on: null,
+              join: null,
+            },
+            after: null,
+            limit: ASKED,
+          }),
+          ({ lanes }) => alikeIn(lanes).map(askKnown),
+        ),
+        ({ given, each: known }): Found => ({
+          ...given,
+          known: Object.fromEntries(
+            alikeIn(given.lanes).map((id, nth) => [id, known[nth] ?? ({ is: "waiting" } as const)]),
+          ),
+        }),
+      );
 
-type Offered = { readonly id: string; readonly name: View; readonly kind: Phrase };
+type Offered = { readonly id: string; readonly name: View; readonly kind: Phrase; readonly known?: Reading<Known> };
 function offered(found: Found, lane: Lane): readonly Offered[] {
   if (!lane.searched) return [];
   switch (lane.of) {
@@ -65,11 +94,16 @@ function offered(found: Found, lane: Lane): readonly Offered[] {
         };
       });
     case "subjects":
-      return lane.hits.map(({ subject }) => ({
-        id: String(subject.id),
-        name: called(subject.label),
-        kind: "screen.find.kind-subject",
-      }));
+      return lane.hits.map(({ subject }) => {
+        const id = String(subject.id);
+        const known = found.known?.[id];
+        return {
+          id,
+          name: called(subject.label),
+          kind: "screen.find.kind-subject",
+          ...(known !== undefined && { known }),
+        };
+      });
     case "team":
       return lane.hits
         .filter(({ type }) => type === "inquiry")
@@ -117,30 +151,32 @@ export function choosing(given: {
         tone: "primary",
       }),
     ),
-    looking?.for !== of || looking.words === ""
+    looking?.for !== of
       ? null
-      : state(given.found, (found) => {
-          const all = found.lanes.flatMap((lane) => offered(found, lane));
-          const whole = found.lanes.every((lane) =>
-            lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
-          );
-          const none = whole ? "screen.find.look-none" : "screen.find.look-none-so-far";
-          return all.length === 0
-            ? layout("small", said({ key: none, values: { words: looking.words } }))
-            : together(
-                layout(
-                  "sheet",
-                  ...all.map(({ id, name, kind }) =>
-                    row({
-                      key: `${of}-${id}`,
-                      words: strong(name),
-                      beneath: said(kind),
-                      end: already.includes(id) ? said("screen.project.there-already") : given.take(id),
-                    }),
+      : looking.words === ""
+        ? layout("note", said("screen.find.look-words-needed"))
+        : state(given.found, (found) => {
+            const all = found.lanes.flatMap((lane) => offered(found, lane));
+            const whole = found.lanes.every((lane) =>
+              lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
+            );
+            const none = whole ? "screen.find.look-none" : "screen.find.look-none-so-far";
+            return all.length === 0
+              ? layout("small", said({ key: none, values: { words: looking.words } }))
+              : together(
+                  layout(
+                    "sheet",
+                    ...all.map(({ id, name, kind, known }) =>
+                      row({
+                        key: `${of}-${id}`,
+                        words: strong(name),
+                        beneath: (known === undefined ? null : knownSaid(known)) ?? said(kind),
+                        end: already.includes(id) ? said("screen.project.there-already") : given.take(id),
+                      }),
+                    ),
                   ),
-                ),
-                whole ? null : layout("small", said("screen.find.look-more")),
-              );
-        }),
+                  whole ? null : layout("small", said("screen.find.look-more")),
+                );
+          }),
   );
 }
