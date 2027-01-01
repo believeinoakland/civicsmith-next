@@ -164,7 +164,6 @@ async function among(state: ObligationsState, ctx: CallContext, held: Held, key:
   const id = text(held.row.id) as ObligationId;
   const fields = fieldsOf(held);
   const { trigger: gives } = fields;
-  if (gives.kind === "event") return amongEvents(state, ctx, held, key);
   const today = dayOf(state, asOf);
   const windows =
     gives.kind === "recurrence"
@@ -198,14 +197,29 @@ export async function triggerNamed(
   key: string,
   asOf: string,
 ): Promise<Found> {
+  if (fieldsOf(held).trigger.kind === "event") return eventNamed(state, ctx, held, key);
+  const known = recorded(state, ctx, held, key);
+  const { trigger } = known;
+  const isKnown =
+    trigger !== null && occurrenceKeyOf(text(held.row.id) as ObligationId, trigger.kind, trigger.ref) === key;
+  return unlessAfter(state, ctx, held, isKnown ? known : await among(state, ctx, held, key, asOf));
+}
+
+/** The same of an obligation that an event sets running, in the turn that asks: nothing is waited for, so no event is
+ *  joined or parted between this and what its caller does by it. */
+export function eventNamed(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
   const known = recorded(state, ctx, held, key);
   const { trigger, resting } = known;
-  const found =
-    trigger !== null && keysKnown(state, ctx, { obligation: text(held.row.id), trigger, resting }).includes(key)
-      ? known
-      : await among(state, ctx, held, key, asOf);
+  const isKnown =
+    trigger !== null && keysKnown(state, ctx, { obligation: text(held.row.id), trigger, resting }).includes(key);
+  return unlessAfter(state, ctx, held, isKnown ? known : amongEvents(state, ctx, held, key));
+}
+
+/** What was found, but for one that the obligation's withdrawal came before. */
+function unlessAfter(state: ObligationsState, ctx: CallContext, held: Held, found: Found): Found {
+  const { trigger, resting } = found;
   const isAfter =
-    found.trigger !== null &&
-    afterWithdrawal(state, ctx, fieldsOf(held), found.trigger, found.resting, textOrNull(held.row.withdrawn_at));
+    trigger !== null &&
+    afterWithdrawal(state, ctx, fieldsOf(held), trigger, resting, textOrNull(held.row.withdrawn_at));
   return isAfter ? NONE : found;
 }

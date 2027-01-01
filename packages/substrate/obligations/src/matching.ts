@@ -5,14 +5,14 @@ import { append, sql } from "@civicsmith/kernel-store";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
-import type { Match, MatchTakenBack, ObligationId, OccurrenceKey } from "../contract.ts";
+import type { Match, MatchTakenBack, ObligationId } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
 import { keptUnder, keyWritten } from "./event-keys.ts";
 import { hypothesisFence } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
-import { ofEvent, triggerNamed } from "./named.ts";
+import { eventNamed, triggerNamed } from "./named.ts";
 import { governingMatch, isNotOwed } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberReason, text } from "./shapes.ts";
@@ -65,9 +65,11 @@ export async function matchRun(
   const id = text(held.row.id);
   const fields = fieldsOf(held);
   if (!isOccurrenceKey(a.occurrence)) return refuse("occurrence_unknown");
-  const asked = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
-  // Read again as it is now, since its event may have been joined into another meanwhile; nothing is awaited from here on.
-  const found = asked.trigger?.kind === "event" ? ofEvent(state, ctx, held, asked.trigger.ref) : asked;
+  // Of an event nothing is awaited from here on, so that none is joined or parted between this and the writing.
+  const found =
+    fields.trigger.kind === "event"
+      ? eventNamed(state, ctx, held, a.occurrence)
+      : await triggerNamed(state, ctx, held, a.occurrence, state.now());
   // canon:8ghvb1 — Undetermined is a first-class answer
   if (found.trigger === null) return refuse(found.unread.length > 0 ? "occurrence_unread" : "occurrence_unknown");
   if (isNotOwed(state, ctx, fields, found.trigger, found.resting, forceReader(state, ctx, fields)))

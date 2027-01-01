@@ -2,11 +2,12 @@
 // event's id, so what was matched to the occurrence of an event is kept by the id that the event then had. Here is which
 // of it counts for a call now that the events are one, and under which key a call's own match is kept. Another event's id
 // stays in here: no answer, refusal or record names one.
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import { eventIdsSeen } from "@civicsmith/substrate-time";
-import type { ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
+import type { Match, ObligationId, OccurrenceKey, OccurrenceTrigger } from "../contract.ts";
 import type { Corrects } from "./matches.ts";
 import type { EventRests } from "./occurrences.ts";
 import { text } from "./shapes.ts";
@@ -77,6 +78,31 @@ export function rowsFor(
       return own === keptUnder(earlier) || (at !== undefined && isSince(later, at));
     },
   };
+}
+
+/** What must be seen, beside the event that sets it off, to be told of a match of the occurrence that the call reads: the
+ *  documents of each attestation by which it does, any one of which is enough. None (`null`) where whoever sees the event
+ *  reads the match: nothing was joined into it, or the match was made after all that was. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function readBy(
+  state: ObligationsState,
+  ctx: CallContext,
+  of: Occurring,
+  { version, by, reason, at }: Match,
+): readonly (readonly Id<string>[])[] | null {
+  if (joinedInto(of).length === 0) return null;
+  const row = rowsFor(state, ctx, of, matchRows(state, of, at)).rows.find(
+    (one) =>
+      one.taken_back === null &&
+      one.made_at === at &&
+      one.author === by &&
+      one.reason === reason &&
+      Number(one.version) === version,
+  );
+  const ids = eventIdsSeen(state.time, ctx, of.trigger.ref as never);
+  const under = row && ids.find(({ id }) => keyOf(of, id) === keptUnder(row));
+  if (row === undefined || under === undefined) return null;
+  return Object.values(under.joined).every((joined) => isSince(row, joined)) ? null : under.by;
 }
 
 /** The keys by which the call knows an occurrence: that of the event that stands, and of each joined into it of which it

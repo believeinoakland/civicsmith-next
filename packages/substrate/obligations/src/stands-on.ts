@@ -8,6 +8,7 @@ import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
+import { readBy } from "./event-keys.ts";
 import { type Days, forceBehind, forceReader, mayReadEnded } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { documentsOfLine, linesFound, linesPassed } from "./lines.ts";
@@ -162,5 +163,13 @@ export function standsOnRead(
       take(counted.map(({ calculation }) => calculation));
     }
   }
+  // Of what was matched to an event before it was one with another, whoever sees that other alone is told nothing.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const match = occurrence?.match ?? null;
+  const ways =
+    occurrence === null || match === null
+      ? null
+      : readBy(state, ctx, { obligation, trigger: occurrence.trigger, resting }, match);
+  if (ways !== null && !ways.some((way) => way.every((one) => on.has(one)))) take(ways[0] ?? []);
   return { on: [...on].sort() as Id<string>[], sourceInForce };
 }

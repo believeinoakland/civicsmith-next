@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
-import { addParticipant, attest, holdEvent, mergeEvents, partEvents } from "@civicsmith/substrate-time";
+import { addParticipant, attest, datedFactOf, holdEvent, mergeEvents, partEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { matchOccurrence, occurrenceAt, overdueNow, transitionsFor } from "../../contract.ts";
+import { matchOccurrence, occurrenceAt, overdueNow, standsOn, transitionsFor } from "../../contract.ts";
 import {
   captured,
   declared,
@@ -42,8 +42,10 @@ async function town(s: DurableObjectState, keptIn: Id<string>, joinedIn: Id<stri
   const vote = async (project: Id<string>) => {
     const attestation = { datedFact: await heldFact(w, "2026-03-05", project), passage: null };
     const given = { kind: "vote", status: "scheduled", attestation, where: null, concerns: [council], within: null };
+    papers.push(datedFactOf(w.time, ada, attestation.datedFact)?.passage.document ?? "");
     return (await wrote(w, holdEvent, given, ada)).id;
   };
+  const papers: string[] = [];
   const [kept, joined] = [await vote(keptIn), await vote(joinedIn)];
   const duty = await declared(
     w,
@@ -55,13 +57,14 @@ async function town(s: DurableObjectState, keptIn: Id<string>, joinedIn: Id<stri
     }),
   );
   const keyOf = (vote: string) => occurrenceKeyOf(duty, "event", vote);
+  const now = () => new Date(w.clock.now()).toISOString().replace(/\.\d+Z$/, "Z");
   const nameOf = (key: string) => (key === keyOf(kept) ? "kept" : key === keyOf(joined) ? "joined" : key);
   const matched = (ctx: CallContext, vote: string, met: object, reason: string) => {
     const call = { obligation: duty, occurrence: keyOf(vote), event: null, exception: null, payment: null };
     return wrote(w, matchOccurrence, { ...call, ...met, reason }, ctx);
   };
   return {
-    ...{ w, ann, bo, eve, ada, at, vote, council, duty, kept, joined, nameOf },
+    ...{ w, ann, bo, eve, ada, at, vote, council, duty, kept, joined, papers, now, nameOf },
     /** Excuses it by the exception, which everybody sees who hears of the match at all. */
     excused: (ctx: CallContext, vote: string, reason: string) => matched(ctx, vote, { exception: 0 }, reason),
     met: (ctx: CallContext, vote: string, by: string, reason: string) => matched(ctx, vote, { event: by }, reason),
@@ -69,8 +72,7 @@ async function town(s: DurableObjectState, keptIn: Id<string>, joinedIn: Id<stri
     join: (keep = kept, absorb = joined) => wrote(w, mergeEvents, { keep, absorb, reason: "They are one vote." }, ada),
     part: () => wrote(w, partEvents, { event: joined, theirs: [], reason: "They are two." }, ada),
     read: async (ctx: CallContext, vote: string = kept) => {
-      const asOf = new Date(w.clock.now()).toISOString().replace(/\.\d+Z$/, "Z");
-      const one = await occurrenceAt(w.obligations, ctx, { obligation: duty, occurrence: keyOf(vote), asOf });
+      const one = await occurrenceAt(w.obligations, ctx, { obligation: duty, occurrence: keyOf(vote), asOf: now() });
       if (!one.ok) return one.code;
       const { key, state, match, matchTakenBack } = one.value.occurrence;
       for (const { occurrence } of [match, matchTakenBack?.match].flatMap((said) => said ?? []))
@@ -275,4 +277,29 @@ export const Cases = casesObject({
     };
     assert.deepEqual([await told(ann), await told(eve), await told(ada)], [[OVERDUE], ["discharged"], ["discharged"]]);
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+  "what must be seen to be told that the duty was met names a paper of the joined vote where it was matched to that before, and none once it was matched since":
+    async (s) => {
+      const { w, ada, at, duty, kept, joined, papers, ...does } = await town(s, PROJECT_A, PROJECT_B);
+      const on = async () => {
+        const asked = { obligation: duty, occurrence: occurrenceKeyOf(duty, "event", kept), asOf: does.now() };
+        const { occurrence } = value(await occurrenceAt(w.obligations, ada, asked));
+        const days = { earliest: "2026-03-05", latest: "2026-03-05" };
+        return standsOn(w.obligations, ada, { obligation: duty, days, occurrence }).on.filter((id) =>
+          papers.includes(id),
+        );
+      };
+      const [ofKept, ofJoined] = papers;
+      await does.excused(ada, joined, "Of the joined.");
+      assert.deepEqual(await on(), [ofKept]);
+      at("01:00");
+      await does.join();
+      at("02:00");
+      assert.deepEqual(await on(), [ofKept, ofJoined].sort());
+      await does.excused(ada, kept, "Since.");
+      at("03:00");
+      assert.deepEqual(await on(), [ofKept]);
+    },
 });
