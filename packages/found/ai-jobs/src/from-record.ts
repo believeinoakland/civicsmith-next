@@ -200,7 +200,7 @@ class Sentences {
     const first = this.byWords.get(words);
     if (first === undefined) this.byWords.set(words, { paper, address, text, copies });
     else if (![first, ...first.copies].some((one) => one.paper === paper && one.address === address))
-      this.byWords.set(words, { ...first, copies: [...first.copies, { paper, address }] });
+      this.byWords.set(words, { ...first, copies: [...first.copies, { paper, address, text }] });
   }
   placeOf(line: string): number {
     return [...this.byWords.keys()].indexOf(line);

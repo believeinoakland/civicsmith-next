@@ -67,6 +67,6 @@ test("what comes next in a paper, where it is shown with a sentence, counts as s
   const named = [{ paper: "a", address: "a/1", text: PAYS }];
   const shown = [`${PAYS}\nIt was raised to $214,000.`];
   assert.deepEqual(alsoBeside(COST, { named, shown }, PAPERS), [
-    { number: "C-7731", of: "amount", sentences: [{ paper: "b", address: "b/1", text: TWICE }] },
+    { number: "C-7731", of: "amount", sentences: [{ paper: "b", address: "b/1", text: TWICE, copies: [] }] },
   ]);
 });

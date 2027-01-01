@@ -18,9 +18,8 @@ import {
   answerFromRecord,
   otherWords,
   type RecordPaper,
-  withNext,
 } from "@civicsmith/found-ai-jobs";
-import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import {
@@ -36,6 +35,7 @@ import type { AtWork, Came } from "./composed.ts";
 import { comes, enters, stillAt } from "./entering.ts";
 import { type Former, formerIn } from "./former.ts";
 import { dayOf, daysTold, daysWith, type PaperDays } from "./paper-days.ts";
+import { alsoShown, asShown, type Judges } from "./papers-own.ts";
 import { soughtInBoth } from "./question-words.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
@@ -468,42 +468,6 @@ function isShown(state: State, run: AtWork, word: string): boolean {
   return why === null || why === "language_unlisted" || why === "rests_on_nothing";
 }
 
-const quoting = (paper: string, address: string, quote: string): AnswerSentence => ({
-  words: quote,
-  says: "quote",
-  rests: [{ on: "words", document: paper as Id<string>, address, quote }],
-});
-/** What the program knows of a sentence that may be taken for more than it is. */
-function noteOf(text: string): "asks" | "table_row" | null {
-  if (/\?["'”’)\]\s]*$/u.test(text)) return "asks";
-  // The mark of a list's item is no cell.
-  const words = text.replace(/^\s*(?:\(?[\p{L}\d]{1,4}[.)]|[•*▪‣-])\s+/u, "");
-  // Between two pieces of a row stands a tab or a bar; spaces alone stand in a filled line too.
-  return /\S(?:\t| \| )\s*\S/u.test(words) ? "table_row" : null;
-}
-
-/** The most sentences that are shown of what else stands under a contract's number. */
-const ALSO = 3;
-/** Such sentences as a member may be shown them. None stands there without a word that it needs: one that the check holds back, that
- *  asks something or that is a row of a table is only counted, and one that the run may have no more isn't even that. */
-function alsoShown(
-  found: ReturnType<typeof alsoBeside>,
-  whyIn: (sentences: readonly AnswerSentence[]) => ReadonlyMap<string, string>,
-): AnswerSearched["also"] {
-  const all = found.map((one) => ({
-    ...one,
-    sentences: one.sentences.map(({ paper, address, text }) => quoting(paper, address, text)),
-  }));
-  const why = whyIn(all.flatMap(({ sentences }) => sentences));
-  let left = ALSO;
-  return all.flatMap(({ number, of, sentences }) => {
-    const had = sentences.filter(({ words }) => why.get(words) !== "quote_not_read");
-    const shown = had.filter(({ words }) => !why.has(words) && noteOf(words) === null).slice(0, left);
-    left -= shown.length;
-    return had.length === 0 ? [] : [{ number, of, sentences: shown, more: had.length - shown.length }];
-  });
-}
-
 /** What the replies so far came to. */
 function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null): AnswerFromRecord {
   const made = answerOf(state, run, kept);
@@ -511,9 +475,7 @@ function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null
   return made.resultOf([job === undefined || stands === null ? null : outcomeOf(job, stands)], []);
 }
 
-/** The answer as it stands: each sentence named, whole and in its paper's own words. The check decides only whether a sentence is
- *  shown with the next one beside it, and the word on why, never whether it is shown; but one that doesn't stand in what the run
- *  read, as its AI may have that now, is left out. */
+/** The answer as it stands, with what was looked through for it. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, came: AnswerFromRecord): RunResult {
   const { given } = state;
@@ -534,69 +496,36 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
       throw new TypeError("assistant: an answer drafts nothing");
     },
   };
-  const wrongIn = (sentences: readonly AnswerSentence[]) => {
+  const checked = (sentences: readonly AnswerSentence[]) => {
     const form = { sentences, asksBack: null, offers: [], determinations: [], suggests: [] };
-    const checked = checkAnswer("answer", form as unknown as JsonValue, against);
-    if (!checked.ok) throw new TypeError("assistant: the sentences of a paper aren't in the form of an answer");
-    const { failed, result } = checked.value;
-    return {
-      why: new Map(failed.map(({ words, why }) => [words, why])),
-      legal: result.is === "answer" && result.legal,
-    };
+    const came = checkAnswer("answer", form as unknown as JsonValue, against);
+    if (!came.ok) throw new TypeError("assistant: the sentences of a paper aren't in the form of an answer");
+    return came.value;
   };
+  const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const named = came.sentences.map(({ paper, address, text }) => quoting(paper, address, text));
-  const first = wrongIn(named);
-  const withTheNext = came.sentences.map(({ paper, address, text }) => {
-    const why = first.why.get(text);
-    if (why === undefined || why === "quote_not_read") return null;
-    const pages = papers.flatMap(({ id, pages }) => (id === paper ? pages : []));
-    const both = pages.filter((page) => page.address === address).map((page) => withNext(page.text, text));
-    const words = both.find((one) => one !== null) ?? null;
-    return words === null ? null : quoting(paper, address, words);
-  });
-  const second = wrongIn(withTheNext.filter((one) => one !== null));
-  const isWithNext = withTheNext.map((both) => both !== null && !second.why.has(both.words));
-  const shown = named.map((one, at) =>
-    first.why.get(one.words) === "quote_not_read" ? null : isWithNext[at] === true ? (withTheNext[at] ?? one) : one,
-  );
-  const places = shown.map((one, at) =>
-    one === null ? null : shown.slice(0, at).filter((other) => other !== null).length,
-  );
-  const isAll = shown.every((one) => one !== null);
+  const { sentences, notes, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
-  const beside = { named: came.sentences, shown: shown.flatMap((one) => (one === null ? [] : [one.words])) };
-  const also = alsoShown(
-    isAnswered ? alsoBeside(questionOf(state, run), beside, papers) : [],
-    (all) => wrongIn(all).why,
-  );
-  const belowIt = also.flatMap(({ sentences }) => sentences);
-  const shows = [...shown, ...belowIt].flatMap((one) =>
-    (one?.rests ?? []).flatMap((rest) => (rest.on === "words" ? [rest.document] : [])),
-  );
+  const named = came.sentences.flatMap(({ copies, ...one }) => [one, ...copies]);
+  const beside = { named, shown: sentences.map(({ words }) => words) };
+  const also = alsoShown(isAnswered ? alsoBeside(questionOf(state, run), beside, papers) : [], judges);
+  const all = [...sentences, ...also.flatMap((one) => one.sentences)];
+  const shows = all.flatMap(({ rests }) => rests.flatMap((rest) => (rest.on === "words" ? [rest.document] : [])));
+  const law = checked(all.map((one) => ({ ...one, rests: one.rests.slice(0, 1) }))).result;
   const read = papers.flatMap(({ id, pages }) => (pages.length > 0 ? [id] : []));
   return {
     is: "answer",
-    sentences: shown.filter((one) => one !== null),
+    sentences,
     withheld: isAll ? [] : ["quote_not_read"],
     ...{ suggests: [], asksBack: null, offers: [], determinations: [] },
-    legal: first.legal || wrongIn(belowIt).legal,
+    legal: law.is === "answer" && law.legal,
     searched: {
       // Without one of its sentences nobody can tell how far the others answer, nor what days lie between them.
       answers: isAll ? came.answers : null,
       notAnswered: isAll ? came.notAnswered : [],
       // One that is left of two that differ would tell of the other.
       differ: isAll ? came.differ : [],
-      notes: came.sentences.flatMap(({ text }, n): AnswerSearched["notes"] => {
-        const at = places[n] ?? null;
-        if (at === null) return [];
-        // What the next line may take back isn't shown as one answer with it: this says where the one ends. Of one held back that
-        // stands alone there is one word on why, and that it asks something or is a row says that already.
-        const isNext = isWithNext[n] === true;
-        const why = noteOf(text) ?? (first.why.has(text) && !isNext ? "around" : null);
-        const own: AnswerSearched["notes"] = why === null ? [] : [{ at, why }];
-        return isNext ? [...own, { at, why: "with_next", ends: text.length }] : own;
-      }),
+      notes,
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,
       ...daysTold(kept.days, questionOf(state, run), { shows, read }),

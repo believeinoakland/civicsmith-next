@@ -223,12 +223,14 @@ function wordsOf(result: Result | null): string {
       return "";
   }
 }
-/** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. */
+/** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. Where
+ *  several papers have a sentence, the first of each sentence comes before the others, since only so many go along. */
 function quotesOf(result: Result | null): NonNullable<SaidBefore["quotes"]> {
   if (result?.is !== "answer") return [];
-  const all = result.sentences.flatMap(({ rests }) =>
+  const quoted = result.sentences.map(({ rests }) =>
     rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
   );
+  const all = [...quoted.flatMap((one) => one.slice(0, 1)), ...quoted.flatMap((one) => one.slice(1))];
   return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()].slice(0, MOST.quotes);
 }
 /** What the reader wrote as they asked. In the interview that is what they answered, which stands as the last thing said
@@ -513,23 +515,27 @@ function addressSaid(address: string): View | null {
 }
 type Days = AnswerSearched["days"];
 /** What a sentence rests on: each thing by its name, with the words quoted on its card, its page, and its paper's day where one is
- *  told, by the kind of date that gives it, since a meeting's is none of the paper's own; and where it was looked for, with
- *  whether it was found. Beneath one that found nothing stands always what it never counts, whether or not there is any. */
+ *  told, by the kind of date that gives it, since a meeting's is none of the paper's own, and beside that paper where several have
+ *  the words; and where it was looked for, with whether it was found. Beneath one that found nothing stands always what it never counts, whether or not there is any. */
 // canon:jyarfw — The assistant panel
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 function restsShown(rests: Sentence["rests"], { names, known }: Speaking, days: Days = []): View | null {
+  const isOfOne = new Set(rests.map((one) => (one.on === "words" ? one.document : ""))).size === 1;
+  const daysOf = (document: string): readonly View[] =>
+    days
+      .filter((one) => one.document === document)
+      .map(({ kind, day: at }) => together(said(codeWord("time", kind)), called(": "), day(at)));
   const things = rests.flatMap((one) => {
     if (one.on === "held") return [named(one.id, names, known)];
     if (one.on === "look") return [];
     const name = documentCalled(one.document, names);
     const shown = name === null ? said("screen.document.a-document") : called(name);
     const paper = thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] });
-    return [line(paper, addressSaid(one.address))];
+    return [line(paper, addressSaid(one.address), ...(isOfOne ? [] : daysOf(one.document)))];
   });
-  const dated = days
-    .filter(({ document }) => rests.some((one) => one.on === "words" && one.document === document))
-    .map(({ kind, day: at }) => together(said(codeWord("time", kind)), called(": "), day(at), called(".")));
+  const [first] = rests;
+  const dated = isOfOne && first?.on === "words" ? daysOf(first.document).map((one) => together(one, called("."))) : [];
   const looks = [true, false].flatMap((found) => {
     const levels = rests.flatMap((one) => (one.on === "look" && one.found === found ? [one.level] : []));
     if (levels.length === 0) return [];

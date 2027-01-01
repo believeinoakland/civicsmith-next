@@ -337,7 +337,7 @@ test("a second message shows the sentences named before, and what either named s
     { paper: "min", address: "min/1", text: "The fence cost $900." },
     { paper: "inv", address: "inv/1", text: "The fence cost $950.", copies: [] },
   ];
-  const letter = { paper: "let", address: "let/1" };
+  const letter = { paper: "let", address: "let/1", text: "The fence cost $900." };
   assert.deepEqual(first.sentences, [{ ...low, copies: [letter] }, high]);
   assert.deepEqual(first.differ, [0, 1]);
 
@@ -362,7 +362,7 @@ P3.2 It was paid by check.
 
 `),
   );
-  const bill = { paper: "bill", address: "bill/1" };
+  const bill = { paper: "bill", address: "bill/1", text: "The fence cost $900." };
   assert.deepEqual(second.result.sentences, [
     { ...low, copies: [letter, bill] },
     high,

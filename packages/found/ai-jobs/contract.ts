@@ -562,10 +562,9 @@ export type RecordPaper = {
 export const dayInWords: (day: string) => string = dayInWordsImpl;
 /** A sentence, a heading or a table's row of a page, in the page's own words. */
 export type PaperSentence = { readonly paper: string; readonly address: string; readonly text: string };
-/** The same with the other places where it stands word for word, of those that were named. */
-export type AnswerSentence = PaperSentence & {
-  readonly copies: readonly { readonly paper: string; readonly address: string }[];
-};
+/** The same with the other places where it stands word for word, each in its own page's letters: in an answer, of those that were
+ *  named. */
+export type AnswerSentence = PaperSentence & { readonly copies: readonly PaperSentence[] };
 /** What came of a question, in the papers' own sentences. */
 export type AnswerFromRecord = Part & {
   /** How far the sentences answer, by the pages that were shown, and never by the whole record: every part of the question, some of
@@ -622,7 +621,7 @@ export const withNext: (page: string, sentence: string) => string | null = withN
  *  asks for one, or another day, where it asks about time. `named` are the answer's sentences and `shown` all words that a member
  *  reads with them. A line counts only where it has the number itself, and no other contract's, and an amount or a day that nothing
  *  shown has; an amount is one behind "$" or before "dollars". It may be for something else, and says nothing against the answer.
- *  Each text comes once, and the lines in the papers' order. */
+ *  Each text comes once, with every place where it stands, and the lines in the papers' order. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export const alsoBeside: (
   question: string,
@@ -631,7 +630,7 @@ export const alsoBeside: (
 ) => readonly {
   readonly number: string;
   readonly of: "amount" | "day";
-  readonly sentences: readonly PaperSentence[];
+  readonly sentences: readonly AnswerSentence[];
 }[] = alsoBesideImpl;
 
 /** Words to search by besides the member's own, eight at most. They are the AI's own, and are marked as such where a member is shown by what was

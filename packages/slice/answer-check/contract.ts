@@ -239,9 +239,10 @@ export type AnswerSearched = {
  *    on what was asked, by their ids and with no word of the AI's on them: whoever shows the answer shows there what
  *    Civicsmith itself states, as each reads then, to a reader who may see it.
  *    `searched` stands only where the sentences are the papers' own, whole, named by an AI that wrote none: by it
- *    `resultWithout` knows that nothing but where they stand is to be judged. `withheld` is what is left of it for whoever
+ *    `resultWithout` knows that nothing but where they stand is to be judged. Each rests on every paper and page that has its
+ *    words, and stands as long as one of these may be read; the others aren't named. `withheld` is what is left of it for whoever
  *    may see no more all that the run read, since each number would tell of the rest: the notes alone, of the sentences that
- *    are left, at their places among these. Each is made of its own sentence's page and of nothing else.
+ *    are left, at their places among these. Each is made of its own sentence's pages, is true of each, and tells of nothing else.
  *  - `draft`: for a field, in one framing or more, with the mark to keep beside the words when a member saves them.
  *  - `note`: beside a document, on a question.
  *  - `interview`: the next question to ask, in the AI's words, `null` where they were withheld, and it is then asked in
@@ -329,7 +330,8 @@ export const answerForm: (is: RunResult["is"]) => JsonValue = answerFormImpl;
 /** Takes the kind of result, an AI's answer as it gave it, and what it is checked against, and returns what passed,
  *  with what failed and why, by which the answer is mended once: that goes back to the AI, and is never shown. An act
  *  or an address that may not be offered or suggested is dropped, and so is a determination that the run didn't read.
- *  A part of a source's sentence passes only where the rest is known to leave it whole (rule: a part told alone). */
+ *  A part of a source's sentence passes only where the rest is known to leave it whole (rule: a part told alone). `why` has one
+ *  for each sentence of an answer or a note, in the order given, `null` for one that passed: two may have the same words. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 export const checkAnswer: (
@@ -340,6 +342,7 @@ export const checkAnswer: (
   {
     readonly result: RunResult;
     readonly failed: readonly { readonly words: string; readonly why: SentenceWithheld }[];
+    readonly why: readonly (SentenceWithheld | null)[];
   },
   AnswerUnreadable
 > = checkAnswerImpl;
