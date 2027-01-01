@@ -1498,10 +1498,9 @@ export const judgeOption: (
   plan: PlanId,
   states: OptionAsked,
 ) => Outcome<true, OptionRefused, OffendingItems> = judgeOptionImpl;
-/** Takes the same, and returns whether the call may see everything that it names, one that was taken off the plan or
- *  is held no longer being no reason to say otherwise. */
-export const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: OptionAsked) => boolean =
-  optionSeenImpl;
+/** Takes the same, with when it was stated, and returns whether the call may see everything that it names, an event by
+ *  the id it had then. One taken off the plan or held no longer bars nobody. */
+export const optionSeen: (...asked: [...Parameters<typeof judgeOption>, stated: Instant]) => boolean = optionSeenImpl;
 /** What an option was adopted from: the proposal, whole as it was proposed; whether the assistant proposed it, with
  *  its run and the versions of the instructions that run was told, each `null` where there is none or it could not
  *  be read; how it was taken up; when it was proposed; and `left`, of an edit, the places (`FreeWords` of `kernel/work`)

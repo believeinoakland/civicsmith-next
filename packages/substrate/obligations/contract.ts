@@ -920,7 +920,7 @@ export const occurrenceAt: (
  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
  *  matched to it, with what dates that, and a paper that each event had as it was matched; of an event of which the
  *  call sees only what was withdrawn, those papers too; the documents and events of the lines that its due date was
- *  counted by; and each calculation that counted, or would have but for such an event. A money fact whose document
+ *  counted by, and a paper by which the call knew each such event, where it was joined to another; and each calculation that counted, or would have but for such an event. A money fact whose document
  *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
  *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes that answer
  *  (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and `null`. */

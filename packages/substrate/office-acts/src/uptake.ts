@@ -32,7 +32,9 @@ export function takeUp(state: ActsState, tx: Transaction, ctx: CallContext, taki
   const [row] = runIn(tx, sql`SELECT * FROM ${PROPOSAL} WHERE id = ${taking.id}`);
   const told = isUntaken(row) ? tellingTo(state, ctx, sightOf(state, ctx))(row) : null;
   if (row === undefined || told === null) return false;
-  const kept = keptOf(json<StatementProposal>(row.proposal), told.proposal, taking.uptake);
+  // Its act is the one that was proposed, though they know its event by another id: that alone is no edit.
+  const held = { ...json<StatementProposal>(row.proposal), act: told.proposal.act };
+  const kept = keptOf(held, told.proposal, taking.uptake);
   runIn(
     tx,
     sql`UPDATE ${PROPOSAL} SET taken_as = ${made}, uptake = ${canonical(kept)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(taking.document)} WHERE id = ${taking.id}`,

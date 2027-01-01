@@ -5,7 +5,7 @@ import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, type Row, type SqlValue, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentNotInUse } from "@civicsmith/substrate-entities";
-import { eventDocuments } from "@civicsmith/substrate-time";
+import { eventDocuments, eventKnownAs } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { cited, notInUse } from "./citing.ts";
 import { parseState, parseStateNone, parseWithdraw, SAID_ID } from "./declare.ts";
@@ -37,13 +37,15 @@ function saidThere(state: ActsState, ctx: CallContext, act: Act, part: C.ActPart
 type Saying = Pick<Row, "part" | "says" | "document"> & Partial<Record<Beside, SqlValue>>;
 type Beside = "words" | "cites" | "unchecked" | "in_text" | "said_by" | "decided" | "until_day" | "proposal";
 
-/** Writes a row said of an act, by the caller and now, and answers it as it is held. */
+/** Writes a row said of an act, by the caller and now, of its event by the id they know it by, so that what they said is
+ *  theirs still once two events that were joined are parted; and answers it as it is held. */
 function write(state: ActsState, tx: Transaction, ctx: CallContext, act: Act, saying: Saying): Row {
   const { held } = act;
   const id = must(allocateId(tx, SAID_ID, state.year(), null), "a statement's id");
   const [office, obligation, occurrence] =
     "office" in held ? [held.office, null, null] : [null, held.obligation, held.occurrence];
-  const event = "office" in held ? held.event : held.startedBy;
+  const of = "office" in held ? held.event : held.startedBy;
+  const event = of === null ? null : eventKnownAs(state.given.time, ctx, of);
   const at = state.nowOf(text(saying.document));
   const beside = (name: Beside): SqlValue => saying[name] ?? null;
   runIn(

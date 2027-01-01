@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Sight } from "@civicsmith/kernel-ops";
-import { wholeRestriction } from "@civicsmith/kernel-record";
+import { focusOf, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
@@ -314,6 +314,7 @@ export function holdAttestation(
     tx,
     sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${from}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${at})`,
   );
+  if (event !== null && from !== null) keepLimits(state, tx, event);
   if (event !== null && given.passage !== null)
     runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${id}, ${given.passage.document})`);
   if (event !== null)
@@ -1329,18 +1330,52 @@ export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null
 const letsIn = ({ projects, keptAway = [] }: Sight, to: readonly Id<string>[]): boolean =>
   projects === "all" || (to.some((one) => projects.includes(one)) && !to.some((one) => keptAway.includes(one)));
 
+type Limits = { readonly [document: string]: readonly Id<string>[] | null };
+
+/** Keeps of each paper of an event whom its documents are limited to now, since the record tells that no more once one is
+ *  purged; of one that has gone, what was kept stays. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function seenOrGoneOf(state: TimeState, ctx: CallContext, id: string, to: LimitedTo): boolean {
-  let gone = false;
+export function keepLimits(state: TimeState, tx: Transaction, event: EventId): void {
+  for (const { id, limits } of runIn(
+    tx,
+    sql`SELECT id, limits FROM ${ATTESTATION} WHERE event = ${event} AND form NOT IN ('testimony', 'source_row')`,
+  )) {
+    const held = documentsOnce(state, text(id), tx).filter((one) => state.sees(NO_SIGHT, one));
+    const now = Object.fromEntries(held.map((one) => [one, wholeRestriction(state.record, one as Id<string>)]));
+    const kept = canonicalJson({ ...json<Limits>(textOrNull(limits) ?? "{}"), ...now } as unknown as JsonValue);
+    if (kept !== limits) runIn(tx, sql`UPDATE ${ATTESTATION} SET limits = ${kept} WHERE id = ${text(id)}`);
+  }
+}
+
+/** Of documents that an attestation rested on and that are gone, whom those were limited to of which the record tells
+ *  nothing, as of one purged, a copy put back among it: as it was kept; and nobody's where it wasn't. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function limitsKept(state: TimeState, id: string, gone: readonly string[]): LimitedTo {
+  const untold = gone.filter((one) => {
+    if (purgedBundle(state.record, one as Id<string>)) return true;
+    const focus = focusOf(state.record, one as Id<string>);
+    return !focus.ok && focus.code === "bundle_unknown";
+  });
+  if (untold.length === 0) return [];
+  const [row] = state.rows(sql`SELECT limits FROM ${ATTESTATION} WHERE id = ${id}`);
+  const kept = json<Limits>(textOrNull(row?.limits) ?? "{}");
+  return untold.flatMap((one) => (kept[one] === null ? [] : [kept[one] ?? []]));
+}
+
+/** Whether the call sees what an attestation rests on, or a document; or, of what is gone, could: by whom it was limited to
+ *  as it was read (`to`), or, with `null`, as the attestation keeps it (`keepLimits`). */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function seenOrGoneOf(state: TimeState, ctx: CallContext, id: string, to: LimitedTo | null): boolean {
+  const gone: string[] = [];
   for (const document of documentsOnce(state, id)) {
     if (state.sees(ctx, document)) continue;
     // One still held is unseen only by whoever its projects don't let in; one unseen though they do is gone. One
     // expunged stays limited to whom it was limited to as it went, which the record still tells.
     const now = wholeRestriction(state.record, document as Id<string>);
     if (now !== null && !letsIn(ctx.sight, now)) return false;
-    gone = true;
+    gone.push(document);
   }
-  return !gone || to.every((projects) => letsIn(ctx.sight, projects));
+  return gone.length === 0 || (to ?? limitsKept(state, id, gone)).every((projects) => letsIn(ctx.sight, projects));
 }
 
 /** The event as the call may see it: `event_unknown` where it may see none of its attestations, and `when_stale`

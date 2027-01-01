@@ -385,14 +385,18 @@ export function withdrawalOf(state: OrgState, line: Row): Line["withdrawn"] {
   return replacedBy === null ? { ...by, reason: text(row.reason) } : { ...by, reason: null, replacedBy };
 }
 
+/** A line's validity as the call reads it, by its row. */
+const validityOf = (state: OrgState, ctx: CallContext, { valid, made_at }: Row) =>
+  resolveValidity(state, ctx, json<HeldValidity>(valid), text(made_at) as Instant);
+
 /** A line's withdrawal as the call reads it, naming the line that took its place only where the call may see that one: a
  *  source's row cites no document, so by the events that bound it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function withdrawalSeen(state: OrgState, ctx: CallContext, line: Row): Line["withdrawn"] {
   const withdrawal = withdrawalOf(state, line);
   if (withdrawal?.replacedBy === undefined) return withdrawal;
-  const [row] = state.rows(sql`SELECT valid FROM ${LINE} WHERE id = ${withdrawal.replacedBy}`);
-  if (row !== undefined && resolveValidity(state, ctx, json<HeldValidity>(row.valid)) !== null) return withdrawal;
+  const [row] = state.rows(sql`SELECT valid, made_at FROM ${LINE} WHERE id = ${withdrawal.replacedBy}`);
+  if (row !== undefined && validityOf(state, ctx, row) !== null) return withdrawal;
   const { replacedBy: _, ...rest } = withdrawal;
   return rest;
 }
@@ -404,7 +408,7 @@ export const lineStands = (row: Row, stands: Standing): boolean =>
 
 /** A line as the call reads it, or `null` where the call may not see it: a declared tie only to its member and
  *  administrators; any other line only while what it was read from stands, and where the call sees the document its
- *  passage lies in and every event bounding it. A read of many lines gives all of them one `stands`. */
+ *  passage lies in and every event bounding it, which it knew by the id held (`resolveValidity`). A read of many lines gives all of them one `stands`. */
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function lineView(
@@ -419,7 +423,7 @@ export function lineView(
     if (!seesTiesOf(ctx, text(row.from_member))) return null;
   } else if (row.document !== null && !state.sees(ctx, text(row.document))) return null;
   if (!lineStands(row, stands)) return null;
-  const valid = resolveValidity(state, ctx, json<HeldValidity>(row.valid));
+  const valid = validityOf(state, ctx, row);
   if (valid === null) return null;
   const id = text(row.id);
   return {

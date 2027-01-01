@@ -11,7 +11,7 @@ import { factsOutside } from "@civicsmith/substrate-money";
 import { MONEY_SUMS_PACKAGE, registerPositionReader, startMoneySums } from "@civicsmith/substrate-money-sums";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { PATTERNS_PACKAGE, startPatterns } from "@civicsmith/substrate-patterns";
-import { eventsOutside } from "@civicsmith/substrate-time";
+import { eventsOutside, knownBy } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   type ArgsOf,
@@ -203,6 +203,7 @@ export const understandingOf = starter("slice-understanding", (w) => {
       activeMember: authority.activeMember,
       stands,
       everyProject: authority.everyProject,
+      knewEvent: (ctx, event, at) => knownBy(timeOf(w), ctx, event, at).length > 0,
       demandKinds: w.demandKinds,
       jurisdiction: w.jurisdiction,
       clock: w.clock,
