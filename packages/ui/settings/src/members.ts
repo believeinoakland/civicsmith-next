@@ -138,7 +138,7 @@ const roster = (view: Members, all: readonly RosterEntry[], administrators: numb
       {
         heading: "screen.members.cover",
         means: "screen.members.cover-means",
-        cell: ({ cover }) => (cover === null ? null : called(cover)),
+        cell: ({ cover }) => (cover === null ? quiet(said("screen.members.cover-none")) : called(cover)),
       },
       { heading: "screen.members.may", cell: maySaid },
       { heading: "screen.members.expertise", cell: expertiseSaid },

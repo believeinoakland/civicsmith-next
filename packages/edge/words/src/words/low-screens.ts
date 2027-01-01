@@ -7,4 +7,36 @@
 import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
-export const LOW_SCREEN_WORDS = {} as const satisfies Record<string, ScreenWord>;
+export const LOW_SCREEN_WORDS = {
+  "screen.account.cover-hosting": {
+    en: "Whoever holds your team's hosting account can read everything that Civicsmith keeps there, this too. A reduced copy of your team's record leaves it out. A complete one holds it locked, and only administrators can open that.",
+    protected: true,
+  },
+  "screen.account.cover-none": {
+    en: "You have no cover name here. An administrator can give you one. Your work shows your handle.",
+  },
+  "screen.members.cover-give": { en: "Give them a cover name" },
+  "screen.members.cover-give-before": {
+    en: "If they had a cover name before your team moved, cases already published credit that one and go on doing so. A reduced copy of the record doesn't hold it, so it can't be looked up here. An administrator who locked a part of a complete copy brings the names back by opening it. If one may still do that, don't give a name here first, since the one you give stays.",
+  },
+  "screen.members.cover-give-means": {
+    en: "The member is told, and sees it on their account. Only they and administrators see it beside their handle. It can't be changed afterward.",
+    protected: true,
+  },
+  "screen.members.cover-none": { en: "None here" },
+  "screen.team.copy-lacks-covers": {
+    en: "Which cover name goes with whose handle is left out of a reduced copy. A complete copy holds it only if an administrator chose a passphrase in time, locked in the parts of those who did.",
+    protected: true,
+  },
+  "screen.team.copy-lacks-own": {
+    en: "Both kinds leave out some of what members wrote or set up, whether or not there is any: the ties they declared, contacts that documents state of people, standing questions, reminders, and the security tools you connected. Members enter these anew after a move. Votes to remove an administrator go along in both kinds, with the reasons given, marked for administrators alone. Whoever has the copy's files can read them.",
+    protected: true,
+  },
+  "screen.team.part-locks-covers": {
+    en: "As an administrator you also lock which cover name goes with whose handle. If no administrator chooses a passphrase in time, your team's cover names stay out of the copy.",
+  },
+  "screen.ties.sees-copy": {
+    en: "A copy of your team's record leaves your ties out, whoever takes it. If your team moves to another Civicsmith, declare them there anew.",
+    protected: true,
+  },
+} as const satisfies Record<string, ScreenWord>;

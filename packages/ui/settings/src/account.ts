@@ -133,7 +133,7 @@ const pairing = ({ readings: { membership } }: Account, { member, cover }: Facts
     form(
       paragraph(
         cover === null
-          ? said("screen.account.cover-unseen")
+          ? said("screen.account.cover-none")
           : said({ key: "screen.account.cover-is", values: { cover, member } }),
       ),
       state((membership ?? { is: "waiting" }) as Reading<Answer<"membership">>, ({ pairingPublished }) =>
@@ -160,6 +160,8 @@ const pairing = ({ readings: { membership } }: Account, { member, cover }: Facts
         },
       }),
       layout("note", said("screen.account.pairing-note")),
+      // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
+      layout("note", said("screen.account.cover-hosting")),
     ),
   );
 
