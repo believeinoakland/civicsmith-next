@@ -67,7 +67,7 @@ function bearing(working: WorkedOut, key: string): readonly string[] {
   }
   return [...keys].flatMap((one) => bearingOn(working, one));
 }
-const tellsAll = (told: ReadonlySet<string>, documents: readonly string[]): boolean =>
+export const tellsAll = (told: ReadonlySet<string>, documents: readonly string[]): boolean =>
   documents.every((document) => told.has(document));
 
 /** Every document that an outcome turns on, by whichever of its questions. */
@@ -262,7 +262,7 @@ function datedOf(state: State, eyes: Eyes, working: Working): C.ActDated | null 
   return { zone: working.list.zone, days: tellsAll(toldOf(state, eyes, by), by) ? act : null };
 }
 /** The outcomes it had, the newest first, each with every document it rested on or changed by. */
-const eachHad = (state: State, pair: Pair) =>
+export const eachHad = (state: State, pair: Pair) =>
   spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT * FROM ${HAD} WHERE pair = ${one}`))
     .sort((one, other) => Number(other.n) - Number(one.n))

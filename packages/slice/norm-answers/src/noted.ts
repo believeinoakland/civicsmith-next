@@ -12,11 +12,12 @@ import { asksOf } from "./laid.ts";
 import { stoodThen } from "./list.ts";
 import { type EachNoted, eachNotedOf, type NotedRow, notedOf } from "./noted-row.ts";
 import { ACT_DAYS, outcomeOf, type Part, partOf, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { bearingOnAny } from "./reading.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
-import { CHANGED, HAD, LAID_DOCUMENT, NOTED, PAIR, REMOVED, WORDS } from "./tables.ts";
+import { CHANGED, HAD, LAID_DOCUMENT, NOTED, PAIR, REMOVED, TURNED, WORDS } from "./tables.ts";
 import { zoneOf } from "./then.ts";
 import { written } from "./values.ts";
 
@@ -220,8 +221,20 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
     tx,
     sql`INSERT INTO ${NOTED} (pair, project, list, version, part, outcome, since, stood, moves, each, documents) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${part === null ? null : written(part)}, ${outcome}, ${since}, ${stood}, ${moves}, ${written(each)}, ${written(documents)})`,
   );
+  keepTurned(state, tx, working, at);
   if (!("none" in working)) keepPlaces(state, tx, working);
   return working;
+}
+/** Keeps how the norm reads and what it turns on, where either is another than was kept last. */
+function keepTurned(state: State, tx: Transaction, working: Working, at: Instant): void {
+  const { pair, project } = working.pair;
+  const [outcome, documents] = [outcomeOf(working), written([...new Set(bearingOnAny(working))].sort())];
+  const last = state.row(sql`SELECT outcome, documents FROM ${TURNED} WHERE pair = ${pair} ORDER BY n DESC LIMIT 1`);
+  if (last === null || last.outcome !== outcome || last.documents !== documents)
+    runIn(
+      tx,
+      sql`INSERT INTO ${TURNED} (project, pair, outcome, documents, from_at) VALUES (${project}, ${pair}, ${outcome}, ${documents}, ${at})`,
+    );
 }
 /** Notes how things stand before an act changes them, of one that was held already: of one named here for the first time
  *  nothing was stated before. */
