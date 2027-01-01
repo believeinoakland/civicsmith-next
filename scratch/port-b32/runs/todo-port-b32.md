@@ -86,3 +86,4 @@
 - 21:30 #32 (session_01RAN5eoYkSUVUS6JebrWp4T) began: check READY, scratch taken over, tree /home/user/sm-b31-after stands.
 - 21:31 TWO NOTICES RAISED (ui/shell AskedRead; intake/interpretation interpretCited). ARCH #46: its workers answer the cases blind, NOT mine (mine stopped, nothing written); words unsettled until it writes; reset is 5 January 18:00 UTC by the sessions' record, nothing else begun before. At the settled head: its commit to Arch, "For the folds" with who still owes.
 - 21:32 BUILDER (e)-(g) going in /home/user/sm-b31-after by p19/b32-sorted/build.md; words, VERSION 3, pins LAST, after Arch's line. THEN: one reader of (a)-(g) and the whole message; head to Arch; main in; suites once; landing.
+- 21:33 WORDS SETTLED by Arch #46 (blind: 16 of 19 as the key, 3 harmless; none wrongly marked). Builder told; a self-contradicting line in differ or marked must both read well. Cases: claude/arch46-scratch scratch/arch46/blind1415, for the reader.
