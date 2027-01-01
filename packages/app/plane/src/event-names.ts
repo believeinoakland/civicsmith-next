@@ -95,8 +95,10 @@ function renamed<T>(value: T, name: (id: string) => string, stands: EventNames["
 }
 
 /** Puts both ways round what answers a request: an id in its arguments or its object, and every one in the answer, a
- *  refusal's too. The caller is admitted once more, and only where an event is named. Where that is refused after the act,
- *  that refusal is the answer, since the other would name what they may not know. */
+ *  refusal's too. The caller is admitted for it once, before the request is served, whether or not it names an event: what
+ *  they are answered was made in that sight, so that each event in it has a name there, also where the act itself, or
+ *  another meanwhile, took some of it from them; and no act that was done is answered as refused. What joined or parted
+ *  two events by then, the act too, is told by these names, which read the events anew. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
@@ -106,18 +108,20 @@ export const byKnownIds =
     readonly serve: (request: DoorRequest) => Promise<Said>;
   }) =>
   async (request: DoorRequest): Promise<Said | { readonly ok: false; readonly code: Unadmitted }> => {
-    const { args, target, credential } = request;
-    const asking = everyId([args, target]).size > 0 ? await given.admit(credential) : null;
-    // One that isn't admitted is refused by the door itself.
-    const { meant, stands } = asking?.ok ? asking.value : { meant: null, stands: () => false };
-    const asked =
-      meant === null
-        ? request
-        : { ...request, args: renamed(args, meant, stands), target: renamed(target, meant, stands) };
-    const said = await given.serve(asked);
-    if (everyId(said).size === 0) return said;
-    const names = asking?.ok ? asking : await given.admit(credential);
-    return names.ok ? renamed(said, names.value.told, names.value.stands) : names;
+    const names = await given.admit(request.credential);
+    if (!names.ok) {
+      // The door itself refuses one that isn't admitted, and names no event to them.
+      const refused = await given.serve(request);
+      return everyId(refused).size === 0 ? refused : names;
+    }
+    const { told, meant, stands } = names.value;
+    const { args, target } = request;
+    const said = await given.serve({
+      ...request,
+      args: renamed(args, meant, stands),
+      target: renamed(target, meant, stands),
+    });
+    return renamed(said, told, stands);
   };
 
 /** The door of every op, for the interface and the assistant alike. */
