@@ -2,7 +2,7 @@
 // a draft's cite names, and whether a reader outside the team may be told of it. Each waits for nothing, and what it
 // can't tell may not be shown.
 
-import { contactCutter, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
+import { contactCutter, detailFinder, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { Id, Instant, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -161,11 +161,18 @@ type Cut = (text: string) => string;
 /** A number with no shape of a telephone's: seven digits or more, together or parted by blanks alone. In a table only the
  *  heading of its column may tell what it is, and a quotation brings none. */
 const BARE = /\p{Nd}(?:\p{Zs}*\p{Nd}){6,}/gu;
-/** Leaves out of words whatever has the form of a telephone number or a street address, and every bare number that may be
- *  a telephone's. */
+const EMAIL_LEFT_OUT = "[email address left out]";
+/** Leaves out of words whatever has the form of a telephone number, a street address or an e-mail address, and every bare
+ *  number that may be a telephone's. */
 export function cutByForm({ given }: State): Cut {
-  const cutter = contactCutter(given.jurisdiction().view);
-  return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
+  const { view } = given.jurisdiction();
+  const [cutter, find] = [contactCutter(view), detailFinder(view)];
+  // From the last to the first, so that what is cut moves none that is still to be.
+  const withoutEmails = (text: string): string =>
+    find(text)
+      .filter(({ is }) => is === "email")
+      .reduceRight((left, { from, to }) => left.slice(0, from) + EMAIL_LEFT_OUT + left.slice(to), text);
+  return (text) => cutter.cut(withoutEmails(text)).replace(BARE, PHONE_LEFT_OUT);
 }
 /** What stands in a copy for the words of a document of which none may be given. By how it begins `ui/case` tells that a
  *  rule's words are cut (`src/case-open.ts`). */
@@ -175,7 +182,7 @@ const NOTHING_GIVEN = "[not shown: this document may list private persons, and i
  *  for a rule is left out, and no calculation is given where one names it, nor a timeline where one gives the day of an
  *  event, its kind, how it stands or whom it concerns, of one left out of it too, nor then any such event. Of a duty that
  *  rests on one, or whose end one shows, it isn't said that its law ended, but only that something was left out. Of the
- *  words of a member that may repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
+ *  words of a member that may repeat it, every telephone number, street address and e-mail address is left out, and every bare number that may be a telephone's.
  *  They are cut too where that can't be told: while
  *  the part of the copy that shows them is unread, and where what shows them is something that the case doesn't carry,
  *  since nobody is ever asked to look through that. A case waits for that look, and a copy may be read before it. */

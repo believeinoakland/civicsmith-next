@@ -100,7 +100,7 @@
 // and the filing is owed again.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ContactFinder, ContactPlace } from "@civicsmith/found-jurisdictions";
+import type { ContactFinder, DetailPlace } from "@civicsmith/found-jurisdictions";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
@@ -707,10 +707,10 @@ export type CarriedCopyTold = {
   readonly unread: "all" | "part" | null;
 };
 
-/** A stretch of an entry's words that reads as a telephone number or a street address: which of the two, in which of
+/** A stretch of an entry's words that reads as a telephone number, a street address or an e-mail address: which, in which of
  *  its texts, `name` being whom it is from and `original` where anybody can get the original, and the words themselves. */
 export type ContactTold = {
-  readonly is: ContactPlace["is"];
+  readonly is: DetailPlace["is"];
   readonly in: "says" | "reason" | "summary" | "holder" | "name" | "origin" | "original";
   readonly words: string;
 };
@@ -741,9 +741,9 @@ export type ContactTold = {
  *  - `persons`, `truncated`: the persons in no public role whom the team's own words in it may name, whoever of the team
  *    wrote them, as a filing's summary, whom it is from or where it came from, and whether more were possible than were
  *    looked for. Whether what a sender wrote names one, the member who files it says (`slice/docket`), and it is barred;
- *  - `contacts`: where its words, but those quoted from an edition, read as a telephone number or a street address, by
- *    `found/jurisdictions`' `contactFinder`, and whether streets could be looked for. Words don't say whose they are,
- *    and the owner judges, since an office's may stand and no person's number or home address may. The address that a
+ *  - `contacts`: where its words, but those quoted from an edition, read as a telephone number, a street address or an e-mail address, by
+ *    `found/jurisdictions`' `detailFinder`, and whether streets could be looked for. Words don't say whose they are,
+ *    and the owner judges, since an office's may stand and no person's number, home address or e-mail address may. The address that a
  *    document was captured at, where nobody said otherwise where it came from, and that of its copy in a public
  *    archive are stated without what one stands in, unless it was public there (`addressKept` of `slice/renditions`),
  *    and aren't among them;

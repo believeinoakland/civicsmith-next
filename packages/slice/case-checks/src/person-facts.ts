@@ -1,4 +1,4 @@
-// What of a private person a case may tell in its own words: a home address or a telephone number, found by its form;
+// What of a private person a case may tell in its own words: a home, telephone or e-mail address, found by its form;
 // and their race, ethnicity, sex, age or the like, which no program reads in a sentence. So it is found where a
 // calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
 
@@ -54,7 +54,7 @@ const isCode = (text: string, path: readonly string[]): boolean =>
     path.at(-1) !== "name" &&
     /^-?\d+(?:\.\d+)?$/.test(text));
 
-/** Every telephone number and street address that stands in the case's own words, but those that a member said are an
+/** Every telephone number, street address and e-mail address that stands in the case's own words, but those that a member said are an
  *  office's or a place's. A document's words, quoted or as its title, are its own. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -86,7 +86,7 @@ export function nameTold(making: Making, one: Stated): string | null {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const insideTold = (making: Making, name: string): string =>
   freeIn(making, name) ??
-  "a file whose name isn't given here, since a street address or a telephone number stands in it";
+  "a file whose name isn't given here, since a street address, a telephone number or an email address stands in it";
 /** An address as the case may give it, of which nothing says that it is open to anybody: without what such a number or
  *  address stands in. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

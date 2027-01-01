@@ -26,7 +26,7 @@ export const Cases = casesObject({
     const [one] = made.evidence.facts.materials ?? assert.fail(wants(made).join(", "));
     const author = one?.author ?? assert.fail("no author");
     const kept =
-      "https://files.example (the rest of this address isn't given here, since a street address or a telephone number stands in it)";
+      "https://files.example (the rest of this address isn't given here, since a street address, a telephone number or an email address stands in it)";
     assert.equal(
       "basis" in author && author.basis,
       `Its site showed what others supplied too, so who wrote it is not settled: ${kept}, cdn.example.`,

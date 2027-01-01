@@ -77,7 +77,7 @@ export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     person_facts: "Facts about people that this case gives",
     person_fact: "Which fact",
     beside: "Why they are named beside such a fact",
-    offices: "Phone numbers and addresses of offices",
+    offices: "Phone numbers, street addresses and email addresses of offices",
     to: "Whom it is addressed to",
     for: "What it is for",
     what: "What is left out",

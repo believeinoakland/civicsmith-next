@@ -124,7 +124,7 @@ export const privateSite = (address: string): string | null =>
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function addressKept(address: string, holds: (text: string) => boolean): string {
   const site = /^https?:\/\/[^/?#]+/i.exec(address)?.[0].replace(/\/\/[^/]*@/, "//") ?? "";
-  const why = "a street address or a telephone number stands in it";
+  const why = "a street address, a telephone number or an email address stands in it";
   return site === "" || holds(site)
     ? `An address of the web that isn't given here, since ${why}`
     : `${site} (the rest of this address isn't given here, since ${why})`;

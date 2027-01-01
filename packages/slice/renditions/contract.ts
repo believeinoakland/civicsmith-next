@@ -883,7 +883,7 @@ export const isWebAddress: (words: string) => boolean = isWebAddressImpl;
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export const privateSite: (address: string) => string | null = privateSiteImpl;
 
-/** Takes a web address in which a street address or a telephone number stands, and what tells whether one stands in a
+/** Takes a web address in which a street address, a telephone number or an e-mail address stands, and what tells whether one stands in a
  *  text, and returns the words that a publication gives in its place: its site, unless that holds it too, and that the
  *  rest isn't given, and why. Whether the address may be given whole is for the caller to ask (`isCalledOpenly`). */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
