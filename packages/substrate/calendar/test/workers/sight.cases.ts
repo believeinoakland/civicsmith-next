@@ -714,7 +714,7 @@ export const Cases = casesObject({
     assert.deepEqual(
       kept.map((one) => [one.item, one.takenOut !== null]),
       [
-        [first.id, true],
+        [second.id, true],
         [second.id, true],
       ],
     );

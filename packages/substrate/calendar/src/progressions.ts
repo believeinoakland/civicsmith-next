@@ -27,10 +27,9 @@ import {
 } from "@civicsmith/substrate-entities";
 import {
   dateGiven,
+  type Event,
   eventForAct,
   eventGrade,
-  eventListed,
-  eventWithdrawn,
   isDayUnfound,
   noHypothesisCited,
   type TeamTime,
@@ -65,6 +64,7 @@ import {
 import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { isOpenPlacing, isWithdrawn, placedAs, placingSeen, seenAs, standsAs, writtenAs } from "./placed.ts";
 import { basisRemoved, itemRemoved, oneEach } from "./removed.ts";
 import {
   boundIn,
@@ -392,7 +392,7 @@ function documentGrades(state: CalendarState, ctx: CallContext, entity: EntityId
   return new Map(strongest.ok ? strongest.value.documents.map((doc) => [doc.document, doc.strongest.grade]) : []);
 }
 
-/** An item as the call may see it, an event by the id it stands under; or `null` for an event or a document it may not
+/** An item as the call may see it, an event by the id it stands under (`view`); or `null` for an event or a document it may not
  *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise; and a day
  *  that the passage cited for it was found not to give times nothing, so that nobody is overdue by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -400,10 +400,10 @@ function placedItem(
   state: CalendarState,
   ctx: CallContext,
   item: string,
+  view: Event | null,
   grades: () => ReadonlyMap<string, Grade>,
 ): PlacedItem | null {
   if (eventIdOf(item) !== null) {
-    const view = eventListed(state.time, ctx, item as Id<string>);
     if (view === null) return null;
     return {
       id: view.id,
@@ -418,23 +418,6 @@ function placedItem(
   const grade = grades().get(item) ?? { scale: "connection", letter: null };
   return { id: item, when: null, canceled: false, putOff: false, grade, removed: [] };
 }
-
-/** The id an item stands under now, the event's or the document's, or `null` where the call may not see it: what may be
- *  placed. */
-function seenAs(state: CalendarState, ctx: CallContext, item: string): Id<string> | null {
-  if (eventIdOf(item) !== null) return eventListed(state.time, ctx, item as Id<string>)?.id ?? null;
-  return state.sees(ctx, item) ? (item as Id<string>) : null;
-}
-
-/** Whether an item is an event of which what the call saw was withdrawn. */
-const isWithdrawn = (state: CalendarState, ctx: CallContext, item: string): boolean =>
-  eventIdOf(item) !== null && eventWithdrawn(state.time, ctx, item).length > 0;
-
-/** The same id, and that of an event of which what the call saw was withdrawn, which was placed all the same: the stage
- *  isn't called empty for that, and a member can take it out. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export const standsAs = (state: CalendarState, ctx: CallContext, item: string): Id<string> | null =>
-  seenAs(state, ctx, item) ?? (isWithdrawn(state, ctx, item) ? (item as Id<string>) : null);
 
 /** The event an identifier names by an act's old id made its alias, by the id it stands under; or `null`. An id of an
  *  event's own form is answered by time itself. */
@@ -559,7 +542,10 @@ function readStages(
   for (const row of state.rows(
     sql`SELECT stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   )) {
-    const item = placedItem(state, ctx, text(row.item), grades);
+    // Of a placing that the call isn't told of nothing is said: neither that something stands there nor that it went.
+    const { isTold, event } = placingSeen(state, ctx, row);
+    if (!isTold) continue;
+    const item = placedItem(state, ctx, text(row.item), event, grades);
     if (item === null) {
       const went = itemRemoved(state, ctx, row);
       if (went.length > 0) gone.set(text(row.stage), [...(gone.get(text(row.stage)) ?? []), ...went]);
@@ -734,28 +720,22 @@ export function instanceOf(
   };
 }
 
-/** Whether an item is open to the whole team, or was till what was open of it was withdrawn: either way nobody reads the
- *  stage it stands in overdue. */
-// canon:m3nb22 — A count is a disclosure
-export const isOpen = (team: TeamTime, item: Id<string>): boolean =>
-  eventIdOf(item) === null ? team.document(item) !== null : team.event(item) !== null || team.withdrawn(item);
-
 /** The stages of an instance that no call can read overdue, given time as the whole team may see it: whoever sees more
  *  sees at least what holds the stage, or one after it, or the exception document recorded for it. */
 // canon:m3nb22 — A count is a disclosure
 export function settledStages(
   state: CalendarState,
+  ctx: CallContext,
   team: TeamTime,
   def: Definition,
   entity: EntityId,
 ): readonly string[] {
-  const open = (item: Id<string>) => isOpen(team, item);
   const held = new Set(
     state
       .rows(
-        sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+        sql`SELECT stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
       )
-      .filter(({ item }) => open(text(item) as Id<string>))
+      .filter((row) => isOpenPlacing(state, ctx, team, row))
       .map((row) => text(row.stage)),
   );
   const excused = new Set(
@@ -778,9 +758,11 @@ export function followed(state: CalendarState, ctx: CallContext, def: Definition
 
 /** Places an event or a document in a stage of the instance following the entity, as the member's act; the same item
  *  placed again is answered, not held twice, and an entity of a kind the definition does not follow is refused as an
- *  argument not of its type. The row keeps the item as it was named, and every read takes an event by the id it stands
- *  under. A stage is full of what the call may see, and never for an item it may not. Its number is
- *  the next after every placing made, those taken out again among them, so that the order placed is never lost. */
+ *  argument not of its type. The row keeps an event by the id that the caller knows it by (`writtenAs`), and every read
+ *  takes it by the id it stands under. A stage is full of what the call is told of, and never for a placing it isn't; so
+ *  one item may stand in it by two rows, and nothing but what is asked here, in one stretch with the writing, keeps a
+ *  member from placing it twice. Its number is the next after every placing made, those taken out again among them, so
+ *  that the order placed is never lost. */
 // canon:1t7tht — An instance is assembled by following one entity
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 export async function placeInStageRun(
@@ -825,16 +807,16 @@ export async function placeInStageRun(
   if (!fence.ok) return fence;
   const held = state
     .rows(
-      sql`SELECT item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
+      sql`SELECT item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
     )
-    .flatMap((row) => seenAs(state, ctx, text(row.item)) ?? []);
+    .flatMap((row) => placedAs(state, ctx, row) ?? []);
   if (!held.includes(placed)) {
     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
-    const at = state.now();
+    const { id, at } = writtenAs(state, ctx, item);
     const done = inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${at} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
+        sql`INSERT INTO ${PLACEMENT} (seq, counted, progression, entity, stage, item, reason, author, made_at) SELECT n, n, ${def.key}, ${entity}, ${stage.key}, ${id}, ${reason}, ${ctx.caller}, ${at} FROM (SELECT coalesce(max(seq), 0) + 1 AS n FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT}))`,
       );
       tell(tx, at, def.key, { did: "placed", entity, stage: stage.key });
       return accept(true);
@@ -969,11 +951,11 @@ export async function instancesForRun(
   const [fromEntity, fromProgression] = after === null ? [null, null] : after.split("|");
   const followedIn = new Map<string, { entity: EntityId; progression: string; key: string }>();
   for (const row of state.rows(
-    sql`SELECT entity, progression, item FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) AND (${after} IS NULL OR (entity, progression) > (${fromEntity}, ${fromProgression})) ORDER BY entity, progression`,
+    sql`SELECT entity, progression, item, made_at FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) AND (${after} IS NULL OR (entity, progression) > (${fromEntity}, ${fromProgression})) ORDER BY entity, progression`,
   )) {
     const key = `${text(row.entity)}|${text(row.progression)}`;
     if (followedIn.has(key)) continue;
-    if (standsAs(state, ctx, text(row.item)) === null) continue;
+    if (placedAs(state, ctx, row) === null) continue;
     followedIn.set(key, { entity: text(row.entity) as EntityId, progression: text(row.progression), key });
   }
   const pairs = [...followedIn.values()];

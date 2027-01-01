@@ -18,6 +18,7 @@ import type { LateStageAsked, LateStageCase, LateStageCount, LateStageMeasure } 
 import { entityHeld } from "./acts.ts";
 import { zoneGoverned } from "./local-facts.ts";
 import { accept, refuse } from "./outcome.ts";
+import { isOpenPlacing } from "./placed.ts";
 import { definition, followed, latestOf, stageDue } from "./progressions.ts";
 import { idText, text } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
@@ -171,7 +172,9 @@ function bears(state: CalendarState, one: Case, asked: Judged, today: string): L
  *  presupposed, a case or not; where that holds several, or where the event it names is no case, to none, since what
  *  concerns another meeting says nothing of this one. None is late in an instance of which something placed in the late
  *  stage was withdrawn, as the whole team saw it: that can't be told, until a member takes it out. One withdrawn from the
- *  stage presupposed still counts for how many that held, so that nothing comes to belong to another for it. */
+ *  stage presupposed still counts for how many that held, so that nothing comes to belong to another for it. Only a placing
+ *  open to the whole team counts for anything (`isOpenPlacing`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -185,9 +188,10 @@ function casesOf(
   const zone = zoneGoverned(state) ?? "UTC";
   const now = localDay(instantAt(Date.parse(asOf), "second"), zone);
   if (typeof now !== "string") return null;
-  const rows = state.rows(
-    sql`SELECT entity, stage, item FROM ${PLACEMENT} WHERE progression = ${asked.progression} AND (${asked.entity} IS NULL OR entity = ${asked.entity}) AND stage IN (SELECT value FROM json_each(${canonicalJson([asked.stage, asked.presupposed])})) ORDER BY entity, seq`,
+  const held = state.rows(
+    sql`SELECT entity, stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${asked.progression} AND (${asked.entity} IS NULL OR entity = ${asked.entity}) AND stage IN (SELECT value FROM json_each(${canonicalJson([asked.stage, asked.presupposed])})) ORDER BY entity, seq`,
   );
+  const rows = held.filter((row) => isOpenPlacing(state, ctx, team, row));
   const cases = new Map<string, Case | null>();
   let counted = 0;
   const instances = new Map<
