@@ -1,0 +1,4 @@
+const ann=await who("ann"), ben=await who("ben"); const p=ann.page.locator("main");
+await ann.go(M); await near(ann,"Say who gave it","certificate-2026"); 
+for (const [w,d] of [["",""],["@ben","2026-09-03"],["the Town Clerk's office","2026-08-20"],["the Town Clerk's office","2027-03-01"],["the Town Clerk's office","2026-09-03"]]){ if(!(await p.getByLabel("From whom").count())){say("TAKEN before",w,d);break;} await ann.fill("From whom",w); await ann.fill("On what day",d); await btn(ann,"Say who gave your team this paper"); await slow(ann,1200); say("=",w,d); await grep(ann,/Refused|Say from whom|Say on/g,20,300,2); }
+await slow(ann,2000); await cut(ann,"How your team got this paper","Bring a passage",700); say("queue"); await ben.go("/app/queue"); await main(ben,"",2500); await links(ben,/matter/);

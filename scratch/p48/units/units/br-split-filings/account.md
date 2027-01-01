@@ -32,3 +32,19 @@ Every other sentence is in one of the two word for word; the rules "the day of a
 ## The office in a statement (nwrncrcn1)
 Alike: a letter and a packet (one function), and the act's line of a case (`thingCalled`, the same numbers of `actNamed`).
 Not alike: the statement in a case (`stateRule` of slice/case-facts, given the label by slice/success-records src/stating.ts:192, held again by slice/case-judging and tool/case-checker) and on a determination's page (slice/determinations src/saying.ts) say the name alone. To change the case's would change what signed cases are checked by, so it wasn't done here.
+
+## The statement, every place by the types (after Arch's word of 1 January, 12:53)
+| Place | How it goes on |
+|---|---|
+| slice/success-records src/ruling.ts `ruled`, the one caller of `stateRule` for a case (stating.ts, left-out.ts, for-cases.ts come by it) | gives `thingCalled` of `act.office` and `act.named.office.numbers`; `binding.body` stays the name |
+| slice/case-facts `stateRule`, `civicsmithSays`, `thingCalled` | unchanged; the office is given to them in words |
+| slice/case-judging src/rules.ts `isStatedSo` (preparing, signing, publishing, importing, the checker) | either form |
+| tool/case-checker src/rules.ts `agrees`; src/specification.ts | either form; told |
+| slice/case-document (page, `againstOfficeStated`, evidence) | shows `says` as it stands; the office beside it had the numbers already (`officeCalled`) |
+| slice/case-checks: cut-rules.ts | `says` is cut whole where the act is cut, and the act is where the office's number was read in an unlooked paper (`actsFrom`): holds for the number in `says` |
+| slice/case-checks moved.ts, slice/success-records moved.ts, slice/determinations `markOf` | compare marks and `act.named`, never `says` |
+| slice/success-records earlier.ts, slice/case-document before.ts (next edition) | compare what each rule reads, and its part |
+| slice/case-signing, slice/publication, slice/public-read | carry the signed text; judge by slice/case-judging |
+| ui/case, ui/published, ui/matter, ui/ai | show it as given |
+| slice/determinations src/saying.ts (the page) | `officeTold`, by what the reader sees |
+| slice/use-counts | another statement, of a policy; not touched |

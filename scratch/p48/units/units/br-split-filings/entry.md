@@ -20,3 +20,8 @@ Until it is folded, `canon package-keys packages/slice/filing-facts` answers "no
 Of both: mvz62j, g65vv8, extqfz, 33kt9c, bwetvc, 7tkt9r.
 `slice/filings` alone, as today: 9sq2hv, 1qqb0q, qjcerb, tanrdb, 5azazj, mnvwe4, 14xb01, n32n8k, fbybmj, rdj7v6, v0sc9r.
 Of g137f4's list today, cited by the code of neither: xcm3zz, 07m27g, hch085, hpvkta. 07m27g (Evidence grades and venues) and hpvkta (The check against the record) belong with `slice/filing-facts` by their subject.
+
+## A clause for s4een1 (rule), by nwrncrcn1
+
+After "...as far as the team's record holds them:" and its list, as a paragraph of its own:
+"Wherever Civicsmith states what the evidence shows, in a letter, a packet, a case or on a team's page, it names the office by its name and its published numbers, so that it is no other office of that name. Outside the team a number is given only where the paper that gives it may go there; on a team's page, to whoever sees that paper. A case that was signed by the office's name alone is read as it was signed."

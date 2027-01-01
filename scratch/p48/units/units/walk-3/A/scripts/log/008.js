@@ -1,0 +1,2 @@
+const ann=await who("ann"); 
+await ann.go(C); await slow(ann,2500); await cut(ann,"RULES IT SETS","WHAT THIS CASE SAYS",2500); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",1500); await cut(ann,"DOCUMENTS IT CARRIES","HOW MEMBERS",1200); await cut(ann,"WHAT THIS CASE SAYS","Add to it",600); await cut(ann,"FINDINGS AND THEIR ROLES","WHAT THE RECORD",800); say((await txt(ann)).match(/\b[A-Z][A-Z' ]{8,}\b/g).join("; "));
