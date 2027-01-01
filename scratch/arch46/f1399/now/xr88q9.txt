@@ -1,0 +1,16 @@
+(node:10946) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+xr88q9  rule · settled   What Civicsmith filled into a letter from a document goes once that document is expunged
+  in: The work › Action › Preparing and sending › Sending
+  | Once a document is expunged, each blank of a letter that Civicsmith filled with a passage of it is emptied. In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. Where that copy is a scan too poor to tell whether the passage still stands in it, the scan goes, and the letter's approved words without the passage take its place, with the same note and day. The fingerprint of the letter as it was sent stays, so that the team can prove whether a copy shown to it is the letter that was sent. Once a passage has gone from it, the letter as it was sent isn't kept when it is brought in again: the member is told that it is the letter the team sent, and is shown the team's copy without the passage. Where that letter is limited to some projects, this goes for a member who can see it, whichever projects they name for the file. For one who can't, the file is kept as any new file is, and nothing is said of the letter; and so is a file that comes inside an archive or a register, or that Civicsmith fetches. A copy that differs from it by a single byte isn't recognized, and is kept.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → ej45e4 A member sends by the venue's own means, and records the sending with the bytes sent
+  see → 7jqj2r An expunging reaches live state and what comes after, not past editions
+  see → 0c0fxw Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  see ← 1kgn89 A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
+  see ← qx9bnd An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  group hch085 Sending:  Nothing leaves by a system path: a member approves and sends by the venue's own means, and everything sent carries the team's stamp, identity and stake.
+  last change: czvsh8c24 2026-12-28 (delegated) Harvest map §6 item 1105 (Bob, 27 December 2026, "As recommended." on qvd0sm1xw): a short passage goes from a sent letter only where Civicsmith filled it in, and the member is told.

@@ -1,0 +1,12 @@
+(node:10892) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+z5zsfd  rule · settled   When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  in: The work › Understanding › Re-evaluation
+  | When something a finding rests on changes, the system says which findings are affected and how. It changes nothing itself.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → g4d7xr Derived things inform; authored acts bind
+  group 084ybc Re-evaluation:  The obligation raised on a finding when something it rests on changes: the system says what is affected, and a member re-evaluates. The cascade that flags dependents is in Common ground › The record › One write path and its checks.
+  last change: c2h8ftp9f 2026-12-19 (delegated) Population wave 2: spec 08, rules 141-147 (re-evaluation), into The work › Understanding › Re-evaluation

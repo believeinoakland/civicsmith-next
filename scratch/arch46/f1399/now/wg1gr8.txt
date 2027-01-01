@@ -1,0 +1,19 @@
+(node:11085) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+wg1gr8  rule · settled   The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  in: The work › Publication and import › The case document › What the case document states
+  | The case document states the timeline of its findings, fixed at signing. Each item shows its source. "What they did" and "what we did" are never mixed. An event is told only where the case's own documents state its day, its kind, how it stands and whom it concerns.
+  | 
+  | The owners may leave a dated event out of it before signing, anew for each edition, and are shown first which bear on a claim. One that bears on a claim of the case is evidence that belongs to it, and is named as left out. One that bears on none needs no mention.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 2jr8tk A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
+  see → nw5e3w A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+  see → q0306b Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  meets ← 1xppq4 Case
+  meets ← e9kx2j Timeline
+  see ← v6yft8 The two lanes are never interleaved as one
+  group m61k20 What the case document states:  The contents of the signed case document, what it says where the record cannot answer, and how an older document is read.
+  last change: cpxfg2dma 2026-12-30 (delegated) Harvest map §6 item 1269 (a session, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1318. It carries out Bob's items 1089 and 1112 and the session's 1111: a case says that the law behind a duty it cites had ended, and its owners may leave an event out of the timeline.

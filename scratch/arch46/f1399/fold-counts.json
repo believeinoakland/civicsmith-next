@@ -1,0 +1,53 @@
+{
+ "reason": "Harvest map §6 item 1399: a small number of people by race, ethnicity, sex, age or the like in a letter or a case, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1399",
+ "owes": {
+  "rh116q": [],
+  "6mfsp9": [],
+  "ew2jnz": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "rh116q",
+   "body": "In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as \"fewer than ten\". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.\n\nPeople alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.\n\nWhere this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.\n\nA letter or a filing isn't approved while a sentence, however it is marked, says a number from one to nine and cites something that rests, or ever rested, on a count by such a column over a list that Civicsmith doesn't know to have been public, or of which that can't be told, as of a workbook. So a small number of something else is refused over such a cite too. No reason lets it stand. The member writes \"fewer than ten\", gives a wider group, has the count made from a list that was public, or cites for another number only what shows that. Where the list was public, such a number may stand. What the approver can't see beneath a cite is told only as something withheld, and the letter can't be approved by them; but where no page tells them even that, such a number passes, and nobody is told.\n\nNot found are: a number in a sentence that cites nothing; one that follows from two larger ones, as from \"12 of 14\"; one in quotation marks, or written out in another language than English; what a published case, or another team's that was accepted, already states; and a column whose heading doesn't say that it is about people. (Not built yet: a list sent whole as an exhibit of a letter, and a packet's own words, aren't looked at.)\n\nHow often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.",
+   "note": "\"4 Black applicants were refused\", counted in a list that was never public, went out in a letter and in a case. The entry spoke of comparisons by Civicsmith alone. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "rh116q",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "link",
+   "src": "rh116q",
+   "rel": "see",
+   "dst": "6mfsp9"
+  },
+  {
+   "op": "edit",
+   "key": "6mfsp9",
+   "body": "Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. A person's home address or phone number that it prints stays in sight there too.\n\nWhere it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, by a fingerprint sealed with a secret that the team keeps, with nothing quoted from it. Nothing is worked out from it for the case: no figure, no event and no outcome of a rule. No finding rests on it alone, and a standard beside it isn't counted as other evidence. A case that does more with it is refused. So is any figure, however large, of a calculation that goes by such a column of a list, where the case calls that fact material and a document that it was counted in isn't known to have been public; whether the list was said to list private persons doesn't matter then. The refusal names the ways on: say where anybody can get the list, use one that was public, or count without the column. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as such a list.\n\nA document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it.\n\nCivicsmith itself finds this only of what the team's copy fetched without signing in, at an address it keeps whole, or what came so in an archive file or with a page. It stays so when the page is gone. A link that holds a key, or by which somebody shares a file of theirs, doesn't show it by itself, since perhaps only those who were given it can find it.\n\nWhere a document isn't found so, the member who prepares the case may say where anybody can get it: a web address, or an office that gives it to anybody who asks. It then counts as public. Civicsmith checks neither, and the case's owners are shown each such document before they sign, with who said it and where. Until then it counts as not public, and whoever looks through it says whether it lists private persons so. Nothing is preselected, no program guesses, and without an answer the look isn't kept. In a review copy nothing is quoted from a document of the case that wasn't public until a member has looked through it.\n\nA photo or a scan of such a list counts as one. Whoever checks a photo that wasn't public says whether it shows one, or where anybody can get it.\n\nOn a case's docket too, whoever files or brings a document may say where anybody can get it, and an owner is told who said so, and where, before they sign. On that word alone it goes with every person's home address and phone number that it prints covered, and the docket tells where anybody can get the original, and never who said so. Whoever files or brings the document is asked too what stands in it of anyone's home, and until they answer it waits. There they stay in sight only where Civicsmith itself finds that the document was public.",
+   "note": "Whoever answered \"no\" to whether a list tells of private persons let a count by race of a list that was never public into the case. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "6mfsp9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "edit",
+   "key": "ew2jnz",
+   "body": "A person's race, gender, ethnicity, sex, age or the like is given in a published case where it is material to the case. Where it isn't, the case doesn't mention it, and a case may mention none of them. This is about what the case itself says. A document that was public travels with such facts as they stand in it.\n\nThe member who prepares the case says of each such fact that it is material, why, and to which of its findings, one at least. The published case gives the reason. The assistant may propose it, and neither it nor Civicsmith settles it. Until a member says so, the fact counts as not material.\n\nWhat the case itself says is what members wrote or named in it: its title, claims, account, statements, reasons and captions, what the team says of a document, and a calculation's question, terms and columns. Quotations, documents' titles, registers' rows and rules' texts are the record's.\n\nNo word in a sentence is refused or flagged. The owners of every case are shown which facts are called material, or that none is, and are asked to read its words, captions and quotations for others. A calculation that goes by a column whose heading reads as such a fact holds the case back until a member calls the fact material, or an owner says that nothing there tells such a fact about anybody. So it is where the column came in from another table joined to it, or through another calculation.",
+   "note": "Of a column that came in by a join, or through another calculation, no owner was asked. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "ew2jnz",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  }
+ ]
+}

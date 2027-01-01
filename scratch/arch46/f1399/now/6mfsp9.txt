@@ -1,0 +1,33 @@
+(node:11052) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+6mfsp9  rule · settled   A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  in: The dimensions › Organizations and people › Naming people in a published case › What a published case carries about people
+  why: What anybody can read already isn't protected by hiding it in a case, and a reader can check the evidence as it stands. What was never public would be made so by the case.
+  | Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. A person's home address or phone number that it prints stays in sight there too.
+  | 
+  | Where it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, by a fingerprint sealed with a secret that the team keeps, with nothing quoted from it. Nothing is worked out from it for the case: no figure, no event and no outcome of a rule. No finding rests on it alone, and a standard beside it isn't counted as other evidence. A case that does more with it is refused. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as such a list.
+  | 
+  | A document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it.
+  | 
+  | Civicsmith itself finds this only of what the team's copy fetched without signing in, at an address it keeps whole, or what came so in an archive file or with a page. It stays so when the page is gone. A link that holds a key, or by which somebody shares a file of theirs, doesn't show it by itself, since perhaps only those who were given it can find it.
+  | 
+  | Where a document isn't found so, the member who prepares the case may say where anybody can get it: a web address, or an office that gives it to anybody who asks. It then counts as public. Civicsmith checks neither, and the case's owners are shown each such document before they sign, with who said it and where. Until then it counts as not public, and whoever looks through it says whether it lists private persons so. Nothing is preselected, no program guesses, and without an answer the look isn't kept. In a review copy nothing is quoted from a document of the case that wasn't public until a member has looked through it.
+  | 
+  | A photo or a scan of such a list counts as one. Whoever checks a photo that wasn't public says whether it shows one, or where anybody can get it.
+  | 
+  | On a case's docket too, whoever files or brings a document may say where anybody can get it, and an owner is told who said so, and where, before they sign. On that word alone it goes with every person's home address and phone number that it prints covered, and the docket tells where anybody can get the original, and never who said so. Whoever files or brings the document is asked too what stands in it of anyone's home, and until they answer it waits. There they stay in sight only where Civicsmith itself finds that the document was public.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 23w6jr A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  see → wg6dga Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  see → vdyj3p The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  see → 8rmqvz The unredacted original stays in the team as it is, and only the redacted copy leaves
+  see → rjqgja What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  implements ← ks0v6g `slice/docket-documents`: whether a document may go out on a published case's docket, and in which copy
+  see ← ew2jnz A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  see ← 2d7jtz A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  group vsa5rk What a published case carries about people: A case names people by what the evidence shows, and the documents it rests on stand as they are; the filter is on Civicsmith's own voice, not on the record. The documents a case relies on, overlaps and harmed persons in a published case, whose voice the rule on naming individuals binds, and third parties' names and words.
+  last change: cvrk78w81 2027-01-01 (delegated) Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in the pull request of claude/br-case-holds: what a case says of its papers and whose word it rests on. It carries out Bob's items 1099, 1158, 1300 and 1348.

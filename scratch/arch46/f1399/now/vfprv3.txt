@@ -1,0 +1,15 @@
+(node:10975) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+vfprv3  rule · settled   Each filing and communication is approved by the member who sends it, apart from recording the sending
+  in: The work › Action › Preparing and sending › Sending
+  | Each filing and communication is approved by the member who sends it, before it is sent. Approving is kept separate from recording the sending. No other person's approval is required. Only a member who can see everything the text rests on may approve and send it. One who can't is refused, and told that somebody who sees all of it can.
+  | 
+  | Before they approve, a member is told of each rule that the text states or names of which something that they may see, and not everyone in the project where that was determined, says otherwise, or leaves in doubt, whether it was in force or bound the office. It refuses nothing, and stands until the sending is recorded. Whoever may not see it is told nothing, and nothing records that anybody was told.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → kd939c Tools are advisory, transparent and optional
+  meets ← xqks2a Start and send
+  group hch085 Sending:  Nothing leaves by a system path: a member approves and sends by the venue's own means, and everything sent carries the team's stamp, identity and stake.
+  last change: ch60729rz 2026-12-31 (delegated) Harvest map §6 item 1335 (sessions, under Bob's delegation of technical questions, items 208 and 243, 31 December 2026; none of it his words), as built in pull request 1386: a provision entered wrongly can be withdrawn; whoever approves a letter (item 1318) or opens a counsel packet is told where something that they may see says otherwise of a rule in it; and a calculation is told as stale only while it reads otherwise.

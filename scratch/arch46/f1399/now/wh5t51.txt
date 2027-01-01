@@ -1,0 +1,13 @@
+(node:11019) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+wh5t51  rule · settled   A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+  in: The work › Action › The gate at the outward act › The check against the record
+  | A sentence the record does not support is pointed out. A statement of fact the record contradicts is not sent: the evidence check is final for statements of fact in any medium, and no member's act sends it anyway. A member's own words offered as opinion or as a question are never flagged, unless they say that an office or an official broke a rule.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → x4f8n3 A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+  see ← 33kt9c Every filing and communication gets the sentence-by-sentence check a case's account gets
+  group hpvkta The check against the record:  Every filing and communication gets the sentence-by-sentence check a case's account gets, and says what findings it rests on.
+  last change: ck5as2mep 2026-12-27 (delegated) Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.

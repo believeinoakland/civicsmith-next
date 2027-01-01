@@ -1,0 +1,14 @@
+(node:10964) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+0c0fxw  design · settled   Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  in: The work › Action › Preparing and sending › Sending
+  | A member chooses the act. Only then are a starting template and the procedure guide offered. A tier 1 or 2 filing is pre-filled from the record into a template version the preparer chooses, or into the member's own words, and every filled blank names its source. A blank is filled only from what every reader of the letter may see, and never from words a member wrote in a question, or in a determination that isn't published. The blank for what was done may be filled with a passage of a document that all of them may see. What wasn't filled is shown among the points to look at, and the member writes it in. The text is checked against the record, and sentences that read as assertions are pointed out. A member approves. The member sends by the venue's own means and then records the sending, with the bytes sent.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets ← ktjrgt Request records
+  meets ← xqks2a Start and send
+  see ← xr88q9 What Civicsmith filled into a letter from a document goes once that document is expunged
+  group hch085 Sending:  Nothing leaves by a system path: a member approves and sends by the venue's own means, and everything sent carries the team's stamp, identity and stake.
+  last change: c601zmce7 2026-12-26 (delegated) Harvest map §6 item 899 (Bob, 26 December 2026, "option 2" on qnje2dew5): Civicsmith may fill a letter's blank for what was done with a passage of a document, and removing the document empties the letters that quote it.

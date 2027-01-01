@@ -1,0 +1,23 @@
+(node:11030) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+1ps0f1  rule · settled   Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  in: The work › Publication and import › Preparing and checking a case › The checks before signing
+  | A publisher may edit everything that is proposed for a case. Before signing, Civicsmith goes through the text as it then stands. It refuses a statement marked as fact that no evidence supports, and shows each opinion that seems to make a claim, and each sentence marked as fact that seems to judge or to ask something in its own words. It shows too each statement on a rule's open words that seems to say what somebody knew, wanted or hid, or what the rule is for, which it may only quote. The publisher corrects the text, or confirms how it is marked, and only then signs. Any later edit starts the review again. It is asked of every case, one without an opinion too.
+  | 
+  | An opinion that Civicsmith only suspects of making a claim isn't refused for that: the publisher's confirmation settles it. One that says somebody broke or followed a rule, or that calls a person or an office corrupt, a liar or the like, is refused, and so is a reviewer's comment that says it. No check finds every claim put as an opinion, and Civicsmith says so where the publisher confirms. No second member's confirmation is needed.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → kd939c Tools are advisory, transparent and optional
+  see → x4f8n3 A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+  see → c02xkd A member's own words never say whether an office or an official followed a rule
+  see → c5ryvs A published case holds two kinds of content, each marked as what it is: what is based on facts, and opinion
+  implements ← 2cpmkk `slice/case-judging`: the checks of a case and of its sentences
+  implements ← h0j44b `ui/case`: the screens by which a project prepares and publishes a case, and meets another team's
+  meets ← cg6zej Publication ceremony
+  see ← v7pe58 A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole
+  see ← brt1ka Before publication every sentence of the account is checked against the evidence it cites
+  see ← tngehn The publishing ceremony, from a concluded finding to a published edition
+  group 36t8tj The checks before signing:  The publication checks run in full before the first step of signing, so an owner learns of a blocker before beginning. Several are stated where their subject lives: a hunch cleared (Common ground › The record › Hunches and declared bias), the bar, the case's statements about itself and its account, a person named, an unresolved contradiction disclosed (The work › Understanding).
+  last change: c5dj4ag6r 2027-01-01 (delegated) Harvest map §6 item 1392, as built in the pull request of that item: cover names kept apart from handles and locked in a team's copy; a cover given to a member who has none; the look for addresses and telephone numbers on a docket; what an owner is told before a deletion; what goes with a paper while a hold stands; and the entries beside those on words that accuse. Technical readings of the session under Bob's delegation, but for the words that accuse, decided while he is away.

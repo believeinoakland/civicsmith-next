@@ -1,0 +1,15 @@
+(node:10754) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+5zc3q9  rule · settled   A docket entry is taken back by a later entry with a reason, never deleted
+  in: The work › Publication and import › After publication › What the docket must list, and how it travels
+  | An entry is taken back by a later entry with a reason. It is never deleted.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← h8z6wy A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+  see ← 693q64 A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+  see ← mtb4xp A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+  see ← w6n9eb History is the record: nothing on screen implies deletion where the system corrects by adding
+  group r23y9v What the docket must list, and how it travels:  The first shelf's required core, who files and who places an entry in public, how an outside response is captured and shown, and how the docket reaches readers and citing teams.
+  last change: cetbtrsc7 2026-12-19 (delegated) Population wave 2: spec 13, rules 117-124 (the docket's required core, outside responses, and how the docket travels) and How it works: After publication, into The work › Publication and import

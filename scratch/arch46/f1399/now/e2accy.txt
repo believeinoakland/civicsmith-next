@@ -1,0 +1,17 @@
+(node:10881) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+e2accy  rule · settled   A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  in: The work › Action › Determinations
+  | A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is void and the case wasn't prepared again with that finding, when the source team withdraws or revises the accepted edition, when every published edition of the team's own in which its finding makes the same claim was withdrawn, when the edition can't be read, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → pqeqn9 A determination may rest on findings of a held case, and says so
+  see → a7tmjt The flag is cleared only by a recorded re-evaluation
+  implements ← twrmqr `slice/norm-answers`: what is laid before a norm's questions for one act, and what the evidence then shows
+  implements ← x7pw23 `slice/success-records`: what changed for the better, and what a case is given of the team's determinations
+  meets ← cyhzyr Matter
+  see ← fgqh1e A norm that changed since a member last looked is marked beside it, though the determination still holds
+  group 2rxmp5 Determinations:  What the evidence shows of a government act, norm by norm: whether the norm was followed. The evidence decides it, and Civicsmith states what the evidence shows. What a determination rests on, and what follows when that changes.
+  last change: c3agdhb1y 2027-01-01 (delegated) Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.

@@ -1,0 +1,46 @@
+{
+ "reason": "Harvest map §6 item 1399: what a case keeps of an event that was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1399",
+ "owes": {
+  "wg1gr8": [],
+  "w6sevv": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "wg1gr8",
+   "body": "The case document states the timeline of its findings, fixed at signing. Each item shows its source. \"What they did\" and \"what we did\" are never mixed. An event is told only where the case's own documents state its day, its kind, how it stands and whom it concerns.\n\nThe owners may leave a dated event out of it before signing, anew for each edition, and are shown first which bear on a claim. One that bears on a claim of the case is evidence that belongs to it, and is named as left out. One that bears on none needs no mention.\n\nAn event left out stays out once it is joined to another, and is the one that its owner meant once the two are parted. Where both were left out they count as one and are put back together; only who knew both is told of both. A sentence that cites two events joined since cites one place. (Not built yet: no page joins two events.)",
+   "note": "An event that the owners left out came back into the timeline, with no word of it, once it was joined to another. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "wg1gr8",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "link",
+   "src": "wg1gr8",
+   "rel": "see",
+   "dst": "hwv8dh"
+  },
+  {
+   "op": "edit",
+   "key": "w6sevv",
+   "body": "If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.\n\nThis holds too where the record not shown tells otherwise than the project's own papers whether, or on what day, the law or the order behind a duty that the finding cites had ended.\n\nIt holds too where the record not shown tells otherwise than the project's own papers whether a rule that the case speaks of was in force on the day, this version of it or another, or whether it bound the office.\n\nIt holds too where the record not shown tells otherwise when the act was that the case judges, or whether it took place; whether another law was in force by which the act is judged; whether, or when, a duty that the finding cites was owed; or when an event was that the case tells of, on its timeline or as what met a duty or used a power, or whether it took place. Where such a record makes no difference to what the case says, nobody is told that there is one.\n\nWhere a finding rests on two events that were joined since, the case states one such conflict and not two, and a case prepared before says that it has to be prepared again. What an owner acknowledged of it isn't carried over the joining: they are asked again.",
+   "note": "Two events that are one now were told as two conflicts with a record not shown. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "w6sevv",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "link",
+   "src": "w6sevv",
+   "rel": "see",
+   "dst": "hwv8dh"
+  }
+ ]
+}

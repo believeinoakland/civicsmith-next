@@ -1,0 +1,14 @@
+(node:10833) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8p0q9n  rule · settled   The first shelf has a required core, each item a task for the project's owner until done
+  in: The work › Publication and import › After publication › What the docket must list, and how it travels
+  | The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing. Until an owner has listed a newer edition, the docket's page leads to it all the same, and never says that nothing was added. That isn't an entry, and the task stays. On a docket of several pages, an edition that another page lists may be told of again. Where one thing that the case may have to disclose can't be told to an owner, such as an outcome that rests on what they can't see, they are told of the others all the same. The docket's page says that something couldn't be looked for, and no To-do does, since nothing that they do would end it.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← 8ja28f An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+  see ← 39yen6 The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  see ← 37xj01 Where a response may have come by several arrivals, the member who files it is asked which
+  group r23y9v What the docket must list, and how it travels:  The first shelf's required core, who files and who places an entry in public, how an outside response is captured and shown, and how the docket reaches readers and citing teams.
+  last change: ccf2k0h3h 2027-01-01 (delegated) Harvest map §6 item 1396: what an owner is told before they sign a docket entry, what the entry says of its file, and what is owed and can't be told, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

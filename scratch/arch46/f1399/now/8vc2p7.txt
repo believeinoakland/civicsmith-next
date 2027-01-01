@@ -1,0 +1,28 @@
+(node:10857) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8vc2p7  rule · settled   Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  in: The work › Finding › Visibility of search and of looks
+  | Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+  | 
+  | Where two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a determination, with how its norms read and what Civicsmith states of the act; with what was laid before a norm's questions; with the date of an action; with what a success is about; with a comparison that an AI proposed; with the source of what fills a letter or a packet; and with an event of the timeline that a draft cites. Each of these names the event to a reader only by an id that they knew it by. (Not built yet: the Timeline itself names an event that was joined to another by the id that stands.) So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → m3nb22 A count is a disclosure
+  see → hwv8dh Two events joined by mistake are parted again by a member, with a reason
+  see → m8t6ry What the team's record holds on a question counts, whether or not a member cited it
+  implements ← gvtv4t `slice/find`: finding what the record holds
+  meets ← ch7f9n Can't open this
+  meets ← crnvxr Find
+  meets ← 8x26f7 Two documents in tension
+  see ← wh3v52 A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  see ← p80hn5 A fact from a public document follows that document's visibility
+  see ← 2pb6vf A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+  see ← fgqh1e A norm that changed since a member last looked is marked beside it, though the determination still holds
+  see ← n6sz2x A pattern's result resting on a row the viewer may not see is withheld whole and not counted
+  see ← qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  see ← vh3ss6 Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  see ← fqn1kh Only the system's own sight asks whether every duty of a kind is met
+  group 7njwwk Visibility of search and of looks:  Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  last change: cw8e0t95w 2027-01-01 (delegated) Harvest map §6 item 1396: to whom is told what was kept of an event before it was joined to another, in a determination and in what goes by one, and that an act's event was withdrawn is said where acts are listed, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

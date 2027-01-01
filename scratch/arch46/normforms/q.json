@@ -1,0 +1,87 @@
+[
+  {
+    "key": "q74d9r",
+    "parent": "prhh8k",
+    "pos": 12,
+    "kind": "design",
+    "standing": "settled",
+    "title": "The substrate's levels, and the registered reads that cut its cycles",
+    "why": "Project references refuse a cycle, so the packages are built in levels; one pattern, already proven in the kernel, cuts every cycle.",
+    "body": "The substrate is built in levels: 0 `entities`, `traverse`; 1 `ties`, `contracts`, `event-forms`; 2 `time`; 3 `calendar`; 4 `money`, `norms`; 5 `money-sums`, `obligation-forms`, `organisation-forms`, `norm-binding`, `law`, `policies`; 6 `organisations`, `standards`; 7 `people`, `interest-checks`, `obligations`, `judgments`; 8 `dataset-forms`, `office-acts`; 9 `datasets`; 10 `analysis`; 11 `analysis-proposals`, `like-cases`, `patterns`. A package depends only on packages of lower levels. Where a lower package needs a higher one's answer, its contract declares a registered read, the higher package fills it once at startup, and registration closes at the first call served. So the package of people asks obligations what binds a person; money asks organizations whether a line is visible and datasets how a table is bound; organizations take rosters from datasets, and obligations occurrence evidence from analysis; obligations registers with the package of binding the read of commitments made under contracts, and that package with the norms core what a search asks of it; and the composition root registers with the calendar the norms core's read of what was in force. No substrate package imports a slice: what a slice knows is pushed down through an op or read through a reader the slice registers with the kernel, and reads keyed by a document belong to their callers. No substrate table is exposed: every reader above uses typed reads, and a person's page is assembled in a slice from organizations' and people's typed reads.",
+    "status": "current",
+    "path": [
+      {
+        "key": "s7r4j2",
+        "title": "Architecture"
+      },
+      {
+        "key": "nzy8gr",
+        "title": "Packages and their contracts"
+      },
+      {
+        "key": "prhh8k",
+        "title": "Substrate packages"
+      }
+    ],
+    "properties": {
+      "tier": {
+        "value": "substrate",
+        "from": "prhh8k"
+      }
+    },
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "s7r4j2"
+      }
+    ],
+    "links": [
+      {
+        "rel": "see",
+        "key": "5q5z28",
+        "title": "A package's tables are private by default; exposing one widens its interface and must be justified"
+      },
+      {
+        "rel": "see",
+        "key": "rr33zf",
+        "title": "Traversal and search start with read functions through each owner's contract, and are measured only if a problem shows"
+      }
+    ],
+    "linked_from": [],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "c7vk3sscz",
+      "at": "2027-01-01T11:33:42.656Z",
+      "authority": "delegated",
+      "reason": "Harvest map §6 item 1395 (1 January 2027, a session, under Bob's delegation of technical questions, items 208, 243 and 528; none of it his words): substrate/time is cut in two, since its contract would pass the size it is held to: the entry of the new package substrate/event-forms beneath it, and the levels."
+    },
+    "preamble": {
+      "key": "prhh8k",
+      "title": "Substrate packages",
+      "why": "",
+      "body": "One package per dimension, or a few that share one, the entity axis they hang on, and the one read across them. Each entry states what the package owns and the canon entries it implements."
+    },
+    "children": []
+  }
+]

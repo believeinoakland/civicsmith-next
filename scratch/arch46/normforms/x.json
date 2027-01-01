@@ -1,0 +1,91 @@
+[
+  {
+    "key": "xcrk91",
+    "parent": "kp42a9",
+    "pos": 1,
+    "kind": "package",
+    "standing": "settled",
+    "title": "`substrate/norms`: the shape all four norms share",
+    "why": "The links across dimensions (a law's incorporation of a code, a court's requirement, a policy that implements a law) and whether a norm binds, which walks all of them, are why the core must be shared.",
+    "body": "Owns the shape all four norms share and its storage: identity, citation, issuer, period, what was in force on a date, per-provision force, relations and overrides. It alone registers the norms' dimension with `kernel/dimension` and holds every norm: the shared shape in named columns, and each kind's own detail as one value that the layer registering the kind validates. It answers the kind-blind questions its consumers ask of a norm itself: read, in force. The four thin packages register their kinds with it and write through it. Whom a norm binds, and what is proposed of norms, is `substrate/norm-binding`'s, which takes a proposed norm, force or relation up through it, in one commit. The composition root registers with `substrate/calendar` its read of what was in force.",
+    "status": "current",
+    "path": [
+      {
+        "key": "s7r4j2",
+        "title": "Architecture"
+      },
+      {
+        "key": "nzy8gr",
+        "title": "Packages and their contracts"
+      },
+      {
+        "key": "prhh8k",
+        "title": "Substrate packages"
+      },
+      {
+        "key": "kp42a9",
+        "title": "The norms: a shared core with thin layers"
+      }
+    ],
+    "properties": {
+      "tier": {
+        "value": "substrate",
+        "from": "prhh8k"
+      }
+    },
+    "overlays": [
+      {
+        "key": "kzpkr3",
+        "title": "Design requirements",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "jxeg92",
+        "title": "Principles",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "338g2k",
+        "title": "The parties",
+        "kind": "group",
+        "via": "s7r4j2"
+      },
+      {
+        "key": "hy0e10",
+        "title": "The record",
+        "kind": "group",
+        "via": "s7r4j2"
+      }
+    ],
+    "links": [
+      {
+        "rel": "implements",
+        "key": "0yyrwd",
+        "title": "Shared core"
+      },
+      {
+        "rel": "implements",
+        "key": "p3t6zb",
+        "title": "Shared rules"
+      }
+    ],
+    "linked_from": [],
+    "assets": [],
+    "open_questions": 0,
+    "last_change": {
+      "id": "cws8c4b7q",
+      "at": "2026-12-25T05:27:11.810Z",
+      "authority": "delegated",
+      "reason": "Harvest map §6 items 529 (Bob, 24 December 2026: the packages over 100 KB are split before the first installation) and 604 (a session, under Bob's delegation). Norms' family, by its contracts on paper (pull request #538): the entries say what substrate/norms and substrate/norm-binding each hold, where they stand in the substrate's levels, and which entries each implements. Technical (items 208 and 243): nothing a member meets changes."
+    },
+    "preamble": {
+      "key": "kp42a9",
+      "title": "The norms: a shared core with thin layers",
+      "why": "",
+      "body": "Laws and regulations, standards, policies and judgments are four dimensions to a member and in a case, and one interface to the code that measures conduct: one package owns their shared shape and storage and alone registers the dimension; one above it holds whom a norm binds and what is proposed of norms; and four thin packages each register their kinds with it, write through it, and own what is particular to them. The layers' relationship kinds keep the prefixes `law_` and `court_`, so that no kind name collides with another owner's."
+    },
+    "children": []
+  }
+]

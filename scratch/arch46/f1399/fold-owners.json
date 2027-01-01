@@ -1,0 +1,78 @@
+{
+ "reason": "Harvest map §6 item 1399: what the owners of a case are told of a published outcome that the team stands by no longer, or that is undetermined, and what nobody learns by it of a paper hidden from them, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1399",
+ "owes": {
+  "ar00xf": [],
+  "5zc3q9": [],
+  "8p0q9n": [],
+  "8vc2p7": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "ar00xf",
+   "body": "A tension found after publication leaves the signed edition as it is. The owning project is notified, and a later edition discloses or resolves it.\n\nSo it is where the newest edition that stands states an outcome that the team stands by no longer: that a rule was followed, wasn't followed, or asked nothing, where the record shows otherwise now or leaves it undetermined, as after a member's act, a corrected list of questions or a finding that fell; a cure whose link was ended or that doesn't show the breach put right any more, a harm since said not to be addressed, a success that only the team's own acts show, or a harm or a success that was replaced. The docket owes a word of it. The owners read which outcome it is, by the words of the published edition, whether the team stands by it no more or its record leaves it undetermined, why, and where the act is, and that they can say so on the docket, publish a next edition or withdraw. Until they do, nothing in public says it. Where the record doesn't keep since when it is over, the edition's own day is given. An outcome that was told as undetermined, then reads otherwise, and then is undetermined again is owed a word each time. (Not built yet: nobody is told that an entry on the docket is no longer true once the record bears the outcome out again.)\n\nWhoever takes back or says anew a word on a paper, leaves something out of what is laid before a rule, or withdraws an event, a fact of a rule or an office's place in a body, reads first what the newest edition of a case says of a rule by it. Nothing is held back. It isn't said before a document is removed for good, a link to a cure is ended, or a harm is said not to be put right; the owners are told afterward.\n\nSo it is too where the event of an act that the edition sets beside a rule was withdrawn as recorded by mistake, or the one by which a document that shows an act undone was told to be the office's own, unless what the whole project may see still holds it. The owners are told so on the docket's page and by a To-do. They can bring the event back, which ends it, or do as above. Each who could see what was withdrawn is told alike, and nobody that a paper which not every owner sees still holds the event. Whoever couldn't see it reads only that something couldn't be told. No notice goes out as the event is withdrawn.\n\nWhere an outcome reads undetermined since a document was removed for good, an owner who could see it reads that a document which bears on the outcome was removed, and neither which nor why. Of a cure by the office's own document, a harm put right or a success this is told once nothing that showed it is left. Nobody is told while an outcome is undetermined only because a paper can't be read, or is limited or out of use, since that may come back by itself.\n\nOnce every paper by which an owner knew an act was removed for good, they read that what the edition states of it is undetermined, and no otherwise, and no later, where a paper that they can't see still shows the act. An owner who never knew the act reads, before and after alike, that it couldn't be looked for. So where none of the owners knew it, nobody is told.\n\nAn owner who can't see all that an outcome rests on reads that it is over, and not why; or only that it is undetermined, where that is all that is left of it. Of a cure, a harm put right or a success they can tell by this that something out of their sight changed. Where it holds again only by a paper that they can't see, they go on reading that it is over. Where an owner can't see one of the edition's outcomes at all, or not all of how a rule reads, they read of that one alone that it couldn't be looked for, whether it is over or not, and are told of the others.",
+   "note": "An edition went on saying how an act stood to a rule, and no owner was told once the record had it otherwise. The entry said that nobody is told while an outcome is undetermined or its paper is gone for good; that held by reading 1 of item 1394, which this revises. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "ar00xf",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "link",
+   "src": "ar00xf",
+   "rel": "see",
+   "dst": "tnxf4b"
+  },
+  {
+   "op": "link",
+   "src": "ar00xf",
+   "rel": "see",
+   "dst": "8vc2p7"
+  },
+  {
+   "op": "link",
+   "src": "ar00xf",
+   "rel": "see",
+   "dst": "5zc3q9"
+  },
+  {
+   "op": "edit",
+   "key": "5zc3q9",
+   "body": "An entry is taken back by a later entry with a reason. It is never deleted. An entry that says how an outcome of an edition stands now answers for it only while it is the docket's last word on that outcome: once a later one says otherwise and stands, the earlier way is owed again if it comes back.",
+   "note": "An entry once placed answered for good, though a later one had said otherwise of the same outcome. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "5zc3q9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "edit",
+   "key": "8p0q9n",
+   "body": "The first shelf has a required core, each item a task for the project's owner until done: every response the subject sends; any public statement by the subject that the team has captured and linked to the case; a newer edition, quoting its statement of what changed; a withdrawal; anything the case would have had to disclose at signing; and responses from those granted standing. Where that is an outcome that the edition states, the task quotes it in the edition's words, and says whether the team stands by it no more, its record leaves it undetermined, or a document that bears on it was removed. Until an owner has listed a newer edition, the docket's page leads to it all the same, and never says that nothing was added. That isn't an entry, and the task stays. On a docket of several pages, an edition that another page lists may be told of again. Where one thing that the case may have to disclose can't be told to an owner, such as an outcome that rests on what they can't see, they are told of the others all the same. The docket's page says that something couldn't be looked for, and no To-do does, since nothing that they do would end it.",
+   "note": "The To-do said only that something has to be disclosed, and not what. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "8p0q9n",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  },
+  {
+   "op": "edit",
+   "key": "8vc2p7",
+   "body": "Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.\n\nWhere two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a determination, with how its norms read and what Civicsmith states of the act; with what was laid before a norm's questions; with the date of an action; with what a success is about; with a comparison that an AI proposed; with the source of what fills a letter or a packet; and with an event of the timeline that a draft cites. Each of these names the event to a reader only by an id that they knew it by. (Not built yet: the Timeline itself names an event that was joined to another by the id that stands.) So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.\n\nOnce every paper by which a member knew an act was removed for good, what they read of it, of a later determination of it, and of a published edition that states it is the same whether or not a paper that they can't see still shows the act. (Not built yet: preparing a case, and approving a letter that cites the determination, still tell of such a paper; and so does an act joined to an event that the member sees.)\n\nIn one place a statement goes before this: where Civicsmith's own statement in an approved letter fell by what a member can't see, its file is kept from them, and they are told that something they can't see is the cause.",
+   "note": "A determination's own page told by a later determination, and by the causes it named, that a hidden paper still shows an act whose other papers are gone. The one exception, in a letter, is named here so that it isn't taken for a fault. (item 1399)"
+  },
+  {
+   "op": "source",
+   "key": "8vc2p7",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1399"
+  }
+ ]
+}

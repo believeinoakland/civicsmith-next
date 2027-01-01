@@ -1,0 +1,22 @@
+(node:10702) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ar00xf  rule · settled   A tension found after publication leaves the signed edition as it is
+  in: The work › Understanding › Contradiction: finding, presenting and resolving › Contradiction at publication
+  | A tension found after publication leaves the signed edition as it is. The owning project is notified, and a later edition discloses or resolves it.
+  | 
+  | So it is where the newest edition that stands states an outcome that the team stands by no longer: a breach that the evidence doesn't show any more, a cure whose link was ended or that doesn't show the breach put right any more, a harm since said not to be addressed, a success that only the team's own acts show, or a harm or a success that was replaced. (Not built yet: where a breach that the edition states reads otherwise now, the owners are told of it only by a harm put right or a cure that the edition states with it.) The docket owes a word of it. The owners read which outcome it is, by the words of the published edition, why it is over, and where the act is, and that they can say so on the docket, publish a next edition or withdraw. Until they do, nothing in public says it. Where the record doesn't keep since when it is over, the edition's own day is given.
+  | 
+  | So it is too where the event of an act that the edition sets beside a rule was withdrawn as recorded by mistake, or the one by which a document that shows an act undone was told to be the office's own, unless what the whole project may see still holds it. The owners are told so on the docket's page and by a To-do. They can bring the event back, which ends it, or do as above. Each who could see what was withdrawn is told alike, and nobody that a paper which not every owner sees still holds the event. Whoever couldn't see it reads only that something couldn't be told. No notice goes out as the event is withdrawn.
+  | 
+  | Nothing is told to be over while it can't be told how the rule comes out, nor because a paper is gone for good. An owner who can't see all that an outcome rests on reads that it is over, and not why. Where it holds again only by a paper that they can't see, they go on reading that it is over. Where an owner can't see one of the edition's outcomes at all, they read of that one alone that it couldn't be looked for, whether it is over or not, and are told of the others.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → 17htym Publication is one-way
+  see → qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  implements ← we8618 `slice/reevaluation`: what moved under a finding
+  meets ← e7r034 Project
+  see ← bcw5xd Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+  group dzt7vn Contradiction at publication:  Publication discloses an unresolved contradiction and never blocks on it; what the disclosure says, and what happens to a tension found after publication.
+  last change: cv3x269wm 2027-01-01 (delegated) Harvest map §6 item 1396: what a case, a published edition, a packet and an escalation make of an event that was withdrawn as recorded by mistake, and that nobody learns by them that a hidden paper still holds it, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

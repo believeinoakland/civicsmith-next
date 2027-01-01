@@ -1,0 +1,19 @@
+(node:11096) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+w6sevv  rule · settled   A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  in: The work › Understanding › Contradiction: finding, presenting and resolving › Genuine conflicts, and conflicts across projects
+  | If a conflict with a side in a project the member may not see remains at publication, the publishing act says so and tells the publishing member that it will be highlighted. The publication states that the finding rests on a side in conflict with a record not shown, never naming the hidden project or its content. The owners are warned before signing that the sentence may point to a source, and may leave the finding out instead.
+  | 
+  | This holds too where the record not shown tells otherwise than the project's own papers whether, or on what day, the law or the order behind a duty that the finding cites had ended.
+  | 
+  | It holds too where the record not shown tells otherwise than the project's own papers whether a rule that the case speaks of was in force on the day, this version of it or another, or whether it bound the office.
+  | 
+  | It holds too where the record not shown tells otherwise when the act was that the case judges, or whether it took place; whether another law was in force by which the act is judged; whether, or when, a duty that the finding cites was owed; or when an event was that the case tells of, on its timeline or as what met a duty or used a power, or whether it took place. Where such a record makes no difference to what the case says, nobody is told that there is one.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets ← cg6zej Publication ceremony
+  meets ← bas156 Published case
+  group nyt6ht Genuine conflicts, and conflicts across projects:  What follows when a conflict is genuine, and how the conclusions of different projects meet, including projects that cannot see each other.
+  last change: cvrk78w81 2027-01-01 (delegated) Harvest map §6 item 1387 (1 January 2027, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), as built in the pull request of claude/br-case-holds: what a case says of its papers and whose word it rests on. It carries out Bob's items 1099, 1158, 1300 and 1348.

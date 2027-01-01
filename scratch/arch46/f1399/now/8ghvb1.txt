@@ -1,0 +1,67 @@
+(node:10804) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8ghvb1  principle · settled   Undetermined is a first-class answer
+  in: Foundation › Principles › The design doctrine › Evidence and the record
+  why: Forcing an answer the record cannot support is a false claim.
+  | Undetermined is a first-class answer, and is stated with its reason.
+  properties: guarded=bob (from 94zma5)
+  because → 1xmmzs The product is the trustworthiness of the record
+  because ← z17m3g "In force on this date?" has four answers, each with its reason
+  because ← shee42 "In force" is the held norm's or order's answer on the date; practice, a dependency and a recommendation are held as what they are
+  because ← xcncd6 "Unaffected" is said only on positive evidence, and "not found" only where the newer text is held whole
+  because ← 2mgj7s "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
+  because ← j3jp1x "Undetermined" is one component, rendered identically everywhere it appears
+  because ← r6x1v0 A capture may be published only with its route and authority stated
+  because ← 7fzqj5 A cited or not-found entry is never a measure, and its in-force answer is undetermined
+  because ← 72gswq A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+  because ← ngkq0f A day that a member reads in a document is graded C, a single reading, only where the words cited give it
+  because ← qna2sa A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  because ← g518jn A fact the profile does not supply is answered undetermined, never by a default
+  because ← hqqbnv A fiscal year is read as its source prints it, and a label that names no year there is refused
+  because ← 4v8k5m A held check is void as soon as anything it covered changes
+  because ← 54a6y5 A pair that needs an unstated date or document kind is not formed on a guess
+  because ← 4mapyd A parcel absent from a roll is "retired" only on the assessor's lineage, otherwise "undetermined"
+  because ← nx4h7x A portion may override another policy's portion until an event, and an undated event leaves the answer undetermined
+  because ← 5mhwtg A project that declares no bar has none, stated as absent and never as zero
+  because ← 6sv0dk A researched audience standard is shown beside the bar as a sourced fact, never preselected
+  because ← hcymyz A step whose fidelity was never measured makes the cap undetermined
+  because ← nbsz1g A step whose pages cannot be read off makes the cap undetermined
+  because ← j9bded A web domain is shown publicly only while its latest verdict is verified
+  because ← gce3g7 An absence is a delisting only when the item's own date falls inside the range the new capture shows
+  because ← nqc3yr An absent grade never shares a rank with a real one
+  because ← kv0wer An ancestor walk that cannot be completed is stated as undetermined, never silently shortened
+  because ← 8v01kw An undetermined content author is stated, dated and carried into what the public reads
+  because ← zphd5r An unknown writer or case is stated as undetermined and counted, never as "nobody"
+  because ← 9j827m Civicsmith recognizes an OpenDocument package strictly, and states any other undetermined with the reason
+  because ← 25jh66 Comparison is three-valued: before, after or undetermined
+  because ← svqks2 Content authority is determined or undetermined, with a dated basis
+  because ← 0fa375 Derivation through nested inquiries has a depth bound, and reaching it is undetermined
+  because ← gmvnb7 Each citation states the document version it was made against, or "undetermined"
+  because ← 6y14ap It publishes never looked, undetermined and no subjects as first-class answers
+  because ← pb1xbd Otherwise a law's binding is undetermined, and a law is never a benchmark by default
+  because ← rmtb4v Silence is earned, and only a member re-points a reference
+  because ← ysmc6r Tell the truth about the record
+  because ← b0c12k The feed says which of its sources answered, and a failed source never reads as "none"
+  because ← jtc6hm The number of a thing before a month is no day
+  because ← td0kr4 Uncertainty is carried, not resolved
+  because ← zxxqde Undetermined is never a default and never zero, and it is counted apart
+  because ← e7qaa1 What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  because ← 6c70ab When the stack was only likely, the answer is "undetermined"
+  because ← g89895 Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  because ← tm90ze Where a read-back cannot tell, the answer is "undetermined", never a match
+  because ← ny4mmn Where the causes cannot be excluded, the answer is undetermined and names them on the row
+  because ← 6vkgsg Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+  because ← b8a7g7 Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
+  because ← 216a0t Whether the held target is the version the page pointed at has three answers
+  because ← qseccr Which edition was in force for a body on a date is answered from its adoptions, with the lag
+  because ← s2den0 Who held an office on a date is undetermined when no line covers the date or two overlap
+  because ← aw6adz With no match the source is undetermined with the reason, and the norm is still held
+  because ← s9p9w3 Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  see ← qgypzy A figure's standing is what its source says of it, and undetermined where the source says nothing
+  see ← dvv8xn An accepted standard is shown with who issued it and who has taken it on, each cited
+  see ← f4mp44 An objective with no condition shows that its progress cannot be computed, never that it is met
+  see ← gswtca An obligation may state limits for an amount, and then only an event within them sets it running
+  see ← b1yzkc Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
+  see ← ankyqb What money buys: purchases and quantities, with unit costs as calculations
+  group wyat7e Evidence and the record: The product is the trustworthiness of the record. What the record admits, keeps and says.
+  last change: ch20s31wz 2026-12-19 (bob) Population wave 6 (the old design doctrine into the foundation), Evidence and the record: (1) the goal rule gains what the content framework's invariants say and the brief left out: a goal may direct what is sought, a finding that cuts against a goal is surfaced as prominently as one that supports it, and the framework's own reason (it keeps a case from becoming a brief, and helpfulness looks exactly like its breach); (2) adds the doctrine spine's first rule, content is the unit and a document is not the answer, which the foundation lacked; the content construct's rule links up to it; (3) records, from the system design's purpose section, that 'undetermined is first-class' and 'an outcome that costs nothing is not evidence' follow from the product being the trustworthiness of the record; (4) adds the old doctrine lists as sources.

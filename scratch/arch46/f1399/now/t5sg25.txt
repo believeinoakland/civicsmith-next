@@ -1,0 +1,13 @@
+(node:10921) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+t5sg25  rule · settled   A citation names an edition, and is never silently redirected
+  in: The work › Publication and import › Publication is one-way, and what crosses › One-way publication and editions
+  | A citation names an edition. When a newer edition exists, that fact is shown; the citation is not silently redirected.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← q990ap A leg on an edition since deleted is undetermined until a member cites something else
+  see ← 9gnsh8 Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+  group 34qcye One-way publication and editions: A correction moves forward, never back. Publication cannot be undone. A published case is revised only as a new edition; what may change between editions is everything, and what may not is the history.
+  last change: cppg7drn1 2026-12-19 (delegated) Population wave 2: spec 13, rules 1-7 (One-way publication and editions) and the term Edition, into The work › Publication and import; with the construct's preamble from What it is and Why it matters

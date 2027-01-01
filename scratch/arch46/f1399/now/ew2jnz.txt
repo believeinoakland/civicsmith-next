@@ -1,0 +1,23 @@
+(node:11063) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ew2jnz  rule · settled   A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  in: The dimensions › Organizations and people › Naming people in a published case › What a published case carries about people
+  | A person's race, gender, ethnicity, sex, age or the like is given in a published case where it is material to the case. Where it isn't, the case doesn't mention it, and a case may mention none of them. This is about what the case itself says. A document that was public travels with such facts as they stand in it.
+  | 
+  | The member who prepares the case says of each such fact that it is material, why, and to which of its findings, one at least. The published case gives the reason. The assistant may propose it, and neither it nor Civicsmith settles it. Until a member says so, the fact counts as not material.
+  | 
+  | What the case itself says is what members wrote or named in it: its title, claims, account, statements, reasons and captions, what the team says of a document, and a calculation's question, terms and columns. Quotations, documents' titles, registers' rows and rules' texts are the record's.
+  | 
+  | No word in a sentence is refused or flagged. The owners of every case are shown which facts are called material, or that none is, and are asked to read its words, captions and quotations for others. A calculation that goes by a column whose heading reads as such a fact holds the case back until a member calls the fact material, or an owner says that nothing there tells such a fact about anybody.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 6mfsp9 A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  see → 23w6jr A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
+  see → wg6dga Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  see → 7cyfr6 The group a person belongs to is taken from a cited document, never guessed
+  see ← 2d7jtz A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  group vsa5rk What a published case carries about people: A case names people by what the evidence shows, and the documents it rests on stand as they are; the filter is on Civicsmith's own voice, not on the record. The documents a case relies on, overlaps and harmed persons in a published case, whose voice the rule on naming individuals binds, and third parties' names and words.
+  last change: c86yc4732 2026-12-30 (delegated) Harvest map §6 items 1180 and 1185 (Bob, 29 December 2026), as unit material-trait built them (pull request 1288, 30 December 2026): how a case's own words are held to them. How it works is decided by sessions under Bob's delegation, for him to overturn.

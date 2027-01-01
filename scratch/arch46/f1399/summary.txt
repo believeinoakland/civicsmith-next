@@ -1,0 +1,20 @@
+docs/engineering/slices/SUMMARY.md, line numbers as on b804f79e6a (origin/main's page is the one before the branch's own change of line 41). Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md between those of 1398 and 1401.
+
+1. Line 136, "**Comparing people by race, ethnicity, sex, age or the like.**"
+   After:  "The case doesn't mention that they were kept back, unless such numbers are public already; the team sees it *(sessions' readings)*."
+   add:    " A letter isn't approved while a sentence with a number under ten cites something that rests on such a count, made from a list that Civicsmith doesn't know to have been public. The member writes \"fewer than ten\", gives a wider group, or uses a public list. A small number that follows from two larger ones isn't found, nor is one in a list sent along as an exhibit. Where a count beneath is hidden from whoever approves, they may not be told. A case gives no figure at all by such a fact that it calls material, unless every document it was counted in was public *(sessions' decisions)*."
+
+2. Line 72, "**Action.**"
+   After:  "Civicsmith's sentence gives the office's published number beside its name, where the paper that has it may go there *(sessions' decisions)*."
+   add:    " Whoever approves a letter in English is asked about each statement of fact with a figure, a day, a name or a quotation that is in nothing it cites: they change it, or say why it stays. An opinion begins \"In our view\" where it doesn't say itself that it is one. Once something under an approved letter changes, its file is offered again only after the letter is approved again. Where its writer can't see what changed they aren't told, but the project's owners who can see it are. Only where Civicsmith's own sentence fell by it is the file kept from the writer, and the page says that something they can't see is the cause *(sessions' decisions)*."
+
+3. Same line.
+   After:  "If that document is later removed for good, the passage goes from the letter too, and from the team's own copy of one already sent."
+   add:    " So does what a member typed between quotation marks, where it stands so in a document that the sentence cites *(a session's decision)*."
+
+4. Line 41, "**A published outcome that your team stands by no longer.**" The branch has changed it already. One sentence of it is untrue:
+   Replace: "An owner who couldn't see what was withdrawn or removed reads only that something couldn't be told."
+   by:      "An owner who couldn't see what was withdrawn or removed reads only that something couldn't be told, or that the outcome is undetermined."
+   And after: "nothing changes in public by itself."
+   add:     " Whoever takes back a word on a paper, an event or a fact of a rule reads first what an edition says by it."
+   Best put right on the branch before its ci, with documents alone; else with the record.

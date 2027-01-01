@@ -1,0 +1,21 @@
+ny1vy48k6,nfngpj2vz,nb88s3kpf,nr0pc0w4f,nen1zyz6p,n47f38m6b,nhdkqectd,nwfsbj2rd,nqdaq85y4,nz0gy96na,ndfph1hqe,n1sxj0yc2
+
+# The first line is for `canon notices-done`. Each was read with its parts of 1 January 2027 against b804f79e6a; nothing was run. Paths under packages/.
+ny1vy48k6: a point cites the newest edition with the same claim (slice/filing-facts src/points.ts, src/rests.ts citedNow); otherwise it isn't offered, with the way to the act (ui/action src/text-prepare.ts pointsShown); the refusal names the way (edge/words remedies.ts, prepare_text and revise_text).
+nfngpj2vz: slice/filing-facts src/small-counts.ts, src/evidence.ts; refused as sentence_small_count (slice/filings src/approving.ts). The exhibit and a packet's own words: ng6mjddhk, nrg1m2dr1.
+nb88s3kpf: "In our view: " (slice/filings src/opinion.ts withViews); an opinion is asked for nothing (src/sentences.ts isAskedOf). In another language only the page's help says it.
+nr0pc0w4f: movedBy and approvalMoved (slice/filings src/outgoing.ts), statementsMoved (src/placed.ts); page: ui/action src/text-sentences.ts movedSaid.
+nen1zyz6p: ui/action src/start-seen.ts, src/counsel-seen.ts, src/choosing.ts ask the lane question_reading.
+n47f38m6b: ui/question src/seen.ts LANES, src/citing.ts RECORDS, less the page's own question.
+nhdkqectd: ui/published src/case.ts othersOf, in brackets and on a line of their own.
+nwfsbj2rd: it asks "whoever looked last, or the owners": the owners are told (slice/success-records src/rules-over.ts). Whoever looked last has no To-do still; only an outcome that no edition states is then told to nobody.
+nqdaq85y4: both causes (slice/determinations src/reading.ts keepsAnswers, src/standing.ts isActTold); what is left stands on n2r9zd00w.
+nz0gy96na: questions, ui/find src/explore-seen.ts and src/choosing.ts; its sums came with item 1398 (ui/find src/explore-kinds.ts).
+ndfph1hqe: slice/case-checks src/event-keys.ts; one kept with a blank is read either way (src/conflicts.ts, src/pins.ts).
+n1sxj0yc2: slice/case-checks src/timeline-out.ts.
+
+# TAKEN OUT of the builder's list: nvmz6sak3 (slice/filings Approval). Two things that it asks aren't there:
+- "the going of a cited entry's document moves the basis": ofCite (slice/filings src/basis.ts) still has of an entry only whether it stands and its own words are gone. A letter that cites a removed document and quotes nothing of it doesn't read as moved, and its file stays on offer. The description says so under "What the code does NOT do".
+- "the writer's To-do says so": once a quotation went the approval counts no more (src/standing.ts isApprovalGood), so the writer has no To-do at all (src/items.ts). They learn it on the letter's page alone.
+Leave it open; or close it once both are raised anew in one notice of weight 3.
+# Look before closing whether any has a newer part than those read here (1 January 2027).

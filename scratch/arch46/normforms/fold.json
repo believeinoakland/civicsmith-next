@@ -1,0 +1,276 @@
+{
+ "reason": "Harvest map §6 item 1418 (1 January 2027, a session, under Bob's delegation of technical questions, items 208, 243 and 528; none of it his words): substrate/norms is cut in two, since its contract would pass the size it is held to: the entry of the new package substrate/norm-forms beneath it, and the levels.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1418",
+ "ops": [
+  {
+   "op": "add",
+   "ref": "f",
+   "kind": "package",
+   "parent": "prhh8k",
+   "standing": "settled",
+   "title": "`substrate/norm-forms`: what a norm says",
+   "why": "Together with `substrate/norms` it passes the size that a contract is held to.",
+   "body": "A norm's kind, issuer, held state, instrument, copy, period and basis, its portions and the force of each, its relations, overrides and known-through records, the target it carries, and the answer to whether it was in force, with its reason, in the one form in which every read tells them. It holds types alone. It keeps nothing, and never says that a norm is held or seen, or whether it was in force on a date: that is `substrate/norms`'s, which stands above it and passes its items on.",
+   "note": "The new package beneath substrate/norms, whose contract would pass the size it is held to."
+  },
+  {
+   "op": "source",
+   "key": "@f",
+   "document": "docs/harvest/rulings/1418.md",
+   "locator": "§6 item 1418"
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "01g685",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "0vn2hx",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "2eqym1",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "4jshcw",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "wwe1ne",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "7vq4xv",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "aw6adz",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "wxcd3j",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "g518jn",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "re06jy",
+   "note": "The form of a target goes to it and cites this; the packages that implement it go on doing so."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "qtcrnm",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "efsctg",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "kmy17w",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "gqk82v",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "hn20wy",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "mbtpr6",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "p5ng83",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "sar9ja",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "tzbdcr",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "q8750j",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "rf0twj",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "yqgj9c",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "vnn0g9",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "wa4gnv",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "yvha88",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "xhmky6",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "z0gcss",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "link",
+   "src": "@f",
+   "rel": "implements",
+   "dst": "z17m3g",
+   "note": "A form that goes to it cites this; substrate/norms goes on implementing it too."
+  },
+  {
+   "op": "edit",
+   "key": "xcrk91",
+   "body": "Owns the shape all four norms share and its storage: identity, citation, issuer, period, what was in force on a date, per-provision force, relations and overrides. It alone registers the norms' dimension with `kernel/dimension` and holds every norm: the shared shape in named columns, and each kind's own detail as one value that the layer registering the kind validates. It answers the kind-blind questions its consumers ask of a norm itself: read, in force. The four thin packages register their kinds with it and write through it. What a norm says stands beneath it in `substrate/norm-forms`, whose items it passes on. Whom a norm binds, and what is proposed of norms, is `substrate/norm-binding`'s, which takes a proposed norm, force or relation up through it, in one commit. The composition root registers with `substrate/calendar` its read of what was in force.",
+   "note": "Says that what a norm says stands in the package beneath, whose items it passes on."
+  },
+  {
+   "op": "source",
+   "key": "xcrk91",
+   "document": "docs/harvest/rulings/1418.md",
+   "locator": "§6 item 1418"
+  },
+  {
+   "op": "edit",
+   "key": "q74d9r",
+   "body": "The substrate is built in levels: 0 `entities`, `traverse`; 1 `ties`, `contracts`, `event-forms`; 2 `time`, `norm-forms`; 3 `calendar`; 4 `money`, `norms`; 5 `money-sums`, `obligation-forms`, `organisation-forms`, `norm-binding`, `law`, `policies`; 6 `organisations`, `standards`; 7 `people`, `interest-checks`, `obligations`, `judgments`; 8 `dataset-forms`, `office-acts`; 9 `datasets`; 10 `analysis`; 11 `analysis-proposals`, `like-cases`, `patterns`. A package depends only on packages of lower levels. Where a lower package needs a higher one's answer, its contract declares a registered read, the higher package fills it once at startup, and registration closes at the first call served. So the package of people asks obligations what binds a person; money asks organizations whether a line is visible and datasets how a table is bound; organizations take rosters from datasets, and obligations occurrence evidence from analysis; obligations registers with the package of binding the read of commitments made under contracts, and that package with the norms core what a search asks of it; and the composition root registers with the calendar the norms core's read of what was in force. No substrate package imports a slice: what a slice knows is pushed down through an op or read through a reader the slice registers with the kernel, and reads keyed by a document belong to their callers. No substrate table is exposed: every reader above uses typed reads, and a person's page is assembled in a slice from organizations' and people's typed reads.",
+   "note": "substrate/norm-forms stands at level 2: it rests on entities (level 0) and event-forms (level 1), and norms (level 4) rests on it."
+  },
+  {
+   "op": "source",
+   "key": "q74d9r",
+   "document": "docs/harvest/rulings/1418.md",
+   "locator": "§6 item 1418"
+  }
+ ],
+ "owes": {
+  "@f": [],
+  "xcrk91": [],
+  "q74d9r": [],
+  "01g685": [],
+  "0vn2hx": [],
+  "2eqym1": [],
+  "4jshcw": [],
+  "wwe1ne": [],
+  "7vq4xv": [],
+  "aw6adz": [],
+  "wxcd3j": [],
+  "g518jn": [],
+  "re06jy": [],
+  "qtcrnm": [],
+  "efsctg": [],
+  "kmy17w": [],
+  "gqk82v": [],
+  "hn20wy": [],
+  "mbtpr6": [],
+  "p5ng83": [],
+  "sar9ja": [],
+  "tzbdcr": [],
+  "q8750j": [],
+  "rf0twj": [],
+  "yqgj9c": [],
+  "vnn0g9": [],
+  "wa4gnv": [],
+  "yvha88": [],
+  "xhmky6": [],
+  "z0gcss": [],
+  "z17m3g": []
+ }
+}

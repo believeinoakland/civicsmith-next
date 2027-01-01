@@ -1,0 +1,36 @@
+canon: nothing was applied: the fold's "owes" must say, for each entry it changes, who still owes something. Look at the places below, then give each entry, under its key or @ref, a list of { "package", "asks": one sentence }, or [] where no package owes anything
+{
+  "@f `substrate/norm-forms`: what a norm says": [],
+  "01g685 Issuer, of a norm": [],
+  "0vn2hx Every read gives each passage's standing and whether a newer capture of its document holds it": [],
+  "2eqym1 A cited entry records the passage that cites it, and a not-found entry records the search made": [],
+  "4jshcw A norm is held in one of three states: its text held, cited, or not found": [],
+  "wwe1ne Held state, of a norm": [],
+  "7vq4xv What a portion requires is held as quoted passages of its text, never as a paraphrase": [],
+  "aw6adz With no match the source is undetermined with the reason, and the norm is still held": [],
+  "wxcd3j A declared kind or issuer that differs from the matched source's is kept as declared, with the difference stated": [],
+  "g518jn A fact the profile does not supply is answered undetermined, never by a default": [],
+  "re06jy A target is a norm with a metric, a threshold, a period and the body's own definition of the metric": [],
+  "qtcrnm Every version seen is kept, resting on an enactment or on two differing captures of one address": [],
+  "efsctg Force, of a provision": [],
+  "kmy17w Force is held per provision, never as one flag for a whole document": [],
+  "gqk82v Relations between norms are cited, graded claims, walked only in the one bounded exploration": [],
+  "hn20wy A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage": [],
+  "mbtpr6 A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period": [],
+  "p5ng83 Copy, of a norm's text": [],
+  "sar9ja A copy may state the date it is current through, with the captured passage that says so": [],
+  "tzbdcr What a copy says of itself is held apart from what the member declares of it, and a difference is stated, never resolved": [],
+  "q8750j A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion": [],
+  "rf0twj Every read of a norm carries who declared it and when": [],
+  "yqgj9c The declaring or adopting member states in their own words why the team holds its government to the norm": [],
+  "vnn0g9 The records about norms are append-only, and a wrong one is withdrawn with a reason": [],
+  "wa4gnv Period, of a version": [],
+  "yvha88 What a period rests on is recorded: a cited passage, or an enactment event": [],
+  "xhmky6 Portion, of an instrument": [],
+  "z0gcss Requirement, of a norm": [],
+  "z17m3g \"In force on this date?\" has four answers, each with its reason": [],
+  "xcrk91 `substrate/norms`: the shape all four norms share": [
+    "substrate/norms cites it in 1: packages/substrate/norms/CLAUDE.md:11"
+  ],
+  "q74d9r The substrate's levels, and the registered reads that cut its cycles": []
+}
