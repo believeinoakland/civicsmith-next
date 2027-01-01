@@ -1,4 +1,18 @@
-# br-undo: third reading (1 January 2027, for Port #43); governs over all below
+# br-undo: fourth reading (1 January 2027, for Port #43); governs over all below
+Commits d14be406bd and the one after it ("a correction whose cascade was kept without its cause") on 07df4bd0ab, pushed. No test has run. Types, biome, parse.mjs clean.
+
+**Read:** the three commits that only their writer had read, whole, and restoring from an export.
+**Found on paper, and mended (substrate/time alone):**
+1. B and D open, both joined into A, which Bo sees nothing of: Bo was told of B's joining, its author and reason, because he saw D. Now a joining is told, and may be undone, only by who sees something of both sides as they then were (`isOfOther`, pieces.ts).
+2. An event split from another and joined to it again, each with its own status by one source row: the row's next status, while joined, deleted the other's. Now only the row's own event's statement gives way (`statedByRow` import.ts, `notOwnOf` and `statedByOthers` pieces.ts, which `partStated` uses too).
+3. `forget` left an attestation listed for an event split off from the joined one, which could later take it from its owner. It now asks of every event but those joined into the parted one.
+4. A correction kept by main's code has no cause; asked by the cause it was withheld. It is told as main tells it (moves-seen.ts).
+**Restore:** `joined_piece`, `event_stated` and the log travel with their own numbers, and the order is read from those; whens and passages are made again for each standing event, a parted one too. An older export without `joined_piece` reads `events_not_joined`. Nothing to mend.
+**Cases:** two new ones in parted.cases.ts, for 1 and 2; 3 and 4 have none. New cases' arguments held against the parsers: right. Older cases of time, calendar, judgments, determinations, success-records that compare whole answers: no answer gained a field (`Event`, `ProceedingRead`, `ProceedingFacet`, `CascadeReach` are as on main); the two expectations of events.cases.ts stand changed already.
+**Only its writer has read:** the two commits above, some 120 lines in pieces.ts, import.ts, parting.ts, moves-seen.ts, and the two new cases.
+**Left, small:** while A and B are joined, a source's row of B that newly names somebody whom A already has in that role isn't held for B; the next import after the parting brings them. The points of the third reading stand, and so do its suites due.
+
+# br-undo: third reading (1 January 2027, for Port #43)
 Commits b1ed77a185, 3e36dbb229, 07df4bd0ab on 5abe424530, pushed. No test has run. Types, biome, parse.mjs clean; time's contract 99,489 bytes.
 
 **Done of the points below:** links.ts, `forget` and the case read; point 3 built (`cause`); the small one (`eventPutRight.parted`) closed; nxcq6f9rx closes as met.
