@@ -484,17 +484,54 @@ export function triedOn(
   const trial = (readings.trial ?? { is: "waiting" }) as Reading<Tried>;
   if (trial.is === "refused" && trial.refusal.code === "figures_wait")
     return differing(view, held ?? UNCHOSEN, waitingIn(trial.refusal), inputs, names);
+  const instead = daysInstead(view, asked, trial);
   // Of one that was sent, the act itself says all else.
-  if (memory.tried.sent === true) return null;
-  return state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
-    together(
-      note("screen.calculation.looked-says"),
-      heldToSaid({ ...asked, inputs, results }),
-      removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
-      ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
+  if (memory.tried.sent === true) return instead;
+  return together(
+    instead,
+    state(trial, ({ given: { results, targetRemoved = [], figuresRemoved = [] }, more }) =>
+      together(
+        note("screen.calculation.looked-says"),
+        heldToSaid({ ...asked, inputs, results }),
+        removedSaid([...targetRemoved, ...figuresRemoved], view.liking.language),
+        ...(results.figures ?? []).map((one) => figuresOf(one, inputs, names, nameIn(more.labels))),
+      ),
     ),
   );
 }
+
+/** Where a sum is refused since its figures aren't all of one of the periods chosen, such as one quarter: that, and the
+ *  way on, which is to take them over the very days that it is worked out for. It holds once the member takes it, and the
+ *  result then names what lies outside. Nothing where they are taken over those days already, or the days aren't known. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+// canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
+// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
+function daysInstead(
+  { remember }: CalculationView,
+  { period: { value }, terms: { figures } }: Pick<Calculation, "period" | "terms">,
+  trial: Reading<Tried>,
+): ViewPart {
+  const isMixed =
+    trial.is === "refused" && (trial.refusal.facts ?? []).some(({ name, code }) => name === "reason" && code === MIXED);
+  const { start, end } = wholeDaysOf(value) ?? { start: null, end: null };
+  if (!isMixed || figures === null || start === null || end === null || isHeldToIts(figures, { value })) return null;
+  return layout(
+    "box",
+    paragraph(said("screen.calculation.periods-mixed")),
+    paragraph(said("screen.calculation.days-instead"), gapless, strong(daysSaid(start, end))),
+    layout(
+      "acts",
+      press({
+        key: "days-instead",
+        label: "screen.calculation.days-instead-take",
+        means: "screen.calculation.days-instead-means",
+        does: () => remember({ over: TAKEN, taken: { unit: NAMED, start, end }, tried: null }),
+      }),
+    ),
+  );
+}
+/** The evaluator's word for a sum over figures of different periods. */
+const MIXED = "sum_mixed_period";
 
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 function differing(

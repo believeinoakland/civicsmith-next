@@ -109,6 +109,8 @@ export type Memory = {
   readonly test: string;
   /** The columns named of the table that is being read in, in their order. */
   readonly columns: readonly string[];
+  /** That the member asked to go on to the columns and had named none. */
+  readonly columnsLack?: boolean;
   /** What is chosen to be said of a table's data: how settled its source calls it, the period it is of, and whether the
    *  date of the source is known. */
   readonly settled: string;
@@ -220,6 +222,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   about: "",
   test: "",
   columns: [],
+  columnsLack: false,
   settled: "",
   resolution: "",
   sourceDated: "",
