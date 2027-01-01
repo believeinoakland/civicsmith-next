@@ -15,6 +15,18 @@ export const LOW_SCREEN_WORDS = {
   "screen.account.cover-none": {
     en: "You have no cover name here. An administrator can give you one. Your work shows your handle.",
   },
+  "screen.case.cleaned-may-hold": {
+    en: "It may still hold what no page shows, such as a hidden sheet, a layer that is off, or notes, and names in them. Open the copy and look before it goes out.",
+    protected: true,
+  },
+  "screen.case.home-copy-still": {
+    en: "Something covered may still be read here, such as a last name standing by itself. Look at these places in the copy, and cover them too if they tell:",
+    protected: true,
+  },
+  "screen.case.home-copy-still-unknown": {
+    en: "This copy was made before Civicsmith kept where something covered can still be read in it, so that isn't known. Look through the copy yourself.",
+    protected: true,
+  },
   "screen.letter.cover-not-here": { en: "By a cover name that isn't held here" },
   "screen.members.cover-give": { en: "Give them a cover name" },
   "screen.members.cover-give-before": {

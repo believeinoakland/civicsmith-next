@@ -154,6 +154,7 @@ function coveredCopy(
     leftOut: json(row.left_out),
     unsought: json(row.unsought),
     unread: json(row.unread),
+    stillShown: row.still_shown === null ? null : json(row.still_shown),
     followed: json(row.followed),
   };
   return { is: "covered", copy, row };
