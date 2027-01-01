@@ -16,7 +16,7 @@ import {
   type Given,
   identifier,
   layout,
-  link,
+  linkBeside,
   type Phrase,
   press,
   row,
@@ -109,7 +109,7 @@ export const newProceeding = ({ memory, remember, readings, go }: ProceedingView
       near: "screen.proceeding.near",
       none: "screen.proceeding.near-none",
       unread: "screen.proceeding.near-unread",
-      named: ({ id, label }) => link(proceedingAt(id), called(label)),
+      named: ({ id, label }) => linkBeside(proceedingAt(id), called(label)),
     }),
     layout(
       "acts",
@@ -159,7 +159,7 @@ function sameNumber({ memory, readings }: ProceedingView, proceeding: string, fa
               row({
                 key: one.proceeding,
                 mark: withIcon("case"),
-                words: link(proceedingAt(one.proceeding), labelSaid(names, one.proceeding)),
+                words: linkBeside(proceedingAt(one.proceeding), labelSaid(names, one.proceeding)),
                 end: identifier(one.number),
               }),
             ),
@@ -284,7 +284,7 @@ export function aParty(view: ProceedingView, proceeding: string): View {
   const { memory, remember } = view;
   const role = `role-${memory.made}`;
   return form(
-    whomIn(view, "party", "screen.proceeding.party", "screen.proceeding.party-help"),
+    whomIn(view, "party", "screen.proceeding.party", "screen.proceeding.party-help", [], proceeding),
     menu(
       role,
       "screen.proceeding.role",
@@ -395,7 +395,7 @@ export const aCopy = (view: ProceedingView, followed: readonly Follow[]): View =
   const { memory, remember } = view;
   return form(
     note("screen.proceeding.copy-says"),
-    layout("links", link(ELSEWHERE.add, withIcon("add", said("screen.proceeding.copy-capture")))),
+    layout("links", linkBeside(ELSEWHERE.add, withIcon("add", said("screen.proceeding.copy-capture")))),
     sourceIn(view, "screen.proceeding.copy-which"),
     // Each register by its address, so that it can be told which one the copy is given to.
     layout(
@@ -500,7 +500,7 @@ export function anOrder(view: ProceedingView, proceeding: string): View {
       name: clauseIn,
       label: "screen.proceeding.order-clause",
       help: "screen.proceeding.order-clause-help",
-      takes: "line",
+      takes: "lines",
     }),
     field({ name: byIn, label: "screen.proceeding.order-by", takes: "day" }),
     sourceIn(view, "screen.proceeding.order-source"),
@@ -598,7 +598,8 @@ function chooseLaw({ memory, remember, readings }: ProceedingView): View {
               note("screen.proceeding.law-no-parts"),
               layout(
                 "links",
-                link(standardAt(held.id), withIcon("standard", said("screen.proceeding.link-part-there"))),
+                // Beside this page, where what was filled in waits.
+                linkBeside(standardAt(held.id), withIcon("standard", said("screen.proceeding.link-part-there"))),
               ),
             )
           : menu(
