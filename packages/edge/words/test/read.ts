@@ -69,6 +69,9 @@ export const READ_AS: Readonly<
   "found/reading": {
     reading: ["OcrWorkerStep", "PdfWorkerStep", "TranscriberStep"],
   },
+  "found/redaction": {
+    "redaction.unseen": ["NamesOf", "UnseenKind", "UnseenUntold"],
+  },
   "found/recognisers": {
     recognisers: ["ByteVerdict", "Identification", "StackHandler"],
   },

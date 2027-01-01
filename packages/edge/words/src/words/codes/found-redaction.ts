@@ -67,3 +67,42 @@ export const redaction = vocabulary<Met>()({
   file_unreadable: "The file can't be read, so nothing can be covered in it.",
   removal_unproven: "It could not be proven that the covered parts are gone from the file.",
 });
+
+/** What a file holds and no page of it shows, what its names are of, and what of that can't be told. */
+export const redactionUnseen = vocabulary<
+  Codes<Redaction.UnseenKind | Redaction.NamesOf | Redaction.UnseenUntold["why"]>
+>()({
+  hidden_sheet: "A hidden sheet",
+  hidden_rows: "Hidden rows",
+  hidden_columns: "Hidden columns",
+  stored_rows: "Rows that a pivot table keeps of what it was made from",
+  stored_values: "Cells kept of another workbook",
+  file_path: "A formula that names a file on somebody's computer",
+  hidden_slide: "A hidden slide",
+  hidden_shape: "Something hidden on a slide",
+  speaker_note: "Notes for the speaker",
+  hidden_words: "Words that don't show",
+  deleted_words: "Deleted words, kept as a tracked change",
+  comment: "A comment",
+  picture_text: "What the file says of a picture, for people who can't see it",
+  layer: "A layer that is switched off",
+  hidden_picture: "A picture that doesn't show",
+  hidden_note: "A note or a form field that doesn't show",
+  link: "A link that may name somebody",
+  names: "Names",
+  bookmarks: "Names of bookmarks",
+  styles: "Names of styles",
+  defined_names: "Names of cells and ranges",
+  tables: "Names of tables",
+  connections: "Names of connections to other data",
+  tags: "Tags",
+  controls: "Names of form controls",
+  fonts: "Names of fonts",
+  letters: "Whether some letters show, as pale ones on a picture",
+  pictures: "Whether a picture shows whole, since something lies over it or it reaches past the page",
+  page: "What a page holds, which couldn't be read",
+  style_sheet: "What the page's styles hide",
+  part: "What a part of the file holds, which Civicsmith doesn't read",
+  words: "Which words are hidden or deleted",
+  more: "There is more than is listed here",
+});

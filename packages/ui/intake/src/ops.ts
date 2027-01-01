@@ -9,6 +9,7 @@ import type * as review from "@civicsmith/intake-review";
 import type * as safeViews from "@civicsmith/intake-safe-views";
 import type * as sourceParts from "@civicsmith/intake-source-parts";
 import type * as sources from "@civicsmith/intake-sources";
+import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as content from "@civicsmith/slice-content";
 import type * as followReadings from "@civicsmith/slice-follow-readings";
@@ -64,7 +65,11 @@ type Owned = Pick<
   > &
   Pick<typeof safeViews, "askSafeView" | "askWaitingView" | "safeView" | "waitingView"> &
   Pick<typeof authority, "ownProjects" | "projectStanding"> &
-  Pick<typeof content, "myObservations" | "openObservation" | "recordObservation" | "withdrawObservation"> &
+  Pick<
+    typeof content,
+    "expungeObservation" | "myObservations" | "openObservation" | "recordObservation" | "withdrawObservation"
+  > &
+  Pick<typeof withholding, "redactionsOf"> &
   Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<
     typeof operations,
@@ -240,5 +245,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   whyBroughtIn: opRef("why_brought_in"),
   withdrawCaptureRequest: opRef("withdraw_capture_request"),
   withdrawObservation: opRef("withdraw_observation"),
+  expungeObservation: opRef("expunge_observation"),
+  redactionsOf: opRef("redactions_of"),
   withdrawSourceLogin: opRef("withdraw_source_login"),
 };

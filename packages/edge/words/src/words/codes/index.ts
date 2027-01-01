@@ -30,7 +30,7 @@ import { passages, passagesContainerKind, passagesUnmet } from "./found-passages
 import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
-import { redaction } from "./found-redaction.ts";
+import { redaction, redactionUnseen } from "./found-redaction.ts";
 import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
 import { ruleQuestions } from "./found-rule-questions.ts";
@@ -362,6 +362,7 @@ export const VOCABULARIES = {
   recognisers,
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
+  "redaction.unseen": redactionUnseen,
   "row-changes": rowChanges,
   "rule-questions": ruleQuestions,
   "runtime-limits": runtimeLimits,

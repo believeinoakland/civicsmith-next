@@ -54,7 +54,7 @@ test("an owner reads who said that anybody can get it, and what was said of home
       ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false },
       ...{ withdrawnOnce: false, mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false },
       ...{ contacts: { found: [], readsStreets: true }, pointsToOriginal: false, otherForms: [] },
-      copy: { signedIn: false, supplied: false, cleaned: null, publicBy: by, printed },
+      copy: { signedIn: false, supplied: false, cleaned: null, holds: null, publicBy: by, printed },
     };
     const readings = { filing: { is: "waiting" } } as const;
     const view = toldOf({ address: { subject: CASE, within: null, secret: null }, readings }, { told });

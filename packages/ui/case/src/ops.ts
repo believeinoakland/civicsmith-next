@@ -76,7 +76,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "readyEvidence"
     | "sayHowTheyKnow"
   > &
-  Pick<typeof renditions, "markPhoto" | "photoMarks" | "saySoldText" | "withdrawMark"> &
+  Pick<typeof renditions, "copyHolds" | "markPhoto" | "photoMarks" | "saySoldText" | "withdrawMark"> &
   Pick<
     typeof preparation,
     | "agreeToCase"
@@ -319,6 +319,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   outcomesCarried: opRef("outcomes_carried"),
   ownProjects: opRef("own_projects"),
   participants: opRef("participants"),
+  copyHolds: opRef("copy_holds"),
   photoMarks: opRef("photo_marks"),
   placeEntry: opRef("place_entry"),
   placings: opRef("placings"),

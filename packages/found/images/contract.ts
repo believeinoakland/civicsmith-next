@@ -21,6 +21,7 @@ import { decodePng as decodePngImpl } from "./src/codecs/png.ts";
 import {
   coverAreas as coverAreasImpl,
   stripMetadata as stripMetadataImpl,
+  whyNotCovered as whyNotCoveredImpl,
   withoutDetails as withoutDetailsImpl,
 } from "./src/cover/cover.ts";
 import { cropImage as cropImageImpl } from "./src/pixels/crop.ts";
@@ -593,6 +594,14 @@ export interface Covered {
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const coverAreas: (bytes: Uint8Array, areas: unknown) => Promise<Covered | CoverRefusal> = coverAreasImpl;
 
+/**
+ * Why no area of a photo can be covered, whatever areas are marked, as the head of its file tells it at once and nothing
+ * of its picture is decoded: the refusal that `coverAreas` gives of it; `null` where its head says that one can be. Then a
+ * copy may still fail, by what its coded data holds.
+ */
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+export const whyNotCovered: (bytes: Uint8Array) => CoverRefusal | null = whyNotCoveredImpl;
+
 /** Why an image's metadata is not stripped. */
 export type StripCode =
   /** The image is none of JPEG, PNG, GIF, WebP, JP2 or a J2K codestream, or holds a structure that cannot be judged. */
@@ -768,7 +777,9 @@ export interface Cleaned {
  * showed, as text or as a field that is never drawn anew. A PDF whose pages are drawn from a form of another kind alone
  * (XFA, drawn as the file is opened) is refused as `document-unreadable`, since its copy would show none of it. A PDF's copy is opened and read again, and refused as `document-unreadable` where any of this is
  * still in it. Not taken out, since a reader of the document is given them: a picture's description in an office file or a
- * web page, and the names of sheets, styles and bookmarks. The document's and each part's size are judged first.
+ * web page, and the names of sheets, styles and bookmarks. Nor is what the document itself holds hidden, as a sheet, a
+ * layer or words in white, since what it shows may rest on it: `findUnseen` of `found/redaction` lists all of this from the
+ * copy's own file, for the member who sends it. The document's and each part's size are judged first.
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in

@@ -68,6 +68,7 @@ import {
   way,
 } from "./parts.ts";
 import { ruleCalled } from "./rules-stated.ts";
+import { holdsSaid } from "./unseen-held.ts";
 
 const NAMESPACE: typeof NS_DOCKET = "bio-docket";
 type Prepared = Answer<"prepareEntry">;
@@ -317,6 +318,13 @@ const placeSaid = (one: PublishedPlace): View =>
     ? link(entryAt(one.docket.case, one.docket.entry), entrySaid(one.docket.entry))
     : link(publicCase(one.at.case, one.at.edition), editionSaid(one.at.edition));
 
+/** What the copy that an entry would carry holds unseen: nothing is signed before this was shown, or couldn't be. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+function heldUnseen({ readings }: DocketView) {
+  const read = asked(readings.holds);
+  return read.is === "read" ? (read.value.each[0] ?? ({ is: "waiting" } as const)) : ({ is: "waiting" } as const);
+}
+
 // ---- signing it ----
 
 const OF: Readonly<Partial<Record<Place, "withdrawEditions" | "deleteForCause">>> = {
@@ -512,6 +520,7 @@ function ready(view: DocketView, doing: Doing): View {
     );
   if (read.is !== "read") return layout("box", unreadSaid(read), layout("acts", leave));
   const deletion = deletes ? valueIn(shown) : null;
+  const held = read.value.told.copy?.holds == null ? null : heldUnseen(view);
   return layout(
     "box",
     subsection(
@@ -522,6 +531,7 @@ function ready(view: DocketView, doing: Doing): View {
     subsection("screen.docket.entry-text", whole(read.value.text), small(said("screen.docket.entry-text-says"))),
     subsection("screen.docket.entry-signs", whole(read.value.statement), small(said("screen.docket.entry-signs-says"))),
     subsection("screen.docket.before-signing", list(toldOf(view, read.value))),
+    held === null ? null : holdsSaid(held),
     !deletes
       ? null
       : subsection(
@@ -530,7 +540,9 @@ function ready(view: DocketView, doing: Doing): View {
             ? refusal({ refusal: shown.refusal, op: shown.op })
             : (unreadSaid(shown) ?? (deletion === null ? null : ofDeletion(view, deletion))),
         ),
-    deletes && deletion === null ? null : signing(view, doing, read.value, deletion?.seen ?? null),
+    (deletes && deletion === null) || held?.is === "waiting"
+      ? null
+      : signing(view, doing, read.value, deletion?.seen ?? null),
     again,
   );
 }

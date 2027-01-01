@@ -23,6 +23,7 @@
     "@civicsmith/intake-safe-views": "workspace:*",
     "@civicsmith/intake-source-parts": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",

@@ -239,6 +239,7 @@ function filing(view: Adding): View {
       const file = given.file(named(view, "file"));
       if ("missing" in now) return now;
       if (file === null) return { missing: "screen.add.file-needed" };
+      if (file.size === 0) return { missing: "screen.add.file-empty" };
       const whole = { ...now, sha256: await digestOf(file) };
       const stated = JSON.stringify(whole);
       let upload = memory.upload?.stated === stated ? memory.upload : null;
@@ -266,7 +267,7 @@ function filing(view: Adding): View {
 // canon:y550ez — Add
 export function fromFile(view: Adding): View {
   const { memory, remember } = view;
-  if (memory.filed !== null) return together(broughtIn(memory.filed), another(view));
+  if (memory.filed !== null) return together(broughtIn(memory.filed, view.readings.safety ?? null), another(view));
   return form(
     field({
       name: named(view, "file"),
@@ -341,7 +342,7 @@ export function brokenOff({ memory, readings, remember }: Adding): View | null {
     state(readings.uploads, (all) =>
       layout(
         "sheet",
-        ...listed(all).map(({ upload, name, bytes, partsHeld, until }) => {
+        ...listed(all).map(({ upload, name, bytes, sha256, partsHeld, until }) => {
           const again = `again-${upload}`;
           return row({
             key: upload,
@@ -374,6 +375,9 @@ export function brokenOff({ memory, readings, remember }: Adding): View | null {
                   first: async (args, { file }, send) => {
                     const given = file(again);
                     if (given === null) return { missing: "screen.add.file-needed" };
+                    // Sent, another file would end the upload, and with it what its member had said.
+                    if (sha256 !== null && (await digestOf(given)) !== sha256)
+                      return { missing: "screen.add.not-same-file" };
                     await sendParts(given, { id: upload, parts: partsHeld }, send, () => {});
                     return args;
                   },

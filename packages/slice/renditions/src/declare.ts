@@ -160,3 +160,4 @@ export const saySoldText: typeof C.saySoldText = authoredOp({
 
 export const howItTravels: typeof C.howItTravels = lookOp({ name: "how_it_travels", args: { document: text } });
 export const originalShown: typeof C.originalShown = lookOp({ name: "original_shown", args: { document: text } });
+export const copyHolds: typeof C.copyHolds = lookOp({ name: "copy_holds", args: { document: text, copy: text } });

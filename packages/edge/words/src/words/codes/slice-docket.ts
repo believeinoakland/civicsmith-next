@@ -89,6 +89,8 @@ export const docket = vocabulary<Met>()({
   photo_unchecked: "A member still has to look at this photo, for areas to cover and for a list of private persons.",
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
+  photo_not_coverable:
+    "No copy of this photo can be published, or none with an area covered, because of how its file is saved. Add the same photo as a plain JPEG or PNG file, and use that one in place of this.",
   holds_whole_standard:
     "A whole copy of a standard that is sold is in it, or a member says that it makes one up with what the same sender has on this docket already, so it can only be listed as received, without its text.",
   holds_unfree_text:
