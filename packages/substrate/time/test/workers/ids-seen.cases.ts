@@ -113,16 +113,17 @@ export const Cases = casesObject({
       at(3);
       await wrote(w, mergeEvents, { keep: one.id, absorb: split.id, reason: "One after all." }, admin);
       at(4);
-      const [by, first, last] = [[[docs[1]]], minute(1), minute(3)];
+      const [first, last] = [minute(1), minute(3)];
+      const by = (doc: string, since: string | null) => ({ since, by: [{ since, documents: [doc] }] });
       assert.deepEqual(seen(2), {
-        [one.id]: { since: last, by },
-        [two.id]: { since: last, by },
-        [split.id]: { since: null, by },
+        [one.id]: by(docs[1], last),
+        [two.id]: by(docs[1], last),
+        [split.id]: by(docs[1], null),
       });
       const own = {
-        [one.id]: { since: null, by: [[docs[0]]] },
-        [two.id]: { since: first, by: [[docs[0]]] },
-        [split.id]: { since: last, by: [[docs[0]]] },
+        [one.id]: by(docs[0], null),
+        [two.id]: by(docs[0], first),
+        [split.id]: by(docs[0], last),
       };
       assert.deepEqual(seen(1), own);
 

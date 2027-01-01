@@ -16,12 +16,12 @@ import { ATTESTATION, CHANGE, EVENT, PIECE } from "./tables.ts";
 type Joined = { readonly into: EventId; readonly at: Instant; readonly last: number; readonly place: number };
 
 /** An id that an event goes by: when it came to be one with each other of them; and since when what is kept by it is of
- *  something that the call sees, `null` for always, with the documents of each attestation by which that is so. */
+ *  something that the call sees, `null` for always, and since when by each attestation alone, with its documents. */
 type IdSeen = {
   readonly id: EventId;
   readonly joined: Readonly<Record<string, Instant>>;
   readonly since: Instant | null;
-  readonly by: readonly (readonly Id<string>[])[];
+  readonly by: readonly { readonly since: Instant | null; readonly documents: readonly Id<string>[] }[];
 };
 
 /** The later of some instants, by the time they name and never as text, since one may be written to the second. */
@@ -123,10 +123,10 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
     return { owner, base: latest(before.map(([, { at }]) => at)), documents };
   });
   return ids.map((id) => {
-    const sinces = by.map(({ owner, base }) =>
-      latest([base, oneSince(owner, id)].filter((one): one is Instant => one !== null)),
-    );
-    const since = earliest(sinces);
+    const each = by.map(({ owner, base, documents }) => ({
+      since: latest([base, oneSince(owner, id)].filter((one): one is Instant => one !== null)),
+      documents,
+    }));
     const joined = ids.flatMap((other) => {
       const at = oneSince(id, other);
       return at === null ? [] : [[other, at] as const];
@@ -134,8 +134,8 @@ export function idsSeenBy(state: TimeState, ctx: CallContext, value: unknown): r
     return {
       id,
       joined: Object.fromEntries(joined),
-      since,
-      by: by.flatMap(({ documents }, at) => (sinces[at] === since ? [documents] : [])),
+      since: earliest(each.map(({ since }) => since)),
+      by: each,
     };
   });
 }
