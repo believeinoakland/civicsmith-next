@@ -19,7 +19,18 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { keyOf, originOf } from "./hold-pressure.ts";
-import { type Hold, type HoldView, type More, moreOf, type Pressure, projectHere, whichOf } from "./hold-seen.ts";
+import {
+  formOf,
+  type Hold,
+  type HoldView,
+  isNowhere,
+  type More,
+  moreOf,
+  nowSent,
+  type Pressure,
+  projectHere,
+  whichOf,
+} from "./hold-seen.ts";
 import { cameSaid, placeCalled } from "./hold-shown.ts";
 import { disputeAsked, disputeFrom, telling } from "./hold-told.ts";
 import { OPS } from "./ops.ts";
@@ -89,7 +100,8 @@ const onlyReading = ({ readings }: HoldView, project: string | null): View | nul
 // canon:7vkb7r — Litigation hold
 export function placing(view: HoldView): View | null {
   const { memory, readings, remember, me } = view;
-  if (me?.active !== true) return null;
+  if (me?.active !== true || isNowhere(view)) return null;
+  const of = formOf(view, "hold");
   const all = prompts(view);
   const from = all.find((one) => keyOf(one) === memory.from);
   const places = placesFor(view, from);
@@ -104,7 +116,7 @@ export function placing(view: HoldView): View | null {
     "screen.hold.place",
     form(
       field({
-        name: "hold-for",
+        name: `${of}-for`,
         label: "screen.hold.for",
         help: "screen.hold.for-help",
         takes: {
@@ -130,7 +142,7 @@ export function placing(view: HoldView): View | null {
       places.length === 0
         ? note(said(isUnread(action) || isUnread(readings.own) ? "screen.hold.on-unread" : "screen.hold.on-none"))
         : field({
-            name: "hold-on",
+            name: `${of}-on`,
             label: "screen.hold.on",
             help: "screen.hold.on-help",
             takes: {
@@ -142,7 +154,8 @@ export function placing(view: HoldView): View | null {
             choices: "plain",
             atOnce: { stands: on?.id ?? "", choose: (id) => remember({ on: id }) },
           }),
-      disputeAsked("hold", readings.members),
+      places.length === 0 ? null : small(said("screen.hold.on-documents")),
+      disputeAsked(of, readings.members, [String(me.member)]),
       note(said("screen.hold.place-says")),
       onlyReading(view, projectHere(view)),
       before.note,
@@ -152,24 +165,26 @@ export function placing(view: HoldView): View | null {
           const { reason } = given;
           if (from === undefined && memory.from !== NONE) return { missing: "screen.hold.for-needed" };
           if (on === undefined) return { missing: "screen.hold.on-needed" };
-          const told = disputeFrom("hold", given);
+          const told = disputeFrom(of, given);
           if ("missing" in told) return told;
           return { ...told, on: on.on, why: worded(reason), from: from === undefined ? null : originOf(from) };
         },
         ...before.after,
-        then: () => remember({ from: "", on: "" }),
+        then: () => remember({ ...nowSent(view, "hold"), from: "", on: "" }),
       }),
     ),
     { means: "screen.hold.place-means" },
   );
 }
 
-/** What can be done with a hold: its notice, and releasing it, which is offered once what that lets go was read. */
+/** What can be done with a hold: its notice, and releasing it, which is offered once what that lets go was read; and what its
+ *  dispute is about with who was told, which stays to be read once it is released. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export function withHold(view: HoldView, { hold, on, released }: Hold, more: More): View | null {
   const { memory, readings, remember, me } = view;
-  if (released !== null || me?.active !== true) return null;
+  if (me?.active !== true) return null;
   const id = String(hold);
+  if (released !== null) return telling(view, id, false);
   const before = courtBefore(readings.court, OPS.releaseLitigationHold.name);
   const isOpen = memory.releasing === id;
   const project = "project" in on ? on.project : valueOf(more[`action:${on.action}`])?.action.project;
@@ -188,7 +203,7 @@ export function withHold(view: HoldView, { hold, on, released }: Hold, more: Mor
         does: () => remember({ releasing: isOpen ? null : id }),
       }),
     ),
-    telling(view, id),
+    telling(view, id, true),
     !isOpen
       ? null
       : state(asked(readings.releasing), ({ given: { frees, hold: told } }) =>

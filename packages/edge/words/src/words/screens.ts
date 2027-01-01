@@ -24,6 +24,7 @@ import { PLAN_SCREEN_WORDS } from "./plan-screens.ts";
 import { QUESTION_SCREEN_WORDS } from "./question-screens.ts";
 import { RECIPE_GROUP_SCREEN_WORDS } from "./recipe-group-screens.ts";
 import { RECIPE_SCREEN_WORDS } from "./recipe-screens.ts";
+import { SAID_SO_SCREEN_WORDS } from "./said-so-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
@@ -14386,7 +14387,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.matter.carry-says-needed": { en: "Write what readers of the case are told." },
   "screen.matter.carry-undone-says": {
-    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed.",
+    en: "It waits for the next edition of a published case, where an owner decides. It goes in only if that edition also states this rule as not followed. The case then brings the office's document and says that the act was undone, never that the rule was followed. If no case can show that document, this page says so, and why, once this waits here.",
   },
   "screen.matter.no-case-to-carry": { en: "This project has no other published case that it could go into." },
   "screen.matter.published-case": { en: "A published case of this project." },
@@ -14403,6 +14404,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof DOCKET_TOLD_SCREEN_WORDS
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
+    | keyof typeof SAID_SO_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
     | keyof typeof LOW_SCREEN_WORDS
     | keyof typeof MONEY_SCREEN_WORDS
@@ -14431,6 +14433,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof DOCKET_TOLD_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
+  typeof SAID_SO_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
   typeof LOW_SCREEN_WORDS &
   typeof MONEY_SCREEN_WORDS &
@@ -14455,6 +14458,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...DOCKET_TOLD_SCREEN_WORDS,
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
+  ...SAID_SO_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
   ...LOW_SCREEN_WORDS,
   ...MONEY_SCREEN_WORDS,

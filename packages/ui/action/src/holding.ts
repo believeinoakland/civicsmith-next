@@ -25,8 +25,20 @@ import { choosingHeld, chosenShown } from "./choosing.ts";
 import type { Answer } from "./ops.ts";
 import { AT, isUnread, maybe, small, valueOf, worded, wordsOf } from "./parts.ts";
 
-/** A document by the name it came with, else by its address, else as a source not captured is described. */
-export function documentNamed(id: string, reading: Reading<Answer<"heldDocument">> | undefined): View {
+const documentThing = (id: string, shown: View): View =>
+  thing({ kind: "document", id, name: shown, card: [shown, said("screen.intake.document-card")] });
+/** A document by what the team calls it, as an answer about several gave it: `null` for none, or one that the reader may not
+ *  see. */
+export const documentCalled = (id: string, name: string | null): View =>
+  documentThing(id, name === null ? said("screen.document.a-document") : called(name));
+/** A document by the name it came with, else by its address, else as a source not captured is described. `isTold` says that
+ *  whoever names it here does so only to a reader who sees it, or could as it went: one that isn't there was then removed
+ *  for good. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function documentNamed(id: string, reading: Reading<Answer<"heldDocument">> | undefined, isTold = false): View {
+  if (isTold && reading?.is === "refused" && reading.refusal.code === "document_unknown")
+    return documentThing(id, said("screen.action.document-removed"));
   const held = valueOf(reading);
   const name = held?.name?.trim() || held?.address || held?.uncaptured || "";
   const shown =
@@ -39,7 +51,7 @@ export function documentNamed(id: string, reading: Reading<Answer<"heldDocument"
               ? "screen.action.name-unread"
               : "screen.document.a-document",
         );
-  return thing({ kind: "document", id, name: shown, card: [shown, said("screen.intake.document-card")] });
+  return documentThing(id, shown);
 }
 /** How something is held: by a document, which may be one the reader may not see, or by a member's own account. */
 export const heldSaid = (
@@ -50,7 +62,7 @@ export const heldSaid = (
     ? together(small(said("screen.action.by-account")), wordsOf(held.account))
     : held.document === null
       ? gap("withheld")
-      : documentNamed(String(held.document), documents(String(held.document)));
+      : documentNamed(String(held.document), documents(String(held.document)), true);
 
 const WORDS = {
   document: ["screen.action.held-document", "screen.action.held-document-means"],

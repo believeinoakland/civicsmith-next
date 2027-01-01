@@ -245,7 +245,7 @@ export const asks = (
       askedWork: askAsked({ kind: "event", id: memory.making.event.id }, memory.askedWork),
     }),
     ...(typeof memory.others === "string" && askRests(memory.others)),
-    ...askMaking(address, memory.making),
+    ...askMaking(address, memory.making, now),
     ...askOpen(memory, now),
     ...askAttaching(memory.attaching),
     ...askSeeking(memory.open ?? memory.causing ?? memory.making),

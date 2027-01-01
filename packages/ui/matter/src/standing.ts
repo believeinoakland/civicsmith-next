@@ -274,12 +274,12 @@ export function restsShown({ judged: { rests }, things }: Known): View {
                       said({ key: "screen.matter.of-edition", values: { edition: one.at.edition } }),
                       one.checkedAt === null
                         ? null
-                        : together(said("screen.matter.checked-first"), space, day(one.checkedAt.slice(0, 10))),
+                        : together(said("screen.matter.checked-first"), space, moment(one.checkedAt)),
                     )
                   : one.from === "held"
                     ? line(
                         said("screen.matter.checked-unpublished"),
-                        together(said("screen.matter.checked-on"), space, day(one.checkedAt.slice(0, 10))),
+                        together(said("screen.matter.checked-on"), space, moment(one.checkedAt)),
                       )
                     : acceptedSaid(one.work),
             });

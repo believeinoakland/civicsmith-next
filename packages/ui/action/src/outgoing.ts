@@ -121,6 +121,9 @@ export function namesLeftOut(read: Outside, ids: readonly string[] | null = null
     .filter((one) => one.leftOut);
   return [...new Set(left.map(({ document }) => document))].filter((id) => ids === null || ids.includes(id));
 }
+/** What the team itself calls a document of those that were asked for, for a page that names many: `undefined` where that
+ *  wasn't read. */
+export const namedHere = (read: Outside, id: string): string | null | undefined => outsideOf(read, id)?.here;
 /** What a document is called there: its file's name, else its address; `null` where neither may be told, or isn't known. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export function outsideNamed(read: Outside, id: string): string | null {

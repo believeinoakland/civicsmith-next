@@ -16,8 +16,8 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Finding, Holds, Matter, More } from "./counsel-seen.ts";
 import { questionOf } from "./counsel-seen.ts";
-import { documentNamed } from "./holding.ts";
-import { type Bit, outsideNamed, outsideToCome } from "./outgoing.ts";
+import { documentCalled, documentNamed } from "./holding.ts";
+import { type Bit, namedHere, outsideNamed, outsideToCome } from "./outgoing.ts";
 import { isUnread, joined, maybe, subjectNamed, valueOf } from "./parts.ts";
 
 const labelIn = (labels: More["labels"], id: string): string | null =>
@@ -50,7 +50,15 @@ export function normNamed(more: More, id: string): View {
   const name = held === null ? orKind(more.norms, "screen.standard.title") : called(held.citation);
   return thing({ kind: "norm", id, name, card: [name, said("screen.standard.title")] });
 }
-export const documentIn = (more: More, id: string): View => documentNamed(id, more[`document:${id}`]);
+/** A document by its name: as it was read by itself; or, of one that only shows a happening, of which there may be a
+ *  thousand, as it was read with the others. */
+export function documentIn(more: More, id: string): View {
+  const own = more[`document:${id}`];
+  const name = own === undefined ? namedHere(more, id) : undefined;
+  return name === undefined
+    ? documentNamed(id, own ?? (outsideToCome(more, id) as Reading<never> | undefined))
+    : documentCalled(id, name);
+}
 export const matterNamed = (more: More, { is, id }: Pick<Matter, "is" | "id">): View =>
   is === "question" ? questionNamed(more, id) : determinationNamed(more, id);
 
