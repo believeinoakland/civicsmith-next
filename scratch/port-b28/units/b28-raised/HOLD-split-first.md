@@ -1,0 +1,2 @@
+(Raise on substrate/time `splitEvent` ONLY after 1395 has merged and Arch has closed ngmcxzp3d, which stands on the same item or near it. Look at the code first.)
+Weight 2, of a government. Splitting off an event's first paper, with no joining before it, still loses a duty's match: the split off part gets a new id, and what had met a duty under the old one is read by nobody, so that the duty reads "Overdue". No screen splits an event today; the op answers it.

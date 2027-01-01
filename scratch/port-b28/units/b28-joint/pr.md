@@ -1,6 +1,6 @@
 # A figure is tied to its event afterward, a duty and a law say what went with a withdrawn event, nothing of a hidden event is told once it is joined to another, and a day that isn't in its paper never reads "Overdue" again (item 1395)
 
-One landing of Port B: nine units, each read by a second session. Two things run through it.
+One landing of Port B. Two things run through much of it.
 
 - **A withdrawn event:** what went with it is now said where a member looks for it, and not on the event's page alone.
 - **Two events joined into one:** what was kept by the id of one is told to whoever knew that one, and not to everybody who sees the other.
@@ -42,7 +42,7 @@ No screen joins two events yet: the acts of `substrate/time` do. The screen come
 Nothing that leaves the team says "overdue" or "met late" by what a look kept (Arch's condition). A letter, a filing, a case and the deadlines file ask the passage at that moment, and what is kept only ever takes such a word away.
 
 ### A figure is tied to its event (`ns3xty828`)
-11. **A member ties a figure to an event, in their own session, where they see both; never the assistant or the machine.** Every act is kept with who and when, and the last on a figure and an event governs. A figure from a table may be tied too. *Tradeoff:* no reason is asked, and nothing checks that the event is a payment, so a wrong tie dates a figure until somebody takes it back.
+11. **A member ties a figure to an event, in their own session, where they see both; never the assistant or the machine.** Every act is kept with who and when, and the last one on a figure and an event governs. A figure from a table may be tied too. *Tradeoff:* no reason is asked, and nothing checks that the event is a payment, so a wrong tie dates a figure until somebody takes it back.
 12. **Tying puts that event first, also where the figure names it already; it is refused (`act_standing`) only where it is first for whoever ties.** *Tradeoff:* whoever can't see a later tie is refused and isn't told why. They read the day of the event that they named all the same.
 13. **Where the event that would date a figure was withdrawn, every read says that the day isn't known, though an older event has one.** *Tradeoff:* a figure tied to the right event, and then to a wrong one that was withdrawn, has no day until somebody ties the right one again.
 14. **On the screen an event that is put off or canceled gives no day, and a later one never stands in for it.** *Tradeoff:* a payment tied to such an event reads with no day, though another of its events has one.
@@ -83,7 +83,7 @@ Nothing that leaves the team says "overdue" or "met late" by what a look kept (A
 45. **To an import, two ids of one event say the same.** *Tradeoff:* a source's row that names the other id corrects nothing.
 46. **Nobody is refused `already_said`, or may take back, because of a statement that they aren't told of.** *Tradeoff:* the same words may stand twice, by two members.
 47. **A frozen table of acts names in its cells the event that stands, the same for everybody; what it takes to see the table is kept by the id that its maker knew.** A table's bytes are one for all readers, so the maker's id would be named to whoever never knew it, and two colleagues' tables would differ though nothing moved. *Tradeoff:* after a parting, the maker's row names an id that they can't open.
-48. **A plan's date counted from an event goes by when the option was written, and a mark made by the event's move by when the mark was.** *Tradeoff:* an option revised after the joining tells its dates to whoever knew the event by then.
+48. **A plan's date counted from an event goes by when it was first stated with that basis, and a mark made by the event's move by when the mark was.** A later version of the option that left the basis as it was opens nothing, since whoever wrote it may not have seen that basis. *Tradeoff:* whoever knew the event only since the joining isn't told the date until it is stated on another basis.
 
 ### The Timeline
 49. **At a link by which one event authorizes another, the page says which of the two is the earlier by their dates, in the same words whichever it is, with no mark, color or caveat on either** (Arch #43). *Tradeoff:* a line more at every such link, and whoever looks for trouble has to read it.
@@ -144,9 +144,8 @@ Nothing that leaves the team says "overdue" or "met late" by what a look kept (A
 - `substrate/time`: in ids-seen and sight, a later paper is split off, and no more the whole of an event that was joined in. `substrate/office-acts` stating: the two are parted, and not split.
 - `substrate/calendar`: one case of progressions and one of sight answer an event by the id that stands.
 - `substrate/money`: the four cases of the chain of authority, and the chain's part of one of resting, went to `substrate/money-sums` as they stood.
-- `substrate/analysis`: two cases of calculations and one of fence, by the order of the list; event-withdrawn reads `withdrawn` too. `substrate/datasets` event-withdrawn: the papers named beside a withdrawn event.
+- `substrate/analysis`: two cases of calculations and one of fence, by the order of the list; event-withdrawn reads `withdrawn` too.
 - `substrate/organisations` expunge: when a line was recorded, beside what it is seen by.
-- `slice/steps` places: a place is held to its document.
 - `ui/projects` projects: the two new ops among those held to their owners'. `ui/subjects`: made-up answers have `undone: []` and `ties: []`.
 - Made-up worlds take one thing given more: `contents` for steps, `time` for projects, `knewEvent` for understanding.
 
@@ -172,7 +171,7 @@ Under `packages/`, the lines as the code stands now. The entry of `substrate/eve
 | The same of a duty's calculations and a project's progress (`8vc2p7`) | `substrate/analysis/src/evidence.ts:71`, `:84`, `slice/projects/src/readers.ts:269` | As above. |
 | The same of a figure's events (`8vc2p7`) | `substrate/money/src/facts.ts:306`, `:336`, `:392` | It reads no pattern and no project's amount anew because two events were joined. |
 | The same of lines, and of what is said of an office's act (`8vc2p7`, `p80hn5`) | `substrate/organisations/src/validity.ts:97`, `:149`, `src/removed.ts:30`, `substrate/people/src/sight.ts:30`, `:39`, `substrate/office-acts/src/reading.ts:121`, `src/told.ts:20` | It doesn't say that a line, a statement or a date is withheld because of a joining. |
-| The same of plans and hypotheses (`8vc2p7`) | `slice/plans/src/sight.ts:225`, `:291`, `src/option-dates.ts:72`, `:170`, `slice/understanding/src/named.ts:133` | As above. |
+| The same of plans and hypotheses (`8vc2p7`) | `slice/plans/src/sight.ts:225`, `:295`, `src/option-dates.ts:63`, `:78`, `:176`, `slice/understanding/src/named.ts:133` | As above. |
 | A frozen table of acts is seen by the ids that its maker knew (`2pb6vf`) | `substrate/datasets/src/stated.ts:151` | It rewrites no cell when events are joined or parted. |
 | The larger event is told only to whoever sees it (`kf1hnz`) | `substrate/time/src/events.ts:1003`, `:817` | It doesn't say that an event lies within something hidden. |
 | The order at an "Authorizes" link (`e9kx2j`) | `ui/subjects/src/timeline-links.ts:83`, `:114`, `src/timeline-own.ts:153` | No order at any other kind of link, or where events are chosen from a list. It never says "late", and takes no cited "precedes" into account. |

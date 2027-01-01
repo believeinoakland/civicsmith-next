@@ -114,3 +114,4 @@
 - 12:48 DESCRIPTION worker going: p19/b28-joint/pr.md, ids.txt, findings.md.
 - 12:53 R-A SOUND, its b6212a34d5 read by me (right), JOINED. Needless now 12 of ours (4 of R-A).
 - raised: dataset-forms FrozenOf (w1, unlinked number)
+- 12:55 DESCRIPTION written (68 rulings; findings.md). JOIN WORKER going in tree sm-b28-joint: revert of b9748019b, near-says, owed pages. HOLD-split-first.md.
