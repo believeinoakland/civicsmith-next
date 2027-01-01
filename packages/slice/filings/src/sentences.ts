@@ -6,6 +6,7 @@
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { entryOf } from "@civicsmith/slice-action";
+import { countsSaid } from "@civicsmith/slice-case-judging";
 import { determinationOf, type FindingAsked, findingStands, judgeFinding } from "@civicsmith/slice-determinations";
 import {
   type CiteHeld,
@@ -157,6 +158,19 @@ export async function sentencesFound(eyes: Eyes, of: VersionHeld): Promise<reado
     };
     return { shown, lacks: whole ? lacks : null, smallCount: whole ? smallCount : null };
   });
+}
+
+/** Whether a version says, over a count that the call sees, a small number of people by race or the like that no text may
+ *  say (`smallCount` of `slice/filing-facts`), whatever else beneath it is kept from the call. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export async function saysSmallCount(eyes: Eyes, of: VersionHeld): Promise<boolean> {
+  const asked = sentencesRead(eyes, of).flatMap(({ words, mark }) =>
+    mark !== null && mark.cites.length > 0 && countsSaid(words).some(({ count }) => count >= 1 && count <= 9)
+      ? [{ words, as: mark.as, cites: mark.cites }]
+      : [],
+  );
+  if (asked.length === 0) return false;
+  return (await checked(eyes.sight, asked, of.language)).some(({ smallCount }) => smallCount !== null);
 }
 
 // ---- what a member says of them ----

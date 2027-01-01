@@ -75,7 +75,12 @@ export type BlankKept = {
   /** The statements that `statement` holds, in the order of its passages. */
   readonly states?: readonly Omit<PlacedHeld, "says">[];
 };
-export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: string };
+export type PassageKept = {
+  readonly of: readonly Id<string>[];
+  readonly bare: string;
+  /** A quotation of a few letters that a member typed, or a value of their own with no other in it (`isFew`). */
+  readonly isShort?: boolean;
+};
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
 export type MarkKept = {
   readonly sentence: string;
@@ -154,7 +159,8 @@ export function keepFill(
   const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
   keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
 }
-/** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own. */
+/** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own; and the
+ *  text stands beside the documents of a short quotation, and of no other passage. */
 export function keepPassages(
   state: State,
   tx: Transaction,
@@ -164,12 +170,18 @@ export function keepPassages(
   runIn(tx, sql`DELETE FROM ${PASSAGE} WHERE outgoing = ${text} AND version = ${version} AND blank = ${blank}`);
   if (passages.length === 0) return;
   const [key, secret] = markKey(state, tx);
-  for (const [place, { of, bare }] of passages.entries())
-    for (const source of of.length === 0 ? [text] : new Set(of))
+  const sources = ({ of, isShort = false }: PassageKept): ReadonlySet<string> => {
+    const documents = of.filter((one) => one !== text);
+    return new Set(documents.length === 0 || isShort ? [...documents, text] : documents);
+  };
+  for (const [place, one] of passages.entries()) {
+    const { bare } = one;
+    for (const source of sources(one))
       runIn(
         tx,
         sql`INSERT INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${text}, ${version}, ${blank}, ${place}, ${source}, ${bare.length}, ${passageMark(bare, secret)}, ${key})`,
       );
+  }
 }
 type MarkAt = { readonly text: C.TextId; readonly version: number; readonly mark: number };
 function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt, one: MarkKept): void {

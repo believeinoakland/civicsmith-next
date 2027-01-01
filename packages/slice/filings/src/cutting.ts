@@ -1078,6 +1078,9 @@ function missedOf(length: number, misread: number, stretches: number, isSought: 
 const LIKELY = 0.01;
 /** How many characters of a passage are enough to tell it with nothing of the letter beside it. */
 const ALONE = 16;
+/** Whether so few letters may stand in a letter for another reason than that they are of a document. */
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
+export const isFew = (letters: number): boolean => letters < ALONE;
 /** The longest text looked through, in letters, digits and marks: some two thousand pages. */
 const LONGEST = 4_000_000;
 /** Every place of blanks in a text, in order, and what isn't there; `null` for a text too long to be looked through.

@@ -951,7 +951,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.credited": { en: "Named in the letter:" },
   "screen.send.drafted-record": { en: "Put together from your team's record, with no AI" },
   "screen.send.edition-moved": {
-    en: "It was first cited at edition {was}. Edition {now} is newer and says the same, so that is cited now.",
+    en: "It was first cited at edition {was}. Edition {now} says the same, and is the newest that stands.",
   },
   "screen.send.exhibits": { en: "What it rests on, and what is accepted there" },
   "screen.send.exhibits-none": { en: "No document is named by what this rests on." },
@@ -1093,7 +1093,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.option-detail": { en: "More about it" },
   "screen.send.option-gone": { en: "The plan has no such option that you can see. Open the plan to see its options." },
   "screen.send.passage-elsewhere": {
-    en: "A passage was taken out of this letter for good. These documents may still hold it, and each is dealt with on its own page:",
+    en: "A document that this letter had words from was removed for good. These documents may still hold some of those words, and each is dealt with on its own page:",
   },
   "screen.send.prepare": { en: "Prepare a letter" },
   "screen.send.printed-with": { en: "Printed above the letter" },

@@ -8,7 +8,7 @@ import { readBefore } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
-import type { ActionActId, ActionId, EntryId } from "@civicsmith/slice-action";
+import { type ActionActId, type ActionId, type EntryId, entryOf } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
 import { type BlankFilled, type Cited, type CiteHeld, type StatedAs, thingsOf } from "@civicsmith/slice-filing-facts";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
@@ -194,6 +194,9 @@ export type PassageHeld = {
   readonly at: string;
   readonly place: number;
   readonly of: readonly Id<string>[];
+  /** Whether it is a quotation of a few letters that a member typed, or a value of theirs with no other in it
+   *  (`PassageKept`): it stays in the version that was sent, and in the document of that letter. */
+  readonly isShort: boolean;
   readonly length: number;
   readonly digest: string;
   readonly key: string;
@@ -239,11 +242,22 @@ export function passagesHeld(
     if (last?.place === place) mine[mine.length - 1] = { ...last, of: [...last.of, source] };
     else {
       const [length, digest, key] = [Number(row.length), String(row.digest), String(row.key)];
-      mine.push({ at: passageAt(row), place, of: [source], length, digest, key });
+      mine.push({ at: passageAt(row), place, of: [source], isShort: false, length, digest, key });
     }
   }
-  return held;
+  // The text beside the documents says that it is a short quotation (`keepPassages`).
+  const told = (one: PassageHeld): PassageHeld =>
+    one.of.length > 1 && one.of.some((source) => source === of.text)
+      ? { ...one, of: one.of.filter((source) => source !== of.text), isShort: true }
+      : one;
+  return new Map([...held].map(([blank, mine]) => [blank, mine.map(told)] as const));
 }
+/** Whether all that a blank holds of documents is such a quotation. */
+export const isShortQuoted = ({
+  passages,
+}: {
+  readonly passages: readonly { readonly isShort?: boolean }[];
+}): boolean => passages.length > 0 && passages.every((one) => one.isShort === true);
 export const passageAt = ({ outgoing, version, blank, place }: Row): string =>
   `${outgoing} ${version} ${blank} ${place}`;
 /** The words of each passage of a blank of a version, `null` for one whose words aren't held here any more. */
@@ -272,8 +286,9 @@ export function fillsKept(state: State, of: Pick<VersionHeld, "text" | "version"
 }
 /** The same as anything else reads them, and all that is shown, approved or made anew: without a passage of a document
  *  that the record holds no more, or whose file gave way since, whether or not it was removed here yet, as until the
- *  next run. */
+ *  next run; but for a short quotation in the version that was sent. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:1kgn89 — A passage of under 16 letters goes from a sent letter only where Civicsmith filled it in, and the member is told that it may stand elsewhere
 export const fillsHeld = (
   state: State,
   of: Pick<VersionHeld, "text" | "version" | "act" | "at">,
@@ -282,7 +297,7 @@ export const fillsHeld = (
     const stands =
       passagesIn(one).every((document) => stillHeld(state, document)) &&
       !documentsIn(one).some((document) => readBefore(state.given.record, document, of.at));
-    return stands ? one : { ...one, value: null };
+    return stands || (isShortQuoted(one) && versionSent(state, of.text) === of.version) ? one : { ...one, value: null };
   });
 export const stillHeld = (state: State, document: Id<string>): boolean =>
   state.once(null, `held ${document}`, () => heldAndVisible(state.given.record, state.given.whole(), document).ok);
@@ -539,6 +554,16 @@ export const sendingsHeld = (state: State, text: string): readonly SendingHeld[]
       sql`SELECT s.*, a.at FROM ${SENDING} s JOIN ${ACT} a ON a.act = s.act WHERE s.outgoing = ${text} ORDER BY s.write_order`,
     )
     .map(({ act, version, entry, at }) => ({ act, version, entry, at }) as unknown as SendingHeld);
+/** The sending by which a text is sent now: its last one, while the entry that records it stands in its action. */
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+export function sentNow(state: State, text: string): SendingHeld | null {
+  const last = sendingsHeld(state, text).at(-1);
+  if (last === undefined) return null;
+  const entry = entryOf(state.given.actions, state.given.whole(), last.entry);
+  return entry.ok && entry.value.stands ? last : null;
+}
+/** The version of a text that was sent, `null` for none. */
+export const versionSent = (state: State, text: string): number | null => sentNow(state, text)?.version ?? null;
 
 export type SignatureHeld = {
   readonly text: C.TextId;
