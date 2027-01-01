@@ -4,8 +4,9 @@
 // `publicPath` of `slice/public-read` fixes for good; that of a review copy is `ui/shell`'s (`HANDED`), and carries the
 // link's secret after its `#` alone.
 
+import type { Material } from "@civicsmith/slice-case-facts";
 import type { DocketEntry, EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
-import type { AnyScreen, View } from "@civicsmith/ui-shell";
+import type { AnyScreen, Phrase, View } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import {
   caseAddress as caseAddressImpl,
@@ -14,6 +15,7 @@ import {
   entryAddress as entryAddressImpl,
 } from "./src/addresses.ts";
 import { publishedCase as publishedCaseImpl, publishedEdition as publishedEditionImpl } from "./src/case.ts";
+import { materialTitle as materialTitleImpl } from "./src/cites.ts";
 import { entryToCome as entryToComeImpl, publicDocket as publicDocketImpl } from "./src/docket.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
@@ -66,3 +68,10 @@ export const entryAddress: (at: EntryRef | { readonly case: string; readonly ent
 // canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
 // canon:18e6aq — A case's docket, from outside
 export const entryToCome: (entry: DocketEntry) => View = entryToComeImpl;
+
+/** Takes a document as a case states it, and returns what these screens call it: its title; where it has none, the
+ *  address the case gives of it, with the day the team took it in where the case tells that; else that it has no title.
+ *  Nothing in it is more than the case's own text states. */
+// canon:bas156 — Published case
+export const materialTitle: (held: Pick<Material, "title" | "origin" | "custody">) => string | Exclude<Phrase, string> =
+  materialTitleImpl;
