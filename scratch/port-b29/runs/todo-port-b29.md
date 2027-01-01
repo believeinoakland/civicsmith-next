@@ -199,3 +199,6 @@
 - 15:09 ARCH'S ORDER FOR #30: 1398 out; unit 9; 9a read blind + first landing beside unit 9; then 1400 (NOT in 1398).
 - 15:09 ASKED READ, may be joined: 5658897116 (one sentence mended: 'while it worked for ann'; Arch told).
 - 15:09 PART C stopped cleanly: claude/sm-b29-rest 3a918419e7 (left-c.md: cases, two old-case searches, two canon gates, reader). Wide types running (typesrest.log). Seen, TO RAISE: ui/matter looking.ts "today" in UTC; ui/published cites.ts a day cut in UTC. askChosen IS raised. slice/case-checks never kept: turbo.json leaves out moved.cases.ts.
+- 15:09 RAISED ui/matter matter (today in UTC; MAY HAVE JOINED the end_escalation notice, which closes with 1396: look!), ui/published publishedCase.
+- ncxmcpcwh (ui/matter) holds my UTC report beside end_escalation's: PORT TOLD it may not close whole with 1396; tell Arch too at 1396's closing. Port told of case-checks' turbo.json and of 3a918419e7 (not read yet).
+- 15:14 1398's ONE HEAD: claude/sm-b29-rest e6728407c6 (asked joined; types 230/0). No worker runs any more.
