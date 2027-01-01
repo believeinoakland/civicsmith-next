@@ -125,11 +125,13 @@ export const Cases = casesObject({
       const before = await on.compose();
       assert.deepEqual([disclosed(before), lookedAt(w, kept(before))], [[], [[], false]]);
 
+      // Bo chose no credit for publishing, which is lacking before as after.
+      const lacking = { ann: wants(before), bo: wants(await on.compose("bo")) };
       const same = await saysIt(w, visit.event, "2026-11-20", DUES);
       assert.deepEqual(lookedAt(w, kept(before)), [[], false]);
       for (const who of ["ann", "bo"] as const) {
         const made = await on.compose(who);
-        assert.deepEqual([wants(made), disclosed(made)], [wants(before), []], who);
+        assert.deepEqual([wants(made), disclosed(made)], [lacking[who], []], who);
         alike(made, before, same);
       }
 

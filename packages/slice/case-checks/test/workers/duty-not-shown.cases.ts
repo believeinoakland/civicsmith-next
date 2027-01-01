@@ -193,12 +193,13 @@ export const Cases = casesObject({
       const award = await dated(w, "award", "2026-12-01", [office]);
       const by = { kind: "event", eventKind: "award", entity: office };
       const on = await onDuty(w, office, { by, looked: [award.document] });
-      const before = await on.compose();
+      // To Bo, who chose no credit for publishing, that is lacking before as after.
+      const before = { ann: await on.compose(), bo: await on.compose("bo") };
       const hidden = await saysIt(w, award.event, "2026-12-01", DUES);
-      assert.deepEqual(lookedAt(w, kept(before)), [[], false]);
+      assert.deepEqual(lookedAt(w, kept(before.ann)), [[], false]);
       for (const who of ["ann", "bo"] as const) {
         const made = await on.compose(who);
-        assert.deepEqual([wants(made), disclosed(made)], [wants(before), []], who);
+        assert.deepEqual([wants(made), disclosed(made)], [wants(before[who]), []], who);
         assert.ok(!JSON.stringify([made.evidence.facts, made.pins]).includes(hidden), who);
       }
     },
