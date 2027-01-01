@@ -4,7 +4,7 @@
 // | An AI's words beside an option | What moves them |
 // |---|---|
 // | told, as far as the caller may be | the option's words are expunged (`expunge.ts`) -> left behind |
-// | left behind, told to nobody | at once by the act itself; where that was stopped, by the consumer -> gone. While a hold stands in the team that the ground waits for, the consumer tries again a day later |
+// | left behind, told to nobody | at once by the act itself; where that was stopped, by the consumer -> gone, under a hold into a locked copy. Where the holds can't be read, or none judges locks and a hold stands that the ground waits for, the consumer tries again a day later |
 // | either | something that their run had read is expunged (`forgetsProposed`) -> gone |
 import { type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import { despiteHoldWithWords, forgetsWords } from "@civicsmith/kernel-passages";

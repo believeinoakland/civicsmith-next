@@ -10,6 +10,9 @@
       "path": "../entities"
     },
     {
+      "path": "../event-forms"
+    },
+    {
       "path": "../../found/civil-time"
     },
     {

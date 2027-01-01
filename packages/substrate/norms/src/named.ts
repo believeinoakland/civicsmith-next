@@ -94,8 +94,35 @@ export function namesOf(state: NormsState, subject: string): readonly C.DetailPa
   return row === undefined ? [] : json<readonly C.DetailPart[]>(row.names);
 }
 
+/** A detail and its parts with each event that these name by the id by which the call knows it (`knownAs`). */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventsKnown(
+  state: NormsState,
+  ctx: CallContext,
+  { detail, names }: ReturnType<typeof answered>,
+): ReturnType<typeof answered> {
+  const known = new Map<unknown, EventId>();
+  for (const event of namedEvents(names)) {
+    const as = state.knownAs(ctx, event);
+    if (as !== event) known.set(event, as);
+  }
+  if (known.size === 0) return { detail, names };
+  const named = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return (value as readonly JsonValue[]).map(named);
+    if (isObject(value))
+      return Object.fromEntries(
+        Object.entries(value as { readonly [key: string]: JsonValue }).map(([key, one]) => [key, named(one)]),
+      );
+    return known.get(value) ?? value;
+  };
+  const parts = names.map((part) =>
+    part.events === undefined ? part : { ...part, events: part.events.map((one) => known.get(one) ?? one) },
+  );
+  return { detail: named(detail), names: parts };
+}
+
 /** The detail with each part withheld that rests on a passage `hidden` answers true for, or on an event the call may
- *  not see: left out of a list, `null` as an object's field. A part inside one already withheld goes with it. */
+ *  not see, kept at that instant: left out of a list, `null` as an object's field. A part inside one already withheld goes with it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export function withheld(
@@ -103,12 +130,14 @@ export function withheld(
   ctx: CallContext,
   detail: JsonValue,
   names: readonly C.DetailPart[],
+  at: Instant,
   hidden: (one: CitedPassage) => boolean,
 ): JsonValue {
   const gonePart = (part: C.DetailPart) =>
-    part.rests.some(hidden) || (part.events ?? []).some((one) => !state.seesEvent(ctx, one));
+    part.rests.some(hidden) || (part.events ?? []).some((one) => !state.seesEvent(ctx, one, at));
   const paths = new Set(names.filter(gonePart).map((part) => JSON.stringify(part.at)));
-  if (paths.size === 0) return detail;
+  const told = names.filter((part) => !paths.has(JSON.stringify(part.at)));
+  if (paths.size === 0) return eventsKnown(state, ctx, { detail, names: told }).detail;
   const gone = (path: readonly (string | number)[]) => paths.has(JSON.stringify(path));
   const rebuilt = (value: JsonValue, path: readonly (string | number)[]): JsonValue => {
     if (Array.isArray(value))
@@ -124,7 +153,7 @@ export function withheld(
       );
     return value;
   };
-  return rebuilt(detail, []);
+  return eventsKnown(state, ctx, { detail: rebuilt(detail, []), names: told }).detail;
 }
 
 /** A norm's detail as the call may read it: a part withheld where a passage it rests on is one the call may not see, as
@@ -144,6 +173,7 @@ export function normDetailSeen(
     ctx,
     detail,
     namesOf(state, id),
+    at,
     (one) => !state.seesPassage(ctx, one, at) || (!textReadable && text !== null && within(one, text)),
   );
 }
@@ -155,7 +185,7 @@ export const forceDetailSeen = (
   id: string,
   at: Instant,
   detail: JsonValue,
-): JsonValue => withheld(state, ctx, detail, namesOf(state, id), (one) => !state.seesPassage(ctx, one, at));
+): JsonValue => withheld(state, ctx, detail, namesOf(state, id), at, (one) => !state.seesPassage(ctx, one, at));
 
 /** A relation's detail as the call may read it: a part withheld where a passage it rests on lies in a document the
  *  call may not see, or an event it rests on is one `substrate/time` refuses the call. */

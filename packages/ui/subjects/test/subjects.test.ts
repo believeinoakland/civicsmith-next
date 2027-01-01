@@ -1829,6 +1829,7 @@ const factRead = (more: object = {}, beside: object = {}) => ({
   states: { states: [], others: [], said: [], removed: [] },
   mayBeOne: { facts: [], more: false },
   standings: [],
+  ties: [],
   removed: [],
   ...beside,
 });

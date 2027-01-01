@@ -34,17 +34,20 @@ function periodFrom(value: unknown): AccountingPeriod | null | "arguments_malfor
 }
 
 /** How the fact's figure stands to the term's, as `found/calc` relates two figures: undetermined where they cannot be
- *  related. */
+ *  related, or where the amount of either, or of the figure it was read from, wasn't found in the words cited for it. */
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
+// canon:8ghvb1 — Undetermined is a first-class answer
 function comparison(fact: MoneyFact, term: MoneyFact | null): SetAgainst["comparison"] {
-  if (term === null) return "undetermined";
+  if (term === null || [fact, term].some(({ inText, beneath }) => (inText ?? beneath)?.amount === false))
+    return "undetermined";
   const related = relate(fact.figure as unknown as Figure, term.figure as unknown as Figure);
   return related === "lower" || related === "equal" || related === "higher" ? related : "undetermined";
 }
 
 /** Takes an obligation and an accounting period (or `null`), and answers the money facts of what it reaches in that
  *  period, each set against each term it cites, with the entities whose facts could not all be read. One dated while the
- *  source is known not to have been in force is set against none: no rule or commitment stood then. */
+ *  source is known not to have been in force is set against none: no rule or commitment stood then. By a day that wasn't
+ *  found in the words cited for it that isn't known. */
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
 export async function setAgainstRun(
@@ -75,8 +78,8 @@ export async function setAgainstRun(
   });
   const force = forceReader(state, ctx, fields);
   const isOut = (fact: MoneyFact): boolean => {
-    const { when } = factDate(state, ctx, fact.id);
-    return when !== null && force(dayBand(when)).holds === "no";
+    const { when, isDayUnfound } = factDate(state, ctx, fact.id);
+    return when !== null && !isDayUnfound && force(dayBand(when)).holds === "no";
   };
   const items: SetAgainst[] = [];
   const unread: EntityId[] = [];

@@ -67,6 +67,11 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
       "Compare two money facts: how they differ, and whether they state one figure, with the earlier of the two. Where membersOnly is given, a payer or a payee can't be told of one of them, since only members may read who it is: whether that side differs is undetermined, and the other side is compared. `removed` names a document from which something was removed that said how settled a figure is, or which facts state one figure, and the day: say so, and that the answer is what is left.",
     args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
   },
+  authority_chain: {
+    purpose:
+      "Follow a money fact up to the acts that authorized the spending. `removed` names a document from which something of those acts was removed, and the day: say so, since one may be missing.",
+    args: record("The fact.", { fact }),
+  },
   contract_checks: {
     purpose:
       "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a document from which the share a check is measured by was removed, and the day; `removed` one from which a fact, an event that facts were found by, or something that said how settled a figure is, or which facts state one figure, was: say so.",

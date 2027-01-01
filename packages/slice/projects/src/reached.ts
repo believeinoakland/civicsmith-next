@@ -14,7 +14,7 @@ import {
   referencesIn,
   resolutionsChangedAfter,
 } from "@civicsmith/substrate-entities";
-import { type FactPosition, factOf, factsChangedAfter } from "@civicsmith/substrate-money";
+import { type FactPosition, factOf, factsChangedAfter, type MoneyFact } from "@civicsmith/substrate-money";
 import { type DerivationPosition, derivationsMade } from "@civicsmith/substrate-ties";
 import type { NeedHeld } from "./acts.ts";
 import { isCountedFor } from "./amounts.ts";
@@ -51,7 +51,8 @@ const isFollowing = (state: State, asks: (need: NeedHeld) => boolean) => (projec
 
 /** The facts by which an amount may come to be another: one that concerns whom a need follows, or an item that stands
  *  in its flow; and any withdrawn in its currency, since an amount may have counted by another state of the same figure
- *  or be an adjustment of it, which the fact itself doesn't name; and any that is answered no more, since nothing says
+ *  or be an adjustment of it, which the fact itself doesn't name; any tied to an event or parted from one, since a fact
+ *  parted from an event names it no more; and any that is answered no more, since nothing says
  *  of it then whom it concerned, or in what currency. */
 function amountsFeed(state: State): TeamFeed {
   const { calendar, money } = state.given;
@@ -69,6 +70,8 @@ function amountsFeed(state: State): TeamFeed {
         const fact = factOf(money, whole, id);
         return fact.ok ? [fact.value] : [];
       });
+      const tied = new Set<string>(changes.flatMap(({ did, fact }) => (did === "tied" ? [fact] : [])));
+      const mayUncount = ({ id, withdrawn }: MoneyFact) => withdrawn !== null || tied.has(id);
       const isAnyGone = facts.length < changed.length;
       const flowsOf = once((item: Id<string>) => progressionsHolding(calendar, whole, item));
       const touches = async (project: Id<string>): Promise<boolean> => {
@@ -77,8 +80,7 @@ function amountsFeed(state: State): TeamFeed {
           // canon:tnxf4b — The removal of cited material is never silent
           if (isAnyGone) return true;
           const { amount, progression } = need;
-          if (facts.some(({ figure, withdrawn }) => withdrawn !== null && figure.currency === amount.currency))
-            return true;
+          if (facts.some((fact) => mayUncount(fact) && fact.figure.currency === amount.currency)) return true;
           const concerned = new Set(facts.filter((fact) => isCountedFor(amount, fact)).flatMap((one) => one.concerns));
           if (concerned.size === 0) continue;
           if ((await followed(state, whole, need)).some((entity) => concerned.has(entity))) return true;

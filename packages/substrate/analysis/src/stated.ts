@@ -14,6 +14,7 @@ import {
   eventOf,
   eventsListed,
   eventWithdrawn,
+  knownBy,
 } from "@civicsmith/substrate-time";
 import { must } from "./outcome.ts";
 import type { AnalysisState } from "./state.ts";
@@ -28,10 +29,15 @@ export const restStands = (state: AnalysisState, id: string, at: Instant): boole
   !bundleHeld(state.record, id as Id<string>) || state.standsIn(id, at);
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
- *  time, one withdrawn as it was till then, anything else through the record; and a document that had gone before, where it could as that went. */
+ *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before, where it could as that went. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function restSeen(state: AnalysisState, ctx: CallContext, id: string, at: Instant, gone: readonly string[]): boolean {
-  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok || eventWithdrawn(state.time, ctx, id).length > 0;
+  if (id.startsWith("EVT-")) {
+    const event = eventOf(state.time, ctx, id);
+    if (event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
+    const isSeen = event.ok || eventWithdrawn(state.time, ctx, id).length > 0;
+    return isSeen && knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+  }
   return gone.includes(id) ? state.saw(ctx, id) : state.sees(ctx, id) && restStands(state, id, at);
 }
 

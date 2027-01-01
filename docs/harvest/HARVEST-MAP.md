@@ -2252,7 +2252,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1389** [The search finds the page in 92 to 93 of 100 drawn questions, a large record hardly hurts it, and its one common fault is mended](rulings/1389.md). 1 January 2027, a session, under Bob's delegation
 - **1390** [A figure or a day that its paper doesn't have is told as a member's, nothing covered stays readable unasked, and what a hidden paper changed is told to nobody who can't see it](rulings/1390.md). 1 January 2027, a session, under Bob's delegation
 - **1391** [A certificate that two members vouched for still counts after the team has shrunk to one member](rulings/1391.md). 1 January 2027, Bob
+- **1392** [A paper that a member was handed can stand in a case, an event entered by mistake is withdrawn, and the team's own words call nobody corrupt or a liar](rulings/1392.md). 1 January 2027, a session, under Bob's delegation
 - **1393** [The case is walked from its first paper to its withdrawal: it holds together, and what it says wrongly or loses is mended first](rulings/1393.md). 1 January 2027, a session, under Bob's delegation
+- **1394** [Whoever ought to know of something, or to act on it, is told; a case says why it leaves an outcome out; and a figure that its source doesn't have is told as a member's](rulings/1394.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

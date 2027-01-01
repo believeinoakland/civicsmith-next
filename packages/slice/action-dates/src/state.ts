@@ -62,6 +62,8 @@ export class State {
   follower: C.ReplyFollower | null = null;
   /** What tells whether a passage gives a day. */
   days: C.DayGiven | null = null;
+  /** What tells of which days it was found, before an action had a date, that the passage cited doesn't give them. */
+  missing: C.DaysMissing | null = null;
   /** The sources of outward acts of other packages, by name. */
   readonly sources = new Map<string, C.OutwardActSource>();
   /** Whether a case has asked for its acts, after which no source is added. */

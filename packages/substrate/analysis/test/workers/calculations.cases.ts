@@ -669,11 +669,11 @@ export const Cases = casesObject({
     assert.deepEqual(await byFocus(PROJECT_A), { items: [], next: null, removed: [] });
     assert.deepEqual(
       (await byFocus(PROJECT_A, w.ctx.ann)).items.map((one) => one.id),
-      [made.id, shared.id],
+      [shared.id, made.id],
     );
   },
 
-  "calculations are listed by focus or by input, a page at a time, in the order made": async (s) => {
+  "calculations are listed by focus or by input, a page at a time, the newest first": async (s) => {
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
     const ids: string[] = [];
@@ -684,10 +684,10 @@ export const Cases = casesObject({
     const first = await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 2 });
     assert.deepEqual(
       first.items.map((one) => one.id),
-      ids.slice(0, 2),
+      [ids[2], ids[1]],
     );
     const rest = await looked(w, calculationsOf, { focus: PROJECT_A, input: null, after: first.next, limit: 2 });
-    assert.deepEqual([rest.items.map((one) => one.id), rest.next], [ids.slice(2), null]);
+    assert.deepEqual([rest.items.map((one) => one.id), rest.next], [[ids[0]], null]);
     refusedWith(
       await act(w, calculationsOf, { focus: PROJECT_A, input: t.key, after: null, limit: 2 }),
       "arguments_malformed",

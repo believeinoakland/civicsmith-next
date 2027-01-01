@@ -19,7 +19,7 @@ import { forgetMoneyWords } from "./expunged.ts";
 import { seenRow } from "./facts.ts";
 import { sayWhetherSameRun } from "./figures.ts";
 import { moneyFind } from "./find.ts";
-import { authorityChainRun, flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
+import { flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
 import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -33,6 +33,7 @@ import { attestFigureRun, recordFactRun, withdrawFactRun, writeFactsFromTableRun
 import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
 import { stateStandingRun } from "./standing.ts";
 import { MoneyState } from "./state.ts";
+import { tieToEventRun } from "./tying.ts";
 
 type Run<T extends JsonValue, C extends string> = (
   state: MoneyState,
@@ -80,6 +81,7 @@ export function startMoney(
     provide(D.withdrawFact, withdrawFactRun),
     provide(D.attestFigure, attestFigureRun),
     provide(D.stateStanding, stateStandingRun),
+    provide(D.tieToEvent, tieToEventRun),
     provide(D.sayWhetherSame, sayWhetherSameRun),
     provide(D.writeFactsFromTable, writeFactsFromTableRun),
     provide(D.readFact, readFactRun),
@@ -91,7 +93,6 @@ export function startMoney(
     provide(D.actInSet, actInSetRun),
     provide(D.readSet, readSetRun),
     provide(D.setsOf, setsOfRun),
-    provide(D.authorityChain, authorityChainRun),
     provide(D.followFlow, followFlowRun),
     provide(D.setFundType, setFundTypeRun),
     provide(D.fundTypeOf, fundTypeOfRun),

@@ -16,6 +16,7 @@ import {
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { eventKnownAs } from "@civicsmith/substrate-time";
 import type { AccountingPeriod, FactSource, MoneyFact, Party } from "../contract.ts";
 import {
   BALANCE_CLASSES,
@@ -29,8 +30,10 @@ import {
 } from "./declare.ts";
 import {
   concernsSeen,
+  concernsTold,
   factSeen,
   figureOf,
+  isEvent,
   isUnquoted,
   partiesGrade,
   passageUnder,
@@ -132,6 +135,12 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   const buys = isKept || row.buys === null ? null : json<NonNullable<MoneyFact["buys"]>>(row.buys);
   const { period, fiscal } = json<AccountingPeriod>(row.period);
   const concerned = () => concernsSeen(state, ctx, id);
+  // An event by the id that stands, and by each other by which the call knew it before it was one with another.
+  const eventsNamed = () =>
+    concernsTold(state, ctx, id).events.flatMap((event) => [
+      event.id,
+      ...event.aliases.filter((one) => isEvent(one) && eventKnownAs(state.time, ctx, one as Id<string>) === one),
+    ]);
   const concerning = (prefix: string) => keysHeld(...concerned().filter((one) => one.startsWith(prefix)));
   const under = passageUnder(state, ctx, row);
   const concerns = () => {
@@ -173,7 +182,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
         case "payee":
           return partyKeys(payee);
         case "event":
-          return concerning("EVT-");
+          return keysHeld(...eventsNamed());
         case "line":
           return concerning("LIN-");
         case "grade":

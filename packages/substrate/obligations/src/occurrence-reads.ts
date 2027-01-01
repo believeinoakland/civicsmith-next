@@ -1,16 +1,31 @@
 // The reads of an obligation's occurrences over days: those of one obligation, and those of all that arise in a matter.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+import { type Event, eventOf, eventsBefore } from "@civicsmith/substrate-time";
 import type { Arising, Matter, ObligationId, Occurrence, Occurrences, SourceUnread } from "../contract.ts";
 import { parseArising, parseOccurrences } from "./declare.ts";
 import { judgeMatter } from "./fields.ts";
-import { fieldsOf, matterKey, seenHeld } from "./held.ts";
+import { fieldsOf, type Held, matterKey, seenHeld } from "./held.ts";
 import { triggersBy } from "./how-far.ts";
-import { dayOf, deriveAll, type EventsRead, instantOf, isOwed, triggersOf, windowStart } from "./occurrences.ts";
+import {
+  type Days,
+  dayOf,
+  deriveAll,
+  type EventsRead,
+  eventRests,
+  eventTrigger,
+  instantOf,
+  isOwed,
+  isWithin,
+  triggersOf,
+  windowStart,
+} from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { occurrencesRemoved } from "./removed.ts";
+import { entityIds, namesEntity } from "./rests.ts";
 import { idText, isObject, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION } from "./tables.ts";
@@ -50,6 +65,7 @@ export async function occurrencesRun(
   if (from > to) return refuse("date_malformed");
   const derived = deriveAll(state, ctx, held, given, asOf);
   const undated = (one: Occurrence) => one.trigger.kind === "event" && one.trigger.when === null;
+  const withdrawn = withdrawnFrom(state, ctx, held, { from, to }, asOf);
   return accept({
     obligation: text(held.row.id) as ObligationId,
     version: Number(held.row.version),
@@ -62,7 +78,51 @@ export async function occurrencesRun(
     notOwed: derived.notOwed,
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
     removed: occurrencesRemoved(state, ctx, held),
+    ...(withdrawn.length === 0 ? {} : { withdrawn }),
   });
+}
+
+/** What is no occurrence of the days any more since something that the call saw of its event was withdrawn. It goes by the
+ *  event as the call itself read it till then, held against the duty as it stands now, and never by what was recorded for
+ *  others: an event that lay outside the condition for this call, or that it read to fall on a day on which the source
+ *  wasn't in force, was no date of the duty to it. One whose day is being worked out again isn't said to be gone. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function withdrawnFrom(
+  state: ObligationsState,
+  ctx: CallContext,
+  held: Held,
+  days: Days,
+  asOf: Instant,
+): NonNullable<Occurrences["withdrawn"]> {
+  const fields = fieldsOf(held);
+  const gives = fields.trigger;
+  if (gives.kind !== "event" || !isOwed(fields)) return [];
+  const ids = entityIds(state, ctx, gives.entity);
+  const isGiven = (event: Event) => event.kind === gives.eventKind && namesEntity(event, ids);
+  const isGone = ({ id }: Event): boolean => {
+    const now = eventOf(state.time, ctx, id);
+    return now.ok ? !isGiven(now.value) : now.code === "event_unknown";
+  };
+  const before = new Map(
+    [...ids].flatMap((id) => eventsBefore(state.time, ctx, id as Id<string>)).map((o) => [o.was.id, o]),
+  );
+  const went = [...before.values()].filter(
+    ({ was }) => isGiven(was) && isWithin(eventTrigger(was), days) && isGone(was),
+  );
+  if (went.length === 0) return [];
+  const resting = new Map(went.map(({ was }) => [was.id as string, eventRests(state, ctx, was)]));
+  const read = { items: went.map(({ was }) => eventTrigger(was)), unread: [], resting };
+  const counted = new Set<string>(
+    deriveAll(state, ctx, held, read, asOf).occurrences.map(({ trigger }) => trigger.ref),
+  );
+  const key = (id: string) => occurrenceKeyOf(text(held.row.id) as ObligationId, "event", id);
+  return went.flatMap(({ was: { id, aliases }, at }) =>
+    counted.has(id)
+      ? [id, ...aliases.filter((one) => one.startsWith("EVT-"))].map((one) => ({ key: key(one), event: id, at }))
+      : [],
+  );
 }
 
 /** What the transitions' consumer has not read of the obligation's events, as `transitions`, stated where its pass has

@@ -8,7 +8,7 @@ import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Norm, NormId } from "@civicsmith/substrate-norms";
-import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
+import { eventsRemoved, knownBy } from "@civicsmith/substrate-time";
 import { editionsAdopted } from "./editions.ts";
 import { namedBy, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
@@ -24,7 +24,7 @@ const keeps = (state: BindingState): KeepsNotes => ({
   store: state.given.store,
   record: state.given.record,
   tables: EXPUNGED,
-  sees: (ctx, id) => state.sees(ctx, id) || state.seesEvent(ctx, id),
+  sees: (ctx, id) => state.sees(ctx, id),
 });
 
 /** What tells whether a body is the one meant (`isBody` of `src/state.ts`), or `null` for any. */
@@ -78,16 +78,18 @@ function readThen(kind: CitingKind, row: Row): ReadThen {
 }
 
 /** The same as the kernel judges it. An event that the call sees takes nothing more; one that it doesn't was read in the
- *  documents of any one attestation it had, so that whoever could see the event once is told that it went. */
+ *  documents of any one attestation by which it did, so that whoever could see the event once is told that it went, and
+ *  nobody else that there was one. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function asRead(state: BindingState, ctx: CallContext, { readIn, seenBy, at }: ReadThen): readonly ReadThen[] {
-  const isGone = (id: string): boolean => id.startsWith("EVT-") && !state.seesEvent(ctx, id);
+  const isEvent = (id: string): boolean => id.startsWith("EVT-");
   let each: readonly (readonly Id<string>[])[] = [readIn];
-  for (const event of seenBy.filter(isGone)) {
-    const attested = eventAttestedOnce(state.given.time, event);
-    each = each.flatMap((documents) => attested.map((more) => [...documents, ...(more as readonly Id<string>[])]));
+  for (const event of seenBy.filter((id) => isEvent(id) && !state.seesEvent(ctx, id, at))) {
+    const attested = knownBy(state.given.time, ctx, event, at);
+    each = each.flatMap((documents) => attested.map((more) => [...documents, ...more]));
   }
-  const others = seenBy.filter((id) => !isGone(id));
+  const others = seenBy.filter((id) => !isEvent(id));
   return each.map((documents) => ({ readIn: [...new Set(documents)], seenBy: others, at }));
 }
 

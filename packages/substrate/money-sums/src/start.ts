@@ -12,6 +12,7 @@ import {
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { RegistrationRefused } from "@civicsmith/substrate-money";
 import type { MoneySums, MoneySumsStart } from "../contract.ts";
+import { authorityChainRun } from "./authority.ts";
 import { contractChecksRun, flowChecksRun, stateParameterRun } from "./checks.ts";
 import * as D from "./declare.ts";
 import { detectorResultsRun } from "./detector-results.ts";
@@ -50,6 +51,7 @@ export function startMoneySums(
   const provisions = [
     provide(D.summable, summableRun),
     provide(D.reconcile, reconcileRun),
+    provide(D.authorityChain, authorityChainRun),
     provide(D.stateCheckParameter, stateParameterRun),
     provide(D.contractChecks, contractChecksRun),
     provide(D.flowChecks, flowChecksRun),

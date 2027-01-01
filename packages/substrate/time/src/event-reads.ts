@@ -31,6 +31,7 @@ import {
 } from "./declare.ts";
 import {
   attestationSeen,
+  concernsSeen,
   entityHeld,
   eventIdOf,
   eventSeen,
@@ -46,6 +47,7 @@ import {
   seenStanding,
   standing,
 } from "./events.ts";
+import { asTold } from "./ids-seen.ts";
 import { accept, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { atRemoved, listRemoved, oneEach, sentRemoved } from "./removed.ts";
@@ -136,7 +138,9 @@ export async function readEventRun(
   given: unknown,
 ): Answer<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   const args = parseEventArgs(given);
-  return args.ok ? eventFor(state, ctx, args.value.event) : args;
+  if (!args.ok) return args;
+  const event = eventFor(state, ctx, args.value.event);
+  return event.ok ? accept(asTold(state, ctx, event.value)) : event;
 }
 
 /** The standing relations at any of the events named, each once and in the order recorded, where the call may see both its
@@ -269,7 +273,7 @@ export async function eventsForRun(
       state,
       ctx,
       page.map((event) => event.id),
-    ),
+    ).map((event) => asTold(state, ctx, event)),
     next: items.length > page.length && last !== undefined ? last.key : null,
     from: range.from,
     to: range.to,
@@ -507,12 +511,15 @@ export function citesOf(state: TimeState, ctx: CallContext, event: Event): reado
 }
 
 /** The events a timeline over one id reads: an event, the events within it and those said to concern it, each link
- *  by an attestation the call may see; an entity's events, linked to it by an attestation the call may see. */
+ *  by an attestation the call may see, and, where the call doesn't see that event, by the very id that the link names; an entity's events, linked to it by an attestation the call may see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function eventsOver(state: TimeState, ctx: CallContext, id: string): readonly EventId[] {
   const event = standing(state, id);
   if (event !== null) {
-    return [event, ...eventsWithin(state, ctx, event), ...linkedEvents(state, ctx, event, null, null)];
+    const linked = linkedEvents(state, ctx, event, null, null);
+    if (eventSeen(state, ctx, event)) return [event, ...eventsWithin(state, ctx, event), ...linked];
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    return linked.filter((one) => concernsSeen(state, ctx, one).includes(id));
   }
   return entityHeld(state, ctx, id) === null ? [] : linkedEvents(state, ctx, id, null, null);
 }

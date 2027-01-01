@@ -18,7 +18,8 @@ import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
 import { ROLES } from "./declare.ts";
-import { attestedOnce, isOpen, kindSeen, standing } from "./events.ts";
+import { attestedOnce, isOpen, kindSeen, namedIn, standing } from "./events.ts";
+import { idsSeenBy } from "./ids-seen.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CONCERN, DATED_FACT, EVENT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
@@ -40,17 +41,15 @@ const readBy = (row: Row): ReadThen => ({
 });
 
 /** What an attestation rests on that states something beside another event, which must be seen too: one that the call
- *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went.
- *  The event that a relation says this one lies within is shown by that relation's attestation alone (`itself`). */
+ *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly ReadThen[] {
   const read = readBy(row);
   if (row.beside === null || state.sees(ctx, text(row.beside))) return [read];
-  const both = attestedOnce(state, row.beside).map((more) => ({
+  return attestedOnce(state, row.beside).map((more) => ({
     ...read,
     readIn: [...new Set([...read.readIn, ...(more as readonly Id<string>[])])],
   }));
-  return row.itself === 1 ? [read, ...both] : both;
 }
 
 /** Whether any of it was read in a file that gave way or in a document that is gone, which of most events nothing was. */
@@ -82,7 +81,7 @@ const told = (
 const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly ReadThen[] =>
   state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside FROM (SELECT id AS attestation, NULL AS beside FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form NOT IN ('testimony', 'source_row') OR o.beside IS NOT NULL`,
     )
     .flatMap((row) => readBeside(state, ctx, row))
     .filter(({ readIn }) => readIn.length > 0);
@@ -156,7 +155,7 @@ function askedRead(
   }
   return state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside, 0 AS itself FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, r.from_event AS beside FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation WHERE r.to_event = ${standing(state, asked.to)} AND r.kind = ${asked.relation} AND r.withdrawn_at IS NULL`,
     )
     .flatMap((row) => readBeside(state, ctx, row));
 }
@@ -172,7 +171,11 @@ function concerningRead(
   kinds: readonly EventKind[] | null,
   roles: readonly (string | null)[] | null,
   gaveWay: ReadonlySet<Id<string>>,
+  named: string | null = null,
 ): readonly ReadThen[] {
+  const isNamed = ({ event, id }: Row): boolean =>
+    named === null ||
+    namedIn(state, ctx, text(event) as EventId, concerning, { what: "concern", by: text(id) }).includes(named);
   const letters = canonicalJson([...gaveWay]);
   return state
     .rows(
@@ -180,6 +183,7 @@ function concerningRead(
     )
     .filter(({ role }) => roles === null || roles.includes(textOrNull(role)))
     .filter((row) => kinds === null || kinds.includes(kindSeen(state, ctx, text(row.event) as EventId)))
+    .filter(isNamed)
     .map(readBy);
 }
 
@@ -211,7 +215,8 @@ const goneOf = (
 };
 
 /** What the call is told went from the list of an entity's events, of the kinds asked, or of those it had one of some
- *  roles in; on whatever days, since an event that nobody is answered any more gives none. */
+ *  roles in; on whatever days, since an event that nobody is answered any more gives none. Of an event, only what named it
+ *  by an id, where one is given. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function listRemoved(
@@ -220,10 +225,12 @@ export function listRemoved(
   entity: string,
   kinds: readonly EventKind[] | null,
   roles: readonly (string | null)[] | null,
+  named: string | null = null,
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.record, ctx);
   if (gaveWay.size === 0) return [];
-  return goneOf(state, ctx, entity, "party", gaveWay, concerningRead(state, ctx, entity, kinds, roles, gaveWay));
+  const read = concerningRead(state, ctx, entity, kinds, roles, gaveWay, named);
+  return goneOf(state, ctx, entity, "party", gaveWay, read);
 }
 
 /** What the call is told went of what stands at an event or an entity, given its id, as a list or a walk reads it: of an
@@ -234,10 +241,14 @@ export function atRemoved(state: TimeState, ctx: CallContext, id: string): reado
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const event = standing(state, id);
   if (event === null) return listRemoved(state, ctx, id, null, null);
+  // One that the call never saw is told of by what concerns it alone, where that named it by the id asked, and not by one
+  // that was joined to it.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  if (idsSeenBy(state, ctx, event).length === 0) return listRemoved(state, ctx, event, null, null, id);
   const { removed, participantsRemoved: parts } = eventRemoved(state, ctx, event);
   const inside = state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, w.event AS beside, 0 AS itself FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation WHERE w.larger = ${event}`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, w.event AS beside FROM ${WITHIN} w JOIN ${ATTESTATION} a ON a.id = w.attestation WHERE w.larger = ${event}`,
     )
     .flatMap((row) => readBeside(state, ctx, row));
   return oneEach([

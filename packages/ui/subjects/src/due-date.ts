@@ -135,6 +135,7 @@ import {
   statusSaid,
 } from "./response-statuses.ts";
 import { otherRule } from "./standard-page.ts";
+import { wentDate, wentDates } from "./timeline-withdrawn.ts";
 
 /** Whose a day is that a document states: the law's or an order's, the body's own, a report's or a contract's. */
 type Stated = "law" | "body" | "report" | "contract";
@@ -524,6 +525,8 @@ function timesOf({ readings }: DueView): Reading<{
   readonly notOwed: Occurrences["notOwed"];
   /** What went of what sets, moves or meets any of them. */
   readonly removed: readonly RemovedFrom[];
+  /** Those that went with an event of which something was withdrawn. */
+  readonly withdrawn: NonNullable<Occurrences["withdrawn"]>;
   readonly untold: "waiting" | "unread" | null;
 }> {
   const past = atTimes(readings.occurrences) ?? { is: "waiting" };
@@ -545,6 +548,7 @@ function timesOf({ readings }: DueView): Reading<{
       outside: once(labeled(({ outside }) => outside)),
       notOwed: once(both.flatMap((one) => one.notOwed)),
       removed: both.flatMap((one) => one.removed),
+      withdrawn: once(both.flatMap((one) => one.withdrawn ?? [])),
       untold:
         ahead === undefined || ahead.is === "waiting"
           ? "waiting"
@@ -582,13 +586,14 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
   const cited = duty?.is === "read" ? duty.value.given.passagesRemoved : [];
   const isWithdrawn = duty?.is === "read" && duty.value.given.withdrawn !== null;
   const dueInText = duty?.is === "read" ? dueInTextOf(duty.value.given) : undefined;
-  return state(timesOf(view), ({ all, outside, notOwed, untold, removed }) => {
+  return state(timesOf(view), ({ all, outside, notOwed, untold, removed, withdrawn }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
     if (key !== null) {
       const one = all.find((each) => each.key === key);
       const none = notOwed.filter((each) => each.key === key);
       const left = outside.filter((each) => each.key === key);
+      const went = withdrawn.find((each) => each.key === key);
       return together(
         // What set it running may have gone, and it with that: then only this says why it isn't there.
         one === undefined ? removedSaid([...removed, ...wentOutside(left), ...cited], view.liking.language) : null,
@@ -598,10 +603,12 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
             ? outsideOn(left)
             : none.length > 0
               ? notOwedTold(none)
-              : // One withdrawn before its day has none, and the page says above that it was.
-                untold === null && !isWithdrawn
-                ? note("screen.due-date.no-occurrence")
-                : null,
+              : went !== undefined
+                ? wentDate(went)
+                : // One withdrawn before its day has none, and the page says above that it was.
+                  untold === null && !isWithdrawn
+                  ? note("screen.due-date.no-occurrence")
+                  : null,
         cut,
       );
     }
@@ -647,6 +654,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
         untoldOn(apart.map(rowOf)),
         outsideOn(outside),
         notOwedTold(notOwed),
+        wentDates(withdrawn),
         cut,
       ),
     );

@@ -60,7 +60,6 @@ type Met = Codes<
   | Money.ReadingMethod
   | At<Money.SetAct, "act">
   | Money.SetPurpose
-  | At<Money.AuthorityChain, "chains.cut">
   | Money.FundType
   | At<Money.FactStanding, "why">
 >;
@@ -120,10 +119,6 @@ export const money = vocabulary<Met>()({
   exclude: "Left out",
   trail: "Money trail",
   attribution: "Counted toward this contract",
-  depth: "because the chain is longer than is followed",
-  fanout: "because one step leads to too many others",
-  hub: "because one step leads nearly everywhere",
-  nodes: "because there are too many steps",
   governmental: "Government fund",
   proprietary: "Fund run like a business",
   fiduciary: "Money held for others",

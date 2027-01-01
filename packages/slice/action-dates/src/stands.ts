@@ -35,12 +35,17 @@ export function goneOf(state: State, ctx: CallContext, event: string | null): re
   return held?.ok ? held.value.removed : [];
 }
 /** Whether the passage that a basis cites gives its day, as its text is read now, whoever may see it; `null` where that
- *  can't be told, and for a basis that cites none. */
+ *  can't be told, and for a basis that cites none. A reader that fails tells nothing either: else one text that it can't
+ *  take would stop every look at the place it had reached, and with it the telling of every date. */
 export function givenIn(state: State, basis: C.ClockBasis): boolean | null {
   if (!("cites" in basis)) return null;
   const at = basis.basis === "rule" ? basis.anchor.at : basis.date;
   const date = typeof at === "string" ? ({ value: at, precision: "second", zone: "UTC" } as const) : at;
-  return state.days?.(state.given.whole(), basis.cites, date) ?? null;
+  try {
+    return state.days?.(state.given.whole(), basis.cites, date) ?? null;
+  } catch {
+    return null;
+  }
 }
 /** The contract's `isDateUnfound`. Every reader goes by one finding of a passage; an event's day, and so what is found of
  *  it, is by the papers that the call sees. `was`: whether the passage was found not to give it when that could last be

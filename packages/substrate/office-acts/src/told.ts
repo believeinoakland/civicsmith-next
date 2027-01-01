@@ -14,14 +14,18 @@ import { json, text, textOrNull } from "./shapes.ts";
 import { type ActsState, seesProject } from "./state.ts";
 
 /** What a proposal's row proposes, as it is held, where the call may see it but for its act: its project, its document as
- *  it was read, and its words. It reads `project`, `proposal` and `made_at`. */
+ *  it was read, and its words; and knew the act's event by the id held, which is told by the one it knows. It reads `project`, `proposal` and `made_at`. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function proposedIn(ctx: CallContext, sight: Sight, row: Row): StatementProposal | null {
   const project = textOrNull(row.project);
   if (project !== null && !seesProject(ctx, project)) return null;
   const proposal = json<StatementProposal | null>(row.proposal);
-  return proposal !== null && isGiven(sight, proposal.cites, row.made_at) ? proposal : null;
+  if (proposal === null || !isGiven(sight, proposal.cites, row.made_at)) return null;
+  const { act } = proposal;
+  if (!("event" in act)) return proposal;
+  if (!sight.knew(act.event, text(row.made_at) as Instant)) return null;
+  return { ...proposal, act: { ...act, event: sight.called(act.event) } };
 }
 
 const isGiven = (sight: Sight, cites: CitedPassage, at: unknown): boolean =>

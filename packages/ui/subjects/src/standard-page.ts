@@ -167,8 +167,12 @@ export type Proposed = Bundle<Page<HeldProposal>, Beside>;
 export type Taking = Bundle<HeldProposal, Beside>;
 export type Relations = Bundle<Page<Relation>, Beside>;
 export type Reads = {
-  /** With the events that it goes by and the member sees no more, since they were withdrawn. */
-  readonly read?: Named<NormRead> & { readonly withdrawn?: readonly Withdrawn[] };
+  /** With the events that it goes by and the member sees no more, since they were withdrawn; and, of those alike, each that
+   *  had reversed or amended one that it goes by. */
+  readonly read?: Named<NormRead> & {
+    readonly withdrawn?: readonly Withdrawn[];
+    readonly undone?: readonly Withdrawn[];
+  };
   readonly words?: Bundle<NormRead, Readonly<Record<string, Words>>>;
   readonly cited?: Cited;
   readonly temporal?: Relations;

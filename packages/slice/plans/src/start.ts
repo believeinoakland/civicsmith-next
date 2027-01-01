@@ -5,6 +5,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
+import { registerDaysMissing } from "@civicsmith/slice-action-dates";
 import { registerWorkReader } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { changeRun, openRun } from "./changing.ts";
@@ -16,7 +17,7 @@ import { historyRun } from "./history.ts";
 import { producer } from "./items.ts";
 import { commentRun, notesRun, prepareRun, reportRun, reviewRun, takeUpRun } from "./keeping.ts";
 import { asideRun, judgeRun, layRun } from "./laying.ts";
-import { remindRun } from "./option-dates.ts";
+import { daysMissing, remindRun } from "./option-dates.ts";
 import { decideRun, writeRun } from "./options.ts";
 import { plansRun, readRun, whereRun } from "./reading.ts";
 import { rowsOf, rowsOfMatter } from "./rows.ts";
@@ -55,6 +56,7 @@ export const startPlans: typeof C.startPlans = (start) => {
     ),
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, plansConsumer(state))],
+    ["slice/action-dates", () => registerDaysMissing(start.dates, (action) => daysMissing(state, action))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

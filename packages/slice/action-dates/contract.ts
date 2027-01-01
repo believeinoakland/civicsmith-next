@@ -38,7 +38,9 @@
 //
 // Rule: a day that isn't in the words cited for it. Whether the passage that a date cites gives its day, or any paper the
 // day of the event it goes by, is asked at each read; and that a cited passage didn't give it, as the date was stated or at
-// a later look of the consumer's while it is open, is kept with the date, until a look finds that the passage gives it. Where it is found that none does, or the
+// a later look of the consumer's, whatever became of the date or of its action, is kept with the date, until a look finds
+// that the passage gives it. The first date on an action of a passage and a day, whose text can't be read as it is stated,
+// takes over what `registerDaysMissing` tells was found of them before. Where it is found that none does, or the
 // record holds the paper that the date cites no more, so that nobody can look, the day stays, as a member entered it, and
 // is marked; and nobody is told that it passed. That holds too of a day that the paper gave while it was held. Where that
 // can't be told now of a paper still held, as while a scan holds the file, a date goes by what was kept; where nothing was,
@@ -242,6 +244,7 @@ import {
   outwardActs as outwardActsImpl,
   recordSentFor as recordSentForImpl,
   registerDayReader as registerDayReaderImpl,
+  registerDaysMissing as registerDaysMissingImpl,
   registerOutwardActSource as registerOutwardActSourceImpl,
   registerReplyFollower as registerReplyFollowerImpl,
   takeReminder as takeReminderImpl,
@@ -343,8 +346,9 @@ export type ActionDatesStart = {
 
 /** What this package registers with the scheduler: `action-dates`. It notes once that a pending date passed, waking
  *  at the earliest that will; and it looks again, once a day at most and ever more seldom once nothing is to be told,
- *  while what an open date is counted by may move it with nobody told. At a look it keeps whether the passage that the
- *  date cites gives its day, where that can be told. It notes too what a case's record of actions
+ *  while what an open date is counted by may move it with nobody told. Once a day it keeps of every date that cites a
+ *  passage, also one told, met, waived or of an ended action, whether the passage gives its day, where that can be told:
+ *  so a team that keeps one such date costs a wake a day, and each such passage is read once a day. It notes too what a case's record of actions
  *  takes from the profile, once that has changed. It decides nothing: whether a date is overdue is worked out at each
  *  read. It takes a bounded batch a firing, writes what it found before it moves its position, doubles nothing on a
  *  second run, and wants no wake with nothing to do. It makes no request to an outside host and asks no AI. */
@@ -1071,13 +1075,16 @@ export const setActionProposalAside: Op<
  *  goes by its own package's act, and pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of
  *  `slice/litigation-holds`.
  *
- *  While a litigation hold reaches the action, or that can't be told, the confidential ground waits, and the other
- *  three go on. A machine's own words in a proposal that no member made theirs, and why one was set aside, may rest on
- *  something else that its run had read, so they wait while any hold stands in the team: where the caller may be told all
- *  of them the act is refused by that, whether they named the proposal or what was taken up from it; of any other
- *  what they were told goes, as it does where no hold stands, and nothing says that the rest stays; it goes once none
- *  does (`LeftWordsTaker` of `kernel/work`). What is named of several actions goes action by action, each in one commit,
- *  and every hold is asked before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
+ *  A litigation hold stops the confidential ground alone, and only where it covers the action, which it does
+ *  only where everybody who sees the action may see the hold too (`slice/litigation-holds`; rule: what is covered, and what is
+ *  locked), or that can't be told. Under any other the words are out of sight at once and, as a rule, a locked copy
+ *  stays, which the answer doesn't say. A machine's own words in a proposal that no member made theirs, and why one
+ *  was set aside, may rest on something else that its run had read, so for them the whole team's holds are asked: they
+ *  go with the rest, and are locked with it. Where those can't be read they stay: the act is refused by that where the
+ *  caller may be told all of them, whether they named the proposal or what was taken up from it; of any other what
+ *  they were told goes, and nothing says that the rest stays; it goes once no hold stands (`LeftWordsTaker` of
+ *  `kernel/work`). What is named of several actions goes action by action, each in one commit, and every hold is asked
+ *  before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
  *  repeated after an interruption. The act's own reason can't be cut later, so one that begins with a web address is
  *  `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1277,7 +1284,7 @@ export const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower
   registerReplyFollowerImpl;
 
 /** Whether the text at a passage gives a date's day: `false` only where it was read whole and doesn't, and `null` where
- *  that can't be told. It answers at once. */
+ *  that can't be told, as where it fails. It answers at once. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type DayGiven = (ctx: CallContext, passage: CitedPassage, date: DateTime) => boolean | null;
 /** Takes the handle and what tells that, which the composition root gives, and registers it; there is one. Until it is,
@@ -1285,6 +1292,17 @@ export type DayGiven = (ctx: CallContext, passage: CitedPassage, date: DateTime)
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const registerDayReader: (dates: ActionDates, reader: DayGiven) => Outcome<true, SlotFilled> =
   registerDayReaderImpl;
+
+/** The days that a passage was found not to give before its action had a date of them, each as the basis of a date that
+ *  cites the passage: as the option that the action was started from keeps them. It answers at once. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type DaysMissing = (action: ActionId) => readonly ClockBasis[];
+/** Takes the handle and what tells that, which is `slice/plans`', and registers it; there is one. It is asked as a date is
+ *  stated whose text can't be read then, where the action has no date of that passage and day; never after, and nothing
+ *  of it is told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const registerDaysMissing: (dates: ActionDates, reader: DaysMissing) => Outcome<true, SlotFilled> =
+  registerDaysMissingImpl;
 
 /** A team's outward acts of another package, for the record of actions of a project's case. `read` answers them as
  *  `outwardActs` gives this family's, each with the id of what it was done on, by which a draft cites it, or `null`

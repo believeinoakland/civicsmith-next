@@ -131,7 +131,7 @@ export function tellingTo(state: State, ctx: CallContext): (at: PlanAt, held: He
     if (
       isWithheld ||
       (at.reads === "opened" && at.project !== null && tellsOfSource(given.stances, at.project, held.proposal, [])) ||
-      !namesSeen(state, ctx, at, held.names)
+      !namesSeen(state, ctx, at, held.names, made.at)
     )
       return { told: "withheld", why };
     const states = words.proposal as unknown as OptionProposal | null;

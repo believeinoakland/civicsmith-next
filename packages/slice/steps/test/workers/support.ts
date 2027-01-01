@@ -95,12 +95,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     if (clock.now() < until) clock.advance(until - clock.now());
   }
 
-  /** A text a member brought in, scanned and read. */
-  async function read(text: string, who: CallerName = "ann"): Promise<Id<string>> {
+  /** A text a member brought in, which nobody has scanned or read yet. */
+  async function arrived(text: string, who: CallerName = "ann"): Promise<Id<string>> {
     const body = bytesOf(`${text}\n`);
     const { upload } = await done(who, beginUpload, stated(body));
     await done(who, putUploadPart, { upload, index: 0, bytes: body });
-    const { document } = await done(who, finishUpload, { upload });
+    return (await done(who, finishUpload, { upload })).document;
+  }
+  /** A text a member brought in, scanned and read. */
+  async function read(text: string, who: CallerName = "ann"): Promise<Id<string>> {
+    const document = await arrived(text, who);
     await settle();
     return document;
   }
@@ -248,6 +252,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     atDoor,
     settle,
     pass,
+    arrived,
     read,
     fetched,
     limit,

@@ -5,7 +5,7 @@ import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EventId } from "../contract.ts";
-import { attestationIdSeen, documentsOnce, seenStanding } from "./events.ts";
+import { attestationIdSeen, documentsOnce, keepLimits, seenStanding } from "./events.ts";
 import { keepLinks, ownerNow } from "./links.ts";
 import { documentSeen } from "./moves-seen.ts";
 import { text } from "./shapes.ts";
@@ -26,6 +26,7 @@ export function keepPieces(state: TimeState, tx: Transaction, keep: EventId, abs
     sql`INSERT INTO ${PIECE} (event, what, id, other, n, both) SELECT to_event, 'relation', id, 'to', seq, withdrawn_at IS NULL AND from_event = ${keep} FROM ${RELATION} WHERE to_event = ${absorb}`,
   ])
     runIn(tx, statement);
+  for (const event of [keep, absorb]) keepLimits(state, tx, event);
   keepLinks(state, tx, keep, absorb);
 }
 
@@ -59,13 +60,15 @@ export function notOwnOf(state: TimeState, tx: Transaction, event: EventId, by: 
 }
 
 /** A joining that may be undone: the event absorbed, the one it was joined to (`into`), and the one that stands for it
- *  now; what of the attestations there are its own and stayed (`own`); what was added since to what the two then were,
- *  and by no other joining (`since`), the relations with the end that lies there; and who joined them, when and why. */
+ *  now; what of the attestations there are its own and stayed (`own`), and what was the other's then (`other`); what was
+ *  added since to what the two then were, and by no other joining (`since`), the relations with the end that lies there;
+ *  and who joined them, when and why. */
 export type Joining = {
   readonly absorbed: EventId;
   readonly into: EventId;
   readonly stands: EventId;
   readonly own: readonly string[];
+  readonly other: readonly string[];
   readonly since: {
     readonly attestations: readonly string[];
     readonly relations: readonly { readonly id: string; readonly end: "from" | "to" }[];
@@ -135,6 +138,7 @@ export function joiningOf(state: TimeState, ctx: CallContext, absorbed: EventId)
     into,
     stands,
     own: of("own"),
+    other: of("other"),
     since: { attestations: of("since"), relations },
     log,
   };

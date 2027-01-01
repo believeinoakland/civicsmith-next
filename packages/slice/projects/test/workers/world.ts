@@ -40,6 +40,7 @@ import {
   UNDERSTANDING_PACKAGE,
 } from "@civicsmith/slice-understanding";
 import { MONEY_SUMS_PACKAGE, startMoneySums } from "@civicsmith/substrate-money-sums";
+import { knownBy } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, at, world as begin, type Given, START, starter, value, type World } from "@civicsmith/world";
 import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -240,6 +241,7 @@ const understandingOf = starter("slice-understanding", (w) => {
       checks: interestChecksOf(w),
       patterns: null as never,
       obligations: obligationsOf(w),
+      knewEvent: (ctx, event, at) => knownBy(timeOf(w), ctx, event, at).length > 0,
       stands: () => () => null,
     }),
   );
@@ -380,6 +382,7 @@ export const projectsOf = starter("slice-projects", (w) => {
       calendar: calendarOf(w),
       money: moneyOf(w),
       ties: tiesOf(w),
+      time: timeOf(w),
       contribute: authority.contribute,
       owners: authority.owners,
       activeMember: authority.activeMember,

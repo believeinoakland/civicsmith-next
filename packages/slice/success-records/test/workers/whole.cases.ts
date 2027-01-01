@@ -239,8 +239,19 @@ export const Cases = casesObject({
       assert.deepEqual(await covers(1), ["held_back", false]);
       assert.deepEqual(await covers(3), ["not_followed", true]);
       const { faults } = await check(w, draft);
-      assert.deepEqual(faults, [], "that the member took them from a counter says how they came");
       const before = await compose();
+      // That the member took each from a counter says how it came, so the case passes its own checks and the published
+      // record is asked, which finds one thing: the fingerprint of the covered paper is sealed, and the docket of this
+      // world has no record to ask of which bytes that is, as the one in `app/plane` has (`digestsOfDocuments`).
+      const sealed = before.materials.flatMap((one) => ("sealed" in one && one.sealed ? [one] : []));
+      assert.deepEqual(
+        sealed.map(({ document }) => String(document)),
+        [contract],
+      );
+      assert.deepEqual(
+        faults.map((fault) => [fault.check, "why" in fault ? fault.why : null, fault.material]),
+        [["not_publishable", "bytes_unknown", sealed[0]?.sha256]],
+      );
       assert.deepEqual(before.leftOut, first.leftOut);
 
       // Limited to this project, a paper counts here and may not be published: the rule that was left out is named no more.

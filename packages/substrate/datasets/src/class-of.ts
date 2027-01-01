@@ -15,7 +15,7 @@ import {
   sectorsFor,
 } from "@civicsmith/substrate-organisations";
 import { localitiesFor } from "@civicsmith/substrate-people";
-import { dateGiven, type Event } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, eventOf, knownBy } from "@civicsmith/substrate-time";
 import type { ClassBy, Column, TableKey } from "../contract.ts";
 import { type Cell, joined, NONE_HELD, NOT_STATED } from "./acts-table.ts";
 import { crossed, declarationsOf, type Place, placeOf, rowsOf, tableSeen, type Walks } from "./datasets.ts";
@@ -244,10 +244,21 @@ export function relationships(state: DatasetsState, ctx: CallContext, stated: St
     known.set(subject, lines);
     return lines;
   };
-  const seenBy = (line: Line): readonly string[] => {
+  /** Each way to see a line, by the ids it takes: of an event that others were joined into, with the documents by which the
+   *  call knew it as the line was recorded, since whoever sees the others alone is told nothing of the line. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const seenBy = (line: Line): readonly (readonly string[])[] => {
     const by = lineSeenBy(state.organisations, line.id);
     if (by === null) throw new TypeError("datasets: a line seen is not held");
-    return [...by.documents, ...by.events];
+    return by.events.reduce<readonly (readonly string[])[]>(
+      (ways, id) => {
+        const event = eventOf(state.time, ctx, id);
+        if (event.ok && !event.value.aliases.some((one) => one.startsWith("EVT-"))) return ways;
+        const known = knownBy(state.time, ctx, id, by.at);
+        return ways.flatMap((way) => known.map((documents) => [...way, ...documents]));
+      },
+      [[...by.documents, ...by.events]],
+    );
   };
   return (event: Event, subjects: readonly EntityId[], others: readonly EntityId[]): Cell => {
     const deciding = new Set(others.map(standing));
@@ -260,9 +271,9 @@ export function relationships(state: DatasetsState, ctx: CallContext, stated: St
     );
     const { held, unsure } = onDay(state, between, event);
     const kinds = [...new Set(held.map(({ kind }) => kind))];
-    for (const kind of kinds) stated.byAny(held.filter((line) => line.kind === kind).map(seenBy));
+    for (const kind of kinds) stated.byAny(held.filter((line) => line.kind === kind).flatMap(seenBy));
     if (kinds.length > 0) return joined(kinds);
-    stated.byAny(unsure.map(seenBy));
+    stated.byAny(unsure.flatMap(seenBy));
     return unsure.length > 0 ? NOT_SETTLED : NONE_HELD;
   };
 }

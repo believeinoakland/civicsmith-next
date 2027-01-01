@@ -43,7 +43,7 @@ function limitStates(
   state: ObligationsState,
   ctx: CallContext,
   limit: ConditionLimit | null,
-): readonly Pick<FigureState, "fact" | "figure" | "inText">[] | null {
+): readonly Pick<FigureState, "fact" | "figure" | "inText" | "beneath">[] | null {
   if (limit === null) return null;
   const read = factOf(state.money, ctx, limit.limit);
   if (!read.ok || read.value.withdrawn !== null) return null;
@@ -93,9 +93,10 @@ export function liesTo(
     figures: figures.map((one) => one.map(({ figure }) => figure)),
     adjusted: adjusting.length > 0,
   });
-  // An amount that its own passage wasn't found to have settles nothing of what an office owed.
+  // An amount that its passage wasn't found to have, or that of the figure it was read from, settles nothing of what an
+  // office owed.
   const isUnfound = [...figures.flat(), ...(from ?? []), ...(upTo ?? [])].some(
-    ({ inText }) => inText?.amount === false,
+    ({ inText, beneath }) => (inText ?? beneath)?.amount === false,
   );
   const lies: typeof stands =
     stands.lies !== "undetermined" && isUnfound ? { lies: "undetermined", why: "amount_unsettled" } : stands;

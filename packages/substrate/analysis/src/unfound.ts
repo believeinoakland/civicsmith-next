@@ -1,4 +1,4 @@
-// Whether a calculation counts a figure whose own passage was found not to have its amount, or its year or day, so that
+// Whether a calculation counts a figure whose passage was found not to have its amount, or its year or day, so that
 // it says nothing of whether a duty was met (`occurrenceEvidence`), and its result is told as no fact that the record
 // shows.
 import type { Recipe } from "@civicsmith/found-calc";
@@ -33,13 +33,13 @@ const outOf = (state: AnalysisState, calculation: string, isBeneath: boolean): R
       .map(({ id }) => text(id)),
   ]);
 
-/** Whether a money fact, or the fact that it was read from, has an amount or a period that its passage was found not to
- *  have. */
+/** Whether a money fact, or the fact that it was read from in the end, has an amount or a period that its passage was found
+ *  not to have. */
 function isUnfound(state: AnalysisState, ctx: CallContext, id: MoneyFactId): boolean {
   const fact = factOf(state.money, ctx, id, "all");
   if (!fact.ok) return false;
-  const { inText, source } = fact.value;
-  return isLacking(inText) || ("fact" in source && isUnfound(state, ctx, source.fact));
+  // A fact cites words of its own or is read from another, never both.
+  return isLacking(fact.value.inText ?? fact.value.beneath);
 }
 
 /** Whether a calculation that the call sees whole counts such a figure, itself or through a calculation it takes as an

@@ -94,6 +94,8 @@ type Owned = Pick<
     | "eventPutRight"
     | "eventsFor"
     | "holdEvent"
+    | "mergeEvents"
+    | "partEvents"
     | "readEvent"
     | "relateEvents"
     | "relationsOfEvents"
@@ -156,7 +158,6 @@ type Owned = Pick<
     | "acceptMoneyProposal"
     | "actInSet"
     | "attestFigure"
-    | "authorityChain"
     | "createSet"
     | "factLabelsOf"
     | "factsFromPassage"
@@ -171,8 +172,9 @@ type Owned = Pick<
     | "setAsideMoneyProposal"
     | "setsOf"
     | "stateStanding"
+    | "tieToEvent"
   > &
-  Pick<typeof moneySums, "contractChecks" | "reconcile"> &
+  Pick<typeof moneySums, "authorityChain" | "contractChecks" | "reconcile"> &
   Pick<
     typeof datasets,
     | "declareTable"
@@ -338,6 +340,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   linkJudgment: opRef("link_judgment"),
   linkUse: opRef("link_use_of_power"),
   matchOccurrence: opRef("match_occurrence"),
+  mergeEvents: opRef("merge_events"),
   moneyOf: opRef("money_of"),
   myObservations: opRef("my_observations"),
   namesOfObligations: opRef("names_of_obligations"),
@@ -353,6 +356,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openOfficeActsProposals: opRef("open_office_acts_proposals"),
   outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
+  partEvents: opRef("part_events"),
   personFactsOf: opRef("person_facts_of"),
   personFactsRemoved: opRef("person_facts_removed"),
   placeInStage: opRef("place_in_stage"),
@@ -433,6 +437,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   tablesHeld: opRef("tables_held"),
   teamFiscalYear: opRef("team_fiscal_year"),
   testify: opRef("testify_resolution"),
+  tieToEvent: opRef("tie_money_to_event"),
   timeline: opRef("timeline"),
   trialEvaluation: opRef("trial_evaluation"),
   unbindWorkbookInput: opRef("unbind_workbook_input"),

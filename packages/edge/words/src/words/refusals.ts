@@ -3651,6 +3651,10 @@ export const REFUSALS = {
     "No event was joined here that you can part.",
     "Reload the page. It may have been parted already.",
   ],
+  events_joined: [
+    "These are all the sources of one of two events that were joined.",
+    "Part the two events, on the page of the event.",
+  ],
   split_empty: [
     "One of the two events would be left with nothing that shows it.",
     "Leave at least one source with each.",

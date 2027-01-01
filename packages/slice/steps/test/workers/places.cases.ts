@@ -1,5 +1,5 @@
 // The place of a passage that a member's look names: kept as it was read, under none of the words it was sent with, here
-// and in the log; and a place that is none is refused as the log refuses it.
+// and in the log; and a place that is none, or that its document doesn't have, is refused.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -31,5 +31,27 @@ export const Cases = casesObject({
     // Within the log's bound as it is sent, and past it with the form that it would be told by.
     const long = at({ kind: "sheet-cell", ref: WORDS, sheet: "s".repeat(200_000), cell: "A1" });
     assert.equal(await code({ subject: long }), "subject_refused");
+  },
+
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "a place that a document which was read doesn't have is refused, and of one not read yet it is taken": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read("The lease, signed.");
+    const unread = await w.arrived("The lease, as it was sent.");
+    const step = await w.plan("Look for the contract itself", { start: true });
+    const at = (of: string) =>
+      ({ kind: "passage", passage: { document: of, extent: { kind: "doc-para", ref: "¶1000", para: 999 } } }) as never;
+    const code = (given: object) => w.refused("ann", C.recordStepLook, { ...looking(step), ...given });
+    assert.deepEqual(
+      [
+        await code({ subject: at(document) }),
+        await code({ state: "present", result: at(document) }),
+        await code({ subject: at(unread) }),
+      ],
+      ["subject_refused", "result_unknown", "accepted"],
+    );
   },
 });

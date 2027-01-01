@@ -137,6 +137,9 @@
       "path": "packages/substrate/ties/test"
     },
     {
+      "path": "packages/substrate/event-forms"
+    },
+    {
       "path": "packages/substrate/time/test"
     },
     {

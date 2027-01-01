@@ -42,7 +42,7 @@ import { sawEvent } from "./removed.ts";
 import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { LINE, LINE_GIVEN } from "./tables.ts";
-import { type HeldValidity, validityGiven } from "./validity.ts";
+import { asKnown, type HeldValidity, validityGiven } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -127,12 +127,13 @@ function saidOf({ valid }: HeldValidity): string {
 }
 
 /** Whether a row states what the line held from it states: its kind, ends, role, capacity and validity. The validity is
- *  compared as stated, not judged again: an event bounding it may since have moved, and the row says what it said. */
-function isAsHeld(state: OrgState, held: Row, row: Readonly<Record<string, unknown>>): boolean {
+ *  compared as stated, not judged again: an event bounding it may since have moved, and the row says what it said; and
+ *  two ids of one event say the same. */
+function isAsHeld(state: OrgState, ctx: CallContext, held: Row, row: Readonly<Record<string, unknown>>): boolean {
   const valid = validityGiven(state, row.valid);
   return (
     valid !== null &&
-    saidOf(valid) === saidOf(json<HeldValidity>(held.valid)) &&
+    saidOf(asKnown(state, ctx, valid)) === saidOf(asKnown(state, ctx, json<HeldValidity>(held.valid))) &&
     row.kind === held.kind &&
     row.from === held.from_entity &&
     row.to === held.to_entity &&
@@ -211,7 +212,7 @@ export async function importSourceLinesRun(
     const done = doneUnder(state, ctx, mark, keyOf(row), key);
     out.push(...done.flatMap(({ isWritten, answer }) => (isWritten && answer !== null ? [answer] : [])));
     const last = done.at(-1);
-    if (last !== undefined && isAsHeld(state, last.line, row)) {
+    if (last !== undefined && isAsHeld(state, ctx, last.line, row)) {
       if (last.answer === null) out.push({ key, refused: "event_unknown", detail: null });
       else if (!last.isWritten) out.push(last.answer);
       continue;
@@ -226,7 +227,7 @@ export async function importSourceLinesRun(
       continue;
     }
     const withdrawal = held === undefined ? null : withdrawalOf(state, held);
-    if (held !== undefined && withdrawal?.replacedBy === undefined && isAsHeld(state, held, row)) {
+    if (held !== undefined && withdrawal?.replacedBy === undefined && isAsHeld(state, ctx, held, row)) {
       const line = text(held.id) as LineId;
       if (mark !== null)
         inTransaction(state, ctx, (tx) => {
@@ -243,7 +244,7 @@ export async function importSourceLinesRun(
     const removed = removedFrom(state, keyOf(row));
     if (removed.length > 0) {
       const isSeen = removed.every((one) =>
-        seenByRemoved(state, one).events.every((event) => sawEvent(state, ctx, event)),
+        seenByRemoved(state, one).events.every((event) => sawEvent(state, ctx, event, null)),
       );
       out.push({ key, refused: isSeen ? "line_expunged" : "event_unknown", detail: null });
       continue;

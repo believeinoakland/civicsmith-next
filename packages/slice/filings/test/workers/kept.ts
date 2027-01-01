@@ -1,14 +1,16 @@
 // What the ops that prepare, approve and review write, kept by the package's own way to keep it (`src/write.ts`): what a
 // test then removes goes by the op, and what is left is read from the rows.
-import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { ActionId } from "@civicsmith/slice-action";
 import { actionOf } from "@civicsmith/slice-action-keeping";
+import { stampRendering } from "@civicsmith/slice-public-read";
 import { value, type Who, type World } from "@civicsmith/world";
 import type { FilingsActId, OutgoingFile, TextId } from "../../contract.ts";
 import { fillsHeld, said, versionsHeld, wordsFilled } from "../../src/held.ts";
 import { State } from "../../src/state.ts";
+import { asJson, fingerprintOf, utf8 } from "../../src/values.ts";
 import { type BlankKept, keepApproval, keepVersion, type MarkKept, makeText } from "../../src/write.ts";
 import { actionsOf, filingsOf, words } from "./world.ts";
 
@@ -63,15 +65,15 @@ export function approved(
   return writing(w, who, (state, tx, ctx) => {
     const latest = versionsHeld(state, text).at(-1);
     if (latest === undefined) throw new TypeError("a text with no version");
-    const said = wordsFilled(state, latest) ?? "";
-    const file = JSON.stringify({ format: "civicsmith-outgoing/1", words: said, language: "en", lines, exhibits });
-    const stamp = {
-      format: "civicsmith-stamp/1",
-      sha256: sha256(file),
-      bytes: file.length,
-      matterStake: stake,
-    } as never;
-    const of = { text, version: latest.version, file, stamp, fingerprint: sha256(said), basis: "{}" };
+    const words = wordsFilled(state, latest) ?? "";
+    const printed = { lines, exhibits, statements: [] };
+    const made: OutgoingFile = { format: "civicsmith-outgoing/1", words, language: "en", ...printed };
+    const file = canonicalJson(asJson(made));
+    // As `approveText` stamps it for a member who is credited as the team, in a project that declares no bar.
+    const stamp = stampRendering(state.given.publicRead, {
+      ...{ bytes: utf8(file), date: state.instant(), author: { level: "team" }, bar: null, matterStake: stake },
+    });
+    const of = { text, version: latest.version, file, stamp, fingerprint: fingerprintOf(words), basis: "{}" };
     return keepApproval(state, tx, ctx, of);
   });
 }
