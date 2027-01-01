@@ -177,6 +177,8 @@ function looksWanted(view: DocketView, one: Filing): View | null {
 export function filingShown(view: DocketView, one: Filing): View {
   const states = statedIn(one);
   const documents = documentsBeside(asked(view.readings.filing));
+  // What was found in one that is listed already, or declined, keeps nothing back: it stands with the finds alone.
+  const bars = one.bars.filter((bar) => isOpen(one) || (bar !== "contact_unsaid" && bar !== "contacts_not_looked"));
   return together(
     layout(
       "box",
@@ -219,9 +221,9 @@ export function filingShown(view: DocketView, one: Filing): View {
         ? says(states)
         : layout("stack", one.removed === null ? gap("withheld") : removedSaid(one), keptSaid(one)),
     ),
-    one.bars.length === 0
+    bars.length === 0
       ? null
-      : section("screen.docket.bars", list(one.bars.map((bar) => said(codeWord("docket", bar)))), {
+      : section("screen.docket.bars", list(bars.map((bar) => said(codeWord("docket", bar)))), {
           means: "screen.docket.bars-means",
         }),
     contactsShown(view, one, isOpen(one) && mayFile(view)),

@@ -18,9 +18,15 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
     protected: true,
   },
   "screen.docket.contacts-unsaid": {
-    en: "Nobody has said whose this is, so this can't be listed yet.",
+    en: "Nobody has said whose this is.",
     protected: true,
   },
+  "screen.docket.contacts-none-numbers": {
+    en: "Nothing in its text reads as a phone number. The look can miss some, so look through the document yourself too.",
+    protected: true,
+  },
+  "screen.docket.contacts-back": { en: "Take back what was said of:" },
+  "screen.docket.contacts-back-why": { en: "Why what was said of it isn't so" },
   "screen.docket.contacts-unread-all": {
     en: "This document couldn't be looked through for addresses and phone numbers. Look through it yourself.",
     protected: true,
@@ -30,9 +36,13 @@ export const DOCKET_TOLD_SCREEN_WORDS = {
     protected: true,
   },
   "screen.docket.contacts-why": { en: "Why is this no person's home address or own phone number?" },
-  "screen.docket.contacts-say": { en: "Say that these may stand" },
+  "screen.docket.contacts-say": { en: "Record what you say of these" },
   "screen.docket.contacts-needed": {
     en: "Say of at least one why it is no person's. Where it is a person's, cover it in a redacted copy instead, or say that the document tells of somebody's home.",
+  },
+  "screen.docket.told-copy-look": {
+    en: "It carries a copy of a document. Look through that document for a person's home address or phone number: Civicsmith can miss one, and can't read the words of every document.",
+    protected: true,
   },
   "screen.docket.told-supplied-copy": { en: "Somebody brought in the file that this copy was made from." },
   "screen.docket.delete-rules": {

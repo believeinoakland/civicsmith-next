@@ -193,7 +193,7 @@ export function toldOf(view: CaseNamed, { told: its }: Pick<Prepared, "told">): 
     contacts.found.length === 0 ? null : said("screen.docket.told-contacts"),
     ...contacts.found.map((one) => line(called(one.words), said(codeWord("docket-signing", one.is)))),
     contacts.readsStreets ? null : said("screen.docket.told-no-streets"),
-    copy === null ? null : said("screen.docket.told-copy"),
+    copy === null ? null : said("screen.docket.told-copy-look"),
     copy?.signedIn ? said("screen.docket.told-signed-in") : null,
     // What was made from it has none of what the file itself may hold hidden, as the next line says.
     copy?.supplied

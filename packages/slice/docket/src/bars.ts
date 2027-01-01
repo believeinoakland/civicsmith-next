@@ -33,15 +33,21 @@ export function saidOf(says: C.FilingStated | null): DocumentSaid | null {
 }
 
 /** Selects filings, and asks which copy of each one's document would go, as `copiesFor` of `slice/docket-documents`
- *  does. */
+ *  does. A list doesn't look through its documents for homes and telephones, which grow with the docket: one filing
+ *  does, where it is read or placed. */
 export const knownFor = <T>(
   state: State,
   ctx: CallContext,
   select: () => T,
   among: (selected: T) => readonly Held[],
+  looks: boolean,
 ): Promise<{ readonly selected: T; readonly known: DocumentsKnown }> =>
-  copiesFor(state.given.documents, ctx, select, (selected) =>
-    among(selected).flatMap((held) => askedOf(state, ctx, held) ?? []),
+  copiesFor(
+    state.given.documents,
+    ctx,
+    select,
+    (selected) => among(selected).flatMap((held) => askedOf(state, ctx, held) ?? []),
+    looks,
   );
 
 /** What a filing has against it itself, beside its document. */

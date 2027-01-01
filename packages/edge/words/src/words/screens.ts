@@ -12959,9 +12959,6 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.told-contacts": {
     en: "These words read as a phone number or an address. An office's may stand, and no person's may:",
   },
-  "screen.docket.told-copy": {
-    en: "It carries a copy of a document. Look through that document for a person's home address or phone number.",
-  },
   "screen.docket.told-final": { en: "It can never be taken back." },
   "screen.docket.told-lacks-target": {
     en: "The entry you take back isn't held here. Look at it on the public docket first: some entries can't be taken back.",

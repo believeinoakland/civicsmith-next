@@ -897,7 +897,7 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
 /** What an owner is told before a deletion:
  *  - `document`: for a document, each edition it goes from, by number, the fingerprint that one states of it, and the
  *    findings there that rest on it, whose conclusions are not changed; `rules`, those of which an outcome stated there
- *    was worked out from it, each as the text cites it, once for every act it is set beside: the outcome stays as it was
+ *    was worked out from it, each as the text cites it, once however many acts it is set beside: the outcome stays as it was
  *    signed, without its ground; whether that edition's own signed words still quote it, cite it or say what it held,
  *    in any part of the text, which is `readable`, or `untold`, where none does by its fingerprint and words that
  *    somebody wrote of it can't be told; and `titled`, whether its title stands there. Those words stay in the signed

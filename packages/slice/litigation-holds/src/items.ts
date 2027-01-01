@@ -101,18 +101,18 @@ const LEFT = { instances: [], options: [], deadline: null } as const;
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const mayName = ({ sight }: CallContext, project: string): boolean =>
   sight.projects === "all" || (sight.projects as readonly string[]).includes(project);
-/** Whom a threat is put to: whoever marked it, while they are active, and the project's owners; or honestly nobody. One
- *  outside the project is told of no owners, and gets no item, `null`, where that leaves nobody to name. */
+/** Whom a threat is put to: whoever marked it, while they are active, and the project's owners; or honestly nobody. Of
+ *  those outside the project only whoever marked it gets an item, which names themself alone; for any other there is
+ *  none, `null`: it is no work of theirs, and it would stand on after a hold that they may not see. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 function addressedOf(state: State, ctx: CallContext, by: Actor, project: Id<string> | null): Addressed | null {
   const { given } = state;
-  const to: Addressee[] = given.activeMember(by) ? [{ to: "member", member: by }] : [];
-  const isUnnamed = project !== null && !mayName(ctx, project);
-  if (project !== null && !isUnnamed && (given.owners(project)?.active.length ?? 0) > 0)
-    to.push({ to: "owners", project });
+  const marker: Addressee = { to: "member", member: by };
+  if (project !== null && !mayName(ctx, project)) return ctx.caller === by ? [marker] : null;
+  const to: Addressee[] = given.activeMember(by) ? [marker] : [];
+  if (project !== null && (given.owners(project)?.active.length ?? 0) > 0) to.push({ to: "owners", project });
   const [first, ...rest] = to;
-  if (first === undefined) return isUnnamed ? null : "nobody_yet";
-  return [first, ...rest];
+  return first === undefined ? "nobody_yet" : [first, ...rest];
 }
 const threats = (state: State, ctx: CallContext): readonly Raised[] =>
   pressureStanding(state, ctx, "act")

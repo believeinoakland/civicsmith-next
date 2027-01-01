@@ -32,8 +32,9 @@ export type Copies = ReadonlyMap<string, Carried | null>;
 /** What is known of the texts in documents, by what each is judged as (`textKey` of `sold.ts`). */
 export type Texts = ReadonlyMap<string, C.SoldTextKnown>;
 
-/** What a machine found of homes and telephones in each document looked through, `null` for one it couldn't read. */
-export type Prints = ReadonlyMap<string, PrintedDetails | null>;
+/** What a machine found of homes and telephones in each document looked through: `null` for one that no machine reads,
+ *  and `"not_now"` for one whose file couldn't be had just then, of which nothing is known. */
+export type Prints = ReadonlyMap<string, PrintedDetails | "not_now" | null>;
 
 /** What was asked of documents before they are judged. */
 export class Known {

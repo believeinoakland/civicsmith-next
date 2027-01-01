@@ -85,15 +85,14 @@ export function staysOf(document: Telling, materials: Materials) {
   const isReadable =
     names({ ...document, materials: [] }, materials) ||
     entries.some(({ travels }) => travels.as === "register_extract");
-  const rules = document.determinations.flatMap(({ rules: all = [] }) =>
-    all
-      .filter((rule) => [...documentsOfRule(rule)].some((one) => materials.has(one)))
-      .map(({ citedAs, portion }) => ({ citedAs, portion })),
-  );
+  const resting = document.determinations
+    .flatMap(({ rules: all = [] }) => all)
+    .filter((rule) => [...documentsOfRule(rule)].some((one) => materials.has(one)))
+    .map(({ citedAs, portion }) => [JSON.stringify([citedAs, portion]), { citedAs, portion }] as const);
   return {
     ownWords: isReadable ? ("readable" as const) : ("untold" as const),
     titled: entries.some(({ title }) => title !== null),
-    rules,
+    rules: [...new Map(resting).values()],
   };
 }
 

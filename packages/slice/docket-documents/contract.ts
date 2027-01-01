@@ -154,7 +154,8 @@ export type ContactSaid = { readonly key: string; readonly why: string };
  *  (`printedDetails` of `slice/renditions`), whosever it is, with its words and why a member says that it is no
  *  person's, `null` where nobody has: then it holds the document (`contact_unsaid`) until it is covered in a copy or
  *  somebody says why. `unread`: what no machine could look through, `all` of it or a `part`, a picture or figures under
- *  a heading that wasn't read: a member looks there. `readsStreets`, as `PrintedDetails` there has it. */
+ *  a heading that wasn't read: a member looks there; or `not_now`, where its file couldn't be had just then, which holds
+ *  it until it can (`contacts_not_looked`). `readsStreets`, as `PrintedDetails` there has it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type ContactsLooked = {
@@ -164,11 +165,11 @@ export type ContactsLooked = {
     readonly words: string;
     readonly why: string | null;
   }[];
-  readonly unread: "all" | "part" | null;
+  readonly unread: "all" | "part" | "not_now" | null;
   readonly readsStreets: boolean;
 };
 /** Takes a document as it is asked of, what is said beside it, and what is known, and returns what a machine found in it;
- *  `null` where none is looked for: of a reaction, whose text is never carried, of a photo that the team adds, whose
+ *  `null` where it wasn't looked through (`copiesFor`), and where none is looked for: of a reaction, whose text is never carried, of a photo that the team adds, whose
  *  marks say it, and of a document that was public by the record. It waits for nothing. */
 export const contactsIn: (
   asked: DocumentAsked,
@@ -187,6 +188,7 @@ export const contactsIn: (
  *    asked of these. Of a response the docket judges it;
  *  - `contact_unsaid`: a machine found in its text what reads as a street address or a telephone number, and nobody has
  *    said why it is no person's (`ContactsLooked`);
+ *  - `contacts_not_looked`: it couldn't be looked through for these just now, since its file couldn't be had;
  *  - `home_not_looked_for`, `home_to_cover`: it is a document the team adds in which nobody has looked for a home
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `private_list`: it is one that wasn't public and lists private persons by race, sex, age or the like (the same);
@@ -222,6 +224,7 @@ export type DocumentBar =
   | "home_not_looked_for"
   | "home_to_cover"
   | "contact_unsaid"
+  | "contacts_not_looked"
   | "private_list"
   | "photo_unchecked"
   | "copy_being_made"
@@ -237,7 +240,9 @@ export type DocumentBar =
 export type DocumentsKnown = Branded<object, "DocumentsKnown">;
 
 /** Takes a call's context, what selects the things to be judged, and which documents each selection asks of; and returns
- *  the last selection with what is known of them. Which copy would go may have to be waited for, and what is selected may
+ *  the last selection with what is known of them. Each document is read through for what a machine finds of homes and
+ *  telephones, unless `looks` is `false`, as for a list, whose documents may be many: then none of that is known, and
+ *  `documentBars` doesn't tell what bars one for it. Which copy would go may have to be waited for, and what is selected may
  *  be another by then: so it is selected anew after each wait, until there is nothing left to ask. What it returns is of
  *  the turn it returns in. */
 export const copiesFor: <T>(
@@ -245,6 +250,7 @@ export const copiesFor: <T>(
   ctx: CallContext,
   select: () => T,
   among: (selected: T) => readonly DocumentAsked[],
+  looks?: boolean,
 ) => Promise<{ readonly selected: T; readonly known: DocumentsKnown }> = copiesForImpl;
 
 /** Takes a call's context, a document, what is said beside it, `null` where that isn't told, and what is known, and

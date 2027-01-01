@@ -1,7 +1,7 @@
 // What a machine finds of a person's home in the text of a document that would be carried in public, by the same look as a
 // case's. The file is read for it, so it is waited for first (`printsOf`), and judged by what is said of each find.
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type PrintedDetails, printedDetails, wasPublic } from "@civicsmith/slice-renditions";
+import { printedDetails, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { Known, type Prints, type State } from "./state.ts";
 
@@ -22,9 +22,10 @@ export async function printsOf(
   );
   if (fresh.size === 0) return before;
   const read = await Promise.all(
-    [...fresh].map(async (document): Promise<[string, PrintedDetails | null]> => {
+    [...fresh].map(async (document) => {
       const told = await printedDetails(renditions, ctx, document);
-      return [document, told.ok ? told.value : null];
+      const none = !told.ok && told.code === "files_unavailable" ? "not_now" : null;
+      return [document, told.ok ? told.value : none] as const;
     }),
   );
   return new Map([...before, ...read]);
@@ -38,6 +39,7 @@ export const contactsIn: typeof C.contactsIn = ({ document }, said, given) => {
   const isPhoto = carried?.as === "photo_copy" || (carried !== null && "is" in carried && carried.is === "photo");
   const told = prints.get(document);
   if (told === undefined || isPhoto) return null;
+  if (told === "not_now") return { found: [], unread: "not_now", readsStreets: false };
   if (told === null) return { found: [], unread: "all", readsStreets: false };
   const why = new Map((said?.looked ?? []).map((one) => [one.key, one.why]));
   return {

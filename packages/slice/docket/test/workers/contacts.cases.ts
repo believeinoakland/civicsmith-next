@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { value } from "@civicsmith/world-docket";
-import { type FilingStated, mayPublish, restateFiling, weigh } from "../../contract.ts";
+import { type FilingStated, filings, mayPublish, restateFiling, weigh } from "../../contract.ts";
 import { world } from "./world.ts";
 
 const LETTER = "Write to Kim Lee at 12 Elm Street, or call (510) 555-0143.\n";
@@ -39,6 +39,12 @@ export const Cases = casesObject({
         ],
         bars: ["contact_unsaid"],
       });
+      // A list looks through no document, and says neither.
+      const { items } = await w.done("ann", filings, { case: w.edition.case, stands: null, after: null, limit: 10 });
+      assert.deepEqual(
+        items.map(({ contacts, bars }) => [contacts, bars]),
+        [[null, []]],
+      );
       assert.deepEqual(await goes(), [{ bar: "contact_unsaid" }]);
 
       const why = "It is the clerk's office.";
@@ -56,6 +62,9 @@ export const Cases = casesObject({
         bars: [],
       });
       assert.equal(await goes(), "goes");
+      // What was said is taken back by stating the filing anew without it.
+      await restate(states({ looked: [first] }));
+      assert.deepEqual((await found()).bars, ["contact_unsaid"], "taken back");
 
       // What is still to be read in a redacted copy is asked of that copy, whatever was said of it.
       const copy = await w.redacted(paper, "identity", LETTER.replace(street, "[covered]"));

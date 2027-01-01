@@ -83,7 +83,7 @@ function shown(state: State, ctx: CallContext, held: Held, known: DocumentsKnown
     pressure: pressureNow(state, ctx, filing),
     project,
     seen,
-    contacts: asked === null || states === null ? null : contactsIn(asked, saidOf(states), known),
+    contacts: asked === null || states === null || document === null ? null : contactsIn(asked, saidOf(states), known),
   };
 }
 
@@ -125,6 +125,7 @@ export async function filingsRun(
     ctx,
     () => pageOf(state, ctx, { case: of, stands }, start.value, limit),
     ({ found }) => found,
+    false,
   );
   const last = selected.found.at(-1);
   return accept({
@@ -155,6 +156,7 @@ export async function readRun(
     ctx,
     () => filingSeen(state, ctx, args.filing),
     (one) => (one === null ? [] : [one]),
+    true,
   );
   if (held === null) return unknownFiling(args.filing);
   return accept({ ...shown(state, ctx, held, known), history: historyOf(state, ctx, held.filing) });

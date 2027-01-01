@@ -81,7 +81,9 @@ export const docket = vocabulary<Met>()({
     "This document lists private persons with their race, sex, age or the like, and it isn't known to have been public, so it can't be published.",
   home_to_cover: "A person's home address or phone number in this document still has to be covered.",
   contact_unsaid:
-    "Something in this document reads as a street address or a phone number. Say for each, on what was filed here, why it is no person's home address or own number, or cover it in a redacted copy.",
+    "Something in this document reads as a street address or a phone number. Say for each, on the page of what was filed with it, why it is no person's home address or own number, or cover it in a redacted copy. If nothing was filed with it yet, file it first.",
+  contacts_not_looked:
+    "This document couldn't be looked through just now for addresses and phone numbers, because its file couldn't be read. Try again in a while.",
   photo_unchecked: "A member still has to look at this photo, for areas to cover and for a list of private persons.",
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",

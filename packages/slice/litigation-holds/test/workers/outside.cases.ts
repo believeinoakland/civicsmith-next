@@ -30,13 +30,19 @@ export const Cases = casesObject({
 
     const told = async (who: Who) =>
       (await w.items(who, LITIGATION_HOLDS_PACKAGE)).map((one) => [one.summary.code, one.case, one.addressed]);
-    const ann = { to: "member", member: "ann" };
-    assert.deepEqual(await told("dee"), [
-      ["hold_unsaid", null, [ann]],
-      ["asked_to_keep", null, [{ to: "member", member: "dee" }]],
-    ]);
+    const [ann, dee] = [
+      { to: "member", member: "ann" },
+      { to: "member", member: "dee" },
+    ] as const;
+    assert.deepEqual(await told("dee"), [["asked_to_keep", null, [dee]]]);
     assert.deepEqual(await told("ann"), [
       ["hold_unsaid", { kind: "project", id: TIPS }, [ann, { to: "owners", project: TIPS }]],
+    ]);
+    // Whoever marked it is told from outside the project too, and nothing of the project.
+    await w.done("dee", markPressure, { filing, pressure: "legal", note: "They wrote to me too." });
+    assert.deepEqual(await told("dee"), [
+      ["hold_unsaid", null, [dee]],
+      ["asked_to_keep", null, [dee]],
     ]);
   },
 });

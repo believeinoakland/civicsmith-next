@@ -757,7 +757,9 @@ export type FilingSeen = Branded<string, "FilingSeen">;
  *  capture's grade and archive copy, which of one captured from a public archive is the copy there; how it was found;
  *  who filed it and when; how it stands, and what keeps it from being placed; `contacts`, what a machine found in its
  *  document that reads as a street address or a telephone number, and why each is no person's (`ContactsLooked` of
- *  `slice/docket-documents`), `null` where none is looked for; the look at its document that it
+ *  `slice/docket-documents`), `null` where none is looked for, and in a list (`filings`, `filingsOwed`), which looks
+ *  through no document, so that its `bars` don't tell `contact_unsaid` or `contacts_not_looked` either: `readFiling`
+ *  and `mayPublish` do; the look at its document that it
  *  waits for (`LookAsked` of `slice/docket-documents`); the day its sender withdrew it, where a withdrawal
  *  stands, else `null`; `senderUntold` and `withdrawnOnce`, as `MayPublish` has them, `false` for anything but a
  *  response; whether the docket owes it; its mark of pressure; the case's project, by its id; and how it stood when
@@ -1101,7 +1103,7 @@ export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Ou
 
 /** A filing that waits for an owner: its place in the order filed, which is shown to nobody; who it is from, by name,
  *  `null` where that was expunged or isn't told, and for a kind that has none; since when; whether the docket owes it, or
- *  a member only chose to have it public; and the rest as `FilingShown` has it. */
+ *  a member only chose to have it public; and the rest as `FilingShown` has it in a list. */
 export type FilingDue = {
   readonly position: DocketPosition;
   readonly filing: FilingId;

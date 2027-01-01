@@ -15,7 +15,7 @@ export async function copyOf(state: State, ctx: CallContext, document: Informati
   return carried;
 }
 
-export const copiesFor: typeof C.copiesFor = async (documents, ctx, select, among) => {
+export const copiesFor: typeof C.copiesFor = async (documents, ctx, select, among, looks = true) => {
   const state = State.of(documents);
   const copies = new Map<string, Carried | null>();
   let prints: Prints = new Map();
@@ -26,7 +26,7 @@ export const copiesFor: typeof C.copiesFor = async (documents, ctx, select, amon
       all.flatMap(({ as, document }) => (goesAsCarried(as) && !copies.has(document) ? [document] : [])),
     );
     const before = prints;
-    prints = await printsOf(state, ctx, all, before);
+    if (looks) prints = await printsOf(state, ctx, all, before);
     if (asked.size === 0 && prints === before)
       return { selected, known: new Known(copies, textsIn(state, copies, all), prints).handle() };
     await Promise.all([...asked].map(async (one) => copies.set(one, await copyOf(state, ctx, one))));
