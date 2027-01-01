@@ -622,6 +622,36 @@ export type ObligationWithdrawn = "obligation_withdrawn";
 
 // ---- acts on obligations ----
 
+/** What every act that holds an obligation's fields may refuse with. */
+type FieldsRefused =
+  | ArgumentsMalformed
+  | TextMalformed
+  | NotAMember
+  | VocabularyUnknown
+  | DateMalformed
+  | EntityUnknown
+  | ObligorRefused
+  | EnforcerMissing
+  | NormUnknown
+  | PortionUnknown
+  | ClauseUnknown
+  | CommitmentRefused
+  | PassageUnknown
+  | DocumentNotInUse
+  | PassagesUnreadable
+  | FactUnknown
+  | AmountHeld
+  | ConditionRefused
+  | RecurrenceMalformed
+  | RuleUnknown
+  | StatedDayRefused
+  | StatusUnknown
+  | MatterUnknown
+  | ProceedingsUnreadable
+  | HypothesisCited
+  | FocusRefused
+  | HypothesesUnreadable;
+
 /** Takes the fields of an obligation and the clause the member names as its ground, and holds it, adopted by the caller
  *  in the same act as their own declaration: version 1, with who, when and the clause. Its source is checked to be held
  *  (a norm at its version, a portion at its path, a clause at its key, version and path through `substrate/contracts`'
@@ -647,33 +677,7 @@ export type ObligationWithdrawn = "obligation_withdrawn";
 export const declareObligation: Op<
   { readonly fields: unknown; readonly clause: string },
   { readonly obligation: ObligationId; readonly version: 1; readonly removed: readonly RemovedNote[] },
-  | ArgumentsMalformed
-  | TextMalformed
-  | NotAMember
-  | VocabularyUnknown
-  | DateMalformed
-  | EntityUnknown
-  | ObligorRefused
-  | EnforcerMissing
-  | NormUnknown
-  | PortionUnknown
-  | ClauseUnknown
-  | CommitmentRefused
-  | PassageUnknown
-  | DocumentNotInUse
-  | PassagesUnreadable
-  | FactUnknown
-  | AmountHeld
-  | ConditionRefused
-  | RecurrenceMalformed
-  | RuleUnknown
-  | StatedDayRefused
-  | StatusUnknown
-  | MatterUnknown
-  | ProceedingsUnreadable
-  | HypothesisCited
-  | FocusRefused
-  | HypothesesUnreadable,
+  FieldsRefused,
   "authored"
 > = declareObligationImpl;
 
@@ -690,35 +694,7 @@ export const declareObligation: Op<
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
   { readonly obligation: ObligationId; readonly version: number; readonly removed: readonly RemovedNote[] },
-  | ArgumentsMalformed
-  | TextMalformed
-  | NotAMember
-  | ObligationUnknown
-  | ObligationWithdrawn
-  | VocabularyUnknown
-  | DateMalformed
-  | EntityUnknown
-  | ObligorRefused
-  | EnforcerMissing
-  | NormUnknown
-  | PortionUnknown
-  | ClauseUnknown
-  | CommitmentRefused
-  | PassageUnknown
-  | DocumentNotInUse
-  | PassagesUnreadable
-  | FactUnknown
-  | AmountHeld
-  | ConditionRefused
-  | RecurrenceMalformed
-  | RuleUnknown
-  | StatedDayRefused
-  | StatusUnknown
-  | MatterUnknown
-  | ProceedingsUnreadable
-  | HypothesisCited
-  | FocusRefused
-  | HypothesesUnreadable,
+  FieldsRefused | ObligationUnknown | ObligationWithdrawn,
   "authored"
 > = reviseObligationImpl;
 
@@ -909,7 +885,9 @@ export type OccurrenceRead = {
 
 /** Takes the handle, the call's context, an obligation's id, an occurrence's key and the instant it is read as of, and
  *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
- *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
+ *  with what a finding citing it is graded by; or refuses. The key that an event's occurrence had before the event was
+ *  joined into another leads to the occurrence of the one that stands, for whoever sees something of the joined one; to
+ *  anybody else it is unknown. One whose trigger the obligation's current version no longer
  *  gives, or the call may not see, is unknown; so is one whose event lies outside the trigger's condition by what the
  *  amounts say now, which the detail then has (`outside`); so is one of a recurrence further after that instant than two
  *  years, or than `startObligations` says; and so is one of a day on which the source is known not to have been in force,
@@ -1070,7 +1048,7 @@ export type NothingMatched = "nothing_matched";
 
 /** Takes an obligation, an occurrence's key, one of an event, a held exception of the current version (by its index)
  *  or the money facts that pay it, and a reason, and records the caller's match with the current version; a later
- *  match governs, the earlier kept. With none of the three it takes back the one that the caller sees govern, answers
+ *  match governs, the earlier kept (`Match` says how it is once two events were joined). With none of the three it takes back the one that the caller sees govern, answers
  *  `MatchTakenBack`, and is `nothing_matched` where they see none, whatever others see. The occurrence is found as
  *  `occurrenceAt` finds it at the present, and refused as it refuses it: one not found while something went unread is
  *  `occurrence_unread`, and what went unread is `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
@@ -1595,34 +1573,7 @@ export type ProposalUnknown = "proposal_unknown";
 export const acceptObligationsProposal: Op<
   Acceptance<ObligationsProposal>,
   { readonly obligation: ObligationId; readonly removed: readonly RemovedNote[] },
-  | ArgumentsMalformed
-  | ProposalUnknown
-  | TextMalformed
-  | NotAMember
-  | VocabularyUnknown
-  | DateMalformed
-  | EntityUnknown
-  | ObligorRefused
-  | EnforcerMissing
-  | NormUnknown
-  | PortionUnknown
-  | ClauseUnknown
-  | CommitmentRefused
-  | PassageUnknown
-  | DocumentNotInUse
-  | PassagesUnreadable
-  | FactUnknown
-  | AmountHeld
-  | ConditionRefused
-  | RecurrenceMalformed
-  | RuleUnknown
-  | StatedDayRefused
-  | StatusUnknown
-  | MatterUnknown
-  | ProceedingsUnreadable
-  | HypothesisCited
-  | FocusRefused
-  | HypothesesUnreadable,
+  FieldsRefused | ProposalUnknown,
   "authored"
 > = acceptObligationsProposalImpl;
 

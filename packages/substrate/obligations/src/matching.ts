@@ -3,15 +3,16 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { append, sql } from "@civicsmith/kernel-store";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
-import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
+import { isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
-import type { Match, MatchTakenBack, OccurrenceKey } from "../contract.ts";
+import type { Match, MatchTakenBack, ObligationId, OccurrenceKey } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
+import { keptUnder, keyWritten } from "./event-keys.ts";
 import { hypothesisFence } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
-import { triggerNamed } from "./named.ts";
+import { ofEvent, triggerNamed } from "./named.ts";
 import { governingMatch, isNotOwed } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, memberReason, text } from "./shapes.ts";
@@ -64,7 +65,9 @@ export async function matchRun(
   const id = text(held.row.id);
   const fields = fieldsOf(held);
   if (!isOccurrenceKey(a.occurrence)) return refuse("occurrence_unknown");
-  const found = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
+  const asked = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
+  // Read again as it is now, since its event may have been joined into another meanwhile; nothing is awaited from here on.
+  const found = asked.trigger?.kind === "event" ? ofEvent(state, ctx, held, asked.trigger.ref) : asked;
   // canon:8ghvb1 — Undetermined is a first-class answer
   if (found.trigger === null) return refuse(found.unread.length > 0 ? "occurrence_unread" : "occurrence_unknown");
   if (isNotOwed(state, ctx, fields, found.trigger, found.resting, forceReader(state, ctx, fields)))
@@ -79,10 +82,12 @@ export async function matchRun(
     if (fields.performance.moneyFacts.length === 0) return refuse("not_a_pay_obligation");
     for (const fact of a.payment) if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
   }
+  const { trigger, resting } = found;
+  const of = { obligation: id, trigger, resting };
   const at = state.now();
   return inTransaction<Match | MatchTakenBack, "nothing_matched">(state, ctx, (tx) => {
     // Asked as it is written: of two who take back at once, the second finds nothing.
-    const governs = named === 0 ? governingMatch(state, ctx, id, a.occurrence, at) : null;
+    const governs = named === 0 ? governingMatch(state, ctx, of, at) : null;
     if (governs?.match === null) return refuse("nothing_matched");
     const [last] = runIn(tx, sql`SELECT MAX(seq) AS seq FROM ${MATCH} WHERE obligation = ${id}`);
     const seq = last === undefined || last.seq === null ? 1 : Number(last.seq) + 1;
@@ -90,7 +95,7 @@ export async function matchRun(
       append(tx, MATCH, {
         obligation: id,
         seq,
-        occurrence: a.occurrence,
+        occurrence: governs?.row ? keptUnder(governs.row) : keyWritten(state, ctx, of),
         version: Number(held.row.version),
         event: a.event,
         exception: a.exception,
@@ -105,7 +110,7 @@ export async function matchRun(
     markDue(tx);
     if (governs !== null) return accept({ match: governs.match, reason, by: ctx.caller, at });
     return accept({
-      occurrence: a.occurrence as OccurrenceKey,
+      occurrence: occurrenceKeyOf(id as ObligationId, trigger.kind, trigger.ref),
       version: Number(held.row.version),
       event: a.event as EventId | null,
       exception: a.exception,

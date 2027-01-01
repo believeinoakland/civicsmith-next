@@ -114,7 +114,7 @@ export function standsOnRead(
     }
   }
   if (occurrence !== null) {
-    const { key, trigger, derivation, match, matchTakenBack, evidence } = occurrence;
+    const { trigger, derivation, match, matchTakenBack, evidence } = occurrence;
     const due = occurrence.due as unknown as DueDate;
     if (event?.ok && timedFromTrigger(fields.due)) takeGiving(event.value.id);
     // Of one that wasn't met in time it is told too that its source hadn't ended before it was due, however it stands.
@@ -129,8 +129,9 @@ export function standsOnRead(
     take(triggerFrom(state, ctx, obligation, occurrence, { governing, triggerSource }));
     take(answerFrom(state, ctx, fields, derivation.sourceInForce));
     // Whoever sees an earlier match, and not the one taken back, reads that the earlier one stands.
-    if (matchTakenBack !== undefined && governingMatch(state, ctx, obligation, key, matchTakenBack.at).isOver) {
-      const { event, payment } = matchTakenBack.match;
+    const of = { obligation, trigger, resting };
+    const over = matchTakenBack === undefined ? [] : governingMatch(state, ctx, of, matchTakenBack.at).over;
+    for (const { event, payment } of over) {
       if (event !== null) take([event]);
       takeFacts(payment ?? []);
     }
