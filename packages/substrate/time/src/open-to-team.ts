@@ -10,7 +10,7 @@ import { TimeState } from "./state.ts";
 export class OpenToTeam extends TimeState {
   readonly #open = new Map<string, boolean>();
 
-  constructor(from: TimeState, countsWithdrawn = false, stillWithdrawn?: ReadonlySet<string>) {
+  constructor(from: TimeState, countsWithdrawn = false, leftOut?: ReadonlySet<string>) {
     super(
       {
         store: from.store,
@@ -24,7 +24,7 @@ export class OpenToTeam extends TimeState {
         clock: { now: () => from.nowMs() },
       },
       countsWithdrawn,
-      stillWithdrawn,
+      leftOut,
     );
   }
 

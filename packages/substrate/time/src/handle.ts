@@ -1,6 +1,6 @@
 // The slots higher packages fill at startup, and the reads time offers through its handle to the packages above.
 import type { Grade } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { NotedField, RemovedNote } from "@civicsmith/kernel-passages";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
@@ -10,6 +10,7 @@ import type {
   DatedFactId,
   DayReader,
   Event,
+  EventBefore,
   EventDetails,
   EventId,
   EventKind,
@@ -55,11 +56,11 @@ import {
   standing,
   withdrawnSeen,
 } from "./events.ts";
-import { idsSeenBy } from "./ids-seen.ts";
+import { idsSeenBy, knownThrough, ownIdsOf } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
-import { thenOf, withdrawalOf } from "./put-right.ts";
+import { beforeOfEntity, thenOf, withdrawalOf } from "./put-right.ts";
 import { eventsRemoved as eventsRemovedOf } from "./removed.ts";
 import { type KindNames, TimeState } from "./state.ts";
 import { teamTimeOf } from "./team-time.ts";
@@ -139,8 +140,11 @@ export function eventWithdrawn(time: Time, ctx: CallContext, id: string, beside 
   const marked = isSeen && !beside ? [] : withdrawnSeen(state, ctx, event);
   if (marked.length === 0) return [];
   const then = isSeen ? { id: event, rows: marked } : thenOf(state, event, asked, marked);
-  return then.rows.map((row) => withdrawalOf(row, then.id));
+  return then.rows.map((row) => withdrawalOf(state, row, then.id));
 }
+
+export const eventsBefore = (time: Time, ctx: CallContext, entity: Id<string>): readonly EventBefore[] =>
+  beforeOfEntity(TimeState.of(time).serve(), ctx, entity);
 
 export const eventAttestedOnce = (time: Time, id: Id<string>): readonly (readonly DocumentId[])[] =>
   attestedOnce(TimeState.of(time).serve(), id) as readonly (readonly DocumentId[])[];
@@ -163,6 +167,23 @@ export const eventMovesOn = (time: Time, changes: Parameters<typeof movesOn>[1])
 
 export const eventIdsSeen = (time: Time, ctx: CallContext, id: Id<string>) =>
   idsSeenBy(TimeState.of(time).serve(), ctx, id);
+
+export const knownBy = (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+): readonly (readonly Id<string>[])[] => knownThrough(TimeState.of(time).serve(), ctx, id, at);
+
+/** The id by which the call knows an event. One of which it sees only what was withdrawn, and that it knew by none before
+ *  a joining, has the id that it had then, since only who still sees it can have joined it to another since. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function eventKnownAs(time: Time, ctx: CallContext, id: Id<string>): EventId {
+  const state = TimeState.of(time).serve();
+  const own = ownIdsOf(state, ctx, id);
+  const known = own.find((one) => one === id) ?? own[0] ?? eventWithdrawn(time, ctx, id)[0]?.event;
+  return known ?? idsSeenBy(state, ctx, id)[0]?.id ?? (id as string as EventId);
+}
 
 export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
   return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
