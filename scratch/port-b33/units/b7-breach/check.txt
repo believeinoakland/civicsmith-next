@@ -1,0 +1,15 @@
+(node:15447) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b7-breach
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/escalation packages/slice/case-check-forms packages/slice/case-checks
+
+ ELIFECYCLE  Command failed.
+CUT OFF by SIGTERM: 163 tasks in 9.6 minutes
+  140 had passed before (99 from the shared cache, 41 from this machine's)
+  22 ran, 0 failed, 1 not reached or not finished
+  slowest: @civicsmith/slice-case-checks#test 447 s, @civicsmith/slice-case-checks#test:moved 353 s, @civicsmith/slice-case-checks#test:judging 284 s
+  21 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 2 times (The operation was aborted due to timeout): what it might have held ran as before
+  no test file, so nothing was tested: @civicsmith/slice-case-check-forms
+  the whole output: .turbo/check-1798358875528.log

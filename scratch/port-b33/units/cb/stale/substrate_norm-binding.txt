@@ -1,0 +1,55 @@
+packages/substrate/norm-binding/contract.ts:303 ((file))  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/contract.ts:360 ((file))  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/contract.ts:474 ((file))  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/contract.ts:501 (WhomItBinds)  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/substrate/norm-binding/contract.ts:527 ((file))  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/substrate/norm-binding/contract.ts:539 (BindingTurnsOn)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/contract.ts:554 ((file))  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/contract.ts:582 ((file))  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/contract.ts:591 ((file))  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/substrate/norm-binding/contract.ts:600 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norm-binding/contract.ts:694 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/norm-binding/src/binding.ts:94 (groundsOf)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/src/binding.ts:193 (workedOut)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/src/binding.ts:317 (bindingTurnsOn)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/src/binding.ts:376 (whomOf)  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/substrate/norm-binding/src/binding.ts:410 (adoptionsOf)  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/substrate/norm-binding/src/facts.ts:135 (recordAdoptionRun)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/src/facts.ts:267 (recordImpositionRun)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/src/proposals.ts:265 (proposeToNormsRun)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/norm-binding/src/resting.ts:11 (bindingResting)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norm-binding/src/state.ts:159 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/norm-binding/test/workers/binding.cases.ts:88 (Cases.a norm binds the body that issued it while it is in force; of another body that is undetermined)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/test/workers/binding.cases.ts:369 (Cases.whom a norm binds lists its adoptions, impositions and benchmarks, and commitments unread until the slot is filled)  canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+      now: Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
+packages/substrate/norm-binding/test/workers/binding.cases.ts:498 (Cases.a norm reached by two ways binds by either, whichever is read first, and its own basis is named once)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/test/workers/binding.cases.ts:593 (Cases.on what it turns whether a norm binds is told of the bodies meant alone, by each norm that leads there)  canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+      now: A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
+packages/substrate/norm-binding/test/workers/resting.cases.ts:9 (Cases.a norm rests on a document by its adoption, imposition or adopting meeting, seen outside the projects, until withdrawn)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norm-binding/test/workers/resting.cases.ts:52 (Cases.an adoption nobody outside the projects sees, for the event it starts at, leaves nothing behind)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+exit 0

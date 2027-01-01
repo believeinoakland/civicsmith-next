@@ -1,0 +1,11 @@
+# b25-find, code read by somebody new: SOUND (b6aaf2b497; my one mend aa07eaad05, a comment)
+1. **Answers:** the same, but for the two odd states paper-read.md names (a reading gone, or a file held though the document's own isn't: now "index being made", before "whole").
+   - Sight: `textsHeld` and `useOf` refuse a paper the call can't see, or that is held as a row and no bundle; `documentFacts` adds only "not held". The count in the index keeps `gate.documents`. `unitsCounted` gets only readings that `textStatesOf` gave this call.
+   - Units lost: count in the index < count held: "being made". A text refused, landing, held, a register's: never asked. A paper without a reading: `null`, read as short, never whole.
+   - Nothing between the reads of a search waits, so no paper is limited or expunged between them.
+   - `content` and `follow-readings` read `state` alone; the new `reading` goes no further.
+2. **By the 200:** `Known.ready` cuts into 200s, none asks nothing; ids and readings are paired by id, both lists from one Map, so a `null` in the middle shifts nothing. 201 throws in `unitsCounted` and can't come from find.
+3. **`soundSince`:** the same row, by the same order; not found goes to `rowOf`, where the last own arrival counts, as before. `alteredAt` was never read. **`textStatesOf`:** document row and bundle seen were all that `heldDocuments` could refuse by; the second is asked twice still. **`kindReadersNewer`:** `repairsOf`'s two callers hand over what they read in the same run.
+4. **Contracts:** no duty lost. That `KindLanding` is acquisition's alone stands at the type; that a register's file is compared by bytes and told as unreadable is what `sideOf` and `unreadable` do. Mended: `unitsCounted` didn't say that it counts a reading whose document is out of use, unlike `unitsHeld`. intake/text is 99,996 bytes.
+5. **The count:** followed by parts, not by a run. `soundSince` 5 to 2, `documentFacts` 4, `useOf` with the work's row 10 fit exactly; `textsHeld`, `repairsOf` and `isShort` fit what the code asks for such a PDF within a few. The notice may close on it.
+pr.md: ruling 2 says "or still lands as its first"; ruling 6 the new size. No test run: a comment alone changed.

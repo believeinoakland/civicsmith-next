@@ -1,0 +1,4 @@
++ Must the council approve the lease?
++ Is the council required to approve the lease?
++ Ask the clerk whether the council must approve the lease.
++ Whether the council was required to approve the lease.

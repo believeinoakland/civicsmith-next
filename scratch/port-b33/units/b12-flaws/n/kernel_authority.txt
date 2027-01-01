@@ -1,0 +1,33 @@
+n794hwqee  requirement  htd9m6  An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder  (open)
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+  new entry:
+    title:
+      An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Names miss a paper that matters, and only its holder may be told that it does.
+    body:
+      By itself, with nobody's act, an AI reads the material that a member limited to named projects beside the open questions of other discoverable projects, and says of each question whether the material bears on it, with the passage and the reason. Only the member who holds the material is told. Nothing is shared, linked or written by it.
+      
+      - **Whose account pays:** the one that the holder's own work on that material would use: that of a project it is limited to, else the holder's own, else the team's; never one of the project that asks. It is on unless the account's owner turns it off, and the account's limits hold. A member's own subscription serves it only once that member has switched its unattended work on. The owner sees what this work costs, and not for whom it was done.
+      - **What is never read:** material of which one of its projects says "no AI"; a question that only projects saying so ask; and a hidden project's question. Who gave the material isn't told to the AI, and it searches and visits nothing.
+      - **What counts:** a passage that a program finds word for word in the material. What the AI says is a hint, labeled machine work, and counts for nothing but the notice.
+      - **What the holder can look up:** on the material's page, the questions it was read beside, and those it was judged not to bear on, since a wrong "no" brings no notice.
+      - **Without an AI,** or where it is turned off, may not read or has reached its limit, the names decide.
+  cited at: (nowhere in this package)
+
+nfpmvbdjh  requirement  173kb6  Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick  (open)
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+  change cr44g7qcj: Harvest map §6 item 1173 (a session, under Bob's delegation, 29 December 2026; built in pull request 1203), on Bob's item 1161: the name of any government is left out where a question is about something narrower, not the city's alone.
+    body before:
+      Where material that a member limited to named projects bears on a question that another discoverable project is asking, the member who holds it is told: the one who limited it, or the one they handed it to. The notice names the project and the question, and comes once for each question. It offers to share the material with just the projects that the holder picks. Nobody else is told, the other members who can read the material included. The holder isn't told that a hidden project could use it. Until they share it, the other project is told nothing, nor is it told that they declined.
+    body now:
+      Where material that a member limited to named projects bears on a question that another discoverable project is asking, the member who holds it is told: the one who limited it, or the one they handed it to. The notice names the project and the question, and comes once for each question. It offers to share the material with just the projects that the holder picks. Nobody else is told, the other members who can read the material included. The holder isn't told that a hidden project could use it. Until they share it, the other project is told nothing, nor is it told that they declined.
+      
+      Material bears on a question that already rests on it. Else an AI that may read both says whether it does. Where no AI may, it goes by names: material bears on a question where it names something that the question is about. The name of a company, a nonprofit or a court counts always, and that of a government, such as the city, only where the question is about nothing narrower.
+  cited at: (nowhere in this package)

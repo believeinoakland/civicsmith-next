@@ -1,0 +1,21 @@
+n0pdprcp6  flaw  CoveredCopy  (open)
+  from: report by vm:1108 2027-01-01T05:09:39.631Z
+      (flaw, slice/renditions, item `CoveredCopy`; found by reading alone on claude/br-cover, 1 January 2027; weight 3)
+      
+      `redactFile` tells in `stillShown` where a last name alone, or a name or a long number of a passage of more than forty words, can still be read in the copy. `makeCover` (`src/covering.ts`) passes on `unread`, `unsought` and `followed`, and drops this. A member who makes a case isn't told.
+      
+      Addresses and telephone numbers aren't concerned: one that still stands refuses the copy, or is found and asked for by itself.
+      
+      To mend: keep and answer `stillShown` beside `unread`, and show it on the screen of the evidence. Or say in the contract that it isn't told, and why.
+
+neb56w8ns  flaw  PhotoShown  (open)
+  from: report by vm:9430 2027-01-01T07:11:33.505Z
+      On slice/renditions `PhotoShown`, kind flaw. **3-9. Weight 2: that no copy of a photo can be made for the docket is told nowhere on its page.**
+      
+      A photo saved as a progressive JPEG, as many from websites are, was said to be one that anybody can get. Its page shows a broken picture, takes the four edges of a home address in it all the same, and says nothing against it. Only on the docket, after everything was said and marked, stands "No copy of this file can be published. Bring another file of the same thing.", with no reason and not what would do. Saved as a plain JPEG it works.
+      
+      Should: as soon as an area is marked that only the docket covers, the photo's page says that this copy can't be made, why, and the way on ("Add the same photo as a plain JPEG or PNG file, and rely on that one in place of this"); best before anything is marked, since the kind of file tells it. The docket's line says the same.
+      
+      Cause: src/marks.ts, `standsAt`: `copy` of `photoMarks` tells the case's copy alone (`copyOf(state, document, "own")`). With nothing to cover that one is made of a progressive JPEG too, so the page reads "made". The docket's own copy is another (`makeDocketCopy`, src/copies.ts), whose `why` is kept (`unsupported-jpeg-process`) and read only by `photoAt` (src/carrying.ts); slice/docket-documents makes it `copy_impossible` and drops the why. That found/images doesn't decode such a file is a known limit, and no part of this. The page's half is on ui/document `document`, n5q042jw6.
+      
+      Found by walking on 1 January 2027, walk 3 of the case (the docket), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.

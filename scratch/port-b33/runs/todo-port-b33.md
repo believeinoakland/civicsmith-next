@@ -1,0 +1,2 @@
+- 23:05 #33 began (Bob started it). Check READY. Joint tree /home/user/sm-b33-joint, branch claude/sm-b33-joint on c31c2ec608. Arch #46, Port #50 told.
+- 23:07 Three workers: last reader of time (claude/sm-b33-time, read-3.md; decides knownBy's optional argument), description held against code (claude/sm-b32-joint, hold.md; puts pr-3 in, splits suites.txt into g1..), blind reader of B3's first four (b32-b3/blind.md). THEN: time into the joint, due list redone, types, head to Arch, suites by list.sh, open32.sh, bg.sh.

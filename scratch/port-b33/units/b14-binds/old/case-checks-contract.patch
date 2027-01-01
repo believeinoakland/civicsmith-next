@@ -1,0 +1,15 @@
+diff --git a/packages/slice/case-checks/contract.ts b/packages/slice/case-checks/contract.ts
+index e0770a82d..b78ba8196 100644
+--- a/packages/slice/case-checks/contract.ts
++++ b/packages/slice/case-checks/contract.ts
+@@ -53,7 +53,9 @@
+ // `determinations` is unread, and the case waits.
+ //
+ // Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
+-// only where what may go leads to the same. Its papers are judged in the rounds.
++// only where what may go leads to the same. Its papers are judged in the rounds. It is read on the days of the acts, where
++// the finding's determinations are of that office alone, and is told only where it is the same on each; else on the day the
++// case is prepared, on which hardly any record shows still what an office is part of.
+ //
+ // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
+ // public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since

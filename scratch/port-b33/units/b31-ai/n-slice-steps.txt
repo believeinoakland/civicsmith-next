@@ -1,0 +1,14 @@
+ne7rw81b2  flaw  StepsStart  (open)
+  from: report by vm:5402 2027-01-01T02:32:01.669Z
+      On slice/steps `StepsStart` (the given of `startSteps`), kind flaw. Weight 3. The shared test world starts steps with a wrongly shaped jurisdiction; the product itself is right.
+      `tools/world-stances/src/reevaluating.ts:38` gives every package it starts `jurisdiction: () => jurisdiction().view as never`. `slice/steps` takes `() => Jurisdiction` (contract.ts:229) and reads `jurisdiction().view.time_zone` (src/days.ts:10), so there `view` is undefined and the first read of a step's day, or of today, throws. The cast `as never` hides it from the types. So no package that stands on `stepsOf` of this world can have a case with a step that has a day, as `slice/action-dates` `ClockShown.step`.
+      The docket and its signing are given `w.jurisdiction` again right after, which is why they work.
+      Should: line 38 gives `jurisdiction` itself, without the cast, and the two later lines that put it right go. It makes some 25 packages run again, so it goes with another change of that world.
+
+nm18gg87b  requirement  5fyehr  An extent outside its document is refused by name, with the figure in the refusal  (open)
+  change cq4wgf2t5: Harvest map §6 item 1395: what the Timeline and a project's page tell, and that the place a look names is one its document has, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.
+    body now:
+      An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet. So is a place that a look on a step names, as the look is recorded, but there without the figure. Of a document that wasn't read yet any place is taken.
+  cited at: packages/slice/steps/src/finds.ts (passageOf), packages/slice/steps/test/workers/places.cases.ts (Cases.a place that a document which was read doesn't have is refused, and of one not read yet it is taken)

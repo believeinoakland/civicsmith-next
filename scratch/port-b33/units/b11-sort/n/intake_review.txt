@@ -1,0 +1,7 @@
+nacewqp5b  requirement  1zj258  Captures still held are listed per member and per project, each with its age, and never notified  (open)
+  change cy0yfmsy7: Harvest map §6 item 1148 (a session, under Bob's delegation, 29 December 2026; built in pull request 1161), on Bob's ruling of item 1096: whoever holds material limited to some projects is notified of the questions it bears on, which two older entries still exclude.
+    body before:
+      Captures still held are listed per member and per project, showing only what the viewer may see, each with its age. Nothing about them is ever notified. What a capture was made for, a question or a project, is kept apart from the document and told only to a caller who may see that question or project.
+    body now:
+      Captures still held are listed per member and per project, showing only what the viewer may see, each with its age. Nothing about them is ever notified. The one exception is the notice to whoever holds material limited to some projects, of another project's question that it bears on. What a capture was made for, a question or a project, is kept apart from the document and told only to a caller who may see that question or project.
+  cited at: packages/intake/review/contract.ts (HeldCapture), packages/intake/review/contract.ts ((file)), packages/intake/review/contract.ts ((file)), packages/intake/review/src/held.ts (heldCapturesRun), packages/intake/review/test/workers/held.cases.ts (Cases.what is still held is listed for a member, a project or a question, and says nothing of the rest)

@@ -1,0 +1,99 @@
+Name Phone Email                   ["Phone"]
+Name Title Phone E-mail            ["Phone"]
+Name Home Phone Email              ["Home","Phone"]
+Member Cell Email                  ["Cell"]
+Name Phone Address                 ["Phone"]
+Name Phone Email Address           ["Phone"]
+Name Email Phone                   ["Phone"]
+Phone Number                       ["Phone","Phone Number"]
+Telephone Number                   ["Telephone","Telephone Number"]
+Home Phone Number                  ["Phone","Phone Number"]
+Cell Phone Number                  ["Cell","Phone","Phone Number"]
+Phone No.                          ["Phone","Phone No"]
+Phone Numbers                      ["Phone","Phone Numbers"]
+Name and Phone                     ["Phone"]
+Phone and Email                    ["Phone"]
+Name of Commissioner Phone         ["Phone"]
+Name Phone Date of Appointment     ["Phone"]
+Name Phone Term of Office          ["Phone"]
+Name Phone 1 Phone 2               ["Phone","Phone"]
+Speaker Phone Room                 ["Phone"]
+Name,Home,Ext                      ["Home"]
+Name Home Cell 2025                ["Home","Cell"]
+Home                               ["Home"]
+Office                             ["Office"]
+Contact                            ["Contact"]
+Contact number                     ["Contact","Contact number"]
+Home No.                           ["Home","Home No"]
+Direct                             ["Direct"]
+HOMEPHONE                          ["HOMEPHONE"]
+Name Telephone Fund                ["Telephone"]
+Member Telephone Room              ["Telephone"]
+Name Mobile Home                   ["Mobile","Home"]
+Case No. Name Phone                ["Phone"]
+Employee ID Phone                  ["Phone"]
+Department Telephone               ["Telephone"]
+Business Phone                     ["Phone"]
+Name Phone Fund                    ["Phone"]
+Call Number                        []
+Text Number                        []
+M                                  ["M"]
+Name T M                           ["T","M"]
+Name Office Phone                  ["Office","Phone"]
+Name Home Email Cell               ["Cell"]
+Name, Home, Email                  ["Home"]
+Mobile Home                        []
+Mobile Home Rent Board             []
+Telephone or Zoom                  []
+Home Loans Program                 []
+Public Works Office                []
+Cell Phone Policy                  []
+Name Home Address                  []
+Roll Call                          []
+Call to Order                      []
+Ask at the front desk by phone.    []
+Oakland Mobile Crisis Team         []
+IT Phone System                    []
+New City Phone Contract            []
+Comcast Business Phone             []
+Program Name Home Loans            []
+Vendor Name Office Supplies        []
+Project Name Work Order            []
+Contact Name                       []
+Name Term of Office                []
+Main Office                        []
+Home Office                        []
+Emergency Contact                  []
+Mobile Unit                        []
+Resident Home                      []
+and phone number                   []
+Work Email                         []
+Name Home Email                    []
+Name and address of                []
+Vessel Phone Berth                 []
+City Office                        []
+Metro Mobile                       []
+Permit                             true
+Account                            true
+Case No.                           true
+Case File                          true
+Parcel                             true
+Grant                              true
+Purchase order                     true
+Jimmy Page                         false
+Ann Lee, contract                  true
+Ann Lee                            false
+Building Permit #                  true
+Ann Lee Contract                   false
+APN:                               true
+Requisition                        false
+Fund                               false
+Name                               false
+Per Olsen                          false
+Grand total                        true
+Subtotal                           true
+Total of all funds                 true
+Ana Lee                            false
+Average per person                 true
+Number of phones                   false
+Sum                                true

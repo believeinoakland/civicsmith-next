@@ -1,0 +1,46 @@
+n9c8rnsva  contract  substrate/organisations.Structure, HolderAt, Staffing, careerOf, proceedingLinks, linesOf, ProceedingParties  (open)
+  from: report by ci 2026-12-27T04:02:53.826Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `Structure`, `HolderAt`, `Staffing`, `careerOf`, `proceedingLinks`, `linesOf`, `ProceedingParties` -> `ui/subjects`, `ui/settings`, `ui/entry`: show `removed`, and that of `sectorRemoved` beside the sector.
+      
+      careerOf, changed.
+      Before:
+      /** Takes a person, and answers their career: every `holds`, `belongs_to`, `educated_at` and `credentialed_by` line * from them, in the order of their validity's start (lines starting together by id), undated ones last; never a * member's declared tie (`LineEnd`). The position is the last line answered, so a line recorded between pages moves * no other. */ export const careerOf: Op< { readonly person: string; readonly after: string | null; readonly limit: number }, Page<Line>, ArgumentsMalformed | EntityRefused | PositionMalformed, "look" >;
+      After:
+      /** Takes a person, and answers their career: every `holds`, `belongs_to`, `educated_at` and `credentialed_by` line * from them, in the order of their validity's start (lines starting together by id), undated ones last; never a * member's declared tie (`LineEnd`). The position is the last line answered, so a line recorded between pages moves * no other. */ export const careerOf: Op< { readonly person: string; readonly after: string | null; readonly limit: number }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | PositionMalformed, "look" >;
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      
+      proceedingLinks, changed.
+      Before:
+      /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */ export const proceedingLinks: Op< { readonly proceeding: string }, Truncated & { readonly links: readonly { readonly kind: LineKind; readonly direction: "out" | "in"; readonly other: EntityId; readonly line: Line; }[]; }, ArgumentsMalformed | EntityRefused, "look" >;
+      After:
+      /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */ export const proceedingLinks: Op< { readonly proceeding: string }, Truncated & Removed & { readonly links: readonly { readonly kind: LineKind; readonly direction: "out" | "in"; readonly other: EntityId; readonly line: Line; }[]; }, ArgumentsMalformed | EntityRefused, "look" >;
+      
+      ProceedingParties, changed.
+      Before:
+      /** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with * why, and whether the read was cut. */ export type ProceedingParties = Truncated & { readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[]; readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[]; };
+      After:
+      /** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with * why, and whether the read was cut. */ export type ProceedingParties = Truncated & Removed & { readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[]; readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[]; };
+      
+      Staffing, changed.
+      Before:
+      /** Staffing of an organisation as of a date: the people holding a `holds` line to it or to its parts then (never a * member's declared employer tie, `LineEnd`), those undetermined, and beside them each roster's answer with its * level, or that the payroll is held as a table and not read for overlaps. */ export type Staffing = Truncated & { readonly organisation: EntityId; readonly at: AsJson<DateTime>; readonly units: readonly EntityId[]; readonly staff: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[]; readonly rostersRead: boolean; };
+      After:
+      /** Staffing of an organisation as of a date: the people holding a `holds` line to it or to its parts then (never a * member's declared employer tie, `LineEnd`), those undetermined, and beside them each roster's answer with its * level, or that the payroll is held as a table and not read for overlaps. */ export type Staffing = Truncated & Removed & { readonly organisation: EntityId; readonly at: AsJson<DateTime>; readonly units: readonly EntityId[]; readonly staff: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[]; readonly rostersRead: boolean; };
+      
+      Structure, changed.
+      Before:
+      /** The structure around an entity as of a date: the lines of the structure kinds asked that hold then, and those whose * validity neither includes nor excludes the date, each with why. */ export type Structure = Truncated & { readonly entity: EntityId; readonly at: AsJson<DateTime>; readonly held: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; };
+      After:
+      /** The structure around an entity as of a date: the lines of the structure kinds asked that hold then, and those whose * validity neither includes nor excludes the date, each with why. */ export type Structure = Truncated & Removed & { readonly entity: EntityId; readonly at: AsJson<DateTime>; readonly held: readonly Line[]; readonly undetermined: readonly { readonly line: Line; readonly why: string }[]; };

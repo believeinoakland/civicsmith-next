@@ -1,0 +1,24 @@
+n324bj9j8  flaw  setup  (open)
+  from: report by vm:2035 2027-01-01T05:10:19.945Z; report by vm:25838 2027-01-01T10:58:42.152Z
+      On ui/entry `setup`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F1. Weight 3.** On the setup page a place is ticked but not yet added ("Add this place", in the part above). "Enter the offices of your places" then answers "Saved. 0 entered now, 0 already there." and nothing says that no place is chosen.
+      Way: setup > tick Oakland > go on to "The officials you deal with" > Enter the offices of your places.
+      Should: that no place is chosen yet, and where to choose one (4wkwsy).
+      Cause: src/offices.ts:414 sends the act whatever is chosen, and words the two counts alike when both are 0. ui/settings src/offices.ts:488 does the same.
+      Seen once.
+      
+      On ui/entry `setup` (and `front`), kind flaw. Weight 4. Beside F25 of `ncxmcpcwh`, found by reading on claude/br-next d3f02b3039; not tried.
+      
+      **A day is cut out of an instant in UTC, so it can be a day off where the team is.** `day(at.slice(0, 10))` stands in src/setup.ts:695 and :710 (who kept the assistant away or chose it, and when) and in src/front.ts:98, :177 and :262 (a domain checked, an edition published, a stake since). An evening in the Americas reads as the next day.
+      
+      Should: the instant by `moment` of `ui/shell`, which goes by the team's zone, as `ui/matter` src/standing.ts does since this unit. front.ts is read by people outside too: where no zone is known there it says the day as the signed text has it (an edition's `publishedAt` may be meant in UTC: look before changing that one).
+
+n6f0x640p  flaw  join  (open)
+  from: report by vm:2047 2027-01-01T05:10:20.437Z
+      On ui/entry `join`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F3. Weight 4.** A handle that can't be used is refused twice at once, in two wordings: "A handle is 2 to 41 lower-case letters, digits and hyphens ... Choose another." at the field, and "Refused. A handle is 2 to 41 small letters, digits and hyphens ... Choose another handle. Nothing was changed." And the page of a dead link begins "This could not be read. This invitation can't be used.", though it was read.
+      Way: an invitation's link > a handle with a space, or `admin` where it is kept; a used or withdrawn link.
+      Should: said once, at the field; and of a dead link only that it can't be used.
+      Cause: src/join.ts:88 words the refusal at the field while the act draws its own; words in edge/words src/words/outside/entry-screens.ts:18 and outside/refusals.ts:109. For the dead link: the shell's words for a reading that was refused.

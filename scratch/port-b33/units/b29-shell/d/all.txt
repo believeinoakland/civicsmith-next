@@ -1,0 +1,638 @@
+ntqmmjpms  flaw  ActOptions  (open)
+  from: report by vm:2402 2027-01-01T05:10:32.559Z; report by vm:9631 2027-01-01T07:11:37.369Z
+      On ui/shell `ActOptions`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-3. Weight 3.** "Reasoned" stands on buttons that ask no reason, and its explanation says "You are asked why, and your reason becomes part of the record." "Add this AI", "Switch on" and "Set the limit" are done at once; "Run the test" and "Connect this account" open a box that says it again and asks for the password alone.
+      Way: AI providers > Test an AI that isn't listed > Add this AI; or Your AI > Connect this account. Five times.
+      Should: the sentence only where there is a field for the reason (w872jp).
+      Cause: src/acts.ts:358 draws the mark's sentence by the act's weight, and the field by `asksReason(op, options.reason)` (src/weight.ts:46); where a screen says `reason: "none"` the two part. Either the op takes no reason, and then it isn't of that weight, or the explanation goes by what is asked. Words: edge/words marks.ts:19.
+      
+      On ui/shell `ActOptions`, kind flaw. **3-15, one part. Weight 4.** Walk 3 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      After an act was pressed with something missing, its line ("Choose a letter first.") stands on, as an alert, once the letter was chosen, until the act is pressed again. Seen on Docket; the cause is every act's.
+      Should: the line goes, or tells the next thing missing, as soon as what was missing is given.
+      Cause: src/acts.ts: `at.missing` is set and cleared only where the act is pressed (by lines 682 to 692 and 717), and drawn at line 373; what is typed or chosen meanwhile moves `at.foresight` alone.
+
+nhnaq1p6t  flaw  Reading  (open)
+  from: report by vm:6438 2027-01-01T06:35:04.419Z
+      On ui/shell `Reading`, kind flaw. **1-9, 1-6, 1-17: one cause. Weight 3, 4, 4.**
+      
+      After an act is recorded, the page goes on for three seconds and more as if it hadn't been, and nothing says that it is being read again.
+      - **1-9, weight 3.** Case: a sentence is saved, "The Harbour Master broke the law on contracts." "Every check was made, and nothing is missing." stands on, though the check has not been made of it and then refuses it. Untrue while it stands.
+      - **1-6.** Matter: after "Bring this to the question" the form is gone, the paper isn't listed yet, and there is no word that it was kept.
+      - **1-17.** Publish: after agreeing, and after objecting, "You are asked to agree" stands on. Each time, both editions. A member presses it again.
+      
+      Should: while something is asked again because the member themselves changed it, the page says so where it stands, and a verdict over the case's words (`checkCase`, src/case-needs.ts of ui/case) isn't given of words that changed since; for the act itself, that it was recorded.
+      
+      Cause: by the contract "While something is asked again its last value stands", and a screen can't tell a value that stands from one just read: `Reading` has `read` for both. So each screen draws the old one as if it were true now. One mark here (that it is being asked again since an act) serves all three; the draft's check is the one that must use it.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+ngg1kns3a  flaw  askChosen  (open)
+  from: report by port-b26-names-reader 2027-01-01T08:09:09.140Z
+      Weight 3, of named people. Read in the code by the first reader of claude/sm-b26-names, 1 January 2027, on 9e00dcef22; not tried.
+      
+      Whoever writes a question, an objective, a note or a refusal that names a person in no public role ticks each person to say that they mean them (q7x94s). Each tick gives the name alone. Two people of one name are two ticks in the same words, and one that stands alone doesn't say that another has that name, such as one in a public role. So a member says of a person that they mean them without knowing whom.
+      
+      Seven packages draw it, each by its own copy: ui/action, ui/matter and ui/projects (src/naming.ts, `whomIn`), ui/home (src/acts-asked.ts, `whomIn`), ui/question (src/acting.ts), ui/settings (src/becoming.ts) and ui/document (src/settling.ts, `meantField`). `PersonNamed` of slice/question-keeping gives the id and the label.
+      
+      Should: beside each tick what tells them from another of the name, or that it is still being read or couldn't be read, as y247nv has it for every screen that offers them (b2hfhj, 9yzbj1).
+      Way: `askChosen` for each that `personsNamed` answers and `chosenApart(..., labelSaid)` beside the name; best once, here or in one place that all seven take it from. `chosenApart` says nothing while it is on its way, and beside a choice still to be made that is to be said (`apartOffered` in ui/action, `besideOffered` in ui/matter).
+      
+      The like in ui/document alone: saying that a match is wrong (src/naming.ts, `wrongMatch`) lists each match by its words, its place and the matched one's name alone, so which of two people of one name a passage was matched to can't be told there.
+n2nk6rpe5  flaw  wizards  (open)
+  from: report by vm:31318 2027-01-01T03:23:52.715Z; report by vm:2127 2027-01-01T05:10:22.811Z
+      On ui/wizards `wizards`, kind flaw. Weight 3. Second internal walk, stories 1 and 2 (1-1, 2-13), 1 January 2027, on main c8aa3b89c5; two walkers, and read in the code.
+      **1. By file.** A guide's step "capture the budget", "the claim", "a filing", followed on Add with "A file or photo" chosen: "Show me where" says "The button isn't on this page now. Something may have to be opened or chosen first, or this act isn't one you can do." while "Add this file" stands there. A paper on the member's own machine is the plain case. On "From an address" it rings "Capture", well.
+      Way: Pier 7 > Add a document > A file or photo > Show me how > Follow the money > Start it > Show me where.
+      Should: the act that brings it in is rung, whichever of the two (a0ngsg, 1sxerg; item 1354).
+      Cause: src/library.ts:152, 179, 236, 257 name `capture_address` alone: "Get a record", "Check a claim", "Follow a proceeding", "Follow the money". The file form's act is `finish_upload` (ui/intake src/bring.ts:186).
+      **2. "Follow a proceeding", step 2.** On the list of proceedings the same words; "Enter a proceeding" has to be pressed first, which neither the step nor the message names. Should: that button is rung while the form is shut. Cause: the step names `register_proceeding`, whose button stands only in the open form.
+      
+      On ui/wizards `wizards`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F12. Weight 3.** "Invite a member" is offered to a member who is no administrator: "Start it" in the list, and as the guide of Members. Steps 2 and 4 ring nothing ("The button isn't on this page now ..."), since the page has neither form for them, and "Finish" counts it as done for the team.
+      Way: as a member without administering > Guides > Invite a member > Start it > Show me where.
+      Should: "An administrator does this", as "Say who your team is" has it (item 1354; 7f1x8h). Only an administrator's session may invite (kernel/members `inviteMember`).
+      Cause: src/library.ts:353, the guide `invite` lacks `administrators: true`. Look whether another guide that leads to an administrator's act alone lacks it too.
+
+nnsax4j96  flaw  guide  (open)
+  from: report by vm:2139 2027-01-01T05:10:23.293Z; report by vm:2151 2027-01-01T05:10:23.749Z; report by vm:2163 2027-01-01T05:10:24.220Z; report by vm:2175 2027-01-01T05:10:24.695Z
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F14. Weight 4.** "Your first question", step 6: "See the question's strength against the project's bar, and what would raise it." The question, just cited as the guide said, shows no strength ("Nobody has said yet how these belong together, so the grades aren't shown."), and a new project has no bar. Nothing in the guide leads to either. At step 4 nothing rings until words of the page are marked, and the guide doesn't say that it is the words.
+      Way: a new member's own project > the guide through all six steps.
+      Should: step 6 says what has to be said first for the strength to show, and that there may be no bar yet; step 4 says to mark the words first. The steps' words are canon entries, so the change is folded there too.
+      Cause: edge/words src/words/wizard-screens.ts:219 and the words of step 4.
+      
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F16. Weight 3.** After "Next" the guide's panel is drawn anew and the pointer then rests on "Show me where". Its explanation ("Brings you to the button of this step ...") opens over "Back" and "Next", whole, and the next press can't be made until the pointer is moved away.
+      Way: any guide, wide > press Next with the mouse and leave it there > wait half a second.
+      Should: an explanation never lies over the buttons beside what it explains, or "Next" stays where it was (az6zqv, 4kcqa8).
+      Cause: ui/shell src/tips.ts, `placed`, puts it beneath the button or above it and minds only the button itself; and the panel's rows move between steps, so another button comes to lie under the pointer.
+      To do: "Back" and "Next" keep one place in the panel; that is the smaller mend. Made twice.
+      
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F18. Weight 4.** Step 1 of "Comment for the team", "Demand a correction" and "Refer it to an oversight body" says "Choose ...". Once an option is picked, "Show me where" rings five buttons at once: "Choose", "Decline", "Mark as done", "Mark as blocked" and "Return to undecided".
+      Way: a plan with an option > one of these guides > Show me where.
+      Should: the one button that the step means (a0ngsg, item 1354).
+      Cause: all five are `decide_options` (ui/matter src/plan-options.ts:454), and the ring goes by the act's name alone (ui/shell src/start.ts, `#ringed`). src/library.ts:425 and the three others name the act.
+      To do: a step may name which of an act's buttons is meant, by the key that the screen gives it. Made three times.
+      
+      On ui/wizards `guide`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F17. Weight 3.** "Demand a correction", step 2: "See what starting does: the window the law gives the body to correct its act, and anything that would stop it." The page where one starts it showed "What the rules of your team's places would give. Nothing is recorded yet" and no window, and no word that there is none. Step 3 says "The body's holder that day is shown, so you know who will read it."; the started action says "Who holds it today can't be told here." (that one is ngzzwgsts).
+      Way: a plan's option for a body > Demand a correction > steps 2 and 3.
+      Should: where the places' rules give no such window, the page says so, and the step says that there may be none.
+      Cause, in part: ui/action src/start-judged.ts:191 has the sentence for it ("The rules of your team's places give no date for this kind of action."), but draws nothing while nothing was judged yet; look first why it wasn't there. The made-up town's rules may give no window.
+      Seen once.
+n6twwn2r3  flaw  queue  (open)
+  from: report by vm:28813 2027-01-01T03:21:53.066Z; report by vm:2603 2027-01-01T05:10:36.997Z
+      On ui/home `queue`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F29. Weight 3.** An item reads "This has changed at its source. About a document", with two links beneath, both "See to it on its page", that lead to two different pages, and "This bears on no project that could set it aside", of a question asked in the member's own project. Nothing tells which page changed. In "Compare the two" both copies are linked as "a document". Seen once, with a picture.
+      Way: a watched or captured page changes at its source; Document > Look now; Queue.
+      Should: the document's name or address, and each link says where it leads.
+      Cause: src/acts.ts:534 words each of `pages` alike; a page captured without a title has none to show, so its address should stand.
+      
+      **F30, F31. Weight 3.** A vote to remove an owner is in the queue of the one it is about as a to-do, for as long as it is open, with one button, "Vote to remove this owner", which ends their own ownership. That not voting is against, that there is no vote against, and that a vote can't be taken back is said nowhere, not to whoever begins one either. It is so by item 982 (5), a session's decision. Seen once, and read in the code.
+      Way: Ben > Pier 7 > Vote to remove this owner (Ann), with a reason; Ann > Queue.
+      Should: before the vote, that it can't be taken back; in the queue of the one concerned, that they need do nothing if they disagree, and the button reads as on the project's page, "Vote to stop being an owner". The same holds of administrators (item 985).
+      Cause: src/acts.ts:141 to 149 gives no `label` where `member` is the reader, as ui/projects src/project-people.ts:188 does; the act's words are edge/words acts.ts:322.
+      
+      On ui/home `queue`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-9. Weight 3.** A question that the assistant raised at a member's request doesn't say who asked. In every member's queue: "The assistant raised a question: “Is there any other record of this?” ... How was this found? Undetermined, because how it was worked out is not told here". On its page: "Raised by Civicsmith January 1, 2027 at 12:44 AM".
+      Way: as Ann, a question > The assistant > Work on this > Start > the queue, and the new question's page, as Gil.
+      Should: "each labeled as machine work with who asked" (tg4pp1); "The assistant did this, at ann's request" (jyarfw); who may not see the question it came from isn't told of that one (8vc2p7).
+      Cause: src/item.ts:136 says "how-untold" where no derivation comes with the item; ui/question words the raising by `screen.question.surfaced` (edge/words screens.ts:2638). Look first whether the question keeps the run's member, or only Ann's panel knows it.
+
+ncqbyy9yk  flaw  home  (open)
+  from: report by vm:2103 2027-01-01T05:10:21.840Z
+      On ui/home `home`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F5. Weight 4.** With two members in the team and five offices entered, Home says "Nothing is here yet. Most teams begin by inviting a few members" and offers "Invite your first members", while the setup page says "Done" of the same step.
+      Way: a new team; invite two, who join; Home as the founder.
+      Should: a step that is done is left out (97p86s).
+      Cause: src/home-begin.ts, `firstSteps`, leaves out the team's name and description once they stand, and never looks at the members.
+nkx9dahxw  requirement  y830vm  An administrator's powers beyond membership, and nothing else  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  change c5a9n2ya3: Harvest map §6 item 1363 (Bob, 1 January 2027, 00:26:12 UTC, in the viewer, on qdgzh260m: "As recommended."): two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed.
+    body before:
+      Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key. Nothing else is an administrator's.
+    body now:
+      Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; agree that the copies a litigation hold keeps locked are taken out for a lawyer, when whoever placed the hold asks, seeing none of them (not built yet); correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key; say whether scanned pages that seem to hold a table are read by the team's AIs too. Nothing else is an administrator's.
+  cited at: packages/ui/settings/src/bias-seen.ts ((file)), packages/ui/settings/test/settings.test.ts (a contributing member offers a set, and only who decides accepts its words and adopts it)
+
+ndb1bk05e  flaw  account  (open)
+  from: report by vm:2115 2027-01-01T05:10:22.313Z
+      On ui/settings `account`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F11. Weight 3.** A new signing key was made and registered, and the page left before "Save as a file" or "Keep it in this browser". The key is gone, without a word as the member leaves. Later "Approved" stands beside a key that nobody has, and the member is asked for "Your key's file".
+      Way: Your account > make a signing key > open another page > come back.
+      Should: before one leaves, that the key isn't kept anywhere yet; and on the list, of a key that neither this browser has nor a file was saved of, that it may be lost, and to make another.
+      Cause: src/keys.ts holds the key in the page's memory (`made`) until it is saved; `registered` says "key-waits" and nothing holds the page or marks the row.
+      Seen once.
+
+n3w0kn4bs  flaw  notes  (open)
+  from: report by vm:9770 2027-01-01T07:11:39.346Z
+      On ui/settings `notes`, kind flaw. **4-9. Weight 5.** On a wide screen, once "Delete" is pressed, its form stands beside the note and squeezes it to a strip: the words run in five lines of two or three words, with the day far below, and "Change" and "Make something from it" slide to the middle.
+      
+      Should: what is asked before a note goes stands beneath the note, which keeps its width.
+      
+      Cause: src/notes.ts, `noteRow`, draws `act(OPS.deleteNote, ...)` in the row's `end`, among the small buttons, and the box it opens stands there too.
+      
+      Found by walking on 1 January 2027, walk 4 of the case (a hold), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+n324bj9j8  flaw  setup  (open)
+  from: report by vm:2035 2027-01-01T05:10:19.945Z; report by vm:25838 2027-01-01T10:58:42.152Z
+      On ui/entry `setup`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F1. Weight 3.** On the setup page a place is ticked but not yet added ("Add this place", in the part above). "Enter the offices of your places" then answers "Saved. 0 entered now, 0 already there." and nothing says that no place is chosen.
+      Way: setup > tick Oakland > go on to "The officials you deal with" > Enter the offices of your places.
+      Should: that no place is chosen yet, and where to choose one (4wkwsy).
+      Cause: src/offices.ts:414 sends the act whatever is chosen, and words the two counts alike when both are 0. ui/settings src/offices.ts:488 does the same.
+      Seen once.
+      
+      On ui/entry `setup` (and `front`), kind flaw. Weight 4. Beside F25 of `ncxmcpcwh`, found by reading on claude/br-next d3f02b3039; not tried.
+      
+      **A day is cut out of an instant in UTC, so it can be a day off where the team is.** `day(at.slice(0, 10))` stands in src/setup.ts:695 and :710 (who kept the assistant away or chose it, and when) and in src/front.ts:98, :177 and :262 (a domain checked, an edition published, a stake since). An evening in the Americas reads as the next day.
+      
+      Should: the instant by `moment` of `ui/shell`, which goes by the team's zone, as `ui/matter` src/standing.ts does since this unit. front.ts is read by people outside too: where no zone is known there it says the day as the signed text has it (an edition's `publishedAt` may be meant in UTC: look before changing that one).
+
+n6f0x640p  flaw  join  (open)
+  from: report by vm:2047 2027-01-01T05:10:20.437Z
+      On ui/entry `join`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F3. Weight 4.** A handle that can't be used is refused twice at once, in two wordings: "A handle is 2 to 41 lower-case letters, digits and hyphens ... Choose another." at the field, and "Refused. A handle is 2 to 41 small letters, digits and hyphens ... Choose another handle. Nothing was changed." And the page of a dead link begins "This could not be read. This invitation can't be used.", though it was read.
+      Way: an invitation's link > a handle with a space, or `admin` where it is kept; a used or withdrawn link.
+      Should: said once, at the field; and of a dead link only that it can't be used.
+      Cause: src/join.ts:88 words the refusal at the field while the act draws its own; words in edge/words src/words/outside/entry-screens.ts:18 and outside/refusals.ts:109. For the dead link: the shell's words for a reading that was refused.
+(no open notices)
+nt8h26t51  requirement  7vkb7r  Litigation hold  (open)
+  change c5a9n2ya3: Harvest map §6 item 1363 (Bob, 1 January 2027, 00:26:12 UTC, in the viewer, on qdgzh260m: "As recommended."): two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed.
+  change cmm6bvdgb: Harvest map §6 item 1371 (Bob, 1 January 2027, 01:21 UTC, in the viewer, on qjm6rwwz7: "As recommended."): a complete copy doesn't carry the copies that a hold keeps locked.
+  change ca3rn6afa: Harvest map §6 item 1349 (Bob, 31 December 2026, 22:42 UTC, in the viewer, on qwpb2eabb: "As recommended."): a litigation hold goes by the subject of its dispute, as now built, with what items 1363 and 1371 (Bob, 1 January 2027, "As recommended." on qdgzh260m and qjm6rwwz7) say of locked copies. How it is built is the sessions', under Bob's delegation of technical questions, items 208 and 243.
+    body before:
+      A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later.
+      
+      **Acts:** Place the hold, with a reason; Say that no hold is needed, with a reason; Release the hold, with a reason; Record pressure from elsewhere; Help me write this.
+    body now:
+      A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later. No copy of the team carries the copies that a hold keeps locked, so the screen says: "Keep this Civicsmith until the hold ends." It says too that a locked copy isn't encrypted, and that whoever holds the hosting account can read the storage.
+      
+      **Acts:** Place the hold, with a reason, what the dispute is about in one sentence, and who is told of it; Word that sentence anew, or tell more members; Say that no hold is needed, with a reason; Release the hold, with a reason; Ask that the locked copies be taken out for a lawyer, with a reason (not built yet); Agree to that, as an administrator, with a password (not built yet); Record pressure from elsewhere; Help me write this.
+  cited at: packages/ui/action/CLAUDE.md (package), packages/ui/action/contract.ts ((file)), packages/ui/action/src/action-pressure.ts (held), packages/ui/action/src/hold-placing.ts (placing), packages/ui/action/src/hold-pressure.ts (threats), packages/ui/action/src/hold-shown.ts (holdShown), packages/ui/action/test/action-page.test.ts (a hold is told, and one that can't be told of is never told as none), packages/ui/action/test/hold.test.ts (a legal threat that nobody answered can have a hold placed for it, or be said to need none)
+
+nsa38a19a  flaw  litigationHold  (open)
+  from: report by vm:9656 2027-01-01T07:11:37.992Z
+      On ui/action `litigationHold`, kind flaw. Walk 4 of the case, six things on one page: weight 3, 3, 4, 4, 4 and 5.
+      
+      **4-5. Weight 3.** A hold on a project doesn't cover the documents its questions and cases rest on where the whole team sees them, and nothing says so. An owner held the project, and then removed the minutes under its finding as given in confidence: not refused, and not told that it was covered. That follows the rule (zvg7vw: the records that name the project as their focus; 5qbxm3), and the copy is locked. But the page says "A hold on a project covers its actions and its cases. To cover something else as well, place another hold there.", and for a document there is no "there": a hold goes on an action, a case or a project only.
+      Should: the words say what of a document is covered and what isn't, that one which the whole team sees goes out of sight if somebody removes it, that a locked copy stays, and that whoever placed the hold isn't told of that one. Cause: `screen.hold.on-help` in edge/words, src/words/action-screens.ts:1648; what a hold reaches: slice/litigation-holds src/reach.ts, `placeIn`.
+      
+      **4-6. Weight 3.** Of a document removed for good it says "A name that could not be read just now", under "Placed for" and "Pressure from elsewhere". It won't be read later either.
+      Should: that it was removed, where the reader could have seen it. Cause: src/holding.ts, `documentNamed`, has one sentence for a reading that failed and one refused since nothing is there any more.
+      
+      **4-1. Weight 4.** After a hold is placed the form stands there filled: the sentence on the dispute, and the members ticked; so do the day, the kind and the words after pressure was recorded. The next hold would begin with the sentence and the names of the last, which another reader isn't meant to get (jszacq: nothing is prefilled).
+      Should: empty after the act, with what was done beside it. Cause: src/hold-placing.ts, `then: () => remember({ from: "", on: "" })`, and the same of `OPS.recordPressure` in src/hold-pressure.ts: the fields' names stay the same (`hold-dispute`, `hold-tell`), so what was given stays in them. ui/case does it by `formOf` and `finished`.
+      
+      **4-3. Weight 4.** Whoever may not see a project reads at its address "There is no such project that you can see.", and below it the whole form, "What the hold is on: The project: Project". Hold or none it reads alike, so nothing is told by it.
+      Should: no form for what can't be held. Cause: src/hold.ts, `draw`, calls `placing` whatever was read, and `projectHere` (src/hold-seen.ts:199) gives the address's own id as a place.
+      
+      **4-12. Weight 4.** Once a hold is released its page shows no more what the dispute was about nor who was told, though the record has both and `holdDispute` answers it, and the members told still read the sentence.
+      Cause: src/hold-placing.ts, `withHold`: `if (released !== null ...) return null` takes `telling` away with the acts.
+      
+      **4-2. Weight 5, read and not tried.** Under "Who is told of it" the reader's own name is offered, and "Nobody else" can stand ticked beside a name. Cause: src/hold-told.ts: `disputeAsked` leaves out only whoever was told before; `namedIn` drops `nobody` without a word where a name is ticked too.
+      
+      Found by walking on 1 January 2027, walk 4 of the case (a hold), on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw too.
+
+nqt8arjt3  flaw  briefCounsel  (open)
+  from: report by vm:9403 2027-01-01T08:35:52.045Z
+      Found beside nc0e1h7t1, 1 January 2027. Weight 4, older than that unit.
+      
+      **On the page of a counsel packet, a document that shows a happening of the chronology reads "a document"** unless it is an exhibit, a rule's document, what filled a blank or what came from outside too. `packetAround` of ui/action src/counsel-seen.ts asks `heldDocument` of those alone, and `chronology` of src/counsel-packet.ts draws each of `documentsOf`. The link still leads to the document. The packet's file names them since nc0e1h7t1, as they may be told outside.
+      
+      Mend: ask for their names too, several at once, since each lane may hold 500 happenings and `heldDocument` answers for one.
+
+n27ara5yp  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it  (open)
+  change c5dj4ag6r: Harvest map §6 item 1392, as built in the pull request of that item: cover names kept apart from handles and locked in a team's copy; a cover given to a member who has none; the look for addresses and telephone numbers on a docket; what an owner is told before a deletion; what goes with a paper while a hold stands; and the entries beside those on words that accuse. Technical readings of the session under Bob's delegation, but for the words that accuse, decided while he is away.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. A phone number or a street address in them holds the case back, wherever it comes from, until it is taken out or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. One written in a form that Civicsmith doesn't know isn't found. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. On a docket each is covered too in a document that was public by a member's word alone, and not as Civicsmith itself finds. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are published in one place only: in the copy of a document that was public and itself prints them. The case's own words never give one. A phone number or a street address in them holds the case back, wherever it comes from, until it is taken out or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. One written in a form that Civicsmith doesn't know isn't found. Printed in a document that wasn't public and that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. On a docket each is covered too in a document that was public by a member's word alone, and not as Civicsmith itself finds. A document filed for a docket, or brought by an owner for an entry, is looked through by machine for what reads as a street address or a phone number, as a case's documents are. Each one found holds the entry until it is covered in a copy, or a member says why it is no person's. A response goes only as it was sent, so one of which a member says that it gives a person's is listed as received, as said below. The machine can miss one. A document that no machine can read is told as that, for a member to look through, and holds nothing; one that can't be read just then holds the entry until it can. A reaction, a photo that the team adds, and a document that Civicsmith itself finds to have been public aren't looked through. In the words that the team writes for an entry, one is shown to the owner who signs, and holds nothing back. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/ui/action/src/outgoing.ts (namesLeftOut), packages/ui/action/src/text-parts.ts ((file)), packages/ui/action/test/names-left-out.test.ts (the member is told which documents a letter's file doesn't name, by the names the team knows, and the file isn't)
+      Newly cited by merge a2a298afe578 at packages/ui/action/src/outgoing.ts (namesLeftOut), packages/ui/action/src/text-parts.ts ((file)), packages/ui/action/test/names-left-out.test.ts (the member is told which documents a letter's file doesn't name, by the names the team knows, and the file isn't); the entry changed after the branch left main (2027-01-01T11:09:11.000Z).
+ncxmcpcwh  flaw  matter  (open)
+  from: report by vm:27261 2026-12-31T22:19:10.255Z; report by vm:28844 2027-01-01T03:21:53.943Z; report by vm:6368 2027-01-01T06:35:02.581Z; report by port-b26-names 2027-01-01T08:01:02.374Z; report by vm:21964 2027-01-01T08:01:31.054Z
+      First internal walk, G1, G2, G4, G5 (its words), G6. Weight 3 each.
+      1. A signed contract brought as "the signed contract", with nobody having pointed at the words that show its kind: "It gives no answer, because this isn't the kind of document that answers the question", above "Signed on 1 September 2026". Cause: found/rule-questions src/passages.ts:49 gives `not_that_document` where `marks` is empty, as for a paper of another kind. Should: a code of its own: nobody has pointed yet at the words that show its kind, with the way to do it.
+      2. One question says "Not known", "because the words don't tell the amount surely enough", and in a box beneath "YES. Read there: 72,000 GBP. Held against: 50,000 GBP". Nothing says that the box is what it would read if the rest were sure. Cause: src/answer-shown.ts:97-131. And "GBP" where the paper has the pound sign.
+      3. The statement goes on "Needed to tell: the signed contract" though the page lists it as brought. Read alone it says that the team hasn't got it. Should: that it was brought and doesn't tell it surely. Seen once.
+      4. A certificate that the clerk handed over: "only a copy that came from the public body itself counts here". What is meant is a copy fetched from an address of the body's own (slice/norm-answers src/laid.ts, hadFrom). Should say so. Whether such a certificate should count is asked of Bob on g7b99s.
+      5. The form's "What would be read there" gives another reason ("this isn't the kind of document") than the page once it is brought ("only a copy that came from the public body"). Twice. The preview should read what the bringing will.
+      
+      On ui/matter `matter`, kind flaw. Weight 4 each. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. Each seen once.
+      **F25.** "What it rests on" says "Checked on January 1, 2027" where the team's clock had 31 December. Read in the code: src/standing.ts:268 and 273 cut the day out of `checkedAt`, which is in UTC. Should: the day where the team is, as `moment` has it. ui/entry src/setup.ts:695, 710 and front.ts cut days in the same way.
+      **F26.** In the form that brings a passage, what was chosen for "The words that show what kind of document it is" stands above that heading, and the same passage can be taken twice. src/laying.ts:230, 451.
+      
+      On ui/matter `matter`, kind flaw. Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a; the code is the same on origin/claude/sm-b25-withdraw 9bf9be138c.
+      
+      **1-10, this page's half. Weight 2.** "Look at it again", "Others, which I choose" says "Still loading" for good; no request goes out. Twice, the second time 12 seconds after opening the page anew.
+      Should: the findings to choose from, as in the form that sets an act out anew.
+      Cause: src/again.ts:119 draws `findingsToChoose`, which waits for the readings `published`, `prepared` and `imported`. Only `askMaking` asks for them (src/making-seen.ts), and it answers nothing while nothing is being made (`made === null`), as here. They are to be asked for too while `memory.others` is true. The other half, why the outcome fell and didn't come back, is on slice/determinations `findingStands`.
+      
+      **1-7, this page's half. Weight 3.** "As a case would publish it" says "Whether a case can state this depends on which of these documents may be published." Of an outcome on a finding that isn't published yet it lacks that the edition which first publishes the finding can't state it, and the next one can. The rest is on ui/case `theCase`.
+      
+      **1-2, this page's half. Weight 3.** The reason beside a clerk's paper that stops a day short should name that day and what to ask for; the answer gives no day yet: on found/rule-questions `QuestionRead`.
+      
+      On ui/matter `matter`, kind flaw. Weight 2, of a named office. Read in the code by the builder of claude/sm-b26-names, 1 January 2027; not tried. The like of what was added to n8dcah9sm that day, in the one chooser of this package that it doesn't name.
+      
+      Setting an act beside its rules begins with "whose duty" it was: an office or a body is looked for, and each found is offered by its name with its kind alone. Two offices of one name, such as the clerks of two cities, stand as two rows in the same words, and the one chosen is shown by the name alone. A determination can then be of the wrong office.
+      Cause: src/making.ts, `theAct`, over the reading `bodies`, which src/making-seen.ts asks by `subjectsNamed`.
+      Should: beside each of those who share a name, what tells them apart, and beside the one chosen too, also where it is fixed (`inPlaceOf`). src/told-apart.ts has both (`besideFound`, `besideChosen`): `bodies` asked by `lookForWhom(words, OFFICES, now, LISTED)`, and `askChosen(office.id, now)` once one is chosen; `askMaking` then takes the clock that `asks` has already.
+      
+      On ui/matter `matter`, kind flaw. Walk 2, what the office undid.
+      
+      **2-2. Weight 3.** Linking the office's own document as what undid the act is refused with "first record from that document who wrote, sent or signed it, and on what day", and nothing says where. Neither this form nor the document's page leads to the office's Timeline; the document has "Say who issued this document", which reads as just that and isn't what counts. The way is: People, the office, "Follow from here", Timeline, "Record an event", then "Add who took part".
+      Should: the refusal leads to the Timeline of the act's office, with the document given along.
+      Cause: `not_a_cure` (edge/words refusals.ts:1776) is words alone; src/cures.ts, `linking`, draws no way beside it, though it knows the office (`office` in `CureMade`).
+      
+      **2-19. Weight 3.** "As a case would publish it" says under what came of it "No harm is recorded, which doesn't say that there was none.", and nothing of the undoing, before or after it was carried. A case does publish it.
+      Should: that the office undid the act, by which document and day, as the case would say it; and where a case couldn't, why (on slice/success-records `OutcomeCarried`).
+      Cause: src/published-form.ts, `publishedForm`, is given for `effect` what harm is recorded, and no cure. On claude/br-1392-b the signed text and the public page say it at the act by one judge, `cameOf` of slice/case-words, which could serve here.
+      
+      **2-4 and 2-6, this page's part.** "The case then brings the office's document and says that the act was undone." is said where the case won't: on slice/success-records `OutcomeCarried`.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+
+n5vcgqv59  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change c3agdhb1y: Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+      
+      Where the same case states what came of the act, that is told beside the act and in the finding against it, with the way to the outcome: that the office undid the act, by which document of its own and of which day; that another act of the office followed the rule, and, where the dates don't show that it came later, that this is the team's word; or that a harm was addressed. That the effect isn't stated is said only where the case states none of these either. The case tells only what it states itself: not of a cure that the team holds and the case leaves out, nor of one that was ended after the edition was signed. Where two acts are told in the same words, and neither their dates nor a cure tells them apart, what came of one is told beside the other as of what may be another act.
+  cited at: packages/ui/matter/src/cause.ts ((file)), packages/ui/matter/src/published-form.ts (publishedForm), packages/ui/matter/src/published-form.ts (publishedForm), packages/ui/matter/test/matter.test.ts (why it happened is asked and told only while a rule wasn't followed, and what was said of it can still be removed)
+
+n6fsv9y61  requirement  pqeqn9  A determination may rest on findings of a held case, and says so  (open)
+  change c3agdhb1y: Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.
+    body before:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the check is run again, and is then worked out anew. When the case is published, the determination re-pins to the published edition.
+    body now:
+      A determination may rest on findings of a held case. An action, and everything prepared from it, then says that it rests on findings checked for publication on that date and not yet published. While the check is void the determination reads undetermined until the case is prepared again for the same edition with that finding in it, and then goes on by the new check. Where the finding was left out, or the prepared case was taken back, it stays undetermined until the case is prepared with it, or a member has the determination rest on another finding. When the case is published, the determination re-pins to the published edition.
+  cited at: packages/ui/matter/src/standing.ts (restsShown), packages/ui/matter/test/others-read.test.ts (the findings of a case that was checked anew can be chosen beside the same ones)
+n4v5zecds  flaw  project  (open)
+  from: report by vm:28829 2027-01-01T03:21:53.506Z; report by vm:2414 2027-01-01T05:10:33.030Z; report by vm:6424 2027-01-01T06:35:03.972Z
+      On ui/projects `project`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F32, made twice.
+      Whoever closes a project reads "What is still open is kept beside your reason." Closed, it says "What was still open when it was closed: Can't be worked out", with no why, though two requests under way, a plan and dates were open. Before closing, the page tells how far the questions and their steps have come, and says nothing of the actions and the plan.
+      Way: a project whose objective has no condition, with an action and a plan open > Close this project.
+      Should: what is open is told before, actions, plans and dates too, and what is kept is what the words promise; or the words say what is kept: what the objective's condition still lacked. Where there is no condition, say that (8ghvb1, wqpag1).
+      Cause: slice/projects src/left.ts keeps the gaps of the condition alone, so without one `state` is `cannot_be_computed`; src/project-life.ts:346 words that under "What was still open".
+      
+      On ui/projects `project`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-5. Weight 2: paid for, and nobody can read it.** The assistant was asked, over a project, what to do next. The panel says "Propose a step | Potholes on Tar Lane | 1" and leads to the project. Neither there nor on Objective, the glance, what was set aside, Action plans, Queue or Home does the step stand, so it can be neither taken up, set aside, nor read.
+      Way: as Cleo > her project > The assistant > "What should we do next about potholes?" > the link.
+      Should: the member accepts or rejects each suggestion (w4erjg).
+      Cause: `open_step_proposals` is asked for a project by src/aside-kinds.ts:336 alone, for those set aside; ui/question asks for a question's.
+      claude/sm-b24-joint mends the words (ndv3ngsqk): the panel then says "No page shows one for a project or the whole team yet. It stays held." What is left is this notice: the project's page shows its open proposed steps, each with its words, machine work and who asked, and both acts, as the page of a question does.
+      
+      On ui/projects `project`, kind flaw. **1-5, its second half. Weight 4.** Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      The project's page has no link to the acts that the project has set beside a rule (Matter). The case's page has one. So a member who was told to look at the act, or a second owner, finds it only by way of the case, or by its address.
+      Should: they are listed there, or led to, for whoever may see them, as its cases, its docket and its plans are.
+      Cause: src/project-cases.ts has the case, its review copy, its publishing and its docket; nothing in src asks for the project's determinations.
+n5q042jw6  flaw  document  (open)
+  from: report by vm:28681 2027-01-01T03:21:48.938Z; report by vm:2340 2027-01-01T05:10:30.662Z; report by vm:2355 2027-01-01T05:10:31.135Z; report by vm:6354 2027-01-01T06:35:02.191Z; report by vm:9478 2027-01-01T07:11:34.125Z
+      On ui/document `document`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. Weight 3 each. Story 2's 2-14, 2-1 and 2-9 with them.
+      
+      **1. Where a paper or photo came from, and who has held it, is shown nowhere (F3, 2-14).** Whoever adds something they made or were handed has to write when, with what, from whom, who has held it since, and their word for it. Add says: "Who made or obtained it, when and how are kept with it, so anyone can see where it came from." The document's page shows none of it: "Nobody has said yet whether a person gave it. You brought it in." Nor does its file's page. It weighs 1 in kind once the paper's origin is questioned, since what a member said is then hidden from the rest. Two walkers, and read in the code.
+      Way: Add > A file or photo > "I made it myself", or "I was handed it" > fill in all > open the document, "Say more about this" too.
+      Should: the chain of custody stands on the document (y8kt8x, t5casm), to whoever may be told it and no further: what may name somebody who gave the team something in confidence goes by the receipt's own limits (kernel/provenance, `InHandLocator` and what stands of it).
+      Cause: only ui/intake src/bring.ts writes these fields; nothing in ui/document reads `custody`, `deviceOrSetting` or `attestation`. Find out first which read of intake/capture may answer them.
+      
+      **2. Of a photo that the member took herself (F1).** "It has this grade because it was handed over in person." and "Only a copy graded B can be vouched for, and this one is graded lower. If whoever issued it has published it, capture it from there and vouch for that copy." Nobody handed it over, and nobody issued it. Way: Add > A file or photo > "I made it myself" > open it > Why this copy has grade C. Should: "because a member made or got it in person", as edge/words codes/intake-attestations.ts:51 says it already; and for one's own photo what another member can do, or that nothing more is to be done. Words: edge/words codes/intake-capture.ts:66, screens.ts:3759.
+      
+      **3. A photo's page doesn't show the photo (F2).** It says "There are no words to show", or the few words read in it. The picture stands only under "See the file and its safety checks" > "Show the safe view", and folded away under what a published photo covers (src/keeping.ts, `photo`). Should: on the page, or a word where it is. Made twice.
+      
+      **4. A photo saved as a progressive JPEG (F4).** "The program that reads pictures of pages refused it", and nothing a member can do. That found/images doesn't decode these is a known, stated limit. Should: why in words, and the way on, such as saving it again as an ordinary JPEG or PNG. That it had no safe view either may be the walk's own drawer. Made with two files.
+      
+      **5. Look now, and the page stays as it was (F28).** Right after "Look now" found a changed page, and its new copy of 11:10 PM stood listed beneath, the page still said "Unchanged at its source as of December 31, 2026 at 10:41 PM."; opened again, "Changed at its source". Seen once, no cause seen. Way: a captured address whose page has changed > Document > Look now. Should: what was just found.
+      
+      **6. Two people of one name, of a named person (2-1).** "Say whom a passage names" > "Fenn" offers "Tobias Fenn / Tobias Fenn / T. Fenn" with nothing beside them, and then says "You chose: Tobias Fenn". A wrong guess ties a contract to the wrong man. Made three times. Should: as Person and Timeline tell them, "Tobias Fenn · Person · Kettle Lane Signs, from May 1, 2021 ..." (b2hfhj, 96be7r). Cause: src/naming.ts gives the chooser of src/picking.ts `{ id, name: label }`; `says` is there for it and unused. ui/subjects has the words.
+      
+      **7. Weight 4 (2-9).** "People and organizations it names": "Undetermined, Names could not be looked for in it because ...", a capital after the comma.
+      
+      On ui/document `document`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-13. Weight 3.** Handing a limited paper on to a member who may not have it is refused, and beneath the refusal stands "Recorded by ann, January 1, 2027 at 12:49 AM." Nothing was handed on.
+      Way: a paper kept to a project > Hand over to another member > somebody in no project of it. Twice.
+      Should: only the refusal.
+      Cause: `hand_over_material` answers as done, with an outcome for each paper, here `cannot_hold` (intake/withholding src/confiding.ts:255); the shell draws the receipt of an act that came through (ui/shell src/acts.ts:850 to 857) also where every item in it was refused. To mend there: no receipt where no item was done. The second half of the first walk's C15, in another place.
+      
+      On ui/document `document`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-15. Weight 3.** A paper removed for good: right after the act the page says "The document was removed for good." Opened by its address later, by the member who removed it and by the one who brought it in, it says "There is no such document that you can see. Look for it again, or ask the member who gave you the reference." So nobody who could see it learns that it was removed, by whom, when and on what ground. In the question that cited it: "Undetermined, because it could not be read, or you may not see it ... It is gone.", of which only the last words are right.
+      Way: a paper cited by a question > Remove for good > open its address again, as each of the two; then the question. Twice.
+      Should: "The fact and authority of a removal must stay visible even though the material is gone", as the inbox has it ("Removed for good by fay, January 1, 2027 at 1:00 AM. It was given in confidence"); d5kpaf. Whoever never could see it goes on reading that there is none (8vc2p7).
+      Cause: the page's reading answers `document_unknown` to all. To look at first: whether capture still knows, once the paper is gone, who could see it; where it can't, only those named in the tombstone and in its receipt are told.
+      
+      On ui/document `document`, kind flaw. Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a; the code is the same on origin/claude/sm-b25-withdraw 9bf9be138c. **Both are one subject with nwaka3m63, to be mended together, first in item 1392 (Arch).**
+      
+      **1-3. Weight 2: part 1 above again, and now an office's name hangs on it.** A certificate that a member was handed counts only once a second member has looked at it and agrees; on that the case says in public that an office didn't follow a rule. The act's page sends the second member here: "Another member's look is wanted here. Open the paper first. Its own page shows how it came in, and what was written of it then." It doesn't. The first member had written "I was handed it", from "the Town Clerk's office", held since by "only me"; this page says "Came in on January 1, 2027 at 1:30 AM | Nobody has said yet whether a person gave it.", and the file's page nothing either. Add had promised "Whoever sees the document reads this." So the second look has nothing to look at but the paper.
+      Should: as in part 1: what was said as it came in stands here, to whoever may be told it.
+      
+      **1-13. Weight 2. "A source with a page here" can never be recorded.** "Say more about this", "Who gave it", with the address copied from the source's own page, then its path, then its id alone, on six documents: each time "Refused. There is no such source that you can see. Choose one of the sources offered." None is offered, and the source is the member's own.
+      Should: it is recorded; and where sources are offered, they are there to choose.
+      Cause: src/record.ts:149 reads /SRC-[0-9A-Za-z]+/, and a source's id goes on after a second hyphen: of "SRC-2027-sxdlobgi7ox88hli" it takes "SRC-2027". Look whether the same pattern stands for another kind of id elsewhere.
+      
+      On ui/document `document`, kind flaw: to part 4 above (a photo saved as a progressive JPEG), and one more. Walks 3 and 4 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      **3-9, this page's half. Weight 2.** Under "What a published photo covers" the picture is broken, its words alone stand there; the four edges of an area are asked for in pixels all the same, and taken, and nothing says that no copy will come of it. The answer behind the picture is `picture_unmade`, `unsupported-jpeg-process`.
+      Should: where the picture can't be shown, that is said with why and the way on (`screen.document.photo-other-file`, which `photoSays` has for a case's copy alone), and no edges are asked for. Of a photo that can be shown the area is drawn on it, or its edges can at least be read off it; today they are typed as numbers with no help.
+      Cause: src/keeping.ts, `photo` draws `picture(...)` and the fields whatever the picture's answer is; `photoSays` goes by `copy`, which tells nothing of the docket's copy (slice/renditions `PhotoShown`).
+      
+      **4-4. Weight 3.** A document under a litigation hold isn't removed as given in confidence, rightly. The refusal reads "A litigation hold covers this, so it can't be removed as given in confidence until the hold is released. Limit the document to fewer projects meanwhile, or wait until the hold is released." Nothing there leads to the hold or says whose it is; and the first advice can't be followed here, since the document was limited to one project already.
+      Should: a link to the hold, which is refused only to somebody who may see what it is on (5qbxm3), with who placed it; and the advice to limit only where it can still be done.
+      Cause: the refusal `hold_in_place` carries no hold, and the act `expungeDocument` in src/keeping.ts (by line 1301) adds nothing beside it. Where the hold is known: `litigationHoldOf` and `litigationHolds` of slice/litigation-holds.
+n8kzxc041  flaw  theCase  (open)
+  from: report by vm:6326 2027-01-01T06:35:01.498Z; report by vm:22666 2027-01-01T08:02:05.454Z; report by vm:21065 2027-01-01T11:14:20.245Z
+      On ui/case `theCase`, kind flaw. **1-7. Weight 2, of words alone.**
+      
+      A rule can't go into the edition that first publishes its finding, and no page says so, nor what to do. An owner puts a rule in, "Recorded by ann". Then the page says of the same rule, at once: "This rests on a finding that isn't published yet, so the case leaves it out.", "In this case", and "The draft as it was last drawn states nothing of this rule." "Draw the evidence again" changes nothing, and "What it still needs" says "Every check was made, and nothing is missing." The finding it waits for is Finding 1 of this very case.
+      
+      Way: a determination on a finding that is checked and not published; a first case with that finding; Case, "Put it in".
+      
+      That it is left out is right, and stays: a held finding isn't stated as published (pqeqn9). Arch settled it; whether a first edition can state such a rule one day wants a design of its own, which Arch holds.
+      
+      Should: beside the rule, that its finding is first published with this edition, and that the rule can go into the next one; not "In this case" beside "leaves it out"; and "What it still needs" doesn't say that nothing is missing without saying that.
+      
+      Cause: the notice `waits_for_publication` has one sentence for every case (edge/words codes/slice-case-checks.ts:261), whether the finding is one of this case or of another; `needs` (src/case-needs.ts) looks at wants and faults alone and never at the notices. ui/matter's "As a case would publish it" lacks it too: on `matter`.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+      
+      On ui/case `theCase`, kind flaw. Walk 2, what a member reads on the draft's page of a later edition.
+      
+      **2-4, this page's part. Weight 2.** An outcome carried to the case was left out, and the page doesn't say so: under "What it still needs" stands only that a sentence "cites nothing that shows it". The notice `outcome_left_out` is drawn on the page of publishing alone (src/ceremony-notices.ts:233), with the outcome named by its id. Should: the draft's page says which outcome is left out, in the words it was carried with, why, and where that is mended. That the cause isn't answered one by one is on slice/success-records `OutcomeCarried`.
+      
+      **2-5, this page's part. Weight 2.** "A quotation, date, figure or name in a sentence is in nothing it cites." is said of an outcome's words with nothing to tell that it is of them; every other such line names its sentence, with a link. Cause: src/case-needs.ts, `placeSaid`: a fault's place may be an `outcome` or a `determination` (`Place` of slice/case-judging), and it says neither. Should: the outcome in its words, and that it is changed on Matter.
+      
+      **2-6. Weight 3.** That an outcome waits for this edition is told nowhere on the draft, under "What it still needs" or in an owner's queue, though Matter says "where an owner decides". A sentence that cites one reads "Rests on An outcome · 39f1901b060a...". Cause: src/case-seen.ts asks `outcomesCarried` only while a sentence is being written (`isCiting`), so at all other times `outcomesIn` is empty and src/case-citing.ts:130 falls back to the id. Should: asked always for a later edition, and those that wait are listed, with the way to Matter.
+      
+      **2-6 and 2-8. Weight 3.** Papers stand without a name. Among "Documents it carries" the office's page is "a document", over a button to look through it for homes; "Somebody has to be asked again how the case names them. A member's word for a document" stands five times alike. Cause: src/case-documents.ts goes by `title` alone, which a fetched page lacks, though the evidence has its address; and src/case-credits.ts, `contribution`, looks among `documentsHeld`, the papers of the questions' own legs, so that one that only a rule or an undoing brings is never found there. Should: title, or else address and day, at each.
+      
+      **2-8. Weight 3.** Under "How members are named" a row reads "Yours · As the team · As in edition 2, until they choose for this one", as if nothing were wanted, while the check waits for that very choice. Cause: `standsNow` (src/case-credits.ts) has one sentence for a level that is kept, whether or not it is asked for. Should: to its own member, that they are asked again and which paper it is of; to the others no more than now.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.
+      
+      On ui/case `theCase`, kind flaw. Weight 3, of a named office. Found by reading, on claude/br-outcome-says, 1 January 2027; not tried.
+      
+      Where the owners choose which act and which rules go into a case, the office whose act it was is told by its name alone (src/rules-stated.ts, by `labelsOf` in src/rules-seen.ts). Two offices of one name, such as the clerks of two cities, read alike there, so the act of the wrong one can be put into a case. The like stands in ui/action, where an action or a counsel packet is to rest on a determination (src/start-rests.ts, src/counsel-making.ts), and in the published case, which names the office of an act by its name alone (`determination.act` and `against.*` of slice/case-words).
+      
+      Should: what tells the office from another of its name, beside it, as Matter says it now where the act is set out and on its page (`askChosen` and `chosenApart` of ui/apart); and in the published text at least the office's published numbers where another of the name is held.
+ngg1kns3a  flaw  askChosen  (open)
+  from: report by port-b26-names-reader 2027-01-01T08:09:09.140Z
+      Weight 3, of named people. Read in the code by the first reader of claude/sm-b26-names, 1 January 2027, on 9e00dcef22; not tried.
+      
+      Whoever writes a question, an objective, a note or a refusal that names a person in no public role ticks each person to say that they mean them (q7x94s). Each tick gives the name alone. Two people of one name are two ticks in the same words, and one that stands alone doesn't say that another has that name, such as one in a public role. So a member says of a person that they mean them without knowing whom.
+      
+      Seven packages draw it, each by its own copy: ui/action, ui/matter and ui/projects (src/naming.ts, `whomIn`), ui/home (src/acts-asked.ts, `whomIn`), ui/question (src/acting.ts), ui/settings (src/becoming.ts) and ui/document (src/settling.ts, `meantField`). `PersonNamed` of slice/question-keeping gives the id and the label.
+      
+      Should: beside each tick what tells them from another of the name, or that it is still being read or couldn't be read, as y247nv has it for every screen that offers them (b2hfhj, 9yzbj1).
+      Way: `askChosen` for each that `personsNamed` answers and `chosenApart(..., labelSaid)` beside the name; best once, here or in one place that all seven take it from. `chosenApart` says nothing while it is on its way, and beside a choice still to be made that is to be said (`apartOffered` in ui/action, `besideOffered` in ui/matter).
+      
+      The like in ui/document alone: saying that a match is wrong (src/naming.ts, `wrongMatch`) lists each match by its words, its place and the matched one's name alone, so which of two people of one name a passage was matched to can't be told there.
+nnrmq9b77  requirement  m99y27  A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them  (open)
+  change cvehbz4rf: Harvest map §6 item 1366 (Bob, 1 January 2027, in chat, on q9gsnxsnk: "As a newsroom does").
+    body before:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+    body now:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked, but for what a member who may see it hands to a lawyer themselves, in a locked file, where a litigation hold kept it (not built yet). Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+  cited at: packages/ui/intake/src/parts.ts ((file)), packages/ui/intake/test/intake.test.ts (whoever removes something of a source is told that a part nobody opened may hold it, once a complete copy was put back)
+
+npeghwa7q  flaw  file  (open)
+  from: report by vm:2202 2027-01-01T05:10:25.589Z
+      On ui/intake `file`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-4. Weight 3.** A member who made a copy with parts covered is told "Look at the copy before you approve it, and check that everything is covered". The link leads to the file's page, which says "another file held with it | HIGH RISK because it was not fetched from its publisher ... Cite the original, never the safe view". Nothing says that this is the covered copy. "Open the original" gives the covered copy, under the original's own file name, so the two can't be told apart on a device, and the wrong one may be sent on.
+      Way: a document > Make a copy with parts covered > look at the copy. Every time.
+      Should: "This is the copy with parts covered, not yet approved", a name of its own for the file, and no risk warning about a file that Civicsmith made (ebkgzt).
+      Cause: src/file.ts:731 knows every file but the document's own as "another file held with it". Look whether the reading says that it is a covered copy waiting for approval.
+
+n6ba6t6mm  flaw  add  (open)
+  from: report by vm:2226 2027-01-01T05:10:26.524Z; report by vm:2238 2027-01-01T05:10:26.977Z; report by vm:2250 2027-01-01T05:10:27.440Z; report by vm:2304 2027-01-01T05:10:29.296Z; report by vm:6466 2027-01-01T06:35:05.118Z; report by vm:9867 2027-01-01T07:11:40.039Z; report by vm:10926 2027-01-01T07:13:07.897Z
+      On ui/intake `add`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-6. Weight 3.** An empty file (0 bytes) is taken in, and never said to be empty. Add says "Captured". Its page says "It could not be read because it can't be read safely", "Read it below", "0 words were read. Undetermined, because it was never read".
+      Way: Add > A file or photo > a file of 0 bytes.
+      Should: that the file is empty, best before it is sent; on the page "This file is empty", and nothing else of why.
+      Cause: src/bring.ts never looks at the file's size. Beneath it, slice/renditions src/copies.ts, `makeClaimed`, tries to make a copy of a file of 0 bytes, throws (`firing threw ["renditions-copies"]`) and tries again about every half hour: an empty file should end there as one of which no copy is made. That is the cause of the first walk's C19, which wasn't found then.
+      
+      On ui/intake `add`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-7. Weight 4.** A file held back at once for a threat is told as any other when it is added: "Captured. Capture B. It waits among the held captures until a member vouches for it". The document's page, Held captures and Files held back all say that it is held back.
+      Way: Add > a file that the scanner takes for infected.
+      Should: that it was held back, and why, where it was added.
+      Cause: src/came.ts:48 words what came by the grade alone. The scan may not have ended yet; then that.
+      
+      On ui/intake `add`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-8. Weight 3.** An upload was broken off. Gone on with by another file of the same size, its parts are sent, the program finds that it isn't the same file, and the row is gone without a word. What had been sent and what the member had said of it is lost. Of a file of another size the page does say so, and keeps the row.
+      Way: Add > break off a large file > Uploads that were broken off > choose another file of the same size > Go on with it.
+      Should: "That is not the same file", with the row still there (g2rnmv).
+      Cause: src/bring.ts:321 compares the size alone; `finish_upload` then answers `digest_mismatch` and drops the upload (intake/captured-files src/keep.ts:224), so the list is drawn without the row at which the refusal stood. To do: take the digest here first, as the first filing does (`digestOf`), where the upload's own is known to the page; else keep what was refused above the list. Once, and read in the code.
+      
+      On ui/intake `add`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-17. Weight 3.** What a member saw or heard themselves can't be removed for good from any screen. "What you recorded" offers "Take back my account" and "Open to the whole team" alone, so an account that holds what was told in confidence stays readable.
+      Way: Add > What I saw or heard > record it > What you recorded.
+      Should: removed for good on a ground, as a paper and a note are. The act is there and has its words: `expunge_observation` of slice/content (src/declare.ts:281; edge/words acts.ts:1855), and no interface package asks it. Part of the first walk's C12.
+      Cause: src/saw.ts has no such button.
+      
+      On ui/intake `add`, kind flaw: to 4-6 above, its cause beneath, in slice/renditions. **1-18. Weight 3.** Walk 1 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      The copy's log has `"threw":["renditions-copies"]` twice. An archive in that copy holds an empty text file, so this is most likely the same cause (a file of 0 bytes in `makeClaimed`); nobody has looked that up in the log. No screen said anything, and no step was stopped.
+      Beside it, cause not known: the three pages fetched from the town's site have a row for a cleaned copy with one try and nothing made. To look at with it: whether one document that throws stops the run, and the others after it wait for nothing.
+      
+      On ui/intake `add`, kind flaw: to 1-18 above, its cause in slice/renditions. **4-10. Weight 3, cause still not known.** Walk 4 of the case, 1 January 2027, on claude/walk-case b5c490602a.
+      
+      The log of another copy has `"threw":["renditions-copies"]` too: twice in the minute after it was started again at 07:02 UTC, and once at about 06:48, when a file that had just been added was removed for good a few seconds later. No screen said anything. So the empty file isn't the only thing to look at: also a document removed while its copy is being made (`makeCopy`, `makeClaimed` in src/copies.ts), and the two places there that throw by themselves, a copy's file refused (line 412) and one not removed (line 454). The log doesn't give the error; whoever mends it begins by reading which it is.
+      
+      On ui/intake `add`, kind flaw: to 4-6, 1-18 and 4-10 above, one fault; the mend is in slice/renditions. **The cause is proven, and this takes the place of "cause not known" in 1-18 and 4-10.** Weight 3. Read on 1 January 2027 in the code of claude/walk-case b5c490602a and in the store and log that walk 4 left; nothing was run.
+      
+      **Why `renditions-copies` throws:** an empty file. `makeClaimed` (slice/renditions src/copies.ts) finds its kind without reading it (`detectFormat` answers `empty`, so `lookAt` says "file"), then asks `wholeFile` (src/bytes.ts) for 0 bytes. `readFile` of kernel/store refuses a length below 1 as `range_malformed`, `rangeOf` of intake/file-safety passes that on for a file of 0 bytes, and `readBytes` throws "a range of a file was refused".
+      
+      **That it was this and nothing else in the walks:** in the store one row alone of the copies is unfinished, and its file's digest begins e3b0c44298fc, the digest of no bytes: the empty text in the seed's archive. In the seed it stands at 1 try, due again at 06:48:03; after walk 4 at 3 tries, the last claimed at 07:03:03, due again a day later. The log has one throw in the seed and two in that copy, which are those three. The file that was added and removed at about 06:48 had nothing to do with it, nor had the start at 07:02. Walk 1's store is gone, so its two weren't looked up; its copy came from the same seed.
+      
+      **What comes of it:**
+      - It never ends: the claim isn't given back, 15 minutes lie between the first tries, and from the third on it throws once a day for good.
+      - A throw ends the consumer's run: the other copies due, and the files to be cleared (`clearFiles`), wait for the next firing.
+      - The empty file's copy reads "waiting" for good (`carriedDocument`, src/carrying.ts), so a case or a docket entry that carries it would wait for a copy that never comes. Read, not seen.
+      
+      **Should:** of an empty file nothing is read: `wholeFile` gives no bytes for a size of 0, as `FileSource.read` and the reader of captures in intake/file-safety do already, and the row ends with a copy or with why there is none. And one document that throws doesn't end the run: the others go on, its claim is given back, and it is told of once they are done.
+      
+      **No flaw:** the three pages fetched from the town's site, with one try and nothing made (1-18). What was fetched goes as it is and gets no cleaned copy (`madeOf`, `isSupplied`), so that row is finished.
+
+nmwaccbt5  flaw  watched  (open)
+  from: report by vm:2292 2027-01-01T05:10:28.837Z
+      On ui/intake `watched`, kind flaw. Second internal walk, story 4, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **4-14. Weight 4.** Defining a sweep with a wrong site: the refusal stands beneath the button at the form's end and says "Some of what you entered needs another look. Each field is marked below." The field's mark is above it, a screen up.
+      Way: Watched addresses > define a sweep > a site without https://.
+      Should: "Each field is marked", and the first such field brought into view.
+      Cause: the sentence of `fields_refused`, edge/words src/words/refusals.ts:2956, used wherever a form is refused so.
+nbb07ee9z  requirement  a77h97  AI providers  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+    body before:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, and every change with who, when and at which level.
+      
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use.
+    body now:
+      Administrators set up the team's AI. How things stand, the accounts in use in order with their status, health and listing, the catalog folded and grouped by provider then plan and type, budgets and alerts, the seven privacy and origin checks Civicsmith suggests and any the team has written, none required until chosen, what members may use, whether scanned pages that seem to hold a table are read by AIs too (on unless turned off), and every change with who, when and at which level.
+      
+      **Acts:** Connect a plan; Test an AI that isn't listed; Read results other teams sent; Move an account up or down; Switch an account on or off; Remove an account; Set a budget or an alert; Choose the checks the whole team requires; Write a check of the team's own; Say whether an AI meets it; Choose what members may use; Say whether scanned tables are read by AIs too.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/able.ts (reaching), packages/ui/ai/src/accounts.ts (accountRow), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/attention.ts ((file)), packages/ui/ai/src/changes.ts (changesPart), packages/ui/ai/src/lasting.ts (keyStorePart), packages/ui/ai/src/listed.ts (aiOf), packages/ui/ai/src/listed.ts (planShown), packages/ui/ai/src/listed.ts (catalogShown), packages/ui/ai/src/listed.ts ((file)), packages/ui/ai/src/providers.ts ((file)), packages/ui/ai/test/ai.test.ts (an administrator orders, switches, sets and removes the team's accounts; a member reads them with no act), packages/ui/ai/test/ai.test.ts (how an account stands is said with what to do about it), packages/ui/ai/test/ai.test.ts (what waits has its own act or way, and what is of an account that isn't the team's leads elsewhere), packages/ui/ai/test/ai.test.ts (two forms saved at the same moment both begin anew), packages/ui/ai/test/ai.test.ts (an administrator sets what binds the team's AI and sees its use and changes; a member reads the rest with no act), packages/ui/ai/test/lasting.test.ts (an administrator sees how the key stands, replaces it and takes it away; a member sees none of it)
+
+nqn23z0zv  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change ctsdcmajh: Harvest map §6 item 1179 (Bob, 29 December 2026, typed in chat to Arch #30): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." How far it reaches is the session's reading, for him to overturn.
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/ui/ai/CLAUDE.md (package), packages/ui/ai/contract.ts ((file)), packages/ui/ai/src/asking.ts (quoteShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/conversation.ts (restsShown), packages/ui/ai/src/conversation.ts ((file)), packages/ui/ai/src/panel.ts (servedBy), packages/ui/ai/src/panel.ts (draw), packages/ui/ai/src/stated.ts (statedShown), packages/ui/ai/test/ai.test.ts (an answer shows what each sentence rests on and at whose request it was made, and judging it is offered), packages/ui/ai/test/ai.test.ts (a kept answer of a standing question's reading is no work that goes on, and the newest stands first), packages/ui/ai/test/ai.test.ts (under an answer stands what Civicsmith states of an act, whole, and nothing where nothing is)
+
+ndv3ngsqk  flaw  assistant  (open)
+  from: report by vm:28973 2026-12-31T16:20:47.004Z; report by vm:2426 2027-01-01T05:10:33.520Z; report by vm:2530 2027-01-01T05:10:34.501Z; report by vm:2555 2027-01-01T05:10:35.136Z; report by vm:2567 2027-01-01T05:10:35.598Z; report by vm:2579 2027-01-01T05:10:36.055Z; report by vm:2591 2027-01-01T05:10:36.527Z
+      In the conversation with the assistant, the words over what it proposed aren't true of several kinds. Read in the code on 31 December 2026 (3905f7837d); nothing was run.
+      
+      The words: "Each waits where it is kept, until a member takes it up there or not." (`screen.assistant.proposed-says` in packages/edge/words/src/words/screens.ts, drawn by `madeShown` in packages/ui/ai/src/conversation.ts over everything that a run proposed). The contract says the same: "what was proposed, with the way to where it is held". No screen calls the act that takes these up, and none shows them while they are open; once set aside, the project's list shows them and leads nowhere:
+      
+      - a figure read from a document (`fact` of `proposeToMoney`): `acceptMoneyProposal` is pressed on Money trail alone, for a figure's inclusion in a trail;
+      - what a document says of one time that a duty fell due (`proposeToOfficeActs` with an `obligation` and an `occurrence`): the page Power asks for the acts of a power alone, and the page of a duty asks for none;
+      - dates, events, who took part and how two events are linked (`proposeToTime`): `acceptTimeProposal`;
+      - duties and powers read in a source (`proposeToObligations`): `acceptObligationsProposal`;
+      - people, lines between offices, and that two records are one (`proposeToOrganisations`): `acceptOrganisationsProposal`;
+      - following something (`proposeFollow`): `acceptFollow`;
+      - a standing request, a sweep, or a document to watch (`proposeStanding`): `acceptStanding`;
+      - what is proposed for a followed register (`proposeForRegisters`): `acceptForRegisters`;
+      - a guide (`proposeGuide`): `acceptGuideProposal`.
+      
+      What it does: a member is sent to look for something that no page shows, and what the assistant found for them stays undone without anybody being told. `b386fv`, under "Not built yet", speaks only of what was set aside, so it doesn't cover these.
+      
+      To mend: either a page for each kind that shows the open ones with their acts, or words that say of these kinds that no page takes them up yet. What the assistant says or is told waits for the design of the exchange (items 1306 to 1312).
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-4. Weight 3.** "Show where it looked" answers "Nothing here" of every run, right beneath "Searches and reads: 6. Pages read: 3." And before a run begins it was said "Each search it makes in what your team holds is kept in your team's log of searches." So where nothing was found a member can't learn what was looked for, or where.
+      Way: The assistant > ask anything > What it searched, and where it looked > Show where it looked. Five runs.
+      Should: where nothing is held it "says where it looked, and offers what would find it" (ej0xnp).
+      Cause: app/plane src/tools.ts:381 keeps a run's searches by words out of the log on purpose, "since the log keeps none of a run's words" (hrs4jx, d7c9f2), and `runLog` answers the log alone. So the words are wrong, not the log.
+      To do: the sentence of edge/words screens.ts:238 (`screen.assistant.searches-kept`) says what is so; the button says "Its searches by words aren't kept. It looked in ..." with what the run was over and how far it reached, which the run does know; and no button where there is nothing to show.
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-7. Weight 3.** The link beneath a sentence of the assistant's opens the document at its head. The passage is neither shown nor marked there. In a PDF of many pages a member can't find it, and the quote's place stands nowhere.
+      Way: The assistant > "What did the board approve for the contract with Dray and Sons?" > the link beneath the quoted sentence. Twice.
+      Should: it leads to the passage (tbyxyz).
+      Cause: src/conversation.ts:482, `restsShown`, makes a `thing` of the document alone, though what the sentence rests on has the place and the document's page takes one (`/app/document/:subject/:within`).
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-8. Weight 3.** "Find what is worth citing" ends with "Propose to cite | something your team holds, something your team holds, something your team holds | 3", none of them a link, under "Each waits where it is kept, until a member takes it up there or not". The document's page beside it goes on saying "No passage of it is marked yet." until it is opened anew. Then the three stand there as machine work, with no way to set one aside.
+      Way: a document > The assistant > Find what is worth citing > Start.
+      Should: each by its place and words, with its link; the page's list made anew; each can be taken or set aside (w4erjg).
+      Cause: src/conversation.ts, `madeShown`, names each by `named()`, which knows no passage and falls back to `screen.assistant.a-thing`. That a marked passage can't be set aside is the page's (ui/document src/cited.ts): weigh it there. Near ndv3ngsqk, which doesn't list this kind; claude/sm-b24-joint doesn't mend it.
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-10. Weight 3; whoever believes it stops asking.** After a run has ended the panel goes on saying above its answer "No account can do what you ask here now. | Refused. What is left within the account's limit is taken by work already under way. Try again once that work has ended." Nothing is under way, and the next question goes through. The day's figure ("$0.37 of your $1.00 today") is gone with it. It goes only when the page is opened anew.
+      Way: an account with a limit, one's own or lent to a project > The assistant > ask > wait for the answer. Four times, two members.
+      Should: read again as the run ends (6er8fv, qg3bg3).
+      Cause: src/panel.ts:147 asks `myAi` once (`look`), while `runs` beneath it is read again as it goes (`refreshed`).
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-15. Weight 4.** As a page is opened anew with the panel beside it, it first says of a question asked a minute ago "What you asked isn't kept here any more. | It isn't known yet whether this device keeps what it answered", and then shows both. Three times, two members.
+      Should: nothing said of it until the device's own store was read.
+      Cause: the words of edge/words screens.ts:69 (`screen.assistant.asked-gone`) stand while that reading still waits.
+      
+      On ui/ai `assistant`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-18. Weight 4.** On a phone, as an answer comes, the panel stands at its foot (what it searched, what it cost), and the answer is above, out of sight, in half a screen. Seen once; the walk's own press of Start may have scrolled it there, as a thumb would.
+      Should: the beginning of the new answer in view.
+
+nq3ftmqwz  flaw  testAi  (open)
+  from: report by vm:2627 2027-01-01T05:10:37.916Z
+      On ui/ai `testAi`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-13. Weight 4.** The cost of a test reads "about $1.178044–$21.774226", six places behind the point of a figure said to be about. In the same box "Does its address ask for a key?" is asked though the AI was saved as one that takes none, which "can't be changed later".
+      Way: Test an AI that isn't listed > two parts > the cost.
+      Cause: src/parts.ts:268, `FINEST` is 12 for every amount, and an estimate needs two places, or two that count where it is below a cent; src/testing.ts:182 asks the key question exactly where the AI takes none.
+
+ngmd09t0a  flaw  yourAi  (open)
+  from: report by vm:2645 2027-01-01T05:10:38.377Z
+      On ui/ai `yourAi`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-14, 6-16, 6-17. Weight 4, words on one's own AI.**
+      At "97% · near the limit" ($0.974212 of $1.00) the page's head says "A limit was reached."; what is so is that no further run fits in what is left (edge/words codes/slice-ai-use.ts:65).
+      To the member who stopped their own work the panel says "Its member stopped it" (codes/slice-assistant.ts:73). Should: "You stopped it".
+      Of an account that nobody but its owner uses it is asked "Whose use counts: all members together | each member by themselves" (screens.ts:10391). Should: asked of a team's or a project's account, or a loan, alone.

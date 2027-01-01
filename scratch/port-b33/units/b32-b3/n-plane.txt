@@ -1,0 +1,45 @@
+nn913fa1k  flaw  UNASKED  (open)
+  from: report by port-b-14 2026-12-29T22:25:37.570Z; report by vm:10906 2027-01-01T22:02:53.698Z
+      Nine kinds of work that the assistant can receive can't be asked for by anybody, so it can propose none of them. Read in the code of `main` on 29 December 2026; nothing was run.
+      
+      What goes wrong: what a document says of money, dates, rules, duties and powers, and the lines between offices and people is proposed only in answer to a request for it. That is on purpose (docs/engineering/slices/port/owed/six-assistant.md: "a member who wants a document's amounts asks for them"; `25zm7h`). But there is no act by which they ask.
+      
+      - `src/tools.ts:555-583` gives `proposeToMoney`, `proposeToNorms`, `proposeToObligations`, `proposeToOrganisations` and `proposeToTime` with `parts: []`: offered with their work alone, never to a run started otherwise (`src/tools.ts:35` of `slice/assistant`).
+      - Their work begins with `askForWork`, which none of `substrate/money`, `norm-binding`, `obligations`, `organisations` and `time` calls.
+      - `src/asked.ts:366` says of these kinds that "a run is started for directly". There is no such run. It is true of themes and guides alone, whose tools any run of their part has.
+      
+      Example: a member wants the dates in a long report read out as proposals. No button asks for it, and a run that they start in words may not propose one.
+      
+      What it breaks: `9bkqg6`, `25zm7h`, `843ch5`; and the acts "Look for dates in this project" (`e9kx2j`) and "Look for it in this project" (`ctghwy`).
+      
+      What to do: each of the five packages gets an act that asks, of what the member names, as `askForAnalysis` of `substrate/analysis-proposals` does; each kind goes from `UNASKED` to a row in `ASKED`; and the comment there says what is true. No AI model is asked for it (item 1135 holds the tests of models, not this). `substrate/office-acts` stands in the same list, known and drawn: unit 5e of docs/engineering/slices/port/owed/like-cases-screens.md.
+      
+      Decided by Arch #46, 1 January 2027: it waits until a page is to have the button, or a job of `found/ai-jobs` for these kinds is drawn. Then the asking and the answer go in together, since the answer's side would open the same five contracts again.
+      
+      First to look at then: one small package with one act for seven of the nine kinds, which opens none of the five for the asking. It needs a sentence of `kernel/work` loosened ("the hold is then the package's alone"). The two others get no act: a trail's inclusion is asked of a trail and not of a paper, and matching two people's records is never asked of an AI (m3dd1t).
+      
+      The page, with the form of the act, its refusals and the sizes: scratch/port-b32/units/b32-b1/asked-page.md and asked-block.ts on the branch claude/port-b32-scratch.
+
+ngpwsg44a  requirement  m99y27  A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them  (open)
+  change cvehbz4rf: Harvest map §6 item 1366 (Bob, 1 January 2027, in chat, on q9gsnxsnk: "As a newsroom does").
+    body before:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+    body now:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked, but for what a member who may see it hands to a lawyer themselves, in a locked file, where a litigation hold kept it (not built yet). Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+  cited at: packages/app/plane/src/compose.ts (compose), packages/app/plane/test/workers/program.cases.ts (Cases.every package starts, every table that travels is read, every one that leaves locked is locked and every one made from others is made again)
+
+n0rhy0qt4  flaw  lookOf  (open)
+  from: report by vm:28858 2027-01-01T03:21:54.369Z
+      On app/plane, `lookOf` (src/tools.ts:392), kind flaw. Weight 2. Found by reading the code while the second walk's story with the stand-in for an AI was made ready, 1 January 2027, main c8aa3b89c5; nothing was run.
+      Asked about somebody or something the record holds nothing on, the assistant can never say "nothing is held". It looks, finds nothing, says so, and that sentence is taken out as resting on no look; the member gets an empty answer.
+      Way: a member asks the assistant what the record holds of a person or a body that no document names.
+      Should: where it looked through all that it may read and found nothing, it can say so, and of what it says this: nothing in what the assistant may read.
+      Cause: `lookOf` takes a look for whole only where the answer has no `membersOnly`. But `notCounted` (substrate/entities src/kept.ts:33) gives every call but a member's own session `membersOnly: true`, whether or not anything was left out, and on purpose: said only where something was, it would confirm that a kept text names the one asked about (8vc2p7). `concerns` and `namingDocuments`, the two that make a look, both answer so. So `looked_absent` can't come of any run.
+      To do: `membersOnly` by itself no longer undoes a look; the sentence that rests on it says that texts only members may read weren't counted, always, in the same words, so that it tells nothing of whether there are any. `next` still does.
+      For unit 8 of notices-order.md (Port B).
+
+nh4hxj49x  flaw  WORK_TAKEN  (open)
+  from: report by vm:9631 2027-01-01T22:02:32.464Z
+      Weight 2. Read in the code, not run; nobody can reach it, since no act asks for such work. `WORK_TAKEN` (src/assisting.ts:168) takes every kind of `ORGANISATIONS_WORK_KINDS`, the third among them, which has an AI say whether two records are of one person. The canon allows no AI to be asked for that (m3dd1t).
+      
+      Should: only the first two of the three are taken, and a request of the third isn't handed over.

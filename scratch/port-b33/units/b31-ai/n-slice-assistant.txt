@@ -1,0 +1,230 @@
+nyecdm7sc  requirement  v7pe58  A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole  (open)
+  change cae1n5zns: Harvest map §6 item 1119 (Bob, 28 December 2026, in chat, on qhzt1ebkf: "Two standards"): what an AI must show to be offered for a kind of work, and what the same work must be before it is published, are two standards.
+  new entry:
+    title:
+      A case is published with no open doubt: code checks it, a second AI only raises doubts, and a person approves the whole
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      The public relies on what is published, and a person who is told that nothing was found may stop reading.
+    body:
+      Before a case is published its account passes three things. Code checks what code can, such as that each quote and figure stands in its source. Where the team uses AI, a second AI, of another maker than the one that helped to write it, looks whether the evidence supports each sentence. Then the publisher sees the doubts first, settles each one, and approves the whole.
+      
+      The second AI only raises doubts. It never says that a sentence is right, and that it raised none is never shown as a sign that all is well. A doubt of its own refuses nothing: the publisher changes the sentence, or says that it stands.
+      
+      How many planted errors get through all three is measured, and the aim is to bring that to nothing. Civicsmith never claims that it is nothing.
+  cited at: (nowhere in this package)
+
+nj8veatz0  requirement  fxg4qc  Every AI run starts at a member's act, with four exceptions  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  change c5dk4d3bb: Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.
+    title before:
+      Every AI run starts at a member's act, with two exceptions
+    title now:
+      Every AI run starts at a member's act, with four exceptions
+    body before:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, and exploring that an account's owner has switched on. Nothing else opens a focus or runs AI unattended.
+    body now:
+      Every AI run starts at a member's act. The exceptions are a member's own standing question, exploring that an account's owner has switched on, the copying out of a scanned page that seems to hold a table, which an administrator can turn off for the team, and the looking through of material limited to some projects for what bears on another project's question, which an account's owner can turn off. Nothing else opens a focus or runs AI unattended.
+  cited at: packages/slice/assistant/contract.ts (AssistantConsumer), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/exploring.ts ((file)), packages/slice/assistant/test/workers/asking.cases.ts (Cases.a quote opens nothing, and pressed twice at once or again later it starts one run)
+
+n42rvvxgr  requirement  jyarfw  The assistant panel  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change ctsdcmajh: Harvest map §6 item 1179 (Bob, 29 December 2026, typed in chat to Arch #30): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." How far it reaches is the session's reading, for him to overturn.
+    body before:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A voice transcription for correction before it becomes anything.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed: the evidence decides that, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+    body now:
+      Docked beside the screen it serves; runs on whichever account serves the member, the team's key or the member's own, and says which.
+      
+      **Acts:** Ask the assistant to work on this; Ask; Suggest; Stop the run.
+      
+      **It must show:**
+      - What it understood, before anything is created.
+      - For each wizard step, the surface that owns the step, why it is needed and how it serves the request.
+      - Refusals of rules in the system's words; checks against the member's objective marked advisory.
+      - Where an answer bears on an act already set beside a rule, what Civicsmith states of it, as it reads when it is shown, apart from the assistant's words.
+      - 'The assistant did this, at <member>'s request'.
+      - A running indicator to teammates, not the reasoning; one running-session surface for all AI features.
+      - That the capability is unavailable, when no credential resolves; never silently degraded.
+      - A panel docked beside the surface it serves: at the side on wide screens, at the bottom on narrow ones; the member may switch edges, and the choice is remembered.
+      - Expandable by a draggable divider and an 'expand' control, always leaving some of the surface visible; it shrinks back by itself when a wizard step needs the member to act; one click restores the default.
+      - A wizard step highlights the real control; the member performs every act on the real surface.
+      
+      **It must never show or do:**
+      - Never commit directly; never a shortcut past pre-flight, reason or receipt.
+      - Never write the member's reason; show the reasoning, never the sentence.
+      - Never choose the question or set project defaults silently.
+      - Never appear to conclude, accept, attest or grade by assertion.
+      - Never say whether a rule was followed, except as an AI's proposal, marked as one, with all the evidence for and against and a member's agreement still to be asked. The evidence decides it, and Civicsmith states it.
+      - Never float over the work; never fill in or press a control for the member.
+  cited at: packages/slice/assistant/contract.ts (RunShown), packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/contract.ts ((file))
+
+ngr1h6fd5  requirement  fzfabr  `slice/assistant`: the assistant's one seam, its runs, answers and drafts  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+    body before:
+      The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, and names the determination where Civicsmith states it. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.
+    body now:
+      The assistant is a slice: it owns tables, ops and rules of its own, and the interface presents it. The rest of the system asks for a model turn or a run and never names a provider, and every AI call, conversation included, passes its one seam. It opens, bounds and resumes runs, answers and drafts; and it takes, through `kernel/work`, work a package asks for that returns a proposal, without that package knowing whether a member or an AI did it. Which account pays is `slice/ai-use`'s, and which AIs are offered `slice/ai-catalog`'s. It says of no rule whether it was followed, except as an AI's proposal that a member must agree to, and names the determination where Civicsmith states it. For the jobs in `found/ai-jobs` it drives the exchange of `found/ai-exchange`: it sends each message through its seam, keeps the exchange's state with the run, and turns the result into a proposal. Whether what an AI says may be shown is `slice/answer-check`'s to judge, and a run's searches, the pages it reads and the addresses it was shown are `slice/run-web`'s; what may be asked, and what each kind of run may use, `slice/run-kinds` says. Anthropic is one provider among several.
+  cited at: packages/slice/assistant/CLAUDE.md (package)
+
+nnmkmg5db  requirement  4p2ssf  The assistant never concludes or attests, and may only propose that a rule was broken or followed  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      The assistant never concludes, determines or attests
+    title now:
+      The assistant never concludes or attests, and may only propose that a rule was broken or followed
+    body before:
+      The assistant never concludes, determines or attests. A member evaluates every discrepancy it flags. Whether a norm was followed is decided by neither: the evidence decides it.
+    body now:
+      The assistant never concludes or attests. A member evaluates every discrepancy it flags. That a rule was broken or followed it may only propose, with all the evidence for and against, and the proposal counts for nothing until a member explicitly agrees. Neither the assistant nor a member decides whether a norm was followed: the evidence decides it.
+  cited at: (nowhere in this package)
+
+nbbywq8as  flaw  assistantDesk  (open)
+  from: report by vm:12574 2026-12-31T18:09:34.968Z
+      An id that an AI itself names in what it proposes can be taken for a telephone number, and the proposal is then sent back with `contact_given` though nothing in it is wrong.
+      
+      Where: `wrongIn` (`src/composed.ts`) gives every text of a proposal to `checkProposed` of `slice/answer-check`, which asks the finder of telephone numbers (`contactFinder`, `found/jurisdictions`). Ten digits in a row of the right shape count as a number though letters stand right before and after them, and a text of one word isn't exempted from that code.
+      
+      How often, by that one pattern over drawn ids: a file's digest (64 hexadecimal characters) about 5 in 100, which an AI names in `proposal.structure.capture` of one tool (`file` in `app/plane` `src/tools.ts`); an id of `kernel/work` (`work-`, `proposal-` or `draft-` and 32 hexadecimal characters) about 2 in 100; an id of the store such as `INFO-2026-...`, whose sixteen characters are each one of 36, about 5 in a million.
+      
+      What it costs: the AI is asked to mend what it can't, since the id is right, so that thing is never proposed.
+      
+      The request's own id, which code writes into a proposal, is mended in the pull request of claude/br-joint-40. This one waits for the design of the exchange with an AI (harvest map §6 item 1313).
+
+n4768pa2p  requirement  7zhxq4  Civicsmith learns by one process how to speak to an AI model it hasn't met, or finds that the model isn't capable  (open)
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+    body before:
+      One process serves for each model of interest that an AI provider of interest offers. It ends in a protocol, the way of speaking to that model by which it answers reliably, or in the finding that the model isn't capable. A model is found capable for each part of the assistant, and not as a whole.
+      
+      Which providers and models are of interest follows what teams come with: the provider they already use, and what price, privacy and security let them use. It doesn't follow which models are easiest for Civicsmith. Of each provider of interest at least a cheap model and a strong one go through the process, and models with open weights, which can run without their maker's own service, are among those chosen.
+      
+      The bar is one for all models. What may differ is how a model is spoken to: its settings, the layout of what it is told, the examples, and how its answer is collected. The approved rules are told to every model in the same words. A protocol is found on practice items, and judged on fresh ones.
+      
+      The tests come in series, and a model is given a harder set only once it has passed the one before. So the process also grades each capable model: some just meet the bar, and others can be counted on for more than the minimum.
+      
+      Where a model fails, the same items are given to a model of another maker. If both fail alike, Civicsmith's own items, words or design are suspected first.
+      
+      What is found holds only for the version of the model, and of the protocol, that was tested. A new version of either is tested again.
+    body now:
+      One process serves for each model of interest that an AI provider of interest offers. It ends in a protocol, the way of speaking to that model by which it answers reliably, or in the finding that the model isn't capable. A model is found capable for each part of the assistant, and not as a whole.
+      
+      Which providers and models are of interest follows what teams come with: the provider they already use, and what price, privacy and security let them use. It doesn't follow which models are easiest for Civicsmith. Of each provider of interest at least a cheap model and a strong one go through the process, and models with open weights, which can run without their maker's own service, are among those chosen.
+      
+      The bar is one for all models. What may differ is how a model is spoken to: its settings, the layout of what it is told, the examples, and how its answer is collected. The approved rules are told to every model in the same words. A protocol is found on practice items, and judged on fresh ones.
+      
+      The tests come in series, and a model is given a harder set only once it has passed the one before. So the process also grades each capable model: some just meet the bar, and others can be counted on for more than the minimum.
+      
+      Where a model fails, the same items are given to a model of another maker. If both fail alike, Civicsmith's own items, words or design are suspected first.
+      
+      What is found holds only for the version of the model, and of the protocol, that was tested. A new version of either is tested again. Where a job is asked through the exchange, the version of the exchange and of the job's form and checks belongs to the protocol.
+  cited at: (nowhere in this package)
+
+nczggf51m  requirement  nxra50  An exchange with an AI has four stages: a good first try, sending back, another AI, and the member last  (open)
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+  change cmd9ysrj8: Harvest map §6 item 1373 (Bob, 1 January 2027, in chat): one account with one cheap model is the ordinary case; expensive models judiciously; choices that a 9th grader can make.
+  change cjdk2w9j2: Harvest map §6 item 1374 (Bob, 1 January 2027, in chat): "I would suggest that the expensive model be used judiciously, and only if it can't answer correctly should a member get involved."
+  new entry:
+    title:
+      An exchange with an AI has four stages: a good first try, sending back, another AI, and the member last
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Each stage costs more than the one before it, and a member's attention costs the most.
+    body:
+      An exchange goes through four stages, in this order, and ends at the first at which the answer meets the requirements:
+      
+      1. **The first try is made as good as it can be,** by how the record's data is put before the AI.
+      2. **What fell short goes back,** and each new answer is coded with the others. There are at most six tries in all, and fewer where further tries bring nothing better.
+      3. **Another AI is asked,** where that is justified, the team has one whose privacy checks allow the material, and it did better at that job in Civicsmith's tests. Most teams have one account, in which one model is cheap and the others cost much more. So the cheap one does most of the work, and a stronger one is asked only where the program sees that something may be wrong, within the limit that the team has set. Not built yet, and never tried.
+      4. **The member gets what there is:** all that is good, and beside it each part that falls short, with what is wrong and its source.
+      
+      The best version of each part is kept throughout. Code decides when a stage ends, never the AI.
+      
+      A member gets involved only where the stronger AI can't settle it either, or the team's limit or account allows none. What is then asked of them is one question, two or three answers in everyday words, each with an example from their own papers and what comes out with it, and "Show me both". It is to be a choice that a 9th grader can make rightly. (Not built yet.)
+  cited at: packages/slice/assistant/CLAUDE.md (package)
+
+ng5jvdxw7  requirement  hrs4jx  Of a member's exchange with an AI only counts, codes, tokens and times are kept, and no words  (open)
+  change c101qb38a: Harvest map §6 item 1327 (Bob, 31 December 2026, typed in chat to Arch #37, on qp4ncvqsr: "Everything you’re recommending"): the new way of asking an AI is built into the product for three jobs, by the design in docs/engineering/slices/port/owed/ai-exchange-first-jobs.md, which rests on items 1307, 1310, 1311, 1314 to 1316 and 1325. No team is offered the jobs so until the rules an AI is told are final. Evidence for and against a claim, and working from a table, are held and aren't in it. The names of the packages and the division among the entries are the session's.
+  new entry:
+    title:
+      Of a member's exchange with an AI only counts, codes, tokens and times are kept, and no words
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Once a member's run has ended, what is kept of how its exchanges went is counts, codes, tokens and times, and no words. While a run goes on, the state of its exchange is held with the run, so that a stopped run goes on where it was, and it goes when the run's other working words go.
+  cited at: packages/slice/assistant/CLAUDE.md (package)
+
+nb130nq5g  flaw  seeing  (open)
+  from: report by port-b-22 2026-12-31T22:45:08.579Z
+      Found by reading the code, beside n7dwgtf13; not run. It was so before that mend, too. It reaches an AI, never another member.
+      
+      Way: a run over project A read a table that rests on a paper which was limited to A and B and has been expunged. Later B is kept from AI. In a follow-up turn over A the AI is still given the earlier answer, or what was read so far, though it rests on that paper. For a paper that is still held it would be refused (hjk254).
+      
+      Cause: `tellable`, `lostSome` and `readSoFar` (src/asking.ts, src/entering.ts, src/composed.ts) ask of the `documents` alone what an AI may still be given. A paper gone before it was read stands among the `things`.
+      
+      To do: ask the same of a document that stands among the `things`, by the limits it had as it went (`wholeRestriction`): where one of its projects is kept from this AI, what rests on it isn't given again.
+
+n1kzr03j2  flaw  RunEnd  (open)
+  from: report by vm:2489 2027-01-01T05:10:34.020Z
+      On slice/assistant `RunEnd`, kind flaw. Second internal walk, story 6, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **6-6. Weight 3.** An AI that refuses to answer is told as one whose answer couldn't be read: "Its AI's answers couldn't be read | It ended without giving an answer." No way on is offered, and the queue's words for it are "Try again, or choose another AI", though the same AI will refuse the same again.
+      Way: an AI that ends by its provider's filter, with no words (here the stand-in, `content_filter`) > The assistant > ask. Once.
+      Should: that the AI declined, and the next route: put it otherwise, another AI, or do it oneself (4bcd76).
+      Cause: fleet/agent tells the two apart (src/adapters/chat.ts:182, "refused"); this package makes `unreadable` of both (src/composed.ts:179 and 215, src/once.ts:139). It touches the exchange's new design (item 1313): filed, and for that unit to weigh.
+
+n8ee3bdwk  requirement  5qbxm3  A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it  (open)
+  change ca0pm08tw: Harvest map §6 item 1394: what is removed because a document was goes the way that the document went, for a text that quotes several things too, and a case's owners hear of no movement that only another project's paper made, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
+    body before:
+      While a litigation hold covers the material, and everybody who sees the material may see what the hold is on, an expunging on the ground that it is confidential is refused until the hold is released. It is refused too where the holds can't be read. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold where everybody who sees the material may see it. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What only its owner ever saw is theirs to remove for good, unless they were told of a hold and say that the thing bears on it. Then it goes out of sight, and a locked copy stays. Whoever placed a hold counts as told of it. Anything else that is expunged as confidential goes out of sight at once, for everybody, while any hold stands in the team, and a locked copy stays until a day after the last hold has ended. So nobody learns by a refusal of a hold that they may not see. Whoever placed a hold is told, as a rule, when something that it covers went out of sight so. What is removed because a document was goes the way that the document went. One constant sentence, the same whether or not a hold stands, says that a locked copy may stay, and that a lawyer may read it. (Not built yet: that a lawyer may read it.) An AI's own words, and a member's reason for setting its proposal aside, go with the rest and are locked with it.
+      
+      For a court or a lawyer, two members together take such locked copies out. Whoever placed the hold asks, with a reason, and an administrator agrees, with their password. Civicsmith then writes one locked file for the lawyer, with every locked copy of the time of that hold. What tells who a protected source is stays out of it, and stays kept, locked. Inside the file the lawyer finds how many such things are held back, and nothing of what they are; the two are told only that the file may leave such things out. The members who may see that source are told that a file was made, and each may hand what they may see of it to the lawyer themselves, in a locked file of its own. Neither of the two sees on a screen what is in it, and the record keeps who took it out, when and why. Nobody opens a locked copy in Civicsmith in any other way. (Not built yet: until then nobody can take one out through Civicsmith.)
+    body now:
+      While a litigation hold covers the material, and everybody who sees the material may see what the hold is on, an expunging on the ground that it is confidential is refused until the hold is released. It is refused too where the holds can't be read. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold where everybody who sees the material may see it. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What only its owner ever saw is theirs to remove for good, unless they were told of a hold and say that the thing bears on it. Then it goes out of sight, and a locked copy stays. Whoever placed a hold counts as told of it. Anything else that is expunged as confidential goes out of sight at once, for everybody, while any hold stands in the team, and a locked copy stays until a day after the last hold has ended. So nobody learns by a refusal of a hold that they may not see. Whoever placed a hold is told, as a rule, when something that it covers went out of sight so. What is removed because a document was goes the way that the document went, whatever hold covers the text that it stands in. So do an AI's words made from it, members' notes on a re-evaluation, and a passage of it in a letter, sent or not. A letter, a prepared case, or the evidence drawn into a draft's copy for reviewers may quote several things that went. It is destroyed where any of them is known to have been, and else locked as one that was locked. Where it can't be told how they went, nothing is destroyed for it while a hold stands, and a locked copy stays. A document that only stands behind what is quoted, as the original of a redacted copy, destroys no such text. One constant sentence, the same whether or not a hold stands, says that a locked copy may stay, and that a lawyer may read it. (Not built yet: that a lawyer may read it.) An AI's own words, and a member's reason for setting its proposal aside, go with the rest and are locked with it.
+      
+      For a court or a lawyer, two members together take such locked copies out. Whoever placed the hold asks, with a reason, and an administrator agrees, with their password. Civicsmith then writes one locked file for the lawyer, with every locked copy of the time of that hold. What tells who a protected source is stays out of it, and stays kept, locked. Inside the file the lawyer finds how many such things are held back, and nothing of what they are; the two are told only that the file may leave such things out. The members who may see that source are told that a file was made, and each may hand what they may see of it to the lawyer themselves, in a locked file of its own. Neither of the two sees on a screen what is in it, and the record keeps who took it out, when and why. Nobody opens a locked copy in Civicsmith in any other way. (Not built yet: until then nobody can take one out through Civicsmith.)
+  cited at: packages/slice/assistant/contract.ts ((file)), packages/slice/assistant/src/expunging.ts ((file)), packages/slice/assistant/src/forgetting.ts (forgets), packages/slice/assistant/test/workers/locked.cases.ts (Cases.the words of a run over no project are asked of as its member's alone, and those of a shared one or one over a project aren't), packages/slice/assistant/test/workers/telling.cases.ts (Cases.a member removes a run's words for good, which ends it, and a hold stops that on the confidential ground alone), packages/slice/assistant/test/workers/telling.cases.ts (Cases.what quotes a document expunged is answered to nobody while a hold keeps it, and goes once that ends)
+
+n30maq06q  flaw  RunReads  (open)
+  from: report by Port B #30 2027-01-01T16:16:55.375Z
+      Weight 4. Read in the code of claude/sm-b30-read-told (items 1406), not run; true once that lands. Nothing leaks by it.
+      
+      A published case may be read on the web by anybody. If it names a question, or a row, that is still limited to its project, a run that can't see that question is refused the whole case (`subject_absent`), since what the case names is kept as held (`namedInPublic`) and each thing held is asked of in the run's own sight (`mayStillHave`, src/read.ts). Not looked up: whether a published case can carry such a question.
+      
+      Should: the case's own published text is given to any run; the id of the question isn't. Arch: to be mended after the first trial of answering from the record (item 1412).

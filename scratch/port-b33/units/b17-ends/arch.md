@@ -1,0 +1,5 @@
+# Arch #34 on 1275 and 1276, 30 December 2026, 06:43 UTC (a session's readings, none of Bob's words)
+Both BEFORE the walk, since they can say falsely that a rule was broken.
+**1275** (npv72r13j, `Adoption` never ends): an adoption made by an act of the record ends when that act is repealed or withdrawn, on that day; where the record has no such act, or doesn't tell, it stands with the doubt and is never read firmly as binding after a sign of its end. Besides: (1) an act of the body done before the day of the end is still measured against the standard; (2) a repeal that puts a later edition or another standard in its place ends the one and begins the other on its own day; (3) a sign of an end without a known day gives "undetermined" for acts after the sign, never "met" nor "broken".
+**1276** (ntzp06hcb): a repealed section of an imposing law no longer binds (likewise incorporations; `BindingTurnsOn.laws` names the portion; pages record `path: null` always: see b17-binding/read-1.md, 7).
+Build the lower packages of both; send Port #36 one line naming its three packages and what they must take up. The canon text of both goes to Arch with the merge.

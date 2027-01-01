@@ -1,0 +1,24 @@
+n1xepga2c  requirement  a6fgd0  A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+  new entry:
+    title:
+      A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Text recognition loses figures in tables and gives no sign of it, so a page marked legible may lack the figure a member searches for.
+    body:
+      Civicsmith's own text recognition reads every scanned page. Where a page seems to hold a table, the team's AIs of two makers read that page as well, even where it was marked legible. The program compares all three figure by figure, each with the row and column it stands in, and marks every difference for the member, who settles it. That they agree is never shown as proof.
+      
+      An administrator can turn this off for the team, and on again. It is on unless one has turned it off. The setting states what it costs, about a tenth of a cent for each such page, and that the providers see the page. An account's limits hold for it, and nothing under a keep-away limit is sent.
+      
+      - **With the AI of one maker,** its reading is compared with Civicsmith's own, and the differences are marked.
+      - **With the setting off, or with no AI,** the member is warned on such a page that figures in a table may be missing.
+      - **A page too poor for ordinary text recognition** goes to the AIs whatever this setting says.
+      
+      This is not built. How the program tells that a page holds a table is still to be built and tried.
+  cited at: (nowhere in this package)

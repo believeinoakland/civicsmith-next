@@ -1,0 +1,6 @@
+On ui/question `question`, kind flaw. Weight 4.
+Whoever lets a question rest on a duty chooses one of the times that it fell due, from a list that gives each as what set it running and its state, such as "Undetermined", with no why; and "Overdue" stands there also where it isn't known whether the law or order behind the duty was in force on the day that counts.
+The way to it: open a question, let it rest on a duty, and look at the list of its times, one of which can't be told or rests on an order whose start isn't stated.
+"Undetermined" is always stated with its reason (8ghvb1), and the contract of `Occurrence` (substrate/obligation-forms) says that whoever shows a state whose source isn't known to have been in force shows that with it.
+Cause: src/citing.ts, `ofDuty`, words `state` and `derivation.sourceEnded` alone; `occurrencesOf` gives it `reason`, `isDueUnfound` and `derivation.sourceInForce` too.
+Should: after the state its reason, by `codeWord("obligations", reason)`; and beside "Overdue" and "Met late", where the source's answer is "undetermined", "screen.due-date.force-beside" with why, as ui/subjects src/due-date.ts says it. ui/matter does the same in the list of a plan; that is a notice of its own.
