@@ -1,0 +1,129 @@
+nv9gvfjys | app/plane | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+nd3c9k09w | edge/words | 8vc2p7 | the words alone; what changes with the joining screen goes with nv8yn4h1j
+nyvj5rx8f | ui/action | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nsf5bqtn5 | ui/action | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+nsksmzxqx | ui/action | 5qbxm3 | done by item 1396 with this very change (form of a hold, page of a document)
+nx53vv72q | ui/case | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+n4asj87pp | ui/document | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nt6tmney9 | ui/document | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+n6r0njaar | ui/document | 5qbxm3 | done by item 1396 with this very change (form of a hold, page of a document)
+nbt6hcqka | ui/feed | vq7txc | done by item 1398 (src/asked.ts, contract)
+n79jrjch5 | ui/find | 8vc2p7 | draws what slice/find and time answer (explore-seen.ts)
+nxg1510zb | ui/find | emxbh9 | done by item 1407; here "searched whole" is never said without the counts (src/ask.ts lacking)
+nnrmq9b77 | ui/intake | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+npghq2z75 | ui/intake | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n6tebhg42 | ui/matter | 8vc2p7 | draws what slice/determinations answers (rule.ts); what it still says wrongly stands in ncxmcpcwh
+n2zhaq0cw | ui/matter | s9p9w3 | done by item 1396 (figure-from.ts:52-56)
+ngcx4r0z5 | ui/projects | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n82014tbr | ui/projects | e7r034 | done by item 1395 (acts beside rules, what is open before closing)
+n4b1r1h1d | ui/published | s4een1 | done by items 1396 and 1397 (office by its published numbers, each number with its paper); two offices without a number stand in ny1y39v5v
+nk7xwa5a1 | ui/question | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n8ve0b0cm | ui/question | 5cnh6y | done by item 1398 (raised.ts raisedForTold; told once on the page)
+ny5n5t3x0 | ui/subjects | 8vc2p7 | draws what substrate/time answers; the screen that joins events goes with njtpakgw0
+n5s8rzrep | ui/subjects | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+nfj3ag6ze | found/images | wzpvt6 | done by item 1396 (whyNotCovered; said as the photo is looked at)
+n1hmfs5ac | found/jurisdictions | 2acn4m | its words didn't change but for the line on where a docket paper came from, which slice/docket-signing judges (prepare.ts wordsAccuse)
+nwd2vjtvn | found/part-locks | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+n3vn1c8kh | found/query | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n9wbkrads | found/rule-questions | 2acn4m | its words didn't change but for the line on where a docket paper came from, which slice/docket-signing judges (prepare.ts wordsAccuse)
+n904gy12k | kernel/dimension | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nvjntknkb | kernel/provenance | 8vc2p7 | keeps and is given no event's id, by a search of its code
+ny6zgmqxs | kernel/provenance | s9p9w3 | cited nowhere in this package
+nbndjbyh0 | kernel/record | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n6ewrae5m | kernel/store | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+nzq739wmm | intake/acquisition | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n5wnxx065 | intake/capture | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n1wxrjd96 | intake/inbox | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+nmqmb75qh | intake/source-parts | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+nhad3b7vb | intake/sources | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+njkstv2p2 | intake/sources | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n2z990hxf | intake/withholding | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nz0wbs19y | slice/action-dates | 8vc2p7 | done: eventKnownAs and knownBy (stands.ts, basis.ts)
+nkvnkn2vg | slice/action | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n33wva7xa | slice/ai-accounts | w872jp | acts already marked so (test/rungs.test.ts); only slice/determinations owed something (n5p8w0b1d)
+nf90ck0a9 | slice/ai-accounts | 21ce86 | acts already ranked so (src/ops.ts, declare.ts); only slice/determinations owed something (n5p8w0b1d)
+ne6ref13j | slice/ai-catalog | w872jp | acts already marked so (test/rungs.test.ts); only slice/determinations owed something (n5p8w0b1d)
+nws8xn6e8 | slice/ai-catalog | 21ce86 | acts already ranked so (src/ops.ts, declare.ts); only slice/determinations owed something (n5p8w0b1d)
+nen5h3j04 | slice/ai-use | 21ce86 | acts already ranked so (src/ops.ts, declare.ts); only slice/determinations owed something (n5p8w0b1d)
+nq0nxvq6e | slice/ai-use | w872jp | acts already marked so (test/rungs.test.ts); only slice/determinations owed something (n5p8w0b1d)
+npx489mav | slice/answer-check | b7szx9 | done by item 1407 (AnswerSearched); what is left is slice/assistant's and ui/ai's, in item 1415
+n5cvyppch | slice/bias | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nfp0h9eaj | slice/bias | 2acn4m | judges its own text by the same words as before (judge.ts); its words didn't change but for the line on where a docket paper came from, which slice/docket-signing judges (prepare.ts wordsAccuse)
+n7rjf7jhn | slice/breach-effects | 8vc2p7 | the event's id that it keeps is never answered (line.ts eventNow; eyes.ts isLinkedSince)
+ntjrfb5n8 | slice/case-check-forms | 8vc2p7 | the same mend as ndfph1hqe (RuleUnshown), which stays open and is in landing P1
+n6k93bx7n | slice/case-checks | 8vc2p7 | done: eventKnownAs, knownBy
+nfwga5jqj | slice/case-checks | s9p9w3 | done by items 1396 and 1397 (calculations.ts enteredOf, left-out.ts)
+nf8t4tfqj | slice/case-document | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+n0yg2gb31 | slice/case-drafts | 8vc2p7 | the same mend as n1sxj0yc2 (DraftEvent), which stays open and is in landing P1
+njj7v8tw9 | slice/case-evidence | 8vc2p7 | keeps no event's id; what it gives goes by the project's own papers (connections.ts)
+nw5d6bxf7 | slice/case-facts | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+n6q1fhjhg | slice/case-judging | s9p9w3 | done by item 1397 (untold.ts, stated.ts)
+nh76cq2mb | slice/case-judging | s4een1 | done by items 1396 and 1397 (office by its published numbers, each number with its paper); two offices without a number stand in ny1y39v5v
+nkwp2wnx7 | slice/case-preparation | 8vc2p7 | no event column and asks time of none; what voided a case is told by sight (shown.ts caseShown)
+n4t8n4dme | slice/case-words | s9p9w3 | done by items 1395 to 1397; draws or hands on what the packages beneath answer
+nheadak83 | slice/case-words | s4een1 | done by items 1396 and 1397 (office by its published numbers, each number with its paper); two offices without a number stand in ny1y39v5v
+nm81ccwwt | slice/content | 5fyehr | the code is right; the entry's last sentence ("any place is taken") is meant of looks alone: your wording, no code
+nhrxpesnp | slice/contradiction-acts | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nd8kdvk0d | slice/contradiction-acts | s9p9w3 | what is left (a year not found) stands in nvxzztmsy, which stays open
+nqk616rw1 | slice/contradiction | 8vc2p7 | keeps and is given no event's id, by a search of its code
+npabzjm0y | slice/contradiction | s9p9w3 | what is left stands in n8ac9xgrx, which stays open
+n938gz613 | slice/counsel-packets | 8vc2p7 | done: knownBy (the pin's event)
+nm9wqwsqr | slice/determinations | 8vc2p7 | done: eventTold, eventKnownAs (spelling.ts, eyes.ts)
+ndzhrvra0 | slice/determinations | s9p9w3 | done: figures.ts:231 hands on beneath
+nw4dpc4pq | slice/determinations | FigureRead | met by item 1396: slice/determinations src/figures.ts:231 hands on beneath, ui/matter src/figure-from.ts:52-56 says both sentences
+nnvf1n6m9 | slice/docket-documents | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nvwkkhnn3 | slice/docket-documents | wzpvt6 | done by item 1396 (whyNotCovered; said as the photo is looked at)
+n34mpteh8 | slice/docket-signing | 2acn4m | its words didn't change but for the line on where a docket paper came from, which slice/docket-signing judges (prepare.ts wordsAccuse)
+nz3ep5gsp | slice/docket | 8vc2p7 | keeps and is given no event's id, by a search of its code
+n8s6y6gca | slice/escalation | 8vc2p7 | no table has an event; the act comes of the determination in the reader's sight (outward.ts isActOf)
+nzphg4238 | slice/export | s9p9w3 | what is left stands in nhac29emv, which stays open
+n2er3x8nw | slice/filing-facts | s4een1 | done by items 1396 and 1397 (office by its published numbers, each number with its paper); two offices without a number stand in ny1y39v5v
+n7ms0ypgf | slice/filing-facts | 7tkt9r | done by items 1396 and 1397 (cures-beside.ts, statement.ts)
+np0zqdbas | slice/filing-facts | 8vc2p7 | done: knownBy
+npr589bgj | slice/filing-facts | 33kt9c | done by item 1396 (evidence.ts checked)
+nwtm972ep | slice/filing-facts | s9p9w3 | done: points.ts:170 isAmountUnfound asks the figure beneath too
+n0x5a7kj5 | slice/filings | 8vc2p7 | done: knownBy, eventKnownAs
+nsgzv8rt1 | slice/find | 8vc2p7 | its "events" are hits in a text; keeps no event's id
+n6fedj9r4 | slice/looks | 8vc2p7 | keeps and is given no event's id, by a search of its code
+nvr7n2hmn | slice/norm-answers | 8vc2p7 | done: knownBy, eventIdsSeen (known.ts)
+ncjf46k3k | slice/plan-replies | 8vc2p7 | keeps and is given no event's id, by a search of its code
+naj4mthc7 | slice/plans | 8vc2p7 | done: knownBy, eventKnownAs (option-dates.ts)
+nfn1fq3dp | slice/project-journal | 8vc2p7 | gives only a lane of its own acts to the timeline; keeps no event's id
+nh0h19y4w | slice/project-stances | 8vc2p7 | keeps no event's id; its flags go by who could read the papers as the event moved (flag-events.ts, eventMovesSeen)
+nm8w3b8xq | slice/projects | 8vc2p7 | done: knownBy (readers.ts:269)
+ne235z8c1 | slice/projects | s9p9w3 | done by item 1395 (amounts.ts)
+nm0fhcakb | slice/projects | e7r034 | done by item 1395 (acts beside rules, what is open before closing)
+nvt67k6k0 | slice/question-keeping | 5cnh6y | done by item 1398 (raised.ts raisedForTold; told once on the page)
+nenz5ftwm | slice/question-reading | 8vc2p7 | flags go by who could read the papers as the event moved (flag.ts, eventMovesSeen)
+nc7jbef8j | slice/reevaluation | 8vc2p7 | done: keeps only a digest of an event under a flag, and asks eventTold
+n7a0qae86 | slice/registers | 8vc2p7 | keeps no event's id ("events" are its rows; its knownBy is its own)
+n840eyzaz | slice/renditions | 8vc2p7 | keeps and is given no event's id, by a search of its code
+ncchpcthg | slice/review-copies | 8vc2p7 | goes by the draft's own sight (drawing.ts moveTold, knownAs); no event column
+nfs6chgvx | slice/run-states | 7h7gk4 | done by item 1406 (StoppedBy; a declined part is passed over)
+n3g880rx1 | slice/success-records | 8vc2p7 | done: knownBy, eventKnownAs (outcomes, act-told.ts)
+n9b0y6068 | slice/success-records | 7tkt9r | done by items 1396 and 1397 (cures-beside.ts, statement.ts)
+nvdxy6jtj | slice/understanding | 8vc2p7 | done: knewEvent (named.ts:140)
+n3a5pxkhx | slice/watches | 7h7gk4 | done by item 1406 (StoppedBy; a declined part is passed over)
+n2gg63qfj | substrate/analysis | 8vc2p7 | done: knownBy, eventKnownAs (stated.ts, limits.ts)
+nbdj58jqw | substrate/analysis | s9p9w3 | done by item 1395 (unfound.ts countsUnfound); a rule's limit stands in nkxdyawpv
+n0zpa20h3 | substrate/calendar | 8vc2p7 | done: knownBy, eventIdsSeen (placed.ts)
+nwqysvbgw | substrate/contracts | 8vc2p7 | keeps no event's id; takes money-sums' answer
+nfh3qmr8c | substrate/datasets | 8vc2p7 | done: knownBy (stated.ts); ActsOfTable has its own flaw nn53yvfg3
+ntdxk427z | substrate/entities | 8vc2p7 | keeps no event's id
+npjavmhvj | substrate/interest-checks | 8vc2p7 | goes by the paper that states the thing, which the reader must see (told.ts; paper-read.md:109)
+nev1e4d18 | substrate/judgments | 8vc2p7 | keeps an event only within a rule's relation, which substrate/norms withholds (standing.ts:34; Port B's paper of 1395, paper-read.md:106)
+nwspp7rk3 | substrate/money-sums | 8vc2p7 | asks substrate/money and time in the reader's sight and keeps no event's id (contract-money.ts, events.ts)
+n585ne4y9 | substrate/money | 8vc2p7 | done: knownBy, eventTold (facts.ts)
+n93zfrbcv | substrate/money | s9p9w3 | done by item 1395 (facts.ts foundOf); what Find leaves out stands in nvfsxd2z9
+nrfzk3asr | substrate/norm-binding | 8vc2p7 | done: eventsKnown, knownBy (proposal-sight.ts)
+n490q63mm | substrate/norms | 8vc2p7 | done: eventsKnown, knownBy (named.ts)
+nfrhg6xb3 | substrate/obligation-forms | 8vc2p7 | types and words alone; substrate/obligations does it (event-keys.ts)
+nh3gsf221 | substrate/obligations | 8vc2p7 | done: knownBy, waysKnown (event-keys.ts, removed.ts:56)
+n052ckjr4 | substrate/obligations | s9p9w3 | done by item 1395 (came.ts isAmountUnfound)
+neqpr0tjw | substrate/office-acts | 8vc2p7 | done: eventKnownAs, knownBy (reading.ts, told.ts)
+n2q4ytxch | substrate/organisations | 8vc2p7 | done: knownBy, eventKnownAs (validity.ts, removed.ts)
+nzm6dc9re | substrate/people | m99y27 | the new clause (a file for a lawyer) is built in slice/litigation-holds and its new package; nothing here changes; n5bm7znf6 stays open and carries it
+njaqzp2wv | substrate/people | 8vc2p7 | done: knownBy (sight.ts)
+n7xpj3bvk | substrate/ties | 8vc2p7 | keeps no event's id; its lines come from packages that do it
+nr0g4029z | substrate/time | 8vc2p7 | the package that built it (ids-seen.ts); what is "not built yet" stands in nv8yn4h1j, which stays open
+nkb65kha9 | substrate/time | s9p9w3 | done by item 1395 (shapes.ts gradeRead)
