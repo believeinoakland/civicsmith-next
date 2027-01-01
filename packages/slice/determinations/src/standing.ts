@@ -2,7 +2,7 @@
 // whoever asks. Nothing here is stored.
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { expungedAt } from "@civicsmith/kernel-record";
+import { expungedAt, originalsGone } from "@civicsmith/kernel-record";
 import { eventDateHeld, eventOf, knownBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { upwardMark } from "./above.ts";
@@ -169,12 +169,19 @@ export function isActLost({ act: eyes }: Eyes, of: OfAct): boolean {
   const read = eventOf(eyes.state.given.time, eyes.ctx, eventNow(eyes.state, of.event));
   return !read.ok && read.code !== "when_stale";
 }
-/** When the last of the papers went by which a call knew that event, `null` where the record doesn't tell it of each: not
- *  of one purged, nor of one whose file alone gave way. */
+/** When the last of the papers went by which a call knew that event, `null` where the record doesn't tell it of each, as not
+ *  of one purged. Of a document that is held still it is when the file that it was read in gave way: by the first that did
+ *  since the determination was made, so never later than it was. */
 export function wentAt({ act: { state, ctx } }: Eyes, { event, act }: OfAct): Instant | null {
   const { time, record } = state.given;
-  const each = knownBy(time, ctx, event as Id<string>, madeAt(state, act)).map(
-    (papers) => papers.flatMap((one) => expungedAt(record, one) ?? []).sort()[0] ?? null,
+  const made = madeAt(state, act);
+  const since = Date.parse(made);
+  const went = (document: Id<string>): Instant | null =>
+    expungedAt(record, document) ??
+    originalsGone(record, document).find(({ at }) => Date.parse(at) > since)?.at ??
+    null;
+  const each = knownBy(time, ctx, event as Id<string>, made).map(
+    (papers) => papers.flatMap((one) => went(one) ?? []).sort()[0] ?? null,
   );
   return each.includes(null) ? null : (each.sort().at(-1) ?? null);
 }
