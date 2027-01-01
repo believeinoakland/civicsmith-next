@@ -139,6 +139,7 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import {
   answerCheck,
+  answerCheckAnswerSearchedAlsoOf,
   answerCheckAnswerSearchedAnswers,
   answerCheckAnswerSearchedNotesWhy,
 } from "./slice-answer-check.ts";
@@ -465,6 +466,7 @@ export const VOCABULARIES = {
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
   "answer-check": answerCheck,
+  "answer-check.answer-searched.also.of": answerCheckAnswerSearchedAlsoOf,
   "answer-check.answer-searched.answers": answerCheckAnswerSearchedAnswers,
   "answer-check.answer-searched.notes.why": answerCheckAnswerSearchedNotesWhy,
   assistant,

@@ -71,6 +71,7 @@ export const ASSISTANT_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
 export const ASSISTANT_LIMITS: typeof C.ASSISTANT_LIMITS = Object.freeze({
   words: 20_000,
   before: 200_000,
+  quotes: 20,
   open: 10,
   days: 7,
 });

@@ -1,6 +1,6 @@
 // The second look for a question's pages: by other words that an AI gave for what nothing was found on, and among the pages that
 // the first search found and had no room for. It hands over new pages alone, and says of each word whether it was searched.
-import { soughtAs, soughtIn } from "./question-words.ts";
+import { soughtAs, soughtInBoth } from "./question-words.ts";
 import {
   askOf,
   fills,
@@ -36,7 +36,8 @@ export type Further = {
   readonly isUnread: boolean;
 };
 
-/** Looks once more, as long as `mayLook` says that the run may: a word that has no look left isn't searched, and is no bound met. */
+/** Looks once more, as long as `mayLook` says that the run may: a word that has no look left isn't searched, and is no bound met.
+ *  `former` is the question before this one, with which it was searched at first. */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export async function searchedFurther<Within>(
   question: string,
@@ -46,14 +47,15 @@ export async function searchedFurther<Within>(
   looks: Looks<Within>,
   room: Room,
   mayLook: () => boolean,
+  former: string | null = null,
 ): Promise<Further> {
-  const sought = soughtIn(question);
+  const sought = soughtInBoth(question, former);
   const titles = new Map(left.unread.map(({ document, title }) => [document, title]));
   const lists: Listed[] = [];
   const met = { isCut: false, isUnread: false };
   for (const says of words) {
     const one = soughtAs(says);
-    // What the question has itself was searched.
+    // What the questions have themselves was searched.
     if (one === null || sought.some(({ query }) => query === one.query)) continue;
     const query = queryOf([one], sought);
     const ask = query === null || !mayLook() ? null : { ...askOf(query, within), tally: false as const };

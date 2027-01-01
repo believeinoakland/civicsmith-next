@@ -203,9 +203,11 @@ ${asked}`,
 });
 
 test("the words, the form and the rules are those that this version has", () => {
+  // A meeting's day is told in words of the program's own, which are pinned with the rest.
+  const minutes = { ...paper("min", "Minutes", "We left."), day: "14 March 2051", isMeetingDay: true };
   assert.equal(
-    pinOf(onlyJob(made("Who left?", [paper("let", "Letter", "We left.")])), new Map()),
-    "3ffcb7cc26a44e298719b41dbd5eb1bbfe9b356cd6933d8c6298a29a5b3227fa",
+    pinOf(onlyJob(made("Who left?", [minutes])), new Map()),
+    "d5777aa51524fd9479348427c75fca2ced29f42a31478e76ec382a428e606653",
   );
 });
 

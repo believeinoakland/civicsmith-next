@@ -24,11 +24,16 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
   "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
+  "screen.assistant.ask-to-write": {
+    en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",
+  },
   "screen.assistant.days-counted": { en: "Calendar days from the one to the other, counted by Civicsmith: {days}." },
   "screen.assistant.may-be-more": { en: "Other papers may have more." },
+  "screen.assistant.also-unshown": { en: "Such sentences not shown here: {count}" },
   "screen.assistant.searched-for": { en: "Searched for:" },
   "screen.assistant.searched-by-ai": { en: "Searched for too, in words that the AI thought of:" },
   "screen.assistant.pages-read": { en: "Pages read: {pages}. Papers they are from: {papers}." },
+  "screen.assistant.papers-dayless": { en: "No one day is known for {count} of these papers." },
   "screen.assistant.all-read": { en: "That is all the text that the assistant could look in." },
   "screen.assistant.pages-unread": { en: "Pages found and not read: {pages}." },
   "screen.assistant.pages-unlisted": {

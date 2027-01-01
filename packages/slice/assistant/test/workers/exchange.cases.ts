@@ -17,6 +17,11 @@ import { driver } from "./driver.ts";
 const PAID = "The board paid $5,000 for the audit.";
 const OWED = "Was it owed?";
 const COST = "The audit cost $6,000.";
+/** The question behind it points back to what was paid, and no question is shown as what comes next. */
+const HELD = [
+  { at: 0, why: "around" },
+  { at: 1, why: "asks" },
+];
 const NOTHING = { things: [], work: [], look: null } as const;
 
 /** A driver whose record has these papers, each of one page. */
@@ -109,8 +114,9 @@ export const Cases = casesObject({
     );
     assert.deepEqual(withheld, []);
     assert.deepEqual(searched, {
-      ...{ answers: "all", notAnswered: [], differ: [0, 2], notes: [{ at: 1, why: "asks" }] },
+      ...{ answers: "all", notAnswered: [], differ: [0, 2], notes: HELD },
       ...{ counted: null, mayBeMore: false, words: [], read: { pages: 2, papers: 2 } },
+      ...{ days: [], withoutDay: null, also: [] },
       notRead: {
         ...{ pages: 0, isMore: false, isCut: false, unsearched: [], withoutText: 0 },
         ...{ isBeside: false, isAllSearchable: true },
@@ -148,7 +154,7 @@ export const Cases = casesObject({
       sentences.map(({ words }) => words),
       [PAID],
     );
-    assert.deepEqual([searched, withheld], [{ withheld: true }, ["no_longer_seen"]]);
+    assert.deepEqual([searched, withheld], [{ withheld: true, notes: [{ at: 0, why: "around" }] }, ["no_longer_seen"]]);
     // It searches anew: the list, the one paper, and the tally.
     const order = await ordered(run);
     assert.equal(spent(run).looks, 7);

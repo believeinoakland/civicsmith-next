@@ -3,10 +3,12 @@
 // cost. What a teammate asked is shown without what was said.
 
 import { actWords, type CodeIn, codeWord, say, type WordKey } from "@civicsmith/edge-words";
+import type { AnswerSearched } from "@civicsmith/slice-answer-check";
 import type { ASSISTANT_LIMITS, WrongBecause } from "@civicsmith/slice-assistant";
 import {
   act,
   called,
+  day,
   facts,
   field,
   figure,
@@ -52,7 +54,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
-import { papersShown, searchedShown } from "./searched.ts";
+import { namedAlone, papersShown, searchedShown } from "./searched.ts";
 import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
@@ -172,6 +174,9 @@ const isOverWith = ({ state: stands }: State): boolean => stands === "ended";
 /** Whether a piece of work is still to come to its end. */
 export const goesOn = ({ state: stands }: Turn): boolean => stands !== null && !isOverWith(stands);
 
+/** The sentences shown under an answer, which are none of it. */
+const besideThem = (searched: Extract<Result, { readonly is: "answer" }>["searched"]): readonly Sentence[] =>
+  searched === undefined || "withheld" in searched ? [] : searched.also.flatMap(({ sentences: all }) => all);
 /** The documents that a turn names, and the question it is over: what their names are asked for. */
 export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
   const result = came?.result ?? null;
@@ -179,7 +184,7 @@ export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
     result === null
       ? []
       : result.is === "answer" || result.is === "note"
-        ? result.sentences
+        ? [...result.sentences, ...(result.is === "answer" ? besideThem(result.searched) : [])]
         : result.is === "draft"
           ? result.framings.map(({ rests }): Sentence => ({ words: "", says: "joins", rests }))
           : [];
@@ -196,10 +201,10 @@ export const namesIn = ({ shown, asked, came }: Turn): readonly string[] => {
 // ---- what was said before, as it is given back ----
 
 type SaidBefore = Extract<Asked["asked"], { readonly is: "ask" }>["before"][number];
-/** The most characters of a conversation given back, and of one text typed. */
-export const MOST = { before: 200_000, words: 20_000 } as const satisfies Pick<
+/** The most characters of a conversation given back, and of one text typed; and the most quotes that go with a turn of it. */
+export const MOST = { before: 200_000, words: 20_000, quotes: 20 } as const satisfies Pick<
   typeof ASSISTANT_LIMITS,
-  "before" | "words"
+  "before" | "words" | "quotes"
 >;
 
 /** What the assistant said in a turn, as plain words, blank where it said nothing. */
@@ -217,6 +222,14 @@ function wordsOf(result: Result | null): string {
     default:
       return "";
   }
+}
+/** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. */
+function quotesOf(result: Result | null): NonNullable<SaidBefore["quotes"]> {
+  if (result?.is !== "answer") return [];
+  const all = result.sentences.flatMap(({ rests }) =>
+    rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
+  );
+  return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()].slice(0, MOST.quotes);
 }
 /** What the reader wrote as they asked. In the interview that is what they answered, which stands as the last thing said
  *  before the next question was asked for. */
@@ -250,7 +263,8 @@ export function interviewed(turns: readonly Turn[]): readonly Turn[] {
 }
 
 /** What was said over the same thing, the oldest first, and how many of the oldest turns are left out since no more than
- *  so much may be given back, each thing said being one. `room` is how much may be. */
+ *  so much may be given back, each thing said being one. `room` is how much may be. The quotes of an answer go along
+ *  with the newest turn alone: where that one has none, or nothing of it is left here, no earlier one passes for it. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export function saidBefore(
   turns: readonly Turn[],
@@ -259,16 +273,22 @@ export function saidBefore(
 ): { readonly before: readonly SaidBefore[]; readonly cut: number } {
   const all = turns
     .filter(({ shown }) => isOver(shown.over, over))
-    .map(({ shown: { run }, asked, isAgain, came }): readonly SaidBefore[] =>
-      [
+    .map(({ shown: { run }, asked, isAgain, came }, nth): readonly SaidBefore[] => {
+      const quotes = nth === 0 ? quotesOf(came?.result ?? null) : [];
+      return [
         { by: "member" as const, words: isAgain ? "" : wordsAsked(asked), run },
-        { by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
-      ].filter(({ words }) => words !== ""),
-    )
+        {
+          ...{ by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
+          ...(quotes.length === 0 ? {} : { quotes }),
+        },
+      ].filter(({ words }) => words !== "");
+    })
     .filter((said) => said.length > 0);
   let left = room;
   const tooLong = all.findIndex((said) => {
-    left -= said.reduce((sum, { words }) => sum + words.length, 0);
+    left -= said
+      .flatMap(({ words, quotes = [] }) => [words, ...quotes.flatMap(({ document, quote }) => [document, quote])])
+      .reduce((sum, words) => sum + words.length, 0);
     return left < 0;
   });
   const fits = tooLong === -1 ? all.length : tooLong;
@@ -485,18 +505,31 @@ function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: T
 
 // ---- what it came to ----
 
-/** What a sentence rests on: each thing by its name, with the words quoted on its card; and where it was looked for, with
+/** Where in its paper something stands, as its reader writes that. */
+function addressSaid(address: string): View | null {
+  const [, page] = /^page (\d+)$/.exec(address) ?? [];
+  if (page !== undefined) return said({ key: "screen.document.page", values: { page: Number(page) } });
+  return address === "" ? null : called(address);
+}
+type Days = AnswerSearched["days"];
+/** What a sentence rests on: each thing by its name, with the words quoted on its card, its page, and its paper's day where one is
+ *  told, by the kind of date that gives it, since a meeting's is none of the paper's own; and where it was looked for, with
  *  whether it was found. Beneath one that found nothing stands always what it never counts, whether or not there is any. */
 // canon:jyarfw — The assistant panel
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View | null {
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+function restsShown(rests: Sentence["rests"], { names, known }: Speaking, days: Days = []): View | null {
   const things = rests.flatMap((one) => {
     if (one.on === "held") return [named(one.id, names, known)];
     if (one.on === "look") return [];
     const name = documentCalled(one.document, names);
     const shown = name === null ? said("screen.document.a-document") : called(name);
-    return [thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] })];
+    const paper = thing({ kind: "document", id: one.document, name: shown, card: [shown, written(one.quote)] });
+    return [line(paper, addressSaid(one.address))];
   });
+  const dated = days
+    .filter(({ document }) => rests.some((one) => one.on === "words" && one.document === document))
+    .map(({ kind, day: at }) => together(said(codeWord("time", kind)), called(": "), day(at), called(".")));
   const looks = [true, false].flatMap((found) => {
     const levels = rests.flatMap((one) => (one.on === "look" && one.found === found ? [one.level] : []));
     if (levels.length === 0) return [];
@@ -511,11 +544,11 @@ function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View 
   return layout(
     "small",
     things.length === 0 ? null : [said("screen.assistant.rests-on"), space, listing(...things), called(". ")],
-    sentences(...looks, ...(isEmpty ? uncounted.map((one) => said(one)) : [])),
+    sentences(...dated, ...looks, ...(isEmpty ? uncounted.map((one) => said(one)) : [])),
   );
 }
-const spokenShown = (sentences: readonly Sentence[], at: Speaking): readonly View[] =>
-  sentences.map((one) => layout("stack", paragraph(spoken(one.words)), restsShown(one.rests, at)));
+const spokenShown = (sentences: readonly Sentence[], at: Speaking, days: Days = []): readonly View[] =>
+  sentences.map((one) => layout("stack", paragraph(spoken(one.words)), restsShown(one.rests, at, days)));
 
 /** That something was left out, and why, each reason once; and of a verdict, where one is stated instead. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -563,13 +596,16 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
   switch (result.is) {
     case "answer": {
       // An answer that an AI wrote has nothing of it. And whoever may see less than the run read is told that something was left
-      // out, and nothing more.
-      const { searched = { withheld: true } } = result;
-      const shown = spokenShown(result.sentences, at);
+      // out, and nothing more but what each sentence is that they still see.
+      const { searched = { withheld: true, notes: [] } } = result;
+      const { notes } = searched;
+      const days = "withheld" in searched ? [] : searched.days;
+      const shown = spokenShown(namedAlone(result.sentences, notes), at, days);
+      const papers = "withheld" in searched ? { differ: [], notes } : searched;
       return layout(
         "stack",
-        ...(shown.length === 0 ? [paragraph(none)] : "withheld" in searched ? shown : papersShown(shown, searched)),
-        "withheld" in searched ? null : searchedShown(searched),
+        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, result.sentences, papers)),
+        "withheld" in searched ? null : searchedShown(searched, (all) => spokenShown(all, at, days)),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null
           ? null

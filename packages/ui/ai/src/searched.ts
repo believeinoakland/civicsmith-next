@@ -2,23 +2,49 @@
 // and what was looked through. Civicsmith counted all of it; of an AI are only the words marked so.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AnswerSearched } from "@civicsmith/slice-answer-check";
+import type { AnswerSearched, AnswerSentence } from "@civicsmith/slice-answer-check";
 import { called, day, layout, paragraph, said, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
 
+type Notes = Pick<AnswerSearched, "differ" | "notes">;
+/** Where among its words the sentence at a place ends that was named, `null` where nothing stands behind it. */
+const endOf = (at: number, notes: Notes["notes"]): number | null =>
+  notes.flatMap((note) => (note.why === "with_next" && note.at === at ? [note.ends] : []))[0] ?? null;
+/** The sentences that were named, without what comes next in their papers: `papersShown` says that beneath each. */
+export const namedAlone = (all: readonly AnswerSentence[], notes: Notes["notes"]): readonly AnswerSentence[] =>
+  all.map((one, at) => {
+    const end = endOf(at, notes);
+    return end === null ? one : { ...one, words: one.words.slice(0, end) };
+  });
+
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They keep the papers' order, since
- *  a heading stands before its row. */
-export function papersShown(shown: readonly View[], { differ, notes }: AnswerSearched): readonly View[] {
+ *  a heading stands before its row. `all` are the same with all their words: what comes next in a paper and may change what the
+ *  sentence says stands right beneath it, always, and for what it is. */
+export function papersShown(
+  shown: readonly View[],
+  all: readonly AnswerSentence[],
+  { differ, notes }: Notes,
+): readonly View[] {
   const differs = said(differ.length === 1 ? "screen.assistant.paper-differs" : "screen.assistant.papers-differ");
   return shown.map((one, at) => {
     const beneath = [
       ...(differ.includes(at) ? [differs] : []),
       ...notes
-        .filter((note) => note.at === at)
+        .filter((note) => note.at === at && note.why !== "with_next")
         .map(({ why }) => said(codeWord("answer-check.answer-searched.notes.why", why))),
     ];
-    return beneath.length === 0 ? one : layout("stack", one, ...beneath.map((words) => layout("small", words)));
+    const end = endOf(at, notes);
+    const next = end === null ? null : (all[at]?.words.slice(end).trim() ?? null);
+    if (beneath.length === 0 && next === null) return one;
+    return layout(
+      "stack",
+      one,
+      ...beneath.map((words) => layout("small", words)),
+      next === null
+        ? null
+        : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
+    );
   });
 }
 
@@ -46,12 +72,30 @@ function notRead(given: AnswerSearched["notRead"]): readonly View[] {
   return [...(all.length === 0 ? [] : [layout("small", sentences(...all))]), ...(without === null ? [] : [without])];
 }
 
-/** The lines under the sentences. That all there is was read is said only where nothing at all stands against it; and what the
+/** What else stands under the number of a contract or case that the answer stands under, which may be for something else: below the
+ *  answer and beside none of its sentences, without a word that compares the two. */
+const alsoShown = (
+  also: AnswerSearched["also"],
+  drawn: (sentences: readonly AnswerSentence[]) => readonly View[],
+): readonly View[] =>
+  also.map(({ number, of, sentences: all, more }) =>
+    layout(
+      "stack",
+      paragraph(said({ key: codeWord("answer-check.answer-searched.also.of", of), values: { number } })),
+      ...drawn(all),
+      more === 0 ? null : layout("small", said({ key: "screen.assistant.also-unshown", values: { count: more } })),
+    ),
+  );
+
+/** The lines under the sentences; `drawn` shows sentences of papers as the answer's own are. That all there is was read is said only where nothing at all stands against it; and what the
  *  assistant never looks in is said always, in the same words, whether or not there is any. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function searchedShown(searched: AnswerSearched): View {
-  const { answers, notAnswered, counted, mayBeMore, read } = searched;
+export function searchedShown(
+  searched: AnswerSearched,
+  drawn: (sentences: readonly AnswerSentence[]) => readonly View[],
+): View {
+  const { answers, notAnswered, counted, mayBeMore, withoutDay, read } = searched;
   const unread = notRead(searched.notRead);
   const searchedFor = (byAi: boolean) => searched.words.flatMap((one) => (one.byAi === byAi ? [one.says] : []));
   return layout(
@@ -66,6 +110,8 @@ export function searchedShown(searched: AnswerSearched): View {
         mayBeMore ? said("screen.assistant.may-be-more") : null,
       ),
     ),
+    // A request that wasn't seen to be one was searched for as a question, and nothing was written.
+    answers === "none" ? paragraph(said("screen.assistant.ask-to-write")) : null,
     notAnswered.length === 0 ? null : paragraph(said("screen.assistant.nothing-found-for"), space, quoted(notAnswered)),
     counted === null
       ? null
@@ -76,12 +122,16 @@ export function searchedShown(searched: AnswerSearched): View {
             said({ key: "screen.assistant.days-counted", values: { days: counted.days } }),
           ),
         ),
+    ...alsoShown(searched.also, drawn),
     words("screen.assistant.searched-for", searchedFor(false)),
     words("screen.assistant.searched-by-ai", searchedFor(true)),
     layout(
       "small",
       sentences(
         said({ key: "screen.assistant.pages-read", values: { pages: read.pages, papers: read.papers } }),
+        withoutDay === null || withoutDay === 0
+          ? null
+          : said({ key: "screen.assistant.papers-dayless", values: { count: withoutDay } }),
         unread.length === 0 ? said("screen.assistant.all-read") : null,
       ),
     ),

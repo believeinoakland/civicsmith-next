@@ -19,7 +19,11 @@ const either =
     of.some((check) => check(value));
 
 const over = fields({ kind: oneOf("question", "project", "record"), item: orNull(text) });
-const before = listOf(fields({ by: oneOf("member", "assistant"), words: text, run: text }));
+const turn = { by: oneOf("member", "assistant"), words: text, run: text } as const;
+// A page from before quotes went along sends none.
+const before = listOf(
+  either(fields(turn), fields({ ...turn, quotes: listOf(fields({ document: text, quote: text })) })),
+);
 const is = oneOf;
 const asked: Check = either(
   fields({ is: is("ask"), words: text, before }),
