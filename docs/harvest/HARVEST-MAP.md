@@ -2225,6 +2225,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1363** [Two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed](rulings/1363.md). 1 January 2027, Bob
 - **1364** [The wizard "Set up and claim" names the choice as its page does: "Somewhere else"](rulings/1364.md). 1 January 2027, Bob
 - **1365** [Who stops being an administrator is told so, and so are the administrators who are left](rulings/1365.md). 1 January 2027, Bob
+- **1366** [What tells who a protected source is stays out of a lawyer's file, as in a newsroom](rulings/1366.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
