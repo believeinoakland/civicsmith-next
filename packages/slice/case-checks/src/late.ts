@@ -4,7 +4,7 @@ import { canonicalJson, type Instant, sha256 } from "@civicsmith/kernel-grammar"
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { LateDisclosure, LateDisclosures } from "@civicsmith/slice-docket-signing";
-import { type AcceptedWorkFacts, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
+import { type AcceptedWorkFacts, acceptedWork, type ImportedFindingRef, workNamed } from "@civicsmith/slice-import";
 import { editionAsSigned } from "@civicsmith/slice-publication";
 import { staleSince } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
@@ -113,7 +113,8 @@ async function ofAnother(
   stated: Stated,
 ): Promise<readonly Late[]> {
   const work = await acceptedWork(state.given.importing, ctx, ref);
-  if (!work.ok) return ["acceptance_ended"];
+  // Of an edition that was expunged nothing is left to accept, and nobody could end a To-do on it.
+  if (!work.ok) return [workNamed(state.given.importing, ref) === null ? null : "acceptance_ended"];
   const { openIssues, missing, caveats } = work.value;
   const issues = openIssues.filter(({ issue }) => !stated.openIssues.includes(issue as string));
   const said = new Set([...stated.missing, ...stated.unconfirmed]);
