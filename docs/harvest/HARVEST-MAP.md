@@ -2279,6 +2279,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1420** [Haiku is asked the next trial first, on the subscription; what it shows is mended, and only then is Opus asked](rulings/1420.md). 1 January 2027, Bob
 - **1421** [An AI may read whatever in the record isn't marked confidential, and a published case unless it is marked otherwise; the work done in a project kept from AI stays closed to it](rulings/1421.md). 1 January 2027, Bob
 - **1422** [A project that isn't hidden can be read by an AI, as can any other of the team's work](rulings/1422.md). 1 January 2027, Bob
+- **1423** [An AI sees what whoever it belongs to can see: a member's AI what the member can, a project's what the project can, the team's what the team can](rulings/1423.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 
