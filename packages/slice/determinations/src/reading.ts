@@ -41,6 +41,7 @@ import { saysOf } from "./saying.ts";
 import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
 import {
   actToCall,
+  actUntil,
   isActLost,
   isActOfAll,
   isActSeen,
@@ -52,7 +53,6 @@ import {
   readTold,
   standingShown,
   standingTold,
-  wentAt,
 } from "./standing.ts";
 import { State } from "./state.ts";
 import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
@@ -229,7 +229,7 @@ function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
  *  nothing is said of how it reads from then on. Where the record doesn't tell when, it wasn't. */
 function mayHaveTold({ eyes }: Showing, kept: DeterminationKept): boolean {
   if (actToCall(eyes, kept) !== "gone") return true;
-  const went = wentAt(eyes, kept);
+  const went = actUntil(eyes, kept);
   const { state, ctx } = eyes.act;
   return (
     went !== null &&

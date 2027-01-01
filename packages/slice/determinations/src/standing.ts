@@ -1,9 +1,8 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored.
-import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { expungedAt, originalsGone } from "@civicsmith/kernel-record";
-import { eventDateHeld, eventOf, knownBy } from "@civicsmith/substrate-time";
+import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { upwardMark } from "./above.ts";
 import { answersPinned, heldFor, isBroken, readFor } from "./answers.ts";
@@ -27,7 +26,7 @@ import {
 import { type Mark, mark } from "./moves.ts";
 import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { eventNow, isActWithdrawn, isOurs, knewEvent, normKey, withdrawnAt } from "./spelling.ts";
+import { eventNow, isActWithdrawn, isOurs, knewEvent, knewUntil, normKey, withdrawnAt } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { actKept } from "./words.ts";
 
@@ -127,6 +126,11 @@ const madeAt = (state: State, act: string): Instant => {
 /** Whether a call sees the event of a determination's act, as that was named when the determination was made. */
 export const isActSeen = ({ act: eyes }: Eyes, { event, act }: OfAct): boolean =>
   eyes.seesEvent(event, madeAt(eyes.state, act));
+/** The same as of the act of something else, whose event is the same one now: of one that the call had lost before the two
+ *  were joined it is no such act. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isActSeenAs = (eyes: Eyes, of: OfAct, other: string): boolean =>
+  isActSeen(eyes, of) && knewEvent(eyes.act, of.event, madeAt(eyes.state, of.act), other);
 /** Whether a call knew it so, whether or not it sees the event now. */
 const isActKnown = (eyes: Eyes, { event, act }: OfAct): boolean => knewEvent(eyes, event, madeAt(eyes.state, act));
 /** The record by what is open to all of a project. */
@@ -169,33 +173,24 @@ export function isActLost({ act: eyes }: Eyes, of: OfAct): boolean {
   const read = eventOf(eyes.state.given.time, eyes.ctx, eventNow(eyes.state, of.event));
   return !read.ok && read.code !== "when_stale";
 }
-/** When the last of the papers went by which a call knew that event, `null` where the record doesn't tell it of each, as not
- *  of one purged. Of a document it is when the file that it was read in gave way, though the document was held still and only
- *  removed later: by the first that did since the determination was made, so never later than it was. */
-export function wentAt({ act: { state, ctx } }: Eyes, { event, act }: OfAct): Instant | null {
-  const { time, record } = state.given;
-  const made = madeAt(state, act);
-  const since = Date.parse(made);
-  const went = (document: Id<string>): Instant | null => {
-    const file = originalsGone(record, document).find(({ at }) => Date.parse(at) > since);
-    return [file?.at, expungedAt(record, document)].flatMap((at) => at ?? []).sort()[0] ?? null;
-  };
-  const each = knownBy(time, ctx, event as Id<string>, made).map(
-    (papers) => papers.flatMap((one) => went(one) ?? []).sort()[0] ?? null,
-  );
-  return each.includes(null) ? null : (each.sort().at(-1) ?? null);
+/** Until when a call knew that event, which was withdrawn or is gone for it; `null` for any other, and where the record
+ *  doesn't tell when its papers went. */
+export function actUntil(eyes: Eyes, of: OfAct): Instant | null {
+  const became = actToCall(eyes, of);
+  if (became === "seen" || became === "unknown") return null;
+  const until = knewUntil(eyes.act, of.event, madeAt(eyes.state, of.act));
+  return typeof became === "object" ? (until ?? became.withdrawn) : until;
 }
 /** Whether a call is told of which act a determination is, and so in whose place it was made: not of one made since the
  *  act's event was withdrawn for it, or since the papers went by which it knew that, which only who sees another paper can
  *  have made. Where it isn't known when they went, it is told of the first of the line alone. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isActTold(eyes: Eyes, kept: OfAct & Pick<DeterminationKept, "supersedes">): boolean {
-  const [became, at] = [actToCall(eyes, kept), madeAt(eyes.state, kept.act)];
-  if (typeof became === "object") return at < became.withdrawn;
+  const became = actToCall(eyes, kept);
   // The whole record's own context is kept from nothing.
-  if (became !== "gone" || eyes.act.ctx === eyes.state.given.whole()) return true;
-  const went = wentAt(eyes, kept);
-  return went === null ? kept.supersedes === null : at < went;
+  if (became === "seen" || became === "unknown" || eyes.act.ctx === eyes.state.given.whole()) return true;
+  const until = actUntil(eyes, kept);
+  return until === null ? kept.supersedes === null : compareInstants(madeAt(eyes.state, kept.act), until) < 0;
 }
 /** Whether a call is told that a determination is of an act whose event was withdrawn for it, so that it makes nothing more
  *  of that one. One made since reads to it as to who never saw the event, and is acted on alike. */

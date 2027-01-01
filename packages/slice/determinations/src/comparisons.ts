@@ -21,7 +21,7 @@ import { type Tells, tellingTo } from "./free-words.ts";
 import { isGone } from "./gone.ts";
 import type { DeterminationKept, NormKept } from "./kept.ts";
 import { eventGone, notesOf, toldTo } from "./removed.ts";
-import { eventTold, normKey, officeNow, sameAct, tellsOfAct } from "./spelling.ts";
+import { eventTold, knewEvent, normKey, officeNow, sameAct, tellsOfAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
@@ -351,7 +351,10 @@ export function drawOn(
   const isAgain = inPlaceOf !== null && inPlaceOf.comparison === asked;
   if (isAgain && contentKept(state, ctx, asked) !== null) return accept(inPlaceOf.comparison);
   const seen = isAgain ? null : comparisonSeen(state, ctx, asked);
-  if (seen === null || seen.kept.project !== project || !sameAct(state, seen.kept, act))
+  // One of an act that the call had lost before its event was joined to this one is of another act to it.
+  const isOfAct =
+    seen !== null && sameAct(state, seen.kept, act) && knewEvent(eyes, seen.kept.event, seen.kept.at, act.event);
+  if (seen === null || seen.kept.project !== project || !isOfAct)
     return refuse("comparison_unknown", { items: [idOf(asked)] });
   const { proposal } = seen.kept;
   // Of one set aside both acts are kept.
