@@ -4,55 +4,143 @@ import type { DetailPlace, View } from "../contract.ts";
 import { isObj, isStr, type Raw } from "./checks.ts";
 import { contactFinder } from "./contacts.ts";
 
-/** The sign of an e-mail address, as an address of the web may write it too, once or again over. */
-const AT = /[@\uff20\ufe6b]|%(?:25){0,3}40/gi;
-/** What its name ends with, read back from the sign: no more than an address may have. */
-const NAME = /[\p{L}\p{N}%](?:[\p{L}\p{M}\p{N}.+_'’~%\u2010\u2011-]*[\p{L}\p{M}\p{N}._+\u2010\u2011-])?$/u;
+// ---- a text by its plain signs ----
+
+/** What shows nothing where it stands. */
+const HIDDEN = "(?:[\\p{Cf}\\p{Default_Ignorable_Code_Point}]|(?!\\s)\\p{Cc})+";
+/** What an address of the web writes a sign by, once or again over, as "@" by "%40" and "%2540": a sign of the keyboard
+ *  by one byte, any other by all that it has. */
+const ESCAPE = "%(?:25)*";
+const MORE = `${ESCAPE}[89abAB][\\da-fA-F]`;
+const ESCAPED = `${ESCAPE}(?:[fF][0-4](?:${MORE}){3}|[eE][\\da-fA-F](?:${MORE}){2}|[cCdD][\\da-fA-F]${MORE}|[\\da-fA-F]{2})`;
+/** What a layout writes for a sign of the keyboard: a hyphen or a dash, a point, and the signs of full width. */
+const LAID_OUT = "[\\u2010-\\u2013\\u2212\\ufe63\\u2024\\ufe52\\ufe6b\\uff01-\\uff5e]";
+const OTHERS = new RegExp(`${HIDDEN}|${ESCAPED}|${LAID_OUT}`, "gu");
+/** The same, and a line's end with the blanks about it, which parts a number's digits or a street's words as one sign. */
+const OTHERS_AND_ENDS = new RegExp(`${OTHERS.source}|[^\\S\\n]{1,9}\\n[^\\S\\n]{0,9}|\\n[^\\S\\n]{1,9}`, "gu");
+const IS_HIDDEN = new RegExp(`^${HIDDEN}$`, "u");
+
+/** The sign of the keyboard that another stands for, or the letter itself that an address of the web writes by its bytes;
+ *  `hidden` for one that shows nothing. */
+function plainSign(other: string, hidden: string): string {
+  let sign = other;
+  if (other.startsWith("%"))
+    try {
+      sign = decodeURIComponent(other.replace(/%(?:25)*(?=[\da-f]{2})/gi, "%"));
+    } catch {
+      // A byte of a letter in another way of writing them: which one it is changes nothing here.
+      sign = "ÿ";
+    }
+  if (IS_HIDDEN.test(sign)) return hidden;
+  return sign.includes("\n") ? "\n" : sign.normalize("NFKC").replace(/[\u2010-\u2013\u2212]/g, "-");
+}
+
+type Stretch = { readonly from: number; readonly to: number };
+/** A text in which each sign is a plain one, and where a stretch of it stands in the text as it is written. */
+type Plain = { readonly text: string; readonly written: (stretch: Stretch) => Stretch };
+/** The one form in which a text is looked through, so that what is looked for knows one way of writing each sign. */
+function plainText(written: string, others: RegExp, hidden: string): Plain {
+  // Each sign put anew: where it stands in the plain text, and where what it stands for did.
+  const put: { readonly at: number; readonly end: number; readonly from: number; readonly to: number }[] = [];
+  const parts: string[] = [];
+  let [read, at] = [0, 0];
+  for (const { 0: other, index } of written.matchAll(others)) {
+    const sign = plainSign(other, hidden);
+    parts.push(written.slice(read, index), sign);
+    at += index - read;
+    read = index + other.length;
+    put.push({ at, end: at + sign.length, from: index, to: read });
+    at += sign.length;
+  }
+  /** The last sign put anew that stands at a place or before it. */
+  const lastAt = (place: number) => {
+    let [low, high] = [0, put.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((put[middle]?.at ?? 0) <= place) low = middle + 1;
+      else high = middle;
+    }
+    return put[low - 1];
+  };
+  /** Where one character of the plain text stands as it is written. */
+  const one = (place: number): Stretch => {
+    const last = lastAt(place);
+    if (last !== undefined && place < last.end) return last;
+    const from = last === undefined ? place : last.to + place - last.end;
+    return { from, to: from + 1 };
+  };
+  return {
+    text: put.length === 0 ? written : parts.join("") + written.slice(read),
+    written: ({ from, to }) => ({ from: one(from).from, to: one(to - 1).to }),
+  };
+}
+
+// ---- an e-mail address ----
+
+/** What an address's name ends with, read back from its sign, and how far back that is read. */
+const NAME = /[\p{L}\p{N}%](?:[\p{L}\p{M}\p{N}.+_'’~%-]*[\p{L}\p{M}\p{N}.+_-])?$/u;
 const NAME_MOST = 64;
-/** A byte of a letter as an address of the web writes it, "b%C3%BCcher"; and a letter or a figure of a domain, or such. */
-const BYTE = "%(?:25){0,3}[89a-f][\\da-f]";
-const ONE = `(?:[\\p{L}\\p{N}]|${BYTE})`;
-/** A hyphen, which a layout may write by a sign of its own. */
-const HYPHEN = "\\u2010\\u2011-";
-const POINT = "(?:[.\\uff0e]|%(?:25){0,3}2e)";
+/** The end of a line, with the blanks about it. */
+const BREAK = "[^\\S\\n]{0,9}[\\n\\v\\f\\r\\u2028\\u2029]\\s{0,9}";
+const BREAK_LAST = new RegExp(`${BREAK}$`, "u");
+const LABEL = "[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}-]{0,62}";
 /** The last part of a domain, with no figure first: of one script, so that words run on to it in another are none of it. */
-const LAST = `(?:xn--[a-z\\d-]{1,58}[a-z\\d]|[a-z][a-z\\d]{1,62}|(?:(?![a-z])\\p{L}|${BYTE})(?:(?![a-z])[\\p{L}\\p{M}]|${BYTE}){1,62})`;
-/** What follows the sign: a domain of two parts at least. */
+const LAST = "(?:xn--[a-z\\d-]{1,58}[a-z\\d]|[a-z][a-z\\d]{1,62}|(?![a-z])\\p{L}(?:(?![a-z])[\\p{L}\\p{M}]){1,62})";
+/** What follows the sign: a domain of two parts at least. A line may end before it, within its first part and beside its
+ *  first point; after that, where a line ends the address may too. */
 const DOMAIN = new RegExp(
-  `(?:${ONE}(?:(?:${ONE}|[\\p{M}${HYPHEN}]){0,61}(?:${ONE}|\\p{M}))?${POINT}){1,126}${LAST}`,
+  `\\s{0,18}${LABEL}(?:${BREAK}${LABEL})?(?:${BREAK})?\\.(?:${BREAK})?(?:${LABEL}\\.){0,125}${LAST}`,
   "iuy",
 );
-/** What an address of the web writes another sign by, as "=" in "email%3Djane%40mail.example", or the sign of an address
- *  itself: none that a name may hold, nor a byte of a letter, as in "ren%C3%A9%40mail.example". */
-const BEFORE_NAME = /^.*%(?:25){0,3}(?:[01][\da-f]|2[0-4689acf]|3[a-f]|40|5[b-e]|60|7[b-d])/iu;
-/** A file's ending, which is no domain's: "from jane@mail.example.pdf". */
+/** A file's endings, which are no domain's: "from jane@mail.example.pdf", "tool@18.2.min.js". */
 const FILE =
-  /\.(?:pdf|docx?|xlsx?|pptx?|csv|tsv|txt|rtf|eml|msg|html?|xml|json|js|css|png|jpe?g|gif|svg|webp|heic|tiff?|tgz|gz|mp[34]|wav)$/i;
-/** What stands before a file's ending and is no domain: a finer screen's picture, "logo@2x", or a version, "tool@18.2.min". */
-const NO_DOMAIN = /^v?\d+(?:\.\d+)*x?(?:\.min)?$/i;
+  /(?:\.(?:pdf|docx?|xlsx?|pptx?|csv|tsv|txt|rtf|eml|msg|html?|xml|json|min|js|css|png|jpe?g|gif|svg|webp|heic|tiff?|tar|tgz|gz|mp[34]|wav))+$/i;
 
-const BREAK = "[^\\S\\n]{0,9}\\n\\s{0,9}";
-const PART = `[@\\uff20\\ufe6b][\\p{L}\\p{N}${HYPHEN}]{1,63}`;
-/** What an address is still read across: a sign that shows nothing, and the end of a line right after the address's sign,
- *  beside the first point of its domain, or after a hyphen before that. */
-const ACROSS = new RegExp(
-  `[\\u00ad\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u2069\\ufeff]+|(?=\\s)(?:(?<=[\\p{L}\\p{N}_][@\\uff20\\ufe6b])${BREAK}(?=[\\p{L}\\p{N}])|(?<=${PART}\\.)${BREAK}(?=\\p{L}{2})|(?<=${PART})${BREAK}(?=\\.\\p{L}{2})|(?<=${PART}(?<=[${HYPHEN}]))${BREAK}(?=[\\p{L}\\p{N}${HYPHEN}]{1,63}\\.\\p{L}{2}))`,
-  "gu",
-);
-/** A text without these, and where each of its characters stood. */
-function joined(text: string): { readonly text: string; readonly at: (place: number) => number } {
-  const parts = [...text.matchAll(ACROSS)];
-  if (parts.length === 0) return { text, at: (place) => place };
-  const places: number[] = [];
-  let [left, from] = ["", 0];
-  for (const to of [...parts, null]) {
-    const end = to?.index ?? text.length;
-    for (let place = from; place < end; place++) places.push(place);
-    left += text.slice(from, end);
-    from = end + (to?.[0].length ?? 0);
-  }
-  return { text: left, at: (place) => places[place] ?? text.length };
+/** The name that ends where an address's sign stands, and where it begins; "" for none. Before the end of a line only a
+ *  name that is no word, as "jane.doe" or "jane7": what follows another there is an account's, "Jane⏎@jane.example". */
+function nameBefore(before: string): { readonly name: string; readonly at: number } {
+  const line = before.replace(BREAK_LAST, "");
+  const { 0: name, index } = NAME.exec(line) ?? { 0: "", index: 0 };
+  const isName = line === before || /\p{L}(?:\p{N}|[.+_-]+[\p{L}\p{N}])/u.test(name);
+  return { name: isName ? name : "", at: index };
 }
+/** The domain that begins at a place, without a file's endings; "" for none. */
+function domainAt(text: string, at: number, isOfName: boolean): string {
+  const read = (from: string, place: number): string => {
+    DOMAIN.lastIndex = place;
+    return DOMAIN.exec(from)?.[0] ?? "";
+  };
+  const whole = read(text, at);
+  // ".zip" ends domains too, and a file's name more often.
+  const bare = (isOfName ? whole.replace(/(?<=\..*)\.zip$/i, "") : whole).replace(FILE, "");
+  return bare === whole ? whole : read(bare, 0);
+}
+/** Whether what stands before a sign names an account at a site, and no mailbox: "@jane@social.example". */
+const isHandle = (text: string, from: number): boolean =>
+  /(?:^|[^\p{L}\p{M}\p{N}])@$/u.test(text.slice(Math.max(0, from - 3), from));
+/** An address as the view writes one. */
+const asGiven = (address: string): string => address.replace(/\s+/g, "").normalize("NFKC").toLowerCase();
+
+/** Where a text has e-mail addresses, in order and apart, each with the address as it is written by itself. */
+function emailsIn(whole: string, isOfName: boolean): readonly (Stretch & { readonly address: string })[] {
+  if (!/[@%\uff20\ufe6b]/.test(whole)) return [];
+  const { text, written } = plainText(whole, OTHERS, "");
+  const found: (Stretch & { readonly address: string })[] = [];
+  let past = 0;
+  for (const { index } of text.matchAll(/@/g)) {
+    const start = Math.max(past, index - NAME_MOST);
+    const { name, at } = nameBefore(text.slice(start, index));
+    const from = start + at;
+    if (name === "" || isHandle(text, from)) continue;
+    const domain = domainAt(text, index + 1, isOfName);
+    if (domain === "") continue;
+    past = index + 1 + domain.length;
+    found.push({ ...written({ from, to: past }), address: asGiven(`${name}@${domain}`) });
+  }
+  return found;
+}
+
+// ---- whose it is ----
 
 const listOf = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isObj) : []);
 const hostOf = (address: unknown): string | null =>
@@ -71,7 +159,7 @@ function ownJudge(view: View): (address: string) => boolean {
     ...listOf(view?.systems).flatMap((one) => (Array.isArray(one.hosts) ? one.hosts : [])),
   ];
   const domains = new Set(hosts.filter(isStr).map((one: string) => one.toLowerCase().replace(/^www\./, "")));
-  const given = new Set(contacts.flatMap(({ how, value }) => (how === "email" ? [String(value).toLowerCase()] : [])));
+  const given = new Set(contacts.flatMap(({ how, value }) => (how === "email" ? [asGiven(String(value))] : [])));
   const isOwnDomain = (domain: string): boolean => {
     const parts = domain.split(".");
     return parts.some((_, at) => domains.has(parts.slice(at).join(".")));
@@ -79,37 +167,22 @@ function ownJudge(view: View): (address: string) => boolean {
   return (address) => given.has(address) || isOwnDomain(address.slice(address.indexOf("@") + 1));
 }
 
-/** Whether what stands before a sign names an account at a site, and no mailbox: "@jane@social.example". */
-const isHandle = (text: string, from: number): boolean =>
-  /(?:^|[^\p{L}\p{M}\p{N}])(?:@|%(?:25){0,3}40)$/u.test(text.slice(Math.max(0, from - 12), from));
+// ---- all that is found ----
 
-/** A part of an address by the signs that the view writes. */
-const plain = (part: string): string =>
-  part
-    .replace(/%(?:25){0,3}2e/gi, ".")
-    .normalize("NFKC")
-    .replace(/\u2010/g, "-");
-
-/** Where a text has e-mail addresses, in order and apart, each with the address as it is written by itself. */
-function emailsIn(whole: string, isOfName: boolean) {
-  const found: { readonly from: number; readonly to: number; readonly address: string }[] = [];
-  const { text, at } = joined(whole);
-  let past = 0;
-  for (const sign of text.matchAll(AT)) {
-    const [before = ""] = NAME.exec(text.slice(Math.max(past, sign.index - NAME_MOST), sign.index)) ?? [];
-    const name = before.replace(BEFORE_NAME, "");
-    DOMAIN.lastIndex = sign.index + sign[0].length;
-    const [written] = DOMAIN.exec(text) ?? [];
-    const from = sign.index - name.length;
-    if (name === "" || written === undefined || isHandle(text, from)) continue;
-    const isFile = FILE.test(written);
-    // ".zip" ends domains too, and a file's name more often.
-    const domain = written.replace(isFile ? FILE : isOfName ? /(?<=\..*)\.zip$/i : /(?!)/, "");
-    if (isFile && (NO_DOMAIN.test(domain) || !plain(domain).includes("."))) continue;
-    past = DOMAIN.lastIndex - (written.length - domain.length);
-    found.push({ from: at(from), to: at(past - 1) + 1, address: `${plain(name)}@${plain(domain)}`.toLowerCase() });
+/** The telephone numbers and street addresses of a text by its plain signs, in order and apart. What shows nothing may
+ *  stand between two numbers or words, or within one, so a text that has any is read both ways. */
+function contactsIn(whole: string, look: (text: string) => readonly DetailPlace[]): readonly DetailPlace[] {
+  const [within, between] = [plainText(whole, OTHERS_AND_ENDS, ""), plainText(whole, OTHERS_AND_ENDS, " ")];
+  const found = (within.text === between.text ? [within] : [within, between])
+    .flatMap(({ text, written }) => look(text).map((one) => ({ is: one.is, ...written(one) })))
+    .sort((a, b) => a.from - b.from);
+  const apart: DetailPlace[] = [];
+  for (const one of found) {
+    const last = apart.at(-1);
+    if (last === undefined || one.from >= last.to) apart.push(one);
+    else if (one.to > last.to) apart[apart.length - 1] = { ...last, to: one.to };
   }
-  return found;
+  return apart;
 }
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -118,12 +191,15 @@ export function detailFinder(view: View, of?: "name"): (text: string) => readonl
   const isOwn = ownJudge(view);
   return (text) => {
     const emails = emailsIn(text, of === "name");
-    const contact = contacts.in(text);
+    const contact = contactsIn(text, contacts.in);
     if (emails.length === 0) return contact;
     // Figures within an address are of it, and go by whose that is; what only reaches into one is of itself up to there.
+    let next = 0;
     const apart = contact.flatMap((one) => {
-      const met = emails.find(({ from, to }) => one.to > from && one.from < to);
-      if (met === undefined) return [one];
+      // Both stand in order, so no address that a number stands after is looked at again.
+      while ((emails[next]?.to ?? one.to) <= one.from) next++;
+      const met = emails[next];
+      if (met === undefined || met.from >= one.to) return [one];
       if (one.from < met.from) return [{ ...one, to: met.from }];
       return one.to > met.to ? [{ ...one, from: met.to }] : [];
     });

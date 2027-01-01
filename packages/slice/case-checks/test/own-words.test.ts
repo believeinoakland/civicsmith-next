@@ -17,6 +17,23 @@ const FACTS = {
     { is: "document", sha256: PAPER, title: "a title" },
     { is: "observation", sha256: ACCOUNT, title: null },
   ],
+  determinations: [
+    {
+      rules: [
+        {
+          words: "the rule's",
+          answers: [
+            {
+              laid: [
+                { shows: { passage: { document: PAPER }, words: "read" } },
+                { shows: { passage: { document: ACCOUNT }, words: "told" } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
   contradictions: [
     {
       publisherSays: "says",
@@ -40,8 +57,10 @@ const put = (facts: object): readonly string[] => {
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a claim, its question and grounds, an account quoted and a side that repeats a claim are put, and no document's words", () => {
   const all = put(FACTS);
-  for (const own of ["claims", "asks", "would show", "grounds", "account", "says"]) assert.ok(all.includes(own), own);
-  for (const other of ["paper", "other paper", "a title", PAPER]) assert.ok(!all.includes(other), other);
+  for (const own of ["claims", "asks", "would show", "grounds", "account", "told", "says"])
+    assert.ok(all.includes(own), own);
+  for (const other of ["paper", "read", "the rule's", "other paper", "a title", PAPER])
+    assert.ok(!all.includes(other), other);
   const as = (text: string) => `<${text}>`;
   const [one] = ownWordsPut(FACTS as unknown as Given, as).contradictions ?? [];
   assert.deepEqual(

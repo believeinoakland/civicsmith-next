@@ -23,7 +23,7 @@ test("an e-mail address is found beside a street and a telephone number, each as
   assert.deepEqual(foundIn("mailto:jane@mail.example?subject=pier"), [["email", "jane@mail.example"]]);
   for (const none of ["the 5 members @ noon", "logo@2x.png", "https://social.example/@jane.doe", "tool@1.2.3", "a@b"])
     assert.deepEqual(foundIn(none), [], none);
-  for (const none of ["@jane@social.example", "https://files.example/tool@18.min.js", "scan@300dpi.pdf"])
+  for (const none of ["@jane@social.example", "https://files.example/tool@18.min.js", "tool@18.2.0-beta.js"])
     assert.deepEqual(foundIn(none), [], none);
   // Whoever takes words from a source goes by the other finder, which doesn't know them.
   assert.deepEqual(contactFinder(view).in("jane@mail.example"), []);
@@ -37,8 +37,19 @@ test("one in another script, or broken over a line, is found whole, and nothing 
     assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
   for (const one of ["jane@free-\nspeech.example", "jane@free\u2011speech.example", "jane@ma\u200eil.example"])
     assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
+  for (const one of ["jane.doe\n@mail.example", "jane@mai\r\nl.example", "j%61ne\uff20mail%EF%BC%8Eexample"])
+    assert.deepEqual(foundIn(`Ask ${one}, she said.`), [["email", one]], one);
   assert.deepEqual(foundIn("Ask jane@mail.example.\nThe board met."), [["email", "jane@mail.example"]]);
   assert.deepEqual(foundIn("Ask harbour.ward@port-ellery.\nexample."), []);
+  assert.deepEqual(foundIn("Jane Doe\n@jane.example"), []);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("a street and a telephone number are found over signs that show nothing, a line's end and those of a web address", () => {
+  for (const one of ["412 El\u00adm Street", "412\u200bElm Street", "412%20Elm%20Street", "412 Elm  \r\n  Street"])
+    assert.deepEqual(foundIn(`From ${one}, she said.`), [["street_address", one]], one);
+  for (const one of ["510-\u202c555-0134", "510-555-01\u00ad34", "510-\r\n555-0134", "510%2D555%2D0134"])
+    assert.deepEqual(foundIn(`Call ${one}, she said.`), [["phone", one]], one);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -74,7 +85,8 @@ test("one is found in a file's name and in an address of the web, and its file's
     "https://files.example/inbox?from=jane%40%D0%BF%D0%BE%D1%87%D1%82%D0%B0.%D1%80%D1%84",
   ])
     assert.deepEqual(isIn(name), ["email"], name);
-  assert.deepEqual(isIn("Letter to harbour.ward@port-ellery.example.pdf"), []);
+  for (const own of ["harbour.ward@port-ellery.example.pdf", "harbour.ward@port-ellery.example-signed.docx.pdf"])
+    assert.deepEqual(isIn(`Letter to ${own}`), [], own);
   assert.deepEqual(isIn("https://social.example/share?with=%40jane%40other.example"), []);
   assert.deepEqual(isIn("412-Elm-Street.pdf"), ["street_address"]);
 });
