@@ -3,6 +3,5 @@ nsy37vbmy
 n018fy9zm
 n91gdnxsc
 n26qmsaj9
-# only with left.md's line in slice/assistant (without it an AI's words in proposals still follow no document):
 nc0b68374
 ngvrbg75w

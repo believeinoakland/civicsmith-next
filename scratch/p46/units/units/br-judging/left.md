@@ -1,0 +1,23 @@
+# br-judging: for whoever lands it
+Branch claude/br-judging. **The base for the next landing, br-signed and br-case-links joined: 13156572a3.** Head 5de4f26e26ab711c2f1adb1f73432ddd8ae67a9f. origin/main has nothing that the branch lacks. Nobody but the writer has read 5de4f26e26ab711c2f1adb1f73432ddd8ae67a9f.
+
+**Contracts changed:** found/recognisers, slice/case-judging (93,373 bytes), slice/case-check-forms (types alone), slice/review-copies, tool/case-checker. **Code alone:** found/jurisdictions, slice/case-signing, slice/case-checks (one comment), edge/words, ui/case. slice/case-facts wasn't touched. New dependencies: slice/case-judging on found/recognisers, ui/case on found/rule-questions; lockfile by hand, a frozen install passes.
+
+**Who must act:** nobody has to.
+- found/recognisers `DateMatched`: a month and its year with `date: null` after a thing's number. All who read it take `null` already (design.md, 1).
+- slice/case-judging `CheckFault.said`, `StatedFault.words`: whoever shows a fault to somebody outside leaves `said` out (slice/review-copies does).
+- slice/case-signing told `words` of any fault as words that accuse; it now does so for `words_accuse` alone.
+
+**Ran:** found/recognisers numbered, slice/case-judging which-words, ui/case which-words, each once, passed the first time. Types of all changed packages, slice/case-preparation, slice/publication, ui/published and app/plane green; biome and parse.mjs clean. No needless run.
+**Mended by reading, unrun:** slice/case-judging rules.test.ts (the fault of a piece has its words) and support.ts (`faultsOf` leaves `said` out).
+**Suites due, lowest first:** found/jurisdictions, found/recognisers, slice/case-judging, slice/case-check-forms, slice/review-copies, slice/case-checks, slice/case-signing, tool/case-checker, edge/words, ui/case; what rests on the changed contracts, by the gate.
+
+**Meeting other branches:** claude/br-cure-why changes slice/case-check-forms contract.ts and edge/words outcome-screens.ts too, in other places. Port B: in tool/case-checker specification.ts I added one paragraph, before "The last two checks of the first table"; codes/slice-case-judging.ts is untouched.
+
+## Not done
+- Part 4 is Port B's.
+- No case asks that a reader outside isn't told the word (slice/review-copies copy.ts, `missingFor`, three lines): read them as you land.
+- Only the first such word of a text is told, as `SentenceFault` always did; the next shows once that is mended.
+- "Page 14 December 2026" or "Order 14 December 2026", where somebody meant a date, now gives no day. That is undetermined and never wrong.
+- A name that ends one line with a bare number, a month and a year beginning the next reads as a day: a heading over its date looks the same.
+- `package-keys` says that packages/slice/filings isn't up to date; it stood so before.
