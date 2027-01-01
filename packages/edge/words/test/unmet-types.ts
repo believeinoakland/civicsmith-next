@@ -1545,7 +1545,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["NormAnswersConsumer"],
     between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
     // What a question takes: the form is drawn by it, in the words of whoever draws it.
-    // Why nobody may say how a paper was handed over: `ui/matter` says each in a sentence of its screen.
+    // Why nobody may say how a paper was handed over: `ui/matter` says each in a sentence of its screen. Why a day said
+    // can't be: the sentences of `handing_unsaid` and of the refusal say both.
     shape: ["QuestionForm", "HandedShown"],
   },
   "slice/determinations": {

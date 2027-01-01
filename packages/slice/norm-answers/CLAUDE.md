@@ -50,7 +50,7 @@ Rules a change must keep.
 | the noting, the history, the feed, the mark                                                     | `note`, `markOf` (`noted.ts`)                                           |
 | what the copy finds itself of a reason to leave out, and what a refusal tells of it             | `leaving.ts`                                                            |
 | the other sums of money in a document, and what they are                                        | `sums.ts`                                                               |
-| who handed a paper of the keeper's to the team, and who agreed                                  | `handed.ts`                                                             |
+| who handed a paper of the keeper's to the team, who agreed, and whether the day said can be     | `handed.ts`                                                             |
 | what may be stated outside the team                                                             | `statement.ts`: the same working over a `State` narrowed to what may go |
 | which documents went for good                                                                   | `gone.ts`                                                               |
 | does a call see something by which a rule stood otherwise than to the project's own papers      | `told-otherwise.ts`, in two sights, beside every outcome                |

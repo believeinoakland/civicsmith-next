@@ -116,6 +116,7 @@
 // | whoever said it takes that back, or says another; the words are expunged | the paper counts for nothing until both are given anew |
 // | the second takes theirs back | wait for a second member again |
 // | the document's file is another | fall, both |
+// | the paper gives a later day as its own, where the words for that are pointed at only now, or others are | count for nothing, and nobody can agree to them, while that is so (`HandedShown.cannotBe`); they stand, and count again by themselves once it isn't |
 // | the document is gone for good | go with it; that they were given, by whom and when, stays |
 // | the document is limited to other projects | count for nothing here, and are told to nobody who isn't told of it |
 // | a member who gave one leaves, or the team shrinks to one | stand; any member who may act can take back a word of one who left |
@@ -629,7 +630,11 @@ export type ReadsAs =
 /** What is said of how a paper laid as the keeper's writing reached the team (rule: a paper that an office handed over):
  *  from whom and on what day, by which member and when; who agreed; and what the caller may do there now: say so, or
  *  another; agree; and take back each of these words by its act. `known` is the office that is said to have given it
- *  already, `null` for none. `closed`, why nobody may say or agree: a person gave it
+ *  already, `null` for none. `cannotBe`, why the paper can't have been handed over on the day said, for which both words
+ *  count for nothing while that is so, `null` where it can: the day lies before the paper's own (`before_its_day`), which
+ *  `day` tells where the call reads the words that give it; or after the one on which its copy came in (`after_it_came`),
+ *  which isn't told here. What ends it is another word with the right day, or the paper laid anew with its own day pointed
+ *  at rightly. `closed`, why nobody may say or agree: a person gave it
  *  whom the team doesn't name, or the team is of one. Whoever may not see what the paper was made from is asked as
  *  though nothing were hidden; what they say of one that such a person gave still counts nowhere outside the team
  *  (`mayTell`). */
@@ -638,6 +643,7 @@ export type HandedShown = {
   readonly said: (HandedWord & { readonly from: AnswerWritten; readonly on: string }) | null;
   readonly agreed: HandedWord | null;
   readonly known: string | null;
+  readonly cannotBe: { readonly why: "before_its_day" | "after_it_came"; readonly day: string | null } | null;
   readonly maySay: boolean;
   readonly mayAgree: boolean;
   readonly mayTakeBack: readonly AnswerActId[];
@@ -876,8 +882,9 @@ export type HandedSaidAlready = "handed_said_already";
 /** What is given as whom it came from is the handle of a member. */
 // canon:hpw9ba — The capturing member is never recorded as the source
 export type HandedByMember = "handed_by_member";
-/** What is given as the day is no whole day, or a later one than that on which the copy came in, or an earlier one than the
- *  paper's own, where the words that give this were pointed at. */
+/** The day on which the paper is said to have been handed over is no whole day, or a later one than that on which the copy
+ *  came in, or an earlier one than the paper's own, where the words that give this were pointed at. It tells the day said
+ *  (`value`), and the paper's own (`earliest`) where that is why and the call reads the words that give it. */
 export type HandedDayRefused = "handed_day_refused";
 /** The word named doesn't stand there now: it was changed or taken back, or the paper's file is another. */
 export type HandedChanged = "handed_changed";
@@ -900,13 +907,13 @@ export const sayHanded: Op<
   "authored"
 > = ops.sayHanded;
 /** Takes such a paper and the act of the very word agreed to, and records that the member has looked at the paper and
- *  agrees. Rung: reversible. */
+ *  agrees. A word whose day can't be, as the paper's own day is known now, is refused. Rung: reversible. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export const agreeHanded: Op<
   ActAndNorm & { readonly document: string; readonly word: string },
   { readonly norm: NormRead },
   | (ActRefused | HandedNotAsked | HandedFetched | HandedSourceUnnamed)
-  | (HandedChanged | HandedOwnWord | HandedAgreedAlready),
+  | (HandedChanged | HandedDayRefused | HandedOwnWord | HandedAgreedAlready),
   "authored"
 > = ops.agreeHanded;
 /** Takes a paper and the act of a word given on it, either of the two, and takes that word back: the member's own, or that
