@@ -21,6 +21,7 @@ import {
 } from "@civicsmith/found-ai-jobs";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { Transaction } from "@civicsmith/kernel-store";
 import {
   type AnswerSearched,
   type AnswerSentence,
@@ -31,10 +32,9 @@ import {
 import type { Within } from "@civicsmith/slice-find";
 import { refusedEnd } from "./choosing.ts";
 import type { AtWork, Came } from "./composed.ts";
-import { comes, stillAt } from "./entering.ts";
+import { comes, enters, stillAt } from "./entering.ts";
 import { mayStillHave, readingsOf, restsOf } from "./read.ts";
 import { Moved, recordLooks } from "./record-looks.ts";
-import { answersOf } from "./runs.ts";
 import { type Hit, keyOf, type PaperRead, type Room, type Searched, searchedFor } from "./searching.ts";
 import { type Further, type Left, searchedFurther } from "./searching-further.ts";
 import { leftOf } from "./spent.ts";
@@ -59,6 +59,8 @@ export type Exchange = {
   readonly stage: "first" | "words" | "search" | "more";
   readonly papers: readonly RecordPaper[];
   readonly state: Stands | null;
+  /** The message that was last given out, by its id. A reply is read against that one alone. */
+  readonly sent: string | null;
   readonly looked: LookedThrough;
   readonly left: Left | null;
   readonly words: readonly string[];
@@ -123,6 +125,15 @@ export function messageOf(state: State, run: AtWork): { readonly message: Messag
   const message = now === null ? null : next(now.job, now.stands);
   if (now === null || message === null) throw new TypeError("assistant: no message of the exchange waits");
   return { message, made: now.stands.made };
+}
+
+/** Keeps which message a step is given out with, and answers by which versions that is made. It stands with the papers, since its id
+ *  is made of their words, and goes with them. */
+export function givesOut(state: State, tx: Transaction, run: AtWork): string {
+  const { message, made } = messageOf(state, run);
+  const kept = wordsOf(state, run, run.work.answer, "exchange");
+  if (kept !== null) putWords(tx, run, run.work.answer, "exchange", { ...kept, sent: message.id });
+  return made;
 }
 
 // ---- the search ----
@@ -224,6 +235,8 @@ async function looksFurther(
     if (error instanceof Moved) return "halted";
     throw error;
   }
+  // Where a look was refused, it may be that the run may go on no more, or that something it read went.
+  if ((await enters(state, held, step, true)) === null) return "halted";
   const found = papersOf(further.papers);
   const looked = lookedFurther(kept.looked, further, [...papers, ...found]);
   if (found.length === 0) {
@@ -231,7 +244,7 @@ async function looksFurther(
     return { came: "done", writes: (tx) => putWords(tx, run, answer, "result", result) };
   }
   const more: Exchange = {
-    ...{ stage: "more", state: null, looked, left: null, words: [], first: kept.first },
+    ...{ stage: "more", state: null, sent: null, looked, left: null, words: [], first: kept.first },
     papers: [
       ...named.map((paper) => ({ ...paper, pages: found.find(({ id }) => id === paper.id)?.pages ?? [] })),
       ...found.filter(({ id }) => !named.some((paper) => paper.id === id)),
@@ -265,7 +278,7 @@ export async function prepares(
         state,
         held,
         { ctx, run },
-        { ...kept, stage: "words", first: { came, papers: kept.papers } },
+        { ...kept, stage: "words", sent: null, first: { came, papers: kept.papers } },
         result,
       );
     return { came: "done", writes: (tx) => putWords(tx, run, answer, "result", result) };
@@ -282,6 +295,8 @@ export async function prepares(
     const now = stillAt(state, held, step);
     if (now === null) return "halted";
     if (!searched.ok) {
+      // What refused it may be that the run may go on no more, or that something it read went: that is told as it always is.
+      if ((await enters(state, held, step, true)) === null) return "halted";
       const { short } = now.work;
       const end = short === null ? refusedEnd(searched.code, null) : ({ end: { why: "bound", ...short } } as const);
       await comes(state, ctx, held, step, end);
@@ -289,7 +304,7 @@ export async function prepares(
     }
     const papers = papersOf(searched.papers);
     const exchange: Exchange = {
-      ...{ stage: "first", papers, state: null, looked: lookedThrough(searched, papers) },
+      ...{ stage: "first", papers, state: null, sent: null, looked: lookedThrough(searched, papers) },
       ...{ left: leftBy(searched), words: [], first: null },
     };
     return keeps(state, held, { ctx, run }, exchange);
@@ -306,9 +321,8 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
   const again: Came = { came: "sent_back", writes: () => undefined };
   if (kept === null || now === null) return again;
   const message = next(now.job, now.stands);
-  // What another release asked isn't what would be asked now, so the reply to it says nothing of this message.
-  const told = answersOf(state, run).find((one) => one.answer === answer)?.instructions ?? null;
-  if (message === null || told !== now.stands.made) return again;
+  // What another release asked may not be what would be asked now, and its reply would name other lines than these.
+  if (message === null || kept.sent !== message.id) return again;
   const reply = typeof given === "string" ? given : given === null ? "" : JSON.stringify(given);
   const after = take(now.job, now.stands, message.id, reply);
   if (kept.stage === "words") {
@@ -320,6 +334,7 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
       ...kept,
       stage: "search",
       state: null,
+      sent: null,
       words: words.filter((one) => isShown(state, run, one)),
     };
     return { came: "sent_back", writes: (tx) => putWords(tx, run, answer, "exchange", on) };
@@ -333,7 +348,7 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
     came: isOver && !looksOn ? "done" : "sent_back",
     writes: (tx) => {
       const on: Exchange = looksOn
-        ? { ...kept, stage: "words", state: null, first: { came, papers: kept.papers } }
+        ? { ...kept, stage: "words", state: null, sent: null, first: { came, papers: kept.papers } }
         : { ...kept, state: after };
       putWords(tx, run, answer, "exchange", on);
       // Until the second answer is whole the first one stands, whatever stops the run.
@@ -358,7 +373,10 @@ const quoting = (paper: string, address: string, quote: string): AnswerSentence 
 /** What the program knows of a sentence that may be taken for more than it is. */
 function noteOf(text: string): AnswerSearched["notes"][number]["why"] | null {
   if (/\?["'”’)\]\s]*$/u.test(text)) return "asks";
-  return /\S(?:\t| \| | {3,})\s*\S/u.test(text) ? "table_row" : null;
+  // The mark of a list's item is no cell.
+  const words = text.replace(/^\s*(?:\(?[\p{L}\d]{1,4}[.)]|[•*▪‣-])\s+/u, "");
+  // Between two pieces of a row stands a tab or a bar; spaces alone stand in a filled line too.
+  return /\S(?:\t| \| )\s*\S/u.test(words) ? "table_row" : null;
 }
 
 /** What the replies so far came to. */
@@ -436,7 +454,8 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
       // Without one of its sentences nobody can tell how far the others answer, nor what days lie between them.
       answers: isAll ? came.answers : null,
       notAnswered: isAll ? came.notAnswered : [],
-      differ: came.differ.flatMap((at) => places[at] ?? []),
+      // One that is left of two that differ would tell of the other.
+      differ: isAll ? came.differ : [],
       notes: came.sentences.flatMap(({ text }, n) => {
         const [at, why] = [places[n] ?? null, noteOf(text)];
         return at === null || why === null ? [] : [{ at, why }];
