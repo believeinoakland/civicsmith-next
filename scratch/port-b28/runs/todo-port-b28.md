@@ -126,3 +126,7 @@
 - 13:08 OLD-LOW joined (one sure failure mended, analysis fence). Left: keepers' second reader, last mender + its reader, old-ui.
 - 13:11 OLD-UI: nothing untrue. Drafting the handover (tree sm-b28-handover).
 - 13:14 LAST MENDS BUILT a39730f678, READER going. Handover page + PROMPT-PORT-B29.md drafted (@HOUR@ @JOINT@ @COUNT@; list.md to write).
+- 13:15 KEEPERS joined 9b0bc24895 (b3cf71f2d1 read by me; THIRD READER going for b3cf71f2d1 cd7c45a49e 249da9dcf6). Types over all running on the joint: /tmp/claude-0/s/104716231331/scratchpad/types-joint.log. TO DO: owed lines understanding + organisation-forms; notice forceBehind; Port: hearsLine.
+- 13:21 THIRD READING sound, its mend 35bd5be490 (calendar) to join when the types run ends. Raised: obligations standsOn (forceBehind, BEFORE the joining screen lands), time eventIdsSeen (purged limits).
+- 13:21 Types over all GREEN at 9b0bc24895 (0 failed); 35bd5be490 joined since. Left: last mends' reader; DESCRIPTION UPDATER going.
+- 13:24 JOINT WHOLE: bfe1d6dd69 (all units, last mends read; biome, keys, dry run clean; types run types-joint2.log). Left: description updater -> Arch (for-arch.md), Port told the head, handover PR, #29.
