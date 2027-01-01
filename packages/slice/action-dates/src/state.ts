@@ -11,7 +11,7 @@
 // | How a date is kept: open, met or waived | the last settling in `deed`, read by `held.ts` |
 // | When a date is due | `dueOf` (`stands.ts`), at each read, by `substrate/calendar` |
 // | What a call is told of when a date is due | `dueSeen` (`stands.ts`) |
-// | Whether the day of a date is missing from the words cited for it, by the text now, else by `day_missing` of `clock` | `isUnfound` (`stands.ts`), asked by `Eyes` once for each date |
+// | Whether the day of a date is missing from the words cited for it, by the text now, else by what was kept: `day_read`, else `day_missing` of `clock` | `isUnfound` (`stands.ts`), asked by `Eyes` once for each date |
 // | How a date stands | the table of `stands.ts` |
 // | Which adopted duty tells of a date | `teller` (`teller.ts`) |
 // | How a reminder stands | the table of `reminders.ts` |
