@@ -11,13 +11,16 @@ export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a side on an amount that its passage doesn't have says so, and one that has it, or of which that can't be told, doesn't":
     async (state, env) => {
-      const w = await world(state, env);
       const has: Readonly<Record<string, boolean | null>> = { "90000": false, "9000": true };
-      const reader = registerFigureReader(w.money, async (_ctx, _passage, { figure }) => ({
-        amount: "value" in figure ? (has[figure.value] ?? null) : null,
-        period: null,
-      }));
-      value(reader);
+      // Before the world runs: once anything was asked of money, it takes no reader.
+      const first = ({ money }: C.ContradictionStart) =>
+        void value(
+          registerFigureReader(money, async (_ctx, _passage, { figure }) => ({
+            amount: "value" in figure ? (has[figure.value] ?? null) : null,
+            period: null,
+          })),
+        );
+      const w = await world(state, env, { first });
       const office = await w.entity("office", "HARBOR-7");
       const paper = async (text: string, figure: string) => ({
         amount: await w.paid(await w.read(text), figure, office, office),
