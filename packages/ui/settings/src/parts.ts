@@ -158,5 +158,6 @@ export const handed = (
     paragraph(...says),
     toKeep({
       text: `${(identity.is === "read" ? identity.value.origin : null) ?? globalThis.location?.origin ?? ""}${handedAddress(link, secret)}`,
+      once: true,
     }),
   );

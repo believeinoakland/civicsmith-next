@@ -1,5 +1,6 @@
 // What this screen reads and remembers, and which reading of the question stands before the member.
 
+import { askPersons, type Chosen } from "@civicsmith/ui-apart";
 import {
   type Address,
   type Arguments,
@@ -105,8 +106,9 @@ export type Reads = {
   readonly weighed: Naming<Answer<"weighSideBySide">>;
   /** The member's own private notes, by which they alone see which became a hunch. */
   readonly notes: Answer<"notes">;
-  /** The persons in no public role whom the words a member is writing name. */
-  readonly persons: Answer<"personsNamed">;
+  /** The persons in no public role whom the words a member is writing name, each with what tells them
+   *  from another of their name. */
+  readonly persons: { readonly given: Answer<"personsNamed">; readonly each: readonly Reading<Chosen>[] };
   /** What moved under it, and under every question the team or the project concluded. */
   readonly moved: Naming<Answer<"reevaluationOf">>;
   readonly movedElsewhere: Naming<Answer<"reevaluations">>;
@@ -631,7 +633,7 @@ export const removedKnown = ({ given, each: read }: Naming<Answer<"questionHisto
 const FEW = 50;
 /** What is asked of the thinking around a question: its hunches, what relies on it, what moved under it and the work
  *  toward it. */
-function around(question: string, project: string | null, memory: Memory): Asked {
+function around(question: string, project: string | null, memory: Memory, now: () => number): Asked {
   const { beside, besideTurned, elsewhere, persons, alike, takenBack } = memory;
   const page = (list: Onward) => ({ after: pageAt(onwardIn(memory, list)), limit: MANY });
   const open = (list: Onward) => ({ question, request: null, ...page(list) });
@@ -669,10 +671,10 @@ function around(question: string, project: string | null, memory: Memory): Asked
       ),
     }),
     ...(persons !== null && {
-      persons: look(OPS.personsNamed, {
-        text: persons.words,
-        subjects: persons.also.map((entity) => ({ entity })),
-      }),
+      persons: askPersons(
+        look(OPS.personsNamed, { text: persons.words, subjects: persons.also.map((entity) => ({ entity })) }),
+        now,
+      ),
     }),
     moved: withNames("moved", look(OPS.reevaluationOf, { question })),
     ...(elsewhere !== null && {
@@ -709,7 +711,7 @@ const versionAsk = (question: string, address: string, every: boolean, project: 
     wantedIn(basis, every, claimsOf(question, address, project)).map(({ ask }) => ask),
   );
 
-export function asks(address: Address, memory: Memory): Asked {
+export function asks(address: Address, memory: Memory, now: () => number): Asked {
   const question = address.subject ?? "";
   const project = address.within;
   const { reading, every, without, turned } = memory;
@@ -723,7 +725,7 @@ export function asks(address: Address, memory: Memory): Asked {
   return {
     ...toCite(memory),
     ...into(question, memory),
-    ...around(question, project, memory),
+    ...around(question, project, memory, now),
     askedWork: askAsked({ kind: "question", id: question }, memory.askedWork),
     ...(memory.concluding.version !== null && {
       concludingOn: version(memory.concluding.version),

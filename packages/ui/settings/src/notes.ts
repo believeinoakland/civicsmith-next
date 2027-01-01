@@ -1,6 +1,7 @@
 // A member's private notes: writing one, those kept, and what became of them.
 
 import type { Note } from "@civicsmith/slice-understanding";
+import { askPersons } from "@civicsmith/ui-apart";
 import {
   act,
   empty,
@@ -142,13 +143,15 @@ export const notes: Screen<NotesRead, Memory> = {
   place: "settings",
   memory: { turned: [], changing: null, written: 0, ...NOTHING_MADE },
   band: () => ({ is: "working", words: said("screen.notes.band") }),
-  asks: (_address, { turned, into, naming }) => ({
+  asks: (_address, { turned, into, naming }, _me, _beside, now) => ({
     notes: look(OPS.notes, { after: pageAt(turned), limit: PAGE }),
     court: look(OPS.courtNotice, {}),
     ...(into === "hunch" && {
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: QUESTIONS }),
     }),
-    ...(naming !== null && { persons: look(OPS.personsNamed, { text: naming, subjects: [] }) }),
+    ...(naming !== null && {
+      persons: askPersons(look(OPS.personsNamed, { text: naming, subjects: [] }), now),
+    }),
   }),
   draw: (view) =>
     together(

@@ -71,7 +71,7 @@ export type OfficeMemory = {
   readonly pending: { readonly office: string; readonly name: string } | null;
 };
 type Offices = Pick<
-  ScreenView<OfficeReads & { readonly held: Answer<"heldPlaces"> }, OfficeMemory>,
+  ScreenView<OfficeReads & { readonly held: Answer<"heldPlaces">; readonly chosen: Answer<"profiles"> }, OfficeMemory>,
   "memory" | "readings" | "remember" | "now" | "liking"
 >;
 
@@ -476,18 +476,22 @@ function adding({ memory, remember }: Offices): View {
   );
 }
 
-/** Entering what the places publish, and an office they don't have. */
+/** What came of entering them. Where the places chosen have none, that is said, and no two counts of nothing. */
+const filledSaid = (filled: NonNullable<OfficeMemory["filled"]>, hasPlace: boolean): View =>
+  hasPlace && filled.created + filled.held === 0
+    ? layout("note", said("screen.setup.no-offices-held"))
+    : done("screen.places.offices-filled", said({ key: "screen.setup.offices-entered", values: filled }));
+/** Entering what the places publish, and an office they don't have. Nothing is sent while no place is chosen. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export const entering = (view: Offices): View => {
-  const { memory, remember } = view;
+  const { memory, readings, remember } = view;
+  const places = readings.chosen.is === "read" ? readings.chosen.value.profiles.length : null;
   return together(
     layout("note", said("screen.places.offices-says")),
-    memory.filled === null
-      ? null
-      : done("screen.places.offices-filled", said({ key: "screen.setup.offices-entered", values: memory.filled })),
+    memory.filled === null ? null : filledSaid(memory.filled, (places ?? 0) > 0),
     act(OPS.seedOffices, {
       label: "screen.places.offices-fill",
-      args: () => ({}),
+      args: () => (places === 0 ? { missing: "screen.places.no-place-yet" } : {}),
       then: ({ written: { created, held } }) => remember({ filled: { created: created.length, held } }),
     }),
     memory.added.length === 0

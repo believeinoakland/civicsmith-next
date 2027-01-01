@@ -2,6 +2,7 @@
 // somebody only declared, asking a question from one, and going on from its end.
 
 import { codeWord } from "@civicsmith/edge-words";
+import { type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
   called,
@@ -17,6 +18,7 @@ import {
   list,
   paragraph,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -36,6 +38,7 @@ import {
   citedBy,
   dayOf,
   type ExploreView,
+  endsOf,
   type OpenedChain,
   type Passed,
   passedIn,
@@ -151,8 +154,6 @@ const chainGrade = (view: ExploreView, { hops, grade: weakest }: Pick<Path, "hop
         ),
       });
 
-const endOf = ({ hops }: Pick<Path, "hops">): string => asText(hops.at(-1)?.reaches ?? hops[0]?.leaves ?? "");
-
 /** Where on the screen a chain stands: among every one found from the start or between the two ends, as the most direct of
  *  those, as the one the member built, or among those shorter than it. */
 type Stands = "found" | "direct" | "built" | "shorter";
@@ -165,7 +166,7 @@ export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
   const key = `${stands} ${keyOf(path)}`;
   const direct = stands === "direct";
   const isOpen = (one: OpenedChain | null): boolean => one?.at === key;
-  const end = passed(endOf(path));
+  const end = passed(endsOf(path)[1]);
   const declared = hops.filter(
     ({ presented, states, alone }) =>
       alone === undefined && (presented.presented === "declared" || states !== undefined),
@@ -234,14 +235,14 @@ export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
               tone: "quiet",
               label: "screen.explore.question",
               means: "screen.explore.question-means",
-              on: memory.asking === key,
-              does: () => remember({ asking: memory.asking === key ? null : key, question: null }),
+              on: isOpen(memory.asking),
+              does: () => remember({ asking: isOpen(memory.asking) ? null : { at: key, path }, question: null }),
             }),
           ),
       isOpen(memory.checking) ? checked(view, path) : null,
       isOpen(memory.opened) ? sourcesOf(view, path) : null,
       memory.sourcing === key ? attaching(view, key, declared) : null,
-      memory.asking === key ? questionFrom(view, key, path) : null,
+      isOpen(memory.asking) ? questionFrom(view, key, path) : null,
     ),
   });
 }
@@ -410,11 +411,13 @@ function attaching(view: ExploreView, chain: string, declared: readonly Step[]):
 
 /** Asking a question of the team's about what a chain joins, in the member's own words. */
 // canon:87nzj6 — The member opens a question from a chain; no finding rests on a declared or hunch step
+// canon:b2hfhj — There is one entity per person across every role and every source
 function questionFrom(view: ExploreView, chain: string, path: Path): View {
-  const { memory, remember } = view;
+  const { memory, readings, remember } = view;
   const passed = passedIn(view);
-  const ends = [asText(path.hops[0]?.leaves ?? ""), endOf(path)].map(passed);
-  const persons = ends.filter(({ person }) => person);
+  const ends = endsOf(path).map(passed);
+  const told = [readings.apartFrom, readings.apartTo] as readonly (Reading<Chosen> | undefined)[];
+  const persons = ends.map((end, nth) => ({ ...end, apart: asked(told[nth]) })).filter(({ person }) => person);
   const fields = `question-${chain}`;
   if (memory.question !== null)
     return layout(
@@ -447,7 +450,12 @@ function questionFrom(view: ExploreView, chain: string, path: Path): View {
             name: `${fields}-persons`,
             label: "screen.explore.question-persons",
             help: "screen.explore.question-persons-help",
-            takes: { any: persons.map(({ id, name }) => ({ value: id, words: called(name ?? "") })) },
+            takes: {
+              any: personsToTick({
+                given: { persons: persons.map(({ id, name }) => ({ person: id, label: name })) },
+                each: persons.map(({ apart }) => apart),
+              }).choices,
+            },
             choices: "plain",
           }),
       layout(

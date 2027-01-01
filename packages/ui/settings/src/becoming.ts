@@ -2,9 +2,9 @@
 // can change first; the note stays theirs, and keeps what came of it by a second act of theirs.
 
 import type { Note } from "@civicsmith/slice-understanding";
+import { type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
-  called,
   empty,
   field,
   form,
@@ -16,6 +16,7 @@ import {
   said,
   state,
   thing,
+  together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
@@ -23,16 +24,17 @@ import type { Memory } from "./notes.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { done, orNull } from "./parts.ts";
 
+/** Whom the words name, and what tells each from another of their name. */
+type PersonsRead = { readonly given: Answer<"personsNamed">; readonly each: readonly Reading<Chosen>[] };
 export type NotesRead = {
   readonly notes: Answer<"notes">;
   readonly court: Answer<"courtNotice">;
   readonly questions?: Answer<"questions">;
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: PersonsRead;
 };
 export type NotesView = ScreenView<NotesRead, Memory>;
 /** What is asked only while something is made that needs it. */
-const personsIn = ({ readings }: NotesView) =>
-  (readings.persons ?? { is: "waiting" }) as Reading<Answer<"personsNamed">>;
+const personsIn = ({ readings }: NotesView) => (readings.persons ?? { is: "waiting" }) as Reading<PersonsRead>;
 const questionsIn = ({ readings }: NotesView) =>
   (readings.questions ?? { is: "waiting" }) as Reading<Answer<"questions">>;
 
@@ -83,25 +85,30 @@ const wordsField = ({ remember }: NotesView, name: string, label: Phrase, starts
 
 /** Saying of each person in no public role whom the words name that they are meant. */
 // canon:cvxbqn — Informing once, at the act, is respect
+// canon:b2hfhj — There is one entity per person across every role and every source
 const personsField = (view: NotesView, name: string): View | null =>
   view.memory.naming === null
     ? null
-    : state(personsIn(view), ({ persons }) =>
-        persons.length === 0
+    : state(personsIn(view), (read) => {
+        const { choices, more } = personsToTick(read);
+        return choices.length === 0
           ? null
-          : field({
-              name: `${name}-persons`,
-              label: "screen.notes.names-persons",
-              help: "screen.notes.names-persons-help",
-              takes: { any: persons.map(({ person, label }) => ({ value: person, words: called(label) })) },
-              choices: "plain",
-            }),
-      );
+          : together(
+              field({
+                name: `${name}-persons`,
+                label: "screen.notes.names-persons",
+                help: "screen.notes.names-persons-help",
+                takes: { any: choices },
+                choices: "plain",
+              }),
+              more === null ? null : layout("small", more),
+            );
+      });
 const personsMeant = (view: NotesView, name: string, { ticked }: Given): readonly string[] => {
   const persons = personsIn(view);
   if (persons.is !== "read") return [];
   const meant = ticked(`${name}-persons`);
-  return persons.value.persons.map(({ person }) => String(person)).filter((one) => meant.includes(one));
+  return persons.value.given.persons.map(({ person }) => String(person)).filter((one) => meant.includes(one));
 };
 
 // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D

@@ -19,7 +19,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Looking, lookedFor } from "./looking.ts";
-import { askPersons, type Naming } from "./naming.ts";
+import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { askWho, type WhoWith } from "./owners.ts";
 import { asked, pageAt, type Turned } from "./parts.ts";
@@ -77,7 +77,7 @@ export type Reads = {
    *  handle being typed may be of; what the project is left with if somebody leaves, and what the reader
    *  holds in confidence, once somebody is about to; every text kept in it; the draft of
    *  a report; the reader's own notes; their projects; what an invited member may see; and a rerun beside its original. */
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: Persons;
   readonly found?: Answer<"search">;
   readonly handles?: Answer<"membersByHandle">;
   readonly ifGone?: Answer<"ifTheyLeave">;
@@ -336,7 +336,7 @@ export function asks(
     ),
     accounts: look(OPS.accounts, { project, kinds: null, after: pageAt(memory.accountsOn), limit: PAGE }),
     reruns: look(OPS.reruns, { project, of: null, after: null, limit: PAGE }),
-    ...askPersons(memory.naming),
+    ...askPersons(memory.naming, now),
     ...(found !== null && { found }),
     ...(memory.handle !== null && {
       handles: look(OPS.membersByHandle, { beginning: memory.handle || null, after: null, limit: PAGE }),

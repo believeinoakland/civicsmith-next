@@ -2,6 +2,7 @@
 
 import { foreignCodeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import { askChosen, type Chosen as ChosenRead } from "@civicsmith/ui-apart";
 import {
   type Address,
   type Ask,
@@ -61,6 +62,9 @@ export type Reads = {
   readonly checked: Answer<"verifyChain">;
   /** The documents the steps of the chain that is opened cite. */
   readonly cited: { readonly given: unknown; readonly each: readonly Reading<HeldDocument>[] };
+  /** What tells each end of the chain that a question is asked from, where it is a subject, from another of its name. */
+  readonly apartFrom?: ChosenRead;
+  readonly apartTo?: ChosenRead;
 };
 
 /** What a member set before a press of Explore. */
@@ -92,7 +96,8 @@ export type Memory = {
   readonly passage: Chosen | null;
   readonly attached: boolean;
   readonly keepMine: boolean;
-  readonly asking: string | null;
+  /** The chain a question is asked from, and the question once it is asked. */
+  readonly asking: OpenedChain | null;
   readonly question: string | null;
 };
 export const BEGINS: Memory = {
@@ -285,13 +290,19 @@ const checkedAs = ({ hops }: Path): readonly unknown[] =>
       : { derived: true, id, kind, derivation, from: forward ? leaves : reaches, to: forward ? reaches : leaves },
   );
 
+/** The two things that a chain joins. */
+export const endsOf = ({ hops }: Pick<Path, "hops">): readonly [from: string, to: string] => [
+  asText(hops[0]?.leaves ?? ""),
+  asText(hops.at(-1)?.reaches ?? hops[0]?.leaves ?? ""),
+];
+
 /** What the steps of a chain cite, by the ids of documents. */
 export const citedBy = (hops: readonly Step[]): readonly string[] => [
   ...new Set(hops.flatMap(({ cites }) => cites.map(asText)).filter(isDocument)),
 ];
 
 export function asks(address: Address, memory: Memory, now: () => number) {
-  const { to, settings, looking, checking, opened } = memory;
+  const { to, settings, looking, checking, opened, asking } = memory;
   const start = startOf(address, memory);
   const trail = trailOf(address, memory);
   const center = trail.at(-1);
@@ -301,6 +312,7 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   const built = builtOf(address, memory);
   const [[stated], [sums]] = [statedAsks(built), sumAsks(built)];
   const inquiry = start !== null && isQuestion(start) ? start : null;
+  const [from, end] = asking === null ? [] : endsOf(asking.path);
   const walk = (from: string, end: string | null, depth: number, money: string | null = null) =>
     naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }), money);
   const followsMoney = settings.kinds.length === 0 || settings.kinds.includes("money" satisfies Group);
@@ -333,6 +345,8 @@ export function asks(address: Address, memory: Memory, now: () => number) {
             .map((document) => look(OPS.heldDocument, { document })),
         ),
       }),
+    ...(from?.startsWith("ENT-") && { apartFrom: askChosen(from, now) }),
+    ...(end?.startsWith("ENT-") && { apartTo: askChosen(end, now) }),
   };
 }
 /** What one thing alone is called. One of a kind that is called by its kind alone is read at its keeper, who refuses one

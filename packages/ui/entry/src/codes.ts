@@ -21,7 +21,7 @@ export const recoveryCodes = (
     codes !== null
       ? together(
           layout("note", said("screen.entry.codes-once")),
-          toKeep({ text: codes.join("\n"), file: "civicsmith-recovery-codes.txt" }),
+          toKeep({ text: codes.join("\n"), file: "civicsmith-recovery-codes.txt", once: true }),
         )
       : state(left ?? { is: "waiting" }, ({ left: count }) =>
           // Another set voids the one before it, so none is offered to somebody who still has theirs.

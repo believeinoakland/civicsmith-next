@@ -265,7 +265,10 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
         finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
     ...askApart(
-      [...(isSubject && finds.chosen !== null ? [finds.chosen] : []), ...stating.of].map(({ id }) => id),
+      [
+        ...[...(isSubject && finds.chosen !== null ? [finds.chosen] : []), ...stating.of].map(({ id }) => id),
+        ...(memory.wrong === null ? [] : [memory.wrong.entity]),
+      ],
       now,
     ),
     ...(finds !== null &&

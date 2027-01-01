@@ -19612,6 +19612,9 @@ importers:
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-feed':
         specifier: workspace:*
         version: link:../feed

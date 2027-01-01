@@ -2,6 +2,7 @@
 // a member says of either.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import { personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
   called,
@@ -146,10 +147,21 @@ function subjectRow({ entity, mentions }: Subject, labels: Labels): RowParts {
   };
 }
 
-/** Saying that a match is wrong. The match stays as it is, with the report beside it. */
+/** Saying that a match is wrong. The match stays as it is, with the report beside it. Whom the one chosen is a match to is
+ *  told apart from another of the name once it is chosen: a document may name hundreds, and each is a look of its own. */
+// canon:b2hfhj — There is one entity per person across every role and every source
 function wrongMatch(view: DocumentView, document: string, matches: readonly Match[], labels: Labels): View | null {
   if (!view.offers(OPS.reportWrongResolution) || matches.length === 0) return null;
   const nameOf = (id: string): string => labels.find((one) => one.id === id)?.label ?? "";
+  const { memory, readings, remember } = view;
+  const match = matches.find((one) => matchValue(one) === memory.wrong?.match);
+  const [whom] =
+    match === undefined || nameOf(match.entity) === ""
+      ? []
+      : personsToTick({
+          given: { persons: [{ person: match.entity, label: nameOf(match.entity) }] },
+          each: [readings[`apart:${match.entity}`]],
+        }).choices;
   return fold(
     "wrong-match",
     "screen.document.wrong-match",
@@ -165,15 +177,21 @@ function wrongMatch(view: DocumentView, document: string, matches: readonly Matc
           })),
         },
         choices: "menu",
+        atOnce: {
+          stands: memory.wrong?.match ?? "",
+          choose: (value) => {
+            const chosen = matches.find((one) => matchValue(one) === value);
+            remember({ wrong: chosen === undefined ? null : { match: value, entity: chosen.entity } });
+          },
+        },
       }),
+      whom === undefined ? null : layout("small", whom.words),
       act(OPS.reportWrongResolution, {
         label: "screen.document.wrong-match-act",
-        args: ({ chosen, reason }) => {
-          const match = matches.find((one) => matchValue(one) === chosen("wrong-which"));
-          return match === undefined
+        args: ({ reason }) =>
+          match === undefined
             ? { missing: "screen.document.wrong-match-needed" }
-            : { document, reference: match.reference, entity: match.entity, reason };
-        },
+            : { document, reference: match.reference, entity: match.entity, reason },
       }),
     ),
   );

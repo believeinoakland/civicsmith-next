@@ -48,7 +48,7 @@ export const recoveryCodes: Screen<Reads, Memory> = {
         memory.codes !== null
           ? together(
               layout("note", said("screen.entry.codes-once")),
-              toKeep({ text: memory.codes.join("\n"), file: "civicsmith-recovery-codes.txt" }),
+              toKeep({ text: memory.codes.join("\n"), file: "civicsmith-recovery-codes.txt", once: true }),
             )
           : state(readings.left, ({ left }) =>
               together(
