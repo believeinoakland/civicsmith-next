@@ -10,6 +10,7 @@
 // | a harm carried | its latest statement, whether it stands, what is held of what shows it, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it; but of a flag, or a look again, that the project's own sight isn't told of, only that the case is to be judged again |
 // | an outcome carried, withdrawn, stated or expunged | the feed here |
+// | an event withdrawn, as recorded by mistake, or brought back: of the act of a determination told of, or by which a cure of a rule of the case goes | whether the case goes by it (`withdrawn.ts`); of what not all of the project could see, only that the case is to be judged again |
 // | anything that rests on a held finding | nothing, until its case is known to be published |
 //
 // It asks how a determination or an outcome stands of `determinationsOnFindings` and `outcomeStands` alone: anything
@@ -33,9 +34,11 @@ import { thingOf } from "./eyes.ts";
 import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } from "./outcomes.ts";
 import { ownSight, restsNow, showsOtherwise } from "./own-acts.ts";
 import type { Happened, State } from "./state.ts";
+import { ruleKey } from "./stating.ts";
 import { replacedBy } from "./successes.ts";
 import { FEED } from "./tables.ts";
 import { undoingHeld } from "./undone.ts";
+import { type actIs, eventIs, isBreachHeldBack, outcomeGone } from "./withdrawn.ts";
 import { writtenIn } from "./words.ts";
 
 type Slot = DeterminationsForCases["movedAfter"];
@@ -49,22 +52,25 @@ type Position = {
   readonly questions: number | null;
   readonly project: number | null;
   readonly stood: string;
+  /** The mark of what counts no more for an event of which not all of the project could see what was withdrawn. */
+  readonly unseen: string;
 };
 /** Everything a case was given before any position: nothing. */
 const markOf = (stands: readonly unknown[]): string => sha256(JSON.stringify(stands));
 const START: Position = {
   ...{ here: null, determinations: null, questions: null, project: null },
-  stood: markOf([]),
+  ...{ stood: markOf([]), unseen: markOf([]) },
 };
-const written = ({ here, determinations, questions, project, stood }: Position): string =>
-  JSON.stringify([here, determinations, questions, project, stood]);
+const written = ({ here, determinations, questions, project, stood, unseen }: Position): string =>
+  JSON.stringify([here, determinations, questions, project, stood, unseen]);
 function positionIn(text: string): Position | null {
   try {
-    const [here, determinations, questions, project, stood, ...more] = JSON.parse(text) as unknown[];
+    const [here, determinations, questions, project, stood, unseen, ...more] = JSON.parse(text) as unknown[];
     const places = [here, determinations, questions, project];
     const isPlace = (one: unknown) => one === null || Number.isSafeInteger(one);
-    if (more.length > 0 || typeof stood !== "string" || !places.every(isPlace)) return null;
-    return { here, determinations, questions, project, stood } as Position;
+    if (more.length > 0 || ![stood, unseen].every((one) => typeof one === "string") || !places.every(isPlace))
+      return null;
+    return { here, determinations, questions, project, stood, unseen } as Position;
   } catch {
     return null;
   }
@@ -127,6 +133,11 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const breaches = new Set<string>();
   const questions = new Set<string>();
   const stands: unknown[] = [];
+  const unseen: unknown[] = [];
+  /** Notes what the case doesn't go by since an event was withdrawn. */
+  const notes = (is: ReturnType<typeof actIs>, ...what: readonly unknown[]): void => {
+    if (is !== "counts") (is === "withdrawn" ? stands : unseen).push([is, ...what]);
+  };
   let isActOther = false;
   /** All that the record gives of an act, sealed, since a prepared case keeps it and an act has few days to try; and it looks whether what the case told of it fits another otherwise than then. */
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
@@ -151,6 +162,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (its === undefined) continue;
     acts.add(actOf(its));
     stands.push([id, actGiven(id, its.project, its)]);
+    notes(eventIs(state, project, its.event), id);
   }
   for (const one of all) {
     const { determination, standing } = one;
@@ -161,7 +173,10 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     const isLive = standing.is === "live";
     const act = isLive && chosen.has(determination) ? actGiven(determination, project, one) : null;
     stands.push([determination, standing.is, isLive ? one.mark : null, act]);
+    if (isLive) notes(eventIs(state, project, one.event), determination);
   }
+  for (const rule of of.rules)
+    if (told.has(rule.determination) && isBreachHeldBack(state, project, rule)) notes("withdrawn", ruleKey(rule));
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;
     const { kind, id, statement } = one.of;
@@ -190,8 +205,10 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     const undone = kind === "cure" ? undoingHeld(state, id) : null;
     const words = undone === null ? [] : [state.sealed("undone", JSON.stringify(undone))];
     stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy, ...words]);
+    const event = outcomeGone(state, project, one.of);
+    if (event !== null) notes(eventIs(state, project, event), carried);
   }
-  return { stood: markOf(stands), told, breaches, questions, isActOther };
+  return { stood: markOf(stands), unseen: markOf(unseen), told, breaches, questions, isActOther };
 }
 
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -202,7 +219,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   if (from === null) return null;
   const now = standsNow(state, project, of);
   if (now === null) return null;
-  const { stood, told, breaches, questions, isActOther } = now;
+  const { stood, unseen, told, breaches, questions, isActOther } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
       sql`SELECT position, did, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
@@ -258,7 +275,8 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     determinations: judged.next,
     questions: asked.next,
     project: answered.next,
-    stood,
+    ...{ stood, unseen },
   };
-  return { moved, expunged, next: written(next), ...(mayTell.includes(false) ? { again: true } : {}) };
+  const isAgain = mayTell.includes(false) || unseen !== from.unseen;
+  return { moved, expunged, next: written(next), ...(isAgain ? { again: true } : {}) };
 }

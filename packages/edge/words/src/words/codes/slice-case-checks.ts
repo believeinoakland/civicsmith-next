@@ -107,6 +107,8 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
       "because the copy that can be published doesn't give the document's day. Look at what is covered or left out of it.",
     not_carried:
       "because nothing in the case shows it. Its own page names what does: cite one of those in a finding of the case, and it comes in.",
+    cure_withdrawn:
+      "because the event behind what put this right was withdrawn, as recorded by mistake. Bring that event back on its own page, or end the link to what put it right on the page of the act.",
     replaced:
       "because another determination took the place of this one. Choose that one instead if the case is to say it.",
     not_of_case: "because it rests on no finding of the case, or the act isn't set beside this rule any more",

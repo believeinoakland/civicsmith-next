@@ -792,6 +792,9 @@ export type OutcomeOut = {
   readonly cannotGo: CannotGo | null;
 };
 
+/** Why a rule that the owners put into a case isn't in it (`rule_not_given` of `CaseNotice`). */
+export type RuleNotGiven = "replaced" | "not_of_case" | "event_withdrawn" | "cure_withdrawn";
+
 /** Something an owner is shown before they prepare and before they sign, which refuses nothing. */
 export type CaseNotice =
   /** The case republishes these documents in full; whether it may, copyright included, is the team's to judge. */
@@ -1000,9 +1003,11 @@ export type CaseNotice =
   | ({ readonly notice: "rule_held_by"; readonly why: RuleUnstated } & RuleOf)
   /** A rule that the owners put into the case isn't in it: another determination took this one's place, and is chosen in
    *  its stead if that is to be said (`replaced`); or it rests on no finding that this case or an earlier edition states
-   *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
+   *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`); or the act's
+   *  event was withdrawn, as recorded by mistake (`event_withdrawn`), or that behind what cured the breach, while nobody
+   *  ended that link (`cure_withdrawn`), whether or not a paper that not every owner sees still holds it. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
-  | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
+  | ({ readonly notice: "rule_not_given"; readonly why: RuleNotGiven } & RuleOf)
   /** What the draft says of a rule's open words isn't in the case, since the case doesn't state that rule or doesn't give
    *  its words. */
   // canon:1g7jyk — A case may describe the words of a law that are left open, and what an office did under them

@@ -92,6 +92,18 @@
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
 //
+// Rule: an event withdrawn. Once something of an event was withdrawn, as recorded by mistake, a case goes by that event only
+// where what the whole project sees attests it still. What a paper out of some owners' sight still holds of it changes
+// nothing, and nothing says that there is one (`8vc2p7`): every owner is given the same case, and the same cause.
+//
+// | The event | The case |
+// |---|---|
+// | of a determination's act | leaves the determination out (`notGiven`, `event_withdrawn`), and each outcome that names it (`whyOut`, `event_withdrawn`) |
+// | by which a cure goes that nobody ended: the later act's, or that by which the document that shows the act undone is told as the office's own | leaves out that the rule was broken (`notGiven`, `cure_withdrawn`), and each outcome of that breach, until the event is brought back or a member ends the link: a breach is never stated without an undoing that the record may still show. Not where another cure of it stands |
+//
+// Whoever couldn't see what was withdrawn isn't told of it: for them the case waits (`unseen`). A cure by a document that
+// not all the project sees goes by the rule of an act undone.
+//
 // Rule: what is said of the act. The event is read as though it held only those attestations that rest on no document, or
 // on documents that count in the project (open to every member, or limited to projects of which it is one), the project
 // being the determination's own. What another project alone holds, hidden or not, moves nothing here, and nothing says so
@@ -511,7 +523,8 @@ export type OutcomeCarriedAsked =
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
  *  since the day of the act behind it may not be known. Once an event that a harm or a cure goes by was withdrawn for the
  *  call, as recorded by mistake, `holds` is `false` to it, and carrying one is refused, whatever a paper out of its sight
- *  still holds of that event. One carried since such an event was withdrawn so, which only who sees that paper can do, isn't told to that call. `withheld` says whether something of it is (the head's rule).
+ *  still holds of that event. To a call that sees such a paper it holds, and `out` says that no case goes by it
+ *  (rule: an event withdrawn). One carried since such an event was withdrawn so, which only who sees that paper can do, isn't told to that call. `withheld` says whether something of it is (the head's rule).
  *  `determination` is the one of the breach, `null` for a success; and `out`, the cause for which no case could state it
  *  now, as far as the record tells that before a case is made: why it holds no more, or why what was linked couldn't be
  *  shown in one, though the record counts the act as undone; `null` for none. What else a case leaves it out for, its

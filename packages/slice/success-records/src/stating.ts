@@ -26,6 +26,7 @@ import { heldWhole, onFindingsHeld, pieceHeld } from "./once.ts";
 import { asking, isUntold, type Ruled, ruled } from "./ruling.ts";
 import { COMPUTED, DONE, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
+import { actIs } from "./withdrawn.ts";
 
 type Accepted = Extract<DeterminedOn, { readonly from: "accepted" }>;
 /** Another team's finding as the case states it, `null` where it can't be told. */
@@ -74,7 +75,7 @@ export function restsHere(state: State, isStated: IsStated, of: OfCase, rests: r
 }
 
 /** Each determination on the case's findings, and what becomes of it: it is live, reads undetermined, or waits for the
- *  held finding it rests on, of which nothing is asked. Which of them the owners put into the case is no part of it. */
+ *  held finding it rests on, of which nothing is asked; or its act's event was withdrawn, as recorded by mistake. Which of them the owners put into the case is no part of it. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 export function* onFindings(state: State, project: Id<string>, of: RulesAsked, isStated: IsStated) {
@@ -86,6 +87,8 @@ export function* onFindings(state: State, project: Id<string>, of: RulesAsked, i
     const held = heldWhole(state, determination);
     if (held === null) yield { determination, is: "unread" } as const;
     else if (restsHere(state, isStated, of, held.rests).length === 0) continue;
+    else if (standing.is === "live" && actIs(state, project, determination) !== "counts")
+      yield { determination, is: "withdrawn" } as const;
     else if (standing.is === "live" || standing.is === "undetermined")
       yield { determination, is: standing.is } as const;
   }

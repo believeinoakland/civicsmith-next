@@ -46,12 +46,13 @@ export const Cases = casesObject({
       };
       await w.pass(SECOND);
       await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
-      assert.deepEqual([await told("ann"), await told("bo")], [[[true, null]], [[false, "not_the_office"]]]);
+      const inNoCase = [true, "event_withdrawn"];
+      assert.deepEqual([await told("ann"), await told("bo")], [[inNoCase], [[false, "event_withdrawn"]]]);
 
       await w.pass(SECOND);
       await w.done("ann", withdrawCarried, { carried: first });
       const since = await carry();
-      assert.deepEqual([await told("ann"), await told("bo")], [[[true, null]], []]);
+      assert.deepEqual([await told("ann"), await told("bo")], [[inNoCase], []]);
       assert.equal(await w.refused("bo", withdrawCarried, { carried: since }), "carried_unknown");
       await w.pass(SECOND);
       await w.done("bo", bringEventBack, { event: own.id });

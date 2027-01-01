@@ -150,6 +150,7 @@ import type {
   DocumentShown,
   FindingWeighed,
   MovedCause,
+  RuleNotGiven,
   RuleOf,
   RuleUnstated,
   Waiting,
@@ -1085,7 +1086,7 @@ export type DeterminationsForCases = {
       readonly reads: OutcomeKind | null;
     })[];
     readonly unstated: readonly (RuleOf & { readonly none: WhyNoneStated; readonly why: RuleUnstated | null })[];
-    readonly notGiven: readonly (RuleOf & { readonly why: "replaced" | "not_of_case" })[];
+    readonly notGiven: readonly (RuleOf & { readonly why: RuleNotGiven })[];
     readonly leftOut: RulesLeftOut | null;
     readonly against: readonly (RuleOf & { readonly named: boolean; readonly part: ListPart | null })[];
     readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
