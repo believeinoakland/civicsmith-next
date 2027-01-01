@@ -72,30 +72,19 @@ async function forgets(state: State, { n, answer }: Due): Promise<void> {
       letGo(state, tx, run, answer, "forgotten");
       return accept(true);
     });
-  const isAlone = run.run !== null && run.member !== null && run.project === null && !isShared(run);
-  const asks = (own: boolean): Promise<boolean> =>
-    askHoldOf(
-      state.given.store,
-      {
-        over: holdOver(run),
-        ...(own && run.run !== null && run.member !== null ? { own: { member: run.member, thing: run.run } } : {}),
-      },
-      (hold, isJudged) => {
-        // A run belongs to what it is over, so one over no project is under no hold until a judge of locks is registered.
-        if (hold.stands === false || (run.project === null && !isJudged)) goes();
-        else if (own) return false;
-        else
-          state.transact(null, (tx) => {
+  // A run belongs to what it is over, so one over no project is under no hold; but a locked copy stays of one that others
+  // saw, once a judge of locks is registered.
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  if (run.project === null && !isShared(run)) goes();
+  else
+    await askHoldOf(state.given.store, { over: holdOver(run) }, (hold, isJudged) =>
+      hold.stands === false || (run.project === null && !isJudged)
+        ? goes()
+        : state.transact(null, (tx) => {
             runIn(tx, sql`UPDATE ${ANSWER} SET held = ${state.instant()} WHERE n = ${n} AND answer = ${answer}`);
             return accept(true);
-          });
-        return true;
-      },
+          }),
     );
-  // What its member alone saw goes for good, but where they were told of a dispute: nobody is there to say whether it
-  // bears on that, so it goes all the same and leaves a locked copy, as what others saw does.
-  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  if (!isAlone || !(await asks(true))) await asks(false);
 }
 
 // ---- what is held of a document expunged ----
