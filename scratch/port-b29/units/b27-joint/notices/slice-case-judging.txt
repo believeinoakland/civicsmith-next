@@ -1,0 +1,62 @@
+n8razm03h  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/contract.ts (DocumentCheck), packages/slice/case-judging/src/checks.ts (officeSaid), packages/slice/case-judging/src/determined.ts (unsupportedDeterminations), packages/slice/case-judging/src/determined.ts ((file)), packages/slice/case-judging/test/checks.test.ts (each part of a finding against an office is in words and taken from legs of that finding), packages/slice/case-judging/test/checks.test.ts (a determination rests on a finding, says all it must, and shows what was asked, what was done and why), packages/slice/case-judging/test/checks.test.ts (a cause is given only where an act was found to fall short of a norm)
+
+nathpbgj4  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change cepypnhx7: Harvest map §6 item 1046 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): a counsel packet is held to the same rule on whether a rule was followed as a letter, a filing or a case, by his items 990 and 995. Asked for by Port B #8 for slice/counsel-packets.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+  change c9vhetyp2: Harvest map §6 item 1318 (Bob, 31 December 2026, 16:51:35 UTC, in the canon viewer, on qv5na3bvp: "As recommended."): a letter says nothing of a record not shown that tells otherwise how a rule stood, and only the approving member who may see it is warned.
+    title before:
+      That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing or a case says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+      
+      Where a record that only some members may see tells otherwise how the rule stood, a letter or a filing doesn't say so. Before a member approves it, they are warned if they may see that record themselves, and they decide whether the statement stays. A member who may not see it isn't told that there is one.
+  cited at: packages/slice/case-judging/contract.ts (StatedCheck)
+
+n58qrh78v  flaw  checkStated  (open)
+  from: report by vm:6452 2027-01-01T06:35:04.787Z
+      On slice/case-judging `checkStated`, kind flaw. **1-8. Weight 3.**
+      
+      Words that don't stand in a rule are taken as its open words. "promptly" was saved as open words of a bylaw that has no such word. The field's label asks "Copy each piece as it stands in the rule"; nothing told the owner at the field, and the walker saw nothing of it under "What it still needs" either. Only in the ceremony, at preparing, came "words said to be open don't stand in the rule", without saying which of two pieces.
+      
+      Way: Case, a rule put in, "Name the open words", a word that the rule doesn't have; go on to Publish.
+      
+      Should: told at the field as it is saved, or under "What it still needs" at once, and by the piece (k69p2v: the checks run in full before the first step of signing; 1g7jyk).
+      
+      Cause: src/rules.ts:215 makes one fault `rule_words_differ` of all pieces together and leaves `words` of `StatedFault` `null`, though the field is there. slice/case-drafts holds the words unjudged on purpose (src/judge.ts, `openOf`), and while a case doesn't state the rule yet nothing judges them. Not known: why the draft's page said nothing once the case did state it, since `judgeCase` makes the same check.
+      
+      Found by walking on 1 January 2027, walk 1 of the case, on claude/walk-case b5c490602a; the cause was read there and stands so on origin/claude/sm-b25-withdraw 9bf9be138c too. Who mends it and when: item 1393, by Arch.
+
+nyjexs2q5  flaw  checkCaseDocument  (open)
+  from: report by vm:21903 2027-01-01T08:01:28.113Z
+      On slice/case-judging `checkCaseDocument`, kind flaw. **2-5. Weight 2.** The words that go with an act undone can't say on what day it was undone, though the case itself gives the words of the office's document that say so.
+      
+      Seen: a member carried the undoing with "The Harbour Master canceled the contract on 14 December 2026, by a notice on the Harbour Office's page." The draft is refused: "A quotation, date, figure or name in a sentence is in nothing it cites." It went only with words of no day and no name, found by trying; and to change them the member has to go back to Matter, take it back, carry it anew and cite the new one in the draft. All of it is true, and Matter itself says "Its own document is dated December 14, 2026".
+      
+      Should: the words of an outcome that is an act undone are held against all that the case gives for it, the words that show it and those that give its day.
+      
+      Cause: src/determined.ts, `wordedIn`, holds the words of every outcome against `shownBy` alone; of one that `is` "undone", `shows` and `dated` stand beside it in the same outcome and aren't counted. The rule is part of what a checker outside goes by (tool/case-checker), so before a team publishes its first case. That the refusal doesn't say that it is of this outcome is on ui/case `theCase`.
+      
+      Found by walking on 1 January 2027, walk 2 of the case (the case undone), on claude/walk-case b5c490602a; the cause was read there and in no test.

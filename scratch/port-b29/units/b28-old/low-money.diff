@@ -1,0 +1,1218 @@
+diff --git a/packages/substrate/money-sums/src/authority.ts b/packages/substrate/money-sums/src/authority.ts
+new file mode 100644
+index 0000000000..36dff11b4d
+--- /dev/null
++++ b/packages/substrate/money-sums/src/authority.ts
+@@ -0,0 +1,129 @@
++// The chain of authority above a money fact: what authorized the events it concerns, hop by hop up time's `authorizes`
++// relations, each a one-hop walk of traverse's.
++import type { Id, Outcome } from "@civicsmith/kernel-grammar";
++import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
++import type { RemovedNote } from "@civicsmith/kernel-passages";
++import { bundlesGaveWay } from "@civicsmith/kernel-record";
++import { factOf, factsWent, type MoneyFactId } from "@civicsmith/substrate-money";
++import { type EventId, eventKinds, eventsRemoved } from "@civicsmith/substrate-time";
++import { DEPTH_DEFAULT, type Hop, NODES_MAX } from "@civicsmith/substrate-traverse";
++import type { AuthorityChain, AuthorityHop } from "../contract.ts";
++import { parseAuthorityChain } from "./declare.ts";
++import { walked } from "./events.ts";
++import { accept, refuse } from "./outcome.ts";
++import { oneEach } from "./reading.ts";
++import type { SumsState } from "./state.ts";
++
++/** A bound that cut the chain of authority: `nodes` stops the whole walk; `fanout` and `hub` leave one node's set
++ *  unwalked while the rest goes on; `depth` leaves the last level unexpanded. */
++type ChainCut = "depth" | "fanout" | "hub" | "nodes";
++
++/** Which bound the chain answers where several met it: `nodes` first, which stopped the walk, then a node left
++ *  unwalked by fan-out or as a hub, then the depth. */
++const CUT_ORDER: readonly ChainCut[] = ["nodes", "fanout", "hub", "depth"];
++
++/** The authorizing hops held toward one event: walked level by level, one hop at a time through traverse's walk over
++ *  time's `authorizes` kind, following only hops walked against their relationship (from the event authorized to the
++ *  one authorizing it), so an event the chain's events authorize is never part of it. A one-hop walk cannot be cut by
++ *  depth, so the walk's own bounds are kept here, as traverse keeps them: `DEPTH_DEFAULT` levels and `NODES_MAX` nodes
++ *  stop it; a node whose set is cut by the fan-out bound, or that is a hub, is left unwalked and named, and the other
++ *  nodes and levels are walked on. */
++// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
++// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
++// canon:n3kccs — A hub is named "too common to walk" by its measured size
++function chainOf(
++  state: SumsState,
++  ctx: CallContext,
++  event: EventId,
++): { readonly hops: readonly AuthorityHop[]; readonly cut: ChainCut | null; readonly reached: ReadonlySet<string> } {
++  const kind = eventKinds(state.time).relations.authorizes;
++  const hops = new Map<string, AuthorityHop>();
++  const visited = new Set<string>([event]);
++  const cuts = new Set<ChainCut>();
++  let level: readonly string[] = [event];
++  for (let depth = 0; level.length > 0 && !cuts.has("nodes"); depth++) {
++    if (depth === DEPTH_DEFAULT) {
++      cuts.add("depth");
++      break;
++    }
++    const next: string[] = [];
++    walking: for (const node of level) {
++      const found = walked(state, ctx, {
++        from: node as Id<string>,
++        to: null,
++        kinds: [kind],
++        at: state.now(),
++        depth: 1,
++      });
++      if (found.hubs.length > 0) cuts.add("hub");
++      if (found.truncated !== null) cuts.add(found.truncated.bound);
++      const against = found.paths.flatMap((path) => path.hops).filter((hop: Hop) => !hop.forward);
++      for (const hop of against) {
++        if (!hops.has(hop.id))
++          hops.set(hop.id, {
++            to: hop.leaves as EventId,
++            from: hop.reaches as EventId,
++            relation: hop.id as unknown as Id<string>,
++            cites: hop.cites,
++            grade: hop.presented.presented === "graded" ? hop.presented.grade : { scale: "connection", letter: null },
++          });
++        if (visited.has(hop.reaches)) continue;
++        if (visited.size >= NODES_MAX) {
++          cuts.add("nodes");
++          break walking;
++        }
++        visited.add(hop.reaches);
++        next.push(hop.reaches);
++      }
++    }
++    level = next;
++  }
++  return { hops: [...hops.values()], cut: CUT_ORDER.find((bound) => cuts.has(bound)) ?? null, reached: visited };
++}
++
++/** What the call is told went of a chain of authority: of the events that the fact concerns, which `concerns` leaves out
++ *  once they are gone, and of those authorizing any event the chains reached, or of what said that they do. */
++// canon:tnxf4b — The removal of cited material is never silent
++function chainRemoved(
++  state: SumsState,
++  ctx: CallContext,
++  fact: MoneyFactId,
++  reached: ReadonlySet<string>,
++): readonly RemovedNote[] {
++  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
++  return oneEach([
++    ...factsWent(state.money, ctx, { together: [fact] }),
++    ...[...reached].flatMap((to) =>
++      eventsRemoved(state.time, ctx, { to: to as Id<string>, relation: "authorizes" }, "party"),
++    ),
++  ]);
++}
++
++/** The chain of authority from each event the fact concerns: the authorizing events held toward it, each hop cited and
++ *  graded, with the level searched. */
++// canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
++// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
++// canon:1h5dck — Chain of authority
++export async function authorityChainRun(
++  state: SumsState,
++  ctx: CallContext,
++  given: unknown,
++): Promise<Outcome<AuthorityChain, "arguments_malformed" | "fact_unknown", OffendingItems>> {
++  const args = parseAuthorityChain(given);
++  if (!args.ok) return args;
++  const fact = factOf(state.money, ctx, args.value.fact);
++  if (!fact.ok) return refuse("fact_unknown");
++  const all = new Set<string>();
++  const events = fact.value.concerns.filter((id) => id.startsWith("EVT-")) as readonly string[] as readonly EventId[];
++  const chains = events.map((event) => {
++    const { hops, cut, reached } = chainOf(state, ctx, event);
++    for (const one of reached) all.add(one);
++    return { event, hops, held: hops.length > 0, cut };
++  });
++  return accept({
++    fact: fact.value.id,
++    chains,
++    level: "meaning",
++    removed: chainRemoved(state, ctx, fact.value.id, all),
++  });
++}
+diff --git a/packages/substrate/money-sums/src/declare.ts b/packages/substrate/money-sums/src/declare.ts
+index 10232731b4..153b1af507 100644
+--- a/packages/substrate/money-sums/src/declare.ts
++++ b/packages/substrate/money-sums/src/declare.ts
+@@ -171,4 +171,9 @@ export const parseReconcile = parser<Args<typeof C.reconcile>>({ a: "text", b: "
+ export const reconcile: typeof C.reconcile = lookOp("money_reconcile", parseReconcile, HOUSEKEEPING);
+ 
++// ---- what authorized the spending ----
++
++export const parseAuthorityChain = parser<Args<typeof C.authorityChain>>({ fact: "text" });
++export const authorityChain: typeof C.authorityChain = lookOp("authority_chain", parseAuthorityChain);
++
+ // ---- amount checks ----
+ 
+diff --git a/packages/substrate/money-sums/src/events.ts b/packages/substrate/money-sums/src/events.ts
+index 09a17352a2..511dee0f69 100644
+--- a/packages/substrate/money-sums/src/events.ts
++++ b/packages/substrate/money-sums/src/events.ts
+@@ -7,5 +7,5 @@ import type { SumsState } from "./state.ts";
+ 
+ /** A walk's refusal that only a defect can cause: only kinds that are registered are walked, from a node it checked. */
+-function walked(state: SumsState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
++export function walked(state: SumsState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
+   const answer = walk(state.traverse, ctx, ask);
+   if (!answer.ok) throw new TypeError(`money-sums: a walk over registered kinds was refused (${answer.code})`);
+diff --git a/packages/substrate/money-sums/src/model-uses.ts b/packages/substrate/money-sums/src/model-uses.ts
+index 994bd57bed..f2035edf39 100644
+--- a/packages/substrate/money-sums/src/model-uses.ts
++++ b/packages/substrate/money-sums/src/model-uses.ts
+@@ -68,4 +68,9 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
+     args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
+   },
++  authority_chain: {
++    purpose:
++      "Follow a money fact up to the acts that authorized the spending. `removed` names a document from which something of those acts was removed, and the day: say so, since one may be missing.",
++    args: record("The fact.", { fact }),
++  },
+   contract_checks: {
+     purpose:
+diff --git a/packages/substrate/money-sums/src/start.ts b/packages/substrate/money-sums/src/start.ts
+index 4ba8b76a60..d9819d9fbe 100644
+--- a/packages/substrate/money-sums/src/start.ts
++++ b/packages/substrate/money-sums/src/start.ts
+@@ -13,4 +13,5 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
+ import type { RegistrationRefused } from "@civicsmith/substrate-money";
+ import type { MoneySums, MoneySumsStart } from "../contract.ts";
++import { authorityChainRun } from "./authority.ts";
+ import { contractChecksRun, flowChecksRun, stateParameterRun } from "./checks.ts";
+ import * as D from "./declare.ts";
+@@ -51,4 +52,5 @@ export function startMoneySums(
+     provide(D.summable, summableRun),
+     provide(D.reconcile, reconcileRun),
++    provide(D.authorityChain, authorityChainRun),
+     provide(D.stateCheckParameter, stateParameterRun),
+     provide(D.contractChecks, contractChecksRun),
+diff --git a/packages/substrate/money/src/declare.ts b/packages/substrate/money/src/declare.ts
+index b265380c7e..9f45373cdf 100644
+--- a/packages/substrate/money/src/declare.ts
++++ b/packages/substrate/money/src/declare.ts
+@@ -305,4 +305,7 @@ export const stateStanding: typeof C.stateStanding = authoredOp(
+ );
+ 
++export const parseTieToEvent = parser<Args<typeof C.tieToEvent>>({ fact: "text", event: "text", tied: "boolean" });
++export const tieToEvent: typeof C.tieToEvent = authoredOp("tie_money_to_event", parseTieToEvent, REVERSIBLE);
++
+ export const parseWriteFromTable = parser<Args<typeof C.writeFactsFromTable>>({
+   table: "text",
+@@ -387,6 +390,4 @@ export const parseSetsOf = parser<Args<typeof C.setsOf>>({
+ export const setsOf: typeof C.setsOf = lookOp("money_sets_of", parseSetsOf);
+ 
+-export const authorityChain: typeof C.authorityChain = lookOp("authority_chain", parseFactArgs);
+-
+ export const parseFollowFlow = parser<Args<typeof C.followFlow>>({
+   from: "text",
+diff --git a/packages/substrate/money/src/facts.ts b/packages/substrate/money/src/facts.ts
+index eff765bad6..f94cefd2cf 100644
+--- a/packages/substrate/money/src/facts.ts
++++ b/packages/substrate/money/src/facts.ts
+@@ -3,7 +3,7 @@
+ import type { Figure } from "@civicsmith/found-calc";
+ import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
+-import type { Id, Instant } from "@civicsmith/kernel-grammar";
++import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
++import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+ import {
+   type AsJson,
+@@ -15,8 +15,17 @@ import {
+   strongestByDocument,
+ } from "@civicsmith/substrate-entities";
+-import { eventOf } from "@civicsmith/substrate-time";
++import {
++  type Event,
++  type EventId,
++  type EventWithdrawal,
++  eventIdsSeen,
++  eventOf,
++  eventWithdrawn,
++  knownBy,
++} from "@civicsmith/substrate-time";
+ import type {
+   AccountingPeriod,
+   AdoptedBinding,
++  EventTie,
+   FactSource,
+   FigureAttestation,
+@@ -33,5 +42,8 @@ import { idText, json, text, textOrNull } from "./shapes.ts";
+ import { standingOf, standingRemoved } from "./standing.ts";
+ import { type MoneyState, runIn, type Standing } from "./state.ts";
+-import { ATTESTATION, CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
++import { ATTESTATION, CONCERN, EVENT_TIE, FACT, WITHDRAWAL } from "./tables.ts";
++
++/** Whether an id is an event's. */
++export const isEvent = (id: string): boolean => id.startsWith("EVT-");
+ 
+ /** How deep a chain of facts resting on facts is followed to the fact a reading rests on. */
+@@ -100,11 +112,15 @@ export const tablePassage = (state: MoneyState, ctx: CallContext, row: Row): Cit
+   boundOf(state, ctx, row)?.passage ?? null;
+ 
+-/** What a fact rests on in the end, its own source or the one at the root of the facts it cites: a passage, or the row of
+- *  the fact read from a table; `null` where it isn't reached. */
+-function rootOf(state: MoneyState, row: Row): { readonly passage: CitedPassage } | { readonly ofTable: Row } | null {
++/** What a fact rests on in the end, its own source or the one at the root of the facts it cites: a passage, with the row
++ *  of the fact that cites it, or the row of the fact read from a table; `null` where it isn't reached. */
++function rootOf(
++  state: MoneyState,
++  row: Row,
++): { readonly passage: CitedPassage; readonly row: Row } | { readonly ofTable: Row } | null {
+   let at: Row | null = row;
+   for (let depth = 0; at !== null && depth < SOURCE_DEPTH_MAX; depth++) {
+     const source = json<FactSource>(at.source);
+-    if ("passage" in source) return { passage: { document: source.passage.document, extent: source.passage.extent } };
++    if ("passage" in source)
++      return { passage: { document: source.passage.document, extent: source.passage.extent }, row: at };
+     if (!("fact" in source)) return { ofTable: at };
+     at = factRow(state, source.fact);
+@@ -121,4 +137,16 @@ export function passageUnder(state: MoneyState, ctx: CallContext, row: Row): Cit
+ }
+ 
++/** What was found of a fact in the words it cites, for what tells the fact; and of one read from another, what was found
++ *  of the one that it rests on in the end, by a name of its own, since this one cites no words. A fact follows the sight
++ *  of what it was read from, so whoever sees the one may read the other. */
++// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
++export function foundOf(state: MoneyState, row: Row): Pick<MoneyFact, "inText" | "beneath"> {
++  if (!("fact" in json<FactSource>(row.source))) return inTextOf(row);
++  const root = rootOf(state, row);
++  if (root === null || "ofTable" in root) return {};
++  const { inText } = inTextOf(root.row);
++  return inText === undefined ? {} : { beneath: inText };
++}
++
+ /** A fact's row held and seen by the call, with its period read afresh (`rowNow`), or `null`. */
+ export function seenRow(state: MoneyState, ctx: CallContext, id: unknown, tx: Transaction | null = null): Row | null {
+@@ -231,9 +259,146 @@ export function gradeOf(state: MoneyState, ctx: CallContext, row: Row): MoneyGra
+ }
+ 
+-/** What a fact concerns, in the order held. */
+-export function concernsOf(state: MoneyState, fact: string): readonly Id<string>[] {
++/** An id by which something that a fact concerns is kept, and when it was: an event joined into another since is kept by
++ *  the id that it had. */
++type Kept = { readonly id: string; readonly at: Instant };
++
++/** What members said last of a fact and each event, the latest first, by the event's id as it is held. One taken back was
++ *  kept (`at`) when what is taken back was, so that its end is told to those alone who were told of it. */
++function tiesHeld(
++  state: MoneyState,
++  fact: string,
++): readonly (Kept & { readonly tied: boolean; readonly by: Actor; readonly said: Instant })[] {
++  const acts = state.rows(
++    sql`SELECT event, tied, author, made_at, (SELECT made_at FROM ${FACT} WHERE id = ${fact}) AS recorded_at FROM ${EVENT_TIE} WHERE fact = ${fact} ORDER BY position DESC`,
++  );
++  const last = new Map<string, Row>();
++  for (const row of acts) if (!last.has(text(row.event))) last.set(text(row.event), row);
++  return [...last].map(([id, row]) => {
++    const tied = Number(row.tied) === 1;
++    const begun = tied ? row : acts.find((one) => one.event === row.event && Number(one.tied) === 1);
++    const at = text(begun?.made_at ?? row.recorded_at) as Instant;
++    return { id, at, tied, by: text(row.author) as Actor, said: text(row.made_at) as Instant };
++  });
++}
++
++/** What a fact concerns, the one holder of it: the events that members tied to it, the latest first; then what it was
++ *  recorded with, in the order given, but for an event that a member spoke of since. */
++// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
++export function concernsKept(state: MoneyState, fact: string): readonly Kept[] {
++  const ties = tiesHeld(state, fact);
++  const spoken = new Set(ties.map(({ id }) => id));
++  const recorded = state
++    .rows(
++      sql`SELECT c.target, f.made_at FROM ${CONCERN} c JOIN ${FACT} f ON f.id = c.fact WHERE c.fact = ${fact} ORDER BY c.write_order`,
++    )
++    .map((row): Kept => ({ id: text(row.target), at: text(row.made_at) as Instant }));
++  return [...ties.filter(({ tied }) => tied), ...recorded.filter(({ id }) => !spoken.has(id))];
++}
++
++/** The ids that a fact concerns as they are kept, for what goes by no call's sight. */
++export const concernsOf = (state: MoneyState, fact: string): readonly Id<string>[] =>
++  concernsKept(state, fact).map(({ id }) => id as Id<string>);
++
++/** The event kept by an id, as the call is told it: the one that stands now, or what was withdrawn of it for the call;
++ *  `null` where it sees neither, or where the event was joined into another and the call didn't know it when it was kept:
++ *  that it sees the other tells it nothing of this. The one place that asks. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function eventTold(
++  state: MoneyState,
++  ctx: CallContext,
++  { id, at }: Kept,
++): { readonly event: Event } | { readonly event: null; readonly withdrawn: readonly EventWithdrawal[] } | null {
++  const event = eventOf(state.time, ctx, id);
++  const withdrawn = event.ok ? [] : eventWithdrawn(state.time, ctx, id);
++  if (!event.ok && withdrawn.length === 0) return null;
++  const isKnown =
++    (event.ok && !event.value.aliases.some(isEvent)) || knownBy(state.time, ctx, id as Id<string>, at).length > 0;
++  if (!isKnown) return null;
++  return event.ok ? { event: event.value } : { event: null, withdrawn };
++}
++
++/** The facts that concern any of these, withdrawn ones too, the other way round of `concernsOf`. Few at any time, since no
++ *  fact written from a table names anything here. */
++export function factsNamed(state: MoneyState, targets: readonly string[]): readonly string[] {
++  const asked = canonicalJson(targets);
+   return state
+-    .rows(sql`SELECT target FROM ${CONCERN} WHERE fact = ${fact} ORDER BY write_order`)
+-    .map((row) => text(row.target) as Id<string>);
++    .rows(
++      sql`SELECT c.fact FROM ${CONCERN} c WHERE c.target IN (SELECT value FROM json_each(${asked})) AND NOT EXISTS (SELECT 1 FROM ${EVENT_TIE} t WHERE t.fact = c.fact AND t.event = c.target) UNION SELECT t.fact FROM ${EVENT_TIE} t WHERE t.event IN (SELECT value FROM json_each(${asked})) AND t.tied = 1 AND t.position = (SELECT max(l.position) FROM ${EVENT_TIE} l WHERE l.fact = t.fact AND l.event = t.event)`,
++    )
++    .map((row) => text(row.fact));
++}
++
++/** The facts that concern any of these, as `factsNamed`, for a call: an event by every id of those joined into it, of which
++ *  the call finds no fact by one that it didn't know when the fact was kept by it. One that was withdrawn since, or
++ *  whose paper went, is looked for by all its ids still, as one never joined is by its own: else a payment that counted
++ *  would count no more. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: readonly string[]): readonly string[] {
++  const joined = targets.filter(isEvent).flatMap((target) => {
++    const ids: readonly string[] = eventIdsSeen(state.time, ctx, target as Id<string>).map(({ id }) => id);
++    return ids.length > 1 ? [{ target, ids }] : [];
++  });
++  const isJoined = (target: string) => joined.some((one) => one.target === target);
++  const found = new Set(
++    factsNamed(
++      state,
++      targets.filter((target) => !isJoined(target)),
++    ),
++  );
++  for (const { ids } of joined)
++    for (const fact of factsNamed(state, ids))
++      if (
++        concernsKept(state, fact).some(
++          ({ id, at }) => ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at).length > 0,
++        )
++      )
++        found.add(fact);
++  return [...found];
++}
++
++/** What a fact concerns as the call is told it, an event once and by the id that stands, whatever ids it is kept by; and
++ *  whether the event that would date it was withdrawn for the call: of its events in order, the first with a day that the
++ *  call sees dates it, unless one before it was withdrawn. */
++// canon:8ghvb1 — Undetermined is a first-class answer
++export function concernsTold(
++  state: MoneyState,
++  ctx: CallContext,
++  fact: string,
++): { readonly seen: readonly Id<string>[]; readonly events: readonly Event[]; readonly isDayWithdrawn: boolean } {
++  const [seen, events]: [Id<string>[], Event[]] = [[], []];
++  // Whether the event that dates the fact is the call's, once one is found that does or would.
++  let dated: "told" | "withdrawn" | null = null;
++  for (const kept of concernsKept(state, fact)) {
++    const id = kept.id as Id<string>;
++    if (!isEvent(id)) {
++      const isLine = id.startsWith("LIN-");
++      if (isLine ? state.slots.lines?.(ctx, id) === true : entityOf(state.entities, ctx, id).ok) seen.push(id);
++      continue;
++    }
++    const told = eventTold(state, ctx, kept);
++    if (told === null) continue;
++    if (told.event === null) dated ??= "withdrawn";
++    else if (!seen.includes(told.event.id)) {
++      seen.push(told.event.id);
++      events.push(told.event);
++      if (told.event.when !== null) dated ??= "told";
++    }
++  }
++  return { seen, events, isDayWithdrawn: dated === "withdrawn" };
++}
++
++/** What members said last of a fact and each event that the call is told of, the latest first. Of one that two ids name,
++ *  since another was joined into it, what made the fact stand to it as it does for the call. */
++export function tiesOf(state: MoneyState, ctx: CallContext, fact: string): readonly EventTie[] {
++  const ties = tiesHeld(state, fact);
++  if (ties.length === 0) return [];
++  const standing = new Set<string>(concernsSeen(state, ctx, fact));
++  const told = new Set<EventId>();
++  return ties.flatMap(({ tied, by, said, ...kept }) => {
++    const event = eventTold(state, ctx, kept)?.event?.id;
++    if (event === undefined || told.has(event) || tied !== standing.has(event)) return [];
++    told.add(event);
++    return [{ event, tied, by, at: said }];
++  });
+ }
+ 
+@@ -243,9 +408,5 @@ export function concernsOf(state: MoneyState, fact: string): readonly Id<string>
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export function concernsSeen(state: MoneyState, ctx: CallContext, fact: string): readonly Id<string>[] {
+-  return concernsOf(state, fact).filter((id) => {
+-    if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+-    if (id.startsWith("LIN-")) return state.slots.lines !== null && state.slots.lines(ctx, id);
+-    return entityOf(state.entities, ctx, id).ok;
+-  });
++  return concernsTold(state, ctx, fact).seen;
+ }
+ 
+@@ -271,4 +432,5 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?:
+   const id = text(row.id);
+   const inquiry = textOrNull(row.inquiry);
++  const { seen, isDayWithdrawn } = concernsTold(state, ctx, id);
+   const fact: MoneyFact = {
+     id: id as MoneyFactId,
+@@ -287,7 +449,8 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?:
+     balanceClass: textOrNull(row.balance_class) as MoneyFact["balanceClass"],
+     buys: row.buys === null ? null : json<MoneyFact["buys"]>(row.buys),
+-    concerns: concernsSeen(state, ctx, id),
++    concerns: seen,
++    ...(isDayWithdrawn && { dayWithdrawn: true }),
+     source: json<FactSource>(row.source),
+-    ...inTextOf(row),
++    ...foundOf(state, row),
+     method: text(row.method) as MoneyFact["method"],
+     grade: gradeOf(state, ctx, row),
+diff --git a/packages/substrate/money/src/feed.ts b/packages/substrate/money/src/feed.ts
+index 083e86ed05..e79da1b1c6 100644
+--- a/packages/substrate/money/src/feed.ts
++++ b/packages/substrate/money/src/feed.ts
+@@ -1,4 +1,4 @@
+-// The feed of facts recorded and withdrawn, for the packages above. A fact's row holds the position of its recording
+-// and of its withdrawal, each written in the transaction of the act, so both travel with the fact in an export. What
++// The feed of what is done to facts, for the packages above. A fact's row holds the position of its recording and of its
++// withdrawal, and a tie to an event its own, each written in the transaction of the act, so all travel in an export. What
+ // was done before there was a feed holds none: it is numbered from 1 as it is read, in the order done. Nothing is added
+ // to it, so each keeps its number, and all stand before any position the clock gives.
+@@ -8,5 +8,5 @@ import type { FactChanged, FactPosition, Money, MoneyFactId } from "../contract.
+ import { LIST_MAX, text } from "./shapes.ts";
+ import { MoneyState, runIn } from "./state.ts";
+-import { FACT, WITHDRAWAL } from "./tables.ts";
++import { EVENT_TIE, FACT, WITHDRAWAL } from "./tables.ts";
+ 
+ /** How many positions one millisecond holds: more than are ever taken in one, so that no position runs ahead of the
+@@ -25,5 +25,5 @@ export function nextPosition(state: MoneyState, tx: Transaction): number {
+   const [row] = runIn(
+     tx,
+-    sql`SELECT max(coalesce((SELECT max(position) FROM ${FACT}), 0), coalesce((SELECT max(withdrawn_position) FROM ${FACT}), 0)) AS last`,
++    sql`SELECT max(coalesce((SELECT max(position) FROM ${FACT}), 0), coalesce((SELECT max(withdrawn_position) FROM ${FACT}), 0), coalesce((SELECT max(position) FROM ${EVENT_TIE}), 0)) AS last`,
+   );
+   return Math.max(Number(row?.last) + 1, positionAt(state.nowMs()));
+@@ -41,5 +41,5 @@ export function factsChangedAfter(
+     .serve()
+     .rows(
+-      sql`SELECT position, fact, did, at FROM (SELECT row_number() OVER (ORDER BY at, did, fact) AS position, fact, did, at FROM (SELECT id AS fact, 'recorded' AS did, made_at AS at FROM ${FACT} WHERE ${from} < ${FIRST_OF_CLOCK} AND position IS NULL UNION ALL SELECT f.id, 'withdrawn', w.made_at FROM ${WITHDRAWAL} w JOIN ${FACT} f ON f.id = w.fact WHERE ${from} < ${FIRST_OF_CLOCK} AND f.withdrawn_position IS NULL) UNION ALL SELECT position, id, 'recorded', made_at FROM ${FACT} WHERE position > ${from} UNION ALL SELECT f.withdrawn_position, f.id, 'withdrawn', w.made_at FROM ${FACT} f JOIN ${WITHDRAWAL} w ON w.fact = f.id WHERE f.withdrawn_position > ${from}) WHERE position > ${from} ORDER BY position LIMIT ${Math.max(0, Math.min(limit, LIST_MAX))}`,
++      sql`SELECT position, fact, did, at FROM (SELECT row_number() OVER (ORDER BY at, did, fact) AS position, fact, did, at FROM (SELECT id AS fact, 'recorded' AS did, made_at AS at FROM ${FACT} WHERE ${from} < ${FIRST_OF_CLOCK} AND position IS NULL UNION ALL SELECT f.id, 'withdrawn', w.made_at FROM ${WITHDRAWAL} w JOIN ${FACT} f ON f.id = w.fact WHERE ${from} < ${FIRST_OF_CLOCK} AND f.withdrawn_position IS NULL) UNION ALL SELECT position, id, 'recorded', made_at FROM ${FACT} WHERE position > ${from} UNION ALL SELECT f.withdrawn_position, f.id, 'withdrawn', w.made_at FROM ${FACT} f JOIN ${WITHDRAWAL} w ON w.fact = f.id WHERE f.withdrawn_position > ${from} UNION ALL SELECT position, fact, 'tied', made_at FROM ${EVENT_TIE} WHERE position > ${from}) WHERE position > ${from} ORDER BY position LIMIT ${Math.max(0, Math.min(limit, LIST_MAX))}`,
+     )
+     .map((row) => ({
+diff --git a/packages/substrate/money/src/figures.ts b/packages/substrate/money/src/figures.ts
+index bced12daf6..e0cc19cc03 100644
+--- a/packages/substrate/money/src/figures.ts
++++ b/packages/substrate/money/src/figures.ts
+@@ -19,4 +19,5 @@ import {
+   factSight,
+   figureOf,
++  foundOf,
+   isUnquoted,
+   type SourceSight,
+@@ -25,5 +26,4 @@ import {
+   withdrawnOf,
+ } from "./facts.ts";
+-import { inTextOf } from "./in-text.ts";
+ import { isGivenAll, unprinted } from "./kept.ts";
+ import { accept, must, refuse } from "./outcome.ts";
+@@ -472,5 +472,5 @@ export class Figures {
+           place: state.place,
+           laterThan: state.laterThan,
+-          ...inTextOf(row),
++          ...foundOf(this.#state, row),
+           ...(isKept ? { membersOnly: true as const } : {}),
+         };
+diff --git a/packages/substrate/money/src/find.ts b/packages/substrate/money/src/find.ts
+index 9227a9994b..19506fc23a 100644
+--- a/packages/substrate/money/src/find.ts
++++ b/packages/substrate/money/src/find.ts
+@@ -17,4 +17,5 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { type Row, sql } from "@civicsmith/kernel-store";
++import { eventKnownAs } from "@civicsmith/substrate-time";
+ import type { AccountingPeriod, FactSource, MoneyFact, Party } from "../contract.ts";
+ import {
+@@ -30,6 +31,8 @@ import {
+ import {
+   concernsSeen,
++  concernsTold,
+   factSeen,
+   figureOf,
++  isEvent,
+   isUnquoted,
+   partiesGrade,
+@@ -133,4 +136,10 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
+   const { period, fiscal } = json<AccountingPeriod>(row.period);
+   const concerned = () => concernsSeen(state, ctx, id);
++  // An event by the id that stands, and by each other by which the call knew it before it was one with another.
++  const eventsNamed = () =>
++    concernsTold(state, ctx, id).events.flatMap((event) => [
++      event.id,
++      ...event.aliases.filter((one) => isEvent(one) && eventKnownAs(state.time, ctx, one as Id<string>) === one),
++    ]);
+   const concerning = (prefix: string) => keysHeld(...concerned().filter((one) => one.startsWith(prefix)));
+   const under = passageUnder(state, ctx, row);
+@@ -174,5 +183,5 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
+           return partyKeys(payee);
+         case "event":
+-          return concerning("EVT-");
++          return keysHeld(...eventsNamed());
+         case "line":
+           return concerning("LIN-");
+diff --git a/packages/substrate/money/src/flows.ts b/packages/substrate/money/src/flows.ts
+index bd16111e6b..1fe793498f 100644
+--- a/packages/substrate/money/src/flows.ts
++++ b/packages/substrate/money/src/flows.ts
+@@ -1,5 +1,5 @@
+ // Money as the one exploration walks it: each standing fact naming an entity or fund at both ends is a flow from payer to
+ // payee, holding over the fact's accounting period, graded by its reading with the parties' grades as its ends. Following
+-// a flow and reading a chain of authority are presets of traverse's walk; money holds no walk of its own.
++// a flow is a preset of traverse's walk; money holds no walk of its own.
+ import type { DateTime } from "@civicsmith/found-civil-time";
+ import type {
+@@ -18,12 +18,11 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { entityOf } from "@civicsmith/substrate-entities";
+-import { type EventId, eventKinds, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
+-import { DEPTH_DEFAULT, type Hop, NODES_MAX, type Walked, walk } from "@civicsmith/substrate-traverse";
+-import type { AccountingPeriod, AuthorityChain, AuthorityHop, MoneyFactId } from "../contract.ts";
+-import { PACKAGE_NAME, parseFactArgs, parseFollowFlow } from "./declare.ts";
+-import { concernsOf, factSeen, factsNamingParty, partiesGrade, readingGrade, seenRow, withdrawnOf } from "./facts.ts";
++import { type Walked, walk } from "@civicsmith/substrate-traverse";
++import type { AccountingPeriod } from "../contract.ts";
++import { PACKAGE_NAME, parseFollowFlow } from "./declare.ts";
++import { factSeen, factsNamingParty, partiesGrade, readingGrade, withdrawnOf } from "./facts.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { heldAt, rowNow } from "./period.ts";
+-import { datesRemoved, factsRemoved, oneEach } from "./removed.ts";
++import { factsRemoved } from "./removed.ts";
+ import { json, text } from "./shapes.ts";
+ import type { MoneyState } from "./state.ts";
+@@ -102,130 +101,4 @@ export const flowsRemoved = (state: MoneyState, ctx: CallContext, node: string):
+   bundlesGaveWay(state.record, ctx).size === 0 ? [] : factsRemoved(state, ctx, node, factsNamingParty(state, node));
+ 
+-/** A walk's refusal that only a defect can cause: money walks only kinds that are registered, from a node it checked. */
+-function walked(state: MoneyState, ctx: CallContext, ask: Parameters<typeof walk>[2]): Walked {
+-  const answer = walk(state.traverse, ctx, ask);
+-  if (!answer.ok) throw new TypeError(`money: a walk over registered kinds was refused (${answer.code})`);
+-  return answer.value;
+-}
+-
+-/** The events a fact concerns that the call may see. */
+-export const factEvents = (state: MoneyState, ctx: CallContext, fact: string): readonly EventId[] =>
+-  concernsOf(state, fact)
+-    .filter((id) => id.startsWith("EVT-") && eventOf(state.time, ctx, id).ok)
+-    .map((id) => id as EventId);
+-
+-/** A bound that cut the chain of authority: `nodes` stops the whole walk; `fanout` and `hub` leave one node's set
+- *  unwalked while the rest goes on; `depth` leaves the last level unexpanded. */
+-type ChainCut = "depth" | "fanout" | "hub" | "nodes";
+-
+-/** Which bound the chain answers where several met it: `nodes` first, which stopped the walk, then a node left
+- *  unwalked by fan-out or as a hub, then the depth. */
+-const CUT_ORDER: readonly ChainCut[] = ["nodes", "fanout", "hub", "depth"];
+-
+-/** The authorizing hops held toward one event: walked level by level, one hop at a time through traverse's walk over
+- *  time's `authorizes` kind, following only hops walked against their relationship (from the event authorized to the
+- *  one authorizing it), so an event the chain's events authorize is never part of it. A one-hop walk cannot be cut by
+- *  depth, so the walk's own bounds are kept here, as traverse keeps them: `DEPTH_DEFAULT` levels and `NODES_MAX` nodes
+- *  stop it; a node whose set is cut by the fan-out bound, or that is a hub, is left unwalked and named, and the other
+- *  nodes and levels are walked on. */
+-// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+-// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+-// canon:n3kccs — A hub is named "too common to walk" by its measured size
+-function chainOf(
+-  state: MoneyState,
+-  ctx: CallContext,
+-  event: EventId,
+-): { readonly hops: readonly AuthorityHop[]; readonly cut: ChainCut | null; readonly reached: ReadonlySet<string> } {
+-  const kind = eventKinds(state.time).relations.authorizes;
+-  const hops = new Map<string, AuthorityHop>();
+-  const visited = new Set<string>([event]);
+-  const cuts = new Set<ChainCut>();
+-  let level: readonly string[] = [event];
+-  for (let depth = 0; level.length > 0 && !cuts.has("nodes"); depth++) {
+-    if (depth === DEPTH_DEFAULT) {
+-      cuts.add("depth");
+-      break;
+-    }
+-    const next: string[] = [];
+-    walking: for (const node of level) {
+-      const found = walked(state, ctx, {
+-        from: node as Id<string>,
+-        to: null,
+-        kinds: [kind],
+-        at: state.now(),
+-        depth: 1,
+-      });
+-      if (found.hubs.length > 0) cuts.add("hub");
+-      if (found.truncated !== null) cuts.add(found.truncated.bound);
+-      const against = found.paths.flatMap((path) => path.hops).filter((hop: Hop) => !hop.forward);
+-      for (const hop of against) {
+-        if (!hops.has(hop.id))
+-          hops.set(hop.id, {
+-            to: hop.leaves as EventId,
+-            from: hop.reaches as EventId,
+-            relation: hop.id as unknown as Id<string>,
+-            cites: hop.cites,
+-            grade: hop.presented.presented === "graded" ? hop.presented.grade : { scale: "connection", letter: null },
+-          });
+-        if (visited.has(hop.reaches)) continue;
+-        if (visited.size >= NODES_MAX) {
+-          cuts.add("nodes");
+-          break walking;
+-        }
+-        visited.add(hop.reaches);
+-        next.push(hop.reaches);
+-      }
+-    }
+-    level = next;
+-  }
+-  return { hops: [...hops.values()], cut: CUT_ORDER.find((bound) => cuts.has(bound)) ?? null, reached: visited };
+-}
+-
+-/** What the call is told went of a chain of authority: of the events that the fact concerns, and of those authorizing
+- *  any event the chains reached, or of what said that they do. */
+-// canon:tnxf4b — The removal of cited material is never silent
+-function chainRemoved(
+-  state: MoneyState,
+-  ctx: CallContext,
+-  fact: Row,
+-  reached: ReadonlySet<string>,
+-): readonly RemovedNote[] {
+-  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+-  return oneEach([
+-    ...datesRemoved(state, ctx, [fact]),
+-    ...[...reached].flatMap((to) =>
+-      eventsRemoved(state.time, ctx, { to: to as Id<string>, relation: "authorizes" }, "party"),
+-    ),
+-  ]);
+-}
+-
+-/** The chain of authority from each event the fact concerns: the authorizing events held toward it, each hop cited and
+- *  graded, with the level searched. */
+-// canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
+-// canon:bh5774 — A payment's chain of authority is read through the events that authorize it, each hop cited and graded
+-// canon:1h5dck — Chain of authority
+-export async function authorityChainRun(
+-  state: MoneyState,
+-  ctx: CallContext,
+-  given: unknown,
+-): Answer<AuthorityChain, "arguments_malformed" | "fact_unknown"> {
+-  const args = parseFactArgs(given);
+-  if (!args.ok) return args;
+-  const row = seenRow(state, ctx, args.value.fact);
+-  if (row === null) return refuse("fact_unknown");
+-  const all = new Set<string>();
+-  const chains = factEvents(state, ctx, text(row.id)).map((event) => {
+-    const { hops, cut, reached } = chainOf(state, ctx, event);
+-    for (const one of reached) all.add(one);
+-    return { event, hops, held: hops.length > 0, cut };
+-  });
+-  return accept({
+-    fact: text(row.id) as MoneyFactId,
+-    chains,
+-    level: "meaning",
+-    removed: chainRemoved(state, ctx, row, all),
+-  });
+-}
+-
+ /** Follows flows from an entity, as of a moment: traverse's walk over the flow kind alone. */
+ // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
+diff --git a/packages/substrate/money/src/handle.ts b/packages/substrate/money/src/handle.ts
+index 808288a001..a8eecf81d6 100644
+--- a/packages/substrate/money/src/handle.ts
++++ b/packages/substrate/money/src/handle.ts
+@@ -11,5 +11,4 @@ import {
+   dateGiven,
+   type Event,
+-  eventOf,
+   type TimelineAsk,
+   type TimelineItem,
+@@ -30,5 +29,15 @@ import type {
+ } from "../contract.ts";
+ import { MONEY_FACT_ID } from "./declare.ts";
+-import { concernsSeen, factRow, factSeen, factSight, factView, flowEnd, sourceSight, withdrawnOf } from "./facts.ts";
++import {
++  concernsTold,
++  factRow,
++  factSeen,
++  factSight,
++  factsNamedTo,
++  factView,
++  flowEnd,
++  sourceSight,
++  withdrawnOf,
++} from "./facts.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { rowNow } from "./period.ts";
+@@ -37,5 +46,5 @@ import { askedRemoved, datesRemoved, factsRemoved, oneEach } from "./removed.ts"
+ import { json, text } from "./shapes.ts";
+ import { MoneyState } from "./state.ts";
+-import { CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
++import { FACT, WITHDRAWAL } from "./tables.ts";
+ 
+ /** The most facts one page of the listing holds. */
+@@ -150,5 +159,5 @@ export function flowKind(money: Money): RelationshipKindName {
+ /** The when an amount is placed at, of the events its fact concerns in the order it names them: the first dated one
+  *  governs, and while that one is put off and its new day not known, or once it is canceled, none does; another event
+- *  never stands in. */
++ *  never stands in, nor for one withdrawn for the call (`concernsTold`). */
+ // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+ function dateOf(events: readonly Event[]): AsJson<DateTime> | null {
+@@ -161,8 +170,7 @@ const dayOf = (when: AsJson<DateTime>): string => when.value.slice(0, 10);
+ 
+ /** The facts that nobody withdrew, by id, that concern any of the ids or name it as a party. */
+-function laneRows(state: MoneyState, over: readonly string[]): readonly Row[] {
+-  const ids = new Set<string>();
++function laneRows(state: MoneyState, ctx: CallContext, over: readonly string[]): readonly Row[] {
++  const ids = new Set<string>(factsNamedTo(state, ctx, over));
+   for (const target of over) {
+-    for (const row of state.rows(sql`SELECT fact FROM ${CONCERN} WHERE target = ${target}`)) ids.add(text(row.fact));
+     for (const row of state.rows(
+       sql`SELECT id FROM ${FACT} WHERE payer_entity = ${target} OR payee_entity = ${target} OR payer_fund = ${target} OR payee_fund = ${target}`,
+@@ -186,14 +194,9 @@ export function moneyLane(money: Money): TimelineSource {
+     const stands = served.standing();
+     const items: TimelineItem[] = [];
+-    for (const row of laneRows(served, ask.over)) {
++    for (const row of laneRows(served, ctx, ask.over)) {
+       const id = text(row.id);
+       if (!factSeen(served, ctx, row, stands)) continue;
+-      const concerns = concernsSeen(served, ctx, id);
+-      const when = dateOf(
+-        concerns
+-          .filter((target) => target.startsWith("EVT-"))
+-          .map((target) => eventOf(served.time, ctx, target))
+-          .flatMap((event) => (event.ok ? [event.value] : [])),
+-      );
++      const { seen: concerns, events, isDayWithdrawn } = concernsTold(served, ctx, id);
++      const when = isDayWithdrawn ? null : dateOf(events);
+       if (when !== null && ((ask.from !== null && dayOf(when) < ask.from) || (ask.to !== null && dayOf(when) > ask.to)))
+         continue;
+@@ -222,5 +225,5 @@ export function moneyLane(money: Money): TimelineSource {
+     if (bundlesGaveWay(served.record, ctx).size === 0) return [];
+     const stands = served.standing();
+-    const rows = laneRows(served, over);
++    const rows = laneRows(served, ctx, over);
+     const seen = rows.filter((row) => factSeen(served, ctx, row, stands));
+     return oneEach([
+diff --git a/packages/substrate/money/src/judge.ts b/packages/substrate/money/src/judge.ts
+index cf170cd6ff..dd873cfad3 100644
+--- a/packages/substrate/money/src/judge.ts
++++ b/packages/substrate/money/src/judge.ts
+@@ -10,5 +10,5 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
+ import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+-import { eventOf } from "@civicsmith/substrate-time";
++import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
+ import type {
+   BalanceClass,
+@@ -238,5 +238,7 @@ function readConcerns(state: MoneyState, ctx: CallContext, given: readonly strin
+       if (!reader(ctx, id as Id<string>)) return refuse("line_unknown", { items: [id as Id<string>] });
+     } else if (!entityOf(state.entities, ctx, id).ok) return refuse("entity_unknown", { items: [id as Id<string>] });
+-    if (!out.includes(id as Id<string>)) out.push(id as Id<string>);
++    // Kept by the id that the member knew, so that it is theirs still where two that were joined are parted again.
++    const named = id.startsWith(EVENT_PREFIX) ? eventKnownAs(state.time, ctx, id as Id<string>) : (id as Id<string>);
++    if (!out.includes(named)) out.push(named);
+   }
+   return out;
+diff --git a/packages/substrate/money/src/model-uses.ts b/packages/substrate/money/src/model-uses.ts
+index 855007e99b..9b12ddef53 100644
+--- a/packages/substrate/money/src/model-uses.ts
++++ b/packages/substrate/money/src/model-uses.ts
+@@ -47,10 +47,10 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
+   read_money_fact: {
+     purpose:
+-      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
++      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source. `removed` and `standingRemoved` name a document from which something was removed that stood beside the fact or said how settled it is, and the day: say so. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one. `ties` are what members said of the events it belongs to, never what the source says; where dayWithdrawn is given, no event tells its day: say that the day isn't known, and not why.",
+     args: oneFact,
+   },
+   money_of: {
+     purpose:
+-      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
++      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. `removed` names a document from which something read there was removed, and the day: say so. Where membersOnly is given on one, the source's own words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
+     args: record("Whose facts.", {
+       entity: text("The entity's id."),
+@@ -74,5 +74,5 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
+   money_fact_labels: {
+     purpose:
+-      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told.",
++      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them. `inText` says whether the words cited have the amount, and its year or day: where one is false, say that it is what a member entered, never that the source states it; where null, that it can't be told. `beneath` says the same of the figure that one was read from in the end: say it of that figure, never of this one.",
+     args: record("The facts.", {
+       ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
+@@ -102,9 +102,4 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
+     }),
+   },
+-  authority_chain: {
+-    purpose:
+-      "Follow a money fact up to the acts that authorized the spending. `removed` names a document from which something of those acts was removed, and the day: say so, since one may be missing.",
+-    args: oneFact,
+-  },
+   follow_flow: {
+     purpose:
+diff --git a/packages/substrate/money/src/readings.ts b/packages/substrate/money/src/readings.ts
+index e2240abfa5..cd4ab24947 100644
+--- a/packages/substrate/money/src/readings.ts
++++ b/packages/substrate/money/src/readings.ts
+@@ -6,4 +6,5 @@ import {
+   ATTESTATION,
+   CONCERN,
++  EVENT_TIE,
+   EXPUNGED,
+   FACT,
+@@ -26,4 +27,5 @@ export const MONEY_READINGS: OwnerReadings = Object.freeze({
+     [FACT.name]: SAYS_NOTHING,
+     [CONCERN.name]: SAYS_NOTHING,
++    [EVENT_TIE.name]: SAYS_NOTHING,
+     [WITHDRAWAL.name]: SAYS_NOTHING,
+     [ATTESTATION.name]: SAYS_NOTHING,
+diff --git a/packages/substrate/money/src/reads.ts b/packages/substrate/money/src/reads.ts
+index 6a50ccf124..7af5273162 100644
+--- a/packages/substrate/money/src/reads.ts
++++ b/packages/substrate/money/src/reads.ts
+@@ -27,7 +27,16 @@ import {
+   parseMoneyOf,
+ } from "./declare.ts";
+-import { factSeen, factsNamingParty, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
++import {
++  factSeen,
++  factsNamingParty,
++  factView,
++  figureOf,
++  foundOf,
++  isUnquoted,
++  seenRow,
++  tiesOf,
++  withdrawnOf,
++} from "./facts.ts";
+ import { Figures, figuresSaid, mayBeOneAmong, mayBeOneOfAll } from "./figures.ts";
+-import { inTextOf } from "./in-text.ts";
+ import { refused } from "./judge.ts";
+ import { digitsOf, unwritten } from "./kept.ts";
+@@ -152,4 +161,5 @@ export async function readFactRun(
+     mayBeOne: mayBeOneOfAll(state, ctx, row),
+     standings: standingsSaid(state, ctx, id),
++    ties: tiesOf(state, ctx, id),
+     removed: besideRemoved(state, ctx, row),
+   });
+@@ -311,5 +321,5 @@ export async function factLabelsOfRun(
+           period: json<AccountingPeriod>(row.period),
+           withdrawn: withdrawnOf(state, text(row.id)) !== null,
+-          ...inTextOf(row),
++          ...foundOf(state, row),
+           ...(isKept ? { membersOnly: true as const } : {}),
+         },
+diff --git a/packages/substrate/money/src/removed.ts b/packages/substrate/money/src/removed.ts
+index 6205111663..1c1c02031c 100644
+--- a/packages/substrate/money/src/removed.ts
++++ b/packages/substrate/money/src/removed.ts
+@@ -19,6 +19,6 @@ import {
+ import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
+ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+-import { eventsRemoved } from "@civicsmith/substrate-time";
+-import { concernsOf, factSight, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
++import { eventIdsSeen, eventsRemoved, knownBy } from "@civicsmith/substrate-time";
++import { concernsKept, concernsOf, factSight, isEvent, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
+ import { text, textOrNull } from "./shapes.ts";
+ import { type MoneyState, runIn } from "./state.ts";
+@@ -166,10 +166,19 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+ }
+ 
+-/** What the call is told went of the events that these facts concern, by which each is dated. */
++/** What the call is told went of the events that these facts concern, by which each is dated: of one joined into another,
++ *  by an id that the call knew alone. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] {
+   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+-  return [...new Set(facts.flatMap(({ id }) => concernsOf(state, text(id))))]
+-    .filter((id) => id.startsWith("EVT-"))
+-    .flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
++  const events = facts.flatMap(({ id }) =>
++    concernsKept(state, text(id)).flatMap(({ id: kept, at }) => {
++      if (!isEvent(kept)) return [];
++      const event = kept as Id<string>;
++      const [stands] = eventIdsSeen(state.time, ctx, event);
++      if (stands === undefined) return [event];
++      return knownBy(state.time, ctx, event, at).length === 0 ? [] : [stands.id];
++    }),
++  );
++  return [...new Set<Id<string>>(events)].flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
+ }
+ 
+@@ -180,5 +189,5 @@ const factAbout = (state: MoneyState, row: Row): NotedField["about"] =>
+   [row.payer_entity, row.payer_fund, row.payer_account, row.payee_entity, row.payee_fund, row.payee_account].some(
+     (entity) => entity !== null,
+-  ) || concernsOf(state, text(row.id)).some((id) => !id.startsWith("EVT-"))
++  ) || concernsOf(state, text(row.id)).some((id) => !isEvent(id))
+     ? "party"
+     : "other";
+diff --git a/packages/substrate/money/src/resting.ts b/packages/substrate/money/src/resting.ts
+index 9dc9423553..3d7a28fa8d 100644
+--- a/packages/substrate/money/src/resting.ts
++++ b/packages/substrate/money/src/resting.ts
+@@ -16,9 +16,9 @@ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { eventsOutside } from "@civicsmith/substrate-time";
+ import type { Money, MoneyFactId } from "../contract.ts";
+-import { boundOf, concernsOf, factRow, tablePassage } from "./facts.ts";
++import { boundOf, concernsOf, factRow, factsNamed, isEvent, tablePassage } from "./facts.ts";
+ import { text, textOrNull } from "./shapes.ts";
+ import { standingDocuments } from "./standing.ts";
+ import { MoneyState, type Standing } from "./state.ts";
+-import { CONCERN, FACT, FUND_TYPE, SAME_FACT, SET_ACT, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
++import { CONCERN, EVENT_TIE, FACT, FUND_TYPE, SAME_FACT, SET_ACT, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
+ 
+ /** Something still seen outside the projects, part of which goes with the documents. */
+@@ -87,5 +87,5 @@ class Outside {
+     const beneath = adjusted === null || ofOneTable(adjusted, row) ? "apart" : this.source(adjusted);
+     if (beneath === "goes") return "loses";
+-    const events = concernsOf(this.#state, text(row.id)).filter((id) => id.startsWith("EVT-"));
++    const events = concernsOf(this.#state, text(row.id)).filter(isEvent);
+     if (events.some((id) => this.event(id) === "goes")) return "loses";
+     if (this.standing(row)) return "loses";
+@@ -166,10 +166,10 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
+     }
+     const events = state
+-      .rows(sql`SELECT DISTINCT target FROM ${CONCERN} WHERE target LIKE 'EVT-%'`)
++      .rows(sql`SELECT target FROM ${CONCERN} WHERE target LIKE 'EVT-%' UNION SELECT event FROM ${EVENT_TIE}`)
+       .map((row) => text(row.target) as Id<string>)
+       .filter((event) => outside.event(event) === "goes");
+     // Read whole, since a fact of a table is read with what is said of its standing.
+     for (const row of state.rows(
+-      sql`SELECT f.* FROM ${FACT} f LEFT JOIN ${FACT} a ON a.id = f.adjusts WHERE (f.id NOT IN (SELECT fact FROM ${WITHDRAWAL}) AND ((a.id IS NOT NULL AND (a.sight_document IS NULL OR a.sight_document IN (SELECT value FROM json_each(${limited})))) OR f.id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(events)}))))) OR json_extract(f.standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})) OR f.id IN (SELECT fact FROM ${STANDING_SAID} WHERE json_extract(standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})))`,
++      sql`SELECT f.* FROM ${FACT} f LEFT JOIN ${FACT} a ON a.id = f.adjusts WHERE (f.id NOT IN (SELECT fact FROM ${WITHDRAWAL}) AND ((a.id IS NOT NULL AND (a.sight_document IS NULL OR a.sight_document IN (SELECT value FROM json_each(${limited})))) OR f.id IN (SELECT value FROM json_each(${listed(factsNamed(state, events))})))) OR json_extract(f.standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})) OR f.id IN (SELECT fact FROM ${STANDING_SAID} WHERE json_extract(standing_passage, '$.document') IN (SELECT value FROM json_each(${limited})))`,
+     )) {
+       const source = outside.source(row);
+@@ -234,5 +234,5 @@ export function factsConcerning(money: Money, targets: readonly Id<string>[]): r
+   return state
+     .rows(
+-      sql`SELECT id, coalesce(sight_document, table_document) AS document, made_at FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(targets)}))) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
++      sql`SELECT id, coalesce(sight_document, table_document) AS document, made_at FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamed(state, targets))})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+     )
+     .filter((row) => row.document === null || stands(text(row.document), text(row.made_at) as Instant))
+diff --git a/packages/substrate/money/src/start.ts b/packages/substrate/money/src/start.ts
+index e9043387dd..18666139ad 100644
+--- a/packages/substrate/money/src/start.ts
++++ b/packages/substrate/money/src/start.ts
+@@ -20,5 +20,5 @@ import { seenRow } from "./facts.ts";
+ import { sayWhetherSameRun } from "./figures.ts";
+ import { moneyFind } from "./find.ts";
+-import { authorityChainRun, flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
++import { flowsRemoved, followFlowRun, HUB_BOUND, neighboursOf } from "./flows.ts";
+ import { fundTypeOfRun, setFundTypeRun } from "./funds.ts";
+ import { accept, refuse } from "./outcome.ts";
+@@ -34,4 +34,5 @@ import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
+ import { stateStandingRun } from "./standing.ts";
+ import { MoneyState } from "./state.ts";
++import { tieToEventRun } from "./tying.ts";
+ 
+ type Run<T extends JsonValue, C extends string> = (
+@@ -81,4 +82,5 @@ export function startMoney(
+     provide(D.attestFigure, attestFigureRun),
+     provide(D.stateStanding, stateStandingRun),
++    provide(D.tieToEvent, tieToEventRun),
+     provide(D.sayWhetherSame, sayWhetherSameRun),
+     provide(D.writeFactsFromTable, writeFactsFromTableRun),
+@@ -92,5 +94,4 @@ export function startMoney(
+     provide(D.readSet, readSetRun),
+     provide(D.setsOf, setsOfRun),
+-    provide(D.authorityChain, authorityChainRun),
+     provide(D.followFlow, followFlowRun),
+     provide(D.setFundType, setFundTypeRun),
+diff --git a/packages/substrate/money/src/tables.ts b/packages/substrate/money/src/tables.ts
+index c35a7efef3..65bda5cf77 100644
+--- a/packages/substrate/money/src/tables.ts
++++ b/packages/substrate/money/src/tables.ts
+@@ -77,5 +77,5 @@ export const FACT = table(
+ );
+ 
+-/** What each fact concerns: one row per event, entity or line named. */
++/** What each fact was recorded as concerning: one row per event, entity or line named. */
+ export const CONCERN = table(
+   "concern",
+@@ -89,4 +89,19 @@ export const CONCERN = table(
+ );
+ 
++/** Every act by which a member tied a fact to an event (`tied` is 1) or took that back, an event named as the fact was
++ *  recorded too, each at its place in the feed; the latest on the two governs, before what `CONCERN` holds. */
++// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
++export const EVENT_TIE = table(
++  "event_tie",
++  "exported",
++  "mutable",
++  [],
++  created((t) => [
++    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, fact TEXT NOT NULL, event TEXT NOT NULL, tied INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
++    sql`CREATE INDEX ${t}_by_fact ON ${t} (fact, event, position)`,
++    sql`CREATE INDEX ${t}_by_event ON ${t} (event, fact, position)`,
++  ]),
++);
++
+ /** Each fact's withdrawal: who, when and why. The fact itself stays. */
+ // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+@@ -220,4 +235,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
+   FACT,
+   CONCERN,
++  EVENT_TIE,
+   WITHDRAWAL,
+   ATTESTATION,
+diff --git a/packages/substrate/money/src/together.ts b/packages/substrate/money/src/together.ts
+index 0f906db242..ceac8bd942 100644
+--- a/packages/substrate/money/src/together.ts
++++ b/packages/substrate/money/src/together.ts
+@@ -7,15 +7,18 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+-import { type EventId, eventWithdrawn } from "@civicsmith/substrate-time";
++import type { EventId } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
+ import {
+-  concernsOf,
++  concernsKept,
+   concernsSeen,
++  eventTold,
+   factRow,
+   factSeen,
+   factSight,
++  factsNamedTo,
+   factsNamingParty,
+   factView,
++  isEvent,
+   withdrawnOf,
+ } from "./facts.ts";
+@@ -26,5 +29,5 @@ import { askedRemoved, datesRemoved, factsRemoved, togetherRemoved } from "./rem
+ import { json, text } from "./shapes.ts";
+ import { MoneyState } from "./state.ts";
+-import { CONCERN, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
++import { EVENT_TIE, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
+ 
+ /** Standing facts as the call may see them, and whether any was left out because it may not. One gone with what it was
+@@ -64,5 +67,5 @@ export function standingFactsOn(
+     ctx,
+     state.rows(
+-      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(concerning)}))) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
++      sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamedTo(state, ctx, concerning))})) AND (${phase} IS NULL OR phase = ${phase}) AND (${stage} IS NULL OR stage = ${stage}) AND (${kind} IS NULL OR kind = ${kind}) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+     ),
+   );
+@@ -83,5 +86,5 @@ export function factsWent(
+       ctx,
+       state.rows(
+-        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT fact FROM ${CONCERN} WHERE target IN (SELECT value FROM json_each(${listed(asked.concerning)}))) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
++        sql`SELECT * FROM ${FACT} WHERE id IN (SELECT value FROM json_each(${listed(factsNamedTo(state, ctx, asked.concerning))})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+       ),
+     );
+@@ -149,5 +152,5 @@ function periodsNow(state: MoneyState, whole: () => CallContext): readonly Accou
+ 
+ /** Each event that a fact concerns of which what the call saw was withdrawn, and nothing else of it is seen; with when that
+- *  was done last, and what the fact concerns before it, as the call sees it. */
++ *  was done last, and what the fact concerns before it, as the call is told it. */
+ // canon:8ghvb1 — Undetermined is a first-class answer
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+@@ -158,19 +161,21 @@ export function concernsWithdrawn(
+ ): ReturnType<typeof C.concernsWithdrawn> {
+   const state = MoneyState.of(money).serve();
+-  const all = concernsOf(state, fact);
+-  const withdrawn = all.flatMap((id, order) => {
+-    const marks = id.startsWith("EVT-") ? eventWithdrawn(state.time, ctx, id) : [];
++  const all = concernsKept(state, fact).map(({ id, at }) => {
++    const told = isEvent(id) ? eventTold(state, ctx, { id, at }) : null;
++    const marks = told?.event === null ? told.withdrawn : [];
+     const [last] = marks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+-    return last === undefined ? [] : [{ event: id as string as EventId, at: last.at, order }];
++    const named = isEvent(id) ? (told?.event?.id ?? null) : id;
++    return { named: named as Id<string> | null, last };
+   });
+-  if (withdrawn.length === 0) return [];
++  if (all.every(({ last }) => last === undefined)) return [];
+   const seen = new Set(concernsSeen(state, ctx, fact));
+-  return withdrawn.map(({ event, at, order }) => ({
+-    ...{ event, at, before: all.slice(0, order).filter((one) => seen.has(one)) },
+-  }));
++  return all.flatMap(({ last }, order) => {
++    const before = all.slice(0, order).flatMap(({ named }) => (named !== null && seen.has(named) ? [named] : []));
++    return last === undefined ? [] : [{ event: last.event as EventId, at: last.at, before: [...new Set(before)] }];
++  });
+ }
+ 
+-/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn or gone
+- *  with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
++/** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn, tied
++ *  to an event or gone with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
+  *  undetermined, as they are read now. */
+ // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+@@ -178,7 +183,7 @@ export function moneyMoved(money: Money, whole: () => CallContext): string {
+   const state = MoneyState.of(money).serve();
+   const [last] = state.rows(
+-    sql`SELECT (SELECT max(position) FROM ${FACT}) AS recorded, (SELECT max(withdrawn_position) FROM ${FACT}) AS withdrawn, (SELECT max(seq) FROM ${SET_ACT}) AS acted, (SELECT max(seq) FROM ${SAME_SAID}) AS said`,
++    sql`SELECT (SELECT max(position) FROM ${FACT}) AS recorded, (SELECT max(withdrawn_position) FROM ${FACT}) AS withdrawn, (SELECT max(seq) FROM ${SET_ACT}) AS acted, (SELECT max(seq) FROM ${SAME_SAID}) AS said, (SELECT max(position) FROM ${EVENT_TIE}) AS tied`,
+   );
+-  const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said].map((one) =>
++  const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said, last?.tied].map((one) =>
+     one == null ? null : Number(one),
+   );
+diff --git a/packages/substrate/money/src/tying.ts b/packages/substrate/money/src/tying.ts
+new file mode 100644
+index 0000000000..6c08996f8c
+--- /dev/null
++++ b/packages/substrate/money/src/tying.ts
+@@ -0,0 +1,61 @@
++// The act by which a member ties a fact to an event recorded later, or takes that back. Every one is kept, and which holds
++// is read by `concernsKept`.
++import type { Id, Outcome } from "@civicsmith/kernel-grammar";
++import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
++import { sql } from "@civicsmith/kernel-store";
++import { eventKnownAs, eventOf } from "@civicsmith/substrate-time";
++import type { MoneyFactId } from "../contract.ts";
++import { inTransaction, isMember } from "./acts.ts";
++import { parseTieToEvent } from "./declare.ts";
++import { concernsKept, eventTold, isEvent, seenRow, withdrawnOf } from "./facts.ts";
++import { nextPosition } from "./feed.ts";
++import { accept, refuse } from "./outcome.ts";
++import { text } from "./shapes.ts";
++import { type MoneyState, runIn } from "./state.ts";
++import { EVENT_TIE } from "./tables.ts";
++
++/** Ties a fact to an event, or takes that back. Whether it stands so already is judged by what the caller sees alone, one
++ *  withdrawn for them counting as an event: else a refusal, or none, would tell that another is tied. Nothing here waits,
++ *  so nothing moves between what is judged and what is written. The event is kept by the id that the caller knew it by, so
++ *  that the tie is theirs still where two events that were joined are parted again. */
++// canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
++// canon:j63jg6 — Who does what in money: the member, the system and the assistant
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export async function tieToEventRun(
++  state: MoneyState,
++  ctx: CallContext,
++  given: unknown,
++): Promise<
++  Outcome<
++    { readonly fact: MoneyFactId },
++    "arguments_malformed" | "not_a_member" | "fact_unknown" | "fact_withdrawn" | "event_unknown" | "act_standing",
++    OffendingItems
++  >
++> {
++  const args = parseTieToEvent(given);
++  if (!args.ok) return args;
++  if (!isMember(ctx)) return refuse("not_a_member");
++  const row = seenRow(state, ctx, args.value.fact);
++  if (row === null) return refuse("fact_unknown");
++  const fact = text(row.id) as MoneyFactId;
++  if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
++  const event = isEvent(args.value.event) ? eventOf(state.time, ctx, args.value.event) : null;
++  if (event === null || !event.ok) return refuse("event_unknown");
++  const stands = event.value.id;
++  const events = concernsKept(state, fact).flatMap((kept) => {
++    const told = isEvent(kept.id) ? eventTold(state, ctx, kept) : null;
++    return told === null ? [] : [{ id: kept.id, isIt: told.event?.id === stands }];
++  });
++  const held = events.flatMap(({ id, isIt }) => (isIt ? [id] : []));
++  const { tied } = args.value;
++  if (tied ? events[0]?.isIt === true : held.length === 0) return refuse("act_standing");
++  const named = tied ? [eventKnownAs(state.time, ctx, args.value.event as Id<string>)] : held;
++  return inTransaction(state, ctx, (tx) => {
++    for (const id of named)
++      runIn(
++        tx,
++        sql`INSERT INTO ${EVENT_TIE} (position, fact, event, tied, author, made_at) VALUES (${nextPosition(state, tx)}, ${fact}, ${id}, ${tied ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
++      );
++    return accept({ fact });
++  });
++}

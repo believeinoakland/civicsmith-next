@@ -1,0 +1,7 @@
+import json,glob,os,re
+N='''wave5-pieces-3c-source-parts wave6-pieces-5-acquisition wave6-pieces-6-family wave6-pieces-7-after wave7-pieces-3-standing-acts wave7-pieces-4-sweeps-operations wave7-pieces-6-content
+wave8-pieces-5-question-keeping wave8-pieces-6-question-ground wave8-pieces-7-inquiry wave8-pieces-8-question-reading wave8-pieces-9-citing wave8-pieces-10-question-family wave8-pieces-11-follow-ground wave8-pieces-12-follow-readings wave8-pieces-13-following wave8-pieces-14-watches wave8-pieces-15-following-family
+wave9-pieces-2-registers-ground wave9-pieces-3-registers wave9-pieces-4-register-imports wave9-pieces-5-registers-family wave9-pieces-6-import-keeping wave9-pieces-7-import-lens-arrivals wave9-pieces-9-contradiction wave9-pieces-10-contradiction-acts wave9-pieces-11-contradiction-screen wave9-pieces-12-case-drafts
+wave10-pieces-1-docket-users wave10-pieces-2-docket-ground wave10-pieces-3-docket wave10-pieces-4-docket-inbox wave10-pieces-5-docket-signing wave10-pieces-6-docket-family wave11-pieces-2-names wave11-pieces-3-understanding wave11-pieces-4-aspirations wave11-pieces-5-reevaluation
+wave12-pieces-1-beneath wave12-pieces-2-names-users wave12-pieces-3-project-stances wave12-pieces-4-project-journal wave12-pieces-5-projects wave13-pieces-1-marks wave13-pieces-2-names wave13-pieces-3-case-evidence wave13-pieces-4-case-checks wave13-pieces-5-case-preparation
+wave14-pieces-1-names-contracts wave14-pieces-2-action-keeping wave14-pieces-3-action wave14-pieces-4-litigation-holds wave14-pieces-5-action-dates'''.split()

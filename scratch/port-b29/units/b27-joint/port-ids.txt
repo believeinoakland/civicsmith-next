@@ -1,0 +1,20 @@
+close whole (canon notices-done <these> --by <pr>):
+nq156avry,nw0abr6yk,nwaka3m63,n2zjcwr20,nc42pcy04,nr0rnnrm5,nafw5bzyr,nak7qjn3r,nn22r65fj,nqefxvxcx,n8kzxc041,ndb1pnwrh,n8tf0qj4w,nrjt3hmg1,njy39pcmw,nt7a1dzdd,n4bas7xyw,n19tny7rv,nrtrfw6hf,na0664eqm,ng8jds25j,nydpfe3qt,ndepy6ha9,nw1p4hg6t,n0pdprcp6,nznm82tsv,n79eq0sjc,nhkqm33dv,nvnt661mq,na5khgqaf,n2nhj11xe
+
+stay open:
+nx139b0s0 (its second part, 2-9, is mended)
+ngzzwgsts (ui/action: nobody of one name told apart), n8dcah9sm (ui/matter: the same, in its choosers)
+n5q042jw6 (part 1 and 1-13 done; parts 2 to 6 stay, but for a capital of part 7, done)
+ncxmcpcwh (older parts; 1-10's, 1-7's and 1-2's halves done)
+n4v5zecds (closing a project; 6-5 done)
+n9kwmdb60 (the list of what a copy holds unseen; the sentence is there)
+n3njz16vz (3-6 alone; 3-1 and 3-10 done)
+nm8gz75pf (a way from the message itself to the response; an owner who signs by another program)
+neb56w8ns (3-9)
+n9apz4ndn (named by the task; no branch says it met it)
+n6ba6t6mm (4-6's page, 4-7, 4-8, 4-17), nt7b9fd44 (4-7), npeghwa7q (not begun)
+nc0e1h7t1 (slice/filings Exhibit), raised today
+(ntnpmt and pp80yv in c/ids.txt are the keys of ui/action and ui/matter, not notices: theirs are ngzzwgsts and n8dcah9sm)
+n93g8msyj: met by claude/sm-b25-single, already on main, not by these branches
+
+still to raise (texts in b/left.md, "Notices to file"): kernel/store (court orders), slice/determinations (newer_edition); and slice/review-copies clearGone (b/left.md, "A notice to file"; d/left.md). Raised by nobody here.

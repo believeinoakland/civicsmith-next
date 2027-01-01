@@ -1,0 +1,1762 @@
+diff --git a/packages/substrate/calendar/src/handle.ts b/packages/substrate/calendar/src/handle.ts
+index e467fa120d..99a60f7e37 100644
+--- a/packages/substrate/calendar/src/handle.ts
++++ b/packages/substrate/calendar/src/handle.ts
+@@ -25,4 +25,5 @@ import { lateStageOf } from "./lateness.ts";
+ import { correctedDaysOf } from "./local-facts.ts";
+ import { accept, refuse } from "./outcome.ts";
++import { placingSeen } from "./placed.ts";
+ import { definition } from "./progressions.ts";
+ import { overdueRaisedRun } from "./scan.ts";
+@@ -94,15 +95,18 @@ export function progressionOf(calendar: Calendar, key: string): Outcome<Definiti
+ }
+ 
+-/** The progressions in a stage of which the item stands, by every id an event the call sees answers to, from the index
+- *  on the item placed. */
++/** The progressions in a stage of which the item stands by a placing that the call is told of, by every id an event the
++ *  call sees answers to, from the index on the item placed. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ export function progressionsHolding(calendar: Calendar, ctx: CallContext, item: Id<string>): readonly ProgressionKey[] {
+   const state = CalendarState.of(calendar).serve();
+   const event = eventListed(state.time, ctx, item);
+-  const placedAs = event === null ? [item] : [event.id, ...event.aliases];
+-  return state
++  const ids = event === null ? [item] : [event.id, ...event.aliases];
++  const holding = state
+     .rows(
+-      sql`SELECT DISTINCT progression FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${canonicalJson(placedAs)})) ORDER BY progression`,
++      sql`SELECT progression, item, made_at FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${canonicalJson(ids)})) ORDER BY progression`,
+     )
++    .filter((row) => placingSeen(state, ctx, row).isTold)
+     .map((row) => text(row.progression) as ProgressionKey);
++  return [...new Set(holding)];
+ }
+ 
+diff --git a/packages/substrate/calendar/src/lateness.ts b/packages/substrate/calendar/src/lateness.ts
+index 96a182c63a..16e8c68e91 100644
+--- a/packages/substrate/calendar/src/lateness.ts
++++ b/packages/substrate/calendar/src/lateness.ts
+@@ -19,4 +19,5 @@ import { entityHeld } from "./acts.ts";
+ import { zoneGoverned } from "./local-facts.ts";
+ import { accept, refuse } from "./outcome.ts";
++import { isOpenPlacing } from "./placed.ts";
+ import { definition, followed, latestOf, stageDue } from "./progressions.ts";
+ import { idText, text } from "./shapes.ts";
+@@ -172,5 +173,7 @@ function bears(state: CalendarState, one: Case, asked: Judged, today: string): L
+  *  concerns another meeting says nothing of this one. None is late in an instance of which something placed in the late
+  *  stage was withdrawn, as the whole team saw it: that can't be told, until a member takes it out. One withdrawn from the
+- *  stage presupposed still counts for how many that held, so that nothing comes to belong to another for it. */
++ *  stage presupposed still counts for how many that held, so that nothing comes to belong to another for it. Only a placing
++ *  open to the whole team counts for anything (`isOpenPlacing`). */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
+ // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+@@ -186,7 +189,8 @@ function casesOf(
+   const now = localDay(instantAt(Date.parse(asOf), "second"), zone);
+   if (typeof now !== "string") return null;
+-  const rows = state.rows(
+-    sql`SELECT entity, stage, item FROM ${PLACEMENT} WHERE progression = ${asked.progression} AND (${asked.entity} IS NULL OR entity = ${asked.entity}) AND stage IN (SELECT value FROM json_each(${canonicalJson([asked.stage, asked.presupposed])})) ORDER BY entity, seq`,
++  const held = state.rows(
++    sql`SELECT entity, stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${asked.progression} AND (${asked.entity} IS NULL OR entity = ${asked.entity}) AND stage IN (SELECT value FROM json_each(${canonicalJson([asked.stage, asked.presupposed])})) ORDER BY entity, seq`,
+   );
++  const rows = held.filter((row) => isOpenPlacing(state, ctx, team, row));
+   const cases = new Map<string, Case | null>();
+   let counted = 0;
+diff --git a/packages/substrate/calendar/src/neighbours.ts b/packages/substrate/calendar/src/neighbours.ts
+index b5268ae588..b9ec5a4b16 100644
+--- a/packages/substrate/calendar/src/neighbours.ts
++++ b/packages/substrate/calendar/src/neighbours.ts
+@@ -15,4 +15,5 @@ import { sql } from "@civicsmith/kernel-store";
+ import { eventGrade, eventListed } from "@civicsmith/substrate-time";
+ import { PACKAGE_NAME } from "./declare.ts";
++import { placingSeen } from "./placed.ts";
+ import { text } from "./shapes.ts";
+ import type { CalendarState } from "./state.ts";
+@@ -30,6 +31,6 @@ const POSITION = /^.+>.+:.+:.+$/;
+ const UNDATED: Validity = { valid: { from: null, to: null } };
+ 
+-/** Every placement of the node, or in an instance following it, that the call may see, each once. An event is given by
+- *  the id it stands under, though it was placed as one since merged into it. */
++/** Every placement of the node, or in an instance following it, that the call is told of (`placingSeen`), each once. An
++ *  event is given by the id it stands under, though it was placed as one since merged into it. */
+ // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+@@ -46,9 +47,9 @@ function placementsOf(
+   const found = new Map<string, Relationship>();
+   for (const row of state.rows(
+-    sql`SELECT progression, stage, item, entity FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${placedAs})) OR entity = ${node}`,
++    sql`SELECT progression, stage, item, entity, made_at FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${placedAs})) OR entity = ${node}`,
+   )) {
+     const placed = text(row.item);
+-    const event = eventIdOf(placed) === null ? null : eventListed(state.time, ctx, placed as Id<string>);
+-    if (event === null && !(eventIdOf(placed) === null && state.sees(ctx, placed))) continue;
++    const { isTold, event } = placingSeen(state, ctx, row);
++    if (!isTold || (event === null && !(eventIdOf(placed) === null && state.sees(ctx, placed)))) continue;
+     const item = event?.id ?? placed;
+     const entity = text(row.entity);
+diff --git a/packages/substrate/calendar/src/observed.ts b/packages/substrate/calendar/src/observed.ts
+index 73f810bc84..bcaba18d43 100644
+--- a/packages/substrate/calendar/src/observed.ts
++++ b/packages/substrate/calendar/src/observed.ts
+@@ -27,5 +27,6 @@ import {
+ import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
+ import { plain } from "./dates.ts";
+-import { basisForce, excused, isOpen, later, latestOf, normSeen, stageDue, standsAs } from "./progressions.ts";
++import { isOpenPlacing, type Placed, placedBy, standsAs, wasPlaced } from "./placed.ts";
++import { basisForce, excused, later, latestOf, normSeen, stageDue } from "./progressions.ts";
+ import { json, text, textOrNull } from "./shapes.ts";
+ import { type DayRead, daysRead } from "./sights.ts";
+@@ -54,5 +55,9 @@ type ShownBy = readonly { readonly id: AttestationId | Id<string>; readonly limi
+  *  answers no day that was read in a file its document has no more, so a day whose `read` is before that file gave way
+  *  was read in it, and one after was read in the copy. One held before `read` was says nothing of it, and was read
+- *  before any file gave way. */
++ *  before any file gave way.
++ *  `placed`, here and of what else was found, is there where the event was one that others had been joined into: by which
++ *  placing it stood where it did. It is found once for each, in the order placed, and each counts for whoever is told of
++ *  that one, whatever was joined or taken out since (`wasPlaced`): so nobody reads it where only a placing that they
++ *  aren't told of has it. */
+ // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+ export type Anchor = {
+@@ -69,5 +74,5 @@ export type Anchor = {
+   readonly offs: EventOffs | null;
+   readonly gone?: number;
+-};
++} & Placed;
+ 
+ /** Whether a reader sees, or could see before its document was purged, what those limits were kept for. */
+@@ -81,15 +86,20 @@ export const wasOff = ({ offs }: Pick<Anchor, "offs">, sees: Sees): boolean => o
+ /** What stands in a stage or after it: whether the whole team saw it; and else what shows it to whoever sees one of them,
+  *  the document itself or an event's attestations, those withdrawn among them, with who could see each. */
+-type Held = { readonly item: Id<string>; readonly open: boolean; readonly by: ShownBy };
++type Held = { readonly item: Id<string>; readonly open: boolean; readonly by: ShownBy } & Placed;
+ 
+ /** An event placed where the stage is timed from, of which something was withdrawn: by what (`by`), and by what it stands
+  *  (`still`), with who could see each. To whoever sees one of the first and none of the second it was withdrawn, and the
+- *  stage is not overdue by what was placed after it, but only by one of those that stood before it (`before`). */
++ *  stage is not overdue by what was placed after it, but only by one of those that stood before it (`before`, each as
++ *  `foundAs` names it). */
+ type Withdrawn = {
+   readonly item: Id<string>;
+   readonly by: ShownBy;
+   readonly still: ShownBy;
+-  readonly before: readonly Id<string>[];
+-};
++  readonly before: readonly string[];
++} & Placed;
++
++/** What tells apart what was found in a stage: an item, and, of an event that others were joined into, which placing. */
++const foundAs = ({ item, placed }: Placed & { readonly item: Id<string> }): string =>
++  placed === undefined ? item : `${item} ${placed}`;
+ 
+ /** What was found of a stage: its timing; what it may be timed from, in the order placed; what stands in it or after
+@@ -197,7 +207,7 @@ function anchorsOf(
+ }
+ 
+-/** What is held of each event, in the order placed. */
++/** What is held of each event, in the order placed, by each of its placings where that was told apart. */
+ const eachEvent = (anchors: readonly Anchor[]): readonly (readonly Anchor[])[] =>
+-  [...new Set(anchors.map(({ item }) => item))].map((event) => anchors.filter(({ item }) => item === event));
++  [...new Set(anchors.map(foundAs))].map((event) => anchors.filter((one) => foundAs(one) === event));
+ 
+ /** The event from which a stage is timed to a sight that sees everything, by the day that one reads. */
+@@ -241,5 +251,5 @@ const isSame = (one: Observed | null, other: Observed): boolean => {
+ export const placedIn = (state: CalendarState, progression: string, entity: string): readonly Row[] =>
+   state.rows(
+-    sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${progression} AND entity = ${entity} ORDER BY seq`,
++    sql`SELECT seq, stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${progression} AND entity = ${entity} ORDER BY seq`,
+   );
+ 
+@@ -256,14 +266,20 @@ export function observe(
+   last: Observed | null,
+ ): Observed | null {
+-  const standing = (keys: readonly string[]): readonly Id<string>[] => [
+-    ...new Set(
+-      keys.flatMap((key) =>
+-        rows.filter((row) => row.stage === key).flatMap((row) => standsAs(state, ctx, text(row.item)) ?? []),
+-      ),
+-    ),
+-  ];
+-  const inPlace = standing([stage.key, ...later(def.stages, stage.key)]).map((item) => ({
+-    item,
+-    open: isOpen(team, item),
++  /** What stands in some stages, in the order placed: each item once, but an event that others were joined into by each of
++   *  its placings, since each reader is asked of them later. */
++  const standing = (keys: readonly string[]) => {
++    const found = new Map<string, Placed & { readonly item: Id<string>; readonly row: Row }>();
++    for (const row of keys.flatMap((key) => rows.filter((one) => one.stage === key))) {
++      const item = standsAs(state, ctx, text(row.item));
++      if (item === null) continue;
++      const one = { item, ...placedBy(state, ctx, item, row) };
++      if (!found.has(foundAs(one))) found.set(foundAs(one), { ...one, row });
++    }
++    return [...found.values()];
++  };
++  const isOpenBy = (row: Row): boolean => isOpenPlacing(state, ctx, team, row);
++  const inPlace = standing([stage.key, ...later(def.stages, stage.key)]).map(({ row, ...one }) => ({
++    ...one,
++    open: isOpenBy(row),
+   }));
+   const isExcused = excused(state, def.key, entity, stage.key);
+@@ -271,17 +287,20 @@ export function observe(
+   const { timing } = stage;
+   const from = standing(stage.after);
+-  const dated = from.map((item) => (timing === null ? [] : anchorsOf(state, ctx, def, timing, item)));
++  const dated = from.map(({ row: _, ...one }) =>
++    timing === null ? [] : anchorsOf(state, ctx, def, timing, one.item).map((anchor) => ({ ...anchor, ...one })),
++  );
+   const anchors = dated.flat();
+   if (last === null && !anchors.some(({ passed }) => passed)) return null;
+-  const withdrawn = from.flatMap((item, at): readonly Withdrawn[] => {
+-    const by = shownTill(state, ctx, item);
++  const withdrawn = from.flatMap((one, at): readonly (Withdrawn & { readonly row: Row })[] => {
++    const by = shownTill(state, ctx, one.item);
+     if (by.length === 0) return [];
+-    const before = dated.slice(0, at).flatMap(([one]) => one?.item ?? []);
+-    return [{ item, by, still: shownBy(state, ctx, item), before }];
++    const before = dated.slice(0, at).flatMap(([first]) => (first === undefined ? [] : foundAs(first)));
++    return [{ ...one, by, still: shownBy(state, ctx, one.item), before }];
+   });
+-  // One that every member saw, withdrawn whole from before all that the stage could be timed from, leaves nobody to read it
+-  // overdue.
+-  if (last === null && withdrawn.some((one) => one.before.length + one.still.length === 0 && !isLimited(one.by)))
+-    return null;
++  // One that every member saw there, withdrawn whole from before all that the stage could be timed from, leaves nobody to
++  // read it overdue.
++  const isLost = ({ before, still, by, row }: (typeof withdrawn)[number]): boolean =>
++    before.length + still.length === 0 && !isLimited(by) && isOpenBy(row);
++  if (last === null && withdrawn.some(isLost)) return null;
+   const held = inPlace.map((one) => ({
+     ...one,
+@@ -289,6 +308,9 @@ export function observe(
+   }));
+   const found: Observed = {
+-    ...{ timing, anchors, held, excused: isExcused, scanned: true },
+-    ...(withdrawn.length === 0 ? {} : { withdrawn }),
++    timing,
++    anchors,
++    held,
++    ...{ excused: isExcused, scanned: true },
++    ...(withdrawn.length === 0 ? {} : { withdrawn: withdrawn.map(({ row: _, ...one }) => one) }),
+   };
+   return isSame(last, found) ? null : found;
+@@ -322,11 +344,19 @@ const cameDue = (before: Observed | null, one: Anchor): boolean =>
+     before.anchors.some((was) => was.item === one.item && !was.passed && countedBy(was) === countedBy(one)));
+ 
+-/** What is left of a stage once an item no longer stands where it was timed from. */
+-export const without = (last: Observed, item: Id<string>, standing: (id: Id<string>) => string | null): Observed => ({
++/** What is left of a stage once placings of an item (`isIt`) were taken out of where it was timed from, given those of it
++ *  that stand there yet: by its placing, where it was one that others had been joined into; else, by its own id. */
++export const without = (last: Observed, left: readonly Row[], isIt: (id: Id<string>) => boolean): Observed => ({
+   ...last,
+-  anchors: last.anchors.filter((one) => standing(one.item) !== item),
++  anchors: last.anchors.filter(
++    ({ item, placed }) =>
++      !isIt(item) || left.some((row) => (placed === undefined ? row.item === item : Number(row.seq) === placed)),
++  ),
+   scanned: false,
+ });
+ 
++/** Whether a stage is timed from the same in two findings. */
++export const isSameFrom = (one: Observed, other: Observed): boolean =>
++  canonicalJson(one.anchors as unknown as JsonValue) === canonicalJson(other.anchors as unknown as JsonValue);
++
+ /** One row of what was raised: its number, and what was found. */
+ export type Found = { readonly position: number; readonly observed: Observed };
+@@ -465,5 +495,5 @@ function readAs({ sees, event, day, passed, held, lost }: Sight, rows: readonly
+       !observed.excused &&
+       !observed.held.some(held) &&
+-      !observed.withdrawn?.some((one) => !one.before.includes(from.anchor.item) && lost(one));
++      !observed.withdrawn?.some((one) => !one.before.includes(foundAs(from.anchor)) && lost(one));
+     if (!isStill || !isOverdue) stands = null;
+     if (!observed.scanned || !isOverdue || stands !== null) continue;
+@@ -498,8 +528,20 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
+     return as;
+   };
++  const stood = new Map<string, boolean>();
++  // What was found of an event by placings that the call isn't told of was never found for it.
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  const isThere = (one: Placed & { readonly item: Id<string> }): boolean => {
++    const key = canonicalJson([one.item, one.placed ?? null]);
++    const is = stood.get(key) ?? wasPlaced(state, ctx, one);
++    stood.set(key, is);
++    return is;
++  };
+   // An event that no document held attests any more stands to nobody; to whoever could see the one that gave its day, what
+   // was raised by it was raised all the same.
+-  const event = ({ item: id, governing, limited }: Anchor): string | null =>
+-    item(id) ?? (governing !== null && limited !== null && sees(governing, limited) ? id : null);
++  const event = (one: Anchor): string | null => {
++    const { item: id, governing, limited } = one;
++    if (!isThere(one)) return null;
++    return item(id) ?? (governing !== null && limited !== null && sees(governing, limited) ? id : null);
++  };
+   // One raised before the attestation was held is read only while its event holds that day.
+   const isStated = (one: Anchor): boolean => {
+@@ -528,6 +570,6 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
+     return isFound(own) ? own : undefined;
+   };
+-  const held = (one: Held): boolean => one.open || item(one.item) !== null || shown(one.by);
+-  const lost = ({ by, still }: Withdrawn): boolean => shown(by) && !shown(still);
++  const held = (one: Held): boolean => one.open || (isThere(one) && (item(one.item) !== null || shown(one.by)));
++  const lost = (one: Withdrawn): boolean => isThere(one) && shown(one.by) && !shown(one.still);
+   const own = readAs({ sees, event, day, passed, held, lost }, rows);
+   // A position the call was given once stays good though it has since been shown what it could not see then: so each day
+@@ -542,5 +584,5 @@ export function toldOf(state: CalendarState, ctx: CallContext, rows: readonly Fo
+           return stated[at] ?? stated.at(-1);
+         },
+-        lost: ({ by, still }) => !isLimited(by) && isLimited(still),
++        lost: (one) => isThere(one) && !isLimited(one.by) && isLimited(one.still),
+       },
+       rows,
+diff --git a/packages/substrate/calendar/src/placed.ts b/packages/substrate/calendar/src/placed.ts
+new file mode 100644
+index 0000000000..4ae90dcc54
+--- /dev/null
++++ b/packages/substrate/calendar/src/placed.ts
+@@ -0,0 +1,128 @@
++// What stands in a stage, as one call reads it: the id an item placed stands under, and whether the call is told of the
++// placing at all. An event may have been joined to another since, so a placing is told to whoever knew the event by the id
++// that it was placed by, before any joining or by when it was placed: every read of `placement` and `taken_out` for a call
++// goes through `placingSeen`, and every judgment for the whole team through `isOpenPlacing`.
++import type { Id, Instant } from "@civicsmith/kernel-grammar";
++import type { CallContext } from "@civicsmith/kernel-ops";
++import { type Row, sql } from "@civicsmith/kernel-store";
++import {
++  type Event,
++  eventIdsSeen,
++  eventKnownAs,
++  eventListed,
++  eventWithdrawn,
++  keptAt,
++  knownBy,
++  limitedTo,
++  type TeamTime,
++} from "@civicsmith/substrate-time";
++import { text } from "./shapes.ts";
++import type { CalendarState } from "./state.ts";
++import { PLACEMENT, TAKEN_OUT } from "./tables.ts";
++import { eventIdOf } from "./time.ts";
++
++/** The id an item stands under now, the event's or the document's, or `null` where the call may not see it: what may be
++ *  placed. */
++export function seenAs(state: CalendarState, ctx: CallContext, item: string): Id<string> | null {
++  if (eventIdOf(item) !== null) return eventListed(state.time, ctx, item as Id<string>)?.id ?? null;
++  return state.sees(ctx, item) ? (item as Id<string>) : null;
++}
++
++/** The id that an event had as what the call saw of it was withdrawn, or `null` of any other. */
++const withdrawnAs = (state: CalendarState, ctx: CallContext, item: string): Id<string> | null =>
++  eventIdOf(item) === null ? null : (eventWithdrawn(state.time, ctx, item)[0]?.event ?? null);
++
++/** Whether an item is an event of which what the call saw was withdrawn. */
++export const isWithdrawn = (state: CalendarState, ctx: CallContext, item: string): boolean =>
++  withdrawnAs(state, ctx, item) !== null;
++
++/** The id an item stands under, and that of an event of which what the call saw was withdrawn, which was placed all the
++ *  same: the stage isn't called empty for that, and a member can take it out. */
++// canon:8ghvb1 — Undetermined is a first-class answer
++export const standsAs = (state: CalendarState, ctx: CallContext, item: string): Id<string> | null =>
++  seenAs(state, ctx, item) ?? withdrawnAs(state, ctx, item);
++
++/** Whether the call is told of a placing, given its item and when it was placed, and the event placed, where it sees one:
++ *  asked of an event that others were joined into, or that the call sees no more, since of any other whoever sees it is
++ *  told. A document has one id alone, and who sees it is asked beside this. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++// canon:p80hn5 — A fact from a public document follows that document's visibility
++export function placingSeen(
++  state: CalendarState,
++  ctx: CallContext,
++  { item, made_at }: Row,
++): { readonly isTold: boolean; readonly event: Event | null } {
++  const placed = text(item) as Id<string>;
++  if (eventIdOf(placed) === null) return { isTold: true, event: null };
++  const event = eventListed(state.time, ctx, placed);
++  const isAlone = event !== null && !event.aliases.some((one) => eventIdOf(one) !== null);
++  return { isTold: isAlone || knownBy(state.time, ctx, placed, text(made_at) as Instant).length > 0, event };
++}
++
++/** The id a placing's item stands under for the call, as `standsAs` has it; or `null` where the call isn't told of it. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function placedAs(state: CalendarState, ctx: CallContext, row: Row): Id<string> | null {
++  const { isTold, event } = placingSeen(state, ctx, row);
++  return isTold ? (event?.id ?? standsAs(state, ctx, text(row.item))) : null;
++}
++
++/** Whether an item is open to the whole team, or was till what was open of it was withdrawn: either way nobody reads the
++ *  stage it stands in overdue. */
++// canon:m3nb22 — A count is a disclosure
++const isOpen = (team: TeamTime, item: Id<string>): boolean =>
++  eventIdOf(item) === null ? team.document(item) !== null : team.event(item) !== null || team.withdrawn(item);
++
++/** The same of a placing: an event joined to another is open by what that one's papers say, though this was placed by an id
++ *  that not every member knew. */
++// canon:m3nb22 — A count is a disclosure
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function isOpenPlacing(state: CalendarState, ctx: CallContext, team: TeamTime, row: Row): boolean {
++  const item = text(row.item) as Id<string>;
++  if (!isOpen(team, item)) return false;
++  if (eventIdOf(item) === null) return true;
++  return knownBy(state.time, ctx, item, text(row.made_at) as Instant).some((documents) =>
++    documents.every((document) => limitedTo(state.time, document).length === 0),
++  );
++}
++
++/** As what an item is placed by the call, and when: an event by the id that the caller knows it by, so that they have
++ *  their placing still once it is parted from another; and no sooner than what is kept of it is told to them, since a
++ *  clock that hasn't moved since it was joined, or went back, would hide their own placing from them, and let them place
++ *  it again. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function writtenAs(
++  state: CalendarState,
++  ctx: CallContext,
++  item: string,
++): { readonly id: string; readonly at: Instant } {
++  const at = state.now();
++  if (eventIdOf(item) === null) return { id: item, at };
++  const event = item as Id<string>;
++  return { id: eventKnownAs(state.time, ctx, event), at: keptAt(state.time, ctx, [event], at) };
++}
++
++/** What a scan keeps of how an event stood where it did, if others were joined into it: the number of the placing, which
++ *  that keeps when it is taken out; nothing of any other event, nor of a document. */
++export type Placed = { readonly placed?: number };
++
++export const placedBy = (state: CalendarState, ctx: CallContext, item: Id<string>, { seq }: Row): Placed =>
++  isJoined(state, ctx, item) ? { placed: Number(seq) } : {};
++
++const isJoined = (state: CalendarState, ctx: CallContext, item: Id<string>): boolean =>
++  eventIdOf(item) !== null && eventIdsSeen(state.time, ctx, item).length > 1;
++
++/** Whether the call is told that an item stood somewhere as a scan found it: by the placing kept with it; or, of an event
++ *  that was joined to another only since, where the call knew it by that id before. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function wasPlaced(
++  state: CalendarState,
++  ctx: CallContext,
++  { item, placed }: Placed & { readonly item: Id<string> },
++): boolean {
++  if (placed === undefined) return !isJoined(state, ctx, item) || knownBy(state.time, ctx, item, null).length > 0;
++  return state
++    .rows(
++      sql`SELECT item, made_at FROM ${PLACEMENT} WHERE seq = ${placed} UNION ALL SELECT item, made_at FROM ${TAKEN_OUT} WHERE seq = ${placed}`,
++    )
++    .some((row) => placingSeen(state, ctx, row).isTold);
++}
+diff --git a/packages/substrate/calendar/src/placings.ts b/packages/substrate/calendar/src/placings.ts
+index 804e4afdf6..5ea65cc439 100644
+--- a/packages/substrate/calendar/src/placings.ts
++++ b/packages/substrate/calendar/src/placings.ts
+@@ -1,5 +1,5 @@
+ // What stands in the stages and what was taken out of them again: the act that takes an item out, and the reads of an
+ // instance's placings and of the stages one item stands in.
+-import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
++import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+ import type { RemovedNote } from "@civicsmith/kernel-passages";
+@@ -7,5 +7,5 @@ import { arm } from "@civicsmith/kernel-scheduler";
+ import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+ import type { EntityId, Page } from "@civicsmith/substrate-entities";
+-import { eventListed } from "@civicsmith/substrate-time";
++import { eventIdsSeen, eventListed } from "@civicsmith/substrate-time";
+ import type { Instance, ProgressionKey, StagePlacing } from "../contract.ts";
+ import { entityHeld, inTransaction, isMember, limitOk } from "./acts.ts";
+@@ -13,5 +13,6 @@ import { parsePlacingsIn, parsePlacingsOf, parseTakeOut } from "./declare.ts";
+ import { tell } from "./feed.ts";
+ import { accept, must, refuse } from "./outcome.ts";
+-import { definition, eventByAct, instanceOf, standsAs } from "./progressions.ts";
++import { placedAs, standsAs } from "./placed.ts";
++import { definition, eventByAct, instanceOf } from "./progressions.ts";
+ import { placedRemoved } from "./removed.ts";
+ import { endCounted } from "./scan.ts";
+@@ -31,7 +32,9 @@ function moveOut(tx: Transaction, rows: readonly Row[], by: Actor, at: Instant,
+ }
+ 
+-/** Takes an item out of a stage as the member's act, whoever placed it: every placing of it there, since an event may
+- *  have been placed as one since merged into it. Which stages are settled is then judged afresh, and what was raised
+- *  counted from it ends, all in one transaction. */
++/** Takes an item out of a stage as the member's act, whoever placed it: every placing of it there that the caller is told
++ *  of, since an event may have been placed as one since merged into it. One that they aren't told of stands on, for whoever
++ *  is. Which stages are settled is then judged afresh, and what was raised counted from what was taken out ends, all in one
++ *  transaction. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+ export async function takeOutOfStageRun(
+@@ -62,8 +65,8 @@ export async function takeOutOfStageRun(
+     )
+     .filter((row) => standsAs(state, ctx, text(row.item)) === item);
+-  const out = placings.filter((row) => row.stage === args.value.stage);
++  const out = placings.filter((row) => row.stage === args.value.stage && placedAs(state, ctx, row) !== null);
+   if (out.length === 0) return refuse("not_placed");
+-  const still = new Set(placings.filter((row) => !out.includes(row)).map((row) => text(row.stage)));
+-  const end = endCounted(state, ctx, def, entity, item, still);
++  const left = placings.filter((row) => !out.includes(row));
++  const end = endCounted(state, ctx, def, entity, item, left);
+   const at = state.now();
+   const done = inTransaction(state, ctx, (tx) => {
+@@ -79,6 +82,6 @@ export async function takeOutOfStageRun(
+ }
+ 
+-/** A row of either table as the contract's `StagePlacing`. */
+-function placingOf(row: Row): StagePlacing {
++/** A row of either table as the contract's `StagePlacing`, by the id its item stands under for the call. */
++function placingOf(row: Row, item: Id<string>): StagePlacing {
+   const reason = textOrNull(row.taken_reason);
+   return {
+@@ -86,5 +89,5 @@ function placingOf(row: Row): StagePlacing {
+     entity: text(row.entity) as EntityId,
+     stage: text(row.stage),
+-    item: text(row.item) as Id<string>,
++    item,
+     by: text(row.author) as Actor,
+     at: text(row.made_at) as Instant,
+@@ -94,6 +97,7 @@ function placingOf(row: Row): StagePlacing {
+ }
+ 
+-/** A page of every placing made in an instance, in the order placed. A position is what the last placing answered shows
+- *  (when, where and what), and which of those alike it is, all of them placings of one item the call sees. */
++/** A page of every placing made in an instance that the call is told of, in the order placed. A position is what the last
++ *  placing answered shows (when, where and what), and which of those alike it is among these alone. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ // canon:m3nb22 — A count is a disclosure
+@@ -119,22 +123,18 @@ export async function placingsInRun(
+       sql`SELECT seq, progression, entity, stage, item, author, made_at, reason, NULL AS taken_by, NULL AS taken_at, NULL AS taken_reason FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} UNION ALL SELECT seq, progression, entity, stage, item, author, made_at, reason, taken_by, taken_at, taken_reason FROM ${TAKEN_OUT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+     )
+-    .map((row) => {
+-      const shown = [text(row.made_at), text(row.stage), text(row.item)];
++    .flatMap((row) => {
++      const item = placedAs(state, ctx, row);
++      if (item === null) return [];
++      const shown = [text(row.made_at), text(row.stage), item];
+       const nth = alike.get(canonicalJson(shown)) ?? 0;
+       alike.set(canonicalJson(shown), nth + 1);
+-      return { row, position: canonicalJson([...shown, nth]) };
++      return [{ placing: placingOf(row, item), position: canonicalJson([...shown, nth]) }];
+     });
+-  const seen = ({ row }: { readonly row: Row }) => standsAs(state, ctx, text(row.item)) !== null;
+-  const last = after === null ? -1 : made.findIndex((one) => one.position === after && seen(one));
++  const last = after === null ? -1 : made.findIndex((one) => one.position === after);
+   if (after !== null && last < 0) return refuse("position_malformed");
+   const removed = after === null ? placedRemoved(state, ctx, { entity, progression: def.key }) : [];
+-  const page: typeof made = [];
+-  for (const one of made.slice(last + 1)) {
+-    if (!seen(one)) continue;
+-    if (page.length === limit)
+-      return accept({ items: page.map(({ row }) => placingOf(row)), next: page.at(-1)?.position ?? null, removed });
+-    page.push(one);
+-  }
+-  return accept({ items: page.map(({ row }) => placingOf(row)), next: null, removed });
++  const page = made.slice(last + 1, last + 1 + limit);
++  const next = made.length > last + 1 + limit ? (page.at(-1)?.position ?? null) : null;
++  return accept({ items: page.map(({ placing }) => placing), next, removed });
+ }
+ 
+@@ -153,6 +153,7 @@ function afterOf(position: string | null): readonly [string, string, string] | n
+ }
+ 
+-/** A page of the stages an item stands in, by entity, progression and stage: each once, by its first placing there,
+- *  though an event was placed there as others since merged into it. */
++/** A page of the stages an item stands in, by entity, progression and stage: each once, by its first placing there that
++ *  the call is told of, though an event was placed there as others since merged into it. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export async function placingsOfRun(
+@@ -173,11 +174,19 @@ export async function placingsOfRun(
+   if (position === undefined) return refuse("position_malformed");
+   const [entity, progression, stage] = position ?? ["", "", ""];
+-  const placedAs = canonicalJson([item, ...(event?.aliases ?? [])]);
++  // Of an event that the call sees no more, every id it had, since each row is judged by the one it was placed by.
++  const aliases = event?.aliases ?? eventIdsSeen(state.time, ctx, named as Id<string>).map(({ id }) => id);
+   const rows = state.rows(
+-    sql`SELECT min(seq) AS seq, progression, entity, stage, item, author, made_at, reason FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${placedAs})) AND (entity, progression, stage) > (${entity}, ${progression}, ${stage}) GROUP BY entity, progression, stage ORDER BY entity, progression, stage LIMIT ${limit + 1}`,
++    sql`SELECT progression, entity, stage, item, author, made_at, reason FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${canonicalJson([item, ...aliases])})) AND (entity, progression, stage) > (${entity}, ${progression}, ${stage}) ORDER BY entity, progression, stage, seq`,
+   );
+-  const items = rows.slice(0, limit).map(placingOf);
++  const first = new Map<string, StagePlacing>();
++  for (const row of rows) {
++    const key = canonicalJson([row.entity, row.progression, row.stage] as JsonValue);
++    if (first.has(key) || placedAs(state, ctx, row) !== item) continue;
++    first.set(key, placingOf(row, item));
++    if (first.size > limit) break;
++  }
++  const items = [...first.values()].slice(0, limit);
+   const last = items.at(-1);
+-  const next = rows.length > limit && last !== undefined ? [last.entity, last.progression, last.stage] : null;
++  const next = first.size > limit && last !== undefined ? [last.entity, last.progression, last.stage] : null;
+   return accept({ items, next: next === null ? null : canonicalJson(next) });
+ }
+diff --git a/packages/substrate/calendar/src/progressions.ts b/packages/substrate/calendar/src/progressions.ts
+index 50eed8b342..0c8f34889c 100644
+--- a/packages/substrate/calendar/src/progressions.ts
++++ b/packages/substrate/calendar/src/progressions.ts
+@@ -28,8 +28,7 @@ import {
+ import {
+   dateGiven,
++  type Event,
+   eventForAct,
+   eventGrade,
+-  eventListed,
+-  eventWithdrawn,
+   isDayUnfound,
+   noHypothesisCited,
+@@ -66,4 +65,5 @@ import { tell } from "./feed.ts";
+ import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
+ import { accept, must, refuse } from "./outcome.ts";
++import { isOpenPlacing, isWithdrawn, placedAs, placingSeen, seenAs, standsAs, writtenAs } from "./placed.ts";
+ import { basisRemoved, itemRemoved, oneEach } from "./removed.ts";
+ import {
+@@ -393,5 +393,5 @@ function documentGrades(state: CalendarState, ctx: CallContext, entity: EntityId
+ }
+ 
+-/** An item as the call may see it, an event by the id it stands under; or `null` for an event or a document it may not
++/** An item as the call may see it, an event by the id it stands under (`view`); or `null` for an event or a document it may not
+  *  see. An event's when is read only where the call may see the governing attestation, and its grade likewise; and a day
+  *  that the passage cited for it was found not to give times nothing, so that nobody is overdue by it. */
+@@ -401,8 +401,8 @@ function placedItem(
+   ctx: CallContext,
+   item: string,
++  view: Event | null,
+   grades: () => ReadonlyMap<string, Grade>,
+ ): PlacedItem | null {
+   if (eventIdOf(item) !== null) {
+-    const view = eventListed(state.time, ctx, item as Id<string>);
+     if (view === null) return null;
+     return {
+@@ -420,21 +420,4 @@ function placedItem(
+ }
+ 
+-/** The id an item stands under now, the event's or the document's, or `null` where the call may not see it: what may be
+- *  placed. */
+-function seenAs(state: CalendarState, ctx: CallContext, item: string): Id<string> | null {
+-  if (eventIdOf(item) !== null) return eventListed(state.time, ctx, item as Id<string>)?.id ?? null;
+-  return state.sees(ctx, item) ? (item as Id<string>) : null;
+-}
+-
+-/** Whether an item is an event of which what the call saw was withdrawn. */
+-const isWithdrawn = (state: CalendarState, ctx: CallContext, item: string): boolean =>
+-  eventIdOf(item) !== null && eventWithdrawn(state.time, ctx, item).length > 0;
+-
+-/** The same id, and that of an event of which what the call saw was withdrawn, which was placed all the same: the stage
+- *  isn't called empty for that, and a member can take it out. */
+-// canon:8ghvb1 — Undetermined is a first-class answer
+-export const standsAs = (state: CalendarState, ctx: CallContext, item: string): Id<string> | null =>
+-  seenAs(state, ctx, item) ?? (isWithdrawn(state, ctx, item) ? (item as Id<string>) : null);
+-
+ /** The event an identifier names by an act's old id made its alias, by the id it stands under; or `null`. An id of an
+  *  event's own form is answered by time itself. */
+@@ -560,5 +543,8 @@ function readStages(
+     sql`SELECT stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+   )) {
+-    const item = placedItem(state, ctx, text(row.item), grades);
++    // Of a placing that the call isn't told of nothing is said: neither that something stands there nor that it went.
++    const { isTold, event } = placingSeen(state, ctx, row);
++    if (!isTold) continue;
++    const item = placedItem(state, ctx, text(row.item), event, grades);
+     if (item === null) {
+       const went = itemRemoved(state, ctx, row);
+@@ -735,10 +721,4 @@ export function instanceOf(
+ }
+ 
+-/** Whether an item is open to the whole team, or was till what was open of it was withdrawn: either way nobody reads the
+- *  stage it stands in overdue. */
+-// canon:m3nb22 — A count is a disclosure
+-export const isOpen = (team: TeamTime, item: Id<string>): boolean =>
+-  eventIdOf(item) === null ? team.document(item) !== null : team.event(item) !== null || team.withdrawn(item);
+-
+ /** The stages of an instance that no call can read overdue, given time as the whole team may see it: whoever sees more
+  *  sees at least what holds the stage, or one after it, or the exception document recorded for it. */
+@@ -746,15 +726,15 @@ export const isOpen = (team: TeamTime, item: Id<string>): boolean =>
+ export function settledStages(
+   state: CalendarState,
++  ctx: CallContext,
+   team: TeamTime,
+   def: Definition,
+   entity: EntityId,
+ ): readonly string[] {
+-  const open = (item: Id<string>) => isOpen(team, item);
+   const held = new Set(
+     state
+       .rows(
+-        sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
++        sql`SELECT stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+       )
+-      .filter(({ item }) => open(text(item) as Id<string>))
++      .filter((row) => isOpenPlacing(state, ctx, team, row))
+       .map((row) => text(row.stage)),
+   );
+@@ -779,7 +759,9 @@ export function followed(state: CalendarState, ctx: CallContext, def: Definition
+ /** Places an event or a document in a stage of the instance following the entity, as the member's act; the same item
+  *  placed again is answered, not held twice, and an entity of a kind the definition does not follow is refused as an
+- *  argument not of its type. The row keeps the item as it was named, and every read takes an event by the id it stands
+- *  under. A stage is full of what the call may see, and never for an item it may not. Its number is
+- *  the next after every placing made, those taken out again among them, so that the order placed is never lost. */
++ *  argument not of its type. The row keeps an event by the id that the caller knows it by (`writtenAs`), and every read
++ *  takes it by the id it stands under. A stage is full of what the call is told of, and never for a placing it isn't; so
++ *  one item may stand in it by two rows, and nothing but what is asked here, in one stretch with the writing, keeps a
++ *  member from placing it twice. Its number is the next after every placing made, those taken out again among them, so
++ *  that the order placed is never lost. */
+ // canon:1t7tht — An instance is assembled by following one entity
+ // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+@@ -826,14 +808,14 @@ export async function placeInStageRun(
+   const held = state
+     .rows(
+-      sql`SELECT item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
++      sql`SELECT item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} AND stage = ${stage.key}`,
+     )
+-    .flatMap((row) => seenAs(state, ctx, text(row.item)) ?? []);
++    .flatMap((row) => placedAs(state, ctx, row) ?? []);
+   if (!held.includes(placed)) {
+     if (stage.holds !== "any" && held.length > 0) return refuse("stage_full");
+-    const at = state.now();
++    const { id, at } = writtenAs(state, ctx, item);
+     const done = inTransaction(state, ctx, (tx) => {
+       runIn(
+         tx,
+-        sql`INSERT INTO ${PLACEMENT} (seq, progression, entity, stage, item, reason, author, made_at) SELECT coalesce(max(seq), 0) + 1, ${def.key}, ${entity}, ${stage.key}, ${item}, ${reason}, ${ctx.caller}, ${at} FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT})`,
++        sql`INSERT INTO ${PLACEMENT} (seq, counted, progression, entity, stage, item, reason, author, made_at) SELECT n, n, ${def.key}, ${entity}, ${stage.key}, ${id}, ${reason}, ${ctx.caller}, ${at} FROM (SELECT coalesce(max(seq), 0) + 1 AS n FROM (SELECT seq FROM ${PLACEMENT} UNION ALL SELECT seq FROM ${TAKEN_OUT}))`,
+       );
+       tell(tx, at, def.key, { did: "placed", entity, stage: stage.key });
+@@ -970,9 +952,9 @@ export async function instancesForRun(
+   const followedIn = new Map<string, { entity: EntityId; progression: string; key: string }>();
+   for (const row of state.rows(
+-    sql`SELECT entity, progression, item FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) AND (${after} IS NULL OR (entity, progression) > (${fromEntity}, ${fromProgression})) ORDER BY entity, progression`,
++    sql`SELECT entity, progression, item, made_at FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) AND (${after} IS NULL OR (entity, progression) > (${fromEntity}, ${fromProgression})) ORDER BY entity, progression`,
+   )) {
+     const key = `${text(row.entity)}|${text(row.progression)}`;
+     if (followedIn.has(key)) continue;
+-    if (standsAs(state, ctx, text(row.item)) === null) continue;
++    if (placedAs(state, ctx, row) === null) continue;
+     followedIn.set(key, { entity: text(row.entity) as EntityId, progression: text(row.progression), key });
+   }
+diff --git a/packages/substrate/calendar/src/removed.ts b/packages/substrate/calendar/src/removed.ts
+index 2c37c0e016..6ece67f0c2 100644
+--- a/packages/substrate/calendar/src/removed.ts
++++ b/packages/substrate/calendar/src/removed.ts
+@@ -17,4 +17,5 @@ import type { EntityId } from "@civicsmith/substrate-entities";
+ import { eventListed, eventsRemoved } from "@civicsmith/substrate-time";
+ import type { DefinitionBasis } from "../contract.ts";
++import { placingSeen } from "./placed.ts";
+ import { json, text } from "./shapes.ts";
+ import type { CalendarState } from "./state.ts";
+@@ -96,7 +97,9 @@ export function placedRemoved(
+   const gaveWay = bundlesGaveWay(state.record, ctx);
+   if (gaveWay.size === 0) return [];
+-  const rows = state.rows(
++  const held = state.rows(
+     sql`SELECT item, made_at FROM ${PLACEMENT} WHERE entity = ${entity} AND (${progression} IS NULL OR progression = ${progression}) UNION SELECT item, made_at FROM ${TAKEN_OUT} WHERE entity = ${entity} AND progression = ${progression}`,
+   );
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  const rows = held.filter((row) => placingSeen(state, ctx, row).isTold);
+   const isAnswered = (item: Id<string>): boolean =>
+     eventIdOf(item) === null
+diff --git a/packages/substrate/calendar/src/scan.ts b/packages/substrate/calendar/src/scan.ts
+index 52158a2bc2..461802261c 100644
+--- a/packages/substrate/calendar/src/scan.ts
++++ b/packages/substrate/calendar/src/scan.ts
+@@ -25,4 +25,5 @@ import {
+   foundFor,
+   holds,
++  isSameFrom,
+   type Observed,
+   observe,
+@@ -34,5 +35,6 @@ import {
+ } from "./observed.ts";
+ import { accept, must, refuse } from "./outcome.ts";
+-import { basisForce, definition, everyInstance, settledStages, standsAs } from "./progressions.ts";
++import { standsAs } from "./placed.ts";
++import { basisForce, definition, everyInstance, settledStages } from "./progressions.ts";
+ import { oneEach } from "./removed.ts";
+ import { json, text } from "./shapes.ts";
+@@ -111,5 +113,6 @@ const raisedStages = (state: CalendarState, progression: string, entity: string)
+ /** Ends what was raised for an instance counted from an item, in the act that takes it out: each stage's rows get one
+  *  more, without it, so that whoever is told of the stage is told no more of what was counted from it. An item that
+- *  still stands where the stage is timed from ends nothing. */
++ *  still stands where the stage is timed from, by some of the placings `left`, stays there by these alone: so it ends for
++ *  whoever is told of none of them, and for nobody else. */
+ export function endCounted(
+   state: CalendarState,
+@@ -118,20 +121,20 @@ export function endCounted(
+   entity: EntityId,
+   item: Id<string>,
+-  still: ReadonlySet<string>,
++  left: readonly Row[],
+ ): (tx: Transaction) => void {
+-  const standing = (id: Id<string>) => standsAs(state, ctx, id);
+   // A stage the current version no longer has may have been raised under an earlier one.
+-  const left = raisedStages(state, def.key, entity).flatMap((row): readonly Finding[] => {
++  const ended = raisedStages(state, def.key, entity).flatMap((row): readonly Finding[] => {
+     const stage = text(row.stage);
+     const last = foundFor(state, def.key, entity, stage).at(-1);
+     const after = def.stages.find(({ key }) => key === stage)?.after ?? [];
+-    if (last === undefined || after.some((key) => still.has(key))) return [];
+-    const observed = without(last.observed, item, standing);
+-    if (observed.anchors.length === last.observed.anchors.length) return [];
++    if (last === undefined) return [];
++    const own = left.filter((row) => after.includes(text(row.stage)));
++    const observed = without(last.observed, own, (id) => standsAs(state, ctx, id) === item);
++    if (isSameFrom(observed, last.observed)) return [];
+     return [{ progression: def.key, entity, stage, observed }];
+   });
+   const day = today(state.now(), zoneGoverned(state) ?? "UTC") ?? state.now().slice(0, 10);
+   return (tx) => {
+-    for (const finding of left) hold(state, tx, day, finding);
++    for (const finding of ended) hold(state, tx, day, finding);
+   };
+ }
+@@ -193,5 +196,5 @@ export function scanOnce(state: CalendarState, ctx: CallContext, day: string): v
+         findings.push({ progression, entity, stage, observed: { ...last, anchors: [], scanned: false } });
+     }
+-    for (const stage of settledStages(state, team, def, entity))
++    for (const stage of settledStages(state, ctx, team, def, entity))
+       settled.push({ progression, entity, stage, version: Number(def.version) });
+   }
+diff --git a/packages/substrate/calendar/src/tables.ts b/packages/substrate/calendar/src/tables.ts
+index 74dc004ee1..5856a16c1d 100644
+--- a/packages/substrate/calendar/src/tables.ts
++++ b/packages/substrate/calendar/src/tables.ts
+@@ -39,5 +39,7 @@ export const DEFINITION = table(
+ 
+ /** Every item that stands in a stage of an instance: an event or a document, who placed it, when and why. One taken out
+- *  again is moved whole to `taken_out`, so that whatever counts over this table counts only what stands. */
++ *  again is moved whole to `taken_out`, so that whatever counts over this table counts only what stands. An item may
++ *  stand in a stage by two rows, where whoever placed the second isn't told of the first: so `counted`, which was the item,
++ *  is the row's own number since, and the table's UNIQUE, which names it, strikes nowhere. */
+ // canon:1t7tht — An instance is assembled by following one entity
+ export const PLACEMENT = table(
+@@ -51,5 +53,16 @@ export const PLACEMENT = table(
+     sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
+     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
+-  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }),
++  ])
++    .concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] })
++    .concat({
++      step: 3,
++      statements: (t) => [
++        sql`DROP INDEX ${t}_by_item`,
++        sql`ALTER TABLE ${t} RENAME COLUMN item TO counted`,
++        sql`ALTER TABLE ${t} ADD COLUMN item TEXT`,
++        sql`UPDATE ${t} SET item = counted, counted = seq`,
++        sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
++      ],
++    }),
+ );
+ 
+diff --git a/packages/substrate/norm-binding/src/adoption-ends.ts b/packages/substrate/norm-binding/src/adoption-ends.ts
+index 6a086fa0d7..62931d5208 100644
+--- a/packages/substrate/norm-binding/src/adoption-ends.ts
++++ b/packages/substrate/norm-binding/src/adoption-ends.ts
+@@ -6,5 +6,5 @@ import type { CallContext } from "@civicsmith/kernel-ops";
+ import type { Row } from "@civicsmith/kernel-store";
+ import { isTakenBack, type NormId, takenBack } from "@civicsmith/substrate-norms";
+-import type { EventId } from "@civicsmith/substrate-time";
++import { type EventId, eventOf } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { areEditions, othersAdopted } from "./editions.ts";
+@@ -38,4 +38,12 @@ export const actSaid = (row: Row): Said | null =>
+ type Sign = { readonly from: string | null };
+ 
++/** At what an adoption starts, to tell two apart: an event by the one that stands for it, since others may have been joined
++ *  into it, and each adoption keeps the id by which its member knew it. */
++function startsAt(state: BindingState, ctx: CallContext, { start }: Row): string {
++  const { event } = json<{ readonly event?: EventId }>(start);
++  const read = event === undefined ? null : eventOf(state.given.time, ctx, event);
++  return read?.ok ? read.value.id : text(start);
++}
++
+ /** The adoptions by the same body, that the call may see, of another edition of the norm, each of which may start later. */
+ // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
+@@ -50,9 +58,10 @@ export function laterEditions(
+   if (its === null) return [];
+   const own = adoptionStart(state, ctx, row);
++  const at = startsAt(state, ctx, row);
+   return others.flatMap((other) => {
+     const start = adoptionStart(state, ctx, other);
+     // Both start at one event, or on one known day.
+     const isAtOnce =
+-      other.start === row.start ||
++      startsAt(state, ctx, other) === at ||
+       (start.earliest !== null && [start.latest, own.earliest, own.latest].every((day) => day === start.earliest));
+     if (isAtOnce || start.unadopted) return [];
+diff --git a/packages/substrate/norm-binding/src/binding.ts b/packages/substrate/norm-binding/src/binding.ts
+index ae0540472a..f5c92d3135 100644
+--- a/packages/substrate/norm-binding/src/binding.ts
++++ b/packages/substrate/norm-binding/src/binding.ts
+@@ -24,5 +24,4 @@ import {
+   takenBack,
+ } from "@civicsmith/substrate-norms";
+-import type { EventId } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { actSaid, holdsOn, isCounted, laterEditions, stillHolds } from "./adoption-ends.ts";
+@@ -497,4 +496,5 @@ export function bindingTurnsOn(
+     ];
+     const reversals = [...new Map(undone.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
++    const known = (events: readonly string[]) => events.map((one) => state.knownAs(ctx, one));
+     const saying = [...impositions.map(imposedBy), ...acts, ...incorporating(state, ctx, id).map(takesIn)];
+     const provisions = [
+@@ -523,9 +523,9 @@ export function bindingTurnsOn(
+       events: [
+         ...new Set([
+-          ...[...adoptions, ...others].flatMap(adoptionEvents),
++          ...known([...adoptions, ...others].flatMap(adoptionEvents)),
+           ...undone.flatMap(({ event, next, until, link }) =>
+             next === null || (until !== undefined && link === undefined) ? [event] : [],
+           ),
+-          ...reliances.map((row) => text(row.decision) as EventId),
++          ...known(reliances.map((row) => text(row.decision))),
+         ]),
+       ],
+diff --git a/packages/substrate/norm-binding/src/facts.ts b/packages/substrate/norm-binding/src/facts.ts
+index ce54d4b8e5..a105cb2c57 100644
+--- a/packages/substrate/norm-binding/src/facts.ts
++++ b/packages/substrate/norm-binding/src/facts.ts
+@@ -35,5 +35,5 @@ import {
+   type Withdrawal,
+ } from "@civicsmith/substrate-norms";
+-import { type EventId, eventDocuments, eventOf } from "@civicsmith/substrate-time";
++import { eventDocuments, eventOf } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import {
+@@ -105,4 +105,8 @@ function withdrawalOf(state: BindingState, fact: string): Withdrawal | null {
+ // ---- adoptions, impositions and benchmarks ----
+ 
++/** An adopting act, or what an adoption starts from, an event by the id by which the call knows it. */
++const eventKnown = <One extends object>(state: BindingState, ctx: CallContext, one: One): One =>
++  "event" in one ? { ...one, event: state.knownAs(ctx, String(one.event)) } : one;
++
+ /** An adoption as held, with its withdrawal, and the proposal it takes up where the call may see it. */
+ // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+@@ -114,7 +118,7 @@ export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C
+     norm: text(row.norm) as NormId,
+     body: text(row.body) as C.Adoption["body"],
+-    act: json(row.act),
++    act: eventKnown(state, ctx, json<C.Adoption["act"]>(row.act)),
+     cites: json(row.cites),
+-    from: json(row.start),
++    from: eventKnown(state, ctx, json<C.Adoption["from"]>(row.start)),
+     takes: takesOf(row),
+     detail: json(row.detail),
+@@ -226,9 +230,9 @@ function adoptionJudged(
+   const detail = judgeAdoptionDetail(state.given.norms, ctx, { norm, act: judgedAct, detail: a.detail });
+   if (!detail.ok) return detail;
+-  const start = fromDate ? { date: from.date as string } : { event: from.event as EventId };
++  const start = fromDate ? { date: from.date as string } : { event: state.knownAs(ctx, String(from.event)) };
+   const heldAct =
+     "norm" in judgedAct
+       ? { norm: judgedAct.norm, ...(section !== null && { path: section.path }) }
+-      : { event: judgedAct.event };
++      : { event: state.knownAs(ctx, String(act.event)) };
+   const actNorm = "norm" in judgedAct ? judgedAct.norm : null;
+   return accept({
+@@ -236,5 +240,6 @@ function adoptionJudged(
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.nowOf([cites.document]);
++        const events = [heldAct, start].flatMap((one) => ("event" in one ? [one.event] : []));
++        const at = state.nowOf([cites.document], ctx, events);
+         const id = newFact(
+           state,
+@@ -354,5 +359,5 @@ function impositionJudged(
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.nowOf([cites.document]);
++        const at = state.nowOf([cites.document], ctx, []);
+         const id = newFact(state, tx, "imposition", [norm, law.id], at);
+         appendRow(tx, IMPOSITION, {
+@@ -386,5 +391,5 @@ export function relianceFrom(state: BindingState, ctx: CallContext, row: Row): C
+     norm: text(row.norm) as NormId,
+     body: text(row.body) as C.Reliance["body"],
+-    decision: text(row.decision) as EventId,
++    decision: state.knownAs(ctx, text(row.decision)),
+     cites: json(row.cites),
+     by: text(row.by) as C.Reliance["by"],
+@@ -444,10 +449,10 @@ function relianceJudged(
+   if (!documents.ok || !documents.value.includes(cites.document)) return relianceRefused("passage");
+   const norm = row.id;
+-  const decision = event.value.id;
++  const decision = state.knownAs(ctx, a.decision);
+   return accept({
+     cites: [cites],
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.nowOf([cites.document]);
++        const at = state.nowOf([cites.document], ctx, [decision]);
+         const id = newFact(state, tx, "reliance", [norm], at);
+         appendRow(tx, RELIANCE, { id, norm, body, decision, cites: canonical(cites), by: ctx.caller, at, reason });
+@@ -553,5 +558,5 @@ function outsideJudged(
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.nowOf([cites.document]);
++        const at = state.nowOf([cites.document], ctx, []);
+         const id = newFact(state, tx, "outside", norm === null ? [] : [norm.id], at);
+         appendRow(tx, OUTSIDE, {
+@@ -695,5 +700,5 @@ export function rowSeen(
+   const named = namedBy(kind, row);
+   const { norms, passages, events } = named;
+-  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) };
++  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one, at) => state.seesEvent(ctx, one, at) };
+   const sees = once ?? now;
+   return (
+@@ -701,5 +706,5 @@ export function rowSeen(
+     passages.every((one) => sees.document(one.document)) &&
+     (once !== null || passagesStand(state, named)) &&
+-    events.every(sees.event)
++    events.every((one) => sees.event(one, named.at))
+   );
+ }
+diff --git a/packages/substrate/norm-binding/src/proposal-sight.ts b/packages/substrate/norm-binding/src/proposal-sight.ts
+index 50dca8aa4d..6eed16d045 100644
+--- a/packages/substrate/norm-binding/src/proposal-sight.ts
++++ b/packages/substrate/norm-binding/src/proposal-sight.ts
+@@ -46,10 +46,25 @@ export function named(
+ }
+ 
++/** What was proposed, or a detail's parts, with each of these events named by the id by which the call knows it. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function eventsKnown<T>(state: BindingState, ctx: CallContext, said: T, events: readonly string[]): T {
++  const known = new Map<unknown, string>(events.map((one) => [one, state.knownAs(ctx, one)]));
++  if ([...known].every(([one, as]) => one === as)) return said;
++  return JSON.parse(JSON.stringify(said), (_field, one: unknown) => known.get(one) ?? one) as T;
++}
++
++const partsOf = (row: Row): readonly DetailPart[] => (row.names === null ? [] : json(row.names));
++
++/** What a proposal's row proposes, as the call knows its events. */
++function proposedOf(state: BindingState, ctx: CallContext, row: Row): C.NormsProposal {
++  const proposal = json<C.NormsProposal>(row.proposal);
++  return eventsKnown(state, ctx, proposal, named(proposal, partsOf(row)).events);
++}
++
+ /** What a proposal's row names, or `null` once a passage of it says no more what was read there as it was proposed. */
+ export function namedStanding(state: BindingState, row: Row): ReturnType<typeof named> | null {
+   // What it proposed cited a document that is expunged, or a file that gave way.
+   if (row.proposal === "null") return null;
+-  const parts = row.names === null ? [] : json<readonly DetailPart[]>(row.names);
+-  const names = named(json<C.NormsProposal>(row.proposal), parts);
++  const names = named(json<C.NormsProposal>(row.proposal), partsOf(row));
+   const at = text(row.made_at) as Instant;
+   return names.passages.every((one) => state.stands(one, at)) ? names : null;
+@@ -68,5 +83,5 @@ function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean
+     names.norms.every((norm) => state.sees(ctx, norm)) &&
+     names.passages.every((one) => state.sees(ctx, one.document)) &&
+-    names.events.every((one) => state.seesEvent(ctx, one))
++    names.events.every((one) => state.seesEvent(ctx, one, text(row.made_at) as Instant))
+   );
+ }
+@@ -86,13 +101,16 @@ export function proposalsSeen(state: BindingState, ctx: CallContext): (row: Row)
+         : ({ by: row.aside_by, at: row.aside_at, reason: textOrNull(row.aside_reason) } as SetAside);
+     const taken = row.uptake === null ? null : json<Uptake<JsonValue>>(row.uptake);
+-    const one = told(made, { proposal: json<JsonValue>(row.proposal), aside }, taken);
++    const proposal = proposedOf(state, ctx, row) as unknown as JsonValue;
++    const one = told(made, { proposal, aside }, taken);
+     return one === null ? null : { ...row, proposal: canonical(one.proposal), aside_reason: one.aside?.reason ?? null };
+   };
+ }
+ 
+-/** What was proposed, as it is held of one that a call was told, whatever of it the call wasn't. */
+-export function proposalHeld(state: BindingState, id: string): C.NormsProposal {
+-  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${id}`);
+-  return json(row?.proposal);
++/** What was proposed, as it is held of one that a call was told, whatever of it the call wasn't, its events by the ids by
++ *  which the call knows them. */
++export function proposalHeld(state: BindingState, ctx: CallContext, id: string): C.NormsProposal {
++  const [row] = state.rows(sql`SELECT proposal, names FROM ${PROPOSAL} WHERE id = ${id}`);
++  if (row === undefined) throw new TypeError("norm-binding: a proposal that was told isn't held");
++  return proposedOf(state, ctx, row);
+ }
+ 
+diff --git a/packages/substrate/norm-binding/src/proposals.ts b/packages/substrate/norm-binding/src/proposals.ts
+index 262f953fc7..de4ddf66f1 100644
+--- a/packages/substrate/norm-binding/src/proposals.ts
++++ b/packages/substrate/norm-binding/src/proposals.ts
+@@ -51,5 +51,5 @@ import { FORCES, NORMS_WORK_KIND, parseAcceptance, parseProposals, parseReadProp
+ import { recordAdoptionRun, recordImpositionRun } from "./facts.ts";
+ import { accept, refuse } from "./outcome.ts";
+-import { named, proposalHeld, proposalRow, proposalsSeen } from "./proposal-sight.ts";
++import { eventsKnown, named, proposalHeld, proposalRow, proposalsSeen } from "./proposal-sight.ts";
+ import { textRefused } from "./refusals.ts";
+ import {
+@@ -337,4 +337,6 @@ function proposalJudged(
+   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
+   if (!names.events.every((one) => state.isEvent(ctx, one))) return refuse("event_unknown");
++  const sent = canonical(eventsKnown(state, ctx, proposal, names.events));
++  const itsParts = canonical(eventsKnown(state, ctx, parts.value, names.events));
+   return accept({
+     cites: names.passages,
+@@ -344,5 +346,9 @@ function proposalJudged(
+         runIn(
+           tx,
+-          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${parts.value.length === 0 ? null : canonical(parts.value)}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.nowOf(names.passages.map(({ document }) => document))})`,
++          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${sent}, ${parts.value.length === 0 ? null : itsParts}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.nowOf(
++            names.passages.map(({ document }) => document),
++            ctx,
++            names.events,
++          )})`,
+         );
+         holdUndetermined(tx, id, undetermined);
+@@ -387,5 +393,5 @@ export async function acceptNormsProposalRun(
+   const words = memberWords(content, held);
+   if (!words.ok) return words;
+-  const kept = uptakeKept(proposalHeld(state, text(row.id)), held, uptake.value);
++  const kept = uptakeKept(proposalHeld(state, ctx, text(row.id)), held, uptake.value);
+   const taking: Taking = { id: text(row.id) as ProposalId, uptake: kept as unknown as JsonValue };
+   const reason = args.value.reason;
+diff --git a/packages/substrate/norm-binding/src/removed.ts b/packages/substrate/norm-binding/src/removed.ts
+index 98e817e90a..57e16cbb5c 100644
+--- a/packages/substrate/norm-binding/src/removed.ts
++++ b/packages/substrate/norm-binding/src/removed.ts
+@@ -9,5 +9,5 @@ import { bundlesGaveWay } from "@civicsmith/kernel-record";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import type { Norm, NormId } from "@civicsmith/substrate-norms";
+-import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
++import { eventsRemoved, knownBy } from "@civicsmith/substrate-time";
+ import { editionsAdopted } from "./editions.ts";
+ import { namedBy, rowSeen } from "./facts.ts";
+@@ -25,5 +25,5 @@ const keeps = (state: BindingState): KeepsNotes => ({
+   record: state.given.record,
+   tables: EXPUNGED,
+-  sees: (ctx, id) => state.sees(ctx, id) || state.seesEvent(ctx, id),
++  sees: (ctx, id) => state.sees(ctx, id),
+ });
+ 
+@@ -79,14 +79,16 @@ function readThen(kind: CitingKind, row: Row): ReadThen {
+ 
+ /** The same as the kernel judges it. An event that the call sees takes nothing more; one that it doesn't was read in the
+- *  documents of any one attestation it had, so that whoever could see the event once is told that it went. */
++ *  documents of any one attestation by which it did, so that whoever could see the event once is told that it went, and
++ *  nobody else that there was one. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ function asRead(state: BindingState, ctx: CallContext, { readIn, seenBy, at }: ReadThen): readonly ReadThen[] {
+-  const isGone = (id: string): boolean => id.startsWith("EVT-") && !state.seesEvent(ctx, id);
++  const isEvent = (id: string): boolean => id.startsWith("EVT-");
+   let each: readonly (readonly Id<string>[])[] = [readIn];
+-  for (const event of seenBy.filter(isGone)) {
+-    const attested = eventAttestedOnce(state.given.time, event);
+-    each = each.flatMap((documents) => attested.map((more) => [...documents, ...(more as readonly Id<string>[])]));
++  for (const event of seenBy.filter((id) => isEvent(id) && !state.seesEvent(ctx, id, at))) {
++    const attested = knownBy(state.given.time, ctx, event, at);
++    each = each.flatMap((documents) => attested.map((more) => [...documents, ...more]));
+   }
+-  const others = seenBy.filter((id) => !isGone(id));
++  const others = seenBy.filter((id) => !isEvent(id));
+   return each.map((documents) => ({ readIn: [...new Set(documents)], seenBy: others, at }));
+ }
+diff --git a/packages/substrate/norm-binding/src/seen-once.ts b/packages/substrate/norm-binding/src/seen-once.ts
+index c3286f90c8..0089f59158 100644
+--- a/packages/substrate/norm-binding/src/seen-once.ts
++++ b/packages/substrate/norm-binding/src/seen-once.ts
+@@ -2,15 +2,19 @@
+ // now, or could see what is gone since. A document's own sight outlives it in the record, and time answers by which
+ // documents an event was attested, though they are gone.
+-import type { Id } from "@civicsmith/kernel-grammar";
++import type { Id, Instant } from "@civicsmith/kernel-grammar";
+ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { bundleHistory } from "@civicsmith/kernel-record";
+-import { eventAttestedOnce } from "@civicsmith/substrate-time";
++import { knownBy } from "@civicsmith/substrate-time";
+ import type { BindingState } from "./state.ts";
+ 
+-/** How a call sees a document and an event. */
+-export type Sees = { readonly document: (id: string) => boolean; readonly event: (id: string) => boolean };
++/** How a call sees a document, and an event that a row made at an instant names. */
++export type Sees = {
++  readonly document: (id: string) => boolean;
++  readonly event: (id: string, at: Instant) => boolean;
++};
+ 
+ /** What of a change a call may see, or could once: a document deleted or expunged, by who could see it as it went, and
+- *  none that was purged; and an event by the documents of any one attestation. */
++ *  none that was purged; and an event by the documents of any one attestation by which the call knew it as the row was made
++ *  (`knownBy`). */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+@@ -22,7 +26,7 @@ export function seenOnce(state: BindingState, ctx: CallContext): Sees {
+   return {
+     document,
+-    event: (id) =>
+-      state.seesEvent(ctx, id) ||
+-      eventAttestedOnce(time, id as Id<string>).some((documents) => documents.every(document)),
++    event: (id, at) =>
++      state.seesEvent(ctx, id, at) ||
++      knownBy(time, ctx, id as Id<string>, at).some((documents) => documents.every(document)),
+   };
+ }
+diff --git a/packages/substrate/norm-binding/src/state.ts b/packages/substrate/norm-binding/src/state.ts
+index f45746f2e6..4f29049995 100644
+--- a/packages/substrate/norm-binding/src/state.ts
++++ b/packages/substrate/norm-binding/src/state.ts
+@@ -17,5 +17,13 @@ import {
+   normOf,
+ } from "@civicsmith/substrate-norms";
+-import { dateGiven, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
++import {
++  dateGiven,
++  type EventId,
++  eventKnownAs,
++  eventOf,
++  eventWithdrawn,
++  keptAt,
++  knownBy,
++} from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { PRODUCED_BY } from "./declare.ts";
+@@ -65,12 +73,14 @@ export class BindingState {
+ 
+   /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+-   *  since what is made up to that instant counts as read in it (`readBefore`). */
++   *  since what is made up to that instant counts as read in it (`readBefore`); and, where it names events, when it is
++   *  the caller's own by them (`keptAt`). */
+   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+-  nowOf(documents: readonly string[]): Instant {
++  nowOf(documents: readonly string[], ctx: CallContext, events: readonly string[]): Instant {
+     const now = this.given.clock.now();
+     const gone = documents.flatMap((document) =>
+       originalsGone(this.given.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
+     );
+-    return instantAt(Math.max(now, ...gone), "millisecond");
++    const at = instantAt(Math.max(now, ...gone), "millisecond");
++    return keptAt(this.given.time, ctx, events as readonly Id<string>[], at);
+   }
+ 
+@@ -125,11 +135,23 @@ export class BindingState {
+   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it; or did, till
+    *  what the call saw of it was withdrawn, so that what names it stays, with a day that isn't known. No act rests anything
+-   *  new on one by this: it asks `isEvent`. */
++   *  new on one by this: it asks `isEvent`. Of one with others joined into it, what was kept by this id of it at the
++   *  instant given is told to whoever knew it by that, or saw the one event by then (`knownBy`), and to nobody else. */
+   // canon:8ghvb1 — Undetermined is a first-class answer
+   // canon:p80hn5 — A fact from a public document follows that document's visibility
+-  seesEvent(ctx: CallContext, event: unknown): boolean {
+-    return (
+-      this.isEvent(ctx, event) || (typeof event === "string" && eventWithdrawn(this.given.time, ctx, event).length > 0)
+-    );
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  seesEvent(ctx: CallContext, event: string, at: Instant): boolean {
++    const { time } = this.given;
++    const read = eventOf(time, ctx, event);
++    if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
++    if (!read.ok && eventWithdrawn(time, ctx, event).length === 0) return false;
++    return knownBy(time, ctx, event as Id<string>, at).length > 0;
++  }
++
++  /** The id by which an event that the call is told of is answered to it, and by which what it writes names one
++   *  (`eventKnownAs`), so that no id names another that was joined to it, and each member has their own still once two are
++   *  parted. */
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  knownAs(ctx: CallContext, event: string): EventId {
++    return eventKnownAs(this.given.time, ctx, event as Id<string>);
+   }
+ 
+diff --git a/packages/substrate/norm-binding/src/uptake.ts b/packages/substrate/norm-binding/src/uptake.ts
+index f450e8bb51..c6dd7ae073 100644
+--- a/packages/substrate/norm-binding/src/uptake.ts
++++ b/packages/substrate/norm-binding/src/uptake.ts
+@@ -58,5 +58,5 @@ export function takeUp(
+   runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET adopted_as = ${made}, uptake = ${canonical(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))} WHERE id = ${taking.id}`,
++    sql`UPDATE ${PROPOSAL} SET adopted_as = ${made}, uptake = ${canonical(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake), ctx, [])} WHERE id = ${taking.id}`,
+   );
+   return accept(true);
+diff --git a/packages/substrate/norms/src/declare-norm.ts b/packages/substrate/norms/src/declare-norm.ts
+index 5b13d91a79..f07160c9ac 100644
+--- a/packages/substrate/norms/src/declare-norm.ts
++++ b/packages/substrate/norms/src/declare-norm.ts
+@@ -22,6 +22,6 @@ import { COPY_KINDS, HELD_STATE, NORM_TYPE, PACKAGE_NAME, PASSAGES_MAX, parseDec
+ import { tell } from "./feed.ts";
+ import { keepMarks, marksToKeep, namedByDeclared } from "./marks.ts";
+-import { answered, holdNames, namedEvents, namedPassages } from "./named.ts";
+-import { type BoundHeld, holdsKept, normFrom, type PeriodHeld } from "./norms.ts";
++import { answered, eventsKnown, holdNames, namedEvents, namedPassages } from "./named.ts";
++import { type BoundHeld, basisKnown, boundKnown, holdsKept, normFrom, type PeriodHeld } from "./norms.ts";
+ import { accept, refuse } from "./outcome.ts";
+ import { detailRefused, textRefused } from "./refusals.ts";
+@@ -457,5 +457,5 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
+     });
+     if (!judged.ok) return detailRefused(registered.layer, judged.code);
+-    ({ detail, names } = answered(judged.value));
++    ({ detail, names } = eventsKnown(state, ctx, answered(judged.value)));
+   }
+   // A passage the detail names is the norm's own: seen by the caller, and covered by its restriction.
+@@ -471,6 +471,6 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
+     held: held.value,
+     copy: copy.value,
+-    period: period.value,
+-    basis: basis.value,
++    period: { start: boundKnown(state, ctx, period.value.start), end: boundKnown(state, ctx, period.value.end) },
++    basis: basisKnown(state, ctx, basis.value),
+     supersedes: a.supersedes,
+     corrects,
+@@ -554,5 +554,5 @@ export function writeNorm<K extends string>(
+     if (d.supersedes !== null && runIn(tx, sql`SELECT id FROM ${NORM} WHERE supersedes = ${d.supersedes}`).length > 0)
+       return refuse("supersession_refused");
+-    const at = state.readAt(documentsNamed(d));
++    const at = state.readAt(documentsNamed(d), ctx, [...eventsNamed(d.period, d.basis), ...namedEvents(d.names)]);
+     const body = {
+       citation: d.citation,
+diff --git a/packages/substrate/norms/src/facts.ts b/packages/substrate/norms/src/facts.ts
+index bbfa6fec51..5692144b6b 100644
+--- a/packages/substrate/norms/src/facts.ts
++++ b/packages/substrate/norms/src/facts.ts
+@@ -19,5 +19,5 @@ import {
+ import { normRestriction, restrictionCovers } from "./declare-norm.ts";
+ import { tell } from "./feed.ts";
+-import { answered, forceDetailSeen, holdNames, namedEvents, namedPassages, namesOf } from "./named.ts";
++import { answered, eventsKnown, forceDetailSeen, holdNames, namedEvents, namedPassages, namesOf } from "./named.ts";
+ import {
+   factIndex,
+@@ -162,5 +162,9 @@ function portionJudged(
+         )
+           return refuse("portion_held");
+-        const instant = state.readAt([at, ...requires].map(({ document }) => document));
++        const instant = state.readAt(
++          [at, ...requires].map(({ document }) => document),
++          ctx,
++          [],
++        );
+         const id = newFact(state, tx, "portion", [norm], instant);
+         appendRow(tx, PORTION, {
+@@ -276,5 +280,5 @@ function forceJudged<K extends string>(
+   );
+   if (!judged.ok) return judged;
+-  const detail = answered(judged.value, false);
++  const detail = eventsKnown(state, ctx, answered(judged.value, false));
+   // A passage the force's detail names is the norm's own: seen by the caller, and covered by its restriction.
+   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+@@ -292,5 +296,9 @@ function forceJudged<K extends string>(
+         );
+         if (standing.some((one) => isKept(state, [json(one.cites)], one))) return refuse("force_held");
+-        const at = state.readAt([cites, ...named].map(({ document }) => document));
++        const at = state.readAt(
++          [cites, ...named].map(({ document }) => document),
++          ctx,
++          namedEvents(detail.names),
++        );
+         const id = newFact(state, tx, "force", [norm], at);
+         appendRow(tx, FORCE, {
+@@ -395,5 +403,5 @@ function knownThroughJudged(
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.readAt([source.document]);
++        const at = state.readAt([source.document], ctx, []);
+         const id = newFact(state, tx, "known_through", [norm], at);
+         const as = retrieved === null ? "stated" : "retrieved";
+@@ -492,5 +500,8 @@ export function factSeen(
+   ctx: CallContext,
+   id: string,
+-  sees: Sees = { passage: (one, at) => state.seesPassage(ctx, one, at), event: (one) => state.seesEvent(ctx, one) },
++  sees: Sees = {
++    passage: (one, at) => state.seesPassage(ctx, one, at),
++    event: (one, at) => state.seesEvent(ctx, one, at),
++  },
+ ): { readonly kind: FactKind; readonly row: Row } | null {
+   const index = factIndex(state, id);
+@@ -505,5 +516,5 @@ export function factSeen(
+     if (!withdrawnWith(state, row).every(isSeen)) return null;
+   }
+-  if (!named.events.every(sees.event)) return null;
++  if (!named.events.every((one) => sees.event(one, madeAt(row)))) return null;
+   if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
+     const norm = state.normRow(ctx, row.norm);
+diff --git a/packages/substrate/norms/src/find.ts b/packages/substrate/norms/src/find.ts
+index 061320d0bf..18e9ea9343 100644
+--- a/packages/substrate/norms/src/find.ts
++++ b/packages/substrate/norms/src/find.ts
+@@ -105,5 +105,5 @@ function wholeSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
+   if (row.held_state === "text" && !textReadable(state, ctx, text(row.kind), json(row.detail))) return false;
+   if (!restsOn(state, row).every((one) => state.sees(ctx, one.document))) return false;
+-  return eventsOf(state, row).every((one) => state.seesEvent(ctx, one));
++  return eventsOf(state, row).every((one) => state.seesEvent(ctx, one, madeAt(row)));
+ }
+ 
+@@ -309,9 +309,10 @@ type Recorded = {
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ function factWholeSeen(state: NormsState, ctx: CallContext, id: string): boolean {
+-  if (factSeen(state, ctx, id) === null) return false;
++  const fact = factSeen(state, ctx, id);
++  if (fact === null) return false;
+   const names = namesOf(state, id);
+   return (
+     namedPassages(names).every((one) => state.sees(ctx, one.document)) &&
+-    namedEvents(names).every((one) => state.seesEvent(ctx, one))
++    namedEvents(names).every((one) => state.seesEvent(ctx, one, madeAt(fact.row)))
+   );
+ }
+diff --git a/packages/substrate/norms/src/inforce.ts b/packages/substrate/norms/src/inforce.ts
+index 44eb2a0aec..2a3995196d 100644
+--- a/packages/substrate/norms/src/inforce.ts
++++ b/packages/substrate/norms/src/inforce.ts
+@@ -264,5 +264,5 @@ export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = f
+   return accept(
+     undated !== undefined && "undated" in undated
+-      ? decided("undetermined", { eventUndated: undated.undated }, null)
++      ? decided("undetermined", { eventUndated: state.knownAs(ctx, undated.undated) }, null)
+       : null,
+   );
+@@ -390,5 +390,5 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked,
+   // captures the version rests on.
+   let answer: C.InForceAnswer | null = null;
+-  if ("undated" in start) answer = decided("undetermined", { eventUndated: start.undated }, null);
++  if ("undated" in start) answer = decided("undetermined", { eventUndated: state.knownAs(ctx, start.undated) }, null);
+   else if ("unstated" in start && captures === null)
+     answer = decided("undetermined", { boundNotStated: "start" }, null);
+@@ -399,6 +399,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked,
+   const undatedEnd = ending.relations.find((one) => "undated" in one);
+   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
+-    answer = decided("undetermined", { eventUndated: undatedEnd.undated }, null);
+-  if (answer === null && "undated" in end) answer = decided("undetermined", { eventUndated: end.undated }, null);
++    answer = decided("undetermined", { eventUndated: state.knownAs(ctx, undatedEnd.undated) }, null);
++  if (answer === null && "undated" in end)
++    answer = decided("undetermined", { eventUndated: state.knownAs(ctx, end.undated) }, null);
+   const movedBy = (all: readonly RelationEnd[]) => all.find((one) => "first" in one && one.moves && isPast(one, date));
+   const [moved, partMoved] = [movedBy(ending.relations), movedBy(ending.doubts)];
+@@ -437,5 +438,5 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked,
+   const undatedChange = ending.doubts.find((one) => "undated" in one);
+   return undatedChange !== undefined && "undated" in undatedChange
+-    ? decided("undetermined", { eventUndated: undatedChange.undated }, null)
++    ? decided("undetermined", { eventUndated: state.knownAs(ctx, undatedChange.undated) }, null)
+     : answer;
+ }
+@@ -788,5 +789,5 @@ function* overridesOn(
+         : [
+             {
+-              by: event,
++              by: state.knownAs(ctx, event),
+               ended: stillEnded(
+                 comeBy(isLeftOut(asked, event) ? null : eventDays(state, ctx, event), date),
+diff --git a/packages/substrate/norms/src/named.ts b/packages/substrate/norms/src/named.ts
+index 1fb84182d3..9465ed18e3 100644
+--- a/packages/substrate/norms/src/named.ts
++++ b/packages/substrate/norms/src/named.ts
+@@ -95,6 +95,33 @@ export function namesOf(state: NormsState, subject: string): readonly C.DetailPa
+ }
+ 
++/** A detail and its parts with each event that these name by the id by which the call knows it (`knownAs`). */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export function eventsKnown(
++  state: NormsState,
++  ctx: CallContext,
++  { detail, names }: ReturnType<typeof answered>,
++): ReturnType<typeof answered> {
++  const known = new Map<unknown, EventId>();
++  for (const event of namedEvents(names)) {
++    const as = state.knownAs(ctx, event);
++    if (as !== event) known.set(event, as);
++  }
++  if (known.size === 0) return { detail, names };
++  const named = (value: JsonValue): JsonValue => {
++    if (Array.isArray(value)) return (value as readonly JsonValue[]).map(named);
++    if (isObject(value))
++      return Object.fromEntries(
++        Object.entries(value as { readonly [key: string]: JsonValue }).map(([key, one]) => [key, named(one)]),
++      );
++    return known.get(value) ?? value;
++  };
++  const parts = names.map((part) =>
++    part.events === undefined ? part : { ...part, events: part.events.map((one) => known.get(one) ?? one) },
++  );
++  return { detail: named(detail), names: parts };
++}
++
+ /** The detail with each part withheld that rests on a passage `hidden` answers true for, or on an event the call may
+- *  not see: left out of a list, `null` as an object's field. A part inside one already withheld goes with it. */
++ *  not see, kept at that instant: left out of a list, `null` as an object's field. A part inside one already withheld goes with it. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+@@ -104,10 +131,12 @@ export function withheld(
+   detail: JsonValue,
+   names: readonly C.DetailPart[],
++  at: Instant,
+   hidden: (one: CitedPassage) => boolean,
+ ): JsonValue {
+   const gonePart = (part: C.DetailPart) =>
+-    part.rests.some(hidden) || (part.events ?? []).some((one) => !state.seesEvent(ctx, one));
++    part.rests.some(hidden) || (part.events ?? []).some((one) => !state.seesEvent(ctx, one, at));
+   const paths = new Set(names.filter(gonePart).map((part) => JSON.stringify(part.at)));
+-  if (paths.size === 0) return detail;
++  const told = names.filter((part) => !paths.has(JSON.stringify(part.at)));
++  if (paths.size === 0) return eventsKnown(state, ctx, { detail, names: told }).detail;
+   const gone = (path: readonly (string | number)[]) => paths.has(JSON.stringify(path));
+   const rebuilt = (value: JsonValue, path: readonly (string | number)[]): JsonValue => {
+@@ -125,5 +154,5 @@ export function withheld(
+     return value;
+   };
+-  return rebuilt(detail, []);
++  return eventsKnown(state, ctx, { detail: rebuilt(detail, []), names: told }).detail;
+ }
+ 
+@@ -145,4 +174,5 @@ export function normDetailSeen(
+     detail,
+     namesOf(state, id),
++    at,
+     (one) => !state.seesPassage(ctx, one, at) || (!textReadable && text !== null && within(one, text)),
+   );
+@@ -156,5 +186,5 @@ export const forceDetailSeen = (
+   at: Instant,
+   detail: JsonValue,
+-): JsonValue => withheld(state, ctx, detail, namesOf(state, id), (one) => !state.seesPassage(ctx, one, at));
++): JsonValue => withheld(state, ctx, detail, namesOf(state, id), at, (one) => !state.seesPassage(ctx, one, at));
+ 
+ /** A relation's detail as the call may read it: a part withheld where a passage it rests on lies in a document the
+diff --git a/packages/substrate/norms/src/norms.ts b/packages/substrate/norms/src/norms.ts
+index 351c1f0daf..e2b3437f29 100644
+--- a/packages/substrate/norms/src/norms.ts
++++ b/packages/substrate/norms/src/norms.ts
+@@ -54,7 +54,16 @@ export type BoundHeld = PeriodHeld["start"];
+ export function boundSeen(state: NormsState, ctx: Asker, bound: BoundHeld, at: Instant): BoundHeld {
+   if (!bound.stated) return bound;
+-  const seen = "event" in bound ? state.seesEvent(ctx, bound.event) : state.seesPassage(ctx, bound.cites, at);
++  const seen = "event" in bound ? state.seesEvent(ctx, bound.event, at) : state.seesPassage(ctx, bound.cites, at);
+   return seen ? bound : { stated: false };
+ }
++/** A bound, and what a norm was enacted by, with the id by which the call knows an event that either is: as it is answered,
++ *  and as it is written. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const boundKnown = <B extends BoundHeld>(state: NormsState, ctx: CallContext, bound: B): B =>
++  bound.stated && "event" in bound ? { ...bound, event: state.knownAs(ctx, bound.event) } : bound;
++export const basisKnown = (state: NormsState, ctx: CallContext, basis: C.VersionBasis | null): C.VersionBasis | null =>
++  basis === null || "captures" in basis || !("event" in basis.enactment)
++    ? basis
++    : { enactment: { event: state.knownAs(ctx, basis.enactment.event) } };
+ 
+ /** A norm's period as the call may read it, each bound by `boundSeen`; one not stated says what the call is told went from
+@@ -65,5 +74,7 @@ export function periodSeen(state: NormsState, ctx: CallContext, norm: Row): C.Pe
+   const read = (name: keyof C.Period): C.PeriodBound => {
+     const bound = boundSeen(state, ctx, period[name], madeAt(norm));
+-    return bound.stated ? bound : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
++    return bound.stated
++      ? boundKnown(state, ctx, bound)
++      : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
+   };
+   return { start: read("start"), end: read("end") };
+@@ -92,5 +103,5 @@ export function basisSeen(state: NormsState, ctx: CallContext, norm: Row): C.Ver
+   if ("captures" in basis) return basis.captures.every(sees) ? basis : null;
+   const on = basis.enactment;
+-  return ("event" in on ? state.seesEvent(ctx, on.event) : sees(on)) ? basis : null;
++  return ("event" in on ? state.seesEvent(ctx, on.event, madeAt(norm)) : sees(on)) ? basis : null;
+ }
+ 
+@@ -203,5 +214,5 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm
+     copy: copySeen(state, ctx, row),
+     period: periodSeen(state, ctx, row),
+-    basis: basisSeen(state, ctx, row),
++    basis: basisKnown(state, ctx, basisSeen(state, ctx, row)),
+     supersedes,
+     corrects: supersedes === null || row.corrects === null ? null : Number(row.corrects) === 1,
+diff --git a/packages/substrate/norms/src/relations.ts b/packages/substrate/norms/src/relations.ts
+index 0d5c4c5003..b908b4ef44 100644
+--- a/packages/substrate/norms/src/relations.ts
++++ b/packages/substrate/norms/src/relations.ts
+@@ -27,5 +27,5 @@ import { appendRow, judgedDetail, newFact } from "./facts.ts";
+ import { tell } from "./feed.ts";
+ import { findDeclared } from "./find.ts";
+-import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
++import { answered, eventsKnown, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
+ import {
+   heldText,
+@@ -226,4 +226,10 @@ export function roleKinds(norms: C.Norms): Readonly<Partial<Record<C.RelationRol
+ // ---- relations ----
+ 
++/** When a relation takes effect or an override ends, an event by the id by which the call knows it. */
++const atKnown = <At extends object>(state: NormsState, ctx: CallContext, at: At): At =>
++  "event" in at ? { ...at, event: state.knownAs(ctx, String(at.event)) } : at;
++/** The event that it is, or none. */
++const eventAt = (at: object | null): readonly string[] => (at !== null && "event" in at ? [String(at.event)] : []);
++
+ /** A relation as held, with its withdrawal, its detail as the call may read it. */
+ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.Relation {
+@@ -236,5 +242,5 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
+     to: { norm: text(row.to_norm) as C.NormId, path: textOrNull(row.to_path) as PortionPath | null },
+     cites: json(row.cites),
+-    effective: row.effective === null ? null : json(row.effective),
++    effective: row.effective === null ? null : atKnown(state, ctx, json(row.effective)),
+     detail: relationDetailSeen(state, ctx, id, madeAt(row), json(row.detail)),
+     grade: { scale: "connection", letter: "B" },
+@@ -257,5 +263,5 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
+     state.normRow(ctx, row.to_norm) !== null &&
+     state.seesPassage(ctx, json(row.cites), madeAt(row)) &&
+-    (effective?.event === undefined || state.seesEvent(ctx, effective.event))
++    (effective?.event === undefined || state.seesEvent(ctx, effective.event, madeAt(row)))
+   );
+ }
+@@ -386,5 +392,5 @@ function relationJudged<K extends string>(
+   if (!detail.ok) return detail;
+   // A passage or an event the detail names is the relation's own: the caller must see each, as it sees the citation.
+-  const { detail: held, names } = detail.value;
++  const { detail: held, names } = eventsKnown(state, ctx, detail.value);
+   if (!namedPassages(names).every((one) => state.sees(ctx, one.document))) return refuse("relation_uncited");
+   if (!namedEvents(names).every((one) => eventSeen(state, ctx, one))) return refuse("event_unknown");
+@@ -394,5 +400,6 @@ function relationJudged<K extends string>(
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.readAt([cites, ...namedPassages(names)].map(({ document }) => document));
++        const read = [cites, ...namedPassages(names)].map(({ document }) => document);
++        const at = state.readAt(read, ctx, [...eventAt(effective), ...namedEvents(names)]);
+         const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
+         appendRow(tx, RELATION, {
+@@ -405,5 +412,5 @@ function relationJudged<K extends string>(
+           to_path: toEnd.path,
+           cites: canonical(cites),
+-          effective: effective === null ? null : canonical(effective),
++          effective: effective === null ? null : canonical(atKnown(state, ctx, effective)),
+           detail: canonical(held),
+           proposal,
+@@ -511,5 +518,5 @@ export function overrideFrom(state: NormsState, ctx: CallContext, row: Row): C.O
+     by: { norm: text(row.by_norm) as C.NormId, path: text(row.by_path) as PortionPath },
+     target: { norm: text(row.target_norm) as C.NormId, path: text(row.target_path) as PortionPath },
+-    until: json(row.until),
++    until: atKnown(state, ctx, json<C.Override["until"]>(row.until)),
+     cites: json(row.cites),
+     author: text(row.author) as C.Override["author"],
+@@ -572,5 +579,5 @@ function overrideJudged(
+     write: (undetermined) =>
+       state.transact(ctx, (tx) => {
+-        const at = state.readAt([override.cites.document]);
++        const at = state.readAt([override.cites.document], ctx, eventAt(heldUntil));
+         const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
+         appendRow(tx, OVERRIDE, {
+@@ -580,5 +587,5 @@ function overrideJudged(
+           target_norm: override.target.norm,
+           target_path: override.target.path,
+-          until: canonical(heldUntil),
++          until: canonical(atKnown(state, ctx, heldUntil)),
+           cites: canonical(override.cites),
+           author: ctx.caller,
+diff --git a/packages/substrate/norms/src/removed.ts b/packages/substrate/norms/src/removed.ts
+index 2064f7c001..3163fbf66b 100644
+--- a/packages/substrate/norms/src/removed.ts
++++ b/packages/substrate/norms/src/removed.ts
+@@ -10,5 +10,5 @@ import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-rec
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import type { CitedPassage } from "@civicsmith/substrate-entities";
+-import { eventAttestedOnce, eventOf as eventRead } from "@civicsmith/substrate-time";
++import { eventAttestedOnce, eventOf as eventRead, knownBy } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { namesOf } from "./named.ts";
+@@ -45,11 +45,12 @@ const restOf = (
+ 
+ /** A rest as the kernel judges it. An event that the call sees takes nothing more; one that it doesn't was read in the
+- *  documents of any one attestation it had, so that whoever could see the event once is told that it went. */
++ *  documents of any one attestation by which it did, so that whoever could see the event once is told that it went, and
++ *  nobody else that there was one. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ function readThen(state: NormsState, ctx: CallContext, { on, events, seenBy, at }: Rest): readonly ReadThen[] {
+   let each: readonly (readonly string[])[] = [on];
+   for (const event of events)
+-    if (!state.seesEvent(ctx, event)) {
+-      const attested = eventAttestedOnce(state.given.time, event as Id<string>);
++    if (!state.seesEvent(ctx, event, at)) {
++      const attested = knownBy(state.given.time, ctx, event as Id<string>, at);
+       each = each.flatMap((documents) => attested.map((more) => [...documents, ...more]));
+     }
+@@ -299,5 +300,6 @@ function eventsRemoved(state: NormsState, ctx: CallContext, rests: readonly Rest
+     state.sees(ctx, id) || expungedSeen(state.given.record, ctx, id as Id<string>) !== null;
+   const seen = rests.filter(({ on, events, seenBy }) => events.length > 0 && [...on, ...seenBy].every(couldSee));
+-  return [...new Set(seen.flatMap(({ events }) => events))].flatMap((event) => {
++  const told = seen.flatMap(({ events, at }) => events.filter((event) => state.seesEvent(ctx, event, at)));
++  return [...new Set(told)].flatMap((event) => {
+     const read = eventRead(state.given.time, ctx, event);
+     return read.ok ? (read.value.removed ?? []) : [];
+diff --git a/packages/substrate/norms/src/seen-once.ts b/packages/substrate/norms/src/seen-once.ts
+index a89459d2e7..b217d33691 100644
+--- a/packages/substrate/norms/src/seen-once.ts
++++ b/packages/substrate/norms/src/seen-once.ts
+@@ -6,5 +6,5 @@ import type { CallContext } from "@civicsmith/kernel-ops";
+ import { bundleHistory } from "@civicsmith/kernel-record";
+ import type { CitedPassage } from "@civicsmith/substrate-entities";
+-import { eventAttestedOnce } from "@civicsmith/substrate-time";
++import { knownBy } from "@civicsmith/substrate-time";
+ import type { NormsState } from "./state.ts";
+ 
+@@ -12,9 +12,10 @@ import type { NormsState } from "./state.ts";
+ export type Sees = {
+   readonly passage: (one: CitedPassage, at: Instant) => boolean;
+-  readonly event: (id: string) => boolean;
++  readonly event: (id: string, at: Instant) => boolean;
+ };
+ 
+ /** What of a change a call may see, or could once: a document deleted or expunged, by who could see it as it went, and
+- *  none that was purged; a passage read in a file that gave way, by who sees the document that stays; and an event by the documents of any one attestation. */
++ *  none that was purged; a passage read in a file that gave way, by who sees the document that stays; and an event by the documents of any one
++ *  attestation by which the call knew it as the row was made (`knownBy`). */
+ // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+@@ -27,7 +28,7 @@ export function seenOnce(state: NormsState, ctx: CallContext): Sees & { readonly
+     document,
+     passage: (one) => document(one.document),
+-    event: (id) =>
+-      state.seesEvent(ctx, id) ||
+-      eventAttestedOnce(time, id as Id<string>).some((documents) => documents.every(document)),
++    event: (id, at) =>
++      state.seesEvent(ctx, id, at) ||
++      knownBy(time, ctx, id as Id<string>, at).some((documents) => documents.every(document)),
+   };
+ }
+diff --git a/packages/substrate/norms/src/state.ts b/packages/substrate/norms/src/state.ts
+index e8b35dd94d..348a67a350 100644
+--- a/packages/substrate/norms/src/state.ts
++++ b/packages/substrate/norms/src/state.ts
+@@ -10,5 +10,14 @@ import { bundleHeld, heldAndVisible, type MechanicalOperation, originalsGone } f
+ import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+ import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
+-import { dateGiven, eventDateHeld, eventOf, eventWithdrawn } from "@civicsmith/substrate-time";
++import {
++  dateGiven,
++  type EventId,
++  eventDateHeld,
++  eventKnownAs,
++  eventOf,
++  eventWithdrawn,
++  keptAt,
++  knownBy,
++} from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import { PRODUCED_BY } from "./declare.ts";
+@@ -99,9 +108,11 @@ export class NormsState {
+ 
+   /** When something read now of documents is held as made: the present, or just after the present file of one took its
+-   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
++   *  place where the clock hasn't moved since, so that it is never taken for read in the one before; and, where it names
++   *  events, when it is the member's own by them (`keptAt`). */
+   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+-  readAt(documents: readonly string[]): Instant {
++  readAt(documents: readonly string[], ctx: CallContext, events: readonly string[]): Instant {
+     const since = documents.flatMap((one) => originalsGone(this.given.record, one as Id<string>).at(-1)?.at ?? []);
+-    return instantAt(Math.max(this.given.clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
++    const at = instantAt(Math.max(this.given.clock.now(), ...since.map((gone) => Date.parse(gone) + 1)), "millisecond");
++    return keptAt(this.given.time, ctx, events as readonly Id<string>[], at);
+   }
+ 
+@@ -165,11 +176,27 @@ export class NormsState {
+   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it; or did, till
+    *  what the call saw of it was withdrawn, so that what names it stays, with a day that isn't known. No act rests anything
+-   *  new on one by this (`eventSeen`). With no sight none is hidden, and one that nothing states any more has no when
+-   *  (`whenOf`). */
++   *  new on one by this (`eventSeen`). Of one with others joined into it, what was kept by this id of it at the instant
++   *  given is told to whoever knew it by that, or saw the one event by then (`knownBy`), and to nobody else. With no sight
++   *  none is hidden, and one that nothing states any more has no when (`whenOf`). */
+   // canon:8ghvb1 — Undetermined is a first-class answer
+   // canon:p80hn5 — A fact from a public document follows that document's visibility
+-  seesEvent(ctx: Asker, event: unknown): boolean {
+-    if (ctx === NO_SIGHT || eventOf(this.given.time, ctx, event).ok) return true;
+-    return typeof event === "string" && eventWithdrawn(this.given.time, ctx, event).length > 0;
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  seesEvent(ctx: Asker, event: string, at: Instant): boolean {
++    if (ctx === NO_SIGHT) return true;
++    const { time } = this.given;
++    const read = eventOf(time, ctx, event);
++    if (read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"))) return true;
++    if (!read.ok && eventWithdrawn(time, ctx, event).length === 0) return false;
++    return knownBy(time, ctx, event as Id<string>, at).length > 0;
++  }
++
++  /** The id by which an event that the call is told of is answered to it, and by which what it writes names one: the one
++   *  given, where it knew the event by that (`eventKnownAs`), so that no id names another that was joined to it, and each
++   *  member has their own still once two are parted. What is asked within goes by the id that is kept. */
++  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++  knownAs(ctx: CallContext, event: string): EventId {
++    const read = eventOf(this.given.time, ctx, event);
++    const isOne = read.ok && !read.value.aliases.some((one) => one.startsWith("EVT-"));
++    return isOne ? (event as EventId) : eventKnownAs(this.given.time, ctx, event as Id<string>);
+   }
+ 

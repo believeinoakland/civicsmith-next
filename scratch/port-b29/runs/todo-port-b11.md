@@ -1,0 +1,52 @@
+# Port B #11: what happened
+- 29 Dec 2026 14:10 UTC started; scratch taken over from port-b10
+- item 1 words: sm-b11-words; worktrees plans, packets-c, small, sort
+- 14:35 PR 1187 (words) opened; Arch #29 told; 4 workers STARTED: plans job B, packets-c, small, sort
+- 14:24 Arch #29: qfavkzxx0 closed (item 1160). TO BUILD when a slot frees: 1159 link-told.md (nqgbg0hh8 kernel/credentials, nzewqnnpy ui/settings); 1161 part 1 bearing.md (nxvyq8s4r slice/watches). NOT nhh7ff29p (waits for Arch, 1135). PR 1187 needs a reader, then merge. HANDOFF/ARCH-HANDOFF are Arch's
+- link-told STARTED (reads 1187 first: p19/b11-words-read.md). Sorting done: b11-sort; next: ui/ai nrz7egzvx, analysis titles, bearing; A/B notices to verify and close
+- close b11-sort/close-with-small.txt (25, checked) with sm-b11-small's PR, each with its line from sorted.md in the description; ui/ai nrz7egzvx next slot
+- packets-c PR opened, reader STARTED
+- 1187 lands (land-1187.log); small PR 1196 opened, its reader STARTED; 1194 reader running
+- 1194 READ, my reading of 09ef6a485 ok, lands (land-1194.log); bearing STARTED
+- 1187 MERGED (item 1 of the prompt done). After 1194 merges: raise flaw on slice/counsel-packets (papers behind an answer to a norm's questions should be exhibits, g4s4a6; b11-packets-c/read.md 3) and build it as a small unit. canon text for Arch: 1x7a5m in 1194
+- Arch is now #30: session_012hdw2R4xeDef5HRbuLHDJZ
+- link-told PR opened, reader STARTED; closes n02x7ebjy,nb0r453a4,nqgbg0hh8,n8yn0fj39,ne0r0k0g8,nh9gevx2k,nzewqnnpy,nxpq41dna,nacewqp5b,ndw3cx1rd
+- 1196 READ (970cd69af by me), queued behind 1194 (land-1196.log). exhibits + analysis titles STARTED on sm-b11-exhibits (over packets-c). LATER, after plans and br-law-ended: flaw on Transition 'third reading' (b11-small/notice-third-reading.md)
+- third-reading flaw is n398sbkkq (transitionsOf), stays open; nfzahd6gp may close with 1196
+- 1199 READ, queued behind 1196
+- One slot free on purpose: rest of D/E waits (main chain 954, Port #31's units, 1120/1122). For Arch at next message: 6mjkke and 8mank3 list 'Endorse an administrator' as an act of queue and home (1199); 1x7a5m sentence (1194). My context 290K at 14:56: keep outputs short
+- 1194 MERGED; exhibits PR opened, reader STARTED (closes n0apj0qgc,n7krmdwzn,ncce4ec5w,nmb7a949r,nqkqq3xc4,nvgkjbga2,nfyncne22,n9nckd97v,nw0yv6579)
+- 1196, 1199 MERGED, Arch told; 1202 being read; plans job B code committed (9648dbaef), worker takes main in; bearing still running
+- 1202 = item 1169. n398sbkkq DESIGN started (sm-b11-sort worktree read-only at main, b11-third/design.md)
+- bearing PR opened, reader STARTED; closes nxvyq8s4r,nrz7egzvx
+- n398sbkkq design done and accepted (b11-third/design.md: a line per reading keyed by projects); BUILD after plans is on main, must change limitsOf
+- 1202 READ (dd6a95607 by me), lands (land-1202.log); tell Arch at merge (item 1169)
+- 1203 READ, queued behind 1202
+- replies STARTED on sm-b11-replies (from sm-b8-replies, over local claude/sm-b11-plans), C2 + assistant's plan parts
+- plans job B done, main in (a1989cea8). Readers H1,H2 on sm-b11-plans-h1/h2, builder of 1b41t1 'told once' on sm-b11-plans: STARTED
+- H2 READ: 8581dd187 mine to check+merge; 1b41t1(b) given to builder
+- plans: builder done (7f7c6800a227121853d8e90cedc773dd9d9bda7c), h2+main merged; reader of the builder's part STARTED; h1 still reading
+- 1203 MERGED, Arch told. plans PR opened early for ci (NOT to land before h1 and ended readers)
+- H1 READ: 4 mends (60b4fb15e a65d28c4c 2e0432cd6 3754ad719) read by me, sound; MERGE claude/sm-b11-plans-h1 into plans after the 'ended' reader ends; fix pr.md per h1.md 6; after landing raise flaw on slice/plans per h1.md 5 (checkpoint copy)
+- 1211 = item 1177. np97jx0rb (member's route) is Port #31's (claude/br-route); plan-replies rests on it, told them
+- asked-work paper: once Port #31's part 1 is on main, app/plane needs a row for PLAN_WORK (its part 5): whoever lands second adds it
+- 1211 ci failed: storage timeouts in success-records + action-dates, NOT the branch (measured same as main); Arch told; ci again with h1 merge
+- action-dates mended by 1215 (main). Slow success-records case: cause being sought on sm-b11-slow-case (item 1186 if we mend it); success-records itself is NOT ours: notice
+- 17:05 Bob via Arch: no unnecessary tests, rule at the head of worker.md; my side-by-side run on main broke it
+- replies BUILT 3bac523c3; reader STARTED
+- 1211 joined+pushed, LANDS (land-1211.log) with its 24 ids. After: flaw notices on slice/plans (h1.md 5 checkpoint copy; ended.md portion case told by nobody), tell Arch (item 1177)
+- after 1211: close also ntyfccyqs,nkfhxjmnn by hand (digitless ids my filter missed)
+- after 1211 by hand: ntyfccyqs,nkfhxjmnn,nw6a22vsj,njqw705nb,n60yvkmtn,nnw0c5t1z,nb1q0hte3 (pr.md line 30)
+- slow-case PR opened (item 1186): fc681bb10 READ by me. Lands behind 1211 (reruns all suites once in ci)
+- 1219 (slow-case) ci cancelled on purpose: after 1211 merges take main in, push, then bg.sh 1219 ''
+- Arch is now #31: session_012hdw2R9UFjcKAaPBFqbVLh. Item 1191 = the rule on tests
+- replies READ (3881586e2, 1e4fe3670 by me), head 1e4fe3670. NO PR yet: open only after 1219 merged, main taken in (ci once). Closes nxccyyr9q,n4y7ew6m4,n81m164bb,nst23x94x (check pr.md)
+- n398sbkkq BUILD started on sm-b11-third (over plans)
+- 1211 ci FAILED on success-records for-cases case 1 again. Asked Arch #31: Port #32 to mend nks0t6wat (test world) now; then main into plans, + merge sm-b11-slow-case into plans (one ci for both). NO rerun meanwhile
+- Arch #31 agreed: Port #32 mends nks0t6wat (item 1193) and tells me; then: main into sm-b11-plans (slow-case already merged locally, NOT pushed), one push, open.sh plans 1211, bg.sh 1211 ids; close 1219 with a line, keep its branch
+- 1224 hook on main: pnpm once <file>; BOB_ASKED_FOR never by a session
+- Bob 29 Dec: refresh cleanly. Closing: third worker told to stop; handover PR; successor Port B #12
+- handover PR opened, reader STARTED; then merge, save, start #12, tell Arch + Port #32, stop
+- 1211 PUSHED with 1228 (mend) + 1219 inside; 1219 closed; ci runs; ids in b11-plans/ids.txt
+- 1230 READ, lands
+- third BUILT 51fa9dc5d, unread; left.md written. 1230 landing. Then start #12

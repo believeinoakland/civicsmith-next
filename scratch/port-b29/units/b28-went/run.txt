@@ -1,0 +1,18 @@
+(node:2102) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b28-went
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/datasets/test/uses-joined.test.ts
+
+▶ uses-joined.cases.ts
+  ✔ a frozen table of a use whose event was joined into one that everybody sees is read by whoever knew that event, as before (800.132118ms)
+✔ uses-joined.cases.ts (1743.050718ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2101.600799
+ran and passed: packages/substrate/datasets/test/uses-joined.test.ts

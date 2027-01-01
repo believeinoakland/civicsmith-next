@@ -1,0 +1,18 @@
+n324bj9j8  flaw  setup  (open)
+  from: report by vm:2035 2027-01-01T05:10:19.945Z
+      On ui/entry `setup`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F1. Weight 3.** On the setup page a place is ticked but not yet added ("Add this place", in the part above). "Enter the offices of your places" then answers "Saved. 0 entered now, 0 already there." and nothing says that no place is chosen.
+      Way: setup > tick Oakland > go on to "The officials you deal with" > Enter the offices of your places.
+      Should: that no place is chosen yet, and where to choose one (4wkwsy).
+      Cause: src/offices.ts:414 sends the act whatever is chosen, and words the two counts alike when both are 0. ui/settings src/offices.ts:488 does the same.
+      Seen once.
+
+n6f0x640p  flaw  join  (open)
+  from: report by vm:2047 2027-01-01T05:10:20.437Z
+      On ui/entry `join`, kind flaw. Second internal walk, story 5, 1 January 2027, on main c8aa3b89c5; held against claude/sm-b24-joint too.
+      
+      **F3. Weight 4.** A handle that can't be used is refused twice at once, in two wordings: "A handle is 2 to 41 lower-case letters, digits and hyphens ... Choose another." at the field, and "Refused. A handle is 2 to 41 small letters, digits and hyphens ... Choose another handle. Nothing was changed." And the page of a dead link begins "This could not be read. This invitation can't be used.", though it was read.
+      Way: an invitation's link > a handle with a space, or `admin` where it is kept; a used or withdrawn link.
+      Should: said once, at the field; and of a dead link only that it can't be used.
+      Cause: src/join.ts:88 words the refusal at the field while the act draws its own; words in edge/words src/words/outside/entry-screens.ts:18 and outside/refusals.ts:109. For the dead link: the shell's words for a reading that was refused.

@@ -1,0 +1,41 @@
+TAP version 13
+# Subtest: states.cases.ts
+    # Subtest: a run moves from each state by the events its table names, to the state it names, and by no other
+    ok 1 - a run moves from each state by the events its table names, to the state it names, and by no other
+      ---
+      duration_ms: 5345.441521
+      type: 'test'
+      ...
+    # Subtest: minutes count while a run works and never while it waits, and the fourth silence running ends it
+    ok 2 - minutes count while a run works and never while it waits, and the fourth silence running ends it
+      ---
+      duration_ms: 3261.107702
+      type: 'test'
+      ...
+    # Subtest: what a run's end asks of others is asked until it is answered, and the run is closed under its own credential
+    ok 3 - what a run's end asks of others is asked until it is answered, and the run is closed under its own credential
+      ---
+      duration_ms: 2654.642971
+      type: 'test'
+      ...
+    # Subtest: a run whose copy has no worker ends by that code, and one whose credential is over ends as such
+    ok 4 - a run whose copy has no worker ends by that code, and one whose credential is over ends as such
+      ---
+      duration_ms: 2770.238554
+      type: 'test'
+      ...
+    1..4
+ok 1 - states.cases.ts
+  ---
+  duration_ms: 21557.412718
+  type: 'test'
+  ...
+1..1
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22355.912231

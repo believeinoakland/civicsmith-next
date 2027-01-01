@@ -1,0 +1,7 @@
+packages/slice/contradiction-acts/src/pairing.ts:176 (areToldApart)  canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+      now: Two readings that disagree are answered with why
+packages/slice/contradiction-acts/test/workers/pairing.cases.ts:561 (Cases.two amounts for one payment are a pair but where their standings or a member's word tell them apart, and those are counted)  canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+      now: Two readings that disagree are answered with why
+packages/slice/contradiction-acts/test/workers/questions.cases.ts:227 (Cases.that one figure is preliminary and the other final is shown by the very passages, and neither side is wrong)  canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+      now: Two readings that disagree are answered with why
+exit 0

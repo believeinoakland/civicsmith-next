@@ -1,0 +1,153 @@
+ng2cn4z21  flaw  readBeforeLaying  (open)
+  from: report by vm:16170 2026-12-27T14:51:15.059Z
+      `readBeforeLaying` names no paper of a search that couldn't be read whole. `question.missing` gives the days a record isn't held for, and `why` gives `record_incomplete`; neither says which document it was.
+      
+      `screens-answers.md` §2.3 asks of the form for a search: "A page nobody could read whole is named." `g7b99s` asks that Civicsmith say what is missing. Where one paper is held for a day, a member can tell it by the day: the form lists the paper under that day and says that none that can be read whole is held for it. Where two are held for a day, or the paper that lists the days is the one not read whole, they can't tell which to have read again.
+      
+      Suggested: the answer names each document given, but those a term alone is of, for which `searchedIn(...).through` is `part`. The caller named each of them and sees it, so nothing withheld is told. `ui/matter` then names them in `wouldRead` (`src/laying.ts`).
+      
+      Nothing false is told today and no outcome goes wrong by it. Found in the reading of unit 10b.
+
+n2frthnha  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/norm-answers/contract.ts ((file)), packages/slice/norm-answers/src/expunging.ts ((file))
+
+nzrb2a86x  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/slice/norm-answers/contract.ts ((file)), packages/slice/norm-answers/src/resting.ts ((file)), packages/slice/norm-answers/test/workers/reading.cases.ts (Cases.a paper laid here, or left out, isn't limited to another project, and one that shows why isn't either)
+
+n2e1thn9j  requirement  m8t6ry  What the team's record holds on a question counts, whether or not a member cited it  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      No outcome is stated before every question that matters is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and only a member who may see that thing is told why; an outcome that reads the same without it is stated.
+    body now:
+      No outcome is stated before every question that matters to the part of the norm it speaks of is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and gives as the reason that the team holds something it can't publish. Only a member who may see that thing is told what it is. An outcome that reads the same without it is stated.
+  cited at: packages/slice/norm-answers/CLAUDE.md (package), packages/slice/norm-answers/contract.ts (LeftOut), packages/slice/norm-answers/contract.ts ((file)), packages/slice/norm-answers/src/gone.ts ((file)), packages/slice/norm-answers/src/reading.ts (questionShown), packages/slice/norm-answers/src/removed.ts (holdOf), packages/slice/norm-answers/src/statement.ts (isHeldBack), packages/slice/norm-answers/src/unread.ts (tiedTo), packages/slice/norm-answers/src/unread.ts (isOverruled), packages/slice/norm-answers/test/workers/answers.cases.ts (Cases.what is removed for good gives no outcome, nor does a fresh copy of what is left), packages/slice/norm-answers/test/workers/misled.cases.ts (Cases.a paper that ends the hold of a removal ends it only while it stands, and only for whoever may be shown it), packages/slice/norm-answers/test/workers/misled.cases.ts (Cases.a removal that changed nothing for one event holds the other's question still once the two are one), packages/slice/norm-answers/test/workers/misled.cases.ts (Cases.a better paper of which a page wasn't read ends no hold; and a term that a record was searched by is missed once it can't be read), packages/slice/norm-answers/test/workers/moved.cases.ts (Cases.a paper left out as saying nothing, or as of another act, is unread again once that isn't so), packages/slice/norm-answers/test/workers/moved.cases.ts (Cases.a paper that gave no reading holds its question once it is gone, though another gave none for the same reason), packages/slice/norm-answers/test/workers/moved.cases.ts (Cases.an outcome that a paper given in confidence doesn't change is stated outside without it, and one it changes isn't), packages/slice/norm-answers/test/workers/passed-over.cases.ts (Cases.only what tells what is asked ends the hold of a removal, and for as long as it stands), packages/slice/norm-answers/test/workers/passed-over.cases.ts (Cases.a paper held all along ends no hold, though the question reads by it as it did; nor does another kind's copy), packages/slice/norm-answers/test/workers/passed-over.cases.ts (Cases.a scan that dates the act is unread while a machine alone read it, and again once it is read anew), packages/slice/norm-answers/test/workers/reading.cases.ts (Cases.a paper of a hidden project is asked after of nobody, and neither what rests on it nor a hold that lasts tells of it), packages/slice/norm-answers/test/workers/reading.cases.ts (Cases.a slip is laid anew as what it is; and a paper limited to another project since counts no more, with no outcome of that), packages/slice/norm-answers/test/workers/removing.cases.ts (Cases.a removal that changed nothing holds nothing, one that did holds, and another paper brought since ends it), packages/slice/norm-answers/test/workers/removing.cases.ts (Cases.a copy of what was left ends no hold, though what it was copied from counts here no more), packages/slice/norm-answers/test/workers/removing.cases.ts (Cases.a paper laid as several kinds went as the weightiest of them, and what ended its hold is judged again once it is left out)
+
+na87jtp41  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+  cited at: packages/slice/norm-answers/contract.ts (NormStatement), packages/slice/norm-answers/src/statement.ts ((file)), packages/slice/norm-answers/test/workers/misled.cases.ts (Cases.an item of the minutes left out on a member's word is told though another item of them is laid), packages/slice/norm-answers/test/workers/passed-over.cases.ts (Cases.a look left out on a member's word is told though a passage of its minutes is laid, and so is a paper that is gone), packages/slice/norm-answers/test/workers/reading.cases.ts (Cases.an act of which only the month is given is read within the team, and stated to nobody outside, who finds no day), packages/slice/norm-answers/test/workers/removing.cases.ts (Cases.what was left out on a member's word alone stands in the way of a statement outside, more so once it is gone)
+
+n006xyzmf  requirement  rk77wf  Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      Before a list is published, every sentence of the norm, each "except" and "unless" among them, stands in a question or is marked as asking nothing. Examples end each way. A second person reads it, and a lawyer where the law is disputed. A corrected list marks every determination that rested on it, in every copy alike.
+    body now:
+      Before a list is published, every sentence of the norm, each "except" and "unless" among them, stands in a question, is marked as asking nothing, or is named as not looked at. Examples end each way, followed and not followed among them. A second person reads it, and a lawyer where the law is disputed. A corrected list marks every determination that rested on it, in every copy alike.
+  cited at: packages/slice/norm-answers/contract.ts (NormAnswersConsumer), packages/slice/norm-answers/src/consumer.ts ((file))
+
+nbzrxgw2e  requirement  d738cc  An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+  new entry:
+    title:
+      An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      An office that did right and one that didn't are treated alike, and a reader is told what nobody looked at.
+    body:
+      Where a norm's list doesn't ask about all of the norm, its outcome names the part it speaks of, whichever way it comes out: "On when and where the agenda was posted: followed. Not looked at: what the agenda says of each item." Where it asks about all of it, the outcome says so.
+      
+      Civicsmith never shows, counts or quotes an outcome on a part without naming the part and what wasn't looked at: on a screen, in a case, a letter or a filing, in print or in a file. Where there is no room for both, it doesn't give the outcome there. Least of all does it say "followed" of a part as if it were the whole norm.
+      
+      Of what wasn't looked at nothing is said either way. It isn't something missing, and it makes no outcome undetermined.
+  cited at: packages/slice/norm-answers/CLAUDE.md (package)
+
+ngr2xefwd  requirement  n6hchy  Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A member names the government act and the norms to set beside it, and brings in the documents. The norm's published list asks what decides whether it was followed, every exception included. Each question is answered yes, no or not known, from captured documents. An AI may find the passage that answers a question, or name what is missing; that counts for nothing until a member has taken it up. An amount or a date is then read from the passage itself.
+      
+      The outcome follows from the answers by fixed steps. So the evidence decides, and Civicsmith states what the evidence shows. A member who disagrees corrects an answer, by the document that shows it, or reports a fault in the list, and never changes the outcome itself.
+      
+      - **Followed:** documented with the same care. It starts no escalation. It may start a plan, and recognition may rest on it.
+      - **Not followed:** its consequences may be assessed. It may be pursued by an escalation if the team chooses to pursue it.
+      - **It asked nothing of this act:** nothing follows from it.
+      - **Undetermined:** names what is missing and sends each open question back to an inquiry. This may lead to records requests or further research.
+      - **No measure:** the norm's words and what was done, side by side.
+      
+      Whether an act that didn't follow a norm warrants action is the member's judgment, made with the consequences in front of them.
+    body now:
+      A member names the government act and the norms to set beside it, and brings in the documents. The norm's published list asks what decides whether it, or the part of it that the list names, was followed, every exception that bears on it included. Each question is answered yes, no or not known, from captured documents. An AI may find the passage that answers a question, or name what is missing; that counts for nothing until a member has taken it up. An amount or a date is then read from the passage itself.
+      
+      The outcome follows from the answers by fixed steps, and names the part of the norm it speaks of and what wasn't looked at. So the evidence decides, and Civicsmith states what the evidence shows. A member who disagrees corrects an answer, by the document that shows it, or reports a fault in the list, and never changes the outcome itself.
+      
+      - **Followed:** documented with the same care. It starts no escalation. It may start a plan, and recognition may rest on it.
+      - **Not followed:** its consequences may be assessed. It may be pursued by an escalation if the team chooses to pursue it.
+      - **It asked nothing of this act:** nothing follows from it.
+      - **Undetermined:** names what is missing and sends each open question back to an inquiry. This may lead to records requests or further research.
+      - **No measure:** the norm's words and what was done, side by side.
+      
+      Whether an act that didn't follow a norm warrants action is the member's judgment, made with the consequences in front of them.
+  cited at: packages/slice/norm-answers/CLAUDE.md (package), packages/slice/norm-answers/contract.ts ((file)), packages/slice/norm-answers/contract.ts ((file)), packages/slice/norm-answers/test/workers/answers.cases.ts (Cases.a contract below the limit is laid, the norm asked nothing of it, and the statement gives what that rests on), packages/slice/norm-answers/test/workers/reading.cases.ts (Cases.nothing is stated until the last thing is laid, two orders come to the same, and one project's acts tell another nothing)
+
+nhvd4gfz1  requirement  c4nwjv  A determination names one act and one or more norms, with one of five outcomes for each norm  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A determination names one government act and one or more norms. For each norm it states one outcome, and never one verdict for all of them:
+      
+      - **Followed.**
+      - **Not followed.**
+      - **It asked nothing of this act:** the act isn't one that the norm covers.
+      - **Undetermined:** the evidence can't tell, and what is missing is named.
+      - **No measure:** the norm's words give nothing to measure by, such as "promptly". Its words and what was done stand side by side, and no more is said, unless a binding text or a court has set a number.
+    body now:
+      A determination names one government act and one or more norms. For each norm it states one outcome, and never one verdict for all of them. The outcome names the part of the norm it speaks of, with what wasn't looked at beside it:
+      
+      - **Followed.**
+      - **Not followed.**
+      - **It asked nothing of this act:** the act isn't one that the norm covers.
+      - **Undetermined:** the evidence can't tell of what the list asks, and what is missing is named.
+      - **No measure:** the norm's words give nothing to measure by, such as "promptly". Its words and what was done stand side by side, and no more is said, unless a binding text or a court has set a number.
+  cited at: packages/slice/norm-answers/contract.ts (NormRead)
+
+ns0x9s8b2  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+  cited at: packages/slice/norm-answers/contract.ts (ListRef)
+
+nyxsmawzr  requirement  qqqxdc  A norm without a published list gets no outcome: its words stand beside the facts  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      Where Civicsmith has published no list for a norm, no outcome is stated. The norm's words stand beside what was done. So it is where the record holds a law that overrides the norm and the list doesn't cover it.
+    body now:
+      Where Civicsmith has published no list for a norm, no outcome is stated. The norm's words stand beside what was done. So it is where the record holds a law that overrides the norm and the list doesn't cover it. Where a list asks about a part of the norm, no outcome is stated of the rest, which is named as not looked at.
+  cited at: packages/slice/norm-answers/CLAUDE.md (package), packages/slice/norm-answers/contract.ts (NotStated), packages/slice/norm-answers/src/list.ts (listOf)
