@@ -1,15 +1,18 @@
 // What a call is told of an act and a norm once two events were found to be one. What was done before the norm of one of
 // them is done for both from then on, and the outcome counts all of it; but a call that didn't know that event, by any
 // paper, when it was done is told nothing of it: the norm reads as withheld to it (`isWithheld`), and what was laid, left
-// out, asked and said there is left out.
+// out, asked and said there is left out. So is one that had no paper left of that event as the two were joined: that they
+// were would tell it that somebody sees a paper of it still.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { expungedAt } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import { eventOf, knownBy } from "@civicsmith/substrate-time";
+import { eventDocuments, eventIdsSeen, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
 import { onceHeld } from "./once.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import type { Rows } from "./standing.ts";
-import type { State } from "./state.ts";
+import { idOf, State } from "./state.ts";
 import { ACT } from "./tables.ts";
 
 /** Whether another event was joined into the one that an id names; of one that nothing holds now, as if it were. */
@@ -18,12 +21,33 @@ export const isJoined = (state: State, event: string): boolean =>
     const read = eventOf(state.given.time, state.given.whole(), event);
     return !read.ok || read.value.aliases.some((one) => one.startsWith("EVT-"));
   });
-/** Whether the call knew the event of a spelling by the id that it has there, before any joining or by an instant. */
+/** Each paper's loss counts by its removal or the withdrawal of what it attested, the first of its documents to go taking it
+ *  along. One of which the record doesn't tell when it went, as one purged, or that it isn't there, counts as there still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventLost: typeof C.eventLost = (handle, sight, event) => {
+  const { time, record } = State.of(handle).given;
+  const id = idOf(event);
+  const joined = eventIdsSeen(time, sight, id).find((one) => one.id === event)?.joined ?? {};
+  const read = eventDocuments(time, sight, event);
+  const knew = knownBy(time, sight, id, null);
+  if (Object.keys(joined).length === 0 || !read.ok || knew.length === 0) return false;
+  const since = Math.min(...Object.values(joined).map(Date.parse));
+  const withdrawn = eventWithdrawn(time, sight, event, true);
+  return knew.every((papers) => {
+    if (papers.every((one) => read.value.includes(one))) return false;
+    const taken = withdrawn.filter(({ documents }) => papers.every((one) => documents.includes(one)));
+    const went = [...papers.flatMap((one) => expungedAt(record, one) ?? []), ...taken.map(({ at }) => at)];
+    return went.some((at) => Date.parse(at) <= since);
+  });
+};
+/** Whether the call knew the event of a spelling by the id that it has there, before any joining or by an instant, and hadn't
+ *  lost it by the joining (`eventLost`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function knewPair(state: State, ctx: CallContext, pair: string, at: string): boolean {
   const held = pairNamed(state, pair);
   if (ctx === state.given.whole() || held === null || !isJoined(state, held.event)) return true;
-  return knownBy(state.given.time, ctx, held.event, at as Instant).length > 0;
+  const isKnown = knownBy(state.given.time, ctx, held.event, at as Instant).length > 0;
+  return isKnown && !eventLost(state as unknown as C.NormAnswers, ctx, held.event);
 }
 /** The same of what a member's act did. */
 export function knewAct(state: State, ctx: CallContext, act: string): boolean {

@@ -187,7 +187,8 @@ export function metSince(view: ProjectView): View | null {
   );
   const untold = [...new Set(all.flatMap(({ told }) => told.untold))];
   const unread = read.value.each.some(({ is }) => is === "refused" || is === "unreached");
-  if (all.every(({ owed }) => owed.length === 0) && untold.length === 0 && !unread) return null;
+  const hasMore = all.some(({ told }) => told.next !== null);
+  if (all.every(({ owed }) => owed.length === 0) && untold.length === 0 && !unread && !hasMore) return null;
   return section(
     "screen.project.since",
     together(
@@ -220,7 +221,7 @@ export function metSince(view: ProjectView): View | null {
       ),
       ...untold.map((one) => layout("small", said(codeWord("docket-signing", one)))),
       unread ? layout("small", said("screen.project.since-unread")) : null,
-      all.some(({ told }) => told.next !== null) ? layout("small", said("screen.project.since-more")) : null,
+      hasMore ? layout("small", said("screen.project.since-more")) : null,
     ),
     { means: "screen.project.since-means" },
   );

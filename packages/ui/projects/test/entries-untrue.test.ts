@@ -9,7 +9,7 @@ import type { ProjectView } from "../src/project-seen.ts";
 import { AT, drawn, yes } from "./drawn.ts";
 
 const HEAD = "screen.project.entry-untrue";
-const shown = (items: readonly object[], position = "owner") => {
+const shown = (items: readonly object[], position = "owner", next: string | null = null) => {
   const one = {
     ...{ draft: null, case: "CASE-1", readiness: "distributed", editions: 1 },
     ...{ internal: "not_yet_evaluated", external: "not_yet_evaluated" },
@@ -24,7 +24,7 @@ const shown = (items: readonly object[], position = "owner") => {
           ...{ project: "PROJ-1", name: "The sewer fund", position, administrator: false },
           ...{ sight: "hidden", active: true },
         }),
-        cases: yes({ given, each: [yes({ items, next: null, untold: [] })] }),
+        cases: yes({ given, each: [yes({ items, next, untold: [] })] }),
       },
     },
   );
@@ -45,4 +45,5 @@ test("an entry that the record no longer bears out is told under a head of its o
   assert.ok(both.says(HEAD) && both.says("screen.project.since"));
   assert.ok(!shown([late("two", "over")]).says(HEAD));
   assert.ok(!shown([untrue], "joined").says(HEAD));
+  assert.ok(shown([untrue], "owner", "late").says("screen.project.since-more"), "what comes after them isn't shown");
 });

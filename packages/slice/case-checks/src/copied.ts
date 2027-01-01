@@ -18,6 +18,7 @@ import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { type LookId, readLook } from "@civicsmith/slice-looks";
+import { eventLost } from "@civicsmith/slice-norm-answers";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import type { BasisHeld } from "@civicsmith/slice-question-reading";
@@ -37,10 +38,10 @@ import { pinsOf } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import {
   basesOf,
-  eventKept,
   givenBySlots,
   isLimited,
   isObservation,
+  knowsEvent,
   ownSightOfRules,
   seesMaterial,
   slotSees,
@@ -418,10 +419,8 @@ function sightOf(
       case "calculation":
         return toldBy(calculationIn(state, { of: ctx }, cite.calculation), "calculation_unknown");
       case "timeline":
-        // Of an event joined to another, whoever knew it by this id before that is told, while they see a paper of its own.
-        return (
-          eventListed(given.time, ctx, cite.occurrence) !== null && eventKept(state, ctx, cite.occurrence) === "seen"
-        );
+        // Of an event joined to another, whoever knew it by this id before that is told, unless every paper of it that they saw had gone by then.
+        return eventListed(given.time, ctx, cite.occurrence) !== null && knowsEvent(state, ctx, cite.occurrence);
       case "look":
         return toldBy(readLook(given.looks, ctx, cite.look as LookId), "look_unknown");
       case "lens":
@@ -586,10 +585,10 @@ export function mayShowCited(
         return isCalculationOpen(cite.calculation);
       case "timeline": {
         // As for a leg: a paper on the event that not all the project may see is none that the case tells it by. Nor are
-        // those of another that it was joined to, where none of its own is left.
+        // those of another that it was joined to, where none of its own was left by then.
         const [documents] = [ownSightOfRules(state, project), whole].flatMap((sight) => {
           const read = eventDocuments(given.time, sight, cite.occurrence);
-          const isIts = read.ok && read.value.length > 0 && eventKept(state, sight, cite.occurrence) !== "lost";
+          const isIts = read.ok && read.value.length > 0 && !eventLost(given.answers, sight, cite.occurrence);
           return isIts ? [read.value] : [];
         });
         return documents !== undefined && areOpen(documents);

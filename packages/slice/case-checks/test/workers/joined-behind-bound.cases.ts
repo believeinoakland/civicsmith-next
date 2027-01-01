@@ -43,9 +43,9 @@ export const Cases = casesObject({
       };
       assert.deepEqual(await told(), ["binds"]);
 
-      /** An event that a paper of the other project alone tells of. */
-      const hidden = async (on: string) => {
-        const { document } = await bring(w, `The Board voted on ${on}, as I was told.`, { limitedTo: [DUES] });
+      /** An event that a paper of the other project alone tells of, each another paper: the same bytes would be the same one. */
+      const hidden = async (on: string, by: string) => {
+        const { document } = await bring(w, `The Board voted on ${on}, as ${by} told me.`, { limitedTo: [DUES] });
         return eventOn(w, document, on);
       };
       const joined = async (keep: string, absorb: string) => {
@@ -54,9 +54,9 @@ export const Cases = casesObject({
         await w.settle();
         return told();
       };
-      assert.deepEqual(await joined(vote, await hidden("2019-05-01")), ["binds"], "joined into the vote");
-      const other = await hidden("2019-05-01");
+      assert.deepEqual(await joined(vote, await hidden("2019-05-01", "the clerk")), ["binds"], "joined into the vote");
+      const other = await hidden("2019-05-01", "the mayor");
       assert.deepEqual(await joined(other, vote), ["binds"], "the vote joined into it");
-      assert.deepEqual(await joined(await hidden("2020-05-01"), other), ["undetermined"]);
+      assert.deepEqual(await joined(await hidden("2020-05-01", "a neighbor"), other), ["undetermined"]);
     },
 });

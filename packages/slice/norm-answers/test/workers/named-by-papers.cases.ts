@@ -36,8 +36,8 @@ async function voted(w: World & Parameters<typeof answersOf>[0]) {
   };
 }
 /** A further paper that attests the vote, on its day. */
-async function attested(w: World, vote: string): Promise<string> {
-  const { document } = await bring(w, "The vote of 1 May 2019 was noted.");
+async function attested(w: World, vote: string, by = "the clerk"): Promise<string> {
+  const { document } = await bring(w, `The vote of 1 May 2019 was noted by ${by}.`);
   await eventAlso(w, vote, document, VOTED);
   return document;
 }
@@ -55,7 +55,7 @@ export const Cases = casesObject({
       await expunge(w, second);
       await w.pass(SECOND);
       assert.equal(reads(), "yes", "by the minutes alone");
-      await limit(w, await attested(w, vote), [DUES]);
+      await limit(w, await attested(w, vote, "the mayor"), [DUES]);
       await w.pass(SECOND);
       assert.equal(reads(), "yes", "and beside a paper that the project doesn't see");
     },

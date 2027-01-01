@@ -8,7 +8,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { observationsNamed } from "@civicsmith/slice-content";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
-import { thingsSeen } from "@civicsmith/slice-project-stances";
+import { eventLost } from "@civicsmith/slice-norm-answers";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { normOf } from "@civicsmith/substrate-norms";
 import { knownBy, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
@@ -101,17 +101,11 @@ export function seesMaterial({ given }: State, ctx: CallContext, id: Id<string>)
   const use = useOf(given.safety, ctx, id, null);
   return use.ok || use.code !== "document_unknown";
 }
-/** Whether a sight knows an event still by the id that something kept of it, and not only by what it was joined to since:
- *  `never`, where it never knew it by that id before any joining; `lost`, where it did, and sees no paper any more by which
- *  it did. What was kept of one that is lost tells nothing of the event that it is one with now: else a member would read
- *  of that one what was said of the other, and learn by it that somebody who sees more joined the two. */
+/** Whether a sight knew an event by the id that something kept of it, before any joining, and hadn't lost it by then
+ *  (`eventLost` of `slice/norm-answers`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function eventKept({ given }: State, sight: CallContext, event: string): "seen" | "lost" | "never" {
-  const by = knownBy(given.time, sight, event as Id<string>, null);
-  if (by.length === 0) return "never";
-  const isSeen = by.some((papers) => thingsSeen(given.stances, sight, papers).every((one) => one === "seen"));
-  return isSeen ? "seen" : "lost";
-}
+export const knowsEvent = ({ given }: State, sight: CallContext, event: string): boolean =>
+  knownBy(given.time, sight, event as Id<string>, null).length > 0 && !eventLost(given.answers, sight, event);
 /** Every account of a question that is held: its live basis, and each accepted version. */
 export function basesOf({ given }: State, ctx: CallContext, question: string): readonly BasisHeld[] | null {
   const all: BasisHeld[] = [];

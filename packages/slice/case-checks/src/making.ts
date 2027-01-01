@@ -21,6 +21,7 @@ import {
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, TimelineItem, Travels } from "@civicsmith/slice-case-facts";
 import type { SideShown } from "@civicsmith/slice-contradiction";
+import { eventLost } from "@civicsmith/slice-norm-answers";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
@@ -30,7 +31,7 @@ import type { EndApart, EndedDuty, LawApart } from "./ended.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { readsAs } from "./quoted.ts";
 import type { MeasuredLeg } from "./rule-apart.ts";
-import { eventKept, opensOf, ownSightOfRules } from "./seen.ts";
+import { opensOf, ownSightOfRules } from "./seen.ts";
 import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
 import type { How, State } from "./state.ts";
@@ -220,10 +221,10 @@ export class Making {
   readonly eventsBehind = new Set<string>();
   /** The id an event has now, that it was merged into another since included. */
   eventNow = (id: string): string => eventListed(this.state.given.time, this.ctx, id as Id<string>)?.id ?? id;
-  /** Whether the project knew an event by this id and has no paper of its own left of it: what the draft says of it is of no
-   *  event then, though somebody who sees more joined it to one that the case tells of (`eventKept`). */
+  /** Whether the project had no paper left of the event that it knew by this id, as somebody who sees more joined that to one
+   *  that the case may tell of: what the draft says of it is of no event then. */
   isEventLost = (id: string): boolean =>
-    eventKept(this.state, ownSightOfRules(this.state, this.project), id) === "lost";
+    eventLost(this.state.given.answers, ownSightOfRules(this.state, this.project), id);
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
