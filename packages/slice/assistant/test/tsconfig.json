@@ -9,6 +9,15 @@
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../../../intake/text"
+    },
+    {
+      "path": "../../../kernel/ops"
+    },
+    {
+      "path": "../../find"
     }
   ],
   "exclude": ["workers"]

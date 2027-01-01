@@ -176,9 +176,8 @@ export async function searchedFor<Within>(
   looks: Looks<Within>,
   room: Room,
 ): Promise<Searched> {
-  const sought = soughtIn(question);
   try {
-    return (await wholeOf(sought, within, looks, room)) ?? (await nearestOf(sought, within, looks, room));
+    return (await wholeOf(question, within, looks, room)) ?? (await nearestOf(question, within, looks, room));
   } catch (error) {
     if (error instanceof Refused) return { ok: false, code: error.code };
     throw error;
@@ -230,7 +229,7 @@ class Message {
 
 /** Everything in scope, where it fits one message, and else `null`. */
 async function wholeOf<Within>(
-  sought: readonly Sought[],
+  question: string,
   within: Within,
   looks: Looks<Within>,
   room: Room,
@@ -258,7 +257,7 @@ async function wholeOf<Within>(
     if (!has) unreadable.push(id);
   }
   // What a paper's text lacks, a page that is a picture or one still to be read, only a search tells.
-  const [one] = sought;
+  const [one] = soughtIn(question);
   const told = one && (await looks.search({ ask: askOf(one.query, within), after: null, limit: 1 }));
   const tally = told?.ok === true ? told.value.tally : null;
   const none = { tried: [], found: [], isMore: false, isCut: false } as const;
@@ -266,11 +265,12 @@ async function wholeOf<Within>(
 }
 
 async function nearestOf<Within>(
-  sought: readonly Sought[],
+  question: string,
   within: Within,
   looks: Looks<Within>,
   room: Room,
 ): Promise<Searched> {
+  const sought = soughtIn(question);
   const titles = new Map<string, string>();
   let isUnread = false;
   let tally: Tally | null = null;

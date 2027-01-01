@@ -25,6 +25,8 @@ const LITTLE = new Set(
   ).split(" "),
 );
 
+/** So many words of a quotation are searched, which find it as surely as all would: a query has a longest. */
+const QUOTED = 40;
 const phrase = (text: string): string => `"${text.replaceAll('"', " ").replace(/\s+/g, " ").trim()}"`;
 const anyOf = (queries: readonly string[]): string => {
   const each = [...new Set(queries)];
@@ -98,7 +100,8 @@ export function soughtIn(question: string): readonly Sought[] {
     });
   };
   take(/["“]([^"“”]+)["”]/g, ([, words = ""]) => {
-    if (hasWord(words)) add({ kind: "quoted", says: words, query: phrase(words) });
+    if (hasWord(words))
+      add({ kind: "quoted", says: words, query: phrase(words.trim().split(/\s+/).slice(0, QUOTED).join(" ")) });
     return true;
   });
   for (const { as, at } of WRITTEN)
