@@ -711,7 +711,7 @@ By items [1373](../../../../harvest/rulings/1373.md) and [1374](../../../../harv
 
 **What calls for step 4** has to be something that the program sees: a proof that fails twice, or a cheap check that disagrees. In the 86 answers of Luna and Haiku in the new form to table questions that can be answered, 7 were wrong. The proofs point at 2 answers, one of them wrong. That another day gives another result points at 12, three of them wrong.
 
-**A cheap check that fits one account:** the same model asked twice, the columns in another order, and what comes out compared. On ten old questions Luna's answers were often not wrong the same way: of 20 pairs with a wrong answer in them 16 differed. In the new form it is untried (`q4cp20kfw`). Elsewhere a second asking did harm (§14, §17), since its answer replaced the first. Here it replaces nothing: a difference only says "look again".
+**A cheap check that fits one account:** the same model asked twice, the columns in another order, and what comes out compared. On ten old questions Luna's answers were often not wrong the same way: of 20 pairs with a wrong answer in them 16 differed. In the new form it did no good (§31). Elsewhere a second asking did harm (§14, §17), since its answer replaced the first. Here it replaces nothing: a difference only says "look again".
 
 **A choice put to a member,** as it would read where a table on books has two days for each:
 
@@ -721,3 +721,21 @@ By items [1373](../../../../harvest/rulings/1373.md) and [1374](../../../../harv
 > - **Show me both**
 
 It is asked only where the answers differ and the strong model can't tell either which is meant, or the team's limit allows none, and under the result, not before it. Before anybody builds such a choice, its words are read by somebody who doesn't know the program.
+
+## 31. The same cheap model asked twice (1 January 2027)
+
+By item [1376](../../../../harvest/rulings/1376.md): the 24 table questions of the second round once more to Luna and Haiku, the columns in another order, and what comes out compared.
+
+| Sign that an answer may be wrong, in 48 questions with 3 wrong results | Signs | Needless | Wrong ones left unnoticed |
+|---|---|---|---|
+| Two askings differ | 2 | 1 | 2 |
+| The four proofs (item [1370](../../../../harvest/rulings/1370.md)) | 1 | 0 | 2 |
+| The proofs, and another day gives another result | 13 | 10 | 0 |
+
+**Asking twice isn't worth it here.** Two of the three wrong results came out the same again: a heading that misleads does so in any order. What had spoken for it, ten old questions of which 16 of 20 pairs differed (§30), came from the older form, in which the slips were of chance. The new form has done away with most of those, and what is left is steady.
+
+*Small:* three wrong results give no rate. The proofs were found on answers that include these.
+
+**Decided by the session,** item [1378](../../../../harvest/rulings/1378.md): no second asking. The signs are the proofs and the other day.
+
+**The records:** `3214b2db216ec88761ddb08833e8d8a55cec4c975d1ca9b7b625657e6fc7d08a`.
