@@ -2265,6 +2265,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1410** [Until the weekly quota resets, what is begun is finished, nothing new is begun, and the rest goes into the code/AI interface](rulings/1410.md). 1 January 2027, Bob
 - **1411** [With people's addresses, phone numbers and email addresses Civicsmith does what most newsrooms do](rulings/1411.md). 1 January 2027, Bob
 - **1412** [The new way of asking an AI lands as soon as it is built and read; then Opus is tried through it](rulings/1412.md). 1 January 2027, Bob
+- **1413** [Answering from the record, first trial: Opus named the right lines in all 69 questions, and what was idle in the answers came from Civicsmith](rulings/1413.md). 1 January 2027, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
