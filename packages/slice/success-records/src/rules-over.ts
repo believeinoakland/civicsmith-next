@@ -4,7 +4,7 @@
 // | How it is now | Told |
 // |---|---|
 // | the act's event was withdrawn | nothing here: `over.ts` tells it of the act |
-// | every paper that attested the act's event was removed for good, and the call sees the determination | `undetermined`, and the same to an owner from whom the rule is withheld where a paper that not every owner sees attests it still |
+// | every paper by which the call knew the act's event when the determination was made was removed for good, and it sees the event no more | `undetermined`, whether or not a paper that it may not see attests the event still |
 // | the call doesn't see the determination, or the one in its place, or something of how the rule reads there is withheld from it, or not every cause is told to it by which the determination reads undetermined | that it can't be told, over or not |
 // | the newest determination of its line is undetermined by a finding that fell, and not only by one that can't be read | `undetermined` |
 // | the rule reads as it is stated, on that part or on more that holds of it | nothing |
@@ -23,7 +23,7 @@ import { editionAsSigned } from "@civicsmith/slice-publication";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { heldSeen, heldWhole } from "./once.ts";
 import type { State } from "./state.ts";
-import { actIs, inLine, isEventGone, isEventGoneHere } from "./withdrawn.ts";
+import { actIs, inLine, isEventGone, isEventGoneFor } from "./withdrawn.ts";
 
 export type Norm = { readonly norm: string | null; readonly portion: string | null };
 export const isOf = (one: Norm, { norm, portion }: Norm): boolean => one.norm === norm && one.portion === portion;
@@ -93,7 +93,7 @@ function unsettled({ standing, fell }: DeterminationHeld): Ended | null {
   const last = fell.at(-1);
   return { why: "undetermined", since: last?.until === null ? last.from : null };
 }
-/** That nothing attests an act any more: it is told as undetermined alone, to whoever sees the determination. */
+/** That nothing attests an act any more: it is told as undetermined alone, to whoever knew the act. */
 const EVENT_GONE: Ended = { why: "undetermined", since: null };
 type Stated = Norm & { readonly reads: Settled; readonly part: ListPart | null };
 /** Why the evidence leaves open what was stated of a norm of a determination's act in a project; `null` where that is only
@@ -129,17 +129,13 @@ function ruleEnded(state: State, ctx: CallContext, project: Id<string>, stated: 
   const now = held?.norms.find((one) => isOf(one, stated));
   const told = seen(determination)?.norms.find((one) => isOf(one, stated));
   const [newest, its] = [newestBy(whole, determination), newestBy(seen, determination)];
-  if (now === undefined || newest === null || its === null) return "untold";
-  // How a rule stood to an act that nobody sees any more is withheld from everybody. That it can't be told any more is told
-  // all the same, to this case's owners alone and of what its edition states: the one exception to `8vc2p7` here
-  // (`contract.ts`, rule: what an edition says of a rule).
-  if (isEventGone(state, determination)) return EVENT_GONE;
+  if (held === null || now === undefined || newest === null || its === null) return "untold";
   if (told === undefined || told.withheld || told.reads !== now.reads) {
-    // To whom a paper that attests the act still is hidden, it is as where there is none, or the difference would tell of it.
-    const isGone = isEventGoneHere(state, project, determination);
-    return isGone && leftOpen(state, project, determination, stated)?.why === "document_removed"
-      ? EVENT_GONE
-      : "untold";
+    // How a rule stood to an act is withheld from everybody once nobody sees the act. Who knew it is told all the same, and
+    // no otherwise where a paper that they may not see attests it still; who never knew it reads as before.
+    const isOpen = (): boolean =>
+      isEventGone(state, determination) || leftOpen(state, project, determination, stated)?.why === "document_removed";
+    return isEventGoneFor(state, ctx, held) && isOpen() ? EVENT_GONE : "untold";
   }
   if (newest.standing.is === "undetermined") {
     const { because } = newest.standing;

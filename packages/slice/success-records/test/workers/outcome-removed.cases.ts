@@ -125,6 +125,19 @@ export const Cases = casesObject({
     assert.deepEqual(await told("ann"), [["breach", "document_removed", determination]]);
   },
 
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "and not to an owner from whom that paper was limited as it went, who reads before and after that it can't be told":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document, determination, told } = await byOnePaper(w);
+      await limit(w, document, [DUES]);
+      await w.pass(DAY + SECOND);
+      assert.deepEqual([await told("ann"), await told("bo")], [[], [null]]);
+      await purge(w, document);
+      await w.pass(DAY + SECOND);
+      assert.deepEqual([await told("ann"), await told("bo")], [[["breach", "undetermined", determination]], [null]]);
+    },
+
   // canon:ar00xf — A tension found after publication leaves the signed edition as it is
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "of a success whose only paper was removed an owner who couldn't see that one reads that it is undetermined, and of a harm put right everybody reads why":

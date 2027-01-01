@@ -13,7 +13,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type CureLinked, consequenceOf, cureOf, curesLinked, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
-import { type DeterminationId, determinationLine } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, type DeterminationId, determinationLine } from "@civicsmith/slice-determinations";
 import { eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
 import { countsIn, isHeld } from "./held.ts";
 import type { Subject } from "./outcomes.ts";
@@ -61,16 +61,21 @@ export function isEventGone(state: State, determination: string): boolean {
   if (event === null || read?.ok !== false || read.code !== "event_unknown") return false;
   return eventWithdrawn(time, whole(), event, true).length === 0;
 }
-/** Whether every paper by which the whole project knew that event was removed for good, and nothing of it was withdrawn,
- *  though one that not all of the project sees may attest it still. */
+/** Whether a call knew that event when the determination was made, and every paper by which it did was removed for good,
+ *  while nothing of it was withdrawn. Whether a paper that the call may not see attests it still is told by nothing. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function isEventGoneHere(state: State, project: Id<string>, determination: string): boolean {
+// canon:tnxf4b — The removal of cited material is never silent
+export function isEventGoneFor(
+  state: State,
+  ctx: CallContext,
+  { determination, at }: Pick<DeterminationHeld, "determination" | "at">,
+): boolean {
   const { time, whole } = state.given;
-  const [event, own] = [eventOfAct(state, determination), ownSight(state, project)];
-  const read = event === null ? null : eventOf(time, own, event);
+  const event = eventOfAct(state, determination);
+  const read = event === null ? null : eventOf(time, ctx, event);
   if (event === null || read?.ok !== false || read.code !== "event_unknown") return false;
   if (eventWithdrawn(time, whole(), event, true).length > 0) return false;
-  const known = knownBy(time, own, event as Id<string>, null);
+  const known = knownBy(time, ctx, event as Id<string>, at);
   return known.length > 0 && known.every((documents) => documents.some((one) => !isHeld(state, one)));
 }
 /** How the event of a determination's act counts for a case of a project. */

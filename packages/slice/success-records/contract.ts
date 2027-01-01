@@ -158,7 +158,7 @@
 // | How it is now | Told (`OutcomeOver`) |
 // |---|---|
 // | the act's event was withdrawn | that alone, of the act |
-// | every paper that attested that event was removed for good, and the call sees the determination | that it is undetermined |
+// | every paper by which the owner knew that event when the determination was made was removed for good | that it is undetermined |
 // | the call doesn't see the determination or the one in its place, or something of how the rule reads there is withheld from it | that it can't be told, whether or not anything changed |
 // | a finding that the newest determination rests on fell, by something else than that it can't be read now | that it is undetermined |
 // | the rule reads otherwise on the part stated | which way |
@@ -166,11 +166,10 @@
 // | it reads undetermined there by anything else, or a corrected list asks about another part | that it is undetermined |
 // | the same, only by what may come back by itself: a paper that can't be read, or is limited or out of use; or a finding that can only not be read | nothing |
 //
-// The second row is told to an owner too from whom something of the rule is withheld, who read before that it can't be told:
-// that the outcome is undetermined, and neither what moved, nor why, nor that a paper was removed; and no otherwise where a
-// paper that they may not see attests the act still. It is told to the owners of the case alone (`over` is asked by
-// `slice/docket-signing` for an owner's call and of no other), and of what the newest standing edition states. How the
-// determination reads to anybody, on its page, in a letter, a packet or another case, doesn't change by it.
+// Of the second row an owner who never knew the act reads the third, before and after alike; and one who did reads no
+// otherwise where a paper that they may not see attests the act still. So where none of the case's owners knew it, as where
+// its paper was limited to another project before it was removed, nobody is told. Telling all of them then would tell each
+// that something out of their sight moved, and, as owners come and go, which of them knew the act.
 //
 // So is a cure told whose later act reads undetermined, and an act undone, a harm put right or a success once every paper that
 // showed it was removed for good; to an owner from whom something of it is withheld, only as undetermined.
