@@ -1,0 +1,6 @@
+(node:18244) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check --behind-main packages/slice/find packages/slice/following packages/slice/question-reading packages/slice/registers packages/slice/renditions packages/slice/steps packages/slice/citing packages/slice/docket-documents packages/slice/import packages/slice/register-imports packages/slice/watches
+
