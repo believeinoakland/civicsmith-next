@@ -124,8 +124,8 @@ function levelsOf(
         of.length > 0 &&
         of.every((one) => one?.whole === true) &&
         (level !== "meaning" || notSearched.length === 0) &&
-        // A lane looked in whole says nothing of the text that no program has read.
-        (level !== "content" || tally === null || tally.allSearched),
+        // A lane looked in whole says nothing of the text that no program has read, which the tally alone tells.
+        (level !== "content" || tally?.allSearched === true),
     };
   });
   if (!isOne) return told;
@@ -133,8 +133,14 @@ function levelsOf(
   return told.filter((one) => one.level === level);
 }
 
-/** The tally of an answer that looked in passages. */
-function tallyFor(call: Call, ready: readonly Ready[], answers: readonly (LaneAnswer | LaneCount)[]): TextTally | null {
+/** The tally of an answer that looked in passages, where the ask wants one. */
+function tallyFor(
+  call: Call,
+  ask: SearchAsk,
+  ready: readonly Ready[],
+  answers: readonly (LaneAnswer | LaneCount)[],
+): TextTally | null {
+  if (ask.tally === false) return null;
   const passages = ready.find(({ lane }) => lane === "passages");
   const isSearched = answers.some(({ lane, searched }) => lane === "passages" && searched);
   if (!isSearched || passages?.asks !== true) return null;
@@ -229,7 +235,7 @@ export function answered(
     return { ...answer, next: sealed(secret, made, place as unknown as JsonValue) };
   });
   const named = namedBy(lanes);
-  const tally = tallyFor(call, ready, lanes);
+  const tally = tallyFor(call, ask, ready, lanes);
   return accept(
     plain({
       ...readTold(call, read.value, query, reading),
@@ -263,7 +269,7 @@ export function counted(
   const by = decided(read.value, ask.join);
   if (by === null) return refuse("query_too_large");
   const lanes = by.ready.map((one) => countOfLane(one));
-  const tally = tallyFor(call, by.ready, lanes);
+  const tally = tallyFor(call, ask, by.ready, lanes);
   return accept(
     plain({
       ...readTold(call, read.value, by.asked, by),
