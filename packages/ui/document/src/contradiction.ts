@@ -3,6 +3,7 @@
 // other may not be seen, in `unseen.ts`.
 
 import { type CodeIn, codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import { askPersons, type Chosen } from "@civicsmith/ui-apart";
 import {
   type Ask,
   type AskedMemory,
@@ -96,7 +97,7 @@ export type Reads = {
   /** The marked passages of a document named to show a difference. */
   readonly showing: PiecesRead;
   /** The persons in no public role that the question the member is writing names. */
-  readonly persons: Answer<"personsNamed">;
+  readonly persons: With<Answer<"personsNamed">, Chosen>;
   /** The version the member concludes on, with its legs. */
   readonly concludedOn: With<Candidate, Answer<"readVersion">>;
   /** What each amount among the sides is called, by which it is told whether the words cited for it give it; and of the
@@ -104,7 +105,7 @@ export type Reads = {
   readonly amounts?: With<Candidate, Labels>;
   readonly unseenAmounts?: With<Answer<"unseenConflicts">, Labels>;
   /** The persons in no public role whom the question it became names, where nobody has asked it yet. */
-  readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
+  readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, With<Answer<"personsNamed">, Chosen>>>;
 };
 export type Memory = {
   readonly askedWork: AskedMemory;
@@ -594,6 +595,7 @@ function asks(
   candidate: string,
   within: string | null,
   memory: Memory,
+  now: () => number,
 ): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const read = look(OPS.readCandidate, { candidate });
   const project = within !== null && isProject(within) ? within : null;
@@ -621,7 +623,7 @@ function asks(
     personsInIt: each(read, (one) =>
       asked(one).map((ask) =>
         each(ask, ({ state: stands, words, about }) =>
-          stands === "surfaced" ? [look(OPS.personsNamed, { text: words, subjects: about })] : [],
+          stands === "surfaced" ? [askPersons(look(OPS.personsNamed, { text: words, subjects: about }), now)] : [],
         ),
       ),
     ),
@@ -637,7 +639,9 @@ function asks(
     ),
     concludedOn: each(read, version),
     amounts: each(read, ({ a, b }) => askAmounts([a, b])),
-    ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
+    ...(memory.asked !== null && {
+      persons: askPersons(look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }), now),
+    }),
     ...(project !== null && {
       unseen: withProjects(
         unseen(project),
@@ -720,8 +724,8 @@ export const contradiction: Screen<Reads, Memory> = {
     asked: null,
     refusedLimited: [],
   },
-  asks: ({ subject, within }, memory) =>
-    (subject === null ? {} : asks(subject, within, memory)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
+  asks: ({ subject, within }, memory, _me, _beside, now) =>
+    (subject === null ? {} : asks(subject, within, memory, now)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
     const { address, readings } = view;
     if (address.subject === null)
