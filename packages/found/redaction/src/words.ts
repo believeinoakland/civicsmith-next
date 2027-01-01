@@ -134,8 +134,6 @@ export interface Needle {
   readonly alone: boolean;
   /** Digits and nothing else. */
   readonly figure: boolean;
-  /** Of more than one word, as a name is: one word may be a font's own, or a device's. */
-  readonly several: boolean;
 }
 
 /** What each weighs in memory beside its letters, in bytes about, with its place among those that begin as it does. */
@@ -145,7 +143,6 @@ const needleOf = (letters: string, words: number): Needle => ({
   letters,
   alone: words < 2 || letters.length < TELLS_ITSELF,
   figure: /^\p{N}+$/u.test(letters),
-  several: words > 1,
 });
 
 const DIGIT = /\p{N}/u;
@@ -308,6 +305,8 @@ export class Passages {
   private readonly alike = new Needles();
   /** The last words of the names, looked for where one is written as a name is, with a capital. */
   private readonly surnames = new Set<string>();
+  /** Every name, whoever may still read it where. */
+  private readonly names = new Needles();
   /** What may be read nowhere else, whatever is allowed. */
   private readonly never = new Needles();
   private readonly short = new Set<number>();
@@ -357,6 +356,7 @@ export class Passages {
     for (const { kind, says } of parts) {
       const needle = this.needleFor(says);
       if (needle === null) continue;
+      if (kind === "name") this.names.add(needle);
       const isFirm = kind === "address" || kind === "contact" || !isLong;
       if (!shown) this.ownWords.add(needle);
       else if (!isFirm) {
@@ -480,22 +480,18 @@ export class Passages {
     return this.timesOf([this.alike], text).size > 0;
   }
 
-  /** Whether the name of a font, or what its program or a colour profile says of itself, repeats a removed passage of
-   *  several words, or a name in one: a single word may be any font's. */
+  /** Whether the name of a font, or what its program or a colour profile says of itself, has a name that was removed. Nothing
+   *  else is looked for there: what such a one says of its licence stands in many a paper. */
   inNameOf(text: string): boolean {
-    return this.ofSeveral.some((set) => set.isIn([fold(text)], (w) => w.several && !w.figure));
+    return this.names.isIn([fold(text)], () => true);
   }
   /** The same of the bytes of such a program. */
   inNamesOf(bytes: Uint8Array): boolean {
-    if (this.ofSeveral.every((set) => set.size === 0)) return false;
+    if (this.names.size === 0) return false;
     const s = latin1(bytes);
     for (const m of s.matchAll(NARROW)) if (this.inNameOf(utf8Of(m[0]))) return true;
     for (const m of s.matchAll(WIDE)) if (this.inNameOf(m[0].replaceAll("\0", ""))) return true;
     return false;
-  }
-  private get ofSeveral(): readonly Needles[] {
-    this.settle();
-    return [this.whole, this.allowed, this.ownWords, this.runs];
   }
 
   private get isEmpty(): boolean {

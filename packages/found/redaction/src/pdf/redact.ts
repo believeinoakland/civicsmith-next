@@ -664,9 +664,10 @@ async function dropAnnotations(
       await walkContent(drawn, plain, s.dict.Resources, SAME, [], shown);
     }
     walk.takeOut(drawn);
-    for (const { place: at } of hit) {
+    for (const { place: at, rect: area } of hit) {
       walk.found.add(at);
-      for (const words of [...said, ...shown.text.split("\n")]) if (words.trim()) passages.add(at, words);
+      for (const words of [...said, ...shown.text.split("\n")])
+        if (words.trim()) passages.add(at, words, true, area === EVERYWHERE);
       if (drawn.partial || drawn.pictures > 0 || UNKNOWN_WORD.test(shown.text)) passages.unread(at);
     }
   }

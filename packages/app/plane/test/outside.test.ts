@@ -62,24 +62,29 @@ test("a request of the program's own follows no redirect, and one with no answer
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 test("a redacted copy is made of the bytes read, without what was removed, or is refused with where it still shows", async () => {
-  const made = async (text: string) => {
+  const made = async (text: string, kind = "personal", shownElsewhere: "refuse" | "allow" = "refuse") => {
     const file = utf8(text);
     const original = { sha256: "0".repeat(64) as Sha256Hex, mediaType: "text/plain", bytes: file.length };
     const read = async (offset: number, length: number) => file.slice(offset, offset + length);
     const extent = { kind: "doc-para", ref: "¶1", para: 0 };
-    const removal = { place: { at: "extent", extent, chars: [5, 17] }, class: "personal", reason: "A home number." };
-    return redactor(original, read as never, [removal] as never, "refuse");
+    const removal = { place: { at: "extent", extent, chars: [5, 17] }, class: kind, reason: "A home number." };
+    return redactor(original, read as never, [removal] as never, shownElsewhere);
   };
   const copy = await made("Call 510-555-0147 now\n\nThe end.");
   assert.ok(copy.ok, JSON.stringify(copy));
   const text = new TextDecoder().decode(copy.value.bytes);
   assert.ok(!text.includes("510-555-0147") && text.endsWith("The end."), text);
   const again = await made("Call 510-555-0147 now\n\nOr 510-555-0147, again.");
-  assert.ok(!again.ok);
+  assert.ok(!again.ok && again.code === "still_shown");
   assert.deepEqual(
     again.shownAt?.map((place) => (place as { readonly para: number }).para),
     [1],
   );
+  // A member may let words stand elsewhere, but for a way to reach somebody.
+  const twice = "Call 510-555-0147 now\n\nOr 510-555-0147, again.";
+  assert.ok((await made(twice, "other", "allow")).ok);
+  const never = await made(twice, "contact", "allow");
+  assert.ok(!never.ok && never.code === "still_shown");
 });
 
 // ---- the spreadsheet engine ----

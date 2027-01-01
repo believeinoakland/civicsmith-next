@@ -2974,7 +2974,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
-    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
+    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own, and stays when the original is removed.",
     protected: true,
   },
   "screen.document.copy-made-by": { en: "{member} asked for this copy on" },
