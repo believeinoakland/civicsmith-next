@@ -468,10 +468,13 @@ export type WordsCovered = {
 
 /** Takes a team's view and a draft's `offices`, and returns what takes a text and returns each telephone number and street
  *  address in it that none of the offices holds whole, as it is written there and in its order: what is `contact`
- *  above. */
+ *  above. `of` is `contactFinder`'s, for a text that is a file's name or an address of the web. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const contactsOutside: (view: View, offices: readonly string[]) => (text: string) => readonly string[] =
-  contactsOutsideImpl;
+export const contactsOutside: (
+  view: View,
+  offices: readonly string[],
+  of?: "name",
+) => (text: string) => readonly string[] = contactsOutsideImpl;
 
 /** A sentence as a copy shows it: its words, how it is stated, whether it carries framing under a declared bias, and
  *  what it cites, by the places of the evidence beside it, `null` for a cite that names nothing there. */

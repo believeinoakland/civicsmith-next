@@ -331,6 +331,7 @@ import type { StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
+import type { Renditions } from "@civicsmith/slice-renditions";
 import type { CoverReader, CreditNotYours } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { DueDate } from "@civicsmith/substrate-calendar";
@@ -420,11 +421,10 @@ export type Filings = Branded<object, "Filings">;
 
 /** What filings is given at startup: its store handle; its holds on ops, the scheduler, the record, work, bound with
  *  `FILINGS_WORK`, and items, bound with `FILINGS_ITEMS`; the handles it reads by, that on sources telling whether a giver
- *  may be named outside (`source_unnamed`), of whom nothing is told without it; the active profiles read as one;
- *  authority's readers of who may contribute, of a member's own matter and of a project's stake; the reader of a
- *  member's cover, by which one may be credited; the kinds of lawful demand; the team's jurisdiction, in whose zone a
- *  day is read; the context of the scheduler's own calls, which sees every project, for what is so and is shown to
- *  nobody; the clock and the randomness. */
+ *  may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
+ *  were public, none without it; the active profiles read as one; authority's readers; the reader of a member's cover;
+ *  the kinds of lawful demand; the team's jurisdiction, in whose zone a day is read; the context of the scheduler's own
+ *  calls, which sees every project and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FilingsStart = {
   readonly store: PackageStore;
@@ -440,6 +440,7 @@ export type FilingsStart = {
   readonly determinations: Determinations;
   readonly answers: NormAnswers;
   readonly sources?: Sources;
+  readonly renditions?: Renditions;
   readonly effects: BreachEffects;
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
@@ -477,7 +478,7 @@ export type FilingsStart = {
  *  the same member's act, the hold on each text being asked before anything of it goes; gives
  *  `slice/filing-templates` its reader of the texts that templates are made from (`registerApprovedTexts`); registers with
  *  the scheduler what follows the expunging of a document, here and in the letters sent (rule: a document's passage in a text); provides every op below; and
- *  returns the handle, or refuses. Called once by the composition root, at startup.
+ *  returns the handle, or refuses. Called once, at startup.
  *
  *  A text's bundle has an edge only to what every reader of the text may see; anything else it cites is a row here, of
  *  which the record tells nobody.
@@ -606,8 +607,8 @@ export type BlankFilled = { readonly name: BlankName } & (
 );
 /** One point of an account, put together from the record without any AI: what was done, by which office; what the norm
  *  requires; what Civicsmith states of the two (`statement`), where it can be given; how they sit; what the breach did; or
- *  what is still uncertain. Each is quoted from the record, with
- *  what a sentence that says it would cite, and with its grade where it has one. */
+ *  what is still uncertain. Each is quoted from the record, with what would be cited for it and its
+ *  grade, where it has one. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export type AccountPoint = {
@@ -620,7 +621,7 @@ export type AccountPoint = {
 // canon:343836 — A write over a stale base is never silently applied
 export type GivenSeen = Branded<string, "GivenSeen">;
 /** Takes an action that has not ended and what a text would be for, and answers what the record gives for it: the
- *  templates offered, now that the act is chosen, a starter one whether or not anybody has reviewed or approved it,
+ *  templates offered, a starter one whether or not anybody has reviewed or approved it,
  *  each version with whether it carries the label (`TemplateListed` of `slice/filing-templates`), the latest of each first and none at the highest
  *  risk; how each blank would be filled; the points of an account; the exhibits and the venue's standard; the official
  *  responsible in the office addressed, `null` where the record names none; what is shown once; whether anything of
@@ -675,9 +676,8 @@ export type TextCite =
   | { readonly determination: DeterminationId }
   | { readonly entry: EntryId }
   | { readonly withheld: number };
-/** How a member states a sentence: as fact; as their opinion or a question, never flagged for want of evidence; or as
- *  what the team is doing, which needs none. Only the need for evidence is lifted: a sentence is held to
- *  whatever it cites, however stated. */
+/** How a member states a sentence: as fact; or, needing no evidence, as their opinion, a question or what the team is
+ *  doing. It is held to whatever it cites, however stated. */
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
@@ -746,16 +746,15 @@ export type SentenceShown = {
 export type ActionOver = "action_over";
 /** Nobody has said how much harm a wrong filing could do, and the action carries a statement that a norm was not
  *  followed, or one of which the call isn't told what it gave, so nothing is prepared for a venue: a member states the
- *  risk on the action first. What carries none only asks, seeks evidence
- *  or enforces the team's own request, and is never held back for it. */
+ *  risk on the action first. What carries none is never held back for it. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 export type RiskUnstated = "risk_unstated";
 /** At this risk counsel drafts and files: a packet is made instead (`slice/counsel-packets`). */
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
 export type CounselDrafts = "counsel_drafts";
-/** The language is not one a text can be written in: no language tag. A language with no list of phrasings is taken,
- *  and the text then says that its sentences were not looked through. */
+/** It is no language tag. A language with no list of phrasings is taken, and the text then says that its sentences were
+ *  not looked through. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 export type LanguageMalformed = "language_malformed";
 /** An account is asked for, or a chance to fix, and the action rests on no determination and no question, by what is
@@ -793,7 +792,7 @@ export type TextStatedRefused =
   | ClockUnknown
   | TooMany;
 /** Takes an action, what the text is for and what it states, and keeps it as a draft's first version, each blank the
- *  record has a value for filled and every other left standing. It commits the team to nothing. Rung: reversible. */
+ *  record has a value for filled and every other left standing. Rung: reversible. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 // canon:5azazj — Communication
 // canon:extqfz — Filing
@@ -805,7 +804,7 @@ export const prepareText: Op<
   ActRefused | ActionUnknown | TextMoved | TextPrepareRefused | TextStatedRefused,
   "authored"
 > = prepareTextImpl;
-/** How a text read when a member looked at it: the version read, which no act takes once there is a later one, every
+/** How a text read to a member: the version read, which no act takes once there is a later one, every
  *  sentence pointed out with why, and everything it rests on (rule: what moved), as far as they may see it; opaque, and
  *  given back with an act that revises or approves it. */
 // canon:343836 — A write over a stale base is never silently applied
@@ -813,7 +812,7 @@ export type TextSeen = Branded<string, "TextSeen">;
 /** Since the member read it another version was written, a sentence was pointed out, something it rests on moved (rule:
  *  what moved), or the record gives other passages (`GivenSeen`), as far as they may see it. They read it again. */
 export type TextMoved = "text_moved";
-/** The text was recorded as sent, and that entry stands. Another is prepared. */
+/** The text was recorded as sent, and that entry stands. */
 export type TextSent = "text_sent";
 /** Takes a text not yet sent, how it read and what it states now, and keeps that as its next version, which no earlier
  *  approval is of. Rung: reversible. */
@@ -1149,18 +1148,21 @@ export const compareCopy: Op<
   ArgumentsMalformed | TextUnknown | TextMalformed | NotApproved,
   "look"
 > = compareCopyImpl;
-/** What a document is called in words that leave the team, as a published case would call it (`Attribution.called` of
- *  `intake/sources`): its file's name, by the arrivals that may be told, and the address it came from where no person gave
- *  it, each `null` for none; both are, of one the caller may not see. Of a private link (`privateSite` of
- *  `slice/renditions`) `address` is the site alone, and `linkKept` says so. */
+/** What a document is called in words that leave the team, as a case would (`Attribution.called` of `intake/sources`): its
+ *  file's name, and the address it came from where no person gave it, each `null` for none; both are, of one the caller
+ *  may not see. Of a private link (`privateSite` of `slice/renditions`) `address` is the site alone, and `linkKept` says
+ *  so. Each in which a telephone number or street address stands (`contactsInName` of `found/jurisdictions`), and
+ *  that wasn't itself public, is `null`; `leftOut` says that it would else be called by one. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type CalledOutside = {
   readonly document: string;
   readonly name: string | null;
   readonly address: string | null;
   readonly linkKept: boolean;
+  readonly leftOut: boolean;
 };
-/** Takes at most `FILINGS_PAGE_MAX` documents, and answers what each is called in a letter or a packet, in their order. */
+/** Takes at most `FILINGS_PAGE_MAX` documents, and answers what each is called, in their order. */
 export const calledOutside: Op<
   { readonly documents: readonly string[] },
   readonly CalledOutside[],

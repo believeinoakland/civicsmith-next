@@ -2777,7 +2777,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holds: litigation,
       determinations: determining,
       answers: answering,
-      sources,
+      ...{ sources, renditions },
       effects,
       texts: text,
       profiles: jurisdiction,

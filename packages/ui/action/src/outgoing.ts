@@ -112,6 +112,15 @@ export function outsideToCome(read: Outside, id: string | null = null): Reading<
   const parts = partsOf(read);
   return parts.length === 0 ? { is: "waiting" } : parts.find(({ is }) => is !== "read");
 }
+/** The documents whose name or address is left out there, since a person's home address or telephone number may stand in
+ *  it: of these, each once, or of all that were asked for. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function namesLeftOut(read: Outside, ids: readonly string[] | null = null): readonly string[] {
+  const left = partsOf(read)
+    .flatMap((part) => valueOf(part) ?? [])
+    .filter((one) => one.leftOut);
+  return [...new Set(left.map(({ document }) => document))].filter((id) => ids === null || ids.includes(id));
+}
 /** What a document is called there: its file's name, else its address; `null` where neither may be told, or isn't known. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export function outsideNamed(read: Outside, id: string): string | null {

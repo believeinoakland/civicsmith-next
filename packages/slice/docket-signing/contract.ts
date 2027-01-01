@@ -721,7 +721,10 @@ export type ContactTold = {
  *    looked for. Whether what a sender wrote names one, the member who files it says (`slice/docket`), and it is barred;
  *  - `contacts`: where its words, but those quoted from an edition, read as a telephone number or a street address, by
  *    `found/jurisdictions`' `contactFinder`, and whether streets could be looked for. Words don't say whose they are,
- *    and the owner judges, since an office's may stand and no person's number or home address may;
+ *    and the owner judges, since an office's may stand and no person's number or home address may. The address that a
+ *    document was captured at, where nobody said otherwise where it came from, and that of its copy in a public
+ *    archive are stated without what one stands in, unless it was public there (`addressKept` of `slice/renditions`),
+ *    and aren't among them;
  *  - `copy`: what is told of the copy it carries, or `null` for none;
  *  - `pointsToOriginal`: whether where its document came from, or its copy in a public archive, as the entry gives
  *    them, may show the original, though the entry carries a copy in which something may be left out, a redacted copy

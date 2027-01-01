@@ -795,6 +795,9 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.from": { en: "From" },
   "screen.letter.grade": { en: "graded" },
   "screen.letter.link-kept": { en: "{site} (a private link, which isn't given here)" },
+  "screen.letter.names-left-out": {
+    en: "The file doesn't give the file name, or the web address, of these documents. What reads as a street address or a telephone number stands in it, and that may be a person's own. If a reader has to know which document it is, describe it in your own words:",
+  },
   "screen.letter.no-bar": { en: "This project sets no minimum strength for its findings." },
   "screen.letter.no-day": { en: "a day that isn't settled yet" },
   "screen.letter.no-grade": { en: "with no grade yet" },
