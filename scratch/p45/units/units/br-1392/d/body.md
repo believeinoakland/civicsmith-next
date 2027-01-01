@@ -22,6 +22,10 @@ For the fold (files and lines on d39067b23d):
 
 **To anybody but whoever approved a letter under their cover, its page says that they went by one and not which** (`0mywrp`): until now a teammate read handle and cover side by side there. The file to send, which prints the cover, is offered to the approver alone, who alone records the sending.
 
+**An answer given to other projects over a contradiction keeps that its writer shared their cover name, and not which** (`0mywrp`, `pqp2ac`): until now the handle and the cover stood in the open in every copy, and a project's own members read both on one row. The other projects still read the cover; whoever takes part in the writer's project reads that one was shared. Two members who had one cover name when a copy was taken have it again once a part is opened.
+
+**Your account, and every place where a member chooses to go by their cover name, a tie they declare or tell a project of too, says that a teammate who compares it with the record may tell whose it is** (`0mywrp`). That can't be closed.
+
 **A review copy names a finding as moved only where it moved for all who read it** (`8vc2p7`, `aqdamk`): what only another project may see is told to nobody by it.
 
 **Of a covered copy an owner is told where something covered can still be read, such as a last name by itself** (`grd3vj`); of one made before, that it isn't known (`8ghvb1`). Of a cleaned copy it is said, in a case and on a docket, that it may still hold what no page shows.
@@ -39,3 +43,5 @@ Must act
 - `slice/case-checks`: gives `DraftComposer.moved` (done).
 - `ui/action`: `Approval.stamp.author.name` is `null` to all but the approver (done).
 - `ui/case`: `CoveredCopy.stillShown` is shown to owners, `null` as not known (done).
+- `slice/contradiction`: takes `cover`, which app/plane's `common` gives already; `ConflictResponse.cover` is `{ name }` or `null` (done).
+- `ui/document`: draws that (done).

@@ -1,4 +1,13 @@
-# Left of branch e (claude/br-1392-e), head de289b449a, pushed; NOBODY BUT THE BUILDER HAS READ IT
+# Left of branch e after its first reading (read-1.md): head b253f2fa73, pushed
+**Read by nobody but their writer:** b253f2fa73 (the reader's mends: en-blaming.ts, accuse.ts, sentences in contracts), and one line of own-placing.patch (`contacts`, each words once).
+**Passed by `once`:** found/rule-questions test/blaming on b253f2fa73 (r4.txt; its earlier pass wasn't kept). slice/bias and slice/docket-signing test/accusing passed on de289b449a; the list and the judge beneath them changed since, their sentences' verdicts by reading didn't.
+**Joins:** with a, b, c, d and f at their heads of this hour no conflict (git merge-tree). own-placing.patch applies on e with f at 99455091e3; not typechecked there again.
+**Changed beside the builder's list:** contract.ts of slice/filings, citing, norm-answers, contradiction-acts, assistant, answer-check, counsel-packets, case-judging, and CLAUDE.md of filings and citing, comments alone; refusals.ts docket-signing.words_accuse, its second half (how to take back what said so).
+**The judge changed for words on a rule too:** in `accusingUnlessGiven`, words found only once the marks are left out, and whole in a quotation, are found now (the mayor “broke the ‘law’”).
+**Open, to be known:** the reason of a withdrawal, of a taking back and of a right withdrawn is judged, as the task has it: "we wrote that the mayor violated the charter, which is wrong" is refused until worded anew, since words on a rule are found in a denial too. Nothing else that goes out or is taken away waits on it.
+slice/assistant contract.ts is 100,171 bytes (100,178 before).
+
+# The builder's list, as it was (de289b449a)
 Commits over 61d0231c33: 63fa6b9c81 (found), 123f5093a9 (bias, docket-signing, lockfile), 060483edf8 (sentences, specification), de289b449a (cases).
 
 **For the lander, in order**

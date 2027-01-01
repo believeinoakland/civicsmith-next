@@ -82,3 +82,18 @@ What the reader found and mended is unread by anybody else: d624ab057a, the merg
 - Older cases mended, unrun: none beyond the builders' (kernel/members covers and slice/filings cover-apart are theirs, changed and run).
 - New: ui/action test/cover-file.
 - Ran by `once` and passed on 82c92d9e17: kernel/members covers, slice/filings cover-apart, slice/review-copies move-untold, ui/action cover-file. slice/case-checks copy-moved.ts changed in a comment alone. Types green but for refusals.ts (cover_held, cover_taken); app/plane not reached.
+
+# Left by reader 2 (read-2.md; head 7118394a1a)
+Nobody but reader 2 has read 7118394a1a: slice/contradiction (table step 2 of `response_words`, `coverShared`), kernel/members `isHeldByAnother`, the two sentences and where they are drawn.
+- **A third place of the kind was there** (slice/contradiction), against "none found" above. No notice stood for it; none was raised, since it is mended here.
+- Lander: no new line in app/plane (`common` gives `cover` to startContradiction already; its types weren't reached). slice/contradiction contract.ts has 99,994 bytes.
+- Older cases mended, unrun: slice/contradiction projects.cases (`cover` is `{name}`), and the worlds of slice/contradiction and slice/contradiction-acts (`cover` given).
+- New: slice/contradiction test/cover-shared.
+- Ran by `once` and passed on this code: slice/contradiction cover-shared, kernel/members covers, ui/settings cover-names. Types green for the packages opened but for refusals.ts. No suite ran. The step that empties `response_words.cover` is read, not run on old rows.
+- To run besides: slice/contradiction, slice/contradiction-acts, ui/document.
+
+# Left by reader 3 (read-3.md; the list of every place that holds or answers a cover stands there)
+- Mended: ui/settings src/ties.ts alone (`attributionField`), where a tie is declared or told to a project: the sentence `screen.letter.cover-compared`. Unread by anybody else, seven lines. ties.ts was c's file; c is merged in and has nothing newer.
+- Nothing else found. No new line for the lander.
+- Ran by `once` and passed on this code: ui/settings cover-names (a case more). Types of ui/settings green. Nothing else ran.
+- For whoever gives the locked copies of a litigation hold their reader (`nameLockedReader`, no caller yet): rows removed before these steps may hold an old cover beside a key that names the handle.

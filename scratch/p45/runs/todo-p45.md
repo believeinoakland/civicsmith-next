@@ -43,3 +43,6 @@
 - 07:41 a READ 2 at faecdda488 (3 more of weight 1). STARTED reader 3 of a. Running: a3, b+f 2, d1, e1+c2. WAITING for slots: gatherer 3 (walk 2), g (on b).
 - 07:41 d READ 1 at 82c92d9e17 (2 of weight 1 mended). STARTED reader 2 of d. Running: a3, b+f 2, d2nd, e1+c2. WAITING: gatherer 3, g.
 - 07:44 b READ 2 at 52a62ac191, f READ 2 at 99455091e3 (both mended; each last commit unread by another). STARTED g on b (with a mend in kernel/store first). Running: a3, d2nd, e1+c2, g. WAITING: gatherer 3 (walk 2); narrow read of 99455091e3, 52a62ac191, g's commits; join. Context 39%: at 42% draft the handover.
+- 07:49 e READ 1 at b253f2fa73 (1 of weight 1 mended), c FINAL 0e013b42ab. 1390 = PR 1451 (Port B merges). AGREED: we join our six (main taken in after 1451), name the head to Port B #26, IT joins its own and runs the one list. STARTED last reader (e, f, b's last commits). Running: a3, d2nd, g, last reader. WAITING: gatherer 3, JOIN.
+- 07:51 d READ 2 at 7118394a1a (1 of weight 1 in slice/contradiction, mended). STARTED reader 3 of d (own list of places). Running: a3, d3, g, last reader (e, f, b). WAITING: gatherer 3, JOIN.
+- 07:55 d FINAL 7c5e52f4db (third reading: nothing that weighs). STARTED gatherer 3 (walk 2 + summary of all four). Running: a3, g, last reader (e,f,b), gatherer 3. THEN the JOIN.
