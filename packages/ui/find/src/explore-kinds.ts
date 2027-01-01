@@ -7,9 +7,21 @@ import type { Role } from "@civicsmith/substrate-time";
 import type { Connection, Phrase } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 
-export type Walked = Answer<"explore">;
-export type Path = Walked["paths"][number];
-export type Hop = Path["hops"][number];
+type Answered = Answer<"explore">;
+type Chain = Answered["paths"][number];
+export type Hop = Chain["hops"][number];
+export type StepStated = Answer<"stepSources">["steps"][number];
+/** A step of a chain as it is drawn: as it was walked; or a declared one joined to the sources attached to it (`states`,
+ *  with the hop that was walked). `untold` says why it isn't known whether a declared step has a source, and `alone`
+ *  that a source is of a relation that no longer stands. */
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+export type Step = Hop & {
+  readonly states?: { readonly walked: Hop; readonly told: StepStated };
+  readonly untold?: "waiting" | "unread";
+  readonly alone?: true;
+};
+export type Path = Omit<Chain, "hops"> & { readonly hops: readonly Step[] };
+export type Walked = Omit<Answered, "paths"> & { readonly paths: readonly Path[] };
 
 /** The kinds a member chooses among. */
 // canon:6g85g5 — The member chooses which kinds of connection to follow
@@ -103,17 +115,11 @@ const TREATMENTS: Readonly<Record<Treatment, true>> = {
 };
 const named = (prefix: string, ...kinds: readonly string[]): readonly string[] => kinds.map((kind) => prefix + kind);
 
-/** The kinds of each, by the names their owners registered them under. */
+/** The kinds of each, by the names their owners registered them under. A source attached to a declared step is no kind of
+ *  tie: each step's own are asked for beside the walk, whatever kinds are followed. */
 const KINDS: Readonly<Record<Group, readonly string[]>> = {
   positions: [...lines("positions"), ...named("line_holds_", ...CAPACITIES), "member_of"],
-  ties: [
-    ...lines("ties"),
-    "proxy_for",
-    "asserted_referential",
-    "asserted_temporal",
-    "shared_identifier",
-    "step_source",
-  ],
+  ties: [...lines("ties"), "proxy_for", "asserted_referential", "asserted_temporal", "shared_identifier"],
   "took-part": named("event_", ...Object.keys(ROLES)),
   money: [...lines("money"), "money_flow", "subcontract_of"],
   events: [
@@ -166,7 +172,8 @@ export function stepWord({ kind, owner }: Pick<Hop, "kind" | "owner">): Phrase {
 }
 
 /** How a graph draws a step. */
-export function drawnAs({ kind, presented }: Pick<Hop, "kind" | "presented">): Connection["kind"] {
+export function drawnAs({ kind, presented, untold }: Pick<Step, "kind" | "presented" | "untold">): Connection["kind"] {
+  if (untold !== undefined) return "other";
   if (presented.presented !== "graded") return "lead";
   if (kind === "step_source") return "source";
   switch (groupOf(kind)) {

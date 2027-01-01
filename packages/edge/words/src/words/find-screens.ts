@@ -649,7 +649,7 @@ export const FIND_SCREEN_WORDS = {
   "screen.explore.as-of": { en: "as it stood on" },
   "screen.explore.attach": { en: "Attach a source" },
   "screen.explore.attach-it": { en: "Attach it to this step" },
-  "screen.explore.attach-means": { en: "Opens a search for the passage that states a step somebody only declared." },
+  "screen.explore.attach-means": { en: "Opens a search for a passage that states a step somebody declared." },
   "screen.explore.attach-needed": { en: "Choose the passage first." },
   "screen.explore.attach-passage": { en: "The passage that says so" },
   "screen.explore.attach-says": {
@@ -688,7 +688,9 @@ export const FIND_SCREEN_WORDS = {
   "screen.explore.cites-record": { en: "It rests on something in the record that is not a document." },
   "screen.explore.day-untold": { en: "because the dates of a step don't settle whether it held on that day" },
   "screen.explore.declared": { en: "declared, not evidenced" },
-  "screen.explore.declared-means": { en: "A member declared this and nothing in the record shows it yet." },
+  "screen.explore.declared-means": {
+    en: "A member declared this, and nothing that you can see in the record shows it yet.",
+  },
   "screen.explore.depth": { en: "Steps at most" },
   "screen.explore.depth-help": { en: "Between 1 and 10. Leave it empty for 2 steps from one thing, or 8 between two." },
   "screen.explore.direct": { en: "The most direct path" },
@@ -792,6 +794,13 @@ export const FIND_SCREEN_WORDS = {
   "screen.explore.start-elsewhere-means": { en: "Clears this screen, so that you can choose another start." },
   "screen.explore.start-says": {
     en: "Choose where to start: a person, an organization, a document or a question. What the record joins to it is then drawn here, each step cited and graded.",
+  },
+  "screen.explore.stated": { en: "by a passage that a member says states it" },
+  "screen.explore.stated-alone": { en: "What it states no longer stands in the record." },
+  "screen.explore.stated-by": { en: "{member} says that this passage states it." },
+  "screen.explore.stated-more": { en: "More passages are attached than are listed here." },
+  "screen.explore.stated-unread": {
+    en: "because it could not be read whether a passage is attached to a declared step",
   },
   "screen.explore.step-concerns": { en: "Concerns" },
   "screen.explore.step-met-by": { en: "Was met by" },

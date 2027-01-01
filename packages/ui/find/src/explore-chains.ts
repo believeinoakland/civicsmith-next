@@ -28,12 +28,12 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { choosing } from "./choosing.ts";
-import { type Hop, type Path, stepWord, type Walked } from "./explore-kinds.ts";
+import { joinedSteps, joinedWalk, keyOf, letterOf, relationOf, weigh, wordOf } from "./explore-joined.ts";
+import { type Path, type Step, stepWord, type Walked } from "./explore-kinds.ts";
 import {
   citedBy,
   dayOf,
   type ExploreView,
-  keyOf,
   type OpenedChain,
   type Passed,
   passedIn,
@@ -49,24 +49,41 @@ import {
   joined,
   line,
   orNull,
+  placeOf,
   sentences,
   space,
   waysFrom,
   withWords,
 } from "./parts.ts";
 
-/** The words of one step: what it says, the way it was read, and that nothing backs it where that is so. */
+/** Why it isn't known of a declared step whether a passage is attached to it, `null` where it is. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const untoldSaid = (steps: readonly Step[]): View | null =>
+  steps.some(({ untold }) => untold === "unread")
+    ? undetermined(said("screen.explore.stated-unread"))
+    : steps.some(({ untold }) => untold === "waiting")
+      ? said("screen.shell.loading")
+      : null;
+/** Whether a chain is known to be a lead: a step of it has nothing behind it, as far as that could be read. */
+const isLead = ({ lead, hops }: Path): boolean =>
+  lead && hops.some(({ presented, untold }) => presented.presented !== "graded" && untold === undefined);
+
+/** The words of one step: what it says, the way it was read, and that a member's reading or nothing backs it where that
+ *  is so. */
 // canon:pgsq3s — The member sees steps marked "declared, not evidenced" or "hunch"; such a chain is a lead
-const stepSaid = (hop: Hop): View =>
+const stepSaid = (hop: Step): View =>
   together(
     called(hop.forward ? " → " : " ← "),
-    said(stepWord(hop)),
-    hop.presented.presented === "declared" ? together(called(", "), said("screen.explore.declared")) : null,
+    said(wordOf(hop)),
+    hop.states === undefined ? null : together(called(", "), said("screen.explore.stated")),
+    hop.presented.presented === "declared" && hop.untold === undefined
+      ? together(called(", "), said("screen.explore.declared"))
+      : null,
     hop.presented.presented === "hunch" ? together(space, hunch(said("screen.explore.hunch-means"))) : null,
     called(hop.forward ? " → " : " ← "),
   );
 /** A chain in one line. */
-const chainSaid = (hops: readonly Hop[], passed: (id: string) => Passed): View =>
+const chainSaid = (hops: readonly Step[], passed: (id: string) => Passed): View =>
   together(
     ...hops.flatMap((hop, at) => [
       ...(at === 0 ? [strong(passedShown(passed(asText(hop.leaves))))] : []),
@@ -75,9 +92,6 @@ const chainSaid = (hops: readonly Hop[], passed: (id: string) => Passed): View =
     ]),
   );
 
-/** The letter a step stands at, `null` where it has none. */
-export const letterOf = ({ presented }: Hop) =>
-  presented.presented === "graded" ? presented.grade.letter : presented.presented === "declared" ? "D" : null;
 /** How sure a chain is: as sure as its weakest step. */
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
 const chainGrade = ({ hops, grade: weakest }: Pick<Path, "hops" | "grade">): View =>
@@ -88,7 +102,7 @@ const chainGrade = ({ hops, grade: weakest }: Pick<Path, "hops" | "grade">): Vie
         letter: weakest.letter,
         because: list(
           hops.map((hop) =>
-            line(said(stepWord(hop)), letterOf(hop) === null ? gap("unrated") : called(letterOf(hop) ?? "")),
+            line(said(wordOf(hop)), letterOf(hop) === null ? gap("unrated") : called(letterOf(hop) ?? "")),
           ),
         ),
       });
@@ -103,12 +117,12 @@ type Stands = "found" | "direct" | "built" | "shorter";
 export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
   const { memory, remember } = view;
   const passed = passedIn(view);
-  const { hops, lead } = path;
+  const { hops } = path;
   const key = `${stands} ${keyOf(path)}`;
   const direct = stands === "direct";
   const isOpen = (one: OpenedChain | null): boolean => one?.at === key;
   const end = passed(endOf(path));
-  const declared = hops.filter(({ presented }) => presented.presented === "declared");
+  const declared = hops.filter(({ presented, states }) => presented.presented === "declared" || states !== undefined);
   return row({
     key,
     mark: chainGrade(path),
@@ -116,7 +130,9 @@ export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
     beneath: line(
       direct ? said("screen.explore.most-direct") : null,
       said({ key: "screen.explore.steps", values: { count: hops.length } }),
-      lead ? tag("screen.explore.lead", { means: "screen.explore.lead-means" }) : null,
+      isLead(path) ? tag("screen.explore.lead", { means: "screen.explore.lead-means" }) : null,
+      untoldSaid(hops),
+      hops.some(({ alone }) => alone) ? said("screen.explore.stated-alone") : null,
       path.undetermined ? undetermined(said("screen.explore.day-untold")) : null,
     ),
     end: fold(
@@ -192,13 +208,14 @@ const checked = ({ readings }: ExploreView, path: Path): View =>
     state(asked(readings.checked), ({ hops, matches, lead }) => {
       const again = hops.filter((hop) => hop.rederived);
       // A step that wasn't worked out again rests on what it cites, or on nothing but a member's word.
-      const uncited = path.hops.filter(({ derivation, cites }) => derivation === null && cites.length === 0).length;
-      const cited = hops.length - again.length - uncited;
+      const bare = path.hops.filter(({ derivation, cites }) => derivation === null && cites.length === 0);
+      const uncited = bare.filter(({ untold }) => untold === undefined).length;
+      const cited = hops.length - again.length - bare.length;
       const untold = again.some((hop) => hop.rederived && hop.undetermined);
       return sentences(
         uncited === 0 ? null : strong(said({ key: "screen.explore.checked-uncited", values: { count: uncited } })),
         again.length === 0
-          ? uncited === 0
+          ? bare.length === 0
             ? said("screen.explore.checked-cited")
             : null
           : matches
@@ -212,10 +229,46 @@ const checked = ({ readings }: ExploreView, path: Path): View =>
         cited > 0 && cited < hops.length
           ? said({ key: "screen.explore.checked-rest", values: { count: cited } })
           : null,
-        lead && uncited === 0 ? said("screen.explore.lead-means") : null,
+        untoldSaid(path.hops),
+        lead && isLead(path) && uncited === 0 ? said("screen.explore.lead-means") : null,
       );
     }),
   );
+
+/** The passages attached to a step, each with the member who says that it states the step, and who alone may take it
+ *  back. */
+// canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
+const passagesOf = (view: ExploreView, step: Step, documents: Parameters<typeof documentAmong>[0]): View | null =>
+  step.states === undefined
+    ? null
+    : together(
+        layout(
+          "sheet",
+          ...step.states.told.sources.map(({ id, cites, assertedBy }) => {
+            const member = assertedBy.by === "member" ? assertedBy.member : null;
+            const connection = asText(id);
+            return row({
+              key: `source-${connection}`,
+              words: joined(
+                cites.map(({ document, extent }) => line(documentAmong(documents, asText(document)), placeOf(extent))),
+              ),
+              beneath: member === null ? null : said({ key: "screen.explore.stated-by", values: { member } }),
+              end:
+                member === null || member !== view.me?.member
+                  ? null
+                  : act(OPS.withdrawStepSource, {
+                      key: connection,
+                      tone: "quiet",
+                      args: ({ reason }) => ({ connection, reason }),
+                      // What stands open was asked of the chain as it was.
+                      then: () => view.remember({ checking: null, opened: null }),
+                    }),
+            });
+          }),
+        ),
+        step.states.told.more ? layout("small", said("screen.explore.stated-more")) : null,
+      );
 
 /** Each step with its own grade and what it cites. */
 // canon:cn5er6 — The member reads each chain: every step cited and graded, the weakest step setting the chain's grade
@@ -233,22 +286,32 @@ function sourcesOf(view: ExploreView, { hops }: Path): View {
         mark: letter === null ? gap("unrated") : grade({ scale: "connection", letter }),
         words: chainSaid([hop], passed),
         beneath:
-          cites.length > 0
-            ? together(said("screen.explore.rests-on"), space, joined(cites.map((id) => documentAmong(documents, id))))
-            : hop.cites.length > 0
-              ? said("screen.explore.cites-record")
-              : hop.derivation !== null
-                ? said("screen.explore.cites-nothing")
-                : together(said("screen.explore.cites-nothing"), space, tag("screen.explore.lead")),
-        says: hop.undetermined ? undetermined(said("screen.explore.day-untold")) : null,
+          hop.states !== undefined
+            ? null
+            : cites.length > 0
+              ? together(
+                  said("screen.explore.rests-on"),
+                  space,
+                  joined(cites.map((id) => documentAmong(documents, id))),
+                )
+              : hop.cites.length > 0
+                ? said("screen.explore.cites-record")
+                : hop.derivation !== null || hop.untold !== undefined
+                  ? said("screen.explore.cites-nothing")
+                  : together(said("screen.explore.cites-nothing"), space, tag("screen.explore.lead")),
+        says: together(
+          passagesOf(view, hop, documents),
+          untoldSaid([hop]),
+          hop.undetermined ? undetermined(said("screen.explore.day-untold")) : null,
+        ),
       });
     }),
   );
 }
 
-/** Attaching the passage that states a declared step, which makes it evidence. */
+/** Attaching a passage that states a declared step, which makes it evidence. */
 // canon:77x9wk — The member attaches a source to a declared step to make it evidence
-function attaching(view: ExploreView, chain: string, declared: readonly Hop[]): View {
+function attaching(view: ExploreView, chain: string, declared: readonly Step[]): View {
   const { memory, readings, remember } = view;
   const passed = passedIn(view);
   const { passage } = memory;
@@ -274,17 +337,18 @@ function attaching(view: ExploreView, chain: string, declared: readonly Hop[]): 
               layout(
                 "acts",
                 act(OPS.attachStepSource, {
-                  key: `${chain} ${hop.id}`,
+                  key: `${chain} ${relationOf(hop)}`,
                   label: "screen.explore.attach-it",
                   args: () =>
                     passage?.place
                       ? {
-                          relation: asText(hop.id),
+                          relation: relationOf(hop),
                           entity: asText(hop.leaves),
                           passage: { document: passage.id, extent: passage.place },
                         }
                       : { missing: "screen.explore.attach-needed" },
-                  then: () => remember({ attached: true }),
+                  // What stands open was asked of the chain as it was.
+                  then: () => remember({ attached: true, checking: null, opened: null }),
                 }),
               ),
             ),
@@ -318,7 +382,7 @@ function questionFrom(view: ExploreView, chain: string, path: Path): View {
     form(
       layout(
         "small",
-        sentences(said("screen.explore.question-says"), path.lead ? said("screen.explore.lead-means") : null),
+        sentences(said("screen.explore.question-says"), isLead(path) ? said("screen.explore.lead-means") : null),
       ),
       field({
         name: `${fields}-words`,
@@ -404,7 +468,8 @@ export function bounds(view: ExploreView, walk: Walked): View | null {
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
 export function between(view: ExploreView): View {
   const { readings, remember, memory, now } = view;
-  return state(asked(readings.between), ({ given: walk }) => {
+  return state(asked(readings.between), (read) => {
+    const walk = joinedWalk(read);
     const { reached, paths, depth, truncated } = walk;
     const [direct] = paths;
     const limits = bounds(view, walk);
@@ -472,17 +537,19 @@ export const further = (depth: number, go: (to: number) => void): View | null =>
 /** The chain a member built from one center to the next, and shorter ones between its two ends, those that rest on
  *  evidence first. Theirs is never changed. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
-export function built(view: ExploreView, hops: readonly Hop[]): View | null {
-  if (hops.length === 0) return null;
+export function built(view: ExploreView, steps: readonly Step[]): View | null {
+  if (steps.length === 0) return null;
   const { memory, readings, remember } = view;
+  const hops = joinedSteps(steps, readings.stated);
   const mine: Path = weigh(hops);
-  const shorter = readings.shorter?.is === "read" ? readings.shorter.value.given.paths : [];
+  const shorter = readings.shorter?.is === "read" ? joinedWalk(readings.shorter.value).paths : [];
   const fewer = shorter.filter((one) => one.hops.length < hops.length);
   const best = fewer[0];
-  const under = (title: "screen.explore.evidenced" | "screen.explore.leads", all: readonly Path[]): View | null =>
+  const untold = fewer.filter((path) => path.lead && !isLead(path));
+  const under = (title: View | null, all: readonly Path[]): View | null =>
     all.length === 0
       ? null
-      : together(strong(said(title)), layout("sheet", ...all.map((path) => chainRow(view, path, "shorter"))));
+      : together(strong(title), layout("sheet", ...all.map((path) => chainRow(view, path, "shorter"))));
   return section(
     "screen.explore.built",
     together(
@@ -508,30 +575,15 @@ export function built(view: ExploreView, hops: readonly Hop[]): View | null {
               ? null
               : together(
                   under(
-                    "screen.explore.evidenced",
+                    said("screen.explore.evidenced"),
                     fewer.filter(({ lead }) => !lead),
                   ),
-                  under(
-                    "screen.explore.leads",
-                    fewer.filter(({ lead }) => lead),
-                  ),
+                  under(said("screen.explore.leads"), fewer.filter(isLead)),
+                  // Those of which it isn't known whether they rest on evidence, by why it isn't.
+                  under(untoldSaid(untold.flatMap((path) => path.hops)), untold),
                 ),
           ),
     ),
     { means: "screen.explore.built-means" },
   );
-}
-
-/** A chain put together here, weighed as every chain is: by its weakest step, and a lead where one has nothing behind
- *  it. */
-// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
-function weigh(hops: readonly Hop[]): Path {
-  const letters = hops.map(letterOf);
-  const worst = (["D", "C", "B", "A"] as const).find((letter) => letters.includes(letter)) ?? null;
-  return {
-    hops,
-    grade: letters.includes(null) || worst === null ? null : { scale: "connection", letter: worst },
-    lead: hops.some(({ presented }) => presented.presented !== "graded"),
-    undetermined: hops.some((hop) => hop.undetermined),
-  };
 }

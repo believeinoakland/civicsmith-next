@@ -241,15 +241,28 @@ export const besideTold = ({ data }: Told, documents: readonly Told[]): View | n
 
 // ---- a place in a document ----
 
-/** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
-export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
-/** A place as it is said: a page by its number, any other as its reader names it. */
-export const placeOf = ({ kind, ref, page }: Placed): View =>
-  kind === "document"
-    ? said("screen.document.whole")
-    : page === undefined
-      ? called(ref)
-      : said({ key: "screen.document.page", values: { page: page + 1 } });
+/** A place as the ops answer one: its kind, how a person reads it, its page where it has one, counted from zero, and its
+ *  sheet and cells. */
+export type Placed = {
+  readonly kind: string;
+  readonly ref: string;
+  readonly page?: number;
+  readonly sheet?: string;
+  readonly range?: string;
+  readonly cell?: string;
+};
+/** What the readers call the one table of a file that has no sheets (`slice/content`). */
+const ONLY_TABLE = "csv";
+/** A place as it is said: a page by its number, cells of a file with no sheets by themselves, any other as its reader
+ *  names it. */
+export function placeOf({ kind, ref, page, sheet, range, cell }: Placed): View {
+  if (kind === "document") return said("screen.document.whole");
+  if (page !== undefined) return said({ key: "screen.document.page", values: { page: page + 1 } });
+  const cells = range ?? cell;
+  return sheet === ONLY_TABLE && cells !== undefined
+    ? said({ key: "screen.document.cells", values: { cells } })
+    : called(ref);
+}
 
 /** What is said of words that are not simply the document's own text: that they stand beside it, that the file hides
  *  them, and that a machine read them. */

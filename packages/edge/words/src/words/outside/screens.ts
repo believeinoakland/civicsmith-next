@@ -756,7 +756,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.shell.graph-source": { en: "Stated in a source" },
   "screen.shell.graph-source-means": {
-    en: "A declared step that a member has backed with a passage that states it, graded like that document. A bold line.",
+    en: "A declared step that a member has backed with a passage that states it, graded C. A bold line.",
   },
   "screen.shell.graph-trail": { en: "Trail" },
   "screen.shell.graph-trail-back": { en: "Press to make it the center again." },

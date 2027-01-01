@@ -2849,6 +2849,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.document.came-in": { en: "Came in on" },
   "screen.document.came-with-case": { en: "It came with a case another team published." },
+  "screen.document.cells": { en: "Cells {cells}" },
   "screen.document.chain-untold": { en: "because how it was read was not recorded" },
   "screen.document.characters": { en: "characters" },
   "screen.document.checked-in-parts": {
