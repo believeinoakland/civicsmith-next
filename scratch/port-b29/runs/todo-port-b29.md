@@ -165,3 +165,5 @@
 - 15:40 2nd reader: no leak; its 0235862732 read by me, sound. FORCE tree = joint + that, list3 (obligations analysis) queued there. WHEN BOTH LISTS END: joint ff to force, PR. TO RAISE after 1395 (Arch closed): b29-raised/kept-id.md (norms or norm-binding, w1), b28-figures/left-f1.md (a)-(c).
 - 15:45 B BUILT cd7a9d4f4a; its READER going. Left of B: ui/home (after 1397), ui/document keeping.ts (after 1396).
 - 15:50 ARCH #44: 1396 + 1397 land as ONE (Port), on top of 1395, ~2 h later. Part C and B's rest (ui/home, keeping.ts) wait for it. 1398's LIST RUNS ONLY AFTER main with that landing is taken in. A, B, D go on.
+- 15:55 B READ, may be joined: 1325644d5b. PART C also: once for ui/case ceremony-key.ts:264, review-sharing.ts:108, and ui/published docket.ts:343 (docket's receipt; with parts.ts:210, :220: ASK PORT for ui/published). Left of B's reader: nothing.
+- 16:00 A FINISHED d43cdf541f (contract 99,973); NARROW READER of its guard going. THEN join D e3b6475b79 + B 1325644d5b into claude/sm-b29-shell, types, and wait for 1396+1397.
