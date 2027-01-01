@@ -51,7 +51,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { fileAt } from "./addresses.ts";
-import { type Cited, fileOf, findingCalled, materialOf, shown, theirWork } from "./cites.ts";
+import { type Cited, fileOf, findingCalled, materialOf, materialTitle, shown, theirWork } from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
@@ -93,7 +93,7 @@ const quoting = (key: Exclude<Phrase, object>, values: Filling, name: string, wo
 /** What a document is called within a sentence. */
 function titled({ facts }: Reading, sha256: string): Fill {
   const held = materialOf(facts, sha256);
-  return held === null ? { key: "screen.published.a-document" } : (held.title ?? { key: "screen.published.untitled" });
+  return held === null ? { key: "screen.published.a-document" } : materialTitle(held);
 }
 /** The way to a document's file, as the case carries it, where it can be opened. */
 function toFile({ facts, gone, published }: Reading, sha256: string): ViewPart {
