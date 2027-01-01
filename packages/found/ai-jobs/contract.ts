@@ -40,15 +40,12 @@ export type JobName =
 export const JOBS_OFFERED: readonly JobName[] = JOBS_OFFEREDImpl;
 
 /** The rules that an AI is told, whole, with the lines that say what kind of step this is. `short` is for a question on what
- *  came out of an answer, which needs few of them. Which rules a step tells is their holder's. */
+ *  came out of an answer, which needs few of them: no job asks one today. Which rules a step tells is their holder's. */
 export type RulesTold = { readonly work: string; readonly short: string };
 /** What every job is handed: the rules, and the caller's SHA-256 of a text, in hex. */
 export type Handed = {
   readonly rules: RulesTold;
   readonly digest: (text: string) => string;
-  /** Whether an AI is shown once what came out of its recipe. A setting of the model that is asked: on where it isn't there, and
-   *  `false` only for a model that a test has shown to gain nothing by it. */
-  readonly showsWhatCameOut?: false;
 };
 /** A document by the caller's own id, which an AI is never told. No two of a job have the same. The AI is given all of `text`:
  *  one that was cut short isn't handed in. Documents are handed in in an order of the record's own, and not in that in which an
@@ -330,74 +327,135 @@ export type TableRow = { readonly id: string; readonly cells: readonly string[] 
 /** What is taken of each group, or of all rows kept: the numbers of a column added up, how many rows there are, the row with the
  *  earliest or the latest day in a column, every row as it stands, or each different cell of a column once. */
 export type Take = "sum" | "count" | "first" | "last" | "list" | "names";
-/** What the program did for a recipe besides `found/calc`'s calculations, so that no recipe of `found/calc` says it. A caller that
- *  proposes one says what is missing, and proposes none that comes out otherwise than `came`. `rows_unnamed`: no column has a
- *  cell of its own for each row, by which a recipe could keep the same rows. `first_or_last`: the row of the first or last day.
- *  `order_by_letters`: an order by a column of words. `names_once`: each different cell of a column once. */
-export type DoneApart = "rows_unnamed" | "first_or_last" | "order_by_letters" | "names_once";
-/** The five parts of a recipe, beside its rows. */
-export type RecipePart = "group" | "take" | "of" | "sort" | "order";
-/** A recipe but for its rows. Columns are told by their place, from 0. `group`, `of`, `sort` and `order` are `null` where there
- *  is none. `sort`: a column, or what was worked out. */
+export type ConditionTest = "is" | "is_not" | "one_of" | "less" | "at_most" | "more" | "at_least" | "between";
+/** A condition on a row's cell in a column, told by its place from 0. `one_of` has one value or more, `between` two, both included
+ *  and the smaller first, every other test one. A day is YYYY-MM-DD, a number has no sign but its minus and its point, and a word is
+ *  the cell's own. A word that no cell of the column has is the AI's. An empty cell meets `is_empty` and no other. */
+export type RowCondition = { readonly column: number } & (
+  | { readonly test: ConditionTest; readonly values: readonly (string | AiWords)[] }
+  | { readonly test: "is_empty" | "is_filled" }
+  /** An AI reads each different cell in question and keeps or leaves it, by what these words look for (`TableRecipe.read`). */
+  | { readonly test: "read"; readonly looksFor: AiWords }
+);
+/** A limit on a sum or a count itself, once it is worked out. */
+export type ResultLimit = {
+  readonly test: Exclude<ConditionTest, "is_not" | "one_of">;
+  readonly values: readonly string[];
+};
+/** The parts of a recipe that an AI answers. `cant`: what no column tells. */
+export type RecipePart = "cant" | "always" | "any" | "group" | "of" | "take" | "limit" | "sort" | "order" | "most";
+/** A recipe. Columns are told by their place, from 0. `group`, `of`, `limit`, `sort`, `order` and `most` are `null` where there is
+ *  none. `sort`: a column, or what was worked out. */
 export type ProposedRecipe = {
+  /** A kept row meets all of `always` and, where there is an "or", all of at least one list of `any`. */
+  readonly always: readonly RowCondition[];
+  readonly any: readonly (readonly RowCondition[])[];
   readonly group: number | null;
   readonly take: Take;
   readonly of: number | null;
+  readonly limit: ResultLimit | null;
   readonly sort: number | "result" | null;
   readonly order: "up" | "down" | null;
+  /** How many are given at most, from the top, with all that share the last place. */
+  readonly most: number | null;
 };
+/** What the program did for a recipe besides `found/calc`'s calculations, so that no recipe of `found/calc` says it. A caller that
+ *  proposes one says what is missing, and proposes none that comes out otherwise than `came`. `first_or_last`: the row of the first
+ *  or last day. `order_by_letters`: an order by a column of words. `names_once`: each different cell of a column once.
+ *  `rows_joined`: conditions joined by "or". `cells_empty`: whether a cell is empty. `first_few`: only so many from the top. */
+export type DoneApart =
+  "first_or_last" | "order_by_letters" | "names_once" | "rows_joined" | "cells_empty" | "first_few";
 /** What came out of a recipe, all of it calculated by the program from the table's cells: a figure as "$1,250.50", one for each
  *  group with the group's own cell, rows by the caller's ids, or each different cell of a column. Rows of the same first or last
- *  day are all there. All are in the table's order where the recipe has none. */
-export type CameOut =
+ *  day are all there. All are in the table's order where the recipe has none, and those without a cell to go by stand last.
+ *
+ *  `isWhole`: `false` where a cell that it hangs on isn't there or isn't read (`TableRecipe.passed`, but for an empty cell in a
+ *  condition, which surely doesn't meet it), or where a name is written in two ways (`TableRecipe.alike`). A figure is then not
+ *  shown as the whole, nor a list as all there is. */
+export type CameOut = { readonly isWhole: boolean } & (
   | { readonly is: "figure"; readonly figure: string }
   | { readonly is: "groups"; readonly groups: readonly { readonly cell: string; readonly figure: string }[] }
   | { readonly is: "rows"; readonly rows: readonly string[] }
   /** Each as the first row kept that has it writes it, with how many rows kept have it. One day written in two ways is one. An
-   *  empty cell is none. "Acme" and "ACME" are two, and nothing here says that they may be one. */
-  | { readonly is: "names"; readonly names: readonly { readonly cell: string; readonly rows: number }[] };
-/** Why nothing came out of a recipe. `not_answered`: a part of it or a row has no usable answer, or the table has no row.
- *  `at_fault`: code finds a fault in it. `amount_unread`, `day_unread`: a cell of the column that is taken isn't written as a
- *  number, or as a day. `order_unread`: the cells that the order goes by can't be put in one. `order_not_of_groups`: groups are to
- *  be in the order of a column that isn't their own. `not_calculated`: `found/calc` made no exact figure of it. */
+   *  empty cell is none. "Acme" and "ACME" are two. */
+  | { readonly is: "names"; readonly names: readonly { readonly cell: string; readonly rows: number }[] }
+);
+/** Why nothing came out of a recipe. `not_answered`: a part of it has no usable answer, or the table has no row that counts.
+ *  `no_column_tells`: the AI says that the table can't answer (`TableRecipe.cant`). `at_fault`: code finds a fault in it.
+ *  `names_unread`: a name that had to be read has no answer. `too_much_to_read`: there are too many of them. `amount_unread`, `day_unread`: no cell of the column that is taken is
+ *  read as a number, or as a day, in the whole table or in the rows kept. `units_mixed`: some of the amounts to be added or put in
+ *  order have "$" and others don't. `order_unread`: the cells that the order goes by can't be put in one. `order_not_of_groups`:
+ *  groups are to be in the order of a column that isn't their own. `not_calculated`: `found/calc` made no exact figure of it. */
 export type NotCarried =
   | "not_answered"
+  | "no_column_tells"
   | "at_fault"
+  | "names_unread"
+  | "too_much_to_read"
   | "amount_unread"
   | "day_unread"
+  | "units_mixed"
   | "order_unread"
   | "order_not_of_groups"
   | "not_calculated";
+/** A row that isn't in what came out though it may belong there, with the first column on which that hangs: of a condition, of
+ *  what is taken, or of the order where only the first few are given. Its cell there is empty, or isn't read as what is needed. */
+export type PassedOver = { readonly row: string; readonly column: number; readonly why: "empty" | "unread" };
+/** A column of days that a recipe goes by, in its conditions, its groups, its first or last or its order. */
+export type DaysGoneBy = {
+  readonly column: number;
+  /** Its earliest and its latest cell, of all rows that count, as they are written. */
+  readonly span: readonly [string, string];
+  /** Its cell in each row that what came out is made of, in the table's order, so that it can be shown beside that row. */
+  readonly cells: readonly { readonly row: string; readonly cell: string }[];
+};
 /** A recipe that an AI proposes for a member's question, and what the program made by it. */
 export type TableRecipe = {
-  /** Every row, in the table's order, and whether the recipe keeps it. */
-  readonly rows: readonly ({ readonly row: string; readonly keeps: boolean | null } & Part)[];
-  /** `null` where one of its parts has no usable answer. */
+  /** What no column of the table tells, in the AI's words: then there is no recipe, and nothing was worked out. */
+  readonly cant: AiWords | null;
+  /** Every row, in the table's order, and what the program made of it by the recipe's conditions: no AI saw the rows. `null` where
+   *  there is no recipe, for a line that only adds up others, and where it can't be told. */
+  readonly rows: readonly { readonly row: string; readonly keeps: boolean | null }[];
+  /** `null` where one of its parts has no usable answer. A part that changes nothing beside the others is `null` in it, as an
+   *  order of one figure is. */
   readonly recipe: ProposedRecipe | null;
   readonly parts: { readonly [part in RecipePart]: Part };
-  /** `null` where the recipe has a fault, or where the program can't carry it out, as where a cell to be added isn't written as a
-   *  plain number or an amount in dollars. Such a recipe isn't one to propose. Where it keeps no row, that is what came out:
-   *  no rows, no groups, no names, or a count or a sum of nothing. */
+  /** `null` where the recipe has a fault, or where the program can't carry it out. Such a recipe isn't one to propose. Where it
+   *  keeps no row, that is what came out: no rows, no groups, no names, or a count or a sum of nothing. */
   readonly came: CameOut | null;
   /** Why `came` is `null`, and `null` where it isn't. */
   readonly notCarried: NotCarried | null;
   readonly apart: readonly DoneApart[];
-  /** What the AI, shown what came out, said of whether it answers the question. `false`: it said no, and gave no change that can
-   *  be read and carried out whole, so that `came` is what it said no to. `null` where it wasn't shown (as with
-   *  `Handed.showsWhatCameOut` off) or didn't say, and where it changed the recipe, for what came out then it isn't shown. */
-  readonly stands: boolean | null;
   /** Rows counted in `came` whose number in `column` is the sum of the numbers of the rows `of`, every one of them counted too, as
-   *  a line "Total" kept with all that it sums up is. A fact of the table: it says nothing of whether the recipe is right. A sum of
-   *  rows that don't stand right above it isn't seen, unless it is as much as all the others counted. */
+   *  that of a row "All" beside its parts is. A fact of the table: it says nothing of whether the recipe is right. Seen is only a
+   *  sum of the rows since the last that added up, of those right above that share a cell with it, or of such sums, and in a sum
+   *  one that is as much as all the others counted. */
   readonly twice: readonly { readonly row: string; readonly column: number; readonly of: readonly string[] }[];
-  /** Rows, kept or not, whose cell in the column that is taken may be a number or a day and is written in a form that the program
-   *  doesn't read, as "€5" and "(500)" are. Where one isn't kept, a member is told that `came` is without it. */
-  readonly unread: readonly string[];
+  /** In the table's order. Also told where nothing came out since no cell of the rows kept is read. */
+  readonly passed: readonly PassedOver[];
+  /** Lines that only add up others, left out before anything else. */
+  readonly sums: readonly string[];
+  /** Each column that was read, for each thing looked for: every cell asked about, whether it was kept (`null`: no usable answer),
+   *  and how many rows have it. */
+  readonly read: readonly {
+    readonly column: number;
+    readonly looksFor: AiWords;
+    readonly cells: readonly { readonly cell: string; readonly keeps: boolean | null; readonly rows: number }[];
+  }[];
+  /** Words of a condition that no cell of the column has. */
+  readonly absent: readonly { readonly column: number; readonly words: AiWords }[];
+  /** Cells that differ only by capitals, spaces, accents, periods, commas or apostrophes and were taken for different ones: of a
+   *  condition one that it names and others that it doesn't, or those of the column of groups or of names. */
+  readonly alike: readonly { readonly column: number; readonly cells: readonly string[] }[];
+  /** How many are given of how many, where only the first few are. */
+  readonly cut: { readonly shown: number; readonly of: number } | null;
+  /** Each column of days that it goes by, where something came out. */
+  readonly days: readonly DaysGoneBy[];
 };
 /** Asks for the recipe by which a program answers a member's question from a table: which rows are kept and what is done with
- *  them. The program carries it out and, unless `Handed.showsWhatCameOut` is off, shows the AI once what came out, beside the
- *  question; it then keeps its recipe or changes it. A row with fewer cells than there are headings has empty ones. Without a question, with two
- *  rows of one id, or with a row of more cells than headings it throws. */
+ *  them. The AI is told the title and what each column holds, and not the rows; the program carries the recipe out. A row with
+ *  fewer cells than there are headings has empty ones. Without a question, with two rows of one id, or with a row of more cells than
+ *  headings it throws. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export const tableRecipe: (

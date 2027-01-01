@@ -29,16 +29,16 @@ type Part = {
 };
 /** Rows that a line below them may add up, all of them together, with what it is held against. */
 class Run {
-  readonly rows: string[] = [];
+  readonly rows: Row[] = [];
   private readonly parts: readonly Part[];
   constructor(columns: number) {
     this.parts = Array.from({ length: columns }, () => ({
       ...{ sum: null, amounts: 0, filled: 0, hasUnread: false, same: null },
     }));
   }
-  add({ id, cells }: Row): void {
+  add(row: Row): void {
     for (const [at, part] of this.parts.entries()) {
-      const { text, amount, isNo } = cells[at] ?? { ...NO_CELL, isNo: { number: true } };
+      const { text, amount, isNo } = row.cells[at] ?? { ...NO_CELL, isNo: { number: true } };
       part.same = text !== "" && (this.rows.length === 0 || part.same === text) ? text : null;
       if (text !== "") part.filled += 1;
       if (amount !== null) {
@@ -46,7 +46,7 @@ class Run {
         part.amounts += 1;
       } else if (!isNo.number) part.hasUnread = true;
     }
-    this.rows.push(id);
+    this.rows.push(row);
   }
   /** Whether a number is the sum of all of them, two or more. Nothing is told by a 0. */
   comesTo(at: number, amount: Decimal): boolean {
@@ -56,6 +56,10 @@ class Run {
   }
   allHave(at: number, text: string): boolean {
     return this.parts[at]?.same === text;
+  }
+  /** Those that have a number here. */
+  added(at: number): readonly string[] {
+    return this.rows.flatMap(({ id, cells }) => (cells[at]?.amount ? [id] : []));
   }
   /** Whether more than half of them have something here. */
   mostlyHave(at: number): boolean {
@@ -110,7 +114,7 @@ export function sumLinesOf({ columns, rows }: Table): SumLines {
     const by = whole === undefined ? addedUp : [whole, ...addedUp];
     for (const [at, { letter }] of columns.entries()) {
       const run = by.find((one) => comesTo(one, at));
-      if (run !== undefined) totals.push({ row: row.id, letter, of: [...run.rows] });
+      if (run !== undefined) totals.push({ row: row.id, letter, of: run.added(at) });
     }
     const isLine = whole !== undefined || (hasWord && said.length === 0 && cells.some((_, at) => isNumber(at)));
     const isOfSums = by[0] === sums || by[0] === sumLines;

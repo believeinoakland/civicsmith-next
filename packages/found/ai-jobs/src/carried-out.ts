@@ -1,55 +1,60 @@
-// Carries out a recipe that an AI proposed for a table, by `found/calc`: it chooses the rows, puts them together, counts, adds
-// up, and puts in order by a number or a day. Three things its grammar hasn't, by design, and they are done here: the row of the
-// earliest or the latest day, which is the top one of the rows in order, an order by the letters of words, and each name once.
+// Carries out a recipe that an AI proposed for a table. The lines that only add up others are left out first, then the conditions
+// keep rows, and last something is taken of these, limited, put in order and cut to the first few. Every figure is one that
+// `found/calc` made, and numbers are compared by it. What its grammar hasn't, by design, is done here and told (`apart`). It knows
+// no question, no AI and no caller's id, so that the same recipe can be carried out again with another column.
 
-import {
-  addDecimals,
-  compareDecimals,
-  evaluate,
-  type Recipe,
-  type Step,
-  type TableField,
-} from "@civicsmith/found-calc";
-import type { NotCarried, Take } from "../contract.ts";
-import { beneath, type Cell, mayHaveOwnOrder, type Table, type Total } from "./table.ts";
+import { addDecimals, compareDecimals, type Decimal, evaluate, parseDecimal } from "@civicsmith/found-calc";
+import type { CameOut, DoneApart, NotCarried, PassedOver, TableRecipe, Take } from "../contract.ts";
+import { type ColumnFacts, columnsOf } from "./columns.ts";
+import { type Condition, Conditions, isWithin, type Limit, listed, type NameKept } from "./conditions.ts";
+import { type SumLines, sumLinesOf } from "./sum-lines.ts";
+import { type Cell, mayHaveOwnOrder, type Row, type Table, type Total } from "./table.ts";
 
-/** The parts of a recipe but for its rows, a column by its letter. */
-export type Parts = {
+/** A table with what a recipe needs of it. */
+export type Ready = {
+  readonly table: Table;
+  readonly sums: SumLines;
+  /** The rows that count: all but the lines that only add up others. */
+  readonly rows: readonly Row[];
+  readonly columns: readonly ColumnFacts[];
+  readonly conditions: Conditions;
+};
+export function readyOf(table: Table): Ready {
+  const sums = sumLinesOf(table);
+  const columns = columnsOf(table, sums.lines);
+  const rows = table.rows.filter(({ id }) => !sums.lines.has(id));
+  return { table, sums, rows, columns, conditions: new Conditions(columns) };
+}
+
+/** A recipe with each column by its letter. What changes nothing beside the other parts is `"none"` in it. */
+export type Recipe = {
+  readonly always: readonly Condition[];
+  readonly any: readonly (readonly Condition[])[];
   readonly group: string;
   readonly take: Take;
   readonly of: string;
+  readonly limit: Limit | "none";
   readonly sort: string;
   readonly order: "up" | "down" | "none";
+  readonly most: number | "none";
 };
-/** What came out, the rows by their numbers. A group is named by its first row, and so is a name, beside how many rows have it. */
-export type Out =
-  | { readonly is: "figure"; readonly figure: string }
-  | { readonly is: "groups"; readonly groups: readonly { readonly row: string; readonly figure: string }[] }
-  | { readonly is: "rows"; readonly rows: readonly string[] }
-  | { readonly is: "names"; readonly names: readonly { readonly row: string; readonly rows: number }[] };
+/** One thing that came out: a row, a group or a name by its first row, with the rows that it is made of. */
+export type Line = { readonly row: string; readonly rows: readonly string[]; readonly figure: string | null };
+export type Worked = {
+  /** Of every row that counts, whether the conditions keep it, `null` where that can't be told. */
+  readonly keeps: ReadonlyMap<string, boolean | null>;
+  /** One figure is one line. */
+  readonly came: { readonly is: CameOut["is"]; readonly isWhole: boolean; readonly lines: readonly Line[] } | null;
+  readonly notCarried: NotCarried | null;
+  readonly passed: readonly (Pick<PassedOver, "row" | "why"> & { readonly column: string })[];
+  readonly cut: TableRecipe["cut"];
+  readonly alike: readonly { readonly column: string; readonly cells: readonly string[] }[];
+  readonly apart: readonly DoneApart[];
+  readonly twice: readonly Total[];
+};
 
-/** What a calculation may read and make: many times what the largest table of a job needs, an order by days most of all. */
-const CELLS = 1_000_000;
-/** By what the cells of a column are put in order among some rows: by their letters where none is a day or a number. `null` where
- *  some are and others not, or where one may be in a form that isn't read, and `found/calc` could say nothing of their order. */
-export function orderedBy(
-  { cellOf }: Table,
-  letter: string,
-  rows: readonly string[],
-): "day" | "amount" | "letters" | null {
-  const cells = rows.map((id) => cellOf(id, letter));
-  const filled = cells.filter(({ text }) => text !== "");
-  if (filled.every(({ day, amount }) => day === null && amount === null))
-    return filled.some(mayHaveOwnOrder) ? null : "letters";
-  if (filled.length < cells.length) return null;
-  return cells.every(({ day }) => day !== null)
-    ? "day"
-    : cells.every(({ amount }) => amount !== null)
-      ? "amount"
-      : null;
-}
-const inLetters = ({ text }: Cell): string => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-
+/** What a calculation may read and make: many times what the largest table of a job needs. */
+const CELLS = 20_000_000;
 const inThousands = (digits: string): string => digits.replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ",");
 const isFields = (value: unknown): value is { readonly [name: string]: unknown } =>
   typeof value === "object" && value !== null;
@@ -61,184 +66,273 @@ function shownFigure(value: unknown): string | null {
   if (value.unit !== undefined || (value.currency !== undefined && value.currency !== "USD")) return null;
   return `${value.sign === "-" ? "-" : ""}${value.currency === "USD" ? "$" : ""}${inThousands(value.value)}`;
 }
+const amountOf = (figure: string | null): Decimal | null => parseDecimal((figure ?? "").replace(/[$,]/g, ""));
+/** The sum of a column, or the count, for the rows of each line, or `null` where one of them can't be made. */
+function withFigures({ cellOf }: Table, lines: readonly Line[], take: "sum" | "count", of: string) {
+  // A group goes by its first row's number, so that no cell's words are read by a calculation.
+  const rows = lines.flatMap(({ row, rows }) =>
+    rows.map((id) => ({ group: row, by: take === "sum" ? cellOf(id, of).text : null })),
+  );
+  const measure = take === "sum" ? ({ op: "sum", field: "by" } as const) : ({ op: "count" } as const);
+  const done = evaluate(
+    {
+      ...{ method: "bio-calc/2", inputs: [{ name: "table", kind: "table" }], output: "made" },
+      steps: [{ op: "group", as: "made", from: "table", by: ["group"], measure }],
+    },
+    {
+      table: {
+        fields: [
+          { name: "group", type: "string" },
+          { name: "by", type: "number", locale: "en-US" },
+        ],
+        rows,
+      },
+    },
+    { cells: CELLS },
+  );
+  if (!done.ok || done.undeterminedRows > 0 || typeof done.result === "string") return null;
+  if (!("rows" in done.result) || typeof done.result.rows === "function") return null;
+  const made = new Map(done.result.rows.map((one) => [String(one.group), shownFigure(one[take])] as const));
+  const all = lines.map((one): Line => ({ ...one, figure: made.get(one.row) ?? null }));
+  return all.every(({ figure }) => figure !== null) ? all : null;
+}
 
-/** What puts rows together: equal cells, and equal days however they are written. */
-function sameOf({ cellOf }: Table, group: string, row: string): string {
-  if (group === "none") return "";
-  const { text, day } = cellOf(row, group);
-  return day ?? text;
+/** What puts rows together: equal cells, and equal days however they are written. An accent may be written as a sign of its own,
+ *  which looks the same. */
+export const sameOf = ({ text, day }: Cell): string => day ?? text.normalize("NFC");
+/** Whether some of these amounts have "$" and others don't. */
+const areMixed = (cells: readonly Cell[]): boolean =>
+  new Set(cells.flatMap(({ text, amount }) => (amount === null ? [] : [text.includes("$")]))).size > 1;
+/** By what cells are put in order: by the form that at least half of them have, or by their letters where none has one. `null`
+ *  where that can't be told, or where one may be an amount or a day in a form that isn't read. */
+function orderedBy(cells: readonly Cell[]): "day" | "amount" | "letters" | null {
+  const filled = cells.filter(({ text }) => text !== "");
+  const many = (form: "day" | "amount"): number => filled.filter((one) => one[form] !== null).length;
+  const [days, amounts] = [many("day"), many("amount")];
+  if (days + amounts === 0) return filled.some(mayHaveOwnOrder) ? null : "letters";
+  return 2 * days >= filled.length ? "day" : 2 * amounts >= filled.length ? "amount" : null;
 }
-/** What comes out where no row is kept, which may be the right answer. */
-function ofNone({ rows, cellOf }: Table, { group, take, of }: Parts): Out | NotCarried {
-  if (take !== "sum" && take !== "count") return { is: "rows", rows: [] };
-  if (group !== "none") return { is: "groups", groups: [] };
-  if (take === "count") return { is: "figure", figure: "0" };
-  const read = rows.map(({ id }) => cellOf(id, of)).filter(({ amount }) => amount !== null);
-  // Nothing in the column shows of what kind its "0" is.
-  if (read.length === 0) return "amount_unread";
-  return { is: "figure", figure: read.some(({ text }) => text.includes("$")) ? "$0" : "0" };
+type Key = string | Decimal | null;
+const inLetters = ({ text }: Cell): string => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+/** What can't be compared comes last, whichever way the order goes. */
+function compareKeys(one: Key, other: Key, sign: number): number {
+  if (one === null || other === null) return one === other ? 0 : one === null ? 1 : -1;
+  if (typeof one === "string" || typeof other === "string") return one === other ? 0 : one < other ? -sign : sign;
+  return compareDecimals(one, other) * sign;
 }
-/** The rows counted whose number in a column is the sum of the numbers of others, all of them counted too, in one group. A sum that
- *  is made of sums which aren't counted themselves is told by the rows of those. `sumRows` are those that likely sum up others, and
- *  of a count of rows only these are told. */
-export function countedTwice(
-  table: Table,
-  { totals, sumRows }: { readonly totals: readonly Total[]; readonly sumRows: ReadonlySet<string> },
-  keeps: readonly string[],
-  { group, take, of }: Parts,
-): readonly { readonly row: string; readonly letter: string; readonly of: readonly string[] }[] {
-  if (take !== "sum" && take !== "count") return [];
-  /** Whether a row's number is that of these, each once. Two sums may hold one row, which then stands in both. */
-  const isSumOf = (row: string, letter: string, rows: readonly string[]): boolean => {
-    const own = table.cellOf(row, letter).amount;
-    const [first, ...more] = rows.flatMap((one) => table.cellOf(one, letter).amount ?? []);
-    if (own === null || own.n === 0n || first === undefined || more.length === 0) return false;
-    return more.length === rows.length - 1 && compareDecimals(more.reduce(addDecimals, first), own) === 0;
+
+const isWord = ({ text, day, amount }: Cell): boolean => text !== "" && day === null && amount === null;
+/** Sets of cells of one column that may be one name, written in two ways. `isApart`: whether the recipe took them for different. */
+const lookAlike = (cells: readonly Cell[], isApart: (some: readonly Cell[]) => boolean) => {
+  const sets = new Map<string, Cell[]>();
+  for (const cell of cells.filter(isWord)) {
+    const name = inLetters(cell).replace(/[\s.,'’‘]/g, "");
+    if (name !== "") sets.set(name, [...(sets.get(name) ?? []), cell]);
+  }
+  return [...sets.values()].filter(isApart).map((some) => some.map(({ text }) => text));
+};
+function alikeIn({ table, columns }: Ready, { always, any, group, take, of }: Recipe, kept: readonly string[]) {
+  const named = [...always, ...any.flat()].filter(({ test }) => ["is", "is not", "is one of"].includes(test));
+  const byCondition = columns.flatMap(({ letter, different }) => {
+    const words = new Set(named.flatMap(({ column, value }) => (column === letter ? listed(value) : [])));
+    const isApart = (some: readonly Cell[]): boolean =>
+      some.some(({ text }) => words.has(text)) && !some.every(({ text }) => words.has(text));
+    return lookAlike(different, isApart).map((cells) => ({ column: letter, cells }));
+  });
+  const column = take === "names" ? of : group;
+  const once = new Map(kept.map((id) => table.cellOf(id, column)).map((cell) => [sameOf(cell), cell] as const));
+  const byGroup = lookAlike([...once.values()], ({ length }) => length > 1).map((cells) => ({ column, cells }));
+  return [...new Map([...byCondition, ...byGroup].map((one) => [JSON.stringify(one), one] as const)).values()];
+}
+
+/** The rows counted whose number is the sum of the numbers of others, all of them counted too, in one group. A sum made of sums
+ *  that aren't counted themselves is told by the rows of those. */
+function countedTwice({ table, sums }: Ready, lines: readonly Line[], { take, of }: Recipe): readonly Total[] {
+  const keyOf = (row: string, letter: string): string => `${row} ${letter}`;
+  const byCell = new Map(sums.totals.map((one) => [keyOf(one.row, one.letter), one] as const));
+  const letters = take === "sum" ? [of] : table.columns.map(({ letter }) => letter);
+  const added = (rows: readonly string[], letter: string): Decimal | null => {
+    const [first, ...more] = rows.flatMap((id) => table.cellOf(id, letter).amount ?? []);
+    return first === undefined ? null : more.reduce(addDecimals, first);
   };
-  return keeps.flatMap((row) => {
-    const beside = keeps.filter((one) => one !== row && sameOf(table, group, one) === sameOf(table, group, row));
-    const among = new Set(beside);
-    for (const one of totals) {
-      if (one.row !== row || !(take === "sum" ? one.letter === of : sumRows.has(row))) continue;
-      const { rows, lacks } = beneath(totals, one, among);
-      const all = beside.filter((id) => rows.includes(id));
-      if (lacks.length === 0 && isSumOf(row, one.letter, all)) return [{ row, letter: one.letter, of: all }];
-    }
-    // One that is as much as all the others together, wherever it stands.
-    return take === "sum" && isSumOf(row, of, beside) ? [{ row, letter: of, of: beside }] : [];
+  const isSum = (row: string, letter: string, rows: readonly string[]): boolean => {
+    const [own, sum] = [table.cellOf(row, letter).amount, added(rows, letter)];
+    // Two sums may hold one row, which then stands in both.
+    return own !== null && own.n !== 0n && rows.length > 1 && sum !== null && compareDecimals(own, sum) === 0;
+  };
+  return lines.flatMap(({ rows }) => {
+    const among = new Set(rows);
+    /** Which of the rows counted a sum adds up, or none where it adds up another too. */
+    const partsOf = (total: Total): readonly string[] => {
+      const [found, by] = [new Set<string>(), new Set([total])];
+      // What is put in while it is gone through is gone through too, and once.
+      for (const one of by)
+        for (const row of one.of) {
+          const inner = byCell.get(keyOf(row, total.letter));
+          if (among.has(row)) found.add(row);
+          else if (inner !== undefined) by.add(inner);
+          else return [];
+        }
+      return rows.filter((id) => found.has(id));
+    };
+    const all = take === "sum" ? added(rows, of) : null;
+    return rows.flatMap((row) => {
+      for (const letter of letters) {
+        const total = byCell.get(keyOf(row, letter));
+        const parts = total === undefined ? [] : partsOf(total);
+        if (isSum(row, letter, parts)) return [{ row, letter, of: parts }];
+      }
+      // One that is as much as all the others together, wherever it stands.
+      const own = table.cellOf(row, of).amount;
+      if (all === null || own === null || compareDecimals(addDecimals(own, own), all) !== 0) return [];
+      const others = rows.filter((id) => id !== row);
+      return isSum(row, of, others) ? [{ row, letter: of, of: others }] : [];
+    });
   });
 }
 
-/** Each different cell of a column once, by the first row kept that has it. An empty cell is no name. */
-function namesOnce(table: Table, keeps: readonly string[], { of, sort, order }: Parts): Out | NotCarried {
-  const found = new Map<string, { readonly row: string; rows: number }>();
-  for (const row of keeps) {
-    if (table.cellOf(row, of).text === "") continue;
-    // An accent may be written as a sign of its own, which looks the same.
-    const same = sameOf(table, of, row).normalize("NFC");
-    const own = found.get(same) ?? { row, rows: 0 };
-    own.rows += 1;
-    found.set(same, own);
+/** What comes out of a recipe, or why nothing does. `names`: what an AI said of each name that it was to read, or `null` where one
+ *  of these has no answer. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+export function outOf(ready: Ready, recipe: Recipe, names: NameKept | null): Worked {
+  const { rows, conditions } = ready;
+  const { cellOf } = ready.table;
+  const { always, any, group, take, of, limit, sort, order, most } = recipe;
+  const all = [...always, ...any.flat()];
+  const keeps = new Map<string, boolean | null>();
+  const passed = new Map<string, { readonly column: string; readonly why: PassedOver["why"] }>();
+  const keeper = conditions.keeper(always, any, names ?? undefined);
+  for (const row of rows) {
+    const one = keeper(row);
+    keeps.set(row.id, one.keeps);
+    if (one.passed !== null) passed.set(row.id, one.passed);
   }
-  const byRow = new Map([...found.values()].map((one) => [one.row, one] as const));
-  // Their first rows are put in order as a list of rows is.
-  const out = carriedOut(table, [...byRow.keys()], { group: "none", take: "list", of: "none", sort, order });
-  if (typeof out === "string" || out.is !== "rows") return out;
-  return { is: "names", names: out.rows.flatMap((row) => byRow.get(row) ?? []) };
+  const kept = rows.flatMap(({ id }) => (keeps.get(id) === true ? [id] : []));
+  const alike = alikeIn(ready, recipe, kept);
+  let isWhole = alike.length === 0 && ![...passed.values()].some(({ why }) => why === "unread");
+  const pass = (row: string, column: string): void => {
+    passed.set(row, { column, why: cellOf(row, column).text === "" ? "empty" : "unread" });
+    isWhole = false;
+  };
+  const worked = (over: Partial<Worked>): Worked => ({
+    ...{ keeps, came: null, notCarried: null, cut: null, alike, apart: [], twice: [] },
+    passed: rows.flatMap(({ id }) => {
+      const one = passed.get(id);
+      return one === undefined ? [] : [{ row: id, ...one }];
+    }),
+    ...over,
+  });
+  const nothing = (notCarried: NotCarried): Worked => worked({ notCarried });
+  if (names === null && all.some(({ test }) => test === "read"))
+    return worked({ notCarried: "names_unread", passed: [] });
+
+  // The cells that are taken.
+  const form = take === "sum" ? "amount" : take === "first" || take === "last" ? "day" : null;
+  const isRead = (id: string): boolean => form === null || cellOf(id, of)[form] !== null;
+  const used = kept.filter(isRead);
+  for (const id of kept) if (!isRead(id)) pass(id, of);
+  // No figure is made of nothing where there were rows to make it of.
+  if (form !== null && (!rows.some(({ id }) => isRead(id)) || (used.length === 0 && kept.length > 0)))
+    return nothing(form === "amount" ? "amount_unread" : "day_unread");
+  if (take === "sum" && areMixed(used.map((id) => cellOf(id, of)))) return nothing("units_mixed");
+
+  // What is taken of them, a line for each group, row or name.
+  const together = (ids: readonly string[], letter: string): readonly Line[] => {
+    const sets = new Map<string, [string, ...string[]]>();
+    for (const id of ids) {
+      const same = letter === "none" ? "" : sameOf(cellOf(id, letter));
+      const own = sets.get(same);
+      if (own === undefined) sets.set(same, [id]);
+      else own.push(id);
+    }
+    return [...sets.values()].map((some) => ({ row: some[0], rows: some, figure: null }));
+  };
+  const groups = together(used, group);
+  const isMeasured = take === "sum" || take === "count";
+  let lines: readonly Line[];
+  if (isMeasured) {
+    if (group !== "none" && !["none", "result", group].includes(sort)) return nothing("order_not_of_groups");
+    const made = groups.length === 0 ? [] : withFigures(ready.table, groups, take, of);
+    if (made === null) return nothing("not_calculated");
+    lines = made.filter(({ figure }) => {
+      const amount = amountOf(figure);
+      return limit === "none" || (amount !== null && isWithin(limit, amount));
+    });
+    if (group === "none" && made.length === 0) {
+      const isOfDollars = take === "sum" && rows.some(({ id }) => isRead(id) && cellOf(id, of).text.includes("$"));
+      lines = [{ row: "", rows: [], figure: isOfDollars ? "$0" : "0" }];
+    }
+  } else if (take === "names")
+    lines = together(
+      kept.filter((id) => cellOf(id, of).text !== ""),
+      of,
+    );
+  else {
+    // Two rows of the first or the last day are both it: the program doesn't choose between them.
+    const ends = groups.flatMap(({ rows: some }) => {
+      const days = some.map((id) => cellOf(id, of).day ?? "").sort();
+      const end = take === "first" ? days[0] : days.at(-1);
+      return form === null ? some : some.filter((id) => cellOf(id, of).day === end);
+    });
+    const own = new Set(ends);
+    lines = used.filter((id) => own.has(id)).map((row) => ({ row, rows: [row], figure: null }));
+  }
+
+  // Their order, and the first few.
+  const apart: DoneApart[] = [
+    ...(any.length > 1 ? (["rows_joined"] as const) : []),
+    ...(all.some(({ test }) => test === "is empty" || test === "isn't empty") ? (["cells_empty"] as const) : []),
+    ...(form === "day" ? (["first_or_last"] as const) : []),
+    ...(take === "names" ? (["names_once"] as const) : []),
+  ];
+  let cut: TableRecipe["cut"] = null;
+  if (sort !== "none") {
+    const cells = new Map(lines.map(({ row }) => [row, cellOf(row, sort)] as const));
+    const by = sort === "result" ? "amount" : orderedBy([...cells.values()]);
+    if (by === null) return nothing("order_unread");
+    if (by === "amount" && areMixed([...cells.values()])) return nothing("units_mixed");
+    if (by === "letters" && lines.length > 0) apart.push("order_by_letters");
+    const keyOf = ({ row, figure }: Line): Key => {
+      const cell = cells.get(row);
+      if (sort === "result") return amountOf(figure);
+      return cell === undefined ? null : by === "letters" ? inLetters(cell) || null : cell[by];
+    };
+    const sign = order === "down" ? -1 : 1;
+    const ordered = lines
+      .map((line) => ({ line, key: keyOf(line) }))
+      .sort((one, other) => compareKeys(one.key, other.key, sign));
+    lines = ordered.map(({ line }) => line);
+    if (most !== "none") apart.push("first_few");
+    if (most !== "none" && ordered.length > most) {
+      // Of one without a cell to go by nobody can tell whether it is among them.
+      for (const { line, key } of ordered) if (key === null) for (const id of line.rows) pass(id, sort);
+      const known = ordered.filter(({ key }) => key !== null);
+      const last = known[most - 1];
+      const few = known.filter(
+        ({ key }, at) => at < most || last === undefined || compareKeys(key, last.key, sign) === 0,
+      );
+      lines = few.map(({ line }) => line);
+      if (few.length < ordered.length) cut = { shown: few.length, of: ordered.length };
+    }
+  }
+  const is = isMeasured ? (group === "none" ? "figure" : "groups") : take === "names" ? "names" : "rows";
+  const twice = isMeasured ? countedTwice(ready, lines, recipe) : [];
+  return worked({ came: { is, isWhole, lines }, cut, apart, twice });
 }
 
-type Worked = readonly { readonly [name: string]: unknown }[] | string;
-/** What comes out of a recipe for the rows kept, or why a step can't be carried out: first the cells that are taken, then the
- *  order, and last what `found/calc` makes of them. */
-// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
-export function carriedOut(
-  table: Table,
-  keeps: readonly string[],
-  { group, take, of, sort, order }: Parts,
-): Out | NotCarried {
-  if (take === "names") return namesOnce(table, keeps, { group, take, of, sort, order });
-  if (keeps.length === 0) return ofNone(table, { group, take, of, sort, order });
-  const { cellOf } = table;
-  // A group goes by its first row's number, so that no cell's words are read by a calculation.
-  const firsts = new Map<string, string>();
-  const groups = new Map(
-    keeps.map((id) => {
-      const same = sameOf(table, group, id);
-      const first = firsts.get(same) ?? id;
-      firsts.set(same, first);
-      return [id, first] as const;
-    }),
-  );
-  /** The rows of the last of these steps, or its one figure. `by`: the column that they go by. */
-  const worked = (by: string, as: "day" | "amount", steps: readonly Step[]): Worked | null => {
-    const fields: readonly TableField[] = [
-      { name: "row", type: "string" },
-      { name: "group", type: "string" },
-      as === "day" ? { name: "by", type: "date" } : { name: "by", type: "number", locale: "en-US" },
-    ];
-    const rows = table.rows.map(({ id }) => {
-      const { text, day, amount } = cellOf(id, by);
-      return { row: id, group: groups.get(id) ?? null, by: as === "day" ? day : amount === null ? null : text };
-    });
-    const kept: Step = {
-      ...{ op: "select", as: "kept", from: "table" },
-      where: [{ field: "row", test: "in", value: keeps }],
-    };
-    const all: readonly Step[] = [kept, ...steps];
-    const recipe: Recipe = {
-      ...{ method: "bio-calc/2", inputs: [{ name: "table", kind: "table" }], steps: all },
-      output: all.at(-1)?.as ?? "",
-    };
-    const done = evaluate(recipe, { table: { fields, rows } }, { cells: CELLS });
-    if (!done.ok || done.undeterminedRows > 0 || typeof done.result === "string") return null;
-    if (!("rows" in done.result)) return shownFigure(done.result);
-    return typeof done.result.rows === "function" ? null : done.result.rows;
-  };
-  /** These rows in the order of a column, those alike as they stand in the table; or `null`. */
-  const ordered = (rows: readonly string[], letter: string, way: "up" | "down"): readonly string[] | null => {
-    const by = orderedBy(table, letter, keeps);
-    if (by === "letters") {
-      const sign = way === "down" ? -1 : 1;
-      const wordsOf = new Map(rows.map((id) => [id, inLetters(cellOf(id, letter))] as const));
-      return [...rows].sort((one, other) => {
-        const [a, b] = [wordsOf.get(one) ?? "", wordsOf.get(other) ?? ""];
-        // One without words comes last either way.
-        return a === b ? 0 : a === "" ? 1 : b === "" ? -1 : (a < b ? -1 : 1) * sign;
-      });
-    }
-    if (by === null) return null;
-    const step = { op: "sort", as: "ordered", from: "kept", by: "by", order: way === "down" ? "desc" : "asc" } as const;
-    const all = worked(letter, by, [step]);
-    if (all === null || typeof all === "string") return null;
-    const own = new Set(rows);
-    return all.map(({ row }) => String(row)).filter((id) => own.has(id));
-  };
-  const way = order === "down" ? "down" : "up";
-  /** Whether the cells of a column can be put in order at all. */
-  const hasOrder = (letter: string): boolean => orderedBy(table, letter, keeps) !== null;
-
-  if (take === "sum" || take === "count") {
-    const measure = take === "sum" ? ({ op: "sum", field: "by" } as const) : ({ op: "count" } as const);
-    // Each cell added is one that was read as a number.
-    if (take === "sum" && orderedBy(table, of, keeps) !== "amount") return "amount_unread";
-    if (group === "none") {
-      // One figure has no order.
-      const figure = worked(of, "amount", [{ as: "made", from: "kept", ...measure }]);
-      return typeof figure === "string" ? { is: "figure", figure } : "not_calculated";
-    }
-    if (sort !== "none" && sort !== "result" && sort !== group) return "order_not_of_groups";
-    if (sort === group && !hasOrder(group)) return "order_unread";
-    const made = worked(of, "amount", [
-      { op: "group", as: "made", from: "kept", by: ["group"], measure },
-      ...(sort === "result"
-        ? [{ op: "sort", as: "ordered", from: "made", by: take, order: way === "down" ? "desc" : "asc" } as const]
-        : []),
-    ]);
-    if (made === null || typeof made === "string") return "not_calculated";
-    const figures = new Map(made.map((one) => [String(one.group), shownFigure(one[take])] as const));
-    const rows = sort === group ? ordered([...figures.keys()], group, way) : [...figures.keys()];
-    const lines = (rows ?? []).flatMap((row) => {
-      const figure = figures.get(row) ?? null;
-      return figure === null ? [] : [{ row, figure }];
-    });
-    return lines.length < figures.size ? "not_calculated" : { is: "groups", groups: lines };
-  }
-  // Rows have no result to go by: the parts don't go together.
-  if (sort === "result") return "at_fault";
-  if (take !== "list" && orderedBy(table, of, keeps) !== "day") return "day_unread";
-  if (sort !== "none" && !hasOrder(sort)) return "order_unread";
-  let some = keeps;
-  if (take !== "list") {
-    const byDay = ordered(keeps, of, take === "last" ? "down" : "up");
-    if (byDay === null) return "not_calculated";
-    const days = new Map<string, string | null>();
-    for (const id of byDay) {
-      const own = groups.get(id) ?? "";
-      if (!days.has(own)) days.set(own, cellOf(id, of).day);
-    }
-    // Two rows of that day are both it: the program doesn't choose between them.
-    some = keeps.filter((id) => cellOf(id, of).day === days.get(groups.get(id) ?? ""));
-  }
-  const rows = sort === "none" ? some : ordered(some, sort, way);
-  return rows === null ? "not_calculated" : { is: "rows", rows };
+/** The columns of days that a recipe goes by, each with its earliest and its latest cell. One is a column of days where more than
+ *  half of its filled cells are read as days. */
+export function daysOf({ columns }: Ready, { always, any, group, of, sort }: Recipe) {
+  const used = new Set([...[...always, ...any.flat()].map(({ column }) => column), group, of, sort]);
+  return columns.flatMap(({ letter, filled, different }) => {
+    const days = filled.filter(({ day }) => day !== null);
+    if (!used.has(letter) || 2 * days.length <= filled.length) return [];
+    const inOrder = different
+      .filter(({ day }) => day !== null)
+      .sort((one, other) => compareKeys(one.day, other.day, 1));
+    const [first, last] = [inOrder[0], inOrder.at(-1)];
+    return first === undefined || last === undefined
+      ? []
+      : [{ column: letter, span: [first.text, last.text] as const }];
+  });
 }

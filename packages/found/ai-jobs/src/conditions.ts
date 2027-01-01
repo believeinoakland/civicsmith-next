@@ -4,15 +4,23 @@
 
 import { type FormRepair, inLine, type JsonValue, type OwnRead } from "@civicsmith/found-ai-exchange";
 import { compareDecimals, type Decimal } from "@civicsmith/found-calc";
-import type { AiWords } from "../contract.ts";
+import type { ResultLimit, RowCondition } from "../contract.ts";
 import type { ColumnFacts } from "./columns.ts";
 import { type Cell, type Row, tableOf } from "./table.ts";
 
 /** The tests as an AI is told of them, each with its name in a result. */
 const TESTS = {
-  ...{ is: "is", "is not": "is_not", "is one of": "one_of" },
-  ...{ "less than": "less", "at most": "at_most", "more than": "more", "at least": "at_least", between: "between" },
-  ...{ "is empty": "is_empty", "isn't empty": "is_filled", read: "read" },
+  is: "is",
+  "is not": "is_not",
+  "is one of": "one_of",
+  "less than": "less",
+  "at most": "at_most",
+  "more than": "more",
+  "at least": "at_least",
+  between: "between",
+  "is empty": "is_empty",
+  "isn't empty": "is_filled",
+  read: "read",
 } as const;
 export type Test = keyof typeof TESTS;
 type SizeTest = "less than" | "at most" | "more than" | "at least" | "between";
@@ -62,7 +70,7 @@ function written(given: JsonValue): string {
   const signs = [...JSON.stringify(given)];
   return signs.length > LONGEST_WORDS ? `${signs.slice(0, LONGEST_WORDS - 1).join("")}…` : signs.join("");
 }
-const notOffered = (given: JsonValue): Read<never> => ({
+export const notOffered = (given: JsonValue): Read<never> => ({
   ...{ value: null, repairs: [], findings: [{ code: "not_offered", words: written(given) }] },
 });
 const read = <Value extends JsonValue>(value: Value, ...repairs: readonly FormRepair[]): Read<Value> => ({
@@ -164,7 +172,7 @@ const SIZES: { readonly [T in SizeTest | "is"]: (sides: readonly number[]) => bo
   between: ([low = -1, high = 1]) => low >= 0 && high <= 0,
 };
 const isSize = (test: Test): test is SizeTest => test !== "is" && Object.hasOwn(SIZES, test);
-const listed = (value: Condition["value"]): readonly string[] =>
+export const listed = (value: Condition["value"]): readonly string[] =>
   value === null ? [] : typeof value === "string" ? [value] : value;
 /** On which side of a value a cell stands, or `null` where its form doesn't tell. */
 function sideOf({ day, amount }: Pick<Cell, "day" | "amount">, one: Value): number | null {
@@ -205,20 +213,6 @@ const all = (some: readonly Met[]): Met => {
 };
 const oneOf = (some: readonly Met[]): Met =>
   some.find(({ keeps }) => keeps === true) ?? some.find(({ keeps }) => keeps === null) ?? { keeps: false, on: null };
-
-/** A condition as a result has it: a column by its place, a test by the program's name, and the words that are the AI's own. */
-export type Placed = { readonly column: number } & (
-  | {
-      readonly test: Exclude<(typeof TESTS)[Test], "is_empty" | "is_filled" | "read">;
-      readonly values: readonly (string | AiWords)[];
-    }
-  | { readonly test: "is_empty" | "is_filled" }
-  | { readonly test: "read"; readonly looksFor: AiWords }
-);
-export type PlacedLimit = {
-  readonly test: (typeof TESTS)[Limit["test"]];
-  readonly values: readonly string[];
-};
 
 /** Reads and carries out the conditions on these columns. Each of its functions is pure. */
 export class Conditions {
@@ -420,7 +414,7 @@ export class Conditions {
     return column?.valueOf(words)?.is === "word" && !column.has(words);
   }
   /** A condition as a result has it. */
-  placed({ column: letter, test, value }: Condition): Placed {
+  placed({ column: letter, test, value }: Condition): RowCondition {
     const column = this.letters.indexOf(letter);
     if (test === "is empty") return { column, test: "is_empty" };
     if (test === "isn't empty") return { column, test: "is_filled" };
@@ -451,7 +445,7 @@ export const isWithin = ({ test, value }: Limit, amount: Decimal): boolean =>
       .flatMap((text) => sizeOf(text) ?? [])
       .flatMap((one) => sideOf({ day: null, amount }, one) ?? []),
   );
-export const placedLimit = ({ test, value }: Limit): PlacedLimit => ({ test: TESTS[test], values: listed(value) });
+export const placedLimit = ({ test, value }: Limit): ResultLimit => ({ test: TESTS[test], values: listed(value) });
 
 /** How many are given at most, or `"none"`. */
 export const mostOf = (given: JsonValue): Read<number | "none"> => {

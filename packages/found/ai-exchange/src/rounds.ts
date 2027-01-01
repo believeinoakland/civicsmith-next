@@ -110,6 +110,8 @@ const standing = (value: JsonValue, faults: readonly Finding[]): Fields =>
 // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
 function backOf(job: Job, { id, words }: Element, best: Values, faults: readonly Finding[]): string {
   const value = best.get(id);
+  /** Of what can't stand, and is told once, the same answer isn't asked for. */
+  const isOver = faults.some(({ isOnce, isFirm }) => isOnce === true && isFirm === true);
   const stands = value === undefined ? {} : standing(value, faults);
   const lines = faults.map((one) => {
     const otherValue = one.other === undefined ? undefined : best.get(one.other);
@@ -129,7 +131,7 @@ function backOf(job: Job, { id, words }: Element, best: Values, faults: readonly
     ...(Object.keys(stands).length === 0 ? [] : [`${STANDS} ${JSON.stringify(stands)}`]),
     ...new Set(lines),
     ...new Set(faults.map(({ code }) => TOLD[code]?.change ?? "")),
-    ...(value === undefined ? [] : [HOLD]),
+    ...(value === undefined || isOver ? [] : [HOLD]),
     AGAIN,
   ].join("\n");
 }
