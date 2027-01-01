@@ -4,10 +4,17 @@
 // `publicPath` of `slice/public-read` fixes for good; that of a review copy is `ui/shell`'s (`HANDED`), and carries the
 // link's secret after its `#` alone.
 
-import type { AnyScreen } from "@civicsmith/ui-shell";
+import type { DocketEntry, EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
+import type { AnyScreen, View } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import {
+  caseAddress as caseAddressImpl,
+  docketAddress as docketAddressImpl,
+  editionAddress as editionAddressImpl,
+  entryAddress as entryAddressImpl,
+} from "./src/addresses.ts";
 import { publishedCase as publishedCaseImpl, publishedEdition as publishedEditionImpl } from "./src/case.ts";
-import { publicDocket as publicDocketImpl } from "./src/docket.ts";
+import { entryToCome as entryToComeImpl, publicDocket as publicDocketImpl } from "./src/docket.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
 /** A published case as it stands now, at `/public/cases/<case>`: its newest edition, and that it is the newest. Its
@@ -39,3 +46,23 @@ export const publicDocket: AnyScreen = defineScreen(publicDocketImpl);
  *  reader may send, a comment and that they have read what is left out. */
 // canon:krxpqp — A review copy, from outside
 export const reviewCopy: AnyScreen = defineScreen(reviewCopyImpl);
+
+// ---- what a member's screens take from here ----
+
+/** Take a published case by its id, or one of its editions or of its docket's entries, and return the address of its
+ *  public page, of its docket's for the third. They are made of the very parts at which the screens above stand, so a
+ *  link made here leads to one of them. Whether there is such a case, edition or entry they don't say. */
+// canon:bas156 — Published case
+// canon:18e6aq — A case's docket, from outside
+export const caseAddress: (of: string) => string = caseAddressImpl;
+export const editionAddress: (at: EditionRef | { readonly case: string; readonly edition: number }) => string =
+  editionAddressImpl;
+export const docketAddress: (of: string) => string = docketAddressImpl;
+export const entryAddress: (at: EntryRef | { readonly case: string; readonly entry: number }) => string =
+  entryAddressImpl;
+
+/** Takes an entry that an owner is asked to sign, and shows it in the words in which the docket's page will show it once
+ *  it is public, but for a way to the file it carries, which isn't public yet. */
+// canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
+// canon:18e6aq — A case's docket, from outside
+export const entryToCome: (entry: DocketEntry) => View = entryToComeImpl;

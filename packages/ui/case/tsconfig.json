@@ -155,6 +155,9 @@
       "path": "../../substrate/time"
     },
     {
+      "path": "../published"
+    },
+    {
       "path": "../shell"
     },
     {
