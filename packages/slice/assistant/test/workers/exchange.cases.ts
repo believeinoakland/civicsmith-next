@@ -79,7 +79,7 @@ export async function asking(state: DurableObjectState, env: CasesEnv) {
   return { ...d, given, papers, result };
 }
 export const reply = (sentences: readonly string[], differ: readonly string[] = []) =>
-  JSON.stringify({ answers: "all", sentences, differ, not_answered: "" });
+  JSON.stringify({ answers: "all", sentences, differ, replaced_or_same: [], not_answered: "" });
 
 export const Cases = casesObject({
   // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim

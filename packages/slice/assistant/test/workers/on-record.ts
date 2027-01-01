@@ -153,5 +153,5 @@ export const names = (
   answers: "all" | "some" | "none",
   sentences: readonly string[],
   { differ = [], left = "" }: { readonly differ?: readonly string[]; readonly left?: string } = {},
-) => JSON.stringify({ answers, sentences, differ, not_answered: left });
+) => JSON.stringify({ answers, sentences, differ, replaced_or_same: [], not_answered: left });
 export const wordsGiven = (...words: readonly string[]) => JSON.stringify({ words });
