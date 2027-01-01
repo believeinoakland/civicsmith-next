@@ -17,6 +17,6 @@
 - action-dates: the look becomes work with a place (`kept`), at the rhythm that it has. plans: the daily round also goes to a plan, not closed, with a date that cites a passage.
 - "There" kept and then not tellable: nothing changes.
 
-**Size:** some 55 lines in action-dates, 50 in plans. The contracts change in words alone: action-dates has 14,500 bytes of room, plans 186, enough with a sentence shortened. So: built.
+**Size, as built:** in `src`, 126 lines added and 41 taken out, comments among them: a net 85 (action-dates 34, plans 51). The contracts change in words alone: plans has 99,957 of 100,000 bytes.
 
 **What stays open:** an answer that stood for less than a look (a day at most while the date is still to be told); a date already met, waived or told long ago (looked at ever more seldom, or not at all); an action that ended; a date put on a clock for the first time during a scan, though its plan knew.
