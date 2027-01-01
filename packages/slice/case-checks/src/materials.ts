@@ -340,7 +340,8 @@ async function documentStated(
   const [authority] = authoritiesHeld(given.provenance, [{ document: one.material, capture: one.own }]);
   if (receipt === undefined || authority == null) return null;
   const on = dated(making, withheld);
-  const told = asItCame(one.source, isGiven(receipt) ? handed : receipt);
+  const taken = toldAt(one.source, receipt.at);
+  const told = asItCame(one.source, isGiven(receipt) ? handed : { at: taken, by: receipt.by });
   const source = withheld ? unnamedStated(making, one) : await namedStated(making, one, receipt);
   if (source === null) return null;
 
@@ -352,7 +353,7 @@ async function documentStated(
   const custody = !isUnheld
     ? [{ who: giver, did: GAVE, ...(withheld ? { day: null } : { at: null }) }, on({ ...taking, did: TOOK_IN })]
     : !isGiven(receipt)
-      ? hopsStated(making, receipt)
+      ? hopsStated(making, receipt, taken)
       : handedStated(making, one, receipt);
   const vouched = await membersStated(making, one, receipts, told);
   const { releases, confirmed, sealed, is } = one;
@@ -401,11 +402,11 @@ function publisherOf({ route, hops }: Receipt): string | null {
 /** The custody of what came from no person: each hop from its origin to the team, and who brought it in. A hop whose
  *  maker the record doesn't tell in a way the case may repeat reads `unrecorded`, never a guess. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
-function hopsStated(making: Making, receipt: Receipt): readonly CustodyHop[] {
-  const { by, at, source, fetched, route } = receipt;
+function hopsStated(making: Making, receipt: Receipt, at: Instant): readonly CustodyHop[] {
+  const { by, source, fetched, route } = receipt;
   const publisher = publisherOf(receipt);
   const hops = receipt.hops.toReversed().flatMap((hop): CustodyHop[] => {
-    const when = hop.asserts.at === null ? null : making.moment(hop.asserts.at);
+    const when = hop.asserts.at === null ? null : making.moment(isOurs(hop) && at !== receipt.at ? at : hop.asserts.at);
     if (hop.who === by) return [];
     const did = isOurs(hop) ? MADE_BY_US[route] : HOPS[kindOf(hop)];
     if (hop.who === null || did === undefined) return [{ who: "unrecorded", did: did ?? "handled it", at: when }];
@@ -421,6 +422,15 @@ function hopsStated(making: Making, receipt: Receipt): readonly CustodyHop[] {
   }
   const isMade = !fetched && source === null && route === "in_person";
   return [...hops, { who: { member: making.creditOf(by) }, did: isMade ? MADE : TOOK_IN, at: making.moment(at) }];
+}
+
+/** When a case says that the team took in what no person gave: as its receipt has it, or, where that was made before the
+ *  arrival that is told, as that one. Rows kept of a register's file, before somebody else brought the same file, would
+ *  tell that the team had it already from a person who isn't named. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+function toldAt({ timestamps, handed }: Stated["source"], at: Instant): Instant {
+  const first = typeof timestamps === "object" ? (handed?.at ?? timestamps.since) : at;
+  return Date.parse(at) < Date.parse(first) ? first : at;
 }
 
 /** Gives in the place of each instant that the record states of a document the one at which it came as the case tells

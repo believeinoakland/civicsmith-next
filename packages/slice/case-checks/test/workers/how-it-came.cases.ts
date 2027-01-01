@@ -12,7 +12,7 @@ import { bytesOf, MINUTE, TIPS, value, type Who, type World } from "@civicsmith/
 import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { digestOf, keyOf, sign } from "@civicsmith/world/keys";
-import { composed, drafted, finding, judged, rowFrom, tarred, wants } from "./support.ts";
+import { composed, drafted, finding, judged, LICENSES_AT, rowFrom, tarred, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 const JANE = "Jane, a friend";
@@ -45,6 +45,15 @@ async function stated(w: World, document: string, byName: Who | null = null) {
   const all = JSON.stringify([made.evidence, made.document, faults, notices]);
   assert.ok(!all.includes("Jane") && !all.includes("drawer"), "what the member wrote goes nowhere");
   return { one, custody: one.custody.map(({ who, did }) => [who, did]), failed: faults.map(({ check }) => check) };
+}
+
+/** What a case over a register's cited row says of the file it was read from, and all that it says of the document. */
+async function extracted(w: World, document: string, address: string) {
+  const target = { kind: "content", document, address };
+  const made = await composed(w, await drafted(w, [await finding(w, [{ target } as never])], []));
+  const [one] = made.evidence.facts.materials ?? assert.fail(`no material: ${wants(made).join(", ")}`);
+  const row = (one?.travels.as === "register_extract" ? one.travels.rows[0] : null) ?? assert.fail("no row");
+  return { all: JSON.stringify(one), file: row.file };
 }
 
 export const Cases = casesObject({
@@ -158,16 +167,36 @@ export const Cases = casesObject({
       await givenBySomeone(w, document);
       const before = new Date(w.clock.now()).toISOString().slice(0, 16);
       await w.pass(90 * MINUTE);
+      const read = new Date(w.clock.now()).toISOString().slice(0, 16);
       const { address, document: kept } = await rowFrom(w, document);
       await w.pass(90 * MINUTE);
       assert.equal((await handed(w, CLERK, "office", { file, name: "licenses.txt" })).document, document);
-      const target = { kind: "content", document: kept, address };
-      const made = await composed(w, await drafted(w, [await finding(w, [{ target } as never])], []));
-      const [one] = made.evidence.facts.materials ?? assert.fail(`no material: ${wants(made).join(", ")}`);
-      const row = (one?.travels.as === "register_extract" ? one.travels.rows[0] : null) ?? assert.fail("no row");
-      const { origin, inside } = row.file;
+      const { all, file: its } = await extracted(w, kept, address);
+      const { origin, inside } = its;
       assert.deepEqual([origin.came, "published" in origin && origin.published, inside], ["given", null, null]);
-      const all = JSON.stringify(one);
+      assert.ok(!all.includes("Jane") && !all.includes(before), all);
+      assert.ok(!all.includes(read), "the hour its rows were kept at, before the office gave it");
+    },
+
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "the extract of a register's file that was fetched as well as given by somebody unnamed tells the copy fetched alone":
+    async (state, env) => {
+      const w = world(state, env);
+      const text = "7|Harbor Tugs|10.00\n8|Quay Cranes|20.00\n";
+      const { document } = await handed(w, JANE, "person", {
+        file: new TextEncoder().encode(text),
+        name: "licenses.txt",
+        address: "https://files.example.org/Jane/licenses.txt",
+      });
+      await givenBySomeone(w, document);
+      const before = new Date(w.clock.now()).toISOString().slice(0, 16);
+      const { address, document: kept } = await rowFrom(w, document);
+      await w.pass(90 * MINUTE);
+      assert.equal((await capture(w, LICENSES_AT, text, "bo")).document, document);
+      const { all, file } = await extracted(w, kept, address);
+      assert.deepEqual([file.origin.came, "address" in file.origin && file.origin.address], ["served", LICENSES_AT]);
       assert.ok(!all.includes("Jane") && !all.includes(before), all);
     },
 });
