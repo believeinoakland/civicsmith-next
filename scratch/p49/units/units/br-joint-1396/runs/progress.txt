@@ -12,3 +12,6 @@
 16:18:35 group 5 begins: 8 packages
 16:32:09 group 5 passed
 16:32:09 group 6 begins: 8 packages
+17:10:33 group 6 FAILED: /tmp/claude-0/s/275176971560/scratchpad/p19/units/br-joint-1396/runs/g6.163209.txt
+17:12:46 group 6 begins: 8 packages
+17:13:25 group 6 FAILED: /tmp/claude-0/s/275176971560/scratchpad/p19/units/br-joint-1396/runs/g6.171246.txt
