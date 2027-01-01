@@ -95,7 +95,7 @@ type Owned = Pick<
   Pick<typeof norms, "declareNorm"> &
   Pick<typeof obligations, "readObligation"> &
   Pick<typeof people, "recordPersonFact"> &
-  Pick<typeof ties, "attachStepSource" | "readTheme" | "themes"> &
+  Pick<typeof ties, "attachStepSource" | "readTheme" | "stepSources" | "themes" | "withdrawStepSource"> &
   Pick<typeof time, "readEvent" | "recordDatedFacts"> &
   Pick<typeof traverse, "explore" | "verifyChain">;
 
@@ -170,6 +170,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   setWatched: opRef("set_register_import_watched"),
   standingNews: opRef("standing_news"),
   standingQuestions: opRef("standing_questions"),
+  stepSources: opRef("step_sources"),
   stopAlert: opRef("stop_register_alert"),
   stopCounting: opRef("stop_register_count"),
   stopFollow: opRef("stop_follow"),
@@ -180,6 +181,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   themes: opRef("themes"),
   verifyChain: opRef("verify_chain"),
   vocabulary: opRef("vocabulary"),
+  withdrawStepSource: opRef("withdraw_step_source"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */
