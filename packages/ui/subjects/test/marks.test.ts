@@ -151,8 +151,18 @@ test("a due day whose passage wasn't found to give it never stands as the law's 
   );
   // Among the times of the duty, once, where why it can't be told how it stands doesn't say it already.
   assert.deepEqual(counted(ofDuty(false, {}, null), DAY_WORDS), [1, 0]);
-  const open = ofDuty(false, { state: "undetermined", reason: "due_day_not_found" }, null);
-  assert.deepEqual([...counted(open, DAY_WORDS), open.says("obligations.due_day_not_found")], [0, 0, 1]);
+  const open = (inText: boolean | null) => {
+    const page = ofDuty(inText, { state: "undetermined", reason: "due_day_not_found" }, null);
+    return [...counted(page, DAY_WORDS), page.says("obligations.due_day_not_found")];
+  };
+  // The day of an event may be the one not found, and that of this one can still not be told.
+  assert.deepEqual(
+    [open(false), open(null)],
+    [
+      [0, 0, 1],
+      [0, 1, 1],
+    ],
+  );
 });
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
