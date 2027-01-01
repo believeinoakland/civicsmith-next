@@ -1,0 +1,4 @@
+- Head of the five mended comments: b6804f9ba9. They are in close.txt now.
+- n0np4jq45 (weight 1): close only once cure-beside.test.ts has passed in the landing's list.
+- Port may join more (after-1395.md): draft folds for that part alone.
+- With unit 8 (claude/br-looking): reword vq7txc: the switch governs what nobody asked for (Bob, old ruling K1479); a member may start the assistant on a calculation that they asked for themselves.
