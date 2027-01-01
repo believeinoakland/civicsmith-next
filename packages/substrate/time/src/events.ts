@@ -1456,6 +1456,39 @@ export function attestedOnce(state: TimeState, id: unknown): readonly (readonly 
 export const dateGiven = ({ putOff, status, when }: Pick<Event, "putOff" | "status" | "when">): Event["when"] =>
   putOff || status === "canceled" ? null : when;
 
+/** Whether an event's day was found not to stand in the words cited for it, where no other dated fact among those seen,
+ *  whose own words weren't found to lack it, gives that day: then it is a member's reading, and no document's. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export function isUnfoundAmong(
+  seen: readonly Readonly<Record<string, unknown>>[],
+  dated: readonly DatedAttestation[],
+  { governing, when }: { readonly governing: AttestationId | null; readonly when: DateTime | null },
+): boolean {
+  const rows = new Map(seen.map((row) => [text(row.id), row]));
+  const isGiven = (id: string): boolean => rows.has(id) && rows.get(id)?.in_text !== 0;
+  const asText = (one: DateTime): string => canonicalJson(plain(one) as unknown as JsonValue);
+  const isSame = (one: DateTime): boolean => when !== null && asText(one) === asText(when);
+  return (
+    governing !== null &&
+    !isGiven(governing) &&
+    !dated.some(
+      (one) => one.form === "dated_fact" && isGiven(one.id) && rows.get(one.id)?.stale === null && isSame(one.when),
+    )
+  );
+}
+
+/** The day by which an event is put before or after another, as the call may see it: that which it gives to what is dated by
+ *  it (`dateGiven`), and none where that was found not to stand in the words cited. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export function dayToOrder(state: TimeState, ctx: CallContext, id: EventId): DateTime | null {
+  const place = placeOf(state, ctx, id, true);
+  if (typeof place === "string" || place.when === null) return null;
+  if (isUnfoundAmong(place.rows, datedInOrder(state, null, id), place)) return null;
+  return givesNoDate(state, ctx, id, place.when) ? null : place.when;
+}
+
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export function eventDateHeldRun(state: TimeState, id: unknown): Event["when"] {
   const event = standing(state, id);
