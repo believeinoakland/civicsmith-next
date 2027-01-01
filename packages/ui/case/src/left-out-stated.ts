@@ -3,7 +3,6 @@
 // be told of stands behind one sentence, and nothing here says what kind of thing that was, or how many.
 
 import type { LeftOutOfCase, LeftOutThing } from "@civicsmith/slice-case-document";
-import { materialTitle } from "@civicsmith/ui-published";
 import {
   called,
   layout,
@@ -21,7 +20,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { placedAt } from "./case-home.ts";
 import type { Evidence } from "./case-seen.ts";
-import { line, publicCase, sentences, small, worldTime } from "./parts.ts";
+import { line, materialCalled, publicCase, sentences, small, worldTime } from "./parts.ts";
 import { actInCase, partSaid } from "./rules-stated.ts";
 
 /** What it is called: a document by its title and the place in it, a rule as it is cited, a finding by its case. */
@@ -102,7 +101,6 @@ function endSaid(facts: Facts, named: Named, { finding, leg, thing }: LeftOutOfC
 // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
 function eventSaid({ materials }: Facts, { when, what, source }: LeftOutOfCase["events"][number]): View {
   const held = (materials ?? []).find(({ sha256 }) => sha256 === source.material);
-  const title = held === undefined ? ({ key: "screen.published.a-document" } as const) : materialTitle(held);
   return layout(
     "box",
     paragraph(
@@ -111,7 +109,14 @@ function eventSaid({ materials }: Facts, { when, what, source }: LeftOutOfCase["
         together(when === null ? said("screen.published.no-date") : worldTime(when), called(": "), written(what)),
       ),
     ),
-    small(typeof title === "string" ? called(title) : said(title)),
+    // The edition says of one with neither a title nor an address that it has no title.
+    small(
+      held === undefined
+        ? said("screen.published.a-document")
+        : held.title === null && !held.origin
+          ? said("screen.published.untitled")
+          : materialCalled(held),
+    ),
   );
 }
 

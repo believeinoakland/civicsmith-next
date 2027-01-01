@@ -15,6 +15,7 @@ import {
   link,
   list,
   moment,
+  type Phrase,
   paragraph,
   row,
   said,
@@ -46,7 +47,7 @@ import {
   pickedIn,
   projectOf,
 } from "./docket-seen.ts";
-import { disclosureIn, preparing, publicReason, REASON_MOST, reasonGiven, shortOf } from "./docket-sign.ts";
+import { disclosureIn, preparing, publicReason, REASON_MOST, reasonGiven, shortOf, takingBack } from "./docket-sign.ts";
 import { documentField, type Preset, printedField, printedIn } from "./docket-stating.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
@@ -109,6 +110,23 @@ function overSaid({ is, says, why, determination }: Late["values"]): View {
     small(said("screen.docket.outcome-over")),
   );
 }
+/** An entry that says otherwise of what the edition states, though the record bears that out again: what the edition says,
+ *  where its words are held, the entry, and the act it is about. The case lacks nothing here; it is the entry that is to be
+ *  put right. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+function borneOut(view: DocketView, { late, entry, edition }: Extract<Owed, { owes: "late" }>, key: string): View {
+  const { says = null, determination = null } = late.values;
+  const act = determination === null ? null : link(matterAt(String(determination)), said("screen.case.rule-see-act"));
+  return together(
+    lateSaid(late),
+    says === null ? null : paragraph(written(String(says))),
+    small(line(entry === undefined ? null : link(entryAt(caseIdOf(view), entry), entrySaid(entry)), act)),
+    small(said("screen.docket.entry-untrue-do")),
+    entry === undefined ? null : takingBack(view, `untrue-${key}`, entry),
+    disclosing(view, `disclose-${late.key}`, edition, { late: late.key }, null, "screen.docket.say-borne-out"),
+  );
+}
 const lateSaid = ({ code, values }: Late): View => {
   const words = foreignCodeWord(CHECKS, String(code));
   const its = words == null ? said(codeWord("docket-signing", "late")) : said({ key: words, values });
@@ -124,11 +142,12 @@ function disclosing(
   edition: number,
   answers: { readonly finding: string; readonly candidate: string | null } | { readonly late: string } | null,
   warns: View | null = null,
+  label: Phrase = "screen.docket.disclose",
 ): View | null {
   const of = caseIdOf(view);
   const preset: Preset = { at: disclosureIn(at), case: of, kind: "disclosure", picks: true };
   return preparing(view, at, {
-    label: "screen.docket.disclose",
+    label,
     means: "screen.docket.disclose-means",
     fields: (name) =>
       together(
@@ -260,6 +279,15 @@ function owedRow(view: DocketView, one: Owed, at: number): View {
       });
     }
     case "late":
+      if (one.late.stated?.reads === "borne_out")
+        return row({
+          ...{ key, mark: withIcon("flagged"), beneath: since },
+          words: line(strong(said("screen.docket.entry-untrue")), editionSaid(one.edition)),
+          says: together(
+            borneOut(view, one, one.late.key),
+            one.mayBeDisclosed ? small(said("screen.project.since-maybe-said")) : null,
+          ),
+        });
       return row({
         ...{ key, mark: withIcon("flagged"), words: line(word, editionSaid(one.edition)), beneath: since },
         says: together(

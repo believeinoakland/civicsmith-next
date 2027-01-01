@@ -10,6 +10,7 @@ import { type Evidence, factsOf } from "./case-seen.ts";
 import { numberIn } from "./left-out-stated.ts";
 import { inTelling, isReadingTold, type Open, piecesOf } from "./open-said.ts";
 import type { Answer } from "./ops.ts";
+import { type Entered, enteredSaid } from "./parts.ts";
 
 type Exported = Answer<"exportReviewCopy">;
 type Copy = Exported["file"]["copy"];
@@ -71,10 +72,13 @@ function stampOf({ stamp }: Exported): string {
 /** A finding of the evidence by what it claims. */
 const findingNamed = (facts: Pick<Evidence, "chain"> | null, key: string): string =>
   safe(facts?.chain?.find((one) => one.key === key)?.claim ?? word("screen.case.a-finding"));
-/** What one side says, and, of an amount that the words cited for it were found not to have, whose word it is. */
+/** What one side says, and, of an amount that the words cited for it, or for the figure it rests on, were found not to have,
+ *  whose word it is. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-const sideSaid = ({ says, notInText }: { readonly says: string; readonly notInText?: boolean }): string =>
-  notInText === true ? `${safe(says)} ${word("screen.published.side-amount-entered")}` : safe(says);
+const sideSaid = (side: { readonly says: string } & Entered): string => {
+  const entered = enteredSaid(side);
+  return entered === null ? safe(side.says) : `${safe(side.says)} ${safe(say(entered, null))}`;
+};
 /** Each contradiction the case would disclose, with both sides as the evidence states them. */
 // canon:kz6rn4 — The disclosure is stated and attributed
 const tensionsIn = (facts: Evidence | null): string =>

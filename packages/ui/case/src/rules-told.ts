@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseNotice, RuleUnstated } from "@civicsmith/slice-case-check-forms";
-import { called, layout, list, said, strong, together, type View } from "@civicsmith/ui-shell";
+import { called, layout, list, said, strong, thing, together, type View } from "@civicsmith/ui-shell";
 import { actFits } from "./case-acts.ts";
 import { type CaseView, chosenOf, type Draft, documentHere, mayWrite } from "./case-seen.ts";
 import { saving } from "./case-writing.ts";
@@ -20,7 +20,7 @@ import {
   rulesBack,
   rulesHere,
 } from "./rules-seen.ts";
-import { actNamed, partSaid, ruleNamed } from "./rules-stated.ts";
+import { actNamed, officeNamed, partSaid, ruleNamed } from "./rules-stated.ts";
 
 /** Whether the reader chooses the rules here: an owner, while the draft is written. The op takes any writer's. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
@@ -39,10 +39,19 @@ export const choosing = (view: CaseView, draft: Draft, rule: RuleOf, isIn: boole
 };
 
 const toMatter = (determination: string): View => small(way(matterAt(determination), "screen.case.rule-to-act"));
+/** The way to an act where nothing is mended there. */
+const toSee = (determination: string): View => small(way(matterAt(determination), "screen.case.rule-see-act"));
+/** The way to the page of a rule, where its words are. */
+const toRule = (act: Act | null, rule: RuleOf): View => {
+  const name = ruleNamed(act, { norm: rule.norm, portion: null });
+  return small(thing({ kind: "norm", id: rule.norm, name, card: [name] }));
+};
 const documents = (view: CaseView, ids: readonly unknown[]): View =>
   list(ids.map((id) => documentHere(view, String(id))));
 
-/** What stands behind the reason that the case gives, for an owner who may see all of it. */
+/** What stands behind the reason that the case gives, for an owner who may see all of it, each with the way to where it is
+ *  seen to: what is in a paper's way at that paper's own page; what was removed, or wasn't laid, at the act; and the
+ *  rule's words at the rule. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:tnxf4b — The removal of cited material is never silent
 function behind(view: CaseView, act: Act | null, rule: RuleOf, why: RuleUnstated): View {
@@ -62,11 +71,15 @@ function behind(view: CaseView, act: Act | null, rule: RuleOf, why: RuleUnstated
       : [
           why.cannotGo.length === 0
             ? null
-            : list(
-                why.cannotGo.map((one) =>
-                  sentences(
-                    together(documentHere(view, String(one.document)), called(".")),
-                    said(codeWord("case-checks", one.why)),
+            : layout(
+                "stack",
+                small(said("screen.case.rule-at-paper")),
+                list(
+                  why.cannotGo.map((one) =>
+                    sentences(
+                      together(documentHere(view, String(one.document)), called(".")),
+                      said(codeWord("case-checks", one.why)),
+                    ),
                   ),
                 ),
               ),
@@ -85,7 +98,11 @@ function behind(view: CaseView, act: Act | null, rule: RuleOf, why: RuleUnstated
                 ),
               ),
         ]),
-    toMatter(rule.determination),
+    why.is === "words_unread" || why.is === "words_not_given"
+      ? toRule(act, rule)
+      : why.is === "not_publishable" && why.cannotGo.length > 0 && why.unread.length + why.held.length === 0
+        ? null
+        : toMatter(rule.determination),
   );
 }
 
@@ -153,6 +170,9 @@ function beyond(view: CaseView, act: Act | null, one: RuleNotice, above: string 
     // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
     case "act_fits_another":
       return actFits(view, one);
+    // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+    case "office_alike":
+      return layout("stack", small(officeNamed(act)), toSee(String(one.determination)));
     // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
     case "waits_for_publication":
       return small(

@@ -11333,6 +11333,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "While somebody outside can read it, only an owner of the project sets it aside or moves it.",
   },
   "screen.case.look-again": { en: "Something it rests on has changed" },
+  "screen.case.look-made-for": { en: "made because of" },
+  "screen.case.look-words-gone": { en: "the words it was made with were removed" },
+  "screen.case.look-words-held": { en: "its words aren't shown while the document they stand in is out of use" },
+  "screen.case.look-words-none": { en: "the words it was made with aren't kept" },
   "screen.case.looking": { en: "Looking for this draft in your projects." },
   "screen.case.make-relied-on": { en: "Rest the case on it" },
   "screen.case.make-supporting": { en: "Make it supporting" },
@@ -11464,6 +11468,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "The case may have to say less, since it states only what may be published. What it says stands here once the rule is in it.",
   },
   "screen.case.rule-owners-alone": { en: "Told to the project's owners alone" },
+  "screen.case.rule-at-paper": {
+    en: "These documents stand in the way. What can be done about each is on its own page:",
+  },
+  "screen.case.rule-see-act": { en: "Open the act" },
   "screen.case.rule-to-act": { en: "Open the act, where this can be mended" },
   "screen.case.rule-act-days": { en: "When the act was, or whether the rule was in force then" },
   "screen.case.rule-a-question": { en: "A question of this rule" },
@@ -12720,6 +12728,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.gone-say": {
     en: "What was said of this was removed for good. It can be said anew or taken back, or an owner can decline it.",
   },
+  "screen.docket.entry-untrue": { en: "An entry on this docket says otherwise than your team's record does" },
+  "screen.docket.entry-untrue-do": {
+    en: "Nothing changes in public by itself. Take the entry back with a reason, or add an entry that says how things stand now.",
+  },
+  "screen.docket.history-back": { en: "A later entry took its listing back" },
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
   "screen.docket.home": { en: "What of anybody's home does it tell?" },
@@ -12907,7 +12920,11 @@ const INSIDE_SCREEN_WORDS = {
     en: "Opens the form as it was filled in. What was said before stays in the record.",
   },
   "screen.docket.restate-why": { en: "Why do you change it?" },
-  "screen.docket.restate-why-needed": { en: "Say why you change it." },
+  "screen.docket.restate-why-help": {
+    en: "This is needed too. It stands with the change, under “What was done with it”.",
+  },
+  "screen.docket.restate-why-needed": { en: "Say why you change it, in the last field above." },
+  "screen.docket.say-borne-out": { en: "Add an entry that says so" },
   "screen.docket.say-newer": { en: "Say what changed" },
   "screen.docket.say-newer-means": { en: "Prepares an entry that quotes what the newer edition says of its changes." },
   "screen.docket.say-withdrawn": { en: "Say that a response was withdrawn" },
@@ -12920,6 +12937,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.see-filing": { en: "Open it to list it" },
   "screen.docket.sender-untold": {
     en: "Nobody has said who gave this to your team, so it can't be told whether they took it back. Ask them, or say who it was on the document's page, before you list it.",
+  },
+  "screen.docket.sender-untold-listed": {
+    en: "Nobody has said who gave this to your team, so it can't be told whether they took it back.",
   },
   "screen.docket.sender-withdrew": { en: "Taken back by its sender on" },
   "screen.docket.sender-withdrew-say": { en: "Whoever sent this took it back, so it can't be listed." },
@@ -12994,6 +13014,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "These words read as a phone number, a street address or an email address. An office's may stand, and no person's may:",
   },
   "screen.docket.told-final": { en: "It can never be taken back." },
+  "screen.docket.told-before-contested": {
+    en: "listed this before and was taken back. It said that this contests the edition. This entry doesn't say so.",
+  },
+  "screen.docket.told-before-not-contested": {
+    en: "listed this before and was taken back. It didn't say that this contests the edition. This entry does.",
+  },
   "screen.docket.told-lacks-target": {
     en: "The entry you take back isn't held here. Look at it on the public docket first: some entries can't be taken back.",
   },
@@ -13039,7 +13065,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.whole": { en: "The whole docket" },
   "screen.docket.why": { en: "Why you file it so" },
   "screen.docket.why-help": { en: "Why it goes on the record, or in public. Members read it." },
-  "screen.docket.why-needed": { en: "Say why you file it so." },
+  "screen.docket.why-anew": {
+    en: "This is never filled in for you. Say it again, though it may be what you said before.",
+  },
+  "screen.docket.why-needed": { en: "Say why you file it so, in the field above that asks it." },
   "screen.docket.withdraw": { en: "Withdraw this case" },
   "screen.docket.withdraw-all-done": { en: "Every edition is withdrawn." },
   "screen.docket.withdraw-begin": { en: "Prepare a withdrawal" },

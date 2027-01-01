@@ -29,6 +29,16 @@ export const OUTCOME_SCREEN_WORDS = {
   "screen.case.word-nowhere-outcome": {
     en: "“{word}” is in nothing that the case gives for this outcome. Leave it out, or write it as the papers of the outcome have it.",
   },
+  // A claim, the title, and the team's words on what it discloses cite nothing themselves.
+  "screen.case.word-nowhere-claim": {
+    en: "“{word}” is in nothing that this finding cites. Conclude it again in words that its evidence has, or cite something there that has this.",
+  },
+  "screen.case.word-nowhere-title": {
+    en: "“{word}” is in the title, and in nothing that the findings this case relies on cite. Change the title, or rely on a finding that shows it.",
+  },
+  "screen.case.word-nowhere-disclosed": {
+    en: "“{word}” is in what your team says of this contradiction or calculation, and in nothing that the case gives for it. Change those words.",
+  },
   "screen.case.word-nowhere-act": {
     en: "“{word}” is in nothing that the case gives for these words. Leave it out, or write it as the papers that show them have it.",
   },

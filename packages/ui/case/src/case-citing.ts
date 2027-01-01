@@ -15,6 +15,7 @@ import {
   type Phrase,
   said,
   tag,
+  thing,
   together,
   undetermined,
   type View,
@@ -26,6 +27,7 @@ import {
   chosenOf,
   contradictionsIn,
   type Draft,
+  documentHere,
   documentsHeld,
   findingHere,
   type Leg,
@@ -33,6 +35,7 @@ import {
   outcomesIn,
   questionsRead,
   targetOf,
+  workedQuestion,
 } from "./case-seen.ts";
 import { asked, choicesOf, documentAmong, line, sentences, space, valueIn, worldTime } from "./parts.ts";
 import { chosenRules } from "./rules-seen.ts";
@@ -60,6 +63,68 @@ const isUnseen = (cite: CiteShown): cite is Extract<CiteShown, { unseen: true }>
 /** The levels a search runs at, from the first to the last. */
 export const LEVELS = ["meaning", "content", "documents", "internet"] as const;
 
+/** A calculation by what it works out, as its own page is headed, and its id, by which two of one question are told apart. */
+// canon:yh42e8 — A result carries its ids and its full provenance, not ids alone
+function calculationCited(view: CaseView, id: string): View {
+  const asks = workedQuestion(view, id);
+  return line(said(codeWord("case-drafts", "calculation")), asks === null ? null : written(asks), identifier(id));
+}
+
+type Look = ReturnType<typeof looksIn>[number];
+/** What a search was for, in the words it was asked in; or, of one that has no words here, that it has none and why, and
+ *  for what it was made. */
+// canon:arfq6z — What each level's looks record
+function lookedFor(view: CaseView, { subject, authority }: Look): View {
+  const document = (id: unknown): View => documentHere(view, String(id));
+  const untold = (why: Phrase): View => {
+    const madeFor =
+      authority.kind === "extraction" || authority.kind === "link" || authority.kind === "capture"
+        ? authority.document
+        : null;
+    return line(
+      said(why),
+      together(
+        said("screen.case.look-made-for"),
+        space,
+        said(codeWord("looks", authority.kind)),
+        ...(madeFor === null ? [] : [called(": "), document(madeFor)]),
+      ),
+    );
+  };
+  switch (subject.kind) {
+    case "address":
+      return subject.address === null
+        ? untold(subject.withheld ? "screen.case.look-words-held" : "screen.case.look-words-gone")
+        : called(subject.address);
+    case "cut_address":
+      return called(subject.address);
+    case "described":
+    case "lead":
+      return subject.words === null ? untold("screen.case.look-words-gone") : written(subject.words);
+    case "reference":
+      return subject.reference === null
+        ? subject.membersOnly
+          ? gap("withheld")
+          : line(
+              said(subject.withheld ? "screen.case.look-words-held" : "screen.case.look-words-gone"),
+              document(subject.document),
+            )
+        : line(written(subject.reference), document(subject.document));
+    case "passage":
+      return line(said(codeWord("looks", "passage")), document(subject.passage.document));
+    case "entity":
+      return thing({
+        ...{ kind: "entity", id: String(subject.entity), name: said(codeWord("looks", "entity")) },
+        card: [said(codeWord("looks", "entity"))],
+      });
+    // A search of the open web keeps none of its words.
+    case "web_search":
+      return untold("screen.case.look-words-none");
+    default:
+      return said(codeWord("looks", subject.kind));
+  }
+}
+
 /** Something a finding rests on, by what it is. */
 export function legNamed(view: CaseView, leg: Pick<Leg, "target">): View {
   const target = targetOf(leg);
@@ -69,7 +134,7 @@ export function legNamed(view: CaseView, leg: Pick<Leg, "target">): View {
     case "inquiry":
       return findingHere(view, target.inquiry);
     case "calculation":
-      return line(said(codeWord("case-drafts", "calculation")), identifier(target.calculation));
+      return calculationCited(view, target.calculation);
     default:
       return said(foreignCodeWord("@civicsmith/slice-basis" as never, target.kind) ?? codeWord("case-drafts", "leg"));
   }
@@ -118,7 +183,7 @@ export function citeNamed(view: CaseView, draft: Draft, cite: CiteShown): View {
           : tag("screen.case.pinned", { means: "screen.case.pinned-means" }),
       );
     case "calculation":
-      return line(said(codeWord("case-drafts", "calculation")), identifier(plain.calculation));
+      return calculationCited(view, plain.calculation);
     case "timeline":
       return eventNamed(view, plain.occurrence);
     case "action":
@@ -131,12 +196,10 @@ export function citeNamed(view: CaseView, draft: Draft, cite: CiteShown): View {
       return line(said(codeWord("case-drafts", "level")), said(codeWord("case-facts", plain.level)));
     case "look": {
       const one = looksIn(view).find(({ id }) => id === plain.look);
-      const subject = one?.subject as { readonly address?: string | null; readonly words?: string | null } | undefined;
-      const of = subject?.address ?? subject?.words ?? null;
       return line(
         said(codeWord("case-drafts", "look")),
         one === undefined ? null : said(codeWord("case-facts", one.level)),
-        of === null ? null : written(of),
+        one === undefined ? null : lookedFor(view, one),
         one === undefined ? null : moment(one.at as unknown as string),
       );
     }

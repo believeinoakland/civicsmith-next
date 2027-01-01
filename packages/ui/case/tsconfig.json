@@ -149,6 +149,9 @@
       "path": "../../slice/success-records"
     },
     {
+      "path": "../../substrate/analysis"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {

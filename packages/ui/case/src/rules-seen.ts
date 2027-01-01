@@ -197,7 +197,7 @@ const OF_A_RULE = [
   "rule_reads_otherwise",
   "left_out_unmentioned",
 ] as const;
-const OF_AN_ACT = ["cause_not_shown", "determination_left_out", "act_fits_another"] as const;
+const OF_AN_ACT = ["cause_not_shown", "determination_left_out", "act_fits_another", "office_alike"] as const;
 /** Whether something an owner is told is of an act or a rule of the case, and stands where those are shown. */
 export type RuleNotice =
   | Extract<

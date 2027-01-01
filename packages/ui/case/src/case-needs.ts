@@ -191,7 +191,8 @@ function isSetBeside(view: CaseView, fault: Fault): boolean {
       open?.words.includes(words) === true,
   );
 }
-/** Which words a fault is of, and what is done about them: a word that is in nothing cited for it, or a piece that doesn't
+/** Which words a fault is of, and what is done about them: a word that is in nothing cited for it, or that nothing shows of
+ *  a claim, the title, or the team's words on what it discloses, which cite nothing themselves; or a piece that doesn't
  *  stand in the rule. What is said is the same whether or not the team holds a paper that has the word, so that it tells
  *  nobody of one they may not see. `null` where the check names none. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -208,11 +209,17 @@ function whichWords(view: CaseView, fault: Fault): { readonly is: "word" | "piec
         };
   if (fault.said === undefined) return null;
   const key =
-    fault.outcome !== null
-      ? "screen.case.word-nowhere-outcome"
-      : fault.determination !== null
-        ? "screen.case.word-nowhere-act"
-        : "screen.case.word-nowhere";
+    fault.check === "claim_not_shown"
+      ? "screen.case.word-nowhere-claim"
+      : fault.check === "words_not_shown"
+        ? fault.contradiction !== null || fault.calculation !== null
+          ? "screen.case.word-nowhere-disclosed"
+          : "screen.case.word-nowhere-title"
+        : fault.outcome !== null
+          ? "screen.case.word-nowhere-outcome"
+          : fault.determination !== null
+            ? "screen.case.word-nowhere-act"
+            : "screen.case.word-nowhere";
   return { is: "word", says: { key, values: { word: fault.said } } };
 }
 

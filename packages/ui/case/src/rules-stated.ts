@@ -14,6 +14,7 @@ import {
   paragraph,
   said,
   strong,
+  thing,
   together,
   type View,
   written,
@@ -40,6 +41,15 @@ export function actNamed(determination: string, act: Act | null, isLed = true): 
     office === null ? null : called(office),
     event === undefined || event.is.putOff || event.is.when === null ? null : worldTime(event.is.when),
   );
+}
+/** The office whose act it was, which leads to its own page; `null` where the act isn't read. */
+export function officeNamed(act: Act | null): View | null {
+  if (act === null) return null;
+  const id = String(act.given.act.office);
+  const labels = toldIn(act).find((one) => one.of === "labels");
+  const label = labels?.is.find((one) => one.id === id)?.label ?? null;
+  const name = label === null ? said(codeWord("looks", "entity")) : called(label);
+  return thing({ kind: "entity", id, name, card: [name] });
 }
 /** What tells the office of an act from another of its name, to stand beside the act where it is chosen; that it is still
  *  being read, so that nobody takes the office for the only one of a name before that is known; or nothing. */

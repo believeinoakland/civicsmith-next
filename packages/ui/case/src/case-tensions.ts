@@ -54,6 +54,7 @@ import {
   courtOver,
   credited,
   documentAmong,
+  enteredSaid,
   formOf,
   joined,
   line,
@@ -172,13 +173,15 @@ function sides(view: CaseView, { conflict, unseen, end }: Conflict): View {
   const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
   if (read?.is !== "read") return unreadSaid(all.find(({ is }) => is !== "read") ?? { is: "waiting" }) ?? small();
-  const side = (one: Answer<"readCandidate">["a"]): View =>
-    together(
+  const side = (one: Answer<"readCandidate">["a"]): View => {
+    const entered = enteredSaid(one);
+    return together(
       one.words === null ? gap("withheld") : written(one.words),
       one.document?.title == null ? null : [called(" ("), called(one.document.title), called(")")],
-      one.notInText === true ? [space, said("screen.published.side-amount-entered")] : null,
+      entered === null ? null : [space, said(entered)],
       one.readInPart ? [space, said("screen.case.read-in-part")] : null,
     );
+  };
   return layout(
     "stack",
     wentFrom(view, read.value.removed),

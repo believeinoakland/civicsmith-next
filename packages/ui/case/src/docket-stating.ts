@@ -99,7 +99,7 @@ const words = (
   preset: Preset,
   what: "name" | "origin" | "summary" | "says" | "note" | "reason",
   label: Phrase,
-  help?: Phrase,
+  help?: Phrase | readonly Phrase[],
 ): View =>
   field({
     name: nameOf(view, preset, what),
@@ -443,7 +443,13 @@ export function statingForm(view: DocketView, preset: Preset): View {
       : kind === "outcome" || kind === "disclosure"
         ? ofOurs(view, preset, kind)
         : fromOutside(view, preset, kind)),
-    kind === null ? null : words(view, preset, "reason", "screen.docket.why", "screen.docket.why-help"),
+    // Of a filing stated anew every field but this one is filled in, and it is said here that this one waits.
+    kind === null
+      ? null
+      : words(view, preset, "reason", "screen.docket.why", [
+          "screen.docket.why-help",
+          ...(preset.starts !== undefined && preset.told === true ? (["screen.docket.why-anew"] as const) : []),
+        ]),
   );
 }
 // ---- what it comes to ----

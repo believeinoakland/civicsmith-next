@@ -112,11 +112,21 @@ export const line = (...all: readonly (View | null)[]): View => joined(all, " ·
 export const sentences = (...all: readonly (View | null)[]): View => joined(all, " ");
 export const small = (...all: readonly (View | null)[]): View => layout("small", ...all);
 export const note = (words: Phrase): View => layout("note", said(words));
-/** What one side of a contradiction says, and, of an amount that the words cited for it were found not to have, whose word
- *  it is. */
+/** Whose word the amount of a side is, where the words cited for it, or for the figure it rests on, were found not to have
+ *  it; `null` for any other side. */
+export const enteredSaid = ({ notInText, beneathNotInText }: Entered): Phrase | null =>
+  notInText === true
+    ? "screen.published.side-amount-entered"
+    : beneathNotInText === true
+      ? "screen.published.side-amount-entered-beneath"
+      : null;
+export type Entered = { readonly notInText?: boolean; readonly beneathNotInText?: boolean };
+/** What one side of a contradiction says, and whose word that is where nothing cited has it. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
-export const sideSays = ({ says, notInText }: { readonly says: string; readonly notInText?: boolean }): View =>
-  sentences(written(says), notInText === true ? said("screen.published.side-amount-entered") : null);
+export const sideSays = (side: { readonly says: string } & Entered): View => {
+  const entered = enteredSaid(side);
+  return sentences(written(side.says), entered === null ? null : said(entered));
+};
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
 export const asked = <T>(reading: Reading<T> | undefined): Reading<Exclude<T, undefined>> =>
   (reading ?? { is: "waiting" }) as Reading<Exclude<T, undefined>>;
