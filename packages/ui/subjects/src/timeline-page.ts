@@ -79,6 +79,8 @@ export type FormName =
   | "withdraw"
   | "instead"
   | "no-part"
+  | "same"
+  | "apart"
   | "thread"
   | "skip"
   | "aside"
@@ -97,7 +99,7 @@ export type Memory = {
   readonly form: FormName;
   /** How many times a form was sent, so that its fields begin blank for the next. */
   readonly made: number;
-  /** The event a form is about, and what says so: a document, or the member's own word. */
+  /** The event a form is about, or the one to be parted again from the page's own, and what says so: a document, or the member's own word. */
   readonly event: string;
   /** The two events whose order a form is to settle: only they are there to choose from. */
   readonly pair: readonly string[];
@@ -114,6 +116,8 @@ export type Memory = {
    *  one put right could be marked. */
   readonly participant: string;
   readonly unmarked: boolean;
+  /** The pages turned to of the events to choose from, of somebody chosen: one of them is the same as the page's own. */
+  readonly turnedSame: Turned;
   /** The days shown, as they were written, and how many items of each lane. */
   readonly from: string;
   readonly until: string;
@@ -142,6 +146,7 @@ export const recorded = ({ made }: Memory): Partial<Memory> => ({
   whom: NOWHERE,
   participant: "",
   unmarked: false,
+  turnedSame: [],
 });
 
 /** Whether the days to be shown are written the wrong way round: then no timeline is asked for. */
@@ -224,6 +229,8 @@ export type Reads = {
   readonly own?: Named<Event>;
   /** What members put right of that event, or withdrew of it, with the names of whom it names. */
   readonly right?: Named<EventPutRight>;
+  /** What the one chosen took part in, or that concerned them, for a form that says which is the same event. */
+  readonly happened?: Named<Page<Event>>;
   /** What it set off of each duty, asked for before it is withdrawn. */
   readonly goes?: ReturnType<typeof askGoes> extends Ask<infer T> ? T : never;
   /** The progressions declared, whatever kind each follows. */
@@ -288,6 +295,13 @@ export function knownFrom(readings: object): KnownEvents {
   };
 }
 export const knownIn = ({ readings }: TimelineView): KnownEvents => knownFrom(readings);
+/** An event by an id that the address names: one that was joined into another is read by its old id too, and has the id of
+ *  the one that stands. */
+export function knownAt(view: TimelineView, id: string): Known | undefined {
+  const about = isEvent(id) ? atTimes(view.readings[`about-${id}`]) : undefined;
+  const [event] = about?.is === "read" ? about.value.given.items : [];
+  return about?.is === "read" && event !== undefined ? { event, names: about.value.names } : knownIn(view).all.get(id);
+}
 /** The events of a timeline, by their ids. */
 export const eventsOn = ({ whatTheyDid }: Pick<Timeline, "whatTheyDid">): readonly string[] =>
   whatTheyDid.filter(({ source }) => source === "time").map(({ id }) => id);

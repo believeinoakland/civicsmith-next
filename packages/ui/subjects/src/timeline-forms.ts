@@ -28,7 +28,16 @@ import { chooseSource, chooseWhom, type Source } from "./choosing.ts";
 import { dayTold } from "./due-working.ts";
 import { OPS } from "./ops.ts";
 import { atTimes, DATE, dateGiven, dayDoubt, ELSEWHERE, inLine, note, placeSaid, wentApart, zoneIn } from "./parts.ts";
-import { eventSaid, type FormName, isEvent, knownIn, recorded, restsOn, type TimelineView } from "./timeline-page.ts";
+import {
+  eventSaid,
+  type FormName,
+  isEvent,
+  knownAt,
+  knownIn,
+  recorded,
+  restsOn,
+  type TimelineView,
+} from "./timeline-page.ts";
 
 /** Every kind of event there is, for a field that offers them. */
 export const KINDS = {
@@ -302,9 +311,8 @@ function anEvent(view: TimelineView, things: readonly string[]): View {
   const subjects = atTimes(readings.subjects);
   const several = things.length > 1;
   const labels = subjects?.is === "read" ? subjects.value : [];
-  const known = knownIn(view).all;
   const about = things.map((id): Choice => {
-    const event = known.get(id);
+    const event = knownAt(view, id);
     const label = labels.find((one) => one.id === id)?.label ?? null;
     return {
       value: id,
@@ -505,6 +513,7 @@ const ACTS: Partial<Readonly<Record<FormName, readonly { readonly name: string }
   attest: [OPS.attest],
   became: [OPS.setStatus],
   withdraw: [OPS.withdrawEvent],
+  same: [OPS.mergeEvents],
 };
 /** Opens a form, or closes the one that stands open. */
 export const opens = ({ memory, remember }: TimelineView, name: FormName, label: Phrase, primary = false): View =>
