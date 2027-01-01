@@ -1,0 +1,16 @@
+(node:25064) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/side-wordless.test.ts
+
+✔ a side without words of its own says so, and is never marked as an entered amount beside that (21.307568ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 757.525736
+ran and passed: packages/slice/case-document/test/side-wordless.test.ts

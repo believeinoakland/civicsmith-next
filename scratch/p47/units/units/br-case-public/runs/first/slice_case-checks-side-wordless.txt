@@ -1,0 +1,38 @@
+(node:25878) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/side-wordless.test.ts
+
+never kept, since it reads what it doesn't declare: packages/slice/case-checks/turbo.json: "test" leaves out test/workers/moved.cases.ts, on which it rests
+▶ side-wordless.cases.ts
+  ✖ a side that has no words is marked as one of which the case gives none, and the other isn't (7303.659591ms)
+✖ side-wordless.cases.ts (10470.847079ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10896.80373
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a side that has no words is marked as one of which the case gives none, and the other isn't (7303.659591ms)
+  Error [AssertionError]: flag_candidate refused with {"ok":false,"code":"side_unknown","facts":[{"name":"side","code":"a","owner":"@civicsmith/slice-contradiction"}]}
+      at ../../../tools/world/src/world.ts:521:46
+      at ../../../tools/world/src/slice-contradiction.ts:55:4
+      at test/workers/side-wordless.cases.ts:35:23
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-checks/test/side-wordless.test.ts
+ ELIFECYCLE  Command failed with exit code 1.
