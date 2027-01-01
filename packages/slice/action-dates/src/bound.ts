@@ -36,6 +36,13 @@ export const registerDayReader: typeof C.registerDayReader = (dates, reader) => 
   return accept(true);
 };
 
+export const registerDaysMissing: typeof C.registerDaysMissing = (dates, reader) => {
+  const state = State.of(dates);
+  if (state.missing !== null) return refuse("slot_filled");
+  state.missing = reader;
+  return accept(true);
+};
+
 /** A package above's open transaction, as this package writes in it. */
 const joined = (dates: C.ActionDates, tx: Transaction): Transaction => joinTransaction(tx, State.of(dates).given.store);
 export const recordSentFor: typeof C.recordSentFor = (dates, tx, ctx, states) => {

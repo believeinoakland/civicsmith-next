@@ -1564,11 +1564,11 @@ export const mattersOutside: (plans: Plans) => OutsideReader = mattersOutsideImp
 // canon:2fvj3r — Expunging
 export const forgetsProposed: (plans: Plans, free: FreeWords) => WordsForgetter = forgetsProposedImpl;
 /** Takes the acts that wrote what is to go, the ground and why, and removes those words for good wherever they stand
- *  here (rule: whose words), a proposal's with its option's, leaving a tombstone. Who did what and when stays. While a
- *  litigation hold reaches the plan, by its project, or for one of none while any stands in the team, or that can't be
- *  told, the confidential ground waits and the other three go on. An AI's proposal that a member changed may rest on
- *  anything: on that ground it is kept while any hold stands in the team, told to nobody, and the consumer removes it
- *  within a day after. The answer doesn't say so, since not everybody may know. What is of several plans goes plan by plan, each in
+ *  here (rule: whose words), a proposal's with its option's, leaving a tombstone. Who did what and when stays. A
+ *  litigation hold stops the confidential ground alone, and only where it covers the plan (`slice/litigation-holds`), or
+ *  that can't be told; under any other, as a rule, a locked copy stays. An AI's proposal that a member changed may rest on
+ *  anything, so for it the whole team's holds are asked; where they can't be read it stays, told to nobody, and the
+ *  consumer removes it within a day after. The answer says neither, since not everybody may know. What is of several plans goes plan by plan, each in
  *  one commit, once every hold is asked. What is gone already is passed over, so the act is repeated after a stop. A
  *  reason that begins with a web address can't be cut later, and is `text_malformed`. It asks for the password. Rung:
  *  terminal, never undone. */

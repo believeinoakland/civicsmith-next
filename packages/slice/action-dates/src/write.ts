@@ -138,14 +138,19 @@ export function judgeStating(
   return accept({ basis, project: action.project, step: action.step });
 }
 /** Whether the passage that a basis cites was found not to give its day. Where that can't be told now, it goes by what was
- *  found of the same passage and day on the same action, since a date is corrected by stating it again. */
+ *  found of the same passage and day on the same action, since a date is corrected by stating it again; and, where the
+ *  action has no such date, by what was found before there was one (`registerDaysMissing`). Else an old finding would
+ *  stand against a date whose day was found there since. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function isDayMissing(state: State, action: string, basis: C.ClockBasis): boolean {
   const given = givenIn(state, basis);
   if (given !== null || !("cites" in basis)) return given === false;
   const keyOf = (one: C.ClockBasis): string | null =>
     "cites" in one ? canonicalJson(asJson([one.cites, one.basis === "rule" ? one.anchor.at : one.date])) : null;
-  return clocksOf(state, action).some((one) => one.dayMissing && keyOf(one.basis) === keyOf(basis));
+  const its = keyOf(basis);
+  const same = clocksOf(state, action).filter((one) => keyOf(one.basis) === its);
+  if (same.length > 0) return same.some((one) => one.dayMissing);
+  return state.missing?.(action as ActionId).some((one) => keyOf(one) === its) ?? false;
 }
 /** Puts a date on an action's clock within an open transaction, as `stateClock` promises: it judges all of it there, the
  *  action's laws as they read in that transaction among it, and writes all or nothing. `from` says who proposed it, where

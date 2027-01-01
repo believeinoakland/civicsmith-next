@@ -12,10 +12,10 @@ import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calend
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.ts";
+import { type DateHeld, type Named, type OptionHeld, type PlanRows, rowsOf, type StatesHeld } from "./rows.ts";
 import { type Door, doorOf, type Eyes, inSession, Withheld, wholeDoor } from "./sight.ts";
 import { judgeAhead, runIn, type State } from "./state.ts";
-import { DAY_READ, OPTION_VERSION, REMINDER } from "./tables.ts";
+import { ACT, DAY_READ, OPTION, OPTION_VERSION, REMINDER } from "./tables.ts";
 import { accept, dispositionTold, isObject, naming, refuse, telling } from "./values.ts";
 import { writtenAt } from "./words.ts";
 
@@ -210,6 +210,20 @@ export function noteDays(tx: Transaction, state: State, plan: string): void {
         sql`INSERT INTO ${DAY_READ} (option, version, date, plan, missing) VALUES (${option}, ${version}, ${date.date}, ${plan}, ${missing ? 1 : 0}) ON CONFLICT (option, version, date) DO UPDATE SET missing = excluded.missing`,
       );
     }
+}
+
+/** The days that the option which an action was started from keeps as not given by the passages cited for them. A closed
+ *  plan's too, though no round goes to it, as what was found last. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function daysMissing(state: State, action: string): readonly DateHeld["basis"][] {
+  const started = state.rows(
+    sql`SELECT o.plan, o.option FROM ${OPTION} o JOIN ${ACT} a ON a.act = o.started WHERE a.on_id = ${action}`,
+  );
+  return started.flatMap(({ plan, option }) =>
+    (rowsOf(state, String(plan))?.option(String(option))?.states.dates ?? [])
+      .filter(({ dayMissing }) => dayMissing === true)
+      .map(({ basis }) => basis),
+  );
 }
 
 // ---- reminders ----
