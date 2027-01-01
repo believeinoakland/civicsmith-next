@@ -23,12 +23,21 @@ Must act
 **By the second walk (task g)**
 - **What the office undid is told beside its act** (`nx139b0s0`): in the finding against it, among the acts, in the signed text and in a review copy: that the office undid the act, by which document and of which day, with the way to it. "Not stated" stands only where the case states nothing.
 - **The public docket** never says that nothing was added while newer editions stand: it links each until an owner lists it. So does the case's page.
-- **An outcome on a published finding** stands as long as one edition with that finding does, and falls once each is withdrawn. Matter then says that the case was withdrawn, and not that the evidence shows otherwise.
+- **An outcome on a published finding** stands as long as one edition does in which the finding says the same, and falls once each is withdrawn. Matter then says so, and not that the evidence shows otherwise.
+- **Two determinations whose act is told in the same words:** the one without the outcome leads to it. A later act is told as the later one only where the dates show it.
 - **The complete edition of a withdrawn case:** beside its link stands that it was withdrawn, when, and where the docket is. It can't stand in the file, whose fingerprint the case file's manifest holds.
 - **Project, its dashboard, Case, Publish and the review copy** say that a case or an edition was withdrawn.
 
 Must act (task g)
-- slice/case-words `cameOf` (new) and three fixed words: slice/case-document, ui/published, done here.
+- slice/case-words `cameOf` (new) and five fixed words: slice/case-document, ui/published, done here.
 - slice/determinations, the rule "a finding pinned" (published, withdrawn): nobody more; `findingStands` answers as before.
 - slice/case-drafts `DraftListed.withdrawn`: ui/case, done here.
 - slice/projects `CaseReadiness.withdrawn`: ui/projects, done here.
+
+**To be folded, by file and line (at 099c3545f6), and what the code does NOT do**
+- *What came of an act, told beside it* (`nh6ewp`, `vs0tsj`): the judge slice/case-words src/came-of.ts:14; the signed text slice/case-document src/rules.ts:341, used at src/content.ts:1021 (finding) and 1205 (act); the page and the review copy ui/published src/rules.ts:627. NOT: it doesn't tell of a cure that the team holds and the case leaves out; nor that one was ended after the edition was signed; nor that two determinations are of one act, only that they are told in the same words; nor does it change "Effect: not stated" in a finding of the older form.
+- *An outcome and the editions of its case* (`e2accy`, `t1ys5v`, `yq38zd`): slice/determinations src/findings.ts:155 `current` (first publication: from the held case to the edition, by itself, through `heldNow`, slice/case-preparation src/resting.ts:53), :140 `standingIn` with :124 `newestWith` (its edition withdrawn: to the newest that stands and claims the same, by itself), :212 `pinAnew` (a member's look: to the newest that stands and has the question, whatever it claims). NOT: it doesn't move when a newer edition is published while its own stands; it compares the claim's words alone, not the grounds or the strength; Matter doesn't say whether the newer edition has the finding. A letter that cites an edition itself never moves (`findingStands`).
+- *Why it fell* (`e2accy`): edge/words src/words/codes/slice-determinations.ts (`edition_withdrawn`), ui/matter src/cures.ts:79. NOT: it doesn't name which editions were withdrawn.
+- *A newer edition on the public docket* (`krb8v7`): ui/published src/docket.ts:271, src/case.ts:245, src/parts.ts:98. NOT: it writes no entry on the docket, which an owner signs; of a docket of several pages it judges by the page shown, so an edition told of on another page may be linked again; what changed in the edition it doesn't say.
+- *The complete edition of a withdrawn case* (`66req8`): ui/published src/checking.ts:165, beside the link. NOT: the file itself says nothing, nor does its address when opened directly.
+- *Withdrawn, on the team's pages* (`66req8`): slice/case-drafts src/reads.ts:34; slice/projects src/stage.ts:145; ui/case src/case-drafts.ts:195 and 242; ui/projects src/project-cases.ts:62 and src/dashboard.ts:124. NOT: the case's step stays `distributed`; "Who agreed" in the ceremony carries no mark.

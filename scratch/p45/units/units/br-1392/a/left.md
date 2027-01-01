@@ -1,5 +1,5 @@
 # br-1392-a: left. On commit 0 (61d0231c33) of 01d38abdf4; main not taken in since
-The builder's seven commits (7f56bbc521 to dce089594a) are read by reader 1 (read-1.md). Reader 1's commit 11987869c8 is read by reader 2 (read-2.md), reader 2's faecdda488 by reader 3 (read-3.md). **Reader 3's own commit, the head, nobody else has read.** Each new small file passed once (listed below); no suite ran. Types are green over every package; **app/plane is red until the lander's lines are in.**
+The builder's seven commits (7f56bbc521 to dce089594a) are read by reader 1 (read-1.md). Reader 1's commit 11987869c8 is read by reader 2 (read-2.md), reader 2's faecdda488 by reader 3 (read-3.md). Reader 3's 10213edf4b is read by reader 4 (read-4.md). **Reader 4's own commit 75e5c96f73, the head, nobody else has read.** Each new small file passed once (listed below); no suite ran. Types are green over every package; **app/plane is red until the lander's lines are in.**
 
 ## Lines for the lander: app/plane, `packages/app/plane/src/compose.ts`
 1. In the import from `@civicsmith/intake-sources`: add `giveOffice`, `isSourceUnnamed`, `mayTellHanded`, `officeGiven`; take out `restsOf` (its one use goes).
@@ -58,4 +58,11 @@ Packages due: kernel/provenance, intake/{capture, gathering, sources}, slice/{ca
 
 ## Added by the coordinator (07:30), for the last mender of a
 - ui/document reading.ts:222 (ours): a capital after "Undetermined,", part 7 of n5q042jw6. Part 6 there (two people of one name) by ui/apart once c is joined.
-  (Reader 3: left as it is; it wasn't in my task.)
+  Done by reader 4 in 75e5c96f73: the words themselves (edge/words screens.ts `reader-refused`, `names-in-part`, `names-not-looked`), which stand nowhere but after "Undetermined," or among reasons that begin with "because".
+
+## Reader 4 (75e5c96f73)
+- **Open, older than this branch, weight 1:** the file of a letter and of a counsel packet names a document by its first name or address, an unnamed person's too. Notice nc0e1h7t1 (slice/filings `Exhibit`), with cause and way. It needs room in two full contracts, and ui/action.
+- Mended: rows of a register kept before the arrival that the case tells are told as of that arrival (case-checks materials.ts `toldAt`).
+- Passed by `once` on 75e5c96f73: slice/docket-documents docket-documents, slice/case-checks how-it-came.
+- Mended and not run, due in the suite: slice/docket reading, publishing and placing.cases.ts. Package due beside those listed: slice/docket.
+- For the join with f: src/going.ts and src/bars.ts of slice/docket-documents. `addressTold` stays in the place of `documentFacts` beside f's "Sent to this docket". f's words for `origin_missing` stay true.

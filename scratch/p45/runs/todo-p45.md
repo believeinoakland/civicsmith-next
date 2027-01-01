@@ -54,3 +54,7 @@
 - 08:01 1390 ON MAIN 57d97c42b2 (1451). Worktree br-1392 made from it. To close after Arch's fold: ngb2rr4r5, npq02qs0z, nfhm10740.
 - 08:01 HANDOVER DRAFTED claude/port45-handover 9db2c8422f (marks STATE-JOIN l.48, STATE-1390 l.35). STARTED the JOINER (d, e, f first; a, b named by message).
 - 08:03 GATHERER 3 DONE: all four walks filed (walk-case/notices.md, summary.md). nyjexs2q5 (2-5) before a team's first case. Running: a4, reader g, joiner.
+- 08:04 FOR THE HANDOVER (Arch): first in the landing after 1392, in ONE step before a team's first case: nyjexs2q5, nv4fx2nt0 and everything else that changes a signed form or what the outside checker judges. nxs9vwebt closed with 1390. Port B builds slice/action-dates (nfaek133w) on sm-b26-unfound2.
+- 08:06 b READ 4 at 099c3545f6 (2 of weight 1 mended; main in). STARTED the last narrow reader of b (5b76d79cb8, 099c3545f6). Running: a4, b5, joiner. Not blind readings: readers keep printing left.md first.
+- 08:08 a FINAL 75e5c96f73 (last commit read by Port #45). NEW weight 1, older: nc0e1h7t1 (letters' and packets' file names a document by an unnamed person's link/name): PORT #46's first job, on the joined head (told Arch, Port B). Avoidable runs: 6.
+- 08:08 Arch's 4 holds (weight 3) + nsy37vbmy put into the handover.

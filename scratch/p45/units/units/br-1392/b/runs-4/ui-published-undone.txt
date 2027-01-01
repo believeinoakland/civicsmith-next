@@ -1,0 +1,18 @@
+(node:25570) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-1392-b
+> node --no-warnings tools/build-cache/src/cli.ts once test/undone.test.ts
+
+✔ what shows an act undone stands with its day, once where one place gives both, and with what that doesn't say (2.42796ms)
+✔ at the act the undoing is told with the office's words and the way to it, and of a draft without outcomes nothing is (2.271455ms)
+✔ an act told alike is led to by the outcome alone, and a later act is told as later only by the dates given (14.370591ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1235.256953
+ran and passed: packages/ui/published/test/undone.test.ts
