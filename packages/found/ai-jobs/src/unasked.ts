@@ -23,11 +23,14 @@ const TURNS = /^(?:not|neither|nor|exclude|excluding|excluded|except|unless|with
 const ASIDE = /^(?:summary|description|thinking|confidence|title|question|answer|table|id)$/;
 /** The first such word of a remark on an order. */
 const WAY = /(?<up>smallest|lowest|earliest|oldest|ascending)|largest|biggest|highest|latest|newest|descending/i;
-/** Words that say the way of an order and nothing else, as "from largest to smallest". */
-const WAY_ALONE = new RegExp(`^(?:(?:${WAY.source.replace("?<up>", "?:")}|from|to|first|at|top) ?)+$`, "i");
+/** Words that say the way of an order and nothing else, as "from largest to smallest". "The largest" may mean that one alone. */
+const WAY_ALONE = new RegExp(
+  `^(?=.* (?:first|to|top)\\b)(?:(?:${WAY.source.replace("?<up>", "?:")}|from|to|first|at|top) ?)+$`,
+  "i",
+);
 /** The words that only say again what was chosen, as an AI is told of it: "list (every row)". */
 const AGAIN: ReadonlyMap<JsonValue | undefined, RegExp> = new Map([
-  ["sum", /^(?:(?:total|numbers|added|up|all|rows|kept) ?)+$/],
+  ["sum", /^(?!total rows)(?:(?:total|numbers|added|up|all|rows|kept) ?)+$/],
   ["count", /^(?:(?:how|many|number|total|all|rows|kept|there|are) ?)+$/],
   ["first", /^(?:(?:row|with|earliest|oldest|day|in) ?)+$/],
   ["last", /^(?:(?:row|with|latest|newest|day|in) ?)+$/],
@@ -66,22 +69,25 @@ export const unaskedOf =
       const way = name === "order" || name === "sort" ? WAY.exec(words) : null;
       const isOtherWay = way !== null && given.get("order") !== (way.groups?.up === undefined ? "down" : "up");
       const isWayAlone = way !== null && WAY_ALONE.test(words);
-      if (chosen === "none" || chosen === "result") return isOtherWay && isWayAlone ? back(name) : [];
+      if (chosen === "none" || chosen === "result") return isOtherWay && isWayAlone ? back(name, "order") : [];
       if (name === "order") return isOtherWay ? back(name) : [];
-      if (isWayAlone) return isOtherWay ? back(name) : [];
-      const again = name === "take" ? AGAIN.get(chosen) : undefined;
-      if (again?.test(words) === true) return [];
+      if (isWayAlone) return isOtherWay ? back(name, "order") : [];
       const letter = String(name === "take" ? given.get("of") : chosen);
       const heading = headings.get(letter);
-      if (heading === undefined) return back(name);
-      const names = [letter, heading].map(named);
+      const names = heading === undefined ? [] : [letter, heading].map(named);
+      if (names.includes(words)) return [];
       if (name !== "take") {
         const own = words.replace(/^(?:(?:grouped|sorted) )?(?:by|per|for each) /, "");
-        return names.includes(words) || names.includes(own) ? [] : back(name);
+        return names.includes(own) ? [] : back(name);
       }
+      // "sum (of Total)" beside another column: one of the two is wrong, though "total" by itself only says "sum" again.
+      const last = named(/.*\b(?:of|in)\b(.*)$/is.exec(String(value))?.[1] ?? "");
+      const others = [...headings.values()].map(named).filter((one) => one !== "" && !names.includes(one));
+      if (others.includes(words) || others.includes(last)) return back(name, "of");
+      const again = AGAIN.get(chosen);
       // "sum (total of Paid)": the same again, and the column's own name.
       const isAgain = names.some((one) => words.endsWith(` ${one}`) && again?.test(words.slice(0, -one.length - 1)));
-      return names.includes(words) || isAgain ? [] : back(name);
+      return again?.test(words) === true || isAgain ? [] : back(name);
     }
     const own = name.toLowerCase().replace(/[\s_-]+/g, "");
     if (isAround) {

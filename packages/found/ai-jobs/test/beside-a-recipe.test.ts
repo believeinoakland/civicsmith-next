@@ -57,11 +57,12 @@ test("a field that is no part of a recipe goes back at the part it may change, w
     [{ sort: "C", order: "down" }, "order", "as asked", []],
     // The way of the order, told at the column: nothing where it is the one given.
     [{ sort: "C", order: "down" }, "sort", "largest first", []],
-    [{ sort: "C", order: "up" }, "sort", "from largest to smallest", ["sort"]],
+    [{ sort: "C", order: "up" }, "sort", "from largest to smallest", ["sort", "order"]],
     [{ sort: "C", order: "down" }, "sort", "largest first, then by Who", ["sort"]],
     [{}, "sort", "latest first", ["sort", "order"]],
     [{}, "sort", "only the latest is asked for", []],
-    [{ sort: "result", order: "up" }, "sort", "largest first", ["sort"]],
+    [{ sort: "result", order: "up" }, "sort", "largest first", ["sort", "order"]],
+    [{ sort: "C", order: "down" }, "sort", "the largest", ["sort"]],
     [{ group: "A" }, "group", "by Who", []],
     // What only says again what was chosen.
     [{}, "take", "every row", []],
@@ -69,6 +70,7 @@ test("a field that is no part of a recipe goes back at the part it may change, w
     [{ take: "count" }, "take", "the number of rows", []],
     [{ take: "names", of: "A" }, "take", "each name once", []],
     [{ take: "sum", of: "C" }, "take", "total of Paid", []],
+    [{ take: "sum", of: "C" }, "take", "total rows", ["take"]],
     [{ take: "sum", of: "C" }, "take", "total without the fees of Paid", ["take"]],
     // A remark by its name, on one part.
     [{}, "group_note", "one for each", []],
@@ -84,6 +86,23 @@ test("a field that is no part of a recipe goes back at the part it may change, w
   }
   const { order: _, most: __, ...some } = WHOLE;
   assert.deepEqual(unasked("offset", 3, new Map(Object.entries(some))), ["order", "most", "sort"]);
+});
+
+test("words that say a choice again aren't taken so where they name another column than the one chosen", () => {
+  const headings = ["Net", "Total", "Day", "Paid on"];
+  const unasked = unaskedOf(PARTS, new Map([..."ABCD"].map((letter, at) => [letter, headings[at] ?? ""])));
+  const cases: readonly (readonly [string, string, string, readonly string[]])[] = [
+    ["sum", "A", "of Total", ["take", "of"]],
+    ["sum", "A", "total of Total", ["take", "of"]],
+    ["sum", "B", "of Total", []],
+    ["sum", "B", "the total of Total", []],
+    ["last", "D", "the latest in Day", ["take", "of"]],
+    ["last", "D", "the row with the latest day", []],
+  ];
+  for (const [take, of, words, back] of cases) {
+    const given = new Map(Object.entries({ ...WHOLE, take, of }));
+    assert.deepEqual(unasked("take", words, given), back, `${take} ${of} (${words})`);
+  }
 });
 
 const ROWS = [
