@@ -40,6 +40,7 @@ import {
   type EntryRef,
   type EntryRefusal,
   entriesLacking,
+  FILED_AS_CONTESTING,
   foreseeEntry,
   nextDocketEntry,
   type OriginalAt,
@@ -281,6 +282,9 @@ export const isToPlace = ({ stands }: FilingNow, own: C.PlacingId | null): boole
   (stands.is === "placing" && stands.placing === own) ||
   ("takenBackBy" in stands && stands.takenBackBy !== null);
 
+/** What an entry says where the filing contests its edition, in the format's own words; nothing where it doesn't. */
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+const contesting = ({ contests }: { readonly contests: boolean }) => (contests ? { filedAs: FILED_AS_CONTESTING } : {});
 /** What a filing's entry says, whole, by its kind. The public shelf is its kind's. */
 // canon:cn9keg — The docket has three shelves
 // canon:3r4djs — How responses are found and placed after publication
@@ -294,12 +298,13 @@ function filingWhole(filing: FilingNow, captured: EntryCapture | null): OfOneEdi
   switch (states.kind) {
     case "response": {
       const { from, received } = states;
-      return { kind: "response", shelf: "listed", from, received, captured: copy() as CapturedAsSent };
+      const captured = copy() as CapturedAsSent;
+      return { kind: "response", shelf: "listed", from, received, captured, ...contesting(states) };
     }
     case "statement": {
       const { from, received } = states;
       const carried = copy() as Extract<EntryBody, { kind: "statement" }>["captured"];
-      return { kind: "statement", shelf: "listed", from, received, captured: carried };
+      return { kind: "statement", shelf: "listed", from, received, captured: carried, ...contesting(states) };
     }
     case "reaction": {
       const { from, received, summary } = states;

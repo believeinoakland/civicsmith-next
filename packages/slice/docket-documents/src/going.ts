@@ -22,6 +22,7 @@ import { documentBars } from "./bars.ts";
 import { captureTold } from "./capture.ts";
 import { printsOf } from "./contacts.ts";
 import { copyOf } from "./copies.ts";
+import { type Going, kindOf } from "./kind.ts";
 import { textsIn } from "./sold.ts";
 import { goesAsCarried, Known, State, Weighed } from "./state.ts";
 
@@ -56,8 +57,12 @@ export const weighDocument: typeof C.weighDocument = async (documents, ctx, aske
   // The secret is drawn here, so that judging it later writes nothing.
   if (states && (seals || (copy !== null && copyStated(copy) !== null && !isItself(copy))))
     originalSeal(state.given.renditions, ctx, document);
-  const prints = await printsOf(state, ctx, [asked], new Map());
-  return new Weighed(document, copies, seals, since, prints).handle();
+  const goingOf = states ? fileGoing(state, ctx, asked, copy) : null;
+  const [prints, kind] = await Promise.all([
+    printsOf(state, ctx, [asked], new Map()),
+    goingOf === null ? null : kindOf(state, ctx, document, goingOf),
+  ]);
+  return new Weighed(document, copies, seals, since, prints, kind).handle();
 };
 
 export const knownNow: typeof C.knownNow = (documents, weighed, asked) => {
@@ -128,6 +133,20 @@ function captureOf(state: State, ctx: CallContext, document: InformationId): Hel
   return files.find(({ path }) => path === capture) ?? null;
 }
 
+/** The file that would go of a document: its own, or the copy made of it; `null` where none does, or can now. */
+function fileGoing(
+  state: State,
+  ctx: CallContext,
+  { document, as }: C.DocumentAsked,
+  carried: Carried | null,
+): Going | null {
+  const file = as === "reaction" ? null : captureOf(state, ctx, document);
+  if (file === null) return null;
+  if (!goesAsCarried(as) || isItself(carried)) return { copy: null, bytes: file.bytes };
+  const instead = carried === null ? null : copyStated(carried);
+  return instead?.copy == null ? null : { copy: instead.copy.copy, bytes: instead.bytes };
+}
+
 /** An address as an entry states it of a document of which it leaves something out, and that the record doesn't show to
  *  have been public: of a link that opens the whole to whoever is given it, the site alone. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
@@ -143,7 +162,7 @@ function withoutLink(address: string): string {
 function goes(
   documents: C.DocketDocuments,
   ctx: CallContext,
-  { copies, seals }: Weighed,
+  { copies, seals, kind }: Weighed,
   { document, as }: C.DocumentAsked,
   stated: string | null,
   said: C.PublicBySaid | null,
@@ -175,6 +194,8 @@ function goes(
     origin,
     ...captureTold(documents, ctx, document),
     carried: carries,
+    // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+    ...(carries && kind !== null && kind !== "not_now" ? { kind } : {}),
     // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
     ...(goesAsCarried(as) && publicBy !== null ? { original: publicBy.where } : {}),
   };
@@ -193,8 +214,11 @@ export const mayGo: typeof C.mayGo = (documents, ctx, given, asked, said, by) =>
   // Out of use and gone are said as such, and no other copy would go then.
   const isOut = bars.includes("document_not_in_use") || bars.includes("document_gone");
   const isAnother = weighed.document !== document;
+  // That it couldn't be read just now is said where nothing else stands in the way, and never passes for not being told.
+  const isUnread = weighed.kind === "not_now" && bars.length === 0;
   const [first, ...rest]: readonly C.DocumentWhy[] = [
     ...bars.map((bar) => ({ bar })),
+    ...(isUnread ? [{ bar: "kind_not_read" } as const] : []),
     ...(unlawful === null ? [] : [{ unlawful }]),
     ...(isAnother || (!isOut && lapsed(state, weighed, document)) ? [{ weighAgain: true } as const] : []),
   ];

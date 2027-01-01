@@ -91,11 +91,20 @@ const originalAt = (original: NonNullable<Captured["original"]>, isDeleted: bool
     isDeleted ? null : layout("small", said("screen.docket-public.original-covered")),
   );
 
+/** What kind of file an entry carries, as it was read in the file's own bytes, or that nothing there says so. It is no way
+ *  to the file, so whoever is to sign the entry reads it too. */
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+const kindSaid = (kind: Captured["kind"]): View =>
+  layout(
+    "small",
+    said(kind === undefined ? "screen.docket-public.kind-untold" : codeWord("public-docket.file-kind", kind)),
+  );
+
 /** What an entry brought from outside: where it came from, its grade, its archived copy, and its file where that is
  *  published and wasn't deleted since; and where anybody can get the original, where the entry says so. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export const capturedAs = (
-  { sha256, sealed, copy, origin, grade: letter, archived, carried, original }: Captured,
+  { sha256, sealed, copy, origin, grade: letter, archived, carried, original, kind }: Captured,
   isDeleted: boolean,
 ): View =>
   together(
@@ -114,6 +123,7 @@ export const capturedAs = (
           link(fileAt(copy === null ? sha256 : copy.copy), withIcon("document", said("screen.published.open-file"))),
         )
       : null,
+    carried && !isDeleted ? kindSaid(kind) : null,
     original === undefined ? null : originalAt(original, isDeleted),
     layout(
       "small",
@@ -130,6 +140,8 @@ function bodyOf(id: string, body: EntryBody, isDeleted: boolean): ViewPart {
     case "statement":
       return together(
         paragraph(strong(called(body.from.name)), called(" · "), said(codeWord("public-docket", body.from.who))),
+        // The member's word, as the signed entry itself has it, and nothing where they didn't file it so.
+        body.filedAs === undefined ? null : paragraph(called(body.filedAs)),
         capturedAs(body.captured, isDeleted),
       );
     // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole

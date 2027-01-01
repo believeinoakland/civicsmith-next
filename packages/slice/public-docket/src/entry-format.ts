@@ -20,6 +20,7 @@ import type {
   EntryCopy,
   EntryFrom,
   EntryMalformed,
+  FileKind,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -50,6 +51,9 @@ export const DOCKET_ENTRY_MAX = 64 * 1024;
 export const WITHDRAWN_RESPONSE =
   "A response to this case was sent to its docket and was withdrawn before it was listed.";
 
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+export const FILED_AS_CONTESTING = "The team filed this as contesting this edition.";
+
 export const writeDocketEntry = (entry: DocketEntry): string => canonicalJson(entry as unknown as JsonValue);
 
 const digest: Shape<Sha256Hex> = when((value) => parseSha256(value).ok);
@@ -79,7 +83,16 @@ const atOffice = object({ office: text });
 const atAddress = object({
   address: when<string>((value) => typeof value === "string" && /^https?:\/\/[^\s/?#@]+([/?#]\S*)?$/iu.test(value)),
 });
-const captureFields: Fields<Omit<EntryCapture, "original">> = {
+const KINDS: Readonly<Record<FileKind, true>> = {
+  ...{ pdf: true, docx: true, docm: true, dotx: true, dotm: true, doc: true, odt: true, rtf: true, txt: true },
+  ...{ html: true, xml: true, eml: true, xlsx: true, xlsm: true, xltx: true, xltm: true, xlam: true, xlsb: true },
+  ...{ xls: true, ods: true, pptx: true, pptm: true, potx: true, potm: true, ppsx: true, ppsm: true, ppam: true },
+  ...{ ppt: true, odp: true, jpg: true, png: true, gif: true, tif: true, webp: true, heic: true, avif: true },
+  ...{ bmp: true, jp2: true, ico: true, zip: true, gz: true, rar: true, "7z": true, tar: true, bz2: true },
+  ...{ xz: true, zst: true, sqlite: true },
+};
+const kind = when<FileKind>((value) => typeof value === "string" && Object.hasOwn(KINDS, value));
+const captureFields: Fields<Omit<EntryCapture, "original" | "kind">> = {
   sha256: digest,
   sealed: flag,
   copy: orNull(copy),
@@ -88,9 +101,12 @@ const captureFields: Fields<Omit<EntryCapture, "original">> = {
   archived: orNull(text),
   carried: flag,
 };
-const mayPoint = { ...captureFields, original: leftOut<NonNullable<EntryCapture["original"]>>(original) };
+const ofKind = { ...captureFields, kind: leftOut<FileKind>(kind) };
+const mayPoint = { ...ofKind, original: leftOut<NonNullable<EntryCapture["original"]>>(original) };
 const capture = object<EntryCapture>(mayPoint);
-const captureSent = object<CapturedAsSent>({ ...captureFields, sealed: word(false), copy: none, carried: word(true) });
+const captureSent = object<CapturedAsSent>({ ...ofKind, sealed: word(false), copy: none, carried: word(true) });
+/** That the team filed what came as contesting the edition, in the format's own words. */
+const filedAs = leftOut<typeof FILED_AS_CONTESTING>(word(FILED_AS_CONTESTING));
 
 const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
@@ -99,13 +115,14 @@ const ground: Shape<DeletionGround> = object({ is: word("unlawful_to_hold") });
 const listed = { shelf: word("listed") } as const;
 const outcomes: Readonly<Record<string, true>> = { success: true, harm_addressed: true, cure: true };
 const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
-  response: object({ kind: word("response"), ...listed, from, received: day, captured: captureSent }),
+  response: object({ kind: word("response"), ...listed, from, received: day, captured: captureSent, filedAs }),
   statement: object({
     kind: word("statement"),
     ...listed,
     from: fromStanding,
     received: day,
     captured: object({ ...mayPoint, carried: word(true) }),
+    filedAs,
   }),
   reaction: object({
     kind: word("reaction"),
@@ -157,10 +174,11 @@ const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof Do
 });
 
 /** A copy that is not the captured file has its original's fingerprint sealed; one that is, or no copy, has it plain. And
- *  where the original can be got is said only beside a file that is carried. */
+ *  where the original can be got, and the kind of file, are said only beside a file that is carried. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function capturedMisjoined({ sha256, sealed, copy, carried, original: its }: EntryCapture): string | null {
+function capturedMisjoined({ sha256, sealed, copy, carried, original: its, kind: of }: EntryCapture): string | null {
   if (its !== undefined && !carried) return "body.captured.original";
+  if (of !== undefined && !carried) return "body.captured.kind";
   if (copy === null) return sealed && carried ? "body.captured.sealed" : null;
   if (!carried) return "body.captured.carried";
   const isItself = copy.as === "cleaned_copy" && copy.nothingToClean;
