@@ -45,3 +45,21 @@ Between a landing of the packages and one of the holds, nine packages would refu
 - That `intake/sources` can tell from its rows that nobody else was ever let see a record. If not, it counts as shared, and that package needs only `keepLocked`.
 - That every package that asks can be told "none" on the other three grounds without losing anything but its feed line.
 - The "tombstone" lines on a document's page were found by the words' keys and not opened on the screen.
+
+# Second edition: each finding judged
+
+1. **Taken, the mechanism changed.** Standing triggers on every table would be made at each start (hundreds of tables, two each; `bind.ts` says itself what schema reads cost there), would have to be remade with each column added, and would weigh on every ordinary update. Made only within a commit that locks, they cost nothing otherwise. The gap that a trigger leaves (`INSERT OR REPLACE`) was looked for: some 45 statements; two write words in the course of a removal (`import-lens/src/expunge.ts:150`, `import-keeping/src/saying.ts:131`).
+2. **Taken, by another way.** The question hangs on the refusal and not on a mark at the op, so no op is declared anew and `kernel/ops` stays as it is.
+3. **Taken but for "used up by its removal".** An asking may write nothing (`holds.ts:43` asks again if something was written), and `slice/assistant` removes in several commits (`expunging.ts:91, 204, 259, 307`): a used-up answer would refuse the second. Bound to the thing's id it can't serve another.
+4. **Taken.** Digests are gathered from the copied values, so that no package has to name them. What is limited: words elsewhere that repeat unlawful material can't be found; the answer says so.
+5. **Taken**, the wide way. It makes the judge smaller.
+6. **Taken**, in the store.
+7. **Taken**: a word of its own in the column, read out as "none"; else packages whose feeds read tombstones would report each removal as "unknown".
+8. **Taken**: `ui/feed` joins; `ownMatterReader` settles private matters for all packages. `slice/register-imports`: no act removes a member's search there (its `askHold` at `words.ts:51` is on what was said of a register), so nothing is due.
+9. **Taken**, with a firing that comes anyway in place of a call from `releaseLocked`, which knows no package.
+10. **Taken** for a copy put back. As a copy is *taken*, the package of holds isn't told; the constant words in the copy and on the hold's screen stand for it, and Bob's answer decides the rest.
+11. **Taken.** No tool was found that enforces 100,000; the bound is kept as the reader names it.
+12. **Taken**, with `kernel/passages` and `ui/feed` in the first landing.
+13. **Taken.** 14. **Taken** (`delete_step`). 15. Nothing due.
+
+Not verified: that production storage lets a trigger be made and dropped within a transaction. Migrations (`bind.ts:313`) and views (`statements.ts`, `execute`) are made there now. If it doesn't, the triggers stand from the first removal under a hold on, with a condition, and are dropped by `releaseLocked`.

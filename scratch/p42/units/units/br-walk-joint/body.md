@@ -22,6 +22,8 @@ Four things that the first internal walk showed Civicsmith saying of a governmen
 - **slice/filings, slice/case-checks:** a letter's blank for the day of an act, a sentence that says it, and a case's words for an event that met a duty go by no such day either.
 - "Found" is said only of whole words and numbers. A paper in Spanish or Chinese reads "it can't be told" where its days are written in words.
 - "Not found" is said only of a text read whole and by no machine; a line's hyphen, capitals, a page's foot between, words left out by "...", a day in a list of days, without its year or in another order make it "it can't be told", or found.
+- **substrate/calendar:** a stage of a progression that is timed from a meeting or a publication whose day its paper was found not to give is undetermined: it isn't raised as overdue, and isn't counted as late. **slice/plans:** no date of an option is said to have passed by such a day. **slice/counsel-packets:** a deadline counted from it is said with no day.
+- **slice/case-checks:** a published case tells no day that only a paper outside the case gives. **substrate/obligations:** where a second paper alone gives the day, whoever may not see that paper isn't shown "overdue" in a frozen table.
 
 Closes na6czhty1, nnrkmkajb, nn6yvdcws, n5mb7w1r2.
 

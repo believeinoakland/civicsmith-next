@@ -64,3 +64,52 @@ The design leaves this to "the builder reads the others once"; none of the subst
 - An AI's words go with the rest (against 1298 (4) and 1336 in part): sound, better, session-decided; 5qbxm3's last paragraph has to change with it.
 - Holds from before: right. The covering as now needs no sentence.
 - A day's wait before copies go, and a new hold within it keeping them: right.
+
+# Second reading: the second edition of design.md (31 December 2026)
+
+**Verdict: build, once A to D are changed in the design.** None of them draws it anew; the mechanism stands. Nothing was run. `question.md` was read too; "apart" wasn't opened.
+
+## The findings of the first reading
+| | Met? |
+|---|---|
+| 1 rows cleared without `expunge` | yes, by construction (triggers); see E |
+| 2 private notes never asked | yes: the question hangs on the thing |
+| 3 the last answer | yes: one act, any yes locks, no fitting answer asks again |
+| 4 unlawful material stays | yes, but it now goes too far: **C** |
+| 5 a tie cut | yes, but for the new exception by place: **A** |
+| 6, 7, 10, 11, 12 | yes. A contract only reworded reruns no other package's suite (tools/build-cache/README.md:52), so making room in `kernel/store` is free |
+| 8 what only its owner sees | the list yes; what follows such a thing no: **B** |
+| 9 a file's digest | yes, but better said by `intake/captured-files`: C |
+
+## Do the triggers work in a durable object? Yes, settled by reading
+- The runtime lets a program create and drop triggers on its own tables (workerd `src/workerd/util/sqlite.c++`, `SQLITE_CREATE_TRIGGER`, `SQLITE_DROP_TRIGGER`: allowed for every name that isn't reserved), and refuses only `BEGIN` and `SAVEPOINT` by `exec`. SQLite's schema changes are part of the transaction, so a commit that fails takes the triggers with it.
+- `kernel/store` does both inside `transactionSync` already: creating in `src/restore.ts:189-205` (`watchAll`), dropping in `restore.ts:486` (`unwatchAll`) and in the migrations (`bind.ts:234, 313`).
+- **No first trial is needed.** The store's own case 1 shows it. Write it first.
+- To be kept to by the builder: at most five terms in a compound SELECT (workerd's `sql-test.js:482-494` holds the limit), so one INSERT for each column in the trigger's body, not a UNION; no bound value in a trigger; the triggers go *before* `transactSync`'s callback returns, on the refusing path by the undoing; **the table of values has no UNIQUE key**, since in SQLite the conflict word of the outer statement (`INSERT OR REPLACE`, `OR IGNORE`) governs the inserts within a trigger too, and would silently drop or replace a copy; the trigger before a replacing insert looks at every unique index of the table, not the primary key alone; `UPDATE OR REPLACE` takes rows in the same way (today only `slice/export/src/take.ts` and `intake/acquisition/src/calibrations.ts:67`, both of no matter here: refuse it or treat it alike).
+
+## Weight 1, must change
+**A. "A member's own private matter" destroys what others have seen (§4, "by the place").** `ownMatterReader` says: hidden *now*, and joined by nobody else. A project that the whole team could see, and that its creator hid later, passes: `ownHidden` looks at `sight` and `shared_at` only (`kernel/authority/src/participation.ts:85-89`), and hiding later exists (`ProjectHiding.lastHidden`, contract 453). So hide, then remove, and what a hold should keep is gone for good, also a thing moved there from a held project. The reader also answers **true for an id that names no project** (contract 476-477): an unknown project would destroy. And a thing whose project is such a matter may itself be seen by more.
+*Mend:* by the place only where the project exists, has been hidden since it was made, and the thing was made there and is limited to it; whatever can't be told is locked. Simpler, and as good for a first landing: drop "by the place" and lock there; the design's own reading "where they don't tell, it counts as seen" allows it. But then Bob is to be told that things in a private project stay locked, against "theirs to remove for good". I would take the first.
+
+**B. What follows an owner's own removal is locked behind their back (§1, "an asking that `follows` … is locked at once").** Where the owner's document in a private matter goes for good, the followers' rows, its figures and quotes, are asked of a document that is gone, whose project nobody can tell any more: they are locked, unsaid. That is what Bob decided against.
+*Mend:* a follower does as the first removal did. That removal's locked copy was written in its own commit, so the store can tell: where one stands under the document's id, the follower's rows are locked; where the first was told "for good" the store keeps that word under the id, read by nobody, until the day's pass; where neither is known, locked. (It must not be read off the lack of a copy alone: a first removal that locked nothing else would then lose its followers.)
+
+**C. Destroying one unlawful document can destroy another's evidence (§5, new).** The store reads *every* digest in the rows that go, destroys every locked row that names one, and "every locked removal about that document" with it. But two documents may share a part (`kernel/provenance/src/expunge.ts:128`, "two wholes may share a part"): a letterhead's picture, a common attachment. Destroy letter X as unlawful, and the locked letter Y with the same letterhead goes whole, the evidence of a dispute, without a word. The case of trap 3 ("another document's stays") wouldn't see it, unless they share a part.
+*Mend:* match only the digest of the **whole** file that goes, against whole files and parts of the locked ones (a container that holds the unlawful picture does go); never the digest of a mere part of what goes. The store can't tell the two apart in a row's text; `intake/captured-files` can: its `NAMED` rows say `document`, `part` or `entry` (`src/naming.ts:51`), and are deleted in the same commit. It is in landing 1 already, so let it name the digests to the store, for `isLocked` too; then no text is searched for digests at all.
+Likewise `destroy_locked_copy`: it refuses the id of a project alone, but "the bundles asked about" are also actions, cases and questions; one id would destroy all that was ever locked for a held action, on one member's word. *Mend:* it takes the id of a document or of the thing itself; any wider one is refused like a project's.
+
+**D. Landing 1 isn't "changes nothing" in `intake/inbox`.** `followGone` asks nothing today. Asking as today (no `registerLocks`), of a document that is gone, it hears "a hold stands" for any hold in the team, since nobody can tell the document's project (`slice/litigation-holds/src/reach.ts`, "untold"). The sender's words then stay in sight after the document went, and the consumer stands still at that place in its feed: a removal that waits betrays the hold. *Mend:* where `registerLocks` wasn't called, an asking with `follows` made newly here goes on as before; or `intake/inbox` comes with landing 2 (its suite is due once either way). `kernel/passages`, which does stop today, must go on stopping until then: so `follows` can't mean the same for both before the switch. Moving the inbox is the simpler.
+
+## Weight 2 and 3
+**E (2). One statement of §1 is to be made a rule:** "removes in the same turn, inside that asking". Many ask first only to refuse, and ask again to remove (`docket-inbox/src/expunging.ts:344`, `action-dates` 244, `following` 243, `standing-acts` 311, `plan-replies` 74, `determinations` 318): fine, as read. A plain deletion *after* an asking has closed would be caught by no trigger. I found none in those I read, but not every one of the 50 was read for it. *Mend:* the builder of landing 2 reads each asking whose work only returns `hold.stands` (a search finds them) before `registerLocks` is called. No check to be built.
+**F (2). §4 and landing 1 don't agree on `own`:** §1 says "without `registerLocks` everything answers as today"; §12 says that own things "go for good" after landing 1. Take the first: until the switch, as today, so that the constant sentence and the question are there when it changes.
+**G (3).** A told member's own standing question goes unasked on its day. Acceptable, but their To-do should say it, as it does for notes.
+**H (3).** `say_it_bears` sent by a member who was told of nothing must get the same answer as any other, and keep nothing.
+**I (3).** Copying a long document's text under a hold is more than "a little": `intake/text` holds pages and lines as rows of its own, not `derivedFrom`, each value then a row. Safe, since it is one local commit; but declare what can be read again from a kept file as left out, or say that it is copied.
+
+## Asked in particular
+- **Can `hold_unknown` tell a member who wasn't told that a hold stands? No.** The store gives it for "not answered" only where the member was told of a hold that stands; to everybody else only where the holds can't be read or the store kept changing while it asked (`kernel/store/src/holds.ts:36-46`), hold or none. Its words (`edge/words/src/words/refusals.ts:1089`) say neither. After landing 2 it is never the answer to "somewhere in the team a hold stands". The shell must decide "was told" by the server's answer for this member, at that moment.
+- **Is each landing safe alone?** 1: with D and F. 2: yes; the question comes with the switch, and in the nine a covered thing is locked and not refused, which loses nothing and tells nothing. 3: yes.
+- **"Locked in every project while any hold stands"**: closes the cut tie, loses nothing, tells nothing. Its price, another project's confidential words staying, is rightly put before Bob as reading 2.
+- **Breaking an act:** a copy that fails undoes the whole act, as any failed write does. No other way found.
+- **`question.md`:** right to ask, and it says the outsider's case plainly. Its recommendation (1 with a) is sound.
