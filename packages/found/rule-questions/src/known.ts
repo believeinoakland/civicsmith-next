@@ -399,8 +399,10 @@ export function mayGive(text: string, kind: "figure" | "day", called: boolean): 
 
 /** Words after which a line's end ends nothing. */
 const GOES_ON = whole(
-  "a an the this that of for in on at to with by and or nor not no never be been was were is are has have had if unless " +
-    "until when while as from after before than per which who",
+  split(
+    "a an the this that of for in on at to with by and or nor not no never be been was were is are has have had if " +
+      "unless until when while as from after before than per which who",
+  ).join("|"),
   "iu",
 ).source;
 const HANGS = new RegExp(`(?:${GOES_ON}|[,:(&/–—-])\\s*$`, "iu");
