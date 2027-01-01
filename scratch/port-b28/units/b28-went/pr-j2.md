@@ -7,10 +7,16 @@ Rulings (technical, none of it Bob's words), with their tradeoffs:
 5. Every calculation that would count but for a withdrawn event is named in such a table, whatever the state: to whoever still sees that event the duty may read as met. This is wider than the paper (which had it for `event_withdrawn` alone) and leaves out the unjudged ones beside it, which the paper had named without need.
 6. Explore's "met by" and what is told to have gone of it go by the occurrences that the reader reads. *Tradeoffs:* a match made under a trigger that the duty no longer has gives no line; and where the paper of the event that set the duty off went whole, what went of its match is no longer told beside it.
 7. A calculation made, and a use of a power linked, after a joining is kept by the id that its member knew.
+8. What a law, a relation or an override goes by, and an adoption, a reliance or a proposal, is told to whoever knew the event by the id it was kept by, before any joining or by the time it was recorded; it is answered, and written, by the id that each knows. *Tradeoff:* whoever sees only the other event reads a law's start as not stated until somebody who sees it says it again. What the packages above ask by the whole record (`BindingTurnsOn.events`, `without`, `uncounted`) goes by the kept ids, as before.
+9. What a member keeps in the very moment of a joining, having come to the event by a paper added since, is held as made just after it, by one function of time (`keptAt`): matches, uses, calculations, norms and what stands beside them, adoptions, reliances, proposals, placings. *Tradeoff:* a match may be dated up to a second ahead, and counts from then.
+10. What went of a use of a power is told by the latest act that the reader is told of, by whichever id of the event, and no more of a use that they never knew.
+11. What went of a statement about an event that the reader never saw is told at the id that the statement named, and at no other.
+12. Where whom a payment's figures are shown to can't be told, and they are read by the whole record, no event dates them for a reader that their own reading of the figure lacks. *Tradeoff:* it asks money twice. A figure that the reader doesn't see at all goes as before.
 
 Notices met: nt4h5t8z2, nh7r4h4vq, nhxk6k9vk, n2b587d4h, nbzz8je6z. ui/matter isn't changed: it is Port's by a notice.
 Limits of `was` (paper-read B9): two papers withdrawn at different times are shown together, by the day of the last; a paper made before the withdrawal and joined in after it counts as of the event.
 Old cases changed: ui/subjects event-withdrawn, event-joined, event-twice (`undone: []`); analysis event-withdrawn (reads `withdrawn` too).
+J2b changed no old case. New ones: time gone-named, norms relation-joined, norm-binding event-joined, obligations joined-since, analysis rest-joined, datasets uses-joined; each passed at its first run.
 Needless runs: 1 (ui/subjects went-with-event: my made-up names weren't of their type).
 Sentence on the contract of obligations dropped for room: that `standsOn` is read by substrate/datasets.
 

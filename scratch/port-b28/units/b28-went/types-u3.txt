@@ -1,0 +1,52 @@
+(node:19667) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ turbo /home/user/sm-b28-went
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck --concurrency=1 --continue --filter=@civicsmith/app-browser-tool --filter=@civicsmith/app-plane --filter=@civicsmith/dist-bundler --filter=@civicsmith/dist-installer --filter=@civicsmith/e --filter=@civicsmith/edge-words --filter=@civicsmith/intake-acquisition --filter=@civicsmith/intake-file-tools --filter=@civicsmith/intake-interpretation --filter=@civicsmith/intake-safe-views --filter=@civicsmith/intake-source-parts --filter=@civicsmith/template --filter=@civicsmith/tool-team-copy --filter=@civicsmith/ui-action --filter=@civicsmith/ui-ai --filter=@civicsmith/ui-apart --filter=@civicsmith/ui-case --filter=@civicsmith/ui-document --filter=@civicsmith/ui-entry --filter=@civicsmith/ui-feed --filter=@civicsmith/ui-find --filter=@civicsmith/ui-home --filter=@civicsmith/ui-intake --filter=@civicsmith/ui-interface --filter=@civicsmith/ui-matter --filter=@civicsmith/ui-projects --filter=@civicsmith/ui-published --filter=@civicsmith/ui-question --filter=@civicsmith/ui-settings --filter=@civicsmith/ui-shell --filter=@civicsmith/ui-signing --filter=@civicsmith/ui-subjects --filter=@civicsmith/ui-wizards --filter=@civicsmith/world --filter=@civicsmith/world-acquisition --filter=@civicsmith/world-actions --filter=@civicsmith/world-analysis --filter=@civicsmith/world-answers --filter=@civicsmith/world-contradiction --filter=@civicsmith/world-determinations --filter=@civicsmith/world-docket --filter=@civicsmith/world-drafts --filter=@civicsmith/world-following --filter=@civicsmith/world-imported --filter=@civicsmith/world-norms --filter=@civicsmith/world-questions --filter=@civicsmith/world-stances --filter=@civicsmith/world-standing-acts
+
+  x No package found with name '@civicsmith/e' in workspace
+
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /home/user/sm-b28-went/node_modules/.bin/turbo run typecheck --concurrency=1 --continue --filter=@civicsmith/app-browser-tool --filter=@civicsmith/app-plane --filter=@civicsmith/dist-bundler --filter=@civicsmith/dist-installer --filter=@civicsmith/e --filter=@civicsmith/edge-words --filter=@civicsmith/intake-acquisition --filter=@civicsmith/intake-file-tools --filter=@civicsmith/intake-interpretation --filter=@civicsmith/intake-safe-views --filter=@civicsmith/intake-source-parts --filter=@civicsmith/template --filter=@civicsmith/tool-team-copy --filter=@civicsmith/ui-action --filter=@civicsmith/ui-ai --filter=@civicsmith/ui-apart --filter=@civicsmith/ui-case --filter=@civicsmith/ui-document --filter=@civicsmith/ui-entry --filter=@civicsmith/ui-feed --filter=@civicsmith/ui-find --filter=@civicsmith/ui-home --filter=@civicsmith/ui-intake --filter=@civicsmith/ui-interface --filter=@civicsmith/ui-matter --filter=@civicsmith/ui-projects --filter=@civicsmith/ui-published --filter=@civicsmith/ui-question --filter=@civicsmith/ui-settings --filter=@civicsmith/ui-shell --filter=@civicsmith/ui-signing --filter=@civicsmith/ui-subjects --filter=@civicsmith/ui-wizards --filter=@civicsmith/world --filter=@civicsmith/world-acquisition --filter=@civicsmith/world-actions --filter=@civicsmith/world-analysis --filter=@civicsmith/world-answers --filter=@civicsmith/world-contradiction --filter=@civicsmith/world-determinations --filter=@civicsmith/world-docket --filter=@civicsmith/world-drafts --filter=@civicsmith/world-following --filter=@civicsmith/world-imported --filter=@civicsmith/world-norms --filter=@civicsmith/world-questions --filter=@civicsmith/world-stances --filter=@civicsmith/world-standing-acts --dry=json
+  x No package found with name '@civicsmith/e' in workspace
+
+
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:916:11)
+    at execFileSync (node:child_process:952:15)
+    at plannedOf (file:///home/user/sm-b28-went/tools/build-cache/src/cli.ts:176:16)
+    at main (file:///home/user/sm-b28-went/tools/build-cache/src/cli.ts:362:19)
+    at file:///home/user/sm-b28-went/tools/build-cache/src/cli.ts:722:26
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(61) [Uint8Array] [
+       32,  32, 120,  32,  78, 111,  32, 112,  97,  99, 107,
+       97, 103, 101,  32, 102, 111, 117, 110, 100,  32, 119,
+      105, 116, 104,  32, 110,  97, 109, 101,  32,  39,  64,
+       99, 105, 118, 105,  99, 115, 109, 105, 116, 104,  47,
+      101,  39,  32, 105, 110,  32, 119, 111, 114, 107, 115,
+      112,  97,  99, 101,  10,  10
+    ]
+  ],
+  pid: 20050,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(61) [Uint8Array] [
+     32,  32, 120,  32,  78, 111,  32, 112,  97,  99, 107,
+     97, 103, 101,  32, 102, 111, 117, 110, 100,  32, 119,
+    105, 116, 104,  32, 110,  97, 109, 101,  32,  39,  64,
+     99, 105, 118, 105,  99, 115, 109, 105, 116, 104,  47,
+    101,  39,  32, 105, 110,  32, 119, 111, 114, 107, 115,
+    112,  97,  99, 101,  10,  10
+  ]
+}
+
+Node.js v22.24.0
+ ELIFECYCLE  Command failed with exit code 1.
