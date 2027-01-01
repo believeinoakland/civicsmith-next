@@ -138,18 +138,28 @@ const editionKey = (stands: DraftStands): string =>
 
 /** Composes the evidence of a draft for a member and keeps it, unless the evidence was taken away meanwhile; answers
  *  whether it stands. It is called once the act's own commit, which took away what stood, is made; `count` is what that
- *  commit left (`takeAway`), so that an act committed between the two has overtaken this one too. */
+ *  commit left (`takeAway`), so that an act committed between the two has overtaken this one too. `checked` is told the
+ *  case checked from the same composition, unless it was overtaken. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["draft"], count: number): Promise<boolean> {
+export async function draw(
+  shelf: Shelf,
+  ctx: CallContext,
+  id: C.DraftWhole["draft"],
+  count: number,
+  checked?: (answer: JsonValue) => void,
+): Promise<boolean> {
   const { composer, given } = shelf.state;
   const held = draftHeld(given.drafts, shelf.project, id);
   const had = drawnRow(shelf, id);
   if (composer === null || held === null || had?.epoch !== count) return false;
   const beganAt = shelf.state.instant();
   const began = positionsNow(shelf, had);
-  const made = await composed(composer, ctx, wholeOf(shelf, held));
+  const told: JsonValue[] = [];
+  const made = await composed(composer, ctx, wholeOf(shelf, held), checked && ((answer) => void told.push(answer)));
+  const [check] = told;
+  if (check !== undefined && drawnRow(shelf, id)?.epoch === count) checked?.(check);
   const text = made === null || made === "too_large" ? null : keyOf(made);
   const isTooLarge = made === "too_large" || (text !== null && isPast(made));
   return shelf.write(ctx.caller, (tx) => {
@@ -176,9 +186,10 @@ async function composed(
   composer: C.DraftComposer,
   ctx: CallContext,
   whole: C.DraftWhole,
+  checked: ((answer: JsonValue) => void) | undefined,
 ): Promise<Kept | "too_large" | null> {
   try {
-    const made = await composer.compose(ctx, whole);
+    const made = await composer.compose(ctx, whole, checked);
     if (made.ok) return made.value;
     return made.code === "composed_too_large" ? "too_large" : null;
   } catch {

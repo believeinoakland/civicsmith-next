@@ -8,6 +8,7 @@ import {
   type CaseComposed,
   type CaseJudged,
   composeCase,
+  type DraftCheck,
   judgeCase,
 } from "@civicsmith/slice-case-checks";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
@@ -17,7 +18,7 @@ import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import { isOpen, lastOf, stateOf } from "./held.ts";
-import { isSession, positionIn, type State } from "./state.ts";
+import { isSession, positionIn, State } from "./state.ts";
 import { DRAWN_CASE } from "./tables.ts";
 import { accept, asJson, refuse } from "./values.ts";
 
@@ -131,6 +132,29 @@ function overOf(state: State, { seen, composed, judged, replaces }: Omit<Checked
 export async function checkRun(state: State, ctx: CallContext, args: DraftNamed & Pick<C.PreparedShown, "opens">) {
   const made = await checked(state, ctx, args, args.opens, null);
   if (!made.ok) return made;
-  const { judged, composed, over, replaces } = made.value;
-  return accept<C.CaseChecked>({ ...judged, over, stands: composed.asked.draft.stands, replaces });
+  return accept(answerOf(made.value));
+}
+const answerOf = ({ judged, composed, over, replaces }: Omit<Checked, "seen">): C.CaseChecked => ({
+  ...judged,
+  over,
+  stands: composed.asked.draft.stands,
+  replaces,
+});
+
+/** The same answer, from what the copy of a draft was just composed of for this owner, so that a save composes the case
+ *  once. */
+export function draftCheck(preparing: C.Preparing): DraftCheck {
+  const state = State.of(preparing);
+  return (ctx, composed, judged) => {
+    const { draft, as } = composed.asked;
+    if (!ownerOn(state, ctx, draft).ok) return null;
+    const read = draftFor(state.given.copies, ctx, draft.project, draft.draft);
+    if (!read.ok || JSON.stringify(read.value.draft) !== JSON.stringify(draft)) return null;
+    const now = editionOf(state, draft);
+    // The copy of a new case is composed without the id that was drawn for it, and a preparation with it.
+    if ((now?.case ?? null) !== (as?.case ?? null)) return null;
+    const replaces = replacedBy(state, draft.project, now);
+    const over = overOf(state, { seen: read.value.seen, composed, judged, replaces });
+    return answerOf({ judged, composed, over, replaces });
+  };
 }

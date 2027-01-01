@@ -321,7 +321,12 @@ import {
   BREACH_EFFECTS_TYPES,
   startBreachEffects,
 } from "@civicsmith/slice-breach-effects";
-import { CASE_CHECKS_PACKAGE, registerDeterminations, startCaseChecks } from "@civicsmith/slice-case-checks";
+import {
+  CASE_CHECKS_PACKAGE,
+  registerDeterminations,
+  registerDraftCheck,
+  startCaseChecks,
+} from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -335,6 +340,7 @@ import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@
 import {
   CASE_PREPARATION_ITEMS,
   CASE_PREPARATION_PACKAGE,
+  draftCheck,
   preparationsResting,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
@@ -2684,6 +2690,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       copies: reviewCopies,
     }),
   );
+  kept(registerDraftCheck(checking, draftCheck(preparing)));
   casesMade = { evidencing, checking, preparing };
   // It alone publishes: `publishEdition`, and what leads to it, is called by nothing else here.
   const signingCases = kept(

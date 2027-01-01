@@ -59,6 +59,8 @@ export class State {
   /** What `slice/action-dates` and `slice/success-records` give, `null` until each does. */
   outwardActs: C.OutwardActsForCases | null = null;
   determinations: C.DeterminationsForCases | null = null;
+  /** What `slice/case-preparation` gives, by which an act on a draft answers the check too. */
+  draftCheck: C.DraftCheck | null = null;
   constructor(given: C.CaseChecksStart) {
     this.given = given;
   }
@@ -148,7 +150,7 @@ export const keep = (tx: Transaction, project: string, name: string, value: stri
 // ---- the slots ----
 
 /** Fills a slot, or refuses with its code where something fills it. */
-const fill = <K extends "outwardActs" | "determinations", R extends string>(
+const fill = <K extends "outwardActs" | "determinations" | "draftCheck", R extends string>(
   checking: C.Checking,
   slot: K,
   given: NonNullable<State[K]>,
@@ -161,6 +163,8 @@ const fill = <K extends "outwardActs" | "determinations", R extends string>(
 };
 export const registerOutwardActs: typeof C.registerOutwardActs = (checking, given) =>
   fill(checking, "outwardActs", given, "outward_acts_registered");
+export const registerDraftCheck: typeof C.registerDraftCheck = (checking, check) =>
+  fill(checking, "draftCheck", check, "draft_check_registered");
 /** One act fills this slot and that of `slice/case-evidence` with what the rules could bring. */
 export const registerDeterminations: typeof C.registerDeterminations = (checking, given) => {
   const filled = fill(checking, "determinations", given, "determinations_registered");
