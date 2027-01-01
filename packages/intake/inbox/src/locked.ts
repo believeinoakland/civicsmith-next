@@ -3,7 +3,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type ExpungeGround,
   type LockedRow,
-  type OwnerLocked,
+  type OwnerGiven,
   type Row,
   sql,
   type TableDeclaration,
@@ -103,7 +103,7 @@ const goneFor = (state: InboxState): number =>
 const isSent = (state: InboxState, document: string): boolean =>
   state.rows(sql`SELECT 1 AS sent FROM ${ITEM} WHERE document = ${document} LIMIT 1`).length > 0;
 
-export function inboxLocked(inbox: Inbox): OwnerLocked<CallContext> {
+export function inboxLocked(inbox: Inbox): OwnerGiven<CallContext> {
   const state = InboxState.of(inbox);
   return {
     owner: PACKAGE_NAME,

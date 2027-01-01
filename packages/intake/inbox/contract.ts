@@ -115,7 +115,7 @@ import type {
   GroundIncomplete,
   HoldInPlace,
   HoldUnknown,
-  OwnerLocked,
+  OwnerGiven,
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
@@ -293,7 +293,7 @@ export const startInbox: (
  *  brings it back. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
-export const inboxLocked: (inbox: Inbox) => OwnerLocked<CallContext> = inboxLockedImpl;
+export const inboxLocked: (inbox: Inbox) => OwnerGiven<CallContext> = inboxLockedImpl;
 
 // ---- what arrives, and its limits ----
 

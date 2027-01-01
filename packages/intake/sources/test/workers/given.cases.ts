@@ -1,4 +1,4 @@
-// Whether a person gave a document, as what these packages offer of their locked tables answers it (`OwnerLocked`).
+// Whether a person gave a document, as what these packages offer of their locked tables answers it (`OwnerGiven`).
 import assert from "node:assert/strict";
 import { inboxLocked } from "@civicsmith/intake-inbox";
 import { expungeDocument } from "@civicsmith/intake-withholding";
@@ -25,7 +25,7 @@ export const Cases = casesObject({
       const all = [letter, copy, sent, own, unsaid, page];
       const told = () =>
         [sourcesLocked(w.sources), inboxLocked(w.inbox)].map(({ givenBy }) =>
-          all.map((document) => givenBy?.(id(document))),
+          all.map((document) => givenBy(id(document))),
         );
       const given = [
         [true, true, true, false, false, false],

@@ -4,7 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type LockedRow,
-  type OwnerLocked,
+  type OwnerGiven,
   type Row,
   type SqlValue,
   sql,
@@ -277,7 +277,7 @@ function isGiven(state: SourcesState, document: string): boolean {
   return all.some(({ document: one, stated }) => isSet(stated) || itemsOfDocument(state, String(one)).length > 0);
 }
 
-export function sourcesLocked(sources: Sources): OwnerLocked<CallContext> {
+export function sourcesLocked(sources: Sources): OwnerGiven<CallContext> {
   const state = SourcesState.of(sources);
   return {
     owner: PACKAGE_NAME,

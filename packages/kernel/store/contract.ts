@@ -1450,8 +1450,8 @@ export type OwnerReadings = {
 // ---- what leaves locked, as its owner answers it ----
 
 /** One row that is to be locked, as one member may see it: its table, by its name; a key, the same for every member, by
- *  which it is told whether it is in anybody's part; and the row, without what that member may not see, and without a
- *  word that anything is left out. */
+ *  which it is told whether it is in anybody's part; and the row, without what that member may not see or a word that
+ *  anything is left out. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type LockedRow = { readonly table: string; readonly key: string; readonly row: Row };
 
@@ -1459,13 +1459,11 @@ export type LockedRow = { readonly table: string; readonly key: string; readonly
  *  context of a call for one member, who may be away (`Call` is `kernel/ops`' own), and answers, as in a session of
  *  theirs, every row that member may see, at once and awaiting nothing, so that all that is locked is of one instant.
  *  `seesAny`, where a package gives it, answers whether one of those rows says something beside its key, and stops at the
- *  first. `givenBy`, where it gives that, answers whether its rows say that a person gave a document, held or gone for
- *  good, or one that it was made from, whoever may see that. `expungings` answers how many rows were ever expunged of
- *  these tables, and, where a purge of one bundle clears rows of any, how many purges there were besides
- *  (`purgesSoFar`), by which what was read before is known to be read anew. `putBack` takes rows as `seen` answered
- *  them, whoever they were for, and the instant their part was opened, and writes them into its tables in one
- *  transaction of its own, keeping what is held there: the same rows again change nothing, and what two parts say of one
- *  row is put together, but nothing comes back that was expunged there, or that another part says was expunged. It
+ *  first. `expungings` answers how many rows were ever expunged of these tables, and, where a purge of one bundle clears
+ *  rows of any, how many purges there were besides (`purgesSoFar`), by which what was read before is known to be read
+ *  anew. `putBack` takes rows as `seen` answered them, whoever for, and the instant their part was opened, and writes
+ *  them in one transaction of its own, keeping what is held there: the same rows again change nothing, and what two parts
+ *  say of one row is put together, but nothing comes back that was expunged there, or that another part says was. It
  *  answers how many it couldn't read, which it leaves out. What it puts back is seen by nobody who couldn't have seen it
  *  where it came from, unless a member's act here has shown its document to more members since. */
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
@@ -1474,10 +1472,12 @@ export type OwnerLocked<Call> = {
   readonly owner: PackageName;
   readonly seen: (call: Call) => readonly LockedRow[];
   readonly seesAny?: (call: Call) => boolean;
-  readonly givenBy?: (document: Id<string>) => boolean;
   readonly expungings: () => number;
   readonly putBack: (rows: readonly LockedRow[], opened: Instant) => number;
 };
+/** And whether its rows say that a person gave a document, held or gone for good, or one it was made from, whoever may see
+ *  that. */
+export type OwnerGiven<Call> = OwnerLocked<Call> & { readonly givenBy: (document: Id<string>) => boolean };
 
 // ---- files ----
 
