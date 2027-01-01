@@ -64,6 +64,7 @@ import {
   valueIn,
   way,
 } from "./parts.ts";
+import { ruleCalled } from "./rules-stated.ts";
 
 const NAMESPACE: typeof NS_DOCKET = "bio-docket";
 type Prepared = Answer<"prepareEntry">;
@@ -241,14 +242,25 @@ const ofDeletion = (view: DocketView, { document, goes, stays, held, underHold }
                 beneath: line(
                   identifier(one.material),
                   said(codeWord("docket-signing.deletion-told.own-words", one.ownWords)),
+                  one.titled ? said("screen.docket.delete-title") : null,
                 ),
-                says:
+                says: together(
+                  one.rules.length === 0
+                    ? null
+                    : sentences(
+                        said("screen.docket.delete-rules"),
+                        joined(
+                          one.rules.map(({ citedAs, portion }) => ruleCalled(citedAs, portion)),
+                          "; ",
+                        ),
+                      ),
                   one.findings.length === 0
                     ? small(said("screen.docket.delete-no-finding"))
                     : sentences(
                         said("screen.docket.delete-findings"),
                         joined(one.findings.map((id) => findingNamed(view, id))),
                       ),
+                ),
               }),
             ),
           ),

@@ -72,8 +72,9 @@ export const docketSigning = vocabulary<Met, Record<never, never>, typeof ELSEWH
 export const docketSigningDeletionToldOwnWords = vocabulary<
   Codes<At<DocketSigning.DeletionTold, "document.from.ownWords">>
 >()({
-  readable: "Its own signed text still quotes this document, or says what it held.",
-  none: "Nothing of this document was found in its own signed text.",
+  readable: "Its own signed text still quotes or cites this document, or says what it held.",
+  untold:
+    "Its own signed text cites nothing of this document, but still lists it. Whether words that somebody wrote there say what it held can't be told here: read the text before you sign.",
 });
 
 export const docketSigningReasonPlaceAt = vocabulary<Codes<At<DocketSigning.ReasonPlace, "at">>>()({

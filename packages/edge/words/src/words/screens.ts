@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
+import { DOCKET_TOLD_SCREEN_WORDS } from "./docket-told-screens.ts";
 import { FIGURE_SCREEN_WORDS } from "./figure-screens.ts";
 import { FIND_SCREEN_WORDS } from "./find-screens.ts";
 import { GIVEN_SCREEN_WORDS } from "./given-screens.ts";
@@ -14393,6 +14394,7 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof ASSISTANT_SCREEN_WORDS
     | keyof typeof FIND_SCREEN_WORDS
     | keyof typeof INSTALL_SCREEN_WORDS
+    | keyof typeof DOCKET_TOLD_SCREEN_WORDS
     | keyof typeof GIVEN_SCREEN_WORDS
     | keyof typeof OUTCOME_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
@@ -14418,6 +14420,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof ASSISTANT_SCREEN_WORDS &
   typeof FIND_SCREEN_WORDS &
   typeof INSTALL_SCREEN_WORDS &
+  typeof DOCKET_TOLD_SCREEN_WORDS &
   typeof GIVEN_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
@@ -14439,6 +14442,7 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...ASSISTANT_SCREEN_WORDS,
   ...FIND_SCREEN_WORDS,
   ...INSTALL_SCREEN_WORDS,
+  ...DOCKET_TOLD_SCREEN_WORDS,
   ...GIVEN_SCREEN_WORDS,
   ...OUTCOME_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,

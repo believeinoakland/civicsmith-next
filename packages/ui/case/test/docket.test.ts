@@ -258,7 +258,7 @@ test("a deletion is signed only once what it does and doesn't reach is told", ()
   assert.ok(!whole("owner", { prepared }, memory).acts.includes("delete_for_cause"));
   const deletion = yes({
     document: {
-      from: [{ edition: 2, material: SHA, findings: [QUESTION], ownWords: "readable" }],
+      from: [{ edition: 2, material: SHA, findings: [QUESTION], rules: [], ownWords: "readable", titled: true }],
       ...{ otherForms: [], neverWhole: true },
     },
     ...{ goes: 1, stays: [], held: ["DOC-1"], underHold: null, elsewhere: true, host: true, seen: "seen" },

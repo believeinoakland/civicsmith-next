@@ -7,7 +7,7 @@ import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { askHold } from "@civicsmith/kernel-store";
-import { type CaseDocument, capturesOf, listsOf } from "@civicsmith/slice-case-document";
+import { type CaseDocument, capturesOf, documentsOfRule, listsOf } from "@civicsmith/slice-case-document";
 import { docketEntryAt } from "@civicsmith/slice-public-docket";
 import { caseFileOf, editionAsSigned, type FilePlace, placesCarrying } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
@@ -64,21 +64,38 @@ function findingsOn(document: CaseDocument, materials: Materials): Findings {
   }
   return document.chain.map((one) => one.inquiry).filter((one) => resting.has(one));
 }
-/** Whether anything in a value cites a document by one of these fingerprints. */
-const cites = (value: unknown, materials: Materials): boolean => {
-  if (typeof value !== "object" || value === null) return false;
-  if ("to" in value && value.to === "material" && "material" in value && materials.has(value.material as Sha256Hex))
-    return true;
-  return Object.values(value).some((one) => cites(one, materials));
+/** Whether anything in a value names a document by one of these fingerprints. */
+const names = (value: unknown, materials: Materials): boolean =>
+  typeof value === "string"
+    ? materials.has(value as Sha256Hex)
+    : typeof value === "object" && value !== null && Object.values(value).some((one) => names(one, materials));
+/** The parts of a case that are read by their own shape; every other is only looked through. */
+type Telling = {
+  readonly materials: readonly Pick<CaseDocument["materials"][number], "sha256" | "title" | "travels">[];
+  readonly determinations: readonly Pick<CaseDocument["determinations"][number], "rules">[];
 };
-/** Whether an edition's own words quote a document or say what it held: a finding rests on it, a figure was made from it,
- *  or a sentence cites it. */
-const isReadable = (document: CaseDocument, materials: Materials, findings: Findings): boolean =>
-  findings.length > 0 ||
-  document.calculations.some((one) =>
-    one.inputs.some(({ readFrom }) => readFrom.some((from) => materials.has(from))),
-  ) ||
-  cites(document, materials);
+/** What an edition's signed text still tells of a document by these fingerprints, as far as a program can tell. Every
+ *  quote and every cite in it names its document so, whichever part it stands in; the document's own entry in the list
+ *  names it in any case, and holds words of it where it is a register's row. Words that somebody wrote of it and that
+ *  cite nothing can't be told, so where nothing is found that is what is said. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function staysOf(document: Telling, materials: Materials) {
+  const entries = document.materials.filter((one) => materials.has(one.sha256));
+  const isReadable =
+    names({ ...document, materials: [] }, materials) ||
+    entries.some(({ travels }) => travels.as === "register_extract");
+  const rules = document.determinations.flatMap(({ rules: all = [] }) =>
+    all
+      .filter((rule) => [...documentsOfRule(rule)].some((one) => materials.has(one)))
+      .map(({ citedAs, portion }) => ({ citedAs, portion })),
+  );
+  return {
+    ownWords: isReadable ? ("readable" as const) : ("untold" as const),
+    titled: entries.some(({ title }) => title !== null),
+    rules,
+  };
+}
 
 // ---- what an owner is told ----
 
@@ -113,8 +130,7 @@ function going(state: State, { asked, entry, told }: Composed): Going {
     const carried = [...materials].filter((one) => files.has(one));
     const material = [named, ...forms.map((one) => one.material)].find((one) => stated.includes(one)) ?? carried[0];
     const findings = findingsOn(document, materials);
-    const ownWords = isReadable(document, materials, findings) ? ("readable" as const) : ("none" as const);
-    return { edition: at.edition, material: material ?? named, findings, ownWords };
+    return { edition: at.edition, material: material ?? named, findings, ...staysOf(document, materials) };
   });
   return { document: { from: editions, otherForms, neverWhole: true }, from };
 }
