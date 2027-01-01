@@ -42,3 +42,20 @@ const unlock=async h=>{const q=h.page.getByLabel("Your password"); if(flat(await
 
 const D="/app/document/INFO-2027-iolnt85x3ylel02m", FI="/app/find-in/INFO-2027-iolnt85x3ylel02m", CASE="CASE-2027-jdqtyohoqrnl0k3m", PUBC="/public/cases/"+CASE;
 const TL="/app/timeline/ENT-2027-0008";
+const inn=(a,b)=>`(()=>{})`;
+const chooseDoc=async(h,name)=>{const t=flat(await h.page.evaluate("document.querySelector('main').innerText")); const a=t.indexOf("Look for it |"); const parts=t.slice(a+13).split(" | "); let k=0; for(let i=1;i<parts.length;i++) if(parts[i]==="Choose this"){ if(parts[i-1]===name){ await h.page.locator("main").getByRole("button",{name:"Choose this"}).nth(k).click(); await slow(h,1200); return;} k++;} say("no doc",name);};
+const OUT="/tmp/claude-0/s/039668340740/scratchpad/p19/units/walk-case/2/papers/";
+const openAll=async h=>{await h.page.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); await h.quiet();};
+const snap=async(h,addr,f)=>{await h.go(addr); await slow(h,1500); await openAll(h); await keep(h,OUT+f);};
+const C3="/app/case/"+P+"/DRAFT-2027-gecz505rl0rmknua", PUB3="/app/publish/"+P+"/DRAFT-2027-gecz505rl0rmknua";
+const look1=async h=>{ for(let i=0;i<9;i++){ const b=h.page.locator("main").getByRole("button",{name:"Look for where a person lives, or a telephone number"}); const t=flat(await h.page.evaluate("document.querySelector('main').innerText")); const m=t.match(/A member has to look through this document for where a person lives or their telephone number\. \| (.{1,80}?) \| Look for/); if(!m) return say("looked through",i); await b.first().click(); await slow(h,1800); const no=h.page.getByRole("radio",{name:"No",exact:true}); if(!(await no.count())){say(m[1],"no question"); return;} await no.first().check(); await vis(h,/^Save what is covered/); await slow(h,2200); const u=flat(await h.words()); say(m[1],(u.match(/Refused.{200}/)||["ok"])[0]); const c=h.page.locator("main button:visible").filter({hasText:/^Close it$/}); if(await c.count()){await c.first().click(); await h.quiet();} } };
+const citeS=async(h,near_,how,labels)=>{ // the open edit form of a sentence
+ const k=await h.page.evaluate("(()=>{const t=[...document.querySelectorAll('main textarea')].filter(x=>x.checkVisibility()).find(x=>x.labels[0]?.innerText.startsWith('The sentence'));const f=(s,p)=>[...document.querySelectorAll(s)].filter(x=>x.checkVisibility()).findIndex(x=>(t.compareDocumentPosition(x)&4)&&p(x));return [f('main select',x=>true),f('main button',x=>x.innerText.trim()==='Save')]})()");
+ await h.page.locator("main select:visible").nth(k[0]).selectOption({label:how}); for(const l of labels) await h.page.locator("main label:visible").filter({hasText:l}).first().click(); await h.page.locator("main button:visible").nth(k[1]).click(); await slow(h,3000);};
+const citeIn=async(h,head,label)=>{ // opens Change of the first sentence under a heading, cites, saves, by the DOM
+ const ix=async(sel,cond)=>h.page.evaluate(`(()=>{const a=[...document.querySelectorAll('main *')].find(x=>x.children.length===0&&x.textContent.trim().toUpperCase()===${JSON.stringify(head)});return [...document.querySelectorAll(${JSON.stringify(sel)})].findIndex(x=>x.checkVisibility()&&(a.compareDocumentPosition(x)&4)&&(${cond})(x))})()`);
+ await h.page.locator("main button").nth(await ix("main button","x=>x.innerText.trim()==='Change'")).click({timeout:5000}); await slow(h,1500);
+ await h.page.locator("main summary").nth(await ix("main summary","x=>x.innerText.trim().startsWith('Cite something else')")).click({timeout:5000}); await slow(h,4500);
+ const s=await ix("main select","x=>[...x.options].some(o=>o.text==='Fact')"); await h.page.locator("main select").nth(s).selectOption({label:"Fact"});
+ const c=await ix("main input[type=checkbox]",`x=>x.labels[0]?.innerText.trim().startsWith(${JSON.stringify(label)})`); say("box",c); await h.page.locator("main input[type=checkbox]").nth(c).check({timeout:5000});
+ await h.page.locator("main button").nth(await ix("main button","x=>x.innerText.trim()==='Save'")).click({timeout:5000}); await slow(h,3500); await cut(h,head+" |","Add to it",500);};
