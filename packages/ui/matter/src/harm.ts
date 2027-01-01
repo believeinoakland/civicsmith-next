@@ -444,7 +444,7 @@ const totalsShown = ({ totals, undetermined: open, unproven }: Harm): View | nul
 
 /** What came of the act. That a part or a cure is there tells how its rule read, so of one whose answers are withheld
  *  nothing stands here, nor that anything does: the page has said that something is withheld. What was told to the reader
- *  before the act's event was withdrawn stands on, and says that. */
+ *  before the act's event was withdrawn, or its papers went, stands on, and says that. */
 // canon:cyhzyr — Matter
 // canon:m3nb22 — A count is a disclosure
 export function whatCameOfIt(view: MatterView, known: Known, takesPart: boolean): View | null {

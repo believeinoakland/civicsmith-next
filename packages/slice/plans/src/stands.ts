@@ -202,7 +202,7 @@ function escalationFor(eyes: Eyes, { about }: MatterHeld, held: Escalation | nul
   return its === undefined ? null : its.breach === null ? { ...held, ended: null } : held;
 }
 /** What a word on a matter turned on, for a call that sees the matter: a cure it may not see is left out, and nothing
- *  says so, but for one whose event was withdrawn for it; anything else it may not see keeps the word from being told. */
+ *  says so, but for one whose event was withdrawn for it, or whose papers went; anything else it may not see keeps the word from being told. */
 function standsFor(
   { rows, eyes }: Door,
   matter: MatterHeld,

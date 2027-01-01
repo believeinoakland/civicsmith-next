@@ -1021,9 +1021,9 @@ export type PrintedDetails = {
  *  as well name a request's. It is told only of a place with a figure
  *  that was not found, of 7 digits or more, run together or parted by blanks, as a row's columns are too, or by points,
  *  dashes or slashes, two numbers that one of these joins among them, whether an extension, "x12", or a single letter ends
- *  it or not, unless `contactFinder` makes no number of it under the document's own heading, as of a date, or it is
+ *  it or not, unless `outgoingContactFinder` makes no number of it under the document's own heading, as of a date, or it is
  *  years, an amount with cents or one with commas, which a comma after digits enough for a number is none of. And it is told only of a document that somewhere there shows a word
- *  that would name a telephone over a column, by `contactFinder`: one that does wherever it stands, "Phone", or one that a
+ *  that would name a telephone over a column, by `outgoingContactFinder`: one that does wherever it stands, "Phone", or one that a
  *  heading alone makes so, "Home", where no word in small letters follows it, "Home rule". A letter alone, "M", counts
  *  only alone on its line or beside another, "T M", since it is a person's initial as a rule: so a column that "M" alone
  *  names is not told of. A member looks there, and covers what is a number. */

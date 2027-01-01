@@ -42,8 +42,9 @@
 //
 // A breach is stated only together with what put it right: every cure of it that the whole project sees, by `curesOutside`
 // of `slice/action`, in the same paragraph, as the office's undoing of its act with its day, or as Civicsmith's statement
-// of the later act. It still says that the rule was not followed. Of a cure that not all the project sees
-// `rulesToldOtherwise` alone tells, whoever sees it.
+// of the later act. It still says that the rule was not followed. Of a cure that not all the project sees,
+// or that stands no more though nothing shows that it didn't put the breach right, `rulesToldOtherwise` alone tells, whoever
+// sees it.
 //
 // Rule: the day of an act. The blank `act_day`, and the check of a sentence that names the day, go by the day that
 // Civicsmith's statement for outside the team goes by; where there is none, by the event's own (`daysGiven` of
@@ -462,7 +463,7 @@ export type RuleOtherwise = {
 /** Takes the handle, the call's context, rules, and an action (or `null`) with the blanks that this very call read with
  *  a value in a briefing for it; and returns, of those rules and of what these blanks speak of, each
  *  whose standing on the act's day, or a day it gives the act, something tells otherwise, or whose breach a cure put right, that the caller may see, and not everyone in
- *  the project of the determination. It is told by the caller's own sight to one who sees that project in full: to anybody
+ *  the project of the determination; or whose cure, which the caller sees, stands no more though nothing shows that it didn't put the breach right. It is told by the caller's own sight to one who sees that project in full: to anybody
  *  else, and of what they may not see, it is empty. Whoever asks judges whether the caller may act. Empty, it never says
  *  that nothing disagrees. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
