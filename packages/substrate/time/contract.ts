@@ -1282,13 +1282,15 @@ export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly Docum
  *  dates of its making or giving out, without the day it was last edited, those not stale that their passage was found to give
  *  (`DatedFact.inText`). Where it states none of these, a meeting's day so found, which is no day of the document's own
  *  and is told only by its kind. `null` where they give two days, or one not known to the day, and where the call may not
- *  see the document. */
+ *  see the document. `found`: of each, in the same order, the day that a reader found in its text, held or not, `null` for
+ *  none. It counts as one more date that the text gives, where it is of one of these kinds, and is kept nowhere. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const daysStated: (
   time: Time,
   ctx: CallContext,
   documents: readonly DocumentId[],
+  found?: readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[],
 ) => readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[] = reads.daysStated;
 
 /** Takes an event's id from outside, and answers the documents its attestations

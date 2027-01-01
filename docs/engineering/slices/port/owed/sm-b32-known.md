@@ -13,3 +13,4 @@
 - `substrate/time` `partEvents`, `eventPutRight`, `eventMovesSeen` -> none: a parting is told to whoever read something of both alone.
 - `substrate/time` `sequence`, `Sequence`, `relateEvents` -> none: an order by a day that its words don't give, or of an event put off or canceled, reads undetermined, and a member may then state it. `slice/breach-effects` refuses a cure by such dates with the code that it has (`order_untold`), and `ui/subjects` shows what is undetermined already.
 - `substrate/time` `eventMovesSeen`, `CascadeReach` -> none: of an event that stays another one to a member than the one it was joined to, neither tells by its id what befell that other since. Who asks by a kept id reads it so with no change.
+- `substrate/time` `daysStated` -> none: it takes an optional `found` now, the days that a reader found in the documents' text; without it, it answers as before. `app/plane` hands it on with `n69k9gkve`.

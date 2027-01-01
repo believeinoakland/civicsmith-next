@@ -238,8 +238,12 @@ export function statedOrder(time: Time, ctx: CallContext, documents: readonly Do
 export const ownDaysOf = (time: Time, ctx: CallContext, documents: readonly DocumentId[]): readonly (string | null)[] =>
   ownDaysRun(TimeState.of(time).serve(), ctx, documents);
 
-export const daysStated = (time: Time, ctx: CallContext, documents: readonly DocumentId[]) =>
-  daysStatedRun(TimeState.of(time).serve(), ctx, documents);
+export const daysStated = (
+  time: Time,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+  found?: Parameters<typeof daysStatedRun>[3],
+) => daysStatedRun(TimeState.of(time).serve(), ctx, documents, found);
 
 export function eventDocuments(
   time: Time,

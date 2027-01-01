@@ -537,22 +537,26 @@ export function ownDaysRun(
 }
 
 /** The one day that each document given may be told by, with the kind of date that gives it. A meeting's is none of the
- *  document's own, so that it counts only where the document states no such date, and by its kind. */
+ *  document's own, so that it counts only where the document states no such date, and by its kind. A day that a reader
+ *  `found` in a document counts as one more date that its text gives. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function daysStatedRun(
   state: TimeState,
   ctx: CallContext,
   documents: readonly DocumentId[],
+  found: readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[] = [],
 ): readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[] {
   const kinds: readonly DatedFactKind[] = [...OWN, "meeting"];
   const stated = datesMade(state, ctx, documents, { kinds, isInText: true });
-  return documents.map((document) => {
-    const all = stated.get(document) ?? [];
+  return documents.map((document, n) => {
+    const held = (stated.get(document) ?? []).map(({ kind, value }) => ({ kind, day: dayNamed(value) }));
+    const one = found[n] ?? null;
+    const all = one !== null && kinds.includes(one.kind) && state.sees(ctx, document) ? [...held, one] : held;
     const own = all.filter(({ kind }) => kind !== "meeting");
     const dates = own.length === 0 ? all : own;
-    const kind = kinds.find((one) => dates.some((date) => date.kind === one));
-    const [day = null, ...others] = new Set(dates.map(({ value }) => dayNamed(value)));
+    const kind = kinds.find((given) => dates.some((date) => date.kind === given));
+    const [day = null, ...others] = new Set(dates.map((date) => date.day));
     return kind === undefined || day === null || others.length > 0 ? null : { kind, day };
   });
 }
