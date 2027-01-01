@@ -13,6 +13,15 @@ Read on 1 January 2027, from 21:50 UTC, for item [1417](../../../../harvest/ruli
 
 Lines are guesses, tests included. Look at a notice again before you build it, its newest part too; take its text from `canon notices <package>`, one call at a time.
 
+**Settled by Arch #46, 1 January 2027** (technical, none of it Bob's words):
+- **Group C is closed but for eight:** the seven on `m99y27` stay open until P2 has built the clause, since none closes on a promise; `nm81ccwwt` until `5fyehr` is worded anew.
+- **`nn913fa1k`** (asking an AI for a paper's amounts, dates and so on): B1 begins with one page on it. If the act is the same whether the work is asked for in today's way or later as a job, the five contracts get it now, all by one form, and nothing is offered. If it isn't, it stays in D.
+- **Landing Y and step 5 of `contact-details.md`** are one landing, later, after `slice/case-facts` is split. P1 doesn't wait for them, and neither begins without Arch's word.
+- **`nj1rr41cy` is Port B's,** in B2. `export`, `contradiction` and `contradiction-acts` are Port's for P1.
+- **`nak7qjn3r`, where no present owner of a case ever knew the act:** the owners read exactly what they would read if the hidden paper didn't exist, and nothing tells them of it. Whoever may see that paper is told on their own pages alone.
+- **After 1399 Port takes item 1409 and P1 as one landing,** with step 0 of 1409 in it. `ndfph1hqe` and `n1sxj0yc2` are mended with 1399 already, and go from P1.
+- **After 1415 Port B takes item 1400 and B1 as one landing,** where that spares a suite; the joining page itself waits for 1399.
+
 ## 1. How the order is made
 
 Bob asked whether the lower modules go first, so that each is worked on fewer times. Yes:
