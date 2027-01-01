@@ -48,13 +48,19 @@ class Outside {
     return outsideTogether([gone, ...cited.map((document) => this.#document(document as Id<string>))]);
   }
 
+  /** The attestations by which an event stands: those that weren't withdrawn; or, where all were, all of them, since any
+   *  may be brought back. */
+  #attested(event: string): readonly Row[] {
+    const rows = this.#state.rows(
+      sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at, a.withdrawn_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
+    );
+    const counting = rows.filter((row) => row.withdrawn_at === null);
+    return counting.length > 0 ? counting : rows;
+  }
+
   /** A standing event as its own attestations show it: `loses` where one goes and another keeps it seen. */
   seen(event: string): StandsOutside {
-    const by = this.#state
-      .rows(
-        sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
-      )
-      .map((row) => this.attestation(row));
+    const by = this.#attested(event).map((row) => this.attestation(row));
     if (by.length === 0) return "apart";
     if (by.includes("apart")) return by.includes("goes") ? "loses" : "apart";
     return by.includes("goes") ? "goes" : "hidden";
@@ -62,14 +68,17 @@ class Outside {
 
   /** A standing event with everything held of it. What it concerns, its status and where, and the larger event it is
    *  within may each rest on an attestation that a split left on another event, or name an event that goes. Its kind is
-   *  stated by every attestation, so another it is seen by tells it. */
+   *  stated by every attestation, so another it is seen by tells it. What was withdrawn from an event that stands by
+   *  another attestation states nothing of it. */
   event(event: string): StandsOutside {
     const seen = this.seen(event);
     if (seen !== "apart") return seen;
+    const isWithdrawn = this.#attested(event).some((row) => row.withdrawn_at !== null);
     const parts = this.#state.rows(
-      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document, a.made_at FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} AND part <> 'kind' UNION ALL SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event}) p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact`,
+      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document, a.made_at, CASE WHEN a.event = ${event} THEN a.withdrawn_at END AS withdrawn_at FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} AND part <> 'kind' UNION ALL SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event}) p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact`,
     );
     const lost = parts.some((part) => {
+      if (part.withdrawn_at !== null && !isWithdrawn) return false;
       const stated = this.attestation(part);
       if (stated !== "apart") return stated === "goes";
       const named = part.names === null ? null : standing(this.#state, part.names);

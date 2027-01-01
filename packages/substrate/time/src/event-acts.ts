@@ -62,6 +62,7 @@ import {
   isMember,
   isOpen,
   isRole,
+  keptWithout,
   nextSeq,
   participantOf,
   rebuildWhen,
@@ -69,6 +70,7 @@ import {
   sameRelation,
   seenStanding,
   standing,
+  withdrawnIn,
   withinLoops,
 } from "./events.ts";
 import { dateHeld, movedEvent, movedSince, settleFirst, telling } from "./moved.ts";
@@ -723,7 +725,7 @@ export async function mergeEventsRun(
   const reached = inTransaction(state, ctx, (tx) => {
     const now = state.now();
     for (const event of [keep, absorb]) settleFirst(state, tx, ctx, event);
-    const [kept, absorbed] = [dateHeld(tx, keep), dateHeld(tx, absorb)];
+    const [kept, absorbed] = [dateHeld(state, tx, keep), dateHeld(state, tx, absorb)];
     // Each date is told by the ids that gave it until now.
     const [keptBy, absorbedBy] = [idsOfEvent(tx, keep), idsOfEvent(tx, absorb)];
     const gained = [
@@ -732,9 +734,9 @@ export async function mergeEventsRun(
     ];
     keepPieces(state, tx, keep, absorb);
     // Each is chosen again, the governing one last, so that whichever of them a call may see, the one that governed for
-    // it still does.
+    // it still does; so does one that was withdrawn, once it is brought back.
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-    for (const { id } of [...datedInOrder(state, tx, keep)].reverse())
+    for (const { id } of [...datedInOrder(state.asBefore(), tx, keep)].reverse())
       runIn(
         tx,
         sql`INSERT INTO ${CHOICE} (event, attestation, reason, author, made_at) VALUES (${keep}, ${id}, ${reason}, ${ctx.caller}, ${now})`,
@@ -794,7 +796,7 @@ export async function mergeEventsRun(
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);
     logChange(state, tx, ctx, absorb, "merged_into", keep, reason);
     rebuildWhen(state, tx, keep);
-    const merged = dateHeld(tx, keep);
+    const merged = dateHeld(state, tx, keep);
     const facts = [
       ...movedEvent(keptBy, movedSince(state, tx, ctx, kept, merged)),
       ...movedEvent(absorbedBy, movedSince(state, tx, ctx, absorbed, merged)),
@@ -806,7 +808,7 @@ export async function mergeEventsRun(
 }
 
 /** Splits an event: the attestations named, and the participants and choices resting on them, move to a new event of
- *  the same kind, status, place and concerns; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
+ *  the same kind, status, place and concerns, as whatever wasn't withdrawn states them; both whens are rebuilt; where the kept event's date moves, or somebody is read in it
  *  no more, the cascade is set off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export async function splitEventRun(
@@ -845,22 +847,34 @@ export async function splitEventRun(
     const split = (): EventId => {
       const id = newEventId(state, tx);
       const now = state.now();
+      // What was withdrawn from the event states nothing of the new one.
+      const withdrawn = withdrawnIn(state, event, tx);
+      const out = canonicalJson([...withdrawn]);
       runIn(
         tx,
         sql`INSERT INTO ${EVENT} (id, kind, absorbed_into, author, made_at) SELECT ${id}, kind, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
       );
       runIn(
         tx,
-        sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
+        sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event} AND attestation NOT IN (SELECT value FROM json_each(${out}))`,
       );
       runIn(
         tx,
-        sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} ORDER BY seq`,
+        sql`INSERT INTO ${WITHIN} (event, larger, attestation) SELECT ${id}, larger, attestation FROM ${WITHIN} WHERE event = ${event} AND attestation NOT IN (SELECT value FROM json_each(${out})) ORDER BY seq`,
       );
       runIn(
         tx,
-        sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
+        sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} AND attestation NOT IN (SELECT value FROM json_each(${out})) ORDER BY seq`,
       );
+      if (withdrawn.size > 0)
+        for (const { seq, put_off_from } of runIn(
+          tx,
+          sql`SELECT seq, put_off_from FROM ${STATED} WHERE event = ${id} AND put_off_from IS NOT NULL`,
+        ))
+          runIn(
+            tx,
+            sql`UPDATE ${STATED} SET put_off_from = ${keptWithout(text(put_off_from), withdrawn)} WHERE seq = ${Number(seq)}`,
+          );
       runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
       runIn(
         tx,

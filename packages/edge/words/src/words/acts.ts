@@ -1504,6 +1504,14 @@ export const ACTS = {
     "Part these two events",
     "Each has again what was its own when they were joined. What rests on either is marked for a new look.",
   ],
+  withdraw_event: [
+    "Withdraw this event",
+    "What you can see of it counts for nothing from then on. Any member who could see it can bring it back.",
+  ],
+  bring_event_back: [
+    "Bring it back",
+    "What was withdrawn of it counts again. What rests on it is marked for a new look.",
+  ],
   correct_participant: ["Correct who took part", "What was entered before is kept."],
   decide_question: ["Decide", "Your decision is recorded."],
   declare_progression: ["Say which stages this goes through", "Things can be placed in its stages."],

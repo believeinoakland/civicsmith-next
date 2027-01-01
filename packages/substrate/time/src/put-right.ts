@@ -1,19 +1,28 @@
 // What members put right of an event, for the members who read it: who was corrected or withdrawn, which events joined
-// into it may be parted again, and which were. It tells what the call sees, and never that something is hidden.
+// into it may be parted again, and which were; and what was withdrawn of it, and by whom. It tells what the call sees, and never that something is hidden.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { AttestationId, EventId, EventPutRight, EventRelation } from "../contract.ts";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type { AttestationId, EventId, EventPutRight, EventRelation, EventWithdrawal } from "../contract.ts";
 import { idsRead } from "./cascade.ts";
 import { parsePutRight } from "./declare.ts";
-import { attestationIdSeen, attestationsSeen, participantOf, seenStanding } from "./events.ts";
+import { attestationIdSeen, attestationsSeen, eventView, participantOf, standing, withdrawnSeen } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { joiningOf, sinceSeen } from "./pieces.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { CHANGE, PARTICIPANT, PIECE } from "./tables.ts";
 
-const madeBy = (row: Row) => ({ by: text(row.author) as Actor, at: text(row.made_at) as Instant });
+type Held = Readonly<Record<string, unknown>>;
+/** Who withdrew an attestation as recorded by mistake, when and why. */
+export const withdrawalOf = (row: Held): EventWithdrawal => ({
+  attestation: text(row.id) as AttestationId,
+  by: text(row.withdrawn_by) as Actor,
+  at: text(row.withdrawn_at) as Instant,
+  reason: text(row.withdrawn_reason),
+});
+const whoOf = ({ by, at, reason }: EventWithdrawal) => ({ by, at, reason });
+const madeBy = (row: Held) => ({ by: text(row.author) as Actor, at: text(row.made_at) as Instant });
 
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -25,9 +34,11 @@ export async function eventPutRightRun(
 ): Promise<Outcome<EventPutRight, "arguments_malformed" | "event_unknown", OffendingItems>> {
   const args = parsePutRight(given);
   if (!args.ok) return args;
-  const event = seenStanding(state, ctx, args.value.event);
-  if (event === null) return refuse("event_unknown");
-  const seen = new Set(attestationsSeen(state, ctx, event).map(({ id }) => text(id)));
+  const event = standing(state, args.value.event);
+  const attested = event === null ? [] : attestationsSeen(state, ctx, event);
+  const marked = event === null ? [] : withdrawnSeen(state, ctx, event);
+  if (event === null || attested.length + marked.length === 0) return refuse("event_unknown");
+  const seen = new Set(attested.map(({ id }) => text(id)));
   const parts = state
     .rows(sql`SELECT * FROM ${PARTICIPANT} WHERE event = ${event} ORDER BY seq`)
     .filter(({ attestation }) => seen.has(text(attestation)));
@@ -72,5 +83,15 @@ export async function eventPutRightRun(
         .some(({ id }) => attestationIdSeen(state, ctx, text(id))),
     )
     .map((row) => ({ event: text(row.other) as EventId, ...madeBy(row), reason: text(row.reason) }));
-  return accept({ participants, joined, parted });
+  const last = marked
+    .map(withdrawalOf)
+    .reduce<EventWithdrawal | null>((a, b) => (a !== null && Date.parse(a.at) > Date.parse(b.at) ? a : b), null);
+  const was = last === null ? null : eventView(state.asBefore(), ctx, event, true);
+  return accept({
+    participants,
+    joined,
+    parted,
+    recorded: attested.map(madeBy),
+    withdrawn: last === null || was === null || typeof was === "string" ? null : { ...whoOf(last), was },
+  });
 }

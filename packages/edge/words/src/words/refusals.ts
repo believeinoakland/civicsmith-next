@@ -3631,6 +3631,10 @@ export const REFUSALS = {
   progression_unknown: ["There is no such course of stages, or no such version of it.", "Choose one from the list."],
   recurrence_unknown: ["There is no such repeating date that still stands.", "Reload the page."],
   rule_unknown: ["The places your team works in have no such rule for counting days.", "Choose one from the list."],
+  event_from_source: [
+    "This event comes from a public register that your team follows, so it can't be withdrawn here.",
+    "If something became of it, say so.",
+  ],
   events_not_joined: [
     "No event was joined here that you can part.",
     "Reload the page. It may have been parted already.",

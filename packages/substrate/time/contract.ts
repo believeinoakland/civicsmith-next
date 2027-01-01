@@ -116,7 +116,8 @@ export type TimeStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
- *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed), its relationship kinds, its
+ *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed, and a withdrawn one still, for whoever
+ *  could see it), its relationship kinds, its
  *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and two consumers with
  *  `kernel/scheduler`; provides every op below; and returns the handle, or refuses. Called once, at startup.
  *
@@ -305,7 +306,8 @@ export type PassageUnknown = "passage_unknown";
 /** An entity named is unknown. */
 export type EntityUnknown = "entity_unknown";
 
-/** No event has that id, or the call's sight may not see it. */
+/** No event has that id, or the call's sight may not see it, or all that it could see of it was withdrawn
+ *  (`withdrawEvent`): which of these isn't told. */
 export type EventUnknown = "event_unknown";
 
 /** The act cites a hypothesis; the detail names it among its items. */
@@ -436,7 +438,7 @@ export type DocumentNotRequested = "document_not_requested";
  *  finding that cites it holds; or a row, as a member's request to interpret a part of it is, which the record can only
  *  say is held and seen, so that it is of this document is the caller's word. Drawn only for a document a member cites
  *  or requests, which is released for use. The scheduler is admitted, since that slice reads what a member asked for in
- *  the background. It carries no rung, on the ground of machinery. */
+ *  the background. No rung: machinery. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -448,8 +450,7 @@ export const recordDatedFacts: Op<
 
 /** Takes a date as the member reads it in a document released for use (`DateReadGiven`), and holds it as a dated fact
  *  for the member who asks, though nothing of theirs cites the document: their asking is what it is drawn for
- *  (`DrawnFor`). Its grade is as `DatedFact` has it, until `recordDatedFacts` gives the same date there with a letter. One already held is answered with the grade it has, not held twice, and one that is stale stays marked. It
- *  carries no rung, on the ground of an observation. */
+ *  (`DrawnFor`). Its grade is as `DatedFact` has it, until `recordDatedFacts` gives the same date there with a letter. One already held is answered with the grade it has, not held twice, and one that is stale stays marked. No rung: an observation. */
 export const askForDate: Op<
   { readonly passage: unknown; readonly kind: string; readonly value: unknown; readonly method: string },
   DatedFact,
@@ -461,8 +462,7 @@ export const askForDate: Op<
  *  it no longer gives, saying how many it marked: one the document does not hold, or that is marked already, is passed
  *  over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with the mark, until
  *  `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the slice that reads
- *  documents. It cites nothing new, so a document no longer in use does not refuse it. It carries no rung, on the
- *  ground of machinery. */
+ *  documents. It cites nothing new, so a document no longer in use does not refuse it. No rung: machinery. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markDatedFactsStale: Op<
   { readonly document: string; readonly facts: readonly string[] },
@@ -722,7 +722,7 @@ type Amending = ArgumentsMalformed | NotAMember | EventUnknown | TextMalformed;
 /** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it took
  *  place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation states
  *  them, and holds the event as the member's act. No event is created only to join two readings or to stand for an
- *  aggregate. It carries no rung, on the ground of an observation. */
+ *  aggregate. No rung: an observation. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
 export const holdEvent: Op<HeldAs & { readonly attestation: unknown }, Event, Holding, "authored"> = acts.holdEvent;
@@ -732,8 +732,7 @@ export const holdEvent: Op<HeldAs & { readonly attestation: unknown }, Event, Ho
  *  or `reported`, as `Attestation` has it), and the rest as `holdEvent` takes it; and holds the event as the member's
  *  act, attested by that document. The date is one the same document states: the id of a dated fact held of it, or the
  *  date as the member reads it there (`DateReadGiven`), held as a dated fact as `askForDate` holds it, in the event's
- *  own transaction. Either is then drawn for the event, which cites the document (`DrawnFor`). It carries no rung, on
- *  the ground of an observation. */
+ *  own transaction. Either is then drawn for the event, which cites the document (`DrawnFor`). No rung: an observation. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 export const holdEventFound: Op<
   HeldAs & { readonly passage: unknown; readonly date: unknown; readonly directness: string },
@@ -757,9 +756,10 @@ export const attest: Op<
 /** Why not all dependents were flagged (`CascadeReach`). */
 export type CascadeLimit = "other_scope";
 
-/** What an act that moves an event's date, corrects or withdraws a participant, or joins, splits or parts events, reached through `kernel/record`'s cascade (cause
+/** What an act that moves an event's date, corrects or withdraws a participant, or joins, splits, parts, withdraws or brings back events, reached through `kernel/record`'s cascade (cause
  *  `date_moved` over the event and those absorbed into it, or `participant_corrected` over the participant, its event and
- *  those absorbed into that): the dependents that the call may see, `flagged` in time's scope and `named` in another
+ *  those absorbed into that, or `event_withdrawn` over the event and those absorbed into it, each participant that what was
+ *  withdrawn names, and each event linked to it with those absorbed into that): the dependents that the call may see, `flagged` in time's scope and `named` in another
  *  team-wide one; and each such fact as `other_scope` (`unreached`), whether or not anything rests on it there, since no
  *  project's scope is read here: the owners of what those hold replay the cascade from the record's feed
  *  (`cascadesSetOff`). A joining and a splitting set off `participant_corrected` too, over each event read with somebody
@@ -768,7 +768,8 @@ export type CascadeLimit = "other_scope";
  *  An event's date moves where what somebody read as its when, or what it gives to what is dated by it (`dateGiven`), is
  *  another now, or none: it is canceled or put off, or stands again, or is given a first day; for all, or only for those
  *  who see the attestations that tell it. Whichever act moves it sets the cascade off in its own transaction, once over
- *  the event and once over each absorbed into it; one that moves it for nobody sets off none. Where an attestation hidden
+ *  the event and once over each absorbed into it; one that moves it for nobody sets off none, and a withdrawal and its undoing always
+ *  set off `event_withdrawn`, and no other. Where an attestation hidden
  *  from the caller alone moved it, the act's answer holds nothing of it. Who could see a document that was purged is not
  *  known afterward, so a purge moves a date where it would for somebody who saw any of them. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -812,7 +813,7 @@ export const setStatus: Op<
 > = acts.setStatus;
 
 /** Takes an event, an entity, a role, the attestation that states it and a vote's value (or `null`), and adds the
- *  participant. It carries no rung, on the ground of an observation. */
+ *  participant. No rung: an observation. */
 // canon:vehp3e — Each participant cites the attestation that states it
 export const addParticipant: Op<
   {
@@ -897,8 +898,12 @@ export type EventPutRight = {
     };
   })[];
   readonly parted: readonly (PutRightBy & { readonly event: EventId; readonly reason: string })[];
+  /** Who recorded each attestation that the call sees count. */
+  readonly recorded: readonly PutRightBy[];
+  /** The last withdrawal of what the call could see of it, and the event as the call would read it without any. */
+  readonly withdrawn: (PutRightBy & { readonly reason: string; readonly was: Event }) | null;
 };
-/** Takes an event and answers it, for members alone. It never says that something of this is hidden. */
+/** Takes an event, one that `eventWithdrawn` tells of too, and answers it, for members alone. It never says that something of this is hidden. */
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const eventPutRight: Op<{ readonly event: string }, EventPutRight, ArgumentsMalformed | EventUnknown, "look"> =
   acts.eventPutRight;
@@ -911,6 +916,38 @@ export const splitEvent: Op<
   Amending | PartUnknown | SplitEmpty | WhenStale,
   "authored"
 > = acts.splitEvent;
+
+/** A source's own row attests the event, and its next row would bring it back. */
+export type EventFromSource = "event_from_source";
+/** Takes an event recorded by mistake and a reason, and withdraws each attestation by which the call sees it, whoever
+ *  added it: they stay, with who, when and why (`eventPutRight`), and count for nothing, nor does what they state of it, in
+ *  any read or act. Whoever saw the event by these alone reads `event_unknown`; one who sees another reads it by that,
+ *  which the caller isn't told of. Told (`event_withdrawn`) to whoever could see one of these, over the events linked to
+ *  it too. Undone by `bringEventBack`. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+export const withdrawEvent: Op<
+  { readonly event: string; readonly reason: string },
+  { readonly cascade: CascadeReach },
+  Amending | EventFromSource,
+  "authored"
+> = acts.withdrawEvent;
+/** Takes an event, and has every withdrawn attestation that the call would see count again, with all it stated, under the
+ *  same ids, whoever withdrew it. `event_unknown` where there is none. Told as the withdrawal was. */
+export const bringEventBack: Op<
+  { readonly event: string },
+  { readonly event: Event; readonly cascade: CascadeReach },
+  ArgumentsMalformed | NotAMember | EventUnknown,
+  "authored"
+> = acts.bringEventBack;
+/** That an attestation was withdrawn as recorded by mistake: by whom, when and why. */
+export type EventWithdrawal = PutRightBy & { readonly attestation: AttestationId; readonly reason: string };
+/** Takes an event by any id it goes by, and answers the withdrawn attestations by which the call would see it, where it
+ *  sees the event no more; none of any other, one never held and one hidden alike. For a package that keeps an event's
+ *  id, to say what became of it, its words to members alone. Whether a paper the call doesn't see still attests it isn't
+ *  told, and no act rests on one. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventWithdrawn: (time: Time, ctx: CallContext, event: string) => readonly EventWithdrawal[] =
+  reads.eventWithdrawn;
 
 /** Takes two events, a relation kind and the attestation it rests on, a passage alone among them, and relates them.
  *  A passage alone is read once and so C, and a stated cause rests on a document, never on testimony. Rung: reversible, by
@@ -1182,6 +1219,8 @@ export type TeamDocument = {
  *  - `events` answers every standing event of the kind that an attestation open to every member links to the entity, as
  *    taking part or as concerned, in id order, none cut; none for an id that names no entity.
  *  - `document` answers a document, `null` where none is held or it is limited to projects.
+ *  - `withdrawn` answers whether the whole team would see the event an id names, had none of it been withdrawn
+ *    (`withdrawEvent`), and doesn't now.
  *
  *  Nothing in an answer, and nothing left out of one, tells of an event, a document or an attestation that some member
  *  may not see, though the caller sees it, but for `TeamEvent.namesUnseen`. */
@@ -1189,6 +1228,7 @@ export type TeamTime = {
   readonly event: (id: Id<string>) => TeamEvent | null;
   readonly events: (entity: EntityId, kind: EventKind) => readonly TeamEvent[];
   readonly document: (id: Id<string>) => TeamDocument | null;
+  readonly withdrawn: (id: Id<string>) => boolean;
 };
 
 /** Answers time as the whole team sees it, whoever calls. Made for one reading and never kept. A reader that sets
@@ -1251,7 +1291,7 @@ export const isDayUnfound: (time: Time, ctx: CallContext, event: Pick<Event, "wh
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = reads.eventDateHeld;
 
 /** Takes an event's id, and answers, of each attestation it holds, the documents it rests on, none for
- *  one that rests on none; those deleted, expunged or purged since among them. For telling of a change after they are gone.
+ *  one that rests on none; those deleted, expunged or purged since among them, and of one withdrawn too. For telling of a change after they are gone.
  *  Internal: it applies no sight, and names no document to anybody. */
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   reads.eventAttestedOnce;
@@ -1399,13 +1439,13 @@ export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedT
 
 /** Takes an attestation's id or a document's, and who could see it when it was read, and
  *  answers whether the call may see it, or, once a document it rests on is purged or deleted or the file it was read in gave
- *  way, whether the call's sight is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
+ *  way, or it was withdrawn, whether the call's sight is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
  *  attestation nor the document to anybody by it. */
 export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo) => boolean =
   reads.seenOrGone;
 
 /** Takes an attestation's id, and answers whether the call may see it, whichever
- *  event holds it now; one not held is not seen. */
+ *  event holds it now; one not held, or withdrawn, is not seen. */
 export const attestationSeen: (time: Time, ctx: CallContext, id: AttestationId) => boolean = reads.attestationSeen;
 
 /** How a package answers who may be told of changes that its feed, or the record's, tells of with no sight: it takes
@@ -1425,8 +1465,10 @@ export type ChangesSeen<Handle, Change> = (
  *  participant, its instant and, if given, its cause. A moved date is seen by whoever may see all by which somebody who could read the event
  *  then read it as moved, though by more that they may see now it did not move; and by whoever it moved for by what they
  *  may see now. To one who saw nothing of the event before, its first day is none that moved. A corrected participant is
- *  seen by whoever sees the attestation that named them. Of several at one instant one is enough, or, where no cause
- *  is given and there are both, as at a parting, one of each. One brought to another
+ *  seen by whoever sees the attestation that named them; a withdrawal and its undoing, by whoever could see one of the
+ *  attestations it took, and, of a participant, the one naming them, or, of an event linked to it, the link and that event
+ *  besides. Of several at one instant one is enough, or, where no cause
+ *  is given and there are several, as at a parting, one of each. One brought to another
  *  scope by a replay is asked by `at` of its `CascadeSetOff`; `TimeStart` has to give the clock that the record was made
  *  with.
  *
