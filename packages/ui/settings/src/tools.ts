@@ -269,9 +269,15 @@ const settingsOf = ({ offered, settings }: ToolOffered, region: string | null) =
       : [{ ...setting, name: setting.name, field: fieldOf(offered, setting.name) }],
   );
 
-/** The settings that are a server's address: what is copied from a server's own page begins with "https://" and may end in
- *  "/", and only its name and port are kept. */
-const ADDRESSES: readonly SettingName[] = ["host", "endpoint"];
+/** The settings that are a server's address, with what each may not hold, how it is asked for, and what is said of one
+ *  that holds more: a `host` is a name and a port, an `endpoint` a name alone (`fleet/file-scanner`). */
+const ADDRESSES: Readonly<
+  Partial<Record<SettingName, { readonly not: RegExp; readonly help: Phrase; readonly alone: Phrase }>>
+> = {
+  host: { not: /[/?#@]/, help: "screen.security.server-help", alone: "screen.security.server-alone" },
+  endpoint: { not: /[/?#@:]/, help: "screen.security.server-name-help", alone: "screen.security.server-name-alone" },
+};
+/** What is copied from a server's own page begins with "https://" and may end in "/": neither is kept. */
 const serverOf = (given: string): string =>
   given
     .trim()
@@ -286,8 +292,10 @@ function adding(tool: ToolOffered, { region, sharing }: ToolMemory, { typed, tic
   if (keepsDangerous(tool, sharing) && !ticked(of("keeping")).includes("yes"))
     return { missing: "screen.security.keeping-needed" as const };
   const asking = settingsOf(tool, region);
-  if (asking.some(({ name, field: at }) => ADDRESSES.includes(name) && /[/?#@]/.test(serverOf(typed(at)))))
-    return { missing: "screen.security.server-alone" as const };
+  for (const { name, field: at } of asking) {
+    const address = ADDRESSES[name];
+    if (address?.not.test(serverOf(typed(at)))) return { missing: address.alone };
+  }
   const filled = asking
     .filter(({ name, field: at }) => name !== "host" && typed(at).trim() !== "")
     .map(({ name, shape, field: at }) => [
@@ -297,7 +305,7 @@ function adding(tool: ToolOffered, { region, sharing }: ToolMemory, { typed, tic
             .split(/[,\n]/)
             .map((one) => one.trim())
             .filter((one) => one !== "")
-        : ADDRESSES.includes(name)
+        : ADDRESSES[name] !== undefined
           ? serverOf(typed(at))
           : typed(at).trim(),
     ]);
@@ -374,7 +382,7 @@ function chosenTool({ memory, remember }: Security, tool: ToolOffered): View {
           help: [
             required ? "screen.security.setting-required" : "screen.security.setting-optional",
             ...(shape === "list" ? (["screen.security.setting-list"] as const) : []),
-            ...(ADDRESSES.includes(name) ? (["screen.security.server-help"] as const) : []),
+            ...(ADDRESSES[name] === undefined ? [] : [ADDRESSES[name].help]),
             ...(fallback === undefined
               ? []
               : [

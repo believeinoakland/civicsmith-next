@@ -4694,7 +4694,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.members.ties": { en: "Their ties" },
   "screen.members.ties-none": { en: "They have declared no ties." },
   "screen.members.ties-says": {
-    en: "What they declared of their own ties to people and bodies your team examines. Only they and the administrators see it.",
+    en: "The work and family connections they declared, which could matter to a case. Inside the team only they and the administrators see them here.",
     protected: true,
   },
   "screen.members.ties-show": { en: "Show their ties" },
@@ -5035,6 +5035,10 @@ const INSIDE_SCREEN_WORDS = {
     en: "Give the server's name alone, with its port if it has one. Leave out the rest of the address, such as what follows a “/”.",
   },
   "screen.security.server-help": { en: "Only the server's name and its port count, such as logs.example.org:8088." },
+  "screen.security.server-name-alone": {
+    en: "Of the address that collects the counts, give the server's name alone: no port, and nothing that follows a “/”.",
+  },
+  "screen.security.server-name-help": { en: "Only the server's name counts, without a port." },
   "screen.security.setting-account": { en: "Your team's Cloudflare account" },
   "screen.security.setting-container": { en: "The storage container files are checked in" },
   "screen.security.setting-endpoint": { en: "The address that collects the counts" },

@@ -313,7 +313,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "2 to 41 lower-case letters, digits and hyphens, beginning with a letter or a digit.",
   },
   "screen.join.handle-malformed": {
-    en: "A handle is 2 to 41 small letters, digits and hyphens, and begins with a letter or a digit. Choose another.",
+    en: "A handle is 2 to 41 lower-case letters, digits and hyphens, and begins with a letter or a digit. Choose another.",
   },
   "screen.join.handle-needed": { en: "Choose a handle first." },
   "screen.join.handle-reserved": { en: "This handle is kept for the founder. Choose another." },

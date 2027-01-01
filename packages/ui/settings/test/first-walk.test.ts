@@ -96,7 +96,10 @@ test("a tool's address is taken as it is copied, and one that holds more than a 
     product: "Splunk",
     generic: false,
     kinds: ["log"],
-    settings: [{ name: "host", required: true, shape: "text", fallback: "8088" }],
+    settings: [
+      { name: "host", required: true, shape: "text", fallback: "8088" },
+      { name: "endpoint", required: false, shape: "text" },
+    ],
     credentials: ["hec_token"],
     regions: [],
     maxBytes: null,
@@ -110,15 +113,19 @@ test("a tool's address is taken as it is copied, and one that holds more than a 
     memory: { adding: true, offered: "splunk-hec" },
     readings: { catalog: yes({ readOn: "2026-09-01", offered: [tool], refused: [], heldBack: [] }) },
   });
-  const added = (address: string) =>
+  const added = (address: string, endpoint = "") =>
     at.offered(OPS.addSecurityTool.name).args?.({
-      typed: (name: string) => (name.endsWith("host") ? address : "a token"),
+      typed: (name: string) => (name.endsWith("host") ? address : name.endsWith("endpoint") ? endpoint : "a token"),
       ticked: () => [],
-    }) as { readonly host?: string; readonly missing?: string };
+    }) as { readonly host?: string; readonly settings?: object; readonly missing?: string };
   for (const address of ["https://logs.example.org:8088/", " HTTPS://logs.example.org:8088", "logs.example.org:8088"])
     assert.equal(added(address).host, "logs.example.org:8088", address);
   for (const address of ["https://logs.example.org/services", "http://logs.example.org", "a@logs.example.org"])
     assert.equal(added(address).missing, "screen.security.server-alone", address);
+  assert.deepEqual(added("logs.example.org", "https://in.example.org/").settings, { endpoint: "in.example.org" });
+  // The one that collects the counts takes no port.
+  const ported = added("logs.example.org", "https://in.example.org:443");
+  assert.equal(ported.missing, "screen.security.server-name-alone");
 });
 
 // canon:pe24m0 — Security
