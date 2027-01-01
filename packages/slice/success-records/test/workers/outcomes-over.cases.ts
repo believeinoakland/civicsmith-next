@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS, type World } from "@civicsmith/world";
+import { DUES, TIPS, type World } from "@civicsmith/world";
+import { limit } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome, type OutcomeCarriedAsked } from "../../contract.ts";
@@ -68,5 +69,22 @@ export const Cases = casesObject({
     const { document, over } = await stated(w);
     await purge(w, document);
     assert.deepEqual(await over(), []);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that the outcome holds again by a paper that a member may not see isn't told to them by its silence": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { its, cure, carried, over } = await stated(w);
+    await w.done("ann", endCure, { cure, why: says("That letter was a draft.") });
+    const ended = [[carried[0], "undone", "link_ended", its.id]];
+    assert.deepEqual([await over(), await over("bo")], [ended, ended]);
+    const { document } = await canceled(w, { on: "2024-08-09", by: its.office });
+    await limit(w, document, [DUES]);
+    const undone = await passage(w, document, 0);
+    await w.done("ann", linkCure, { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null });
+    assert.deepEqual([await over(), await over("bo")], [[], ended]);
   },
 });

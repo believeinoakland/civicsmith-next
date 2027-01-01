@@ -900,8 +900,8 @@ export type KindFixed = "kind_fixed";
 
 /** What a filing is to rest on, or the copy that is to stand in its document's place, is no redacted copy that it may
  *  rest on.
- *  - *In a document's place* (`restateFiling`), whatever the filing is: it is no redacted copy of that document, nor,
- *    where that is a copy itself, of one it was made from or that the filing was made on, which the caller may see,
+ *  - *In a document's place* (`restateFiling`), whatever the filing is: it is no redacted copy of that document, nor
+ *    of one that the filing rested on before, or the one original of that it was made on, where the caller may see these,
  *    however else the same bytes came; or not all who may see the document may see the copy, so that the filing would
  *    go out of the others' sight. One made from several documents goes by what was taken out of that one.
  *  - *A response, a statement or a reaction,* whether from the start or in its document's place, rests on no redacted

@@ -37,7 +37,8 @@ export function gapLate(at: { readonly finding: string; readonly leg: number }, 
   return late("gap_found", { ...at, missing: is.code }, since, [at.finding, at.leg, thing]);
 }
 
-/** Everything, or `null` where any of it can't be told, and never nothing in its place. */
+/** Everything, or `null` where any of it can't be told, and never nothing in its place. That an owner can't be told of the
+ *  outcomes, as where they don't see what one rests on, keeps nothing else from them: `null` then stands among the rest. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const lateDisclosuresOf =
   (state: State): LateDisclosures =>
@@ -47,7 +48,7 @@ export const lateDisclosuresOf =
     const { document } = signed.value;
     // What the case says of a workbook that nobody recomputed doesn't say that it differs, as is known since.
     const stated = document.calculations;
-    const found: LateDisclosure[] = [];
+    const found: (LateDisclosure | null)[] = [];
     if (stated.length > 0) {
       const marked = markedStale(state, ctx);
       for (const { calculation } of stated) {
@@ -72,8 +73,8 @@ export const lateDisclosuresOf =
     if (document.outcomes.length > 0) {
       // Who determined what, and what came of it, is the second slot's to tell. Until it is filled nobody can.
       const over = (await state.determinations?.over(ctx, document.project, at)) ?? null;
-      if (over === null) return null;
-      for (const { carried, is, why, determination, since } of over)
+      if (over === null) found.push(null);
+      for (const { carried, is, why, determination, since } of over ?? [])
         found.push(late("outcome_over", { is, why, determination }, since, [carried]));
     }
     return found;

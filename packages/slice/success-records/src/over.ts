@@ -1,5 +1,6 @@
 // Which outcomes that a published edition states the team stands by no longer, and why. Nothing of it is kept: it is worked
-// out as it is asked, by what the whole record holds, and told only of an outcome that the call sees.
+// out as it is asked, by what the whole record holds but for what would tell the call of something withheld from it, and
+// told only of an outcome that the call sees.
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
@@ -7,7 +8,7 @@ import type { DeterminationsForCases, OutcomeOver } from "@civicsmith/slice-case
 import type { CureShown, DeterminationHeld } from "@civicsmith/slice-determinations";
 import { publishedEdition } from "@civicsmith/slice-publication";
 import { readsProject, Showing } from "./eyes.ts";
-import { heldWhole } from "./once.ts";
+import { heldSeen, heldWhole } from "./once.ts";
 import { type Carried, evidenceOf, outcomeSeen, outcomesGathered, publishedAs, type Subject } from "./outcomes.ts";
 import type { Gathered } from "./own-acts.ts";
 import type { State } from "./state.ts";
@@ -25,46 +26,58 @@ function readsSince(held: DeterminationHeld | null, of: Norm): Instant | null {
   return had.reduce((last, { until }) => (compareInstants(until, last) > 0 ? until : last), held.at);
 }
 const isUnsettled = (held: DeterminationHeld | null): boolean => held === null || held.standing.is === "undetermined";
-
-/** Of a cure. One that was linked anew stands for the one that the edition states: of an act undone any other such word of
- *  the office, and of a later act that same one. */
+/** Whether how a norm of a determination reads is known now. While it isn't nothing is known to be over, and an item of the
+ *  determination's own tells of it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isKnown(held: DeterminationHeld | null, of: Norm): boolean {
+  const reads = held?.norms.find((one) => isOf(one, of))?.reads ?? "undetermined";
+  return !isUnsettled(held) && reads !== "undetermined" && reads !== "no_measure";
+}
+/** Of a cure, as the call reads it: one may stand for the whole record by what is withheld from the call, and that it
+ *  does would tell of this. One that was linked anew, and that the call sees, stands for the one that the edition states: of
+ *  an act undone any other such word of the office, and of a later act that same one. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
-function cureEnded(state: State, id: string): Ended | null {
-  const read = cureOf(state.given.effects, state.given.whole(), id);
-  if (!read.ok || read.value.stands) return null;
-  const { breach, by, ended, because } = read.value;
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function cureEnded(state: State, ctx: CallContext, id: string): Ended | null {
+  const { effects, whole } = state.given;
+  const [read, seen] = [cureOf(effects, whole(), id), cureOf(effects, ctx, id)];
+  if (!read.ok || !seen.ok || seen.value.stands) return null;
+  const { breach, by } = read.value;
+  const { ended, because } = seen.value;
   const held = heldWhole(state, breach);
+  const standing = (heldSeen(state, ctx, breach)?.curedBy ?? []).flatMap(({ cure, stands }) => (stands ? [cure] : []));
   const isAlike = (one: CureShown): boolean =>
     "undone" in by ? "undone" in one.by : "followed" in one.by && one.by.followed === by.followed;
-  if (held?.curedBy.some((one) => one.stands && isOf(one, read.value) && isAlike(one))) return null;
+  if (held?.curedBy.some((one) => standing.includes(one.cure) && isOf(one, read.value) && isAlike(one))) return null;
   if (ended !== null) return { why: "link_ended", since: ended.at };
-  // While a determination reads undetermined nothing is known to be over, and an item of its own tells of it.
-  // canon:8ghvb1 — Undetermined is a first-class answer
   if (isUnsettled(held)) return null;
-  if (because === "breach_reads_otherwise") return { why: "no_breach", since: readsSince(held, read.value) };
+  if (because === "not_the_office" || because === "order_untold") return { why: because, since: null };
+  if (because === "breach_reads_otherwise")
+    return isKnown(held, read.value) ? { why: "no_breach", since: readsSince(held, read.value) } : null;
   if (because === "act_reads_otherwise") {
     const later = "followed" in by ? heldWhole(state, by.followed) : null;
-    return isUnsettled(later) ? null : { why: "later_act_otherwise", since: readsSince(later, read.value) };
+    return isKnown(later, read.value) ? { why: "later_act_otherwise", since: readsSince(later, read.value) } : null;
   }
-  if (because === "not_the_office" || because === "order_untold") return { why: because, since: null };
-  // Its paper is held no more, which says nothing of whether the act was undone.
+  // Its paper is held no more, or the act's event was withdrawn for the call: neither says whether the act was put right.
   return null;
 }
-/** Of a harm that was put right. The same said anew, in other words or by other papers, still holds. */
+/** Of a harm that was put right, as the call reads it too. The same said anew, in other words or by other papers, still
+ *  holds. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-function harmEnded(state: State, id: string): Ended | null {
+function harmEnded(state: State, ctx: CallContext, id: string): Ended | null {
   const { effects, whole } = state.given;
-  const read = consequenceOf(effects, whole(), id);
-  if (!read.ok) return null;
-  const { replacedBy: by, addressed, determination, breachReads } = read.value;
+  const [read, seen] = [consequenceOf(effects, whole(), id), consequenceOf(effects, ctx, id)];
+  if (!read.ok || !seen.ok) return null;
+  const { replacedBy: by, addressed, breachReads } = seen.value;
   if (by !== null) {
-    const later = consequenceOf(effects, whole(), by);
+    const later = consequenceOf(effects, ctx, by);
     return { why: "replaced", since: later.ok ? later.value.at : null };
   }
   const [latest] = addressed;
   if (latest?.addressed === false) return { why: "said_otherwise", since: latest.at };
-  const held = heldWhole(state, determination);
-  if (isUnsettled(held) || breachReads === "not_followed") return null;
+  const held = heldWhole(state, read.value.determination);
+  const isShownOtherwise = breachReads === "followed" || breachReads === "asked_nothing";
+  if (!isShownOtherwise || !isKnown(held, read.value)) return null;
   return { why: "no_breach", since: readsSince(held, read.value) };
 }
 /** Of a success; `unread` where whose acts show it can't be told. */
@@ -84,14 +97,14 @@ function successEnded(
 }
 
 /** Which kind an outcome is, as the edition states it, and the determination where it is read. */
-function kindOf(state: State, { kind, id }: Subject): Pick<OutcomeOver, "is" | "determination"> {
-  const { effects, whole } = state.given;
+function kindOf(state: State, ctx: CallContext, { kind, id }: Subject): Pick<OutcomeOver, "is" | "determination"> {
+  const { effects } = state.given;
   if (kind === "success") return { is: kind, determination: null };
   if (kind === "addressed") {
-    const part = consequenceOf(effects, whole(), id);
+    const part = consequenceOf(effects, ctx, id);
     return { is: kind, determination: part.ok ? part.value.determination : null };
   }
-  const cure = cureOf(effects, whole(), id);
+  const cure = cureOf(effects, ctx, id);
   if (!cure.ok) return { is: kind, determination: null };
   return { is: "undone" in cure.value.by ? "undone" : kind, determination: cure.value.breach };
 }
@@ -121,14 +134,14 @@ export const outcomesOver =
       const ended = endedOf(state, ctx, project, one, gathered);
       if (ended === "unread") return null;
       if (ended === null) continue;
-      const { is, determination } = kindOf(state, one.of);
+      const { is, determination } = kindOf(state, ctx, one.of);
       over.push({
         carried: one.carried,
         is,
         determination,
-        // Where something of it is withheld, why it ended may be what that tells.
+        // Where something of it is withheld, why it ended may be what that tells, and so may when.
         why: showing.withheld ? "not_told" : ended.why,
-        since: ended.since ?? edition.value.publishedAt,
+        since: (showing.withheld ? null : ended.since) ?? edition.value.publishedAt,
       });
     }
     return over;
@@ -141,5 +154,5 @@ function endedOf(
   gathered: ReadonlyMap<string, Gathered>,
 ): Ended | "unread" | null {
   if (kind === "success") return successEnded(state, ctx, project, id, gathered.get(id));
-  return kind === "cure" ? cureEnded(state, id) : harmEnded(state, id);
+  return kind === "cure" ? cureEnded(state, ctx, id) : harmEnded(state, ctx, id);
 }

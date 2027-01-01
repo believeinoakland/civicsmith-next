@@ -5,7 +5,7 @@ import { arrivalsOf, type InformationId } from "@civicsmith/intake-capture";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
 import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import type { Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { tellable } from "./arrivals.ts";
@@ -27,6 +27,7 @@ import {
 } from "./judge.ts";
 import { isOwed, type Moving, mayNow, mustBeListed } from "./stands.ts";
 import { actRefused, inSession, owns, type State } from "./state.ts";
+import { STATED } from "./tables.ts";
 import { accept, editionFact, fieldFact, refuse, textRefused } from "./values.ts";
 import { withdrawalOf } from "./withdrawal.ts";
 
@@ -91,16 +92,23 @@ function allSee(state: State, document: string, copy: string): boolean {
   return its != null && its.every((project) => copys.includes(project));
 }
 
-/** The documents of which a copy may take the place of what a filing rests on: that one; and of a copy, the document the
- *  filing was made on and each that the copy in force was made from, where the call may see it, so that a better copy of
- *  the same original takes a worse one's place. */
+/** The documents of which a copy may take the place of what a filing rests on: the one in force; and, of those that the
+ *  call may see, each that the filing rested on before, and the original of the one it was made on, so that a better copy
+ *  of the same original takes a worse one's place. It doesn't go by what the copy in force was made from: copies of two
+ *  originals may have the same bytes, and the other one is nothing that this filing is of. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function originalsOf(state: State, ctx: CallContext, held: Held): ReadonlySet<string> {
-  const now = held.stated.document;
-  if (now === null) return new Set();
-  const made = arrivalsOf(state.given.capturing, now).flatMap(({ came, from }) => (came === "redacted" ? from : []));
-  const before = [held.document, ...made].filter((one) => one !== null && holdsDocument(state, ctx, one));
-  return new Set([now, ...before.flatMap((one) => one ?? [])]);
+  const { filing, document: first, stated } = held;
+  if (first === null || stated.document === null) return new Set([stated.document].flatMap((one) => one ?? []));
+  const seen = (all: readonly (string | null)[]) =>
+    new Set(all.flatMap((one) => (one !== null && holdsDocument(state, ctx, one) ? [one] : [])));
+  const made = seen(
+    arrivalsOf(state.given.capturing, first).map(({ came, from }) => (came === "redacted" ? from : null)),
+  );
+  const rested = state
+    .rows(sql`SELECT document FROM ${STATED} WHERE filing = ${filing}`)
+    .map(({ document }) => (document === null ? null : String(document)));
+  return new Set([stated.document, ...seen([first, ...rested]), ...(made.size === 1 ? made : [])]);
 }
 /** The document a filing rests on once it is stated anew, or why the copy given can't stand in its place. A copy that a
  *  purge took leaves the first document to be copied again. */

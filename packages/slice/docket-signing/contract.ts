@@ -340,10 +340,13 @@ export type LateDisclosure = {
 };
 
 /** Answers, for an owner's call and a case's newest standing edition (rule: newest standing edition), what a signing
- *  today would have to disclose of it that it does not, contradictions left out, which the docket asks for itself; or
- *  `null` where that cannot be told. */
+ *  today would have to disclose of it that it does not, contradictions left out, which the docket asks for itself;
+ *  `null` among them for what of it cannot be told, and `null` alone where nothing can. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-export type LateDisclosures = (ctx: CallContext, edition: EditionRef) => Promise<readonly LateDisclosure[] | null>;
+export type LateDisclosures = (
+  ctx: CallContext,
+  edition: EditionRef,
+) => Promise<readonly (LateDisclosure | null)[] | null>;
 
 /** A reader of late disclosures is already registered. */
 export type LateDisclosuresRegistered = "late_disclosures_registered";

@@ -51,4 +51,18 @@ export const Cases = casesObject({
     const asked = { filing, seen, states, why: "More is covered.", copy: again };
     assert.equal(await w.refused("cy", restateFiling, asked), "copy_not_fitting");
   },
+
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "copies of two originals that came to the same words let no copy of the other one in": async (state, env) => {
+    const w = await world(state, env);
+    const [page, agenda] = [await w.fetched("minutes", w.letter()), await w.fetched("agenda", w.letter())];
+    const { filing } = await w.file(w.states("disclosure"), w.on(page));
+    const [words, less] = ["All of it is covered.\n", "The agenda, the street covered and the number left.\n"];
+    const covered = await w.redacted(page, "identity", words);
+    assert.equal(await w.redacted(agenda, "identity", words), covered, "one document, made from both");
+    assert.equal(await onCopy(w, filing, covered), "to_place");
+    assert.equal(await onCopy(w, filing, await w.redacted(agenda, "identity", less)), "copy_not_fitting");
+    const better = await w.redacted(page, "identity", "The minutes, the names covered.\n");
+    assert.equal(await onCopy(w, filing, better), "to_place");
+  },
 });
