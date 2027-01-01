@@ -126,6 +126,16 @@ const OWN_TEST: ReadonlySet<NotReadCode> = new Set([
   "calendar_unsettled",
 ] as const);
 
+/** What would tell it: that a document was brought which doesn't tell it surely, and, of the kinds that weren't, what is
+ *  needed. */
+function toTell(calls: readonly string[], brought: readonly string[]): readonly string[] {
+  const needed = calls.filter((one) => !brought.includes(one));
+  return [
+    ...(brought.length > 0 ? [`Brought, without telling it surely: ${joined(brought, "and")}.`] : []),
+    ...(needed.length > 0 ? [`Needed to tell: ${joined(needed, "or")}.`] : []),
+  ];
+}
+
 /** That what would answer a question is held, in words that nothing is read from. */
 const unreadWords = ({ asks }: RuleQuestion): string =>
   `A sentence that would answer this holds words that can't be read surely: ${asks}`;
@@ -150,8 +160,7 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
     if (why.includes("words_unknown")) return [said, unreadWords(question)];
     // What was laid for it answers but for something else, so none of its documents is what lacks.
     if (why.every((code) => TOLD_APART.has(code))) return [said];
-    const calls = joined([...new Set(question.settledBy.map((one) => one.calls))], "or");
-    return [`${said} Needed to tell: ${calls}.`];
+    return [[said, ...toTell([...new Set(question.settledBy.map((one) => one.calls))], read.brought)].join(" ")];
   });
   return said.length > 0 ? said : ["The day that this is held against can be counted in more ways than one."];
 }
@@ -194,9 +203,7 @@ function neededWords(list: RuleList, worked: Worked, { needs, why, days, calls }
       ? []
       : days.length > 0 && absence !== null
         ? [`Needed to tell: ${absence.each.calls} of ${daysWords(days)}.`]
-        : calls.length > 0
-          ? [`Needed to tell: ${joined(calls, "or")}.`]
-          : []),
+        : toTell(calls, worked.reads.find((one) => one.question === question.question)?.brought ?? [])),
   ];
 }
 

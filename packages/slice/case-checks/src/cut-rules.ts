@@ -110,8 +110,8 @@ const byCut = (cutting: Cutting, { corrected, level, act, place, actShownBy, dat
 function workedCut(none: Cutting["none"], { method, list, version, states, stood, reads }: Worked): Worked {
   return {
     ...{ method, list, version, states, stood },
-    reads: reads.map(({ question, reads: its, shown, why, missing, gave, outranked }) => ({
-      ...{ question, reads: its, why, missing, outranked },
+    reads: reads.map(({ question, reads: its, shown, why, missing, gave, outranked, brought }) => ({
+      ...{ question, reads: its, why, missing, outranked, brought },
       shown: shown.map(({ value, ...one }) => ({
         ...one,
         value: value !== null && "words" in value ? { words: none(value.words) } : value,

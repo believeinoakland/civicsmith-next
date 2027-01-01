@@ -31,6 +31,7 @@ export const ruleQuestions = vocabulary<Met>()({
   text_unchecked: "because a machine read the words, and nobody has checked them against the page",
   read_in_part: "because not every page of the document has been read, and another page may say otherwise",
   not_that_document: "because this isn't the kind of document that answers the question",
+  kind_not_shown: "because nobody has pointed yet at the words that show what kind of document it is",
   not_from_body: "because only a copy fetched from the public body's own site counts here",
   sum_unanswered: "because its document names another sum of money, and nobody has said what that is",
   says_nothing: "because the passage doesn't say what is asked",

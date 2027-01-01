@@ -22,6 +22,7 @@ const reads = (question: string, over: Partial<QuestionRead>): QuestionRead => (
   missing: [],
   gave: [],
   outranked: [],
+  brought: [],
   ...over,
 });
 const asked = (question: string, asks: string, over: Partial<OutcomeTold["questions"][number]> = {}) => ({

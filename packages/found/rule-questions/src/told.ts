@@ -9,6 +9,7 @@ const CODES: readonly NotReadCode[] = [
   "text_unchecked",
   "read_in_part",
   "not_that_document",
+  "kind_not_shown",
   "not_from_body",
   "says_nothing",
   "says_several",

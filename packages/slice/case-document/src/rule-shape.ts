@@ -83,6 +83,7 @@ const why = oneOf<NotReadCode>({
   text_unchecked: true,
   read_in_part: true,
   not_that_document: true,
+  kind_not_shown: true,
   not_from_body: true,
   says_nothing: true,
   says_several: true,
@@ -222,6 +223,7 @@ const questionRead: Shape<QuestionRead> = object<QuestionRead>({
   missing: days,
   gave: list(object({ by: text, why, sentences: list(text) })),
   outranked: list(text),
+  brought: list(text),
 });
 const missing: Shape<Missing> = object<Missing>({ needs, why: list(why), days, calls: list(text) });
 const because: Shape<AskedNothing> = chosenText(

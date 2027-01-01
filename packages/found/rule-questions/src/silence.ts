@@ -204,6 +204,30 @@ function ofOneDay(
   return new RegExp(String.raw`(?<!\p{L})${WEEKDAY}`, "iu").test(rest);
 }
 
+/** What a writing of the keeper's says by itself, whatever its days: why it tells nothing, `null` where it says in the
+ *  list's words that the thing wasn't done. */
+export function keptSays(
+  { of, shows }: Pick<Laid, "of" | "shows">,
+  by: NonNullable<AbsenceFrom["keeper"]>,
+  { own, words }: { readonly own: Own; readonly words: Asked["words"] },
+  reader: Reader,
+): Omit<Gave, "by" | "why"> & { readonly why: NotReadCode | null } {
+  const code = documentCode(of, by.by);
+  if (code) return { ...code, sentences: [] };
+  const sentences = unknownIn(shows.words, "kept", own, reader);
+  const not = (why: NotReadCode | null) => ({ why, aside: false, sentences });
+  if (shows.text === "machine") return not("text_unchecked");
+  if (!by.words.some((w) => termStands(shows.words, w))) return not("says_nothing");
+  if (hits(shows.words, { ...words, by: by.words }).some((h) => h.of === "did")) return not("says_both");
+  return not(sentences.length > 0 ? "words_unknown" : null);
+}
+/** What the words of a question's own are in its keeper's writing: those by which it says so. */
+export const ownKept = (own: Own, by: NonNullable<AbsenceFrom["keeper"]>): Own => ({
+  phrases: by.words,
+  who: own.who,
+  answers: true,
+});
+
 export function silenceOf(a: Asked): Silence {
   const { absence } = a;
   const gave: Gave[] = [];
@@ -218,18 +242,13 @@ export function silenceOf(a: Asked): Silence {
   const kept: Shown[] = [];
   for (const k of a.keeper) {
     const by = absence.keeper;
-    const code = by ? documentCode(k.of, by.by) : ({ why: "not_that_document", aside: false } as const);
-    let off: NotReadCode | null = code?.why ?? null;
-    let aside = code?.aside ?? false;
-    let sentences: readonly string[] = [];
-    if (!off && by) {
-      const own: Own = { phrases: by.words, who: a.own.who, answers: true };
-      sentences = unknownIn(k.shows.words, "kept", own, a.reader);
-      if (k.shows.text === "machine") off = "text_unchecked";
-      else if (!by.words.some((w) => termStands(k.shows.words, w))) off = "says_nothing";
-      else if (hits(k.shows.words, { ...a.words, by: by.words }).some((h) => h.of === "did")) off = "says_both";
-      else if (sentences.length > 0) off = "words_unknown";
-      else if (last === null) off = until.ok ? "against_unknown" : until.why;
+    const own = by ? ownKept(a.own, by) : a.own;
+    const says = by ? keptSays(k, by, { own, words: a.words }, a.reader) : null;
+    let off: NotReadCode | null = says ? says.why : "not_that_document";
+    let aside = says?.aside ?? false;
+    const sentences = says?.sentences ?? [];
+    if (!off) {
+      if (last === null) off = until.ok ? "against_unknown" : until.why;
       else if (k.of.dated === null) off = "day_missing";
       else if (k.of.dated < last) {
         off = "other_day";

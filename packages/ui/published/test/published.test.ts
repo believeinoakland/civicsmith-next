@@ -684,7 +684,14 @@ const ruled = (over: object = {}) => {
     record,
     ways: [],
   });
-  const reads = (key: string, is: string) => ({ question: key, reads: is, shown: [], gave: [], outranked: [] });
+  const reads = (key: string, is: string) => ({
+    question: key,
+    reads: is,
+    shown: [],
+    gave: [],
+    outranked: [],
+    brought: [],
+  });
   const look = {
     looked: "looked-1",
     listed: [

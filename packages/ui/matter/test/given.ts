@@ -78,6 +78,7 @@ export const read = (reads: string, change: object = {}) => ({
   missing: [],
   gave: [],
   outranked: [],
+  brought: [],
   ...change,
 });
 export const question = (reads: string | null, change: object = {}) => ({

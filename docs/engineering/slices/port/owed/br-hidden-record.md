@@ -33,3 +33,6 @@
 - `slice/case-evidence` `HomeDetailsShown` -> none: `holds` is new; `ui/case` shows it in this change.
 - `slice/case-facts` `moneyWords` -> none: a new item; `slice/case-document` writes an amount of money by it in this change, as `civicsmithSays` does.
 - `slice/case-facts` `Material` -> none: `title` is `null`, as it might be before, also of a document that wasn't public in whose name a telephone number or a street address stands; `slice/case-checks` states it so in this change.
+- `found/rule-questions` `QuestionRead` -> none: `brought` is new; `slice/case-facts` says it, `slice/case-document` holds it and `slice/case-checks` passes it on in this change.
+- `found/rule-questions` `NotReadCode` -> none: `kind_not_shown` is new; `edge/words` says it and `slice/case-document` takes it in this change.
+- `found/rule-questions` `readLaid` -> none: it reads a writing of the record's keeper too; `slice/norm-answers` shows what it gives as it does any other reading.

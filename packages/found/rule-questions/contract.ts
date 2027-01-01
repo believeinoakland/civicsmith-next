@@ -865,6 +865,8 @@ export type NotReadCode =
   | "sum_unanswered"
   /** The document lacks words that one of its kind must hold, or is laid as a kind the question doesn't name. */
   | "not_that_document"
+  /** One of its kind must hold words that show what it is, and nobody pointed at any. */
+  | "kind_not_shown"
   /** Only a copy had from the body itself counts, and this one wasn't. */
   | "not_from_body"
   /** The passage holds no amount, no day, or none of the words. */
@@ -952,7 +954,8 @@ export type Shown = {
  *  holding each way there is, or none. `why` is told of a question not known alone; `missing` are the days of a record
  *  that are listed and not held; `gave` each thing laid that gave no reading, with why, and the `sentences` of it that couldn't be read, for
  *  whoever reads them by eye; and `outranked` those whose
- *  reading counted for less than another's. A day question without a test reads its day in `shown` and is never yes. */
+ *  reading counted for less than another's. `brought` is, of a question not known, what the list calls each kind of document
+ *  that was laid as such and counts, and doesn't tell it surely. A day question without a test reads its day in `shown` and is never yes. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
 export type QuestionRead = {
@@ -967,6 +970,7 @@ export type QuestionRead = {
     readonly sentences: readonly string[];
   }[];
   readonly outranked: readonly string[];
+  readonly brought: readonly string[];
 };
 
 /** By what days are counted and words are read: the profile of the list's own `place` alone, as shipped, never
@@ -985,7 +989,8 @@ export type ReadBy = {
 /** Takes a list, a question of it, one passage, and by what it is read, and returns what the program reads there, or
  *  why nothing: what a member is shown before they lay it. Where what stands elsewhere in the document reads
  *  otherwise it is `says_several`. A question or a kind of document that the list hasn't got is `not_that_document`.
- *  It holds the day against nothing. */
+ *  A writing of the record's keeper reads as the list's words in it that say so, with the day it bears. It holds the day
+ *  against nothing. */
 export const readLaid: <D extends string>(
   list: RuleList,
   question: string,

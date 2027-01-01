@@ -113,7 +113,7 @@ export const Cases = casesObject({
       await laid(w, of, "over_limit", await slip(paper));
       const { document: other } = await bring(w, "Signed anew.\n\nThe total price is £72,000.");
       const { norm } = await laid(w, of, "over_limit", await slip(other));
-      assert.deepEqual(whyOf(norm, "over_limit"), ["not_that_document"]);
+      assert.deepEqual(whyOf(norm, "over_limit"), ["kind_not_shown"]);
       await expunge(w, other);
       await w.pass(1000);
       const { norm: mended } = await laid(w, of, "over_limit", await price(w, paper));

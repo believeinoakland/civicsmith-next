@@ -73,7 +73,7 @@ function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World)
   if (takes.kind === "judgment" || takes.kind === "open") {
     for (const id of [...beside, ...answer.laid.map((l) => l.laid)]) t.gave.set(id, "not_that_document");
     t.why.add(takes.kind === "judgment" ? "judgment" : "left_open");
-    return told(q, t);
+    return told(q, t, answer);
   }
   const alone = answer.laid.map((l) => readOne(q, l, w.reader));
   const reads = takes.kind === "figure" ? alone.map((r) => answeredFor(r, alone, w.by.place)) : alone;
@@ -93,10 +93,34 @@ function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World)
   if (unlike(t.ways) && !t.why.has("last_untold")) t.why.add(bothWays(q, t.ways, w.by));
   if (answer.unread.length > 0) t.why.add("held_unread");
   if (answer.removed) t.why.add("evidence_removed");
-  return told(q, t);
+  return told(q, t, answer);
 }
 
-function told(q: RuleQuestion, t: Tally): QuestionRead {
+/** Why a paper is none that was brought as what the question asks for: no evidence, not shown to be of its kind, or of
+ *  another day. */
+const NOT_BROUGHT: ReadonlySet<NotReadCode> = new Set([
+  "no_copy",
+  "not_that_document",
+  "kind_not_shown",
+  "not_from_body",
+  "other_day",
+] as const);
+/** What the list calls each kind laid by which the question still isn't known, in its order. */
+function broughtFor({ takes, settledBy }: RuleQuestion, { laid, keeper }: AnswerGiven, t: Tally): readonly string[] {
+  const counting = (all: AnswerGiven["laid"]) =>
+    new Set(
+      all.flatMap(({ laid: id, of }) => {
+        const why = t.gave.get(id);
+        return why !== undefined && NOT_BROUGHT.has(why) ? [] : [of.as];
+      }),
+    );
+  const by = "absence" in takes ? (takes.absence?.keeper?.by ?? null) : null;
+  const [papers, writings] = [counting(laid), counting(keeper)];
+  const calls = settledBy.filter(({ document }) => papers.has(document)).map((one) => one.calls);
+  return [...new Set([...calls, ...(by !== null && writings.has(by.document) ? [by.calls] : [])])];
+}
+
+function told(q: RuleQuestion, t: Tally, answer: AnswerGiven): QuestionRead {
   const why = inOrder(t.why);
   const shown = merged(t.ways);
   return {
@@ -109,6 +133,7 @@ function told(q: RuleQuestion, t: Tally): QuestionRead {
       .map(([by, code]) => ({ by, why: code, sentences: [...new Set(t.sentences.get(by))].sort(byText) }))
       .sort((a, b) => byText(a.by, b.by)),
     outranked: [...t.outranked].filter((x) => !t.gave.has(x)).sort(byText),
+    brought: why.length > 0 ? broughtFor(q, answer, t) : [],
   };
 }
 

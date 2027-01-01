@@ -105,7 +105,7 @@ export const Cases = casesObject({
     await laid(w, of, "over_limit", await price(w, other));
     // As a memorandum it would count for less than a contract, and it isn't one.
     const { norm, laid: its } = await laid(w, of, "over_limit", await price(w, other, "officers_memorandum", []));
-    assert.deepEqual([norm.reads, whyOf(norm, "over_limit")], ["undetermined", ["not_that_document"]]);
+    assert.deepEqual([norm.reads, whyOf(norm, "over_limit")], ["undetermined", ["kind_not_shown"]]);
     const left = await w.done("ann", leaveOut, leaving(of, "over_limit", { laid: its }, "other_kind"));
     assert.deepEqual([left.norm.reads, questionOf(left.norm, "over_limit")?.unread], ["undetermined", [other]]);
   },
