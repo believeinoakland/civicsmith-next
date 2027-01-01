@@ -1,0 +1,6 @@
+(node:16551) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ turbo /home/user/sm-b29-asked
+> node --no-warnings tools/build-cache/src/cli.ts run typecheck --concurrency=2 --continue '--filter=...[claude/sm-b29-shell]'
+

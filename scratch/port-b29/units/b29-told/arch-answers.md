@@ -11,3 +11,6 @@
 8. **The asker's name:** as the reader has it. "At ann's request" stands only while the question is in the AI's own words and nobody has taken it up; after that it goes for everybody, those who may see the run too, since whoever took it up then stands there. Written as the ruling that narrows 1274, with that loss as its tradeoff.
 9. **The one closed rule in place of the two bolts, and the second constant sentence: yes;** both sentences always there in the same words, whether anything was left out or not.
 10. **Reports 6 to 9 of n6twwn2r3 by themselves,** but no landing of their own if a suite would be due twice: they go into whichever landing opens slice/question-keeping or ui/question next, Port B's or Port's. Until then they wait, built, on their branch.
+
+## Third word (Arch #44, 15:00 UTC)
+11. **Part A begins now,** before 1398 has landed, by builders of its own, on what 1396 doesn't touch. This goes before point 7. As Arch #44 passed it on, Bob typed in its chat on 1 January 2027, about 15:02 UTC: "Let's not do any more walks. Let's turn today's focus instead on improving the interface to AI models and closing out notices to get s clean build."

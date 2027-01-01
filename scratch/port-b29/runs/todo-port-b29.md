@@ -182,3 +182,10 @@
 - 14:54 ARCH answered (b29-told/arch-answers.md 8-10). 6-9 of n6twwn2r3: 1398 OPENS ui/question, so build them into 1398 if its base allows (slice/question-keeping, slice/inquiry), else on a branch. Arch waits for 1466's merge.
 - 14:54 TYPES of 1398 joined (ce0ff75d13) done, see types1398.log. WHO ASKED (6-9) BUILDER going: sm-b29-asked on ce0ff75d13, into 1398.
 - 14:56 (b) DRAWN b29-known-id/paper.md: translate ids at app/plane's door; BLIND READER going; 3 questions to Arch. ~126+180 lines, suites app/plane time office-acts datasets ui/subjects; small landing with the joining screen.
+- 14:56 ARCH on (b): ITEM 1400 (b29-known-id/arch-answers.md); in with 1398 if that runs app/plane and ui/subjects once (1398 makes BOTH due by its contracts: so IN WITH 1398 if built in time).
+- 14:58 PORT's settled head of 1396+1397: claude/br-joint-1396-c dc811caca0. PART C + B's rest BUILDER going in sm-b29-rest (branch claude/sm-b29-rest = ce0ff75d13 + that head). While Port's list runs NOTHING ONTO MAIN THAT CHANGES pnpm-lock.yaml (after 1466).
+- 15:00 OWED TO PORT: name it the branch + head of 1398's ui/action (claude/sm-b29-rest) once pushed and read; its item 1399 (slice first, then ui/action) lands after 1398.
+- 15:01 ARCH #44 passes on Bob's words (no more walks; the interface to AI models and closing notices first): b29-told/arch-answers.md 11. UNIT 9 PART A BEGINS NOW.
+- UNIT 9 PART A BUILDER: sm-b29-told (branch claude/sm-b29-told) on 2fc458f86b (1398 + Port's 1396/1397).
+- 15:01 ITEM 1401 = THE AI ORDER (p19/b29-drive/brief.md), GOES BEFORE THE PAGE'S 'Then'. OWED: DRAWER of 9a (one job end to end) as soon as a worker's place is free.
+- 15:02 BOB (in chat here): refresh by a prompt that HE uses; I am at depth 6 of 8. Workers told to stop cleanly, pushed, by ~15:20. PROMPT-PORT-B30.md brought up to date. #30 is started BY BOB, not by me.
