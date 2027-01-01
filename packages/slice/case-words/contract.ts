@@ -5,7 +5,7 @@
 // no storage, no clock, no network.
 
 import type { Combining, FigureStanding, LeftOutCode, PeriodOver, UndeterminedCode } from "@civicsmith/found-calc";
-import type { Weekday } from "@civicsmith/found-civil-time";
+import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem } from "@civicsmith/found-passages";
 import type { NotReadCode, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
 import type { StepKind } from "@civicsmith/found-text-chain";
@@ -720,8 +720,8 @@ export type NotCounted = "says_nothing" | "not_from_body" | "days" | "unsettled"
 export const notCountedAs: Readonly<Record<NotReadCode, NotCounted>> = notCountedAsImpl;
 
 /** An outcome of a case that is of an act beside a rule, and its `place` among the outcomes, from zero. `isAlike` is one of
- *  another determination, whose act and office the case tells in the same words: it may be one act, which the case
- *  doesn't say. */
+ *  another determination, whose act and office the case tells in the same words: it may be one act or another, which the
+ *  case doesn't say. Two that it does tell apart, by their dates or since the one cured the other, are never alike. */
 export type CameOf<O> = {
   readonly place: number;
   readonly outcome: Extract<O, { readonly breach: unknown }>;
@@ -736,7 +736,9 @@ export type CameOf<O> = {
 export const cameOf: <O extends { readonly is: string }>(
   outcomes: readonly O[],
   at: { readonly determination: number; readonly norm: number | null },
-  determinations: readonly { readonly act: { readonly what: string; readonly office: string } }[],
+  determinations: readonly {
+    readonly act: { readonly what: string; readonly office: string; readonly when: DateTime | null };
+  }[],
 ) => readonly CameOf<O>[] = cameOfImpl;
 
 /** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the

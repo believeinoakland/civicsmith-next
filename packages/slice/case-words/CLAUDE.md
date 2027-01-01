@@ -30,4 +30,4 @@ A kind that `slice/case-document` has (a statement, a section, a basis for namin
 
 ## Dependencies
 
-`slice/basis`, `slice/case-facts`, `found/calc`, `found/civil-time`, `found/passages`, `found/rule-questions`, `found/text-chain`, all for types alone. No third-party dependency.
+`slice/basis`, `slice/case-facts`, `found/calc`, `found/civil-time`, `found/passages`, `found/rule-questions`, `found/text-chain`, all for types alone but `compare` of `found/civil-time`, by which `src/came-of.ts` tells two acts apart. No third-party dependency.

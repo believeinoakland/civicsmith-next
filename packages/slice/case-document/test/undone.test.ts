@@ -97,10 +97,27 @@ test("at the act and at the finding against its office the undoing is said, and 
   // Of two determinations whose act is told alike, the one without the outcome leads to it, and says nothing is missing of neither.
   const twice = { determinations: [byRules([told()]), byRules([told()], { determination: OTHER })] };
   const page3 = readable(caseOf({ ...twice, outcomes: [UNDONE] }));
-  const ALIKE = "What came of an act told in the same words as this one is stated in outcome 1.";
+  const ALIKE =
+    "What came of an act told in the same words as this one, which may be another act, is stated in outcome 1.";
   assert.equal(page3.split(SAID).length - 1, 2);
   assert.ok(page3.includes(ALIKE) && !page3.includes("What came of it is not stated."));
   assert.equal(page3.includes("Effect: not stated"), false);
+  // Two that the case tells apart are never alike: by their hours on one day, or since the one cured the other.
+  const at = (value: string) => ({ value, precision: "minute", zone: "America/Los_Angeles" }) as const;
+  const [first, second] = [byRules([told()]), byRules([told()], { determination: OTHER })];
+  const hours = [
+    { ...first, act: { ...first.act, when: at("2026-06-03T10:00") } },
+    { ...second, act: { ...second.act, when: at("2026-06-03T15:00") } },
+  ];
+  const page4 = readable(caseOf({ determinations: hours, outcomes: [UNDONE] }));
+  assert.ok(!page4.includes(ALIKE) && page4.includes("What came of it is not stated."));
+  const anew = [
+    { ...first, act: { ...first.act, when: null } },
+    { ...byRules([told({ is: "followed" })], { determination: OTHER }), act: { ...second.act, when: null } },
+  ];
+  const cure = { ...carried, is: "cure", curedBy: { determination: 1, norm: 0 } } as const;
+  const page5 = readable(caseOf({ determinations: anew, outcomes: [cure] }));
+  assert.ok(page5.includes("What came of it: another act of the office followed ") && !page5.includes(ALIKE));
 });
 
 // canon:gvzb94 — An action uses five kinds of link, from a closed list

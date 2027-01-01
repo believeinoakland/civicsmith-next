@@ -1479,7 +1479,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "What came of it: another act of the office followed {cited_as}. The dates this case gives do not show that it came after this one, and that it did is the team's word ({outcome}).",
   },
   "screen.published.rule-came_of-alike": {
-    en: "What came of an act told in the same words as this one is stated in {outcome}.",
+    en: "What came of an act told in the same words as this one, which may be another act, is stated in {outcome}.",
   },
   "screen.published.rule-came_of-harm_addressed": {
     en: "What came of it where {cited_as} was not followed: harm that was addressed ({outcome}).",
