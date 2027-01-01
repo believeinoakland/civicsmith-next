@@ -302,6 +302,7 @@ import {
   proposalsRead,
   requestJudge,
   runInstructions,
+  runMember,
   startAssistant,
 } from "@civicsmith/slice-assistant";
 import {
@@ -577,7 +578,7 @@ import {
   restingDocuments,
   startPublication,
 } from "@civicsmith/slice-publication";
-import { QUESTION_KEEPING_PACKAGE, startQuestionKeeping } from "@civicsmith/slice-question-keeping";
+import { QUESTION_KEEPING_PACKAGE, registerRaisedFor, startQuestionKeeping } from "@civicsmith/slice-question-keeping";
 import {
   citedReader,
   restingReader as inquiryResting,
@@ -2940,6 +2941,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...{ contradictionActs, understanding, standing, planReplies },
   }))
     kept<unknown>(register());
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  registerRaisedFor(held, runMember(assistant));
 
   // ---- what a litigation hold covers, asked of each purge and expunging, and what was removed all the same ----
 

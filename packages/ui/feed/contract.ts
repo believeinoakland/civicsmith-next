@@ -244,7 +244,7 @@ export type MayBeAskedReader = (
  *  - `waits`: for the member's yes to what it would take (`run_estimate`), or for something else of theirs (`run_waits`);
  *  - `ended`: with how many things it proposed that they may see now, having done all it was to do (`run_finished`, or
  *    `run_nothing` where none is to be seen), or before that: since the member stopped it, at a bound, since no account
- *    served it or something was withdrawn that it rests on, or for a fault of its AI's or of the way to it.
+ *    served it or something was withdrawn that it rests on, since its AI declined, or for a fault of its AI's or of the way to it.
  *
  *  A request that has none, or whose run is only being opened or was cut short as it was, has `null`. */
 export type AskedRun = { readonly run: string } & (

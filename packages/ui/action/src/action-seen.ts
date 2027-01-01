@@ -23,7 +23,7 @@ import {
   type Named,
   type Passage,
 } from "./choosing.ts";
-import { askPersons, type Naming } from "./naming.ts";
+import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { type Bundle, bundled, labelledEach, mayAct, maybe, pageAt, type Turned, valueOf } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
@@ -95,7 +95,7 @@ export type Reads = {
   readonly determinedApart?: DeterminedApart;
   readonly successes?: Answer<"successRecords">;
   readonly [determination: `stated:${string}`]: StatedReads[`stated:${string}`];
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: Persons;
   readonly events?: Answer<"eventsFor">;
   readonly routes?: Answer<"procedureGuides">;
   readonly history?: Answer<"actionHistory">;
@@ -380,7 +380,7 @@ export function asks(
       successes: look(OPS.successRecords, { project: memory.restsIn, about: null, after: null, limit: PAGE }),
     }),
     ...askStated(determinationsOf(memory)),
-    ...askPersons(memory.naming),
+    ...askPersons(memory.naming, now),
     ...(eventsOf !== null && {
       events: look(OPS.eventsFor, {
         ...{ entity: eventsOf, kinds: null, from: null, to: null, after: null, limit: PAGE },

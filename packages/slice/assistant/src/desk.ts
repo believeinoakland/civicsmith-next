@@ -399,8 +399,12 @@ async function told(
   if (counted !== null) await keepSearches(state, counted, call, entered !== null);
   if (entered === null || counted === null) return HALT;
   const what = call.trouble?.what;
-  if (what !== "too_long" && what !== "form_refused") return { go: true };
-  await comes(state, entered.ctx, held, step, { end: { why: what } });
+  // The statement to an account may be refused and the work not. And what passed the check goes out, though its AI
+  // declines to mend the rest.
+  const isDeclined = call.ended === "refused" && call.opening === null && entered.run.work.stepName !== "mend";
+  const why = what === "too_long" || what === "form_refused" ? what : isDeclined ? "declined" : null;
+  if (why === null) return { go: true };
+  await comes(state, entered.ctx, held, step, { end: { why } });
   return HALT;
 }
 

@@ -113,6 +113,9 @@
       "path": "../../substrate/obligations"
     },
     {
+      "path": "../apart"
+    },
+    {
       "path": "../feed"
     },
     {

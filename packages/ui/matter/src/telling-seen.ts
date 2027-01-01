@@ -154,7 +154,7 @@ export type TellingReads = {
   readonly calculations?: Answer<"calculationsOf">;
   /** The facts about the money of whom the member chose. */
   readonly facts?: With<Answer<"moneyOf">>;
-  /** The team's zone, in which a year begins. */
+  /** The team's zone, in which a year begins, and a day. */
   readonly zone?: Answer<"teamZone">;
   /** The questions the project draws on that have an answer; and, of the one that is chosen, that answer: the project's own
    *  where it has one, else the team's. */

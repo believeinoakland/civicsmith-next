@@ -20,7 +20,7 @@ import { formed, wordsOf } from "./form.ts";
 import { type Failed, judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
 import { namesIt, standsAsCell } from "./names.ts";
-import { quotedOutright } from "./quotes.ts";
+import { quotedOutright, wholeAround } from "./quotes.ts";
 import { Part, Readings } from "./readings.ts";
 import { standsIn } from "./standing.ts";
 
@@ -319,4 +319,11 @@ export function checkProposed(
     if ([text, formed(text).text].some((form) => against.contacts.in(form).length > 0)) why.add("contact_given");
   }
   return [...why];
+}
+
+export function sentenceAround(words: string, against: Pick<CheckedAgainst, "read">): string | null {
+  const parts = new Readings(against.read, []).all.flatMap((read) => read.parts);
+  const stands = parts.map((part) => quotedOutright(words, part));
+  const less = stands.includes(true) ? undefined : parts[stands.indexOf(false)];
+  return less === undefined ? null : wholeAround(words, less);
 }

@@ -190,10 +190,12 @@ export const welcome = ({ me }: HomeView): View =>
 
 /** What the administrator of a team that holds nothing yet is told: that it is ready, and what to do first. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
-export function firstSteps({ readings: { identity, description } }: HomeView): View {
+export function firstSteps({ readings: { identity, description, roster } }: HomeView): View {
   const team = identity.is === "read" ? identity.value.shown.team : null;
   const isUnnamed = team !== null && typeof team === "object" && team.displayName === null;
   const isUnsaid = description.is === "read" && description.value.description === null;
+  // Inviting the first is done once somebody else is in the team; where that can't be told, the step stays.
+  const hasOthers = roster?.is === "read" && (roster.value ?? []).filter(({ active }) => active).length > 1;
   const step = (to: string, words: Phrase, says: Phrase): View[] => [
     link(to, said(words), { as: "button" }),
     space,
@@ -204,7 +206,7 @@ export function firstSteps({ readings: { identity, description } }: HomeView): V
     list(
       [
         ...(isUnnamed ? [step("/app/team", "screen.home.step-name", "screen.home.step-name-says")] : []),
-        step("/app/members", "screen.home.step-invite", "screen.home.step-invite-says"),
+        ...(hasOthers ? [] : [step("/app/members", "screen.home.step-invite", "screen.home.step-invite-says")]),
         ...(isUnsaid ? [step("/app/team-identity", "screen.home.step-who", "screen.home.step-who-says")] : []),
         said("screen.home.step-project"),
       ],

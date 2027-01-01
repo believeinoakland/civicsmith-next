@@ -33,6 +33,7 @@ import { type CeremonyView, materialNamed, noticesIn, theirsIn, which } from "./
 import { OPS, type Taken } from "./ops.ts";
 import {
   asked,
+  asNow,
   byAndWhen,
   contributes,
   courtOver,
@@ -352,7 +353,7 @@ export function against(view: CeremonyView, draft: Draft): View | null {
         : !here.known
           ? note("screen.publish.against-not-known")
           : waiting.length === 0
-            ? note("screen.publish.against-none")
+            ? note(asNow(view.readings.against, "screen.publish.against-none"))
             : small(said("screen.publish.against-again"), called(" "), said("screen.publish.against-connected")),
       saidBefore(view, here),
       asideCounted(view, here),

@@ -352,7 +352,7 @@ function answering(view: Shown, id: string): ViewPart {
           line(said("screen.doorbell.receipt-id"), identifier(memory.sent.receipt)),
           line(said("screen.doorbell.receipt-at"), moment(memory.sent.received)),
         ]),
-        toKeep({ text: JSON.stringify(memory.sent, null, 2), file: "receipt.json", shown: false }),
+        toKeep({ text: JSON.stringify(memory.sent, null, 2), file: "receipt.json", shown: false, once: true }),
         // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
         layout("note", said(codeWord("docket-inbox", "tell_us_to_take_back"))),
       ),

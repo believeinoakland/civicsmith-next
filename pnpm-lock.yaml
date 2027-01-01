@@ -19334,6 +19334,9 @@ importers:
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
+      '@civicsmith/ui-apart':
+        specifier: workspace:*
+        version: link:../apart
       '@civicsmith/ui-feed':
         specifier: workspace:*
         version: link:../feed

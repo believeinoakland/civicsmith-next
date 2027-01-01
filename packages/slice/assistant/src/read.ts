@@ -16,6 +16,7 @@ import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { INQUIRY_ID } from "@civicsmith/slice-inquiry";
 import { gate, type ThingSeen, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type { WordsOf } from "@civicsmith/slice-run-kinds";
+import { STEP_ID, stepOf } from "@civicsmith/slice-steps";
 import { overSeen, type Run, runAt } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
@@ -152,6 +153,14 @@ export function readingsOf(
   );
 }
 
+/** Whether a step is where a call may see it. A step on questions is there for whoever is told of one of them, which is
+ *  asked of what runs had read: of this run's too, where it raised the question itself. So the call asks as the
+ *  scheduler's own does, from which no words of an AI's are kept, in the call's sight; and of `slice/steps` itself, since
+ *  the record, whose owner it is, may be asking. */
+// canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
+const stepStands = (state: State, ctx: CallContext, step: Id<string>): boolean =>
+  ctx.class !== "stranger" && stepOf(state.given.steps, { ...ctx, class: "scheduler" } as CallContext, step).ok;
+
 /** Judges, for one call and one run, whether it may see what some words are of. What it asked once it doesn't ask again,
  *  so it lives no longer than the answer it is made for. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
@@ -168,6 +177,7 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
     for (const id of ids)
       if (!known.has(id) && parseId(INQUIRY_ID, id).ok)
         known.set(id, heldAndVisible(state.given.record, ctx, id).ok ? "seen" : "withheld");
+      else if (parseId(STEP_ID, id).ok) known.set(id, stepStands(state, ctx, id) ? "seen" : "withheld");
     const asked = ids.filter((id) => !known.has(id));
     if (asked.length > 0)
       thingsSeen(stances, ctx, asked).forEach((stands, at) => void known.set(asText(asked[at]), stands));

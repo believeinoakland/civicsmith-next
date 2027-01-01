@@ -2,7 +2,7 @@
 // says what its document says there, with nothing left out about it that turns it.
 
 import { borne, type How, mayLeaveOut, turnsIt } from "./borne.ts";
-import { blank, type Formed, formed, plainly, sentencesOf, wordsOf } from "./form.ts";
+import { asWritten, blank, type Formed, formed, plainly, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
 import { parsed } from "./parsed.ts";
 import type { Part as PartRead } from "./readings.ts";
@@ -181,6 +181,21 @@ export function quotedOutright(quote: string, { words, sentences }: PartRead): b
   return isThere ? false : null;
 }
 const WORDY = /[\p{L}\p{N}]/u;
+
+/** The longest stretch that an AI is given back to take a quote from, in characters. */
+const AROUND = 1_000;
+/** All of each sentence that words given as a part's own reach into, as the part is written, where they stand first;
+ *  `null` where it doesn't have them, or the stretch is too long. */
+export function wholeAround(quote: string, { words, sentences }: PartRead): string | null {
+  const sought = formed(quote).text.trim();
+  const at = placeIn(sought, words.text);
+  if (at === null) return null;
+  const of = sentences.filter(({ from, to }) => from < at + sought.length && to > at);
+  const [first, last] = [of[0], of.at(-1)];
+  if (first === undefined || last === undefined) return null;
+  const whole = asWritten(words, Math.min(at, first.from), Math.max(at + sought.length, last.to)).trim();
+  return whole.length > AROUND ? null : whole;
+}
 
 const AS_SAID: How = { beside: new Set(), cause: null, rule: false, names: false, asAsked: false };
 /** Whether a sentence says these words of it outright: it isn't supposed; nothing beside them denies them, puts them

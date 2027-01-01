@@ -35,6 +35,7 @@ import {
 } from "./ceremony-seen.ts";
 import { OPS } from "./ops.ts";
 import {
+  asNow,
   courtOver,
   formDone,
   formOf,
@@ -91,15 +92,18 @@ function objected(view: CeremonyView, prepared: Prepared, { owner, stands }: Sta
   if (found !== undefined) return found.words === null ? expunged : written(found.words);
   return owner === view.me?.member ? small(said("screen.publish.agree-read-by")) : null;
 }
+/** Whether where the owners stand is from before an act of the reader's: they may have agreed since, or taken it back. */
+const isBefore = ({ readings: { prepared } }: CeremonyView): boolean =>
+  prepared?.is === "read" && prepared.again === true;
+/** Where an owner stands; but where the reader does isn't said while what they did since is being read. */
+const standsNow = (view: CeremonyView, { owner, stands }: Stands): Phrase =>
+  owner === view.me?.member ? asNow(view.readings.prepared, MINE[stands]) : STANDS[stands];
 const ownerRow = (view: CeremonyView, prepared: Prepared, one: Stands): View =>
   row({
     key: `owner-${one.owner}`,
-    mark: withIcon(MARKS[one.stands]),
+    mark: withIcon(one.owner === view.me?.member && isBefore(view) ? "clock" : MARKS[one.stands]),
     words: member(one.owner),
-    beneath: line(
-      said((one.owner === view.me?.member ? MINE : STANDS)[one.stands]),
-      one.at === null ? null : moment(one.at),
-    ),
+    beneath: line(said(standsNow(view, one)), one.at === null ? null : moment(one.at)),
     says: layout("stack", objected(view, prepared, one), sightSaid(view, prepared, one)),
   });
 
@@ -220,7 +224,7 @@ export function agreement(view: CeremonyView): View | null {
       "stack",
       isOpen ? null : small(said("screen.publish.agreement-was")),
       owners.length === 0 ? null : layout("sheet", ...owners.map((one) => ownerRow(view, prepared, one))),
-      isOpen && isAgreed(prepared)
+      isOpen && isAgreed(prepared) && !isBefore(view)
         ? small(said(isMine(prepared, view.me) ? "screen.publish.agreement-all-mine" : "screen.publish.agreement-all"))
         : null,
       theirs === null ? null : answering(view, theirs),

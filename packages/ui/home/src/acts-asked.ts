@@ -2,6 +2,7 @@
 // at what it is about.
 
 import { codeWord } from "@civicsmith/edge-words";
+import { personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
   called,
@@ -30,6 +31,7 @@ import {
   type ActsView,
   asksWhom,
   leadsTo,
+  type Named,
   nameOf,
   passagesIn,
   placeIn,
@@ -364,12 +366,26 @@ function sideRead(reading: Reading<Words>): SideRead {
  *  would mislead. A copy that has nothing like them, or of which that can't be told, is told so in their place. */
 // canon:6g50yn — The member decides on newer versions of what they cited: adopt or keep
 function bothRead(
-  { cited: document, copy, survives }: { readonly cited: string; readonly copy: string; readonly survives: Survives },
+  {
+    cited: document,
+    copy,
+    survives,
+    names,
+  }: {
+    readonly cited: string;
+    readonly copy: string;
+    readonly survives: Survives;
+    readonly names: readonly Named["held"][];
+  },
   [cited, newer]: readonly [Reading<Words>, Reading<Words> | null],
 ): View {
   const [one, other] = [sideRead(cited), newer === null ? null : sideRead(newer)];
   const isUnread = one.isRead === false || other?.isRead === false;
-  const leading = (id: string): ViewPart => titled({ kind: "document", id, title: null });
+  // By its name, else by the address it came from, so that which document it is can be told.
+  const leading = (id: string): ViewPart => {
+    const held = names.find((one) => one.document === id);
+    return titled({ kind: "document", id, title: held?.name?.trim() || (held?.address ?? null) });
+  };
   return layout(
     "stack",
     sideBySide([
@@ -396,6 +412,9 @@ const survival = (survives: Survives): View =>
         ? together(strong(said(codeWord("content", "C"))), called(". "), said("screen.document.compared-alike"))
         : strong(said(codeWord("content", survives.grade)));
 
+/** What was read of one side. What names the documents stands after the sides, and is none of them. */
+const sideOf = (read: Reading<Words | Named> | undefined): Reading<Words> =>
+  read?.is === "read" && read.value.of === "named" ? { is: "waiting" } : asked(read as Reading<Words> | undefined);
 /** Each passage of the question that has a newer copy, with moving its citation there, where it was found, or keeping
  *  the one cited. */
 // canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
@@ -410,7 +429,8 @@ function comparison(view: ActsView, item: Item, question: string, documents: rea
       const placed = copies.filter((copy) => placeIn(copy) !== null);
       return copies.map((copy) => ({
         ...{ ...passage, ...copy, cited: passage.document },
-        both: [asked(words[0]), placeIn(copy) === null ? null : asked(words[1 + placed.indexOf(copy)])] as const,
+        both: [sideOf(words[0]), placeIn(copy) === null ? null : sideOf(words[1 + placed.indexOf(copy)])] as const,
+        names: words.flatMap((one) => (one.is === "read" && one.value.of === "named" ? [one.value.held] : [])),
       }));
     });
     const unread = each.some(({ is }) => is !== "read")
@@ -420,7 +440,7 @@ function comparison(view: ActsView, item: Item, question: string, documents: rea
     return layout(
       "stack",
       unread,
-      ...all.map(({ leg, cited, address, both, document, survives }) => {
+      ...all.map(({ leg, cited, address, both, names, document, survives }) => {
         const key = `${leg}-${document}`;
         const limited = `limited-${encodeURIComponent(key)}`;
         const isFound = isAdoptable && survives !== null && ["A", "B", "C"].includes(survives.grade);
@@ -429,7 +449,7 @@ function comparison(view: ActsView, item: Item, question: string, documents: rea
           "stack",
           // One that has nothing like it says so where its words would stand.
           place === null ? null : layout("small", said("screen.document.open-newer"), called(": "), survival(survives)),
-          bothRead({ cited, copy: document, survives }, both),
+          bothRead({ cited, copy: document, survives, names }, both),
           view.memory.isLimited && isFound
             ? field({
                 name: limited,
@@ -649,24 +669,29 @@ export const stopping: Drawn = (view, item, on) => {
 
 // ---- something noticed ----
 
-/** The persons in no public role an act was refused for, each to be ticked where the member means them; and whom they
- *  ticked. */
+/** The persons in no public role an act was refused for, each to be ticked where the member means them, with what tells
+ *  them from another of their name; and whom they ticked. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+// canon:b2hfhj — There is one entity per person across every role and every source
 function whomIn({ memory: { naming }, readings }: ActsView, of: string) {
   const isAsked = naming?.of === of;
   const ticks = `persons-${of}`;
   return {
     shown: !isAsked
       ? null
-      : state(asked(readings.persons), ({ persons }) =>
-          field({
-            name: ticks,
-            label: "screen.project.names-persons",
-            help: "screen.notes.names-persons-help",
-            takes: { any: persons.map(({ person, label }) => ({ value: person, words: called(label) })) },
-            choices: "plain",
-          }),
-        ),
+      : state(asked(readings.persons), (all) => {
+          const { choices, more } = personsToTick(all);
+          return together(
+            field({
+              name: ticks,
+              label: "screen.project.names-persons",
+              help: "screen.notes.names-persons-help",
+              takes: { any: choices },
+              choices: "plain",
+            }),
+            more === null ? null : layout("small", more),
+          );
+        }),
     meant: ({ ticked }: Given): readonly string[] => (isAsked ? ticked(ticks) : []),
   };
 }

@@ -24,6 +24,7 @@ A protocol is how a model is spoken to where it needs another way than the rest:
 ## Owed by others
 
 - `fleet/agent`: the function of 3, and the protocol's version beside `INSTRUCTIONS_VERSION`. Flaw notice `n7hc53vkf`.
+- The signed list (`dist/ai-list`): whoever lists a Claude model with preserved thinking (Anthropic's page "Prefix checks on thinking blocks" names them) sets `binds: true` beside `thinking: { "type": "adaptive" }` in its adapter's settings. Else its provider refuses a step's second call after a search. *Tradeoff:* the model loses what it thought before the change, and the provider warns against leaving the setting on to hide a change; here the change is the number of searches left, which each call has to state. Not tried on a real model (item 1135).
 - `slice/ai-catalog`: protocols in the signed list, the one each part's result was found with, and the one chosen for a team's own AI. Flaw notice `nnmmqe64a`.
 - `found/ai-gate`: `WordsTold` and `drawSet` take the protocol's words, since a set is drawn with what an AI is told.
 - `fleet/ai-tester`: takes a protocol with the AI to test, and names it in the sealed results.

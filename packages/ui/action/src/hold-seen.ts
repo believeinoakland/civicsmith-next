@@ -5,7 +5,7 @@ import type { HoldOn, LitigationHold, PressureListed } from "@civicsmith/slice-l
 import { type Ask, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import type { Holding } from "./action-seen.ts";
 import { askHeld, type Looking } from "./choosing.ts";
-import { askPersons, type Naming } from "./naming.ts";
+import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { type Bundle, bundled, maybe, pageAt, type Turned, valueOf } from "./parts.ts";
 
@@ -56,7 +56,7 @@ export type Reads = {
   readonly dispute?: Answer<"holdDispute">;
   readonly members?: Answer<"membersByHandle">;
   readonly held?: Answer<"search">;
-  readonly persons?: Answer<"personsNamed">;
+  readonly persons?: Persons;
 };
 export type Memory = {
   readonly holdsOn: Turned;
@@ -138,7 +138,13 @@ export const pressureAround = ({ items }: Answer<"pressures">) =>
     documents: items.flatMap(({ came }) => heldIn(came)),
   });
 
-export function asks({ subject }: HoldView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
+export function asks(
+  { subject }: HoldView["address"],
+  memory: Memory,
+  _me: unknown,
+  _beside: unknown,
+  now: () => number,
+): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const which = whichOf(subject);
   const { is, id } = which;
   // A case is held under its project, which its id doesn't tell, and a hold is found among all: these are looked through.
@@ -184,7 +190,7 @@ export function asks({ subject }: HoldView["address"], memory: Memory): { readon
     ...(telling !== null && { dispute: refreshed(look(OPS.holdDispute, { hold: telling })) }),
     members: look(OPS.membersByHandle, { beginning: null, after: null, limit: MEMBERS }),
     ...(held !== null && { held }),
-    ...askPersons(memory.naming),
+    ...askPersons(memory.naming, now),
   };
 }
 

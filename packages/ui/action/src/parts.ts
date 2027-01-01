@@ -59,6 +59,10 @@ export const valueOf = <T>(reading: Reading<T> | undefined): Exclude<T, undefine
 /** What was asked only at times, or `undefined` where it wasn't. */
 export const maybe = <T>(reading: Reading<T> | undefined): Reading<Exclude<T, undefined>> | undefined =>
   reading as Reading<Exclude<T, undefined>> | undefined;
+/** A verdict, or while what it is drawn from is from before an act of this member's, that it is being read again. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const asNow = (reading: Reading<unknown> | undefined, verdict: Phrase): Phrase =>
+  reading?.is === "read" && reading.again === true ? "screen.shell.since-read" : verdict;
 /** What was read together with more that was asked of it, alone. */
 export const givenOf = <G>(reading: Reading<{ readonly given: G } | undefined> | undefined): Reading<G> | undefined =>
   reading?.is === "read"

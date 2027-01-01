@@ -23,14 +23,20 @@ export type Reads = {
   readonly comments?: Answer<"commentsOnDraft">;
   readonly waiting?: Answer<"readingsWaiting">;
 };
-/** A link just made: whose it is, until when it works, and the whole of it, which no read answers again. */
-type LinkMade = { readonly address: string; readonly recipient: string | null; readonly lastDay: string | null };
+/** A link just made: which it is, whose, until when it works, and the whole of it, which no read answers again. */
+type LinkMade = {
+  readonly grant: string;
+  readonly address: string;
+  readonly recipient: string | null;
+  readonly lastDay: string | null;
+};
 export type Memory = {
   readonly draftsOn: Turned;
   readonly grantsOn: Turned;
   readonly commentsOn: Turned;
   readonly waitingOn: Turned;
-  readonly link: LinkMade | null;
+  /** Every link made here, the last first, since making another brings back none before it. */
+  readonly links: readonly LinkMade[];
   readonly file: { readonly name: string; readonly text: string } | null;
   /** The items of the inbox that hold the same words as something just removed here. */
   readonly stillInInbox: readonly string[];
@@ -45,7 +51,7 @@ export const NOTHING: Memory = {
   grantsOn: [],
   commentsOn: [],
   waitingOn: [],
-  link: null,
+  links: [],
   file: null,
   stillInInbox: [],
   uncounted: false,

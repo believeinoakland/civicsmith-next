@@ -13,7 +13,15 @@ test("why a machine raised a question reads the same where none is given and whe
       readings: read({
         state: "surfaced",
         askedBy: null,
-        origin: { from: "machine", run: "RUN-1", instances: ["INFO-1"], more: false, why, takenUp: null },
+        origin: {
+          from: "machine",
+          run: "RUN-1",
+          askedBy: null,
+          instances: ["INFO-1"],
+          more: false,
+          why,
+          takenUp: null,
+        },
       }),
     }).keys;
   assert.deepEqual(raised(""), raised(null));
