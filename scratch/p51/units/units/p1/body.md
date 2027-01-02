@@ -13,7 +13,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 
 ### A cure or a harm whose papers are gone
 6. **Whoever was told of a cure, or of a harm, until the papers of its act went goes on being told,** with why it stands no more: "What showed the act that this goes by was removed for good. Bring in another document that shows it." So on the act's page and in a case as it is prepared. A plan doesn't tell them whether the cure stands. Until now the case stated the breach and said nothing. To an owner who knew the later act and wasn't told of the cure, the case waits.
-7. **Before a letter or a counsel packet that states a breach goes out, whoever lets it out is told of each cure that they see and that it leaves unsaid,** also of one that stands no more though nothing shows that it didn't put the breach right: its document is gone, the days don't tell the order, or how the later act stood is undetermined. The letter's owners who see it have a To-do. Nothing is held back. *More is pointed out than before, and now and then of a cure that was none.*
+7. **Before a letter or a counsel packet that states a breach goes out, whoever lets it out is told of each cure that they see and that it leaves unsaid,** also of one that stands no more though nothing shows that it didn't put the breach right: its document is gone, the days don't tell the order, or how the later act stood is undetermined. The owners of the letter's project who see it have a To-do. Nothing is held back. *More is pointed out than before, and now and then of a cure that was none.*
 8. **A day that the cited words were found not to give orders no breach and no cure.** So an office's own correction no longer falls away by a day that no paper gives; and where the act's only day is such a one, an undoing of it isn't told to come after it. *An order that a member stated holds beside such a day.*
 
 ### The docket
@@ -46,7 +46,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 27. **A home address or a phone number written with signs that show nothing, such as a soft hyphen, is found in a document that goes out,** and can be covered. What is taken in is looked through as before: more found there would destroy more, and item 1402 wants it kept. *In every draft that isn't published, each document that somebody had looked through and called no list of private persons is looked through once more, and a case prepared with one is prepared again.*
 
 ### Two events that are one (nobody meets this until a screen joins events)
-28. What was kept of an event before it was joined to another is told of the other only to whoever still knew the first one then: in how a rule reads, in a letter's day, in a case's timeline and its sentences, among the successes of an act, and in what a member can take back. An act that was withdrawn stays withdrawn.
+28. What was kept of an event before it was joined to another is told of the other only to whoever still knew the first one then: in how a rule reads, in a letter's day, in a case's timeline and its sentences, among the successes of an act, and in what a member can take back. An act that was withdrawn stays withdrawn, whichever of the two ids is kept. So does the event of a letter by which an office undid its act: a paper that they may not see doesn't tell them the letter again. Once somebody reads the same in the letter anew, where they see it, it is told and counts for a case too. *Who sees only the hidden paper's side, and links such a letter as a cure, links one that the other isn't shown.*
 29. **Whether a rule was in force or bound an office goes by the papers by which its event was known when that was recorded,** not by every paper that event has since. *Where a later or a hidden paper gives the event another day, or calls it off, it isn't known, as today: else a hidden paper's day would be used without a word.*
 
 ### Faults that are on `main` today and end with this
@@ -64,6 +64,7 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 - `determinationJudged` (slice/determinations) is the one place: the whole record's reading, but of an act that is gone to, or was never known by, a given sight as if nothing attested it. slice/success-records asks it by the project's own sight (`heldFor`), slice/filing-facts by the member's (`determinationFor`).
 - `knewUntil` (slice/determinations) tells until when a call knew an act, by `knownByEach` of substrate/time. `act_gone` is a new reason of a cure and a harm.
 - `OutcomeStands` (slice/case-checks) is given for each outcome and act that the record bears out, whatever the docket says; slice/docket-signing owes it only while the docket's last entry on the same thing, of the newest edition, says otherwise.
+- `eventWithdrawnAt` (slice/breach-effects) is the one place that says since when the event of a cure's letter is withdrawn for a sight; slice/success-records asks it too.
 - `eventBehind` (slice/norm-answers) says whether an event behind a rule counts; slice/case-checks asks it for a leg of a case.
 - `detailFinder` and `outgoingContactFinder` (found/jurisdictions) look through what leaves the team; `contactFinder`, by which things are taken in, is unchanged. Nothing of the kind is told by what the record holds, so the answer is the same whoever asks.
 - `beneathNotInText` goes from slice/contradiction to the signed text. `dayWithin` (ui/published) writes a day within a sentence.
@@ -76,7 +77,10 @@ Twenty-eight notices on the case, from the packages beneath it up to its screens
 - A PDF's descriptions for people who can't see the page still go from a published copy (`n9kwmdb60`), and nothing that was taken in before is looked through anew for signs that show nothing (`ng976mh7s`).
 - Email addresses printed in a document, in a register's row or in a table aren't looked for; nor one written out, "jane at example dot com". Letters and counsel packets come with item 1405; until then a letter may call a document by a name with an email address in it.
 - The year of an amount that a member set against another isn't told beside it. A sentence that only asks ("The team asks the board to vote ...") may still be taken for a fact (`n83s5dtva`, its second part).
-- Of a search that a step or a run made, its question isn't told, only that it was one.
+- Of a search that a step or a run made, its question isn't told, only that it was one (`ngjvy04w3`).
+- Of a document deleted for cause the way from Case leads to the document's page, and not to the docket's entry where an owner can let it in again (`nayna2wx2`).
+- One paper laid twice for a rule, once with the words of its own day and once without, has two days in the statement: the case is refused, and nothing says why or how to go on (`nh4ty6q9h`).
+- What a litigation hold does to an AI's words is unchanged. Two contracts said that they always wait while any hold stands in the team; they say now that it goes by slice/litigation-holds.
 
 ### For the folds, and who owes what
 In folds.md, a row for each entry with its new text. In short: `8vc2p7`, `ar00xf`, `s9p9w3`, `s4een1` and `2scjq0` leave something owed, each time by a package named there; of `8p0q9n`, `8ja28f`, `vs0tsj`, `33kt9c`, `x4f8n3`, `78563s`, `bas156`, `bpbtr1`, `1xppq4`, `n32n8k`, `vkn739` and `vdyj3p` nobody owes anything.
@@ -85,8 +89,8 @@ In folds.md, a row for each entry with its new text. In short: `8vc2p7`, `ar00xf
 Nobody: every user of a changed contract item is changed here or reads it with no change. Each contract's line stands in the unit's page (docs/engineering/slices/port/owed/p1-picture-up.md).
 
 ### Notices
-Closed, each with the line that meets it in closes.md: `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `nmmpxp948`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`; and, once the two comments named in folds.md are mended, `n90stz729` and `n4w7cdn0m`.
-Open: `nb37g643z`, `nv8hqpgxx`, `nw8en5kxb`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, and the third report of `ndr52tnr3`.
+Closed, each with the line that meets it in closes.md: `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `nmmpxp948`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`, `n90stz729`, `n4w7cdn0m`.
+Open: `nb37g643z`, `nv8hqpgxx`, `nw8en5kxb`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, the third report of `ndr52tnr3`, and three raised with this landing: `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`.
 
 ### Runs
 (For the lander: how many files ran, which failed and why, and how many runs were needless. By the writing of this page no case of P1 had run, but for one file of item 1409: found/jurisdictions test/details.test.ts, 7 of 7.)

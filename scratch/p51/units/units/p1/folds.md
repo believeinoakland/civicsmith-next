@@ -1,5 +1,5 @@
 # Folds of P1, with the email half of item 1409
-Held against claude/br-p1-u7 94ca01a353 (claude/br-p1-u1 78268855ef, not merged in yet, changes none of it). The canon was read on 1 January 2027, about 23:50 UTC; **the folds of 1399 and 1418 come first,** and the rows here go on from their texts. "As built" everywhere: technical readings, none of them Bob's words. "Owes" counts from the landing; where it says "raised", a flaw notice stands already, so a second one isn't needed.
+Held against claude/br-p1-u7 94ca01a353 (claude/br-p1-u1 2e7ac121f9, not merged in yet, changes none of it: read-u1b-4.md, read-u1b-5.md). The canon was read on 1 January 2027, about 23:50 UTC; **the folds of 1399 and 1418 come first,** and the rows here go on from their texts. "As built" everywhere: technical readings, none of them Bob's words. "Owes" counts from the landing; where it says "raised", a flaw notice stands already, so a second one isn't needed.
 
 ## 1. The entries
 
@@ -27,7 +27,9 @@ Held against claude/br-p1-u7 94ca01a353 (claude/br-p1-u1 78268855ef, not merged 
 
 **How the citing places were looked at:** `canon cites` on each entry of the table and on `krxpqp`, `wj58gn`, `0rc6yv`, `21ce86`, `ta9082`, `g9kezm`; the comments and contracts of the packages that this landing changes, by its diff; and, in the rest of packages/ and docs/, a search for the words that turned (the old sentences, "event was withdrawn" beside a cure, a cure that not all see, the finders by name, phone and street address without email, LateDisclosure, the rung, positions). **Not read whole:** the 686 files that cite `8vc2p7` and the 404 that cite `tnxf4b`.
 
-## 2. Sentences that became untrue, for a builder to mend in the landing itself
+## 2. Sentences that became untrue: mended
+**All of A, B and C are mended in 07c1b536c5** (claude/br-p1-u7), each held against the code first, but for two: slice/case-checks/src/left-out.ts:380 waits for the fold of `2scjq0` (after it, `canon stale slice/case-checks` and the title there), and case-form-answers.md stays as it was. slice/filing-facts/src/evidence.ts: the same words added. **Of the two comments on holds the words in the table are not those that stand:** an open hold on the comparison's own project, or the draft's, does refuse, so neither says "out of sight at once"; both leave it to slice/litigation-holds (closes.md, "How the two stood"). The tables are left as a record.
+
 **A. In a contract or a comment** (paths from packages/):
 | Where | It says | Should |
 |---|---|---|
@@ -63,34 +65,9 @@ Held against claude/br-p1-u7 94ca01a353 (claude/br-p1-u1 78268855ef, not merged 
 | docs/engineering/slices/contracts/case-form-answers.md:244, 245, 267, 268 | The fixed words of 27 December. A page for its builders that was out of date before (`rule.teams_word`); by me it can stay as it is |
 
 ## 3. Must act
-**The unit's page isn't in the joint.** Without it the merge raises a notice "who must act is not stated" for some sixteen contracts (`canon merged --base origin/claude/br-joint-1399 --dry-run`, which also counts 1418's). So the landing needs docs/engineering/slices/port/owed/p1-picture-up.md, with:
+docs/engineering/slices/port/owed/p1-picture-up.md is on claude/br-p1-u7. `canon merged --dry-run` against origin/main named seven contracts as "not stated". By this unit's own changes: `rulesToldOtherwise` of slice/filing-facts, `beforeApproving` of slice/filings, `HeadingUnread` of slice/renditions, all three by the comments mended here; the page has them now. Run again against claude/br-joint-1399 (`--base`), nothing is "not stated".
 
-```
-# P1: the case, from the picture up, with the email half of item 1409
-
-## Must act
-
-- `slice/action` `isCuredApart` -> none: it is wider, as its comment says; `slice/filing-facts` passes it on.
-- `slice/breach-effects` * -> none: `act_gone` is new, and `later` of `CureLinked`; `slice/success-records`, `slice/plans`, `ui/matter` and `edge/words` take them here, and `slice/escalation` reads a cure that stands no more by either as it did.
-- `slice/case-check-forms` `CaseNotice` -> none: `office_alike` is new; `slice/case-checks` gives it, and `ui/case` and `edge/words` show it here.
-- `slice/case-checks` * -> none: `OutcomeStands` and `outcome_borne_out` are new; `slice/success-records` gives the first, and `slice/docket-signing`, `ui/case` and `ui/projects` take the second here.
-- `slice/case-document` `CarriedSide` -> none: `beneathNotInText` may be left out; `slice/case-checks` gives it, and `ui/published` and `ui/case` say it here.
-- `slice/case-drafts` `DraftWords` -> none: its comment, on email addresses among `offices`.
-- `slice/case-judging` `CheckFault`, `RecordCheck` -> none: `said` is there for two checks more, and `ui/case` says it here; a comment.
-- `slice/case-words` * -> none: three keys more, said by `slice/case-document` here; four sentences changed, which `ui/published` says alike here.
-- `slice/contradiction` * -> none: `beneathNotInText` may be left out; `slice/case-checks` and `ui/case` take it here. The rest is comments.
-- `slice/contradiction-acts` `Pair`, `KeyReport` -> none: `yearUnfound` may be left out, and no screen shows a pair of amounts yet.
-- `slice/determinations` * -> none: `determinationJudged` is new, asked by `slice/success-records` and `slice/filing-facts` here; `act_gone` among `because`, as above; `beginDetermination` is reversible. The rest is comments.
-- `slice/docket` `NotNamedInCase` -> none: `edition_names_nobody` is new; `slice/docket-inbox` and `edge/words` have it here.
-- `slice/docket-signing` * -> none: `entry`, `before`, `email` and two codes are new; `ui/case`, `ui/projects` and `edge/words` have them here, and `slice/case-checks` gives `borne_out`.
-- `slice/export` `takeRendering` -> none: a money fact has `beneath`, and two columns, which its description names.
-- `slice/filing-facts` `determinationFor`, `SentenceChecked` -> none: as their comments say; `slice/filings` passes them on.
-- `slice/filings` `PointedOut` -> none: its comment, on quotation marks.
-- `slice/norm-answers` `wasTold` -> none: its comment; `eventBehind` is new, asked by `slice/case-checks` here.
-- `slice/renditions` `addressKept`, `PrintedDetail` -> none: comments; more is found in a document that goes out.
-- `slice/review-copies` * -> none: `ownWords` of `DraftComposer` is new, and `slice/case-checks` gives it here. The rest is comments.
-- `slice/success-records` `CuresBeside` -> none: `apart` is wider, as its comment says.
-```
-Each line was read against the users that the dry run names; the two that only read and weren't changed are `slice/escalation` (exit.ts, by the second reader of U1b) and `slice/case-preparation` (it passes notices on by their code). The form was held against `LINE` of tools/canon/cli/stated.mjs by reading; the dry run on the finished branch shows it.
-
-**Look at the same for item 1399:** claude/br-joint-1399 has no such page either (it changes four documents, none of them in owed/), so its merge would raise the like.
+**Left to others:**
+- Of item 1399, while it isn't on main: slice/case-check-forms (`RuleUnshown`, `Wanted`), slice/counsel-packets, slice/filing-facts, slice/filings, slice/success-records (`determinationsForCases`) and substrate/like-cases. claude/br-joint-1399 has no such page, so its own merge would raise "who must act is not stated" for the like.
+- Of item 1418, from its own page: notices to slice/determinations (`knownByEach`, which P1 meets), substrate/analysis, substrate/obligations and ui/subjects.
+- Once claude/br-p1-u1 is merged in, slice/breach-effects has `eventWithdrawnAt` too; the page's line for that package is `*` and names it.
