@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, TIPS, type Who } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { beforeApproving, FILINGS_PACKAGE, openFilingsProposals, proposeForFilings } from "../../contract.ts";
+import { FILINGS_PACKAGE, openFilingsProposals, proposeForFilings } from "../../contract.ts";
 import { mark, readBy, stating } from "./cited.ts";
 import { runsOf } from "./runs.ts";
+import { approving } from "./saying.ts";
 import { opened, words, world } from "./world.ts";
 
 const FIRST = "You took it.";
@@ -30,7 +31,7 @@ export const Cases = casesObject({
       runsOf(w).seesAll = (caller) => caller !== "bo";
       /** The sentences for which an approval is refused until they are resolved; what is open; and each sentence as read. */
       const told = async (who: Who) => [
-        (await w.done(who, beforeApproving, { text })).refusedFor
+        (await approving(w, text, who)).refusedFor
           .filter(({ code }) => code === "sentence_unresolved")
           .flatMap((one) => one.sentences),
         (await w.done(who, openFilingsProposals, { request: null, after: null, limit: 9 })).map((one) => [
