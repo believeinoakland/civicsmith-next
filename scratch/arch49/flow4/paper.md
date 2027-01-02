@@ -20,11 +20,11 @@
 2. **One way out.** In `comes` (`entering.ts`), a run whose stronger AI is at it turns *every* wait, refusal and bound into the end `finished`, with the reason put into the result. Only what bars the run itself (`barred`: kept from AI, left project) ends or holds it as ever. `choosesAgain` and `hasNoRoom` go to `comes` at once. *Tradeoff:* a limit that frees in a minute isn't waited for.
 3. **Which AI is stronger is given at start:** `AssistantStart.stronger`, pairs, none where it isn't given, as `looksTested` is in `app/plane` today. `slice/ai-use` learns only to serve one AI on one account (`UseAsked.only`).
 4. **Once.** What was given out is written in the transaction that gives the step out (`orders`). A later step for the same message finds it there and ends the look. The worker's own brief tries within the step (three at most, for a busy provider) go on. *Tradeoff:* a stop between writing and calling loses the look; the other order would pay twice.
-5. **No part of it is new to the AI:** the whole question is `answerFromRecord` with `before: null`, the words are `otherWords`. `VERSION` is piece 2's 7.
+5. **Nothing new is told to the AI:** the whole question is `answerFromRecord` with `before: null`, the words are `otherWords`.
 6. **The message:** first the pages on which a line was named, each with the one before and after it if they were read; then what the stronger AI's words brought, at most 32,000 characters; then the second look's pages; then the first message's in their order, until 96,000. Of these only the second group is read anew. *Tradeoff:* some pages that the first AI had don't fit. They count as read all the same.
 7. **It may write 32,000 tokens** (`MORE_WRITTEN`), since it isn't asked again. Only what it writes is paid.
 8. **Its first reply is its last.** It is joined only if the exchange ended by it, it says how far it answers, it wasn't cut, and our check holds none of its lines back. *Tradeoff:* one wrong line number loses a dear answer.
-9. **Lines that only the first AI named, and that clash with nothing, go into `namedAtFirst`,** the list and fold that are there. So pieces 2 and 3 treat them rightly without a new rule. The fold's title changes.
+9. **Lines that only the first AI named, and that clash with nothing, go into `namedAtFirst`,** the list and fold that are there. So pieces 2 and 3 need no new rule for them. The fold's title changes.
 10. **Another amount clashes only where the part asks for money, another day only where it asks for a time** (`ABOUT_MONEY`, `ABOUT_TIME` in `also-beside.ts`). Else every line with a date would clash. *Tradeoff:* a question without those words has such a line in the fold.
 11. **A part that only the first AI told apart stays as it left it,** its lines too.
 12. **The member isn't told whose limit it was,** only that too little was left on the account.
@@ -108,13 +108,12 @@ export const joined: (input: { readonly question: string; readonly papers: reado
 | working, a stronger AI looks | `stopRun` | ended `stopped`, with what stands |
 | working, a stronger AI looks | what its AI was given may be read no more | working, the step begun again from the search, by the first AI; the stronger one isn't asked again |
 
-- **Alarm:** `dueAt` (`tending.ts`) takes the earlier of what it has and `Looking.until`, for a run at work or waiting *whose exchange is at one of the four stages* (one SQL with `json_extract` on `stage`, so that the papers aren't read). `tends`: past it, `over` with `finished`. The worker drops the stretch as at every end.
+- **Alarm:** `dueAt` (`tending.ts`) takes the earlier of what it has and `Looking.until`, for a run at work or waiting *whose exchange is at one of the four stages* (by `json_extract`, so that the papers aren't read). `tends`: past it, `over` with `finished`.
 - **A late reply** is counted (`told`, `toldLater`) and changes nothing. Built.
 - **Stop:** `stopped` calls `ends` in place of `move` while a stronger AI looks, with `why: "stopped"` in the result. Before that nothing is shown, as today.
 - **The bearer's hour, a silent worker:** the step begins again, and point 4 ends the look.
 - **A paper limited or expunged meanwhile:** `lostSome` and the two expunging paths drop the exchange and begin anew, as today. `until` no longer holds, since the stage is `first`. The answer on the screen goes until the new one is there. The reason told is then `unusable`, as for a bad reply, so that it tells nobody of a hidden paper.
 - **A new release** meanwhile, so that the reply is to another message: `unusable`.
-- **Row size:** up to three messages' pages, some 300,000 characters*, under the 2 MB of a row in any script.
 ## 6. The joining, `found/ai-jobs/src/joined.ts`
 Pure. F is the first answer, S the stronger one, which is sound. Every sentence goes by its words on one line (`byWords`, `Sentences`, moved out of `from-record.ts` into `by-words.ts`); copies are united.
 
@@ -174,10 +173,10 @@ Pure. F is the first answer, S the stronger one, which is sound. Every sentence 
 | `only-first-amount`, `-day` | It gives another amount than sentence {number}. / It gives another day than sentence {number}. | one of `others`, the first; the program's word |
 | `only-first-said` | That AI says that sentence {number} gives this differently. | "said" |
 | `only-first-none` | Only the first AI takes this for an answer. A stronger one didn't. | in place of `only-first`, "none" |
-| `first-only` | Sentences that only the first AI picked: {count} | the title of the fold at the end, in place of "Named at first ..." after a joining |
+| `first-only` | Sentences that only the first AI picked: {count} | the fold's title, after a joining |
 | `one-says` | One of the two AIs says that sentence {number} gives this differently. | `oneSays`, in place of "The AI says" |
 | `changes-this`, `changes-that` | A stronger AI says that sentence {number} changes this. / A stronger AI says that this changes sentence {number}. | 4c, 2 and 3 |
-| `says-not` | A stronger AI says that it doesn't. | 4c, 4 and 5, behind "The AI says that sentence 4 gives this differently." |
+| `says-not` | A stronger AI says that it doesn't. | 4c, 4 and 5 |
 | `estimate-most` | If a stronger AI has to read it too, up to {most} in all. | the quote, `most` known |
 | `estimate-most-unknown` | A stronger AI may have to read it too. What that takes isn't known yet. | a pair stands for the AI that would serve, `most` is `null` |
 
@@ -190,7 +189,7 @@ None says "checked". `saidWithNext` (what goes along with the next question) kee
 - **slice/assistant,** worker cases with a played AI: open, shown without a mark, then joined with one; each reason of §4 leaves the first answer; five minutes pass, and the late reply costs and changes nothing; a stop right after giving out makes no second call; `stopRun` during the look; a paper limited during it brings the first AI again and the stronger one not; everything fitted one message, so no words; the order of the message.
 - **slice/answer-check:** whoever sees less keeps `onlyFirst` and nothing else. **ui/ai:** unfinished: the line, no menu, nothing kept; each reason; labels and fold. **Piece 3's `adjusted.test.ts`:** one case with `wholeOn`.
 
-**Suites due, once, by the last reader:** found/ai-jobs, slice/ai-use, slice/answer-check, slice/assistant, ui/ai, edge/words.
+**Suites due, once, by the last reader:** those four, ui/ai and edge/words.
 ## 10. Order and size (guesses, code + tests)
 | | What | Lines |
 |---|---|---|
@@ -201,12 +200,12 @@ None says "checked". `saidWithNext` (what goes along with the next question) kee
 | 4 | the screen, after piece 3's (ui/ai, edge/words) | 130 + 60 |
 | 5 | 4c (all but slice/ai-use) | 190 + 90 |
 
-About 1,600 in all, where the page has 1,500. 4a has no use without 4b, so they land together. Two builders: 1 and 4, and 2 and 3.
+About 1,600 in all (the page: 1,500). 4a has no use without 4b, so they land together. Two builders: 1 and 4, and 2 and 3.
 ## 11. What can be left out
 - **4c, without harm to his aim (1433).** It changes labels on two lines that are both in view, and finds no wrong answer. But it is part of what he chose ("also"), so to drop it is his. To build it last is the session's.
-- **The stronger AI's own words** aren't in his words, only in reading 2. Keep them: without them, it reads mostly the same pages for forty times the price, and a missing page was the commonest cause of an open part.
+- **The stronger AI's own words** aren't in his words, only in reading 2. Keep them: else it reads mostly the same pages for forty times the price, and a missing page was the commonest cause of an open part.
 ## 12. Weakest points, and what was guessed
-1. **A confident wrong "whole" closes a part that was rightly open** and puts the first AI's line into a fold. If that line clashes in words alone, only the fold's count tells. Here this piece can make an answer worse, against Bob's aim. The trial must count it: each answer before and after.
+1. **A confident wrong "whole" closes a part that was rightly open** and puts the first AI's line into a fold. If that line clashes in words alone, only the fold's count tells. This can make an answer worse, against Bob's aim. The trial must count it.
 2. Five minutes may be too short for 32,000 tokens of thinking*. Then the dearest call is paid and lost.
 3. Two parts that overlap in the question by a word and mean two things are matched, and then a line of the one may go into the fold of the other.
 4. `comes` has a second meaning at this stage, which every new caller has to know.
