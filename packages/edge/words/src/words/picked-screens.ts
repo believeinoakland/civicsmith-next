@@ -16,6 +16,8 @@ export const PICKED_SCREEN_WORDS = {
   "screen.assistant.not-picked": { en: "This device couldn't keep that change, so nothing was changed." },
   // A paper's own words, as what is pressed.
   "screen.assistant.line-words": { en: "{words}" },
+  // The question's own words, for a part of it that is open.
+  "screen.assistant.part-words": { en: "“{words}”" },
   // Whose word it is, first in each menu.
   "screen.assistant.picked-by-ai": { en: "Picked by AI" },
   "screen.assistant.picked-by-you": { en: "Picked by you" },
@@ -43,16 +45,16 @@ export const PICKED_SCREEN_WORDS = {
   },
   "screen.assistant.only-this": { en: "Only this one" },
   "screen.assistant.only-this-means": {
-    en: "The sentences under the other number are left out by you. You can show both again.",
+    en: "The sentences under any other number are then left out by you. You can show them again.",
   },
-  "screen.assistant.show-both": { en: "Show both" },
+  "screen.assistant.show-others": { en: "Show the others again" },
+  "screen.assistant.show-others-means": { en: "The sentences under the other numbers stand again as they came." },
   // What stands in place of what was pressed.
   "screen.assistant.left-out-by-you": { en: "Left out by you" },
   "screen.assistant.left-out-number": { en: "Left out by you: {number}" },
   "screen.assistant.you-said-same": { en: "You said that these don't differ." },
   "screen.assistant.you-said-differ": { en: "You said that these differ." },
-  // Behind it stand the question's own words.
-  "screen.assistant.you-said-answered": { en: "You said that this is answered:" },
+  "screen.assistant.you-said-answered": { en: "You said that this is answered: “{words}”" },
   "screen.assistant.you-said-part-answered": {
     en: "You said that the part which the AI didn't name in your words is answered.",
   },
@@ -61,6 +63,7 @@ export const PICKED_SCREEN_WORDS = {
   "screen.assistant.as-left-untold": {
     en: "You left out a sentence, so Civicsmith can't tell whether the others answer all of it.",
   },
+  // Behind it stand the question's own words, as behind the AI's own sentence of a part that is open.
   "screen.assistant.as-left-open": { en: "As you left it, no sentence answers this:" },
   "screen.assistant.as-left-part-open": {
     en: "As you left it, no sentence answers a part of what you asked. The AI didn't say in your words which part.",
