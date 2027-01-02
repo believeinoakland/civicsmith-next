@@ -85,7 +85,7 @@ function readThen(kind: CitingKind, row: Row): ReadThen {
 function asRead(state: BindingState, ctx: CallContext, { readIn, seenBy, at }: ReadThen): readonly ReadThen[] {
   const isEvent = (id: string): boolean => id.startsWith("EVT-");
   let each: readonly (readonly Id<string>[])[] = [readIn];
-  for (const event of seenBy.filter((id) => isEvent(id) && !state.seesEvent(ctx, id, at))) {
+  for (const event of seenBy.filter((id) => isEvent(id) && !state.tellsBy(ctx, id, at))) {
     const attested = knownBy(state.given.time, ctx, event, at);
     each = each.flatMap((documents) => attested.map((more) => [...documents, ...more]));
   }

@@ -19,6 +19,7 @@ import {
   type EventId,
   type EventWithdrawal,
   eventIdsSeen,
+  eventLost,
   eventOf,
   eventWithdrawn,
   knownBy,
@@ -312,6 +313,9 @@ export function eventTold(
   if (!event.ok && withdrawn.length === 0) return null;
   const isKnown =
     (event.ok && !event.value.aliases.some(isEvent)) || knownBy(state.time, ctx, id as Id<string>, at).length > 0;
+  // Of one lost as another was joined into it, which its id names since, what was withdrawn is told as before.
+  if (!isKnown && event.ok && eventLost(state.time, ctx, id as Id<string>, at) === "withdrawn")
+    return { event: null, withdrawn: eventWithdrawn(state.time, ctx, id, true) };
   if (!isKnown) return null;
   return event.ok ? { event: event.value } : { event: null, withdrawn };
 }

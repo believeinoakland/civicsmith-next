@@ -201,7 +201,7 @@ const askTold = (norm: string) =>
             ...("event" in from ? [from.event] : []),
           ]),
           ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
-          ...reliances.map(({ decision }) => decision),
+          ...reliances.flatMap(({ decision }) => decision ?? []),
           ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
         ],
         documents: [
@@ -562,8 +562,10 @@ const wentOf = ({ removed, period }: Norm): readonly RemovedFrom[] => [
   ...removed,
   ...[period.start, period.end].flatMap((bound) => (bound.stated ? [] : bound.removed)),
 ];
+/** A bound as it is said; `null` where none is stated. One stated at an event that was lost to the member is no such bound: it
+ *  reads as it did once that event was withdrawn, but leads to none. */
 const boundSaid = (bound: Bound, names: Names): View | null => {
-  if (!bound.stated) return null;
+  if (!bound.stated) return bound.withdrawn === true ? said("screen.explore.an-event") : null;
   if ("date" in bound) return dateShown(dateOf(bound.date as never) ?? bound.date.value);
   return eventNamed(names, bound.event);
 };
@@ -776,7 +778,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           called(" · "),
           "norm" in is.act
             ? inLine(normIn(cited, is.act.norm), sayingSo(is.act.path ?? null))
-            : eventNamed(names, is.act.event),
+            : "event" in is.act
+              ? eventNamed(names, is.act.event)
+              : null,
         ),
         inLine(
           more.edition === undefined
@@ -786,7 +790,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           mode === null ? null : said(mode),
           "date" in is.from
             ? together(said("screen.standard.from"), gapless, dateShown(is.from.date))
-            : eventNamed(names, is.from.event),
+            : "event" in is.from
+              ? eventNamed(names, is.from.event)
+              : null,
           passageNamed(names, placed(is.cites, is.placeUndetermined)),
         ),
         is.by,
@@ -933,7 +939,10 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
               ),
             ),
           )
-        : norm.held.state === "text" && norm.period.start.stated && !norm.period.end.stated
+        : norm.held.state === "text" &&
+            norm.period.start.stated &&
+            !norm.period.end.stated &&
+            !norm.period.end.withdrawn
           ? note("screen.standard.no-end-says")
           : null,
       // A form's fields begin anew once it was sent, and so does what holds it.

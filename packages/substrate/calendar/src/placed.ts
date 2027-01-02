@@ -10,6 +10,7 @@ import {
   eventIdsSeen,
   eventKnownAs,
   eventListed,
+  eventLost,
   eventWithdrawn,
   keptAt,
   knownBy,
@@ -58,6 +59,14 @@ export function placingSeen(
   return { isTold: isAlone || knownBy(state.time, ctx, placed, text(made_at) as Instant).length > 0, event };
 }
 
+/** Whether a placing that the call isn't told of is of an event of which all that it saw had been withdrawn as another, which
+ *  it reads, was joined into it (`eventLost`): its stage is no emptier for that, and it is named to nobody. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isLostPlacing = (state: CalendarState, ctx: CallContext, { item, made_at }: Row): boolean =>
+  eventIdOf(item) !== null &&
+  eventLost(state.time, ctx, text(item) as Id<string>, text(made_at) as Instant) === "withdrawn";
+
 /** The id a placing's item stands under for the call, as `standsAs` has it; or `null` where the call isn't told of it. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function placedAs(state: CalendarState, ctx: CallContext, row: Row): Id<string> | null {
@@ -81,7 +90,9 @@ export function isOpenPlacing(state: CalendarState, ctx: CallContext, team: Team
   if (eventIdOf(item) === null) return true;
   // By the sight of who is in no project, which a paper purged since is kept from as it was before.
   const anybody = { ...ctx, sight: { ...ctx.sight, projects: [] } };
-  return knownBy(state.time, anybody, item, text(row.made_at) as Instant).length > 0;
+  return (
+    knownBy(state.time, anybody, item, text(row.made_at) as Instant).length > 0 || isLostPlacing(state, anybody, row)
+  );
 }
 
 /** As what an item is placed by the call, and when: an event by the id that the caller knows it by, so that they have
