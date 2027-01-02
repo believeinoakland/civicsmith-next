@@ -121,8 +121,8 @@
 // Rule: what goes with a breach outside a case. Where Civicsmith states in a letter or a packet that a rule was not
 // followed, it says beside it every cure that stands and that the whole project sees (`stand` of `curesBeside`). While the
 // event behind one is withdrawn as above, and no other stands, it states nothing of that breach (`withdrawn`). A cure that
-// not all the project sees, by its document, its later act or the event of either, one linked only since its event was
-// withdrawn for the project among them, changes nothing of what is stated and is told by nothing: whoever sees it is
+// not all the project sees, by its document, its later act or the event of either, one linked only since its later act's event
+// was withdrawn for the project among them, changes nothing of what is stated and is told by nothing: whoever sees it is
 // told before they let the words out (`apart`) where these name no other cure, since nobody else can know that. So is
 // whoever was told of a cure by a later act until every paper went by which they knew that act, alike whether or not a paper
 // out of their sight attests it still; and who sees any other cure that stands no more, where nothing shows that it didn't put

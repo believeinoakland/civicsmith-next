@@ -57,9 +57,10 @@
 // still holds it. Whoever of them might be told how the norm read until then goes on being told of its harm and of a cure
 // of it or by it that were recorded by then, and that the event was withdrawn (`event_withdrawn`), but neither how the
 // norm reads now nor what was linked, recorded or revised since; they may still say whether a part was put right, and end
-// a cure. To any other these are as none (rule: who sees a record), until somebody brings the event back. An event so
-// withdrawn that told whose a document is tells it to them no more: the cure by that document doesn't stand to them
-// (`not_the_office`), one linked since is as none, and nothing is said to be withheld.
+// a cure. To any other these are as none (rule: who sees a record), until somebody brings the event back. Where somebody
+// who sees a document so withdraws the event that told whose it is, that is told to nobody any more, since the document's
+// own words alone tell it: the cure by it doesn't stand (`not_the_office`), none can be linked by it until the event is
+// brought back or somebody reads that in the document anew, and nothing is said to be withheld.
 //
 // So it is once every paper was removed for good by which a call knew the event of an act (`gone` of `ActToCall`), whether or
 // not a paper that it may not see attests the act still: who might be told until they went goes on being told of what was
