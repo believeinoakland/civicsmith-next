@@ -1,6 +1,5 @@
-# Left
-1. A reader for the three commits over 0e01f1102d.
-2. Then edge/words (with `LockedRemoval` out of `between_packages` in test/unmet-types.ts, which its bound test needs), ui/shell, ui/document, ui/intake, app/plane, by design.md 6.3 to 6.6. Till then every locked copy is held back in the product.
-3. Cases due by this half, none run: the two of first.txt, then kernel/store locks and slice/held-copies whole (its world changed), and the suites that design.md section 1 lists for the contract of kernel/store.
-4. Asked of whoever reads: store__locked still keeps by_actor and ground, which nothing reads now.
-5. body.md, folds.md, closes.md and owed/removal-question.md get the page's half with 2.
+# Left (kept up to the minute)
+1. app/plane: the field `tellsSource` read in door.ts, the AsyncLocalStorage, `registerRemovalSaid` beside `registerLocks`, `Asked` in the contract, one case with two removals under way at once. Until it is in, every locked copy is held back.
+2. A reader for everything after c9481a9fee.
+3. Papers: account.md, body.md, folds.md, closes.md, owed/removal-question.md still have the lower half alone.
+4. No test was run at all.

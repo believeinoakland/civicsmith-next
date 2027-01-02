@@ -49,3 +49,6 @@
 - PORT B #36 STOPS; Bob starts #37: send it the joint's head (find its id by list_sessions).
 - L designs READ BLIND, buildable (read-designs.md); L must NOT close ngmcxzp3d, n47rpg6gh, nkzcjq4c2, nh4n3902f. Building L: over claude/br-joint's head, contract commits first, lowest up (#55). HANDOFF WRITER runs (claude/p54-handover).
 - 17:10 JOINT STANDS claude/br-joint 62f0de3901 (units/joint/join.md, due.txt 166, first.txt 133). Arch told (reader; question: flag's kind and AI's reason in a lawyer's file). To do: Port B #37 told; main in after P1; the two small landings in.
+- BOB'S ITEM 1444 (via Arch): a job addresses EVERY open notice on each package it opens. Joint: left-notices.md (claude/arch49-scratch, ~90 on 81 packages): ready ones go in BEFORE the list: #55 starts with that. L the same.
+- limit-confirm upper part read b21deae59b; last reader runs (read-last.md, also composeCase flaw). Then join into br-joint.
+- ARCH: a flag's kind and the AI's reason on an expunged document STAY OUT of the lawyer's file, counted (to build in the joint, slice/held-copies; not begun). Arch's reader has the joint's four commits. Before the list: P1 by main, left-notices ready ones, small landings, the runner.
