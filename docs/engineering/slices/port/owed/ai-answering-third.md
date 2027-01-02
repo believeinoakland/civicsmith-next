@@ -84,7 +84,7 @@ How far an answer goes is no longer said by the AI. It says, for each part of th
 - The stronger model named fewer lines, marked no false difference, and had no reply cut or sent back.
 - When to call it: [the flow](ai-flow.md), §2.
 
-**Still to mend, in this order.** None loosens a check. They are pieces 1 and 2 of [the flow](ai-flow.md), §5.
+**Still to mend, in this order.** None loosens a check. The first three go into item 1426, the others are pieces 1 and 2 of [the flow](ai-flow.md), §5.
 1. **Each paper that bears the question's names gets its nearest page before any paper gets more than some eight** (`inOrder` and what fills the message, `slice/assistant`, `searching.ts`). Two long papers could fill the message while a third with the same names had no page in it.
 2. **The second look begins with papers that bear the names and were hardly read,** three pages in a row at least, before gaps in papers read at length and before papers on other matters that the AI's new words bring up (`readsOn`, `searching-further.ts`).
 3. **A number that stands on nearly every page of a paper counts for it once,** not for each page. *Likely a cause, not proved.*

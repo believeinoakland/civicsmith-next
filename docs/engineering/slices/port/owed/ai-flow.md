@@ -114,6 +114,8 @@ By items [1375](../../../../harvest/rulings/1375.md), [1380](../../../../harvest
 
 After pull request 1426 and landing S. One landing with T, so that each package is opened once. Lines are guesses, tests included.*
 
+**Mends 1 to 3 of the trial go into item 1426 itself,** before its suites (Arch #48, branch `claude/arch48-search`), so that `slice/assistant` isn't opened twice for them. Left of piece 1 is mend 4: the papers hardly read, and "Read on". **How far the stronger model is used is put to Bob** (`q5v5aq7hp`); until he answers, this page holds, and piece 4 is built so that the whole question can be added.
+
 | Piece | Packages | Lines |
 |---|---|---|
 | **1. The search.** Mends 1 to 4 of [the trial](ai-answering-third.md#4-the-trial-with-the-stronger-model): a page for each paper with the names; papers hardly read first; a number at the head of every page counts once; papers hardly read named, and "Read on" | `slice/assistant`, `slice/run-kinds` (a question that says which papers come first), `slice/answer-check`, `edge/words`, `ui/ai` | 550 |
