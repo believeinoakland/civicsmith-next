@@ -174,7 +174,8 @@ export type Searched =
       /** The pages found, the nearest first. Those not read are told of under the answer; `isMore` says that there are others. */
       readonly found: readonly PageFound[];
       readonly isMore: boolean;
-      /** The nearest page found, read or not, of each paper that bears a name of the question, the nearest first. */
+      /** Of each paper that bears a name of the question, the nearest first, the page to look at next: the nearest by the member's own
+       *  words as long as that wasn't read, and then the nearest unread one by these and an AI's together. */
       readonly named: readonly (Hit & { readonly title: string })[];
       /** The last page of each paper that a look read to its end, so that no other has to tell it. */
       readonly ends: readonly { readonly document: string; readonly page: number }[];
@@ -717,15 +718,25 @@ async function nearestOf<Within>(
   const more = await searchedByAi(others, { sought, had: [] }, within, looks, titles, tally === null);
   const brought = new Set(more.lists.flatMap(({ hits }) => hits.map(keyOf)));
   const byBoth = inOrder([...lists, ...more.lists], titles, asAsked()).filter(({ hit }) => brought.has(keyOf(hit)));
-  const notIn = byBoth.flatMap(({ hit }) => (message.has(hit) ? [] : [hit]));
-  await fills(message, notIn, titles, reader, { copies });
+  const unread = byBoth.filter(({ hit }) => !message.has(hit));
+  const nearByBoth = new Set(unread.slice(0, WITH_NEIGHBOURS).map(({ hit }) => keyOf(hit)));
+  // A paper whose turn came by the member's words has it once more here, by the page that is its nearest with the AI's.
+  const inTurn = withTurns(byBoth, namedIn(byBoth, asAsked(), titles), nearByBoth, 0, message.given("as_put").papers);
+  const notIn = inTurn.filter((hit) => !message.has(hit));
+  await fills(message, notIn, titles, reader, { copies, near: nearByBoth });
   message.widens(room.documents + message.size - size);
   if (room.own !== undefined) await fills(message, own, titles, reader, { copies, near });
   // The places that the member's words leave free, where those find few papers, go to an AI's too.
   message.widens(room.documents + (room.more ?? 0));
-  await fills(message, notIn, titles, reader, { copies });
+  await fills(message, notIn, titles, reader, { copies, near: nearByBoth });
   const known = new Set(own.map(keyOf));
   const found = [...ordered, ...byBoth.filter(({ hit }) => !known.has(keyOf(hit)))];
+  // A name tells the paper and not which of its pages, so that here only the other words count.
+  const words = [...lists, ...more.lists].filter(({ one }) => one.kind !== "name" && one.partOf === undefined);
+  const isHad = (hit: Hit): boolean => message.has(hit) || copies.has(keyOf(hit));
+  const next = new Map(
+    nearestOfEach(inOrder(words, titles, []).filter(({ hit }) => !isHad(hit))).map(({ hit }) => [hit.document, hit]),
+  );
   return {
     ...{ ok: true, isWhole: false, ...message.given("by_place") },
     tried: [...first, ...lists.filter(({ isFromPage }) => isFromPage)].map(({ one, hits, isMore, isFromPage }) => ({
@@ -737,9 +748,10 @@ async function nearestOf<Within>(
       ...{ by, isRead: message.has(hit), isCopy: !message.has(hit) && copies.has(keyOf(hit)) },
     })),
     isMore: [...first, ...more.lists].some(({ isMore }) => isMore),
-    named: namedIn(found, asAsked(), titles).map(({ hit: { document, place } }) => ({
-      ...{ document, place, title: titles.get(document) ?? titleOf(null) },
-    })),
+    named: namedIn(found, asAsked(), titles).map(({ hit }) => {
+      const { document, place } = (isHad(hit) ? next.get(hit.document) : null) ?? hit;
+      return { document, place, title: titles.get(document) ?? titleOf(null) };
+    }),
     ends: [...reader.ends].map(([document, page]) => ({ document, page })),
     unsearched,
     isCut: cut.size > 0 || unsearched.length > 0 || more.isCut,
@@ -890,25 +902,33 @@ function namedIn(
 /** Pages in their order, but that no paper takes more than `IN_A_ROW` before the nearest page of others is in: else two long papers, or one
  *  with a number at the head of each page, leave no room for a third on the same matter. Where none takes so many nothing changes.
  *  Pages that are `near` count with both beside them. In the turn each comes alone, so that it takes little from the pages behind it,
- *  and those beside a near one come where it stands by its weight. The turn comes behind the first `ahead` pages in any case. */
+ *  and those beside a near one come where it stands by its weight. The turn comes behind the first `ahead` pages in any case.
+ *  What the message `has` of a paper already counts to what it takes. */
 function withTurns(
   ordered: readonly Ordered[],
   named: readonly Ordered[],
   near: ReadonlySet<string>,
   ahead: number,
+  has: readonly PaperRead[] = [],
 ): readonly InTurn[] {
   const pagesOf = (some: readonly Ordered[]): readonly Hit[] => some.map(({ hit }) => hit);
-  const taken = new Map<string, Set<number | string>>();
+  const taken = new Map(
+    has.map(({ document, pages }) => [
+      document,
+      new Set<number | string>(pages.map(({ place }) => place.page ?? keyOf({ document, place }))),
+    ]),
+  );
   const at = ordered.findIndex(({ hit }, n) => {
     const { page } = hit.place;
     const pages = taken.get(hit.document) ?? new Set<number | string>();
     taken.set(hit.document, pages);
+    const { size } = pages;
     pages.add(page ?? keyOf(hit));
     if (page !== undefined && near.has(keyOf(hit))) for (const one of [Math.max(0, page - 1), page + 1]) pages.add(one);
-    return n >= ahead && pages.size > IN_A_ROW;
+    return n >= ahead && pages.size > Math.max(size, IN_A_ROW);
   });
   if (at < 0) return pagesOf(ordered);
-  const begun = new Set(ordered.slice(0, at).map(({ hit }) => hit.document));
+  const begun = new Set(ordered.slice(0, at + 1).map(({ hit }) => hit.document));
   const bearing = new Set(named.map(({ hit }) => hit.document));
   const others = nearestOfEach(ordered).filter(({ hit }) => !begun.has(hit.document));
   const turn = [

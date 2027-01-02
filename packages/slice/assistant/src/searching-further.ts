@@ -27,7 +27,7 @@ export type Left = {
    *  the last page of each paper that a look read to its end. An older release kept neither. */
   readonly copies?: readonly Hit[];
   readonly ends?: readonly { readonly document: string; readonly page: number }[];
-  /** The nearest page of each paper that bears a name of the question, as `Searched` has them. An older release kept none. */
+  /** The page to look at next of each paper that bears a name of the question, as `Searched` has them. An older release kept none. */
   readonly named?: readonly (Hit & { readonly title: string })[];
 };
 export type Further = {
@@ -103,8 +103,8 @@ export async function searchedFurther<Within>(
   };
 }
 
-/** Reads some pages in a row of papers that bear the question's names and of which fewer were read, each about the page that is nearest to
- *  the question: what else such a paper says is worth more than another page of one that was read at length. */
+/** Reads some pages in a row of papers that bear the question's names and of which fewer were read, each about the page that is to be
+ *  looked at next: what else such a paper says is worth more than another page of one that was read at length. */
 async function takesUp(
   message: Message,
   named: NonNullable<Left["named"]>,
