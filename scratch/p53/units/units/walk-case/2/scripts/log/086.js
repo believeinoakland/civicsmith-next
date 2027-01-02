@@ -1,0 +1,1 @@
+const ann=await who("ann"); await recarry(ann,"The office canceled the contract itself, three months after signing it."); await ann.go(C3); await slow(ann,2000); await recite(ann,/^An outcome · The office/); await redraw(ann); await needs(ann); await cut(ann,"WHAT HAS CHANGED |","Ask for",300);

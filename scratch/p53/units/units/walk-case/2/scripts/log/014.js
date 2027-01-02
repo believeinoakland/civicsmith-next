@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^I cancel contract/); await slow(ann,1500); await main(ann,"The passage that says so",1800); await fields(ann,"Words the doc",1500); await ann.shot("2-event-passage");

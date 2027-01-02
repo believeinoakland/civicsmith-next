@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.page.locator("main").getByRole("textbox",{name:/^Your reason/}).first().fill("The finding it rests on is published now."); await conf(ann); await slow(ann,4000); say(ann.page.url()); await cut(ann,"Outcome |","Civicsmith states",300); await cut(ann,"What the rule turns on","On the day",900); await cut(ann,"WHAT IT RESTS ON","WHY IT",300);

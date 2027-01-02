@@ -1,0 +1,71 @@
+(node:885) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-cover
+> node --no-warnings tools/build-cache/src/cli.ts once test/pdf.test.ts
+
+✔ the letters in an area go from the page's own text, those after them stay where they were, and the rest reads as it did (128.401083ms)
+✔ a name goes however the page writes it: letter by letter, by lines, turned, in small letters scaled up, in a drawn group (175.483017ms)
+✔ how wide a name was is told by nothing where no letter follows it: the copy is the same whatever name stood there (262.472171ms)
+✔ a group drawn on two pages is cut on the one marked, and what it shows on the other refuses the copy (76.040722ms)
+✔ an area is taken as the page is shown: turned by its rotation, and from its crop box (79.650002ms)
+✔ an extent's rectangle is in the page's own space, and one of a page alone takes the page (71.085425ms)
+✔ a picture that reaches into an area loses its points there, and keeps every other (66.999247ms)
+✔ a picture's mask loses the same part, since a mask draws a shape too (13.408244ms)
+✔ a picture all in the area goes whole; the same one on another page is named (41.537933ms)
+✔ pages that share one list of pictures do not keep in it what is no longer painted, nor what never was (50.535428ms)
+✔ a page whose content is not read here refuses the copy, wherever the place is (4.374921ms)
+✔ scans in every coding a page carries are cut and read back black (5249.745337ms)
+✔ a picture whose coding is not read here refuses the copy (3.235972ms)
+✔ shapes in an area go; one that reaches past it goes whole and is told of; rules and grounds across it stay (8.213569ms)
+✔ a small picture written into the page goes whole (24.857649ms)
+✔ a pattern that draws words, and a mesh, refuse the copy (6.85907ms)
+✔ a field and a note in the area go with their values, and a link beside it stays (29.813998ms)
+✔ a name no page shows goes from bookmarks, descriptions, properties and layers (17.959854ms)
+✔ a file's earlier saved state does not stay (15.742697ms)
+✔ attached files, scripts, signatures and page thumbnails never stay, and the copy says so (17.464955ms)
+✔ a property is named to be looked for in hidden parts, and its words are not looked for on the page (13.597562ms)
+✔ a name a page holds and does not paint goes: stated for a screen reader, in a remark, given to no operator (206.929262ms)
+✔ patterns, masks and drawn letters no page paints do not stay, nor a stream a program left that repeats a name (15.69831ms)
+✔ what no page leads to isn't in the copy, whatever still names it (172.456128ms)
+✔ a picture that is cut stays under no other name, nor does what stands behind a picture's points (121.387747ms)
+✔ a name is found in the letters of a text's own encoding, between a text's tags and in a packed picture (86.613852ms)
+✔ a year or a word that maps of codes and functions are written in refuses no file, and one hidden in them does (65.706211ms)
+✔ an object that stands for two things keeps in each place what that place holds (21.058648ms)
+✔ a form and a structure that lead to the pages stay, without bookmarks, descriptions and their makers' names (60.288335ms)
+✔ a name an annotation nobody marked shows refuses the copy, however it holds it, and allowed, stays (262.109248ms)
+✔ a name in an address's codes, a destination, a button's state or a resource goes, and what they lead to stays (45.547251ms)
+✔ a comment that only reaches into an area goes whole and is told of; one within it is what was marked (23.345453ms)
+✔ a picture's own details go (61.87897ms)
+✔ a font carried in a real file no longer tells the letters that went, and the rest of the page reads as it did (101.89458ms)
+✔ a compact font numbered by codes is numbered anew and loses the glyphs of letters removed (44.998688ms)
+✔ the letters of a font are numbered anew where their numbers told the first words written in it (79.639824ms)
+✔ a font's list of widths ends where its letters now end (16.031634ms)
+✔ each letter that stays keeps its glyph, by whichever map its font's program is read (40.476066ms)
+✔ a letter that went is in no program of a font that names none, though its code was the place of one that stays (25.798841ms)
+✔ a letter that went is in no program of a font that names its letters, though its place is the code of one that stays (19.400172ms)
+✔ a font numbered anew names the letters that its encoding had by their codes alone, and a joined letter keeps its glyph (34.139016ms)
+✔ a drawn group written again names its own font, though the page's has the same name and size (20.166747ms)
+✔ an older font's letters left stand in a compact program, without those that went, and its text still reads (39.439724ms)
+✔ letters whose font does not say what they are, or how wide, refuse the copy (41.177018ms)
+✔ a letter drawn by a content of its own is placed by the box it states, and refuses the copy where none does (17.029957ms)
+✔ a page measured in a unit of its own is marked in points as it is shown (16.893221ms)
+✔ a font that would tell the letters removed, and cannot be cut down, refuses the copy (4.213292ms)
+✔ a place a PDF does not have, or has nothing in, is refused by its index (14.307533ms)
+✔ an encrypted PDF and one that cannot be read are refused as unreadable (1.11968ms)
+✔ where a place marked by sight lies on a picture, words that show nothing leave the page wherever they stand (394.687697ms)
+✔ words that show on such a page stay, and those of which it can't be told refuse the copy (54.266582ms)
+✔ the black over words found is the same whichever they were, and ends at the side of a table; words beside them are set anew (130.850761ms)
+✔ a picture that words stand on loses its points as far as the black goes, and the copy says so (30.261201ms)
+✔ words before a column are told of, and those with other words on their line aren't, since that is closed up (89.685827ms)
+✔ one figure is covered along its line, and what ends where the words do goes wherever it begins and stops no black (46.234319ms)
+✔ words whose width the page still tells otherwise are told of: on a slanted line, before a drawing or a comment; words behind them, a number that goes too or not, tell nothing (109.066529ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9525.152599
+ran and passed: packages/found/redaction/test/pdf.test.ts

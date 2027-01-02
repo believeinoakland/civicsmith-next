@@ -1,0 +1,3 @@
+A packet's own words (the reason, a theory, its remedy, a briefing) aren't looked at for a small number of people by race, ethnicity and the like from a list that isn't known to have been public. By Arch's word of 1 January 2027 a packet carries its documents whole, and its own words go by the letter's rule (item 973, rh116q): one to nine stops it, with the way on: a wider group, "fewer than ten", or a list that was public. Item 1399 builds that rule for a letter, and not here: a packet's own words cite nothing that is checked.
+
+What to do, after the weekly reset of 2 January 2027: one unit together with the notice on slice/filings exhibitsFor, a list sent whole as an exhibit of a letter.

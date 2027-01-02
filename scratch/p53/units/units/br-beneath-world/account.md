@@ -1,0 +1,10 @@
+# br-beneath-world
+1. Suites made due: ONE, @civicsmith/build-cache#test (ci runs it). Compared by `pnpm turbo run test --dry=json` before and after: 505 tasks, only that hash differs (before.json, after.json here). globalDependencies name only suite.ts and parts.ts of this tool; journeys' walk names walking.ts; the canon tool's hash holds tools/canon alone. No place makes none due: any code of the tool is in its own suite's hash, and excluding the list in the packages' turbo.json would make the 40 due.
+2. Branch claude/br-beneath-world, commit 99608c8e13, pushed, on origin/main as fetched then. No pull request.
+3. Cause: as in body.md. Writers of tools/world's list in a true checkout: cli.ts, writeBeneath(ROOT, beneathOf(ROOT)) at each run. Callers of hashesIn: behind.ts suitesBehind with `only`; carry.ts sourcesIn without it, which writes all and was right. Narrower than told: it showed only with 12 packages or fewer asked for, and only once main had changed a file that counts (countsIn).
+4. Shown on the real repository, 5 suites hashed in a copy of HEAD: before, the 3 that count tools/world differed and 2 others were the same; after, all 5 the same. About 5 s either way; writing all lists would take 11 s, so that wasn't done.
+5. Beyond the task: cli.ts suiteHash (pnpm once) had the same omission, found by reading; mended by the same function. It has no case of its own; I would add one in cli.test.ts: a suite's pass is found by `once` after tools/world/.turbo is removed. Not built.
+6. Test: cli.test.ts extended in its existing case; type check, then run once through the record, 16 of 16 passed (once-cli.txt). The case was not run without the mend; that it would fail there follows from point 4 and the code.
+7. README: no sentence made untrue, unchanged. Canon: no open notice names build-cache, 6arkxn or beneath in the list of packages with notices; none raised.
+8. After the merge, runs/list.sh no longer needs its --behind-main. Branches get the mend when they take main in.
+9. why2.mjs wasn't in runs/.

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(CALC); await vis(ann,/^Work out the workbook again/); await conf(ann); await slow(ann,4000); await cut(ann,"Worked out again here","What often",500); await vis(ann,/^Tie an input/); await cut(ann,"TIE AN INPUT","SPOT-CHECK",1500); await fields(ann,"Accept",1500);

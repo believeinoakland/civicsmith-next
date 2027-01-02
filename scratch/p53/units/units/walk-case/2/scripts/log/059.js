@@ -1,0 +1,1 @@
+const ann=await who("ann"); await vis(ann,/^Draw the evidence again/); await slow(ann,9000); await ann.go(C3); await slow(ann,5000); await cut(ann,"A sentence states a fact","Check again",900); const t=flat(await ann.page.evaluate("document.querySelector('main').innerText")); const i=t.indexOf("DOCUMENTS IT CARRIES"); say(t.slice(i,i+2200));

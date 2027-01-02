@@ -1,0 +1,1 @@
+const ann=await who("ann"); await nameAll(ann,C2); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",1500); await cut(ann,"WHAT THIS CASE SAYS","Add to it",350); await cut(ann,"P.E.B.L. § 21 | In this case","Civicsmith states",200);

@@ -1,0 +1,20 @@
+(node:12263) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/reach.test.ts
+
+▶ reach.cases.ts
+  ✔ each kind of thing is reached as the table says, by a hold on each kind of thing (3609.263076ms)
+  ✔ an edition and its draft are held by a hold on the project or that very case, and by no other (2357.270005ms)
+  ✔ a release is told beforehand what it frees: nothing that another hold keeps, and what prompted it and its notices (2763.350884ms)
+✔ reach.cases.ts (11203.736945ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11536.828277
+ran and passed: packages/slice/litigation-holds/test/reach.test.ts

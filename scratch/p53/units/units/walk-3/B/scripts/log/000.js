@@ -1,0 +1,8 @@
+const ann=await who("ann"), ben=await who("ben"); const p=ann.page.locator("main");
+await ann.go("/app/document/INFO-2027-"+DOC.cert); for (const t of ["No vote was taken.","No emergency order was made.","2 September 2026.","I certify:"]){ await mark(ann,t); await btn(ann,"Mark to cite");}
+await ann.go(M); await btn(ann,"Bring what the keeper of the record wrote"); await typ(ann,"Look for another document","certificate-2026"); await btn(ann,"Look for it"); await pickby(ann,"certificate-2026-09-02");
+const bring=async(words,idx)=>{ await pickby(ann,words); await p.getByRole("button",{name:"Choose the passage"}).nth(0).click(); await ann.quiet(); await pickby(ann,"I certify"); await p.getByRole("button",{name:"Choose the passage"}).nth(1).click().catch(()=>p.getByRole("button",{name:"Choose the passage"}).first().click()); await ann.quiet(); await pickby(ann,"2 September 2026"); await btn(ann,"Bring this to the question"); await slow(ann,3000); };
+await bring("No vote was taken.");
+await p.getByRole("button",{name:"Bring what the keeper of the record wrote"}).last().click(); await ann.quiet(); await typ(ann,"Look for another document","certificate-2026"); await btn(ann,"Look for it"); await pickby(ann,"certificate-2026-09-02"); await bring("No emergency order was made.");
+await ann.go(M); await near(ann,"Say who gave it","certificate-2026"); await ann.fill("From whom","the Town Clerk's office"); await ann.fill("On what day","2026-09-03"); await btn(ann,"Say who gave your team this paper"); await slow(ann,3000);
+await ben.go(M); await near(ben,"I have looked at the paper, and I agree","certificate-2026"); await yes(ben); await slow(ben,3000); await ben.go(M); await main(ben,"Outcome |",1500);

@@ -1,0 +1,16 @@
+(node:30966) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/cut-open.test.ts
+
+✔ a number in what is said of open words is cut where a paper nobody looked through shows it, and nowhere else (1.537702ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2746.504385
+ran and passed: packages/slice/case-checks/test/cut-open.test.ts

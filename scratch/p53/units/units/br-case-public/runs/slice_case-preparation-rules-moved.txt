@@ -1,0 +1,18 @@
+(node:30923) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-public
+> node --no-warnings tools/build-cache/src/cli.ts once test/rules-moved.test.ts
+
+▶ rules-moved.cases.ts
+  ✔ which rule or outcome voided a case is told to an owner who may see all of it, and to nobody else (5238.726253ms)
+✔ rules-moved.cases.ts (7679.555934ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8031.045892
+ran and passed: packages/slice/case-preparation/test/rules-moved.test.ts

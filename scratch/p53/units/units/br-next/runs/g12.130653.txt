@@ -1,0 +1,49 @@
+(node:28659) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-next
+> node --no-warnings tools/build-cache/src/cli.ts check packages/ui/case packages/dist/installer
+
+ran and passed: packages/ui/case/test/agreeing-moved.test.ts
+ran and passed: packages/ui/case/test/against.test.ts
+ran and passed: packages/ui/case/test/agreeing.test.ts
+ran and passed: packages/ui/case/test/amount-entered.test.ts
+ran and passed: packages/ui/case/test/archive-goes.test.ts
+ran and passed: packages/ui/case/test/case.test.ts
+ran and passed: packages/ui/case/test/cells-alone.test.ts
+ran and passed: packages/ui/case/test/ceremony.test.ts
+ran and passed: packages/ui/case/test/confirming.test.ts
+ran and passed: packages/ui/case/test/docket-contacts.test.ts
+ran and passed: packages/ui/case/test/docket-word.test.ts
+ran and passed: packages/ui/case/test/docket.test.ts
+ran and passed: packages/ui/case/test/duty-ended.test.ts
+ran and passed: packages/ui/case/test/end-not-shown.test.ts
+ran and passed: packages/ui/case/test/held-against.test.ts
+ran and passed: packages/ui/case/test/imported.test.ts
+ran and passed: packages/ui/case/test/links.test.ts
+ran and passed: packages/ui/case/test/listed-back.test.ts
+ran and passed: packages/ui/case/test/looked-before.test.ts
+ran and passed: packages/ui/case/test/marking.test.ts
+ran and passed: packages/ui/case/test/no-explanation.test.ts
+ran and passed: packages/ui/case/test/open-words.test.ts
+ran and passed: packages/ui/case/test/ops.test.ts
+ran and passed: packages/ui/case/test/outcomes-why.test.ts
+ran and passed: packages/ui/case/test/outcomes.test.ts
+ran and passed: packages/ui/case/test/person-told.test.ts
+ran and passed: packages/ui/case/test/record-not-shown.test.ts
+ran and passed: packages/ui/case/test/review.test.ts
+ran and passed: packages/ui/case/test/rule-not-shown.test.ts
+ran and passed: packages/ui/case/test/rule-waits.test.ts
+ran and passed: packages/ui/case/test/still-shown.test.ts
+ran and passed: packages/ui/case/test/timeline-out.test.ts
+ran and passed: packages/ui/case/test/undone.test.ts
+ran and passed: packages/ui/case/test/which-piece.test.ts
+ran and passed: packages/ui/case/test/which-words.test.ts
+ran and passed: packages/ui/case/test/withdrawn.test.ts
+Passed: 226 tasks in 0.2 minutes
+  217 had passed before (0 from the shared cache, 217 from this machine's)
+  9 ran, 0 failed
+  46 new passes kept for everyone, by Cloudflare's API
+  left to ci, since a pass here wouldn't count there (they rest on the machine's programs): @civicsmith/dist-installer#test
+  @civicsmith/ui-case#test: 1 of 37 test files had passed before by themselves, 36 ran
+  the whole output: .turbo/check-1798808823784.log

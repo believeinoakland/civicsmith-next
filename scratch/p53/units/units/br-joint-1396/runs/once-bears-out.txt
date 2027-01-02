@@ -1,0 +1,49 @@
+(node:23738) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts once test/bears-out.test.ts
+
+▶ bears-out.cases.ts
+  ✖ the question of a finding and of a calculation bears out no statement of fact, and a letter may ask it again (6488.445104ms)
+  ✔ a question that a determination waits on bears out no statement of fact (7130.078452ms)
+  ✔ a harm is given without its amount where that wasn't found, or rests on one that wasn't, and no sentence may state it (8964.358435ms)
+✖ bears-out.cases.ts (25286.979153ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25733.828525
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ the question of a finding and of a calculation bears out no statement of fact, and a letter may ask it again (6488.445104ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [ [ 'sentence_fact_not_cited' ],
+      [ 'sentence_fact_not_cited' ],
+      [ 'sentence_fact_not_cited' ],
+      [],
+  +   [ 'sentence_fact_not_cited' ],
+  -   [],
+      [ 'sentence_fact_not_cited' ],
+      [ 'sentence_fact_not_cited' ],
+      [],
+      [] ]
+      at test/workers/bears-out.cases.ts:85:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/filings/test/bears-out.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

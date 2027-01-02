@@ -1,0 +1,18 @@
+(node:16115) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-signed
+> node --no-warnings tools/build-cache/src/cli.ts once test/contest-fits.test.ts
+
+▶ contest-fits.cases.ts
+  ✔ a filing fits an entry as it was stated only where both say that it contests the edition, or neither does (2619.706442ms)
+✔ contest-fits.cases.ts (5639.075289ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6217.320993
+ran and passed: packages/slice/docket/test/contest-fits.test.ts

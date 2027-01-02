@@ -1,0 +1,2 @@
+const sol=await who("sol"), ann=await who("ann"); await cut(sol,"WHAT THE OWNERS SAY",null,900); await sol.page.getByLabel(/^What do you object to/).first().fill("The quotation shows the head of the minutes alone."); await vis(sol,/^Don't agree/); await conf(sol); await slow(sol,2500); await cut(sol,"WHAT THE OWNERS SAY",null,900); await ann.go(PUB); await slow(ann,3000); await cut(ann,"WHAT THE OWNERS SAY","YOUR SIGNING",600); await cut(ann,"SIGN AND PUBLISH",null,400);
+await fields(sol,"Declare a tie",500);

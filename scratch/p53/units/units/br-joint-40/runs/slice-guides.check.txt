@@ -1,0 +1,17 @@
+(node:20005) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-40
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/guides
+
+ran and passed: packages/slice/guides/test/declared.test.ts
+ran and passed: packages/slice/guides/test/library.test.ts
+ran and passed: packages/slice/guides/test/shapes.test.ts
+ran and passed: packages/slice/guides/test/guides.test.ts
+Passed: 24 tasks in 0.0 minutes
+  24 had passed before (0 from the shared cache, 24 from this machine's)
+  0 ran, 0 failed
+  6 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-guides#test: 1 of 5 test files had passed before by themselves, 4 ran
+  @civicsmith/dist-installer is never kept, since it reads what it doesn't declare: packages/dist/installer/test/dockerfile.test.ts reads packages/fleet: name it in the inputs of "test" in packages/dist/installer/turbo.json, as "$TURBO_ROOT$/packages/fleet"
+  the whole output: .turbo/check-1798735930632.log

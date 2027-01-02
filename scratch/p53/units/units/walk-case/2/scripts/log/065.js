@@ -1,0 +1,2 @@
+const ann=await who("ann"); await ann.page.locator("main").getByRole("textbox",{name:/^Your reason/}).first().fill("It came from the Harbour Office's own page, and reads as such."); await ann.page.locator("main button[data-confirms]:visible").first().click(); await slow(ann,3500); await cut(ann,"WHERE IT STANDS","READ IT",900); const d=await ann.page.evaluate("document.querySelector('[role=dialog]')?.innerText"); if(d) say("DIALOG",flat(d).slice(0,500)); 
+await ann.go(C3); await slow(ann,3000); await vis(ann,/^Draw the evidence again/); await slow(ann,9000); 

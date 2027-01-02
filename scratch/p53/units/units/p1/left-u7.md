@@ -1,0 +1,9 @@
+# Left by U7
+1. **First runs, on the coordinator's word**, by `pnpm -w once` in the package: ui/published `test/days-told.test.ts`, `test/place-told.test.ts`, `test/by-address.test.ts`; ui/case `test/cite-told.test.ts`, `test/way-to-paper.test.ts`, `test/claim-word.test.ts`, `test/docket-small.test.ts`, `test/borne-out.test.ts`, `test/ops.test.ts`. Then one check each of edge/words, ui/published, ui/case, with what the joining made due (left-u1, u2, u4, u5, u6, br-1409).
+2. **A reader:** a2f38a2731, bd33805601. First `preparing` (docket-sign.ts), `lookedFor` (case-citing.ts), `behind` (rules-told.ts), `readAt` (ui/published rules.ts).
+3. **Least sure:** that a reference is what the walk's twenty searches were; that pressing "Prepare" again with the same words after a refusal shows the same refusal and asks nothing ("Check again" does).
+4. **Before landing:** merge the mends of claude/br-p1 and claude/br-p1-u1, and origin/main. `pnpm-lock.yaml` has three new lines (substrate/analysis in ui/case).
+5. **Not built, no unit:** the days of ui/case's open-said.ts:35 and imported-reasons.ts:46 and of a review copy's file are numbers still (weight 4); `calculationNamed` (case-needs.ts) names a calculation by its id, in faults and for a workbook (weight 4); ui/matter making-from.ts `sideShown` doesn't say of an amount that it wasn't found in its words (not checked whether one can stand there); once a filing is listed again, its history doesn't tell of the earlier taking back, since `FilingAct` names no entry; the question behind a search made by a step or a run isn't told, only that it was one.
+6. **U3** (a PDF's descriptions): nothing drawn, as asked.
+7. **Raised:** a flaw on ui/subjects `person`: no screen records a published number.
+**Notices to close once merged:** `n8kzxc041`, `nw0pn2wtw`, `nv7hw1rr3`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nm1svmrq5`, `ny1y39v5v`. `nvxzztmsy`: met for pairs, and no screen shows one.

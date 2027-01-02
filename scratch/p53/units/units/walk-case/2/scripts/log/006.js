@@ -1,0 +1,1 @@
+const ann=await who("ann"); await btn(ann,"Record a dated fact"); await slow(ann,1000); await cut(ann,"DATES AND DEADLINES","EVENTS IN",1800); await fields(ann,"December 14",100); await fields(ann,"Record a dated",1500); await ann.shot("2-dated");

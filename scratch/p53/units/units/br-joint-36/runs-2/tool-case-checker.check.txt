@@ -1,0 +1,90 @@
+(node:21902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts check packages/tool/case-checker
+
+ran and passed: packages/tool/case-checker/test/lens.test.ts
+ran and passed: packages/tool/case-checker/test/open.test.ts
+✔ a sound case recreates every finding, with its role, its strength and the bar, and says what was not shown (364.339921ms)
+✔ a changed file is named as altered, counts against each finding on it and no other, and nothing is judged from it (58.344304ms)
+✔ a missing file makes its findings recreated in part, and names what to fetch; supplied, it completes them (77.907192ms)
+✔ a file of the case as a whole that is missing counts for every finding (38.061332ms)
+✔ a good copy beside a damaged one lowers nothing, and the damaged one is named by its archive (44.92667ms)
+✔ a file larger than the caller lets the checker hold is not checked here, which is never said as differing (32.35055ms)
+✔ a file that cannot be read out of its archive leaves its findings in part, and names the archive (65.536093ms)
+✔ a manifest that departs from its case counts against every finding (98.268916ms)
+✔ a key added to the manifest that signs nothing is a difference, though the edition was made again to show it (44.478438ms)
+✔ a complete edition other than the one the signed case gives is a difference of the case (65.731835ms)
+✔ a finding or a document signed by another key than the case's is told, for that thing alone (82.610414ms)
+✔ a signature that cannot be read, is for another purpose, is by an unlisted key or is over other bytes fails as that (189.058877ms)
+✔ a signature whose file, or whose finding's text, is not held as listed is not checked, never said to hold (42.078769ms)
+✔ where this computer cannot verify a signature, it is missing and not said to fail (42.253953ms)
+✔ a member's own signed words are verified over the document they are for (90.238244ms)
+✔ an unlisted key differs only on a list taken since publication; a revoked one, and no list, are said at each finding (139.206183ms)
+✔ a case a device signed once is confirmed as any other, and each thing in it by its own signature (86.835706ms)
+✔ a list of keys is read a line at a time, and anything that is none refuses it whole (0.672938ms)
+✔ a passage not where it is said to be, one with another's address, and a text of no such form are each named (65.64458ms)
+✔ a photo written again with the same picture is no difference, and its bytes are said to be others (64.338459ms)
+✔ a photo whose pixels the case doesn't state is verified by its file (89.341651ms)
+✔ a photo of another picture, or that is no picture, differs; one of a kind not decoded here is only not checked (167.07363ms)
+✔ a timestamp that cannot be read, is over other bytes or states another time is told apart (265.015692ms)
+✔ a timestamp on an unnamed source's document is held to the day stated, by UTC, and to a day after it came in (234.002432ms)
+✔ a case with an unnamed source recreates, its file its own copy, and an earlier timestamp left out is the team's word (65.635162ms)
+✔ a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed (139.596065ms)
+✔ a register's row is held to its extract, and that its file has the row is said not to be shown (74.336218ms)
+✔ a timestamp on an unnamed source's document is held to the first day it came in, by its receipts or else its source's own hops (341.901796ms)
+✔ a document not included leaves its finding in part, says where it is, and completes it once supplied (67.970664ms)
+✔ what no file can show is said where it is: a container, an archive's copy, a standard's words, another edition (57.28938ms)
+✔ a case with a determination recreates, and an edition the determination rests on is named and said to be unchecked (123.775666ms)
+✔ a publication check's fault counts against its finding, and one of no finding against the case (134.809833ms)
+✔ a relied-on finding below the bar is shown short of it, on each axis (46.193986ms)
+✔ a finding the chain does not hold counts against the case, and an empty chain leaves none recreated (65.202973ms)
+✔ an altered case document is named as that, no finding recreates, and the rest is judged of the text given (38.827122ms)
+✔ findings that rest on each other in a circle are answered, and fall together (34.852826ms)
+✔ a document no finding rests on is the case's, and so is what is wrong with it (31.613266ms)
+✔ a check paused before every step gives the answer of one that never paused (310.904971ms)
+✔ progress is refused over other files, keys or bounds, or where it is not whole (38.41245ms)
+✔ the same file and options always give the same answer (75.256193ms)
+✖ a chain of a thousand findings, each on the next, is answered (3715.488525ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 40
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8808.680436
+
+✖ failing tests:
+
+test at test/check.test.ts:910:1
+✖ a chain of a thousand findings, each on the next, is answered (3715.488525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'did_not_recreate'
+  - 'recreated'
+  
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/tool/case-checker/test/check.test.ts:920:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'did_not_recreate',
+    expected: 'recreated',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+FAILED: packages/tool/case-checker/test/check.test.ts
+ran and passed: packages/tool/case-checker/test/program.test.ts
+ran and passed: packages/tool/case-checker/test/seals.test.ts
+ran and passed: packages/tool/case-checker/test/rules.test.ts
+ran and passed: packages/tool/case-checker/test/specification.test.ts
+FAILED: 21 tasks in 0.0 minutes
+  21 had passed before (0 from the shared cache, 21 from this machine's)
+  0 ran, 0 failed
+  7 new passes kept for everyone, by Cloudflare's API
+  failed, file by file (above): @civicsmith/tool-case-checker#test
+  the whole output: .turbo/check-1798612241151.log
+ ELIFECYCLE  Command failed with exit code 1.

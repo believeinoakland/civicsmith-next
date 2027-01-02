@@ -1,0 +1,18 @@
+(node:30420) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/connection-hidden.test.ts
+
+▶ connection-hidden.cases.ts
+  ✔ a connection that a paper of another project undoes stands in a case by the papers of its own (3714.927581ms)
+✔ connection-hidden.cases.ts (7055.03256ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7670.544921
+ran and passed: packages/slice/case-evidence/test/connection-hidden.test.ts

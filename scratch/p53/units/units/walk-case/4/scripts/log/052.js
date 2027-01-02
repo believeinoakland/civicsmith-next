@@ -1,0 +1,7 @@
+const a=await who("ann"); await a.go(CASE); await vis(a,/^See its earlier versions/).catch(()=>say("no button")); await slow(a,700); await cut(a,"EARLIER VERSIONS",null,500); await main(a,null,250);
+await rm(a,"bsvzjh4uz7wy7n0c",/given in confidence/i,"The harbour hand asked for it back."); await main(a,null,500);
+const b=await who("ben"); await b.go(DOC+"bsvzjh4uz7wy7n0c"); await main(b,null,250); await find(b,"second load of boards",10); await cut(b,"Waiting for review",null,300);
+for(const d of ["mksb7q499v30imyw","0z0qtf4pov14y314"]){await a.go(DOC+d); await main(a,null,200);} await find(a,"Achterberg",10); say("entry/914:",flat(await a.words()).split("entry/914").length-1); await a.go(QN); await cut(a,"WHAT EACH OF THESE","If this",300);
+const c=await who("cleo"); await c.go("/app/notes"); await main(c,"New note",300); await c.page.getByLabel("New note").first().fill("Cleo's later: bread."); await vis(c,/^Write a private note/); await slow(c,800); await delNote(c,"bread"); await pw(c); await conf(c); await slow(c,1200); await main(c,"KEPT",500);
+const f=await who("fay"); await f.go("/app/litigation-hold"); await cut(f,"HOLDS HERE","LEGAL",300); const g=await who("gil"); await g.go(H+P); await cut(g,"HOLDS HERE","LEGAL",250); await g.go(H+HOLD); await main(g,null,300); const d=await who("dan"); await d.go(H+HOLD); await main(d,"No such",100);
+await a.go(H+P); await cut(a,"PRESSURE FROM ELSEWHERE","Whom it",600);

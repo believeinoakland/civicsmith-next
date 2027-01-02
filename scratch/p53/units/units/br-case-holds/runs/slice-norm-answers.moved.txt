@@ -1,0 +1,26 @@
+(node:25966) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/moved.test.ts
+
+▶ moved.cases.ts
+  ✔ what a machine alone read counts for nothing until a member checked it, and no longer once it reads otherwise (4357.491131ms)
+  ✔ a paper left out as saying nothing, or as of another act, is unread again once that isn't so (4782.258962ms)
+  ✔ a paper that gave no reading holds its question once it is gone, though another gave none for the same reason (3259.74894ms)
+  ✔ an outcome that a paper given in confidence doesn't change is stated outside without it, and one it changes isn't (3869.293307ms)
+  ✔ who may not see the paper that moved the act's day isn't told that an outcome ended by it (4144.957237ms)
+  ✔ what was laid for an office counts for the one it really is; and a body that no line ties to the city has no list (3506.607061ms)
+  ✔ what an office was found to be part of holds for the one it really is, and leads on from a body that was corrected (2703.162433ms)
+  ✔ a portion overridden by a law that the list names is read by its exception, and by another gives no outcome (10170.262616ms)
+  ✔ a limit counted over a day that the team corrected isn't known, and one counted over none is (3920.195528ms)
+✔ moved.cases.ts (43167.960286ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43529.319309
+ran and passed: packages/slice/norm-answers/test/moved.test.ts

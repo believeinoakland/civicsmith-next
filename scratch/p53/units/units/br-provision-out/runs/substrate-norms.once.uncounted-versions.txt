@@ -1,0 +1,24 @@
+(node:15451) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/uncounted-versions.test.ts
+
+▶ uncounted-versions.cases.ts
+  ✔ a later version that counts for nothing is as not recorded, and takes no entry's place (400.879447ms)
+  ✔ a version that counts, and whose day counts for nothing, may have begun on any day (288.048117ms)
+  ✔ a correction that counts for nothing is as not recorded, and the next after it corrects the first only by its key and its day (344.313841ms)
+  ✔ an override that counts for nothing is as not recorded; its norm that does, or what alone gives its first or its last day, leaves it open (363.799367ms)
+  ✔ a later version enacted by the vote that took an end back tells nothing where its first day counts for nothing (301.188573ms)
+  ✔ a version between, which the vote that ended the one before enacted, doesn't say that this one is over still where it counts for nothing, once the vote that enacted the next was taken back too (334.889817ms)
+  ✔ the versions beside a norm are those of its key and those it is linked to, and none that only a hidden one leads to (234.292752ms)
+✔ uncounted-versions.cases.ts (2810.401074ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3169.955423
+ran and passed: packages/substrate/norms/test/uncounted-versions.test.ts

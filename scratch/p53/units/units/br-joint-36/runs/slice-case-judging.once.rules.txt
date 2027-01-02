@@ -1,0 +1,71 @@
+(node:25618) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/rules.test.ts
+
+✔ a case that states a rule truly has no fault, as often as it is asked (573.639402ms)
+✔ a rule set beside an act on an earlier edition's finding brings its papers where this edition answers the question (12.05059ms)
+✔ whatever is stated otherwise than from its answers is found (606.476052ms)
+✔ a cure followed the part that was broken, or all of the rule, and no part is named by blanks (45.114147ms)
+✔ a day that the words shown for it don't give is found: of the act, of a document, of a record and of a copy (349.153557ms)
+✔ the rule's words are its list's, stand where they are said to, and hold each piece set beside the act (371.098696ms)
+✔ a list nobody shipped is told as that, and a part that isn't here or can't be read is no fault (114.070382ms)
+✔ what a text says besides is found: an amount passed over, one in a table's cell, and an item naming the act (743.887311ms)
+✔ where a text is cut into units hides nothing, and makes no honest answer false (2371.078378ms)
+✔ a text too long to be gone through is told as that, and nothing is found false by it (4735.220043ms)
+✔ what is carried as a document's text and is none hides nothing (86.185091ms)
+✔ a sum of money that the case tells nothing of is found, whatever it is called (1697.569415ms)
+✔ a document left out as saying nothing that says what is asked is found (556.00799ms)
+✔ what a member says of a sum of money doesn't tell the hour an unnamed source's document came in (337.42027ms)
+✔ a list of a record's days that says more than the look tells is found, and so is one said to reach further (2013.511625ms)
+✔ minutes of another day are no minutes of this one, though a day in them can't be told (517.34308ms)
+✔ words given as one document's that are another's are found, and so is an act's day from a member's own account (453.990976ms)
+✔ what an earlier edition read of a rule is no part of what is worked out (73.346952ms)
+✔ a term that runs over three units is found, and a passage cut out of a sentence that runs over two (221.355165ms)
+✔ a passage cut out of its sentence is found (276.839752ms)
+✔ words that aren't where they are said to be are found, and how far a text could be searched is told (353.233973ms)
+✔ a member's words that accuse are found wherever they stand, and quotation marks spare only what the case quotes (1315.13285ms)
+✖ the checks of the document judge a determination by its rules as by its norms (179.85916ms)
+✔ a harm is of a rule that reads not followed (26.744657ms)
+✔ a rule's list and its place's profile have one path each (0.412525ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19686.042661
+
+✖ failing tests:
+
+test at test/rules.test.ts:575:1
+✖ the checks of the document judge a determination by its rules as by its norms (179.85916ms)
+  AssertionError [ERR_ASSERTION]: left_out_inconsistent
+  + actual - expected
+  
+    [
+  +   {}
+  -   {
+  -     finding: null
+  -   }
+    ]
+  
+      at holds (file:///home/user/br-joint-36/packages/slice/case-judging/test/rules.test.ts:577:12)
+      at TestContext.<anonymous> (file:///home/user/br-joint-36/packages/slice/case-judging/test/rules.test.ts:638:3)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ {} ],
+    expected: [ { finding: null } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+FAILED: packages/slice/case-judging/test/rules.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

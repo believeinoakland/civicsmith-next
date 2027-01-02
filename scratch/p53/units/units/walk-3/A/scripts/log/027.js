@@ -1,0 +1,1 @@
+const ann=await who("ann"); await grep(ann,/25,000/g,200,400,3); await cut(ann,"WHAT IT STILL NEEDS","WHAT IT COVERS",1500); await cut(ann,"WHAT THIS CASE SAYS","WHY THIS",900); await grep(ann,/Refused/g);say(await ann.shot("03-case"));

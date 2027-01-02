@@ -1,0 +1,2 @@
+const ann=await who("ann"); await ann.go(D); await slow(ann,1500); await btn(ann,"Vouch for this copy"); await slow(ann,800); const c=ann.page.locator("main button[data-confirms]:visible"); say("confirm",await c.count()); if(await c.count()){ say(flat(await c.first().evaluate(x=>x.parentElement.parentElement.innerText)).slice(0,600)); await c.first().click(); await slow(ann,2500);} await cut(ann,"WHERE IT STANDS","READ IT",900); await cut(ann,"Passages marked","LINKS",300);
+await ann.go(M); await slow(ann,1500); await cut(ann,"The office undid","WHAT YOUR",600);

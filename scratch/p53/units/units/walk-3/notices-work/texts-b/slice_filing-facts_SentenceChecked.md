@@ -1,0 +1,8 @@
+On slice/filing-facts `SentenceChecked`, kind flaw.
+
+**Third walk, B-2. Weight 3.** Seen by Ann. "The contract is for £72,000.", citing the determination whose laid passage reads "The total price of the works is £72,000.": "Something in it is in nothing it cites: “£72,000”". "The contract was for £50,000.", citing the same, reads just alike, and rightly: £50,000 is only the rule's limit. So the true sum can't be told from the false one.
+Cause: src/evidence.ts, `determination`, gives as evidence the points of an account: the passages that show the act, the norm, Civicsmith's statement, the finding. The passages that members laid before the rule's questions, which the outcome rests on, are not among them. The sum came in by the statement alone, and a statement that a rule wasn't followed is given only once a case states it. Hence Walker A, with the finding published, had the same sentence borne out. By reading.
+slice/filings takes those very passages for a quotation (src/accusing.ts, `Quotable.determination`, over `answers`, `laid`, `pieces`), so one sentence may quote the paper and not give its sum.
+Should: what was laid and stands bears out a sentence that cites the determination, in the document's own words, as far as the call sees it; what a question asks still doesn't (`33kt9c`), nor the norm's own limit. To mind: the sum is then said in the team's words, before a case states the outcome, which `7tkt9r` allows: "Around either stand facts".
+
+Found by walking on 1 January 2027, third walk, Walker B, on b6804f9ba9; the cause was read on claude/br-joint-1396-c 383b49c7c4, where it stands, and in no test.

@@ -1,0 +1,9 @@
+undone-day exit 0
+kind-and-contesting exit 0
+figure-entered exit 0
+docket-kind exit 0
+kind exit 0
+saved-as exit 0
+contest-fits exit 0
+contesting exit 0
+figure-entered exit 0

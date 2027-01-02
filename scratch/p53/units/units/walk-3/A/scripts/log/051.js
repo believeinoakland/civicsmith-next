@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(Q2); await cut(ann,"CONCLU","WORK TOWARD",900); await ann.go("/app/project/"+P); await grep(ann,/By how much did contract/g,0,700,2); await links(ann,/INQ|onclude|^button/); await ann.go(Q2+"/"+P); await main(ann,"",1000); await cut(ann,"CONCLU",null,900); await links(ann,/^(button|summary)/);
