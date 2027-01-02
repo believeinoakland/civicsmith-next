@@ -152,7 +152,7 @@ export const ITEMS = {
     says: {
       hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
       locked_under_hold:
-        "{by} removed something that a litigation hold covers, as given in confidence. It is out of sight for everyone, and a locked copy that nobody can open stays until the hold ends.",
+        "{by} removed something that a litigation hold covers, as given in confidence. It is out of sight for everyone, and a locked copy stays until the hold ends. Nobody can open that in Civicsmith, but a lawyer may be given it to read.",
       left_with_copy:
         "What may have been locked for this hold stayed in the Civicsmith that the copy was taken from. Don't delete that one before the dispute is over.",
       removed_under_hold:

@@ -64,7 +64,7 @@
 // |---|---|
 // | a hold reaches it as `named` or `kept`, and everybody who sees it may see what that hold is on | `covered`: it is refused |
 // | its owner's alone, who was told of no dispute that stands | `free`: it goes for good |
-// | its owner's alone, who was told | by what they said of it in the last ten minutes (`sayItBears`): any yes, `locked`; a no for every dispute they were told of, `free`; else `unknown`, by which they are asked. Of a dispute whose sentence was removed they can't be asked: `locked` |
+// | its owner's alone, who was told | by what they said of it in the last ten minutes, or of its project in the last one (`sayItBears`): any yes, `locked`; a no for every dispute they were told of, `free`; else `unknown`, by which they are asked. Of a dispute whose sentence was removed they can't be asked: `locked` |
 // | anything else | `locked`: it is out of sight at once, and the store keeps a copy that nobody can open but a lawyer, by `slice/held-copies` |
 //
 // That everybody who sees a thing may see a hold is so where the hold is on something of no project, or is on that very
@@ -585,7 +585,7 @@ export const askedToKeep: Op<
 > = askedToKeepImpl;
 
 /** Takes the ids that stand in an act by which the caller is removing something that only they see (`of`), and, for each
- *  dispute they were told of, whether it bears on that. It is heard for ten minutes, shown to nobody and in no copy. The
+ *  dispute they were told of, whether it bears on that. It is heard for ten minutes, and of a project for one, shown to nobody and in no copy. The
  *  answer is the same to whoever was told of nothing, and keeps nothing then. Rung: reversible. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const sayItBears: Op<

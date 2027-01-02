@@ -38,7 +38,16 @@ import type { Action } from "./action-seen.ts";
 import { creditField, creditGiven } from "./credit.ts";
 import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
 import { OPS } from "./ops.ts";
-import { creditSaid, documentsNamed, fileText, isCoverUntold, lineShown, printed, stamped } from "./outgoing.ts";
+import {
+  creditSaid,
+  documentsNamed,
+  fileText,
+  isCoverUntold,
+  lineShown,
+  namedIn,
+  printed,
+  stamped,
+} from "./outgoing.ts";
 import {
   AT,
   asked,
@@ -56,33 +65,54 @@ import {
 } from "./parts.ts";
 import { statingTier } from "./started.ts";
 import {
+  detailsAsked,
+  detailsGiven,
+  listsAsked,
+  listsGiven,
+  listsNamed,
+  nobodyListed,
+  unnamedSaid,
+} from "./text-asked.ts";
+import {
   blankSaid,
+  documentHere,
   documentWords,
-  leftOutHere,
   nameToCome,
   prose,
   rulesOtherwise,
   sentenceRead,
 } from "./text-parts.ts";
-import { type Approval, fieldKey, shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
+import {
+  type Approval,
+  type Asking,
+  fieldKey,
+  isDocument,
+  shownText,
+  type Text,
+  type TextView,
+  TURNED,
+} from "./text-seen.ts";
 import { apartOffered } from "./told-apart.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
-type Judged = NonNullable<ReturnType<typeof judgingOf>>["refusedFor"][number];
-const judgingOf = (view: TextView) => valueOf(maybe(valueOf(shownText(view))?.more.judging));
+type Judged = Asking["refusedFor"][number];
+const askingOf = (view: TextView): Asking | null => valueOf(shownText(view))?.given.approving ?? null;
 
 const APPROVE = { name: OPS.approveText.name, owner: "@civicsmith/slice-filings" } as unknown as NonNullable<
   RefusalShown["op"]
 >;
-/** Why one can't be approved, with the sentences and blanks it is about, and the way on where that is on another page. */
+/** Why one can't be approved, with the sentences, blanks and documents it is about, and the way on where that is on another
+ *  page. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-function refused(view: TextView, action: Action, text: Text, { code, sentences, blanks }: Judged): View {
+function refused(view: TextView, action: Action, text: Text, lists: Asking["lists"], judged: Judged): View {
+  const { code, sentences, blanks, documents = [] } = judged;
   const isOfAction = code === "statement_not_current" || code === "action_over";
   return layout(
     "stack",
     refusal({ refusal: { code }, op: APPROVE }),
     sentences.length === 0 ? null : list(sentences.map((one) => sentenceRead(one, text.blanks))),
     blanks.length === 0 ? null : list(blanks.map((one) => said(blankSaid(one)))),
+    listsNamed(view, documents, lists),
     code === "risk_unstated" ? statingTier(action, view.readings.court) : null,
     !isOfAction
       ? null
@@ -102,7 +132,7 @@ function refused(view: TextView, action: Action, text: Text, { code, sentences, 
  *  from them. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function otherwiseTold(view: TextView): View | null {
-  const rules = judgingOf(view)?.otherwise ?? [];
+  const rules = askingOf(view)?.otherwise ?? [];
   return rulesOtherwise(rules, "screen.send");
 }
 
@@ -124,7 +154,7 @@ const askedHere = (view: TextView, action: Action, { purpose }: Text): View | nu
 
 // ---- what stays though nothing that it cites has it ----
 
-type Stay = NonNullable<ReturnType<typeof judgingOf>>["stays"][number];
+type Stay = Asking["stays"][number];
 /** The field in which its approver says why a sentence stays, named by the sentence and by what is missing of it, so that
  *  no reason stands under another once the list changes. */
 const stayField = (text: Text, { sentence, missing: lacks }: Stay): string =>
@@ -203,6 +233,47 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
     return otherwise === null ? null : section("screen.send.approvals-otherwise", otherwise);
   const before = courtBefore(readings.court, OPS.approveText.name);
   const isChanged = memory.changing || Object.keys(memory.marks).length > 0;
+  const asks = (asking: Asking): View => {
+    const { refusedFor, stays, details, lists } = asking;
+    if (refusedFor.length > 0)
+      return together(
+        strong(said("screen.send.cannot-approve")),
+        ...refusedFor.map((one) => refused(view, action, text, lists, one)),
+      );
+    const isClear = stays.length + details.length + lists.length === 0;
+    return form(
+      isClear ? small(said(asNow(shownText(view), "screen.send.nothing-stops"))) : null,
+      staying(text, stays),
+      uncitedSaid(text, stays),
+      listsAsked(view, text, lists),
+      detailsAsked(view, text, details),
+      askedHere(view, action, text),
+      creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
+      before.note,
+      act(OPS.approveText, {
+        tone: "primary",
+        args: (given) => {
+          const why = (one: Stay): string => given.typed(stayField(text, one)).trim();
+          const owed = stays.filter((one) => one.said === null);
+          if (owed.some((one) => why(one) === "")) return missing("screen.send.stays-needed");
+          const nobody = listsGiven(text, lists, given);
+          if ("missing" in nobody) return nobody;
+          const left = detailsGiven(text, details, given);
+          if ("missing" in left) return left;
+          const credit = creditGiven(view, given);
+          return credit === null
+            ? missing("screen.send.credit-needed")
+            : {
+                ...{ text: String(text.text), seen: text.seen, credit, ...left, ...nobody },
+                stays: owed.map((one) => ({ sentence: one.sentence, why: worded(why(one)) })),
+              };
+        },
+        names: (item) => (isDocument(item) ? documentHere(view, item) : null),
+        ...before.after,
+        then: () => remember({ ...TURNED, text: String(text.text) }),
+      }),
+    );
+  };
   return section(
     "screen.send.approve",
     layout(
@@ -217,38 +288,7 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
       otherwise,
       isChanged
         ? small(said("screen.send.approve-keep-first"))
-        : state(asked(maybe(valueOf(shownText(view))?.more.judging)), ({ refusedFor, stays }) =>
-            refusedFor.length > 0
-              ? together(
-                  strong(said("screen.send.cannot-approve")),
-                  ...refusedFor.map((one) => refused(view, action, text, one)),
-                )
-              : form(
-                  stays.length > 0 ? null : small(said(asNow(shownText(view), "screen.send.nothing-stops"))),
-                  staying(text, stays),
-                  uncitedSaid(text, stays),
-                  askedHere(view, action, text),
-                  creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
-                  before.note,
-                  act(OPS.approveText, {
-                    tone: "primary",
-                    args: (given) => {
-                      const why = (one: Stay): string => given.typed(stayField(text, one)).trim();
-                      const owed = stays.filter((one) => one.said === null);
-                      if (owed.some((one) => why(one) === "")) return missing("screen.send.stays-needed");
-                      const credit = creditGiven(view, given);
-                      return credit === null
-                        ? missing("screen.send.credit-needed")
-                        : {
-                            ...{ text: String(text.text), seen: text.seen, credit },
-                            stays: owed.map((one) => ({ sentence: one.sentence, why: worded(why(one)) })),
-                          };
-                    },
-                    ...before.after,
-                    then: () => remember({ ...TURNED, text: String(text.text) }),
-                  }),
-                ),
-          ),
+        : state(asked(shownText(view)), ({ given }) => (given.approving === null ? null : asks(given.approving))),
     ),
   );
 }
@@ -259,8 +299,10 @@ export const standingOf = ({ approvals }: Text): readonly Approval[] =>
   approvals.filter(({ replaced, takenBack }) => !replaced && takenBack === null);
 
 /** What is left of a file some of whose words went. */
-const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
-  gone === null
+const leftOf = (view: TextView, one: Approval): View | null => {
+  const { gone, left } = one;
+  const named = namedIn(one, documentWords(view));
+  return gone === null
     ? null
     : together(
         small(
@@ -276,23 +318,25 @@ const leftOf = (view: TextView, { gone, left }: Approval): View | null =>
           ? null
           : layout(
               "passage",
-              ...left.words.map((one) =>
-                typeof one === "string"
-                  ? together(...prose(one))
+              ...left.words.map((words) =>
+                typeof words === "string"
+                  ? together(...prose(words))
                   : together(
-                      strong(said(codeWord("filings", one.why))),
-                      one.at === null ? null : together(space, moment(one.at)),
+                      strong(said(codeWord("filings", words.why))),
+                      words.at === null ? null : together(space, moment(words.at)),
                     ),
               ),
-              ...left.lines.map((one) => paragraph(lineShown(printed(one, documentWords(view))))),
+              ...left.lines.map((one) => paragraph(lineShown(printed(one, named)))),
             ),
       );
+};
 
 /** Whether it is a records request, whose first line stands above everything in the file; and whether counsel files, when
  *  none is given to take away. */
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
 type Leaving = { readonly isRequest: boolean; readonly isCounsels: boolean };
-/** One approval: whose, when, the stamp as it is written, why sentences stayed, and the file to send while the text wasn't
+/** One approval: whose, when, the stamp as it is written, why sentences stayed, which exhibits they said list nobody, what
+ *  the file calls "a document", and the file to send while the text wasn't
  *  sent; but none where something the text rests on changed since, which is said in the same words whatever that was. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, isCounsels }: Leaving): View {
@@ -331,8 +375,10 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
             layout("stack", small(said("screen.send.fingerprint-says")), identifier(String(one.fingerprint))),
           ),
       stayed(one, text),
+      nobodyListed(view, one),
       leftOf(view, one),
       one.text !== null && stands && !isCounsels && isCoverUntold(one) ? note(said("screen.letter.cover-file")) : null,
+      unnamedSaid(view, one),
       // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
       !stands || isCounsels
         ? null
@@ -348,10 +394,7 @@ function approvalShown(view: TextView, text: Text, one: Approval, { isRequest, i
                   note(said("screen.send.file-says")),
                   toCome !== undefined
                     ? state(toCome, () => null)
-                    : together(
-                        leftOutHere(view, documentsNamed(one)),
-                        toKeep({ text: file, file: `letter-${one.version}.txt` }),
-                      ),
+                    : toKeep({ text: file, file: `letter-${one.version}.txt` }),
                 ),
               ),
       !isMine || !stands || text.sent !== null

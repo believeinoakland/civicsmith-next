@@ -141,7 +141,7 @@ export const REACHED = table(
   kept,
 );
 /** What a member who was told said of something that only they see: whether it bears on each dispute. It is heard for ten
- *  minutes, shown to nobody, and cleared after a day. */
+ *  minutes, and of a project for one, shown to nobody, and cleared after a day. */
 export const BEARS = table(
   "bears",
   (t) => [

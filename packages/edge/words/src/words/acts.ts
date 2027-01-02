@@ -2063,7 +2063,7 @@ export const WARNED_ACTS = {
   ],
   delete_step: [
     "Delete this step here",
-    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it. If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every such deletion, whether or not there is such a dispute.",
+    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it. If a team has to keep things for a legal dispute, a locked copy may stay until that is over. Nobody can open it in Civicsmith, but a lawyer may be given it to read. This is said at every such deletion, whether or not there is such a dispute.",
   ],
   expunge_from_step: ["Remove these words for good", "They are removed wherever they stand. This can never be undone."],
   expunge_step_proposal: [

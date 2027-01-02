@@ -16,6 +16,7 @@ import * as templating from "@civicsmith/slice-filing-templates";
 import * as filing from "@civicsmith/slice-filings";
 import * as finding from "@civicsmith/slice-find";
 import * as guides from "@civicsmith/slice-guides";
+import * as heldCopies from "@civicsmith/slice-held-copies";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as holds from "@civicsmith/slice-litigation-holds";
 import * as replies from "@civicsmith/slice-plan-replies";
@@ -53,6 +54,7 @@ test("each op is asked for by its own name", () => {
     ...filing,
     ...templating,
     ...guides,
+    ...heldCopies,
     ...inquiry,
     ...holds,
     ...replies,

@@ -7,85 +7,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
-import { keysIn, type View } from "@civicsmith/ui-shell";
+import { keysIn } from "@civicsmith/ui-shell";
 import { choosingHeld } from "../src/choosing.ts";
 import type { Answer } from "../src/ops.ts";
 import { fileText } from "../src/outgoing.ts";
 import { startAndSend as screen } from "../src/send.ts";
 import { approving } from "../src/text-approve.ts";
 import { accountOf, keepingVersion, marksOf } from "../src/text-prepare.ts";
-import { type Approval, EMPTY_TEXT, type Sentence, type Text, type TextView } from "../src/text-seen.ts";
+import { type Approval, EMPTY_TEXT, type Sentence, type Text } from "../src/text-seen.ts";
 import { sentencesShown } from "../src/text-sentences.ts";
-import { drawn, OWN, page, whole, yes } from "./drawn.ts";
-
-/** An id or a moment, as the type it is of. */
-const as = <T extends string>(text: string): T => text as T;
-const AT = "2026-10-04T16:12:00.000Z";
-const FIGURE = "The repair cost $90,000.";
-const sentence = (words: string, more: Partial<Sentence> = {}): Sentence => ({
-  ...{ words, as: "fact", cites: [], faults: [], seems: [], pointed: [], accuses: [], resolved: null },
-  ...more,
-});
-const LETTER: Text = {
-  ...{ text: as("OUTG-1"), action: as("ACTN-1"), project: as(OWN.project), is: "filing", purpose: { for: "action" } },
-  ...{ version: 1, latest: 1, by: as("mai"), at: as(AT), approvedBy: [], sent: null },
-  words: { act: as("FA-1"), words: FIGURE, gone: null, drafted: null },
-  ...{ sentences: [sentence(FIGURE)], statements: [], blanks: [], language: "en", phrasingsHeld: true },
-  template: { template: "clerk-request", version: 1, since: "current", needsReview: false },
-  ...{ lines: [], notices: [], exhibits: [], standard: null, approvals: [], signatories: [], asApproved: null },
-  ...{ passageElsewhere: [], basisMoved: false, movedBy: null, withheld: false, seen: as("s") },
-};
-const WHY = { act: as<Text["words"]["act"]>("FA-2"), words: "The clerk read it out to me.", gone: null, drafted: null };
-const APPROVAL: Approval = {
-  ...{ approval: as("FA-2"), version: 1, by: as("ana"), at: as(AT), text: "{}", gone: null, left: null },
-  file: {
-    ...{ format: "civicsmith-outgoing/1", words: FIGURE, statements: [], language: "en", lines: [], exhibits: [] },
-  },
-  stamp: {
-    ...{ format: "civicsmith-stamp/1", sha256: as("cd"), bytes: 2, date: as(AT), author: { level: "team" }, bar: null },
-    identity: { team: { slug: as("lakeshore"), displayName: null }, domain: null, logo: null, stake: null },
-    matterStake: null,
-  } as Approval["stamp"],
-  ...{ fingerprint: as("ab"), replaced: false, moved: false, takenBack: null },
-  stays: [{ sentence: FIGURE, missing: "$90,000", why: WHY, at: as(AT) }],
-};
-const asks = (stays: Answer<"beforeApproving">["stays"]): Answer<"beforeApproving"> => ({
-  ...{ refusedFor: [], otherwise: [] },
-  stays,
-});
-const readings = (text: Text, judging = asks([])) => ({
-  ...{ own: yes([OWN]), court: yes({ tell: false, told: [] }), zone: yes({ zone: "America/Los_Angeles" }) },
-  ...{ letters: yes({ given: page(), more: {} }), clocks: yes(page()), proposed: yes({ dates: [] }) },
-  ...{ pointed: yes([]), whole: whole() },
-  texts: yes({ given: page(text), more: { text: yes({ given: { text }, more: { judging: yes(judging) } }) } }),
-});
-const shown = (text: Text, judging = asks([])) =>
-  drawn(screen, { subject: "ACTN-1", readings: readings(text, judging) });
-const viewOf = (text: Text, judging = asks([])): TextView =>
-  ({
-    ...{ me: { member: "ana", cover: null }, memory: EMPTY_TEXT, readings: readings(text, judging) },
-    ...{ remember: () => undefined, offers: () => true, liking: { language: "en" } },
-  }) as unknown as TextView;
-/** What an act of a view would send, by what the fields hold; and the names of the fields. */
-function pressed(view: View | null, op: string) {
-  const fields: string[] = [];
-  let args: ((given: object) => unknown) | null = null;
-  JSON.stringify(view, (_, at: unknown) => {
-    const one = at as { is?: string; op?: string; options?: { name?: string; args?: typeof args } } | null;
-    if (one?.is === "field" && one.options?.name !== undefined) fields.push(one.options.name);
-    if (one?.is === "act" && one.op === op) args = one.options?.args ?? null;
-    return at;
-  });
-  const give = args as ((given: object) => unknown) | null;
-  assert.ok(give !== null, op);
-  const sends = (typed: Readonly<Record<string, string>>) =>
-    give({
-      ...{ typed: (name: string) => typed[name] ?? "", chosen: (name: string) => (name === "credit" ? "team" : null) },
-      ...{ ticked: () => [], reason: "" },
-    });
-  return { fields, sends };
-}
-const ACTION = { action: "ACTN-1", project: OWN.project, asks: null } as unknown as Parameters<typeof approving>[1];
+import { drawn, yes } from "./drawn.ts";
+import {
+  ACTION,
+  APPROVAL,
+  as,
+  asks,
+  FIGURE,
+  LETTER,
+  pressed,
+  readings,
+  sentence,
+  shown,
+  viewOf,
+  WHY,
+} from "./letter.ts";
 
 // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
 test("whoever approves says of each sentence asked about why it stays, once, and that stands by the approval and not in the file", () => {
@@ -106,6 +51,7 @@ test("whoever approves says of each sentence asked about why it stays, once, and
   assert.deepEqual(sends({ [field]: "I saw the bill." }), {
     ...{ text: "OUTG-1", seen: "s", credit: { level: "team" } },
     stays: [{ sentence: FIGURE, why: { words: "I saw the bill.", drafted: null } }],
+    ...{ details: [], listsNobody: [] },
   });
 
   const none = shown(LETTER);

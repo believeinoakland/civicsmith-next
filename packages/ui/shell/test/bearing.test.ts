@@ -37,7 +37,9 @@ const removing = async () => {
 test("a member who was told of a dispute answers in the same form, and the act is then sent again", async () => {
   here.answers.set("asked_to_keep", () => yes({ holds: [HELD] }));
   here.answers.set("say_it_bears", () => receipt({ said: true }));
-  here.answers.set("undoable", () => (sent("say_it_bears").length === 0 ? no("hold_unknown") : receipt(MADE)));
+  // The act names a part alone, and its refusal what the hold was asked over.
+  const refused = no("hold_unknown", { items: ["PLAN-1"] });
+  here.answers.set("undoable", () => (sent("say_it_bears").length === 0 ? refused : receipt(MADE)));
   const tab = await removing();
   await tab.until(shows(HELD.dispute, "[role=dialog]"));
   assert.equal(await tab.run(shows(word("refusal.hold_unknown.says"))), false);
@@ -50,7 +52,7 @@ test("a member who was told of a dispute answers in the same form, and the act i
   await tab.until(q(`${button("undoable")}[data-done]`));
   assert.deepEqual(
     sent("say_it_bears").map(({ args }) => args),
-    [{ of: ["one"], holds: [{ hold: "LHOLD-1", bears: false }] }],
+    [{ of: ["one", "PLAN-1"], holds: [{ hold: "LHOLD-1", bears: false }] }],
   );
   assert.deepEqual(
     sent("undoable").map(({ password }) => password),

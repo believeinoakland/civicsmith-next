@@ -266,13 +266,17 @@ export async function expungeRun(
     const done = await askHoldOf(state.given.store, asking, (hold): Done | null => {
       if (!isKept(hold)) return removing(false)(hold);
       if (bundle !== null && !isTold()) return null;
-      return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+      return hold.stands === null ? unknown(bundle) : refuse("hold_in_place");
     });
     if (done !== null) return done;
   }
   const over = { form: "bundle", bundle: bundle as Id<string> } as const;
-  return askHoldOf(state.given.store, { over, ground: ground.ground }, removing(isConfidential));
+  const done = await askHoldOf(state.given.store, { over, ground: ground.ground }, removing(isConfidential));
+  return done.ok || done.code !== "hold_unknown" ? done : unknown(bundle);
 }
+/** That no hold could be told, with what it was asked over: a member's answer whether it bears on a dispute goes by that. */
+const unknown = (bundle: string | null) =>
+  refuse("hold_unknown", bundle === null ? {} : { items: [bundle as Id<string>] });
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

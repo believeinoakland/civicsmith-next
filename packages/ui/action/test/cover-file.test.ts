@@ -17,7 +17,7 @@ const approval = (name: string | null) => ({
     identity: { team: { slug: "lakeshore", displayName: null }, domain: null, logo: null, stake: null },
     matterStake: null,
   },
-  ...{ replaced: false, moved: false, stays: [], takenBack: null },
+  ...{ replaced: false, moved: false, stays: [], unnamed: [], listsNobody: [], takenBack: null },
 });
 const letter = (name: string | null) => ({
   ...{ text: "OUTG-1", action: "ACTN-1", project: OWN.project, is: "filing", purpose: { for: "action" } },
@@ -39,8 +39,11 @@ const shown = (name: string | null) =>
         given: page(letter(name)),
         more: {
           text: yes({
-            given: { text: letter(name) },
-            more: { judging: yes({ refusedFor: [], stays: [], otherwise: [] }) },
+            given: {
+              text: letter(name),
+              approving: { refusedFor: [], stays: [], details: [], lists: [], otherwise: [] },
+            },
+            more: {},
           }),
         },
       }),

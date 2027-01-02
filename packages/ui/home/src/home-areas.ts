@@ -49,6 +49,9 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "handed_agreement_wanted",
     "hold_told",
     "hold_unsaid",
+    "locked_copies_told",
+    "locked_copies_wanted",
+    "own_lawyers_file",
     "packet_small_count",
   ],
   members: [

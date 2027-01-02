@@ -6,7 +6,7 @@ import type { Reading } from "@civicsmith/ui-shell";
 import type { Answer } from "../src/ops.ts";
 import { startAndSend } from "../src/send.ts";
 import { startAction } from "../src/start-action.ts";
-import type { Text } from "../src/text-seen.ts";
+import type { Asking, Text } from "../src/text-seen.ts";
 import { drawn, OWN, page, whole, yes } from "./drawn.ts";
 
 const SINCE = "screen.shell.since-read";
@@ -86,8 +86,8 @@ const LETTER: Text = {
 
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 test("nor that nothing stops a letter from being approved, and approving it stays offered", () => {
-  const judging: Answer<"beforeApproving"> = { refusedFor: [], stays: [], otherwise: [] };
-  const read = yes({ given: { text: LETTER }, more: { judging: yes(judging) } });
+  const approval: Asking = { refusedFor: [], stays: [], details: [], lists: [], otherwise: [] };
+  const read = yes({ given: { text: LETTER, approving: approval }, more: {} });
   const approving = (text: Reading<never>) => {
     const { says, acts } = drawn(startAndSend, {
       subject: "ACTN-1",

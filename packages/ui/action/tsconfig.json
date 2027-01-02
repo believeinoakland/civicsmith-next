@@ -11,6 +11,12 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../found/lawyer-file"
+    },
+    {
+      "path": "../../found/part-locks"
+    },
+    {
       "path": "../../intake/review"
     },
     {
@@ -54,6 +60,9 @@
     },
     {
       "path": "../../slice/guides"
+    },
+    {
+      "path": "../../slice/held-copies"
     },
     {
       "path": "../../slice/inquiry"

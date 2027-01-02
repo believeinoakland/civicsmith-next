@@ -71,10 +71,13 @@ function groundRefused(state: State, ground: ExpungeGround) {
 
 /** Whether a hold stops the ground: it does the confidential one alone, also where none can be told. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-const heldBack = ({ ground }: ExpungeGround, hold: HoldAnswer) =>
+const heldBack = ({ ground }: ExpungeGround, hold: HoldAnswer, over: string) =>
   ground !== "confidential" || hold.stands === false
     ? null
-    : refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+    : // What the hold was asked over: a member's answer whether it bears on a dispute goes by that.
+      hold.stands === null
+      ? refuse("hold_unknown", { items: [idOf(over)] })
+      : refuse("hold_in_place");
 
 type Why = { readonly act: string; readonly ground: ExpungeGround; readonly reason: string };
 /** Takes the words of one record out, wherever they stand, and keeps that they went and why. */
@@ -142,7 +145,7 @@ export async function expungeRun(
   const { store } = state.given;
   const asking = (over: string) => ({ over: { form: "bundle", bundle: idOf(over) }, ground: ground.ground }) as const;
   for (const { over } of going.value) {
-    const back = await askHoldOf(store, asking(over), (hold) => heldBack(ground, hold));
+    const back = await askHoldOf(store, asking(over), (hold) => heldBack(ground, hold, over));
     if (back !== null) return back;
   }
   const why = { act: state.drawn(), ground, reason };

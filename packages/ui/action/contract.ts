@@ -79,7 +79,10 @@ export const requestRecords: AnyScreen = defineScreen(requestRecordsImpl);
  *  stand the legal threats that wait for an answer, wherever they came, each to place a hold for or to say, with a reason,
  *  that none is needed; placing one; and pressure recorded outside any action, with recording more, marking it otherwise and
  *  asking about it. Releasing a hold is offered only once what that lets go again was shown. The page of one hold shows that
- *  hold alone, and leads to the rest. */
+ *  hold alone, and leads to the rest. With a hold stands how its locked copies are taken out for a lawyer: asking,
+ *  an administrator's agreement with a passphrase that their browser draws, the day's wait, each download with its
+ *  fingerprint, and the stop. What is under way of that and has the reader in it stands on the page of every hold, and one by
+ *  itself at its own id, for who may not see the hold too. */
 // canon:7vkb7r — Litigation hold
 export const litigationHold: AnyScreen = defineScreen(litigationHoldImpl);
 

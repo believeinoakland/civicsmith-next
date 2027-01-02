@@ -31,7 +31,7 @@ type Grounded = {
  *  say, so which is chosen is kept in the screen's memory. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-function grounds({ memory: { ground }, remember }: Grounded, of: string): View {
+export function grounds({ memory: { ground }, remember }: Grounded, of: string): View {
   const stands = ground?.of === of ? ground.is : null;
   const more = (name: "order" | "kind" | "demand", label: Phrase): View =>
     field({ name: `${of}-${name}`, label, takes: "line" });
@@ -56,7 +56,7 @@ function grounds({ memory: { ground }, remember }: Grounded, of: string): View {
   );
 }
 /** The ground as those fields give it, or what is missing of it. */
-function groundOf(
+export function groundOf(
   { memory: { ground } }: Pick<Grounded, "memory">,
   of: string,
   { typed }: Given,

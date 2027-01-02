@@ -227,6 +227,16 @@ function wordsAt(state: State, ctx: CallContext, item: C.FollowWordsItem) {
   return accept({ over: heldBy(kept), gone: (of: Expunging) => followGone(of, kept) });
 }
 
+/** That no hold could be told, with the project that it was asked over, where the call may name that: a member's answer
+ *  whether it bears on a dispute goes by it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const unknown = ({ sight: { projects } }: CallContext, project: string | null) =>
+  refuse(
+    "hold_unknown",
+    project !== null && (projects === "all" || (projects as readonly string[]).includes(project))
+      ? { items: [project as Id<string>] }
+      : {},
+  );
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export async function expungeRun(
@@ -266,6 +276,7 @@ export async function expungeRun(
       return accept({ expunged: true as const, remains });
     }
     const { code } = done;
+    if (code === "hold_unknown") return unknown(ctx, over);
     if (code !== "asked_of_another") return { ...done, code };
   }
 }

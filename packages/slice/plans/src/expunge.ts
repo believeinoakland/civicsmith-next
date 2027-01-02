@@ -184,10 +184,10 @@ export async function expungeRun(
     for (const of of going) {
       const stands = await askHoldOf(store, asking(of), (hold) => hold.stands);
       if (stands !== false)
-        return refuse(
-          stands === null ? "hold_unknown" : "hold_in_place",
-          naming(...goingOf(of).map(({ act }) => act.act)),
-        );
+        return stands === null
+          ? // The plan too, which the hold was asked over: a member's answer whether it bears on a dispute goes by that.
+            refuse("hold_unknown", naming(...goingOf(of).map(({ act }) => act.act), of.rows.plan))
+          : refuse("hold_in_place", naming(...goingOf(of).map(({ act }) => act.act)));
     }
   for (const of of going) {
     const done = await askHoldOf(store, asking(of), (hold) =>

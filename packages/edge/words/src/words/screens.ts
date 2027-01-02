@@ -7,6 +7,7 @@
 
 import { ACTION_SCREEN_WORDS } from "./action-screens.ts";
 import { AGAIN_SCREEN_WORDS } from "./again-screens.ts";
+import { APPROVING_SCREEN_WORDS } from "./approving-screens.ts";
 import { ASSISTANT_SCREEN_WORDS } from "./assistant-screens.ts";
 import { CALCULATION_LIST_SCREEN_WORDS } from "./calculation-list-screens.ts";
 import { CURE_SCREEN_WORDS } from "./cure-screens.ts";
@@ -36,6 +37,7 @@ import { SAID_SO_SCREEN_WORDS } from "./said-so-screens.ts";
 import { SETTINGS_SCREEN_WORDS } from "./settings-screens.ts";
 import { STAYING_SCREEN_WORDS } from "./staying-in.ts";
 import { SUBJECT_SCREEN_WORDS } from "./subject-screens.ts";
+import { TAKING_SCREEN_WORDS } from "./taking-screens.ts";
 import { TIME_SCREEN_WORDS } from "./time-screens.ts";
 import { TIMELINE_SCREEN_WORDS } from "./timeline-screens.ts";
 import { TWICE_SCREEN_WORDS } from "./twice-screens.ts";
@@ -12675,7 +12677,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.delete-host": { en: "The hosting provider may be able to restore the files for a time." },
   "screen.docket.delete-locked": {
-    en: "If a team has to keep things for a legal dispute, a locked copy that nobody can open in Civicsmith may stay until that is over. This is said at every such deletion, whether or not there is such a dispute.",
+    en: "If a team has to keep things for a legal dispute, a locked copy may stay until that is over. Nobody can open it in Civicsmith, but a lawyer may be given it to read. This is said at every such deletion, whether or not there is such a dispute.",
   },
   "screen.docket.delete-means": {
     en: "Takes one document out of a published edition for good, with a public note of what was done and why.",
@@ -14494,6 +14496,8 @@ const INSIDE_SCREEN_WORDS = {
     | keyof typeof OUTCOME_SCREEN_WORDS
     | keyof typeof CURE_SCREEN_WORDS
     | keyof typeof SAID_SO_SCREEN_WORDS
+    | keyof typeof APPROVING_SCREEN_WORDS
+    | keyof typeof TAKING_SCREEN_WORDS
     | keyof typeof PEOPLE_SCREEN_WORDS
     | keyof typeof GOES_OUT_SCREEN_WORDS
     | keyof typeof LOOKING_SCREEN_WORDS
@@ -14534,6 +14538,8 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   typeof OUTCOME_SCREEN_WORDS &
   typeof CURE_SCREEN_WORDS &
   typeof SAID_SO_SCREEN_WORDS &
+  typeof APPROVING_SCREEN_WORDS &
+  typeof TAKING_SCREEN_WORDS &
   typeof PEOPLE_SCREEN_WORDS &
   typeof GOES_OUT_SCREEN_WORDS &
   typeof LOOKING_SCREEN_WORDS &
@@ -14570,6 +14576,8 @@ export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS &
   ...OUTCOME_SCREEN_WORDS,
   ...CURE_SCREEN_WORDS,
   ...SAID_SO_SCREEN_WORDS,
+  ...APPROVING_SCREEN_WORDS,
+  ...TAKING_SCREEN_WORDS,
   ...PEOPLE_SCREEN_WORDS,
   ...GOES_OUT_SCREEN_WORDS,
   ...LOOKING_SCREEN_WORDS,

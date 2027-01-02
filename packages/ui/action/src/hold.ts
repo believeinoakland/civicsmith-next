@@ -1,5 +1,6 @@
 // Litigation hold, as a whole: the holds on what its address names, or one of them; the legal threats that wait for an
-// answer; placing a hold; and pressure that came outside any action.
+// answer; placing a hold; pressure that came outside any action; and what is under way to take locked copies out for a
+// lawyer.
 
 import {
   called,
@@ -18,6 +19,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { joining } from "./from-outside.ts";
+import { ownFiles } from "./hold-own-file.ts";
 import { placing, withHold } from "./hold-placing.ts";
 import { outside, threats } from "./hold-pressure.ts";
 import {
@@ -34,6 +36,7 @@ import {
   whichOf,
 } from "./hold-seen.ts";
 import { holdShown, placeNamed } from "./hold-shown.ts";
+import { oneTaking, takingsUnderWay } from "./hold-taking.ts";
 import { AT, asked, isUnread, joined, note, projectNamed, small, space, turning, valueOf, wordsOf } from "./parts.ts";
 
 /** That a hold may stand that the reader isn't shown, which is said whatever they see; and, to an administrator, whom to
@@ -112,7 +115,7 @@ function oneHold(view: HoldView): View {
 function about(view: HoldView): ViewPart {
   const { readings, address } = view;
   const { is, id } = whichOf(address.subject);
-  if (is === "all" || is === "hold") return null;
+  if (is === "all" || is === "hold" || is === "taking") return null;
   if (is === "action" && isUnread(readings.action)) return state(asked(readings.action), () => null);
   const more = (is === "action" ? { [`action:${id}`]: asked(readings.action) } : {}) as More;
   const name = placeNamed(view, { is, id }, more);
@@ -153,19 +156,29 @@ export const litigationHold: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.hold.title",
   place: "projects",
-  opens: ["litigation_hold"],
+  opens: ["litigation_hold", "locked_copies_taking", "own_lawyers_file"],
   path,
   memory: EMPTY,
   asks,
   draw: (view) => {
     const head = together(heading("screen.hold.purpose", "screen.hold.title", said("screen.hold.while")), about(view));
-    if (whichOf(view.address.subject).is === "hold") return together(head, oneHold(view));
+    const { is } = whichOf(view.address.subject);
+    if (is === "hold") return together(head, oneHold(view));
+    if (is === "taking") return together(head, oneTaking(view));
     const invited = invitedTo(view);
     if (invited !== null)
       return together(
         head,
         layout("box", said("screen.hold.join-first"), projectNamed(view.readings.own, invited), joining(invited)),
       );
-    return together(head, holdsHere(view), threats(view), placing(view), outside(view));
+    return together(
+      head,
+      takingsUnderWay(view),
+      ownFiles(view),
+      holdsHere(view),
+      threats(view),
+      placing(view),
+      outside(view),
+    );
   },
 };

@@ -72,6 +72,9 @@ type Standing = {
   wantsPassword: boolean;
   /** The disputes of which the member has to say whether this act bears on them. */
   bearing: Bearing | null;
+  /** What a hold was asked over at each such refusal of the act, where the refusal names it: the act itself may name a part
+   *  alone, and may be refused over one thing after another, of which some answers are heard for a minute. */
+  askedOver: readonly string[];
 };
 const begun = (): Standing => ({
   open: false,
@@ -91,6 +94,7 @@ const begun = (): Standing => ({
   password: "",
   wantsPassword: false,
   bearing: null,
+  askedOver: [],
 });
 
 /** How long an answered button says so before it is ready again, in milliseconds. */
@@ -809,7 +813,7 @@ export class Acts {
         return this.#desk.redraw();
       }
       if (at.bearing !== null) {
-        const said = await sayBearing(this.#desk.program, at.bearing, args);
+        const said = await sayBearing(this.#desk.program, at.bearing, [args, at.askedOver]);
         if (said.is !== "read") throw new Stopped(op.name, said, null);
         at.bearing = null;
       }
@@ -834,11 +838,14 @@ export class Acts {
     if (came.is === "refused" && came.refusal.code === "hold_unknown" && by === op) {
       at.bearing = await bearingOf(this.#desk.program);
       if (at.bearing !== null) {
+        at.askedOver = [...new Set([...at.askedOver, ...(came.refusal.items ?? [])])];
         at.busy = false;
         at.open = true;
         return this.#desk.redraw();
       }
     }
+    // Kept where the answer itself couldn't be sent, since it is sent once more.
+    if (at.bearing === null) at.askedOver = [];
     at.busy = false;
     const told = { op, by, whole, args, words: made.words, since: options.next === undefined ? since : null };
     this.#came(key, at, told, options, came);

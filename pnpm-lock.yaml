@@ -18769,6 +18769,12 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/found-lawyer-file':
+        specifier: workspace:*
+        version: link:../../found/lawyer-file
+      '@civicsmith/found-part-locks':
+        specifier: workspace:*
+        version: link:../../found/part-locks
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
@@ -18817,6 +18823,9 @@ importers:
       '@civicsmith/slice-guides':
         specifier: workspace:*
         version: link:../../slice/guides
+      '@civicsmith/slice-held-copies':
+        specifier: workspace:*
+        version: link:../../slice/held-copies
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../slice/inquiry

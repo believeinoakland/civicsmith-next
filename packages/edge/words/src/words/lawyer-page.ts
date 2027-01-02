@@ -2,6 +2,7 @@
 // what fills a placeholder; a key without words does not compile. Whoever reads them may never have met Civicsmith.
 
 import type { LawyersPageWords } from "@civicsmith/found-lawyer-file";
+import { FINGERPRINT_ON_MAC, FINGERPRINT_ON_WINDOWS } from "./fingerprint-steps.ts";
 
 export const LAWYERS_PAGE = {
   title: "A locked file for a lawyer",
@@ -24,10 +25,8 @@ export const LAWYERS_PAGE = {
     "It is safest to be handed the file, on a USB drive for example, by somebody of the team whom you know: then nobody can have changed it on its way. It can still have been changed before that, on the device it was downloaded to, and its fingerprint shows you that as well.",
   "check.fingerprint":
     "Compare the file's fingerprint, above all if it came in a message: 64 digits and letters that your computer works out from the file, and that come out quite different if anything in it was changed. Call somebody of the team, at a number that you had before the file came, and ask them to read you the fingerprint from their own screen in Civicsmith. Where you can, ask somebody other than whoever gave you the file. If the file has several parts, each has its own. Work it out from the file as it came to you, and not from one that you saved from this page. A phone or a tablet may have no way to do this.",
-  "check.windows":
-    "On Windows, open Command Prompt, type certutil -hashfile and a space, drag the file into the window, type a space and SHA256, and press Enter.",
-  "check.mac":
-    "On a Mac, open Terminal, type shasum -a 256 and a space, drag the file into the window, and press Enter.",
+  "check.windows": FINGERPRINT_ON_WINDOWS,
+  "check.mac": FINGERPRINT_ON_MAC,
   "check.differs":
     "Every digit and letter has to be the same, though spaces and capitals make no difference. If they are, close this page, open the very file that you compared, and type the passphrase there. If one differs, don't type the passphrase, and ask the team for the file again.",
   "check.wrong":

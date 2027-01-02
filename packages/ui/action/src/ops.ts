@@ -15,6 +15,7 @@ import type * as templatesOf from "@civicsmith/slice-filing-templates";
 import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
 import type * as guides from "@civicsmith/slice-guides";
+import type * as heldCopies from "@civicsmith/slice-held-copies";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as holds from "@civicsmith/slice-litigation-holds";
 import type * as replies from "@civicsmith/slice-plan-replies";
@@ -83,7 +84,6 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     typeof filings,
     | "approveText"
     | "askForFilings"
-    | "beforeApproving"
     | "beforePreparing"
     | "calledOutside"
     | "compareCopy"
@@ -102,6 +102,18 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     "readTemplate" | "retireTemplate" | "reviewTemplate" | "templates" | "useTemplate" | "writeTemplate"
   > &
   Pick<typeof guides, "procedureGuides"> &
+  Pick<
+    typeof heldCopies,
+    | "agreeToLockedCopies"
+    | "askForLockedCopies"
+    | "expungeFromTaking"
+    | "makeMyLawyersFile"
+    | "myLawyersFiles"
+    | "openTakings"
+    | "stopLockedCopies"
+    | "stopMyLawyersFile"
+    | "takingsOf"
+  > &
   Pick<
     typeof holds,
     | "askFromPressure"
@@ -141,14 +153,15 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   actionKinds: opRef("action_kinds"),
   actions: opRef("actions"),
   actionsAtAGlance: opRef("actions_at_a_glance"),
+  agreeToLockedCopies: opRef("agree_to_locked_copies"),
   approveText: opRef("approve_text"),
   askAboutAction: opRef("ask_about_action"),
   askForFilings: opRef("ask_for_filings"),
+  askForLockedCopies: opRef("ask_for_locked_copies"),
   askForTheories: opRef("ask_for_theories"),
   askFromAction: opRef("ask_from_action"),
   askFromPressure: opRef("ask_from_pressure"),
   assemblePacket: opRef("assemble_packet"),
-  beforeApproving: opRef("before_approving"),
   beforePreparing: opRef("before_preparing"),
   beforeReleasing: opRef("before_releasing"),
   beforeReply: opRef("before_reply"),
@@ -189,6 +202,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   officesAsHeld: opRef("offices_as_held"),
   openActionProposals: opRef("open_action_proposals"),
   openFilingsProposals: opRef("open_filings_proposals"),
+  expungeFromTaking: opRef("expunge_from_taking"),
+  makeMyLawyersFile: opRef("make_my_lawyers_file"),
+  myLawyersFiles: opRef("my_lawyers_files"),
+  openTakings: opRef("open_takings"),
   openTheories: opRef("open_theories"),
   ownProjects: opRef("own_projects"),
   packets: opRef("packets"),
@@ -234,9 +251,12 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   startOption: opRef("start_option"),
   stateClock: opRef("state_clock"),
   successRecords: opRef("success_records"),
+  stopLockedCopies: opRef("stop_locked_copies"),
+  stopMyLawyersFile: opRef("stop_my_lawyers_file"),
   suggestOffices: opRef("suggest_offices"),
   takeBackApproval: opRef("take_back_approval"),
   takeBackEntry: opRef("take_back_entry"),
+  takingsOf: opRef("takings_of"),
   teamZone: opRef("team_zone"),
   templates: opRef("templates"),
   texts: opRef("outgoing_texts"),

@@ -2,7 +2,7 @@
 // pause, or of what another package holds. Who did what, and when, stays, and so does the act; and what was done under a
 // litigation hold is told to the package that keeps the holds.
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, type VersionKey } from "@civicsmith/kernel-record";
 import {
   type Actor,
@@ -118,11 +118,11 @@ async function take(
   find: () => Holding | null,
   told: Set<string | null> = new Set(),
   isUnsaid = false,
-): Promise<Outcome<true, NothingToExpunge | Barred>> {
+): Promise<Outcome<true, NothingToExpunge | Barred, OffendingItems>> {
   const first = find();
   if (first === null) return refuse("nothing_to_expunge");
   const { over } = first;
-  return askHoldOf(state.given.store, isUnsaid ? { over } : { over, ground: ground.ground }, (hold) =>
+  const done = await askHoldOf(state.given.store, isUnsaid ? { over } : { over, ground: ground.ground }, (hold) =>
     state.commit(ctx.caller, (tx): Outcome<true, NothingToExpunge | Barred> => {
       const now = find();
       if (now === null) return refuse("nothing_to_expunge");
@@ -137,12 +137,27 @@ async function take(
       return accept(true);
     }),
   );
+  return done.ok || done.code !== "hold_unknown" ? done : unknown(ctx, first.project);
 }
+/** That no hold could be told, with the project that it was asked over, where the call may name that: a member's answer
+ *  whether it bears on a dispute goes by it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const unknown = ({ sight: { projects } }: CallContext, project: string | null) =>
+  refuse(
+    "hold_unknown",
+    project !== null && (projects === "all" || (projects as readonly string[]).includes(project))
+      ? { items: [project as Id<string>] }
+      : {},
+  );
 
 // ---- an act ----
 
 type Instead = { readonly title: string; readonly description: string | null };
-type WordsExpunged = Outcome<StandingWordsExpunged, ActUnknown | FieldsRefused | NothingToExpunge | Barred>;
+type WordsExpunged = Outcome<
+  StandingWordsExpunged,
+  ActUnknown | FieldsRefused | NothingToExpunge | Barred,
+  OffendingItems
+>;
 
 /** What an act says with its title and description replaced, or what it says now where nothing would change; or what is
  *  wrong with the two. */
