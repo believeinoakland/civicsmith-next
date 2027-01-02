@@ -1,0 +1,15 @@
+docs/engineering/slices/SUMMARY.md, line numbers as on main 59dbb3d0aa. S itself changed nothing there. Find each by its words. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1426's summary.txt adds to line 48 behind "a run over a project sees only that one.", which touches nothing here; P1's and P2's change neither line.
+
+1. Line 103, "A member who is handed material in confidence, ..."
+   After:  "may limit the material itself to named projects, not only hide who gave it."
+   add:    " Only who has joined one of those projects sees it then, and an administrator or the founder no sooner than anybody else *(a session's reading)*. What a member wrote of it in a project's own work stays for whoever reads that work."
+
+2. Line 48, "**The assistant.**"
+   Old:    "Why it suggested something may tell of anything that it had read by then, so only a member who may see all of that reads it. Anyone else reads "No explanation is shown.", as where it gave none *(a session's reading)*. Where its words are the suggestion itself, such as a drafted account of a case, anyone else isn't told that there is one *(a session's reading)*. Words that a member took up as proposed are theirs from then on *(a session's reading)*."
+   New:    "What it suggested may tell of anything that it had read by then, so only a member who may see all of that is told that there is a suggestion. To anyone else it is as if none was made, and no page says that one was left out. Once a member takes it up everybody sees it; where a reason of the assistant's is kept from them they read "No explanation is shown.", as where it gave none. A sentence that it pointed out in a letter or a case is told to whoever may see the text, without why, since an answer is waited for there. A place that it flagged to be covered isn't, so a detail may be missed *(a session's readings)*. Words that a member took up as proposed are theirs from then on *(a session's reading)*."
+
+3. Same line, only if open.md, 1 isn't mended.
+   After:  "It may be proposed where somebody turned it down in another copy that the member at work may not see, since a refusal would give that copy away"
+   add:    ", and where the assistant isn't told that it was turned down"
+
+Lines 12, 34 and 52, on who reads a project's work, wait for T.

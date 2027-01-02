@@ -1,0 +1,13 @@
+jgrw4q  rule · settled   Content is team-wide; a project holds the content that bears on its objective by reference
+  in: The work › Content and extraction › Content: the unit the record points at › What content is
+  | The record is global and a project is a focus on it. Content is team-wide. A project holds the content that bears on its objective by reference, never by copy. The fence stays: a hidden project's interest in a passage is not disclosed. Focus decides what is shown first; confidentiality decides what may be seen at all.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → fycvfs A project's interest in material is a property of the project
+  see → 47j3vc Projects as a focus on the record
+  see ← emc1p6 A project holds its selection of what bears on its objective by reference, never by copy
+  see ← kgdkx4 The corpus: captures, their text and the text index, team-wide and append-only
+  group x6yftd What content is:  What content is, what it belongs to, what points at it, and the forms it does not take.
+  last change: cx989gybg 2026-12-18 (delegated) Population wave 2: spec 04 (content), What it is, Why it matters, rules 1-5 and 83, into The work › Content and extraction

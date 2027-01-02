@@ -1,0 +1,11 @@
+2x4bv8  design · settled   Why the evidence is shared and the thinking is not
+  in: Common ground › The record › Sight, confidentiality and the fence › The shared evidence and a project's thinking
+  why: Hiding the evidence would break the record; hiding the looking protects the project.
+  | A capture, a passage or a reading produced inside a hidden project stays in the shared record and in every count of it. What is withheld from outsiders is the fact that the project looked: the attribution, the project's references and anything that would let a member infer the project from a number or a gap.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  meets → 5cnh6y A hidden project's run output keeps its bytes shared and its attribution withheld
+  meets → wtjztg The evidence stays shared, with named exceptions
+  because ← 3b8zze A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  group cn14h7 The shared evidence and a project's thinking: Compartmenting the evidence would fracture the thing the record exists to be. The record is global and a project is a focus on it: the evidence stays shared, and what a project fences is its thinking.
+  last change: crcfxw32w 2026-12-18 (delegated) Population wave 1: spec 01, The shared evidence and a project's thinking, into 4v51mg

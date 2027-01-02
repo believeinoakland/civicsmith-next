@@ -1,5 +1,6 @@
 # Arch #47's drafts (2 January 2027)
 Older ones: scratch/arch46/README.md on this same branch.
+- fs/: folds, ruling, index, summary, close, open of S (item 1434), by claude/sm-b35-s 43f1b0c2e1 (Arch #48); at-landing.md first. Three flaws go back to Port B: open.md, 1 to 3; the two switches at the head of mks.py go by whether they are mended.
 - fp2/: folds, ruling, index, summary, close, open of P2 (item 1430), by claude/br-p2-joint 354acd3c97, with item 1431 folded as it will be built; at-landing.md first. Stands on the texts after 1418's, P1's and f1411's folds. Two flaws of words of weight 3 go back to Port, and the description isn't at item 1431 yet: open.md, 1, 2 and 4.
 - fp1/: folds, ruling, index, summary, close, open of P1 with 1409's email half (item 1428), by 8fb5a4af8f; at-landing.md first. Order: f1418's folds, P1's merge and folds, then f1411's 1 to 5, whose drafts take into-1411.json first. One thing goes back to Port: open.md, 8.
 - f1418/: folds, ruling, index, summary, close, open of item 1418 by f7d9384b97; the flaws of open.md were given to Port B to mend before the suites, so adjust to the head that lands. Fold after 1399's.

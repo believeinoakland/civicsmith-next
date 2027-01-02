@@ -1,0 +1,21 @@
+sywts2  rule · settled   The machine may suggest that a held capture bears on a member's work, only under six guards
+  in: The work › Intake and capture › Release, set-aside and redaction › Captures still held, and the list members work from
+  why: Captures still held are many and easily forgotten; a suggestion helps only while it supports and never pushes.
+  | The machine may suggest that a held capture bears on a member's work, only under six guards:
+  | 
+  | - It appears where the member already works, never as a notification, for example one quiet line on a question's page that a click opens. The one exception is the notice to whoever holds material limited to some projects, of another project's question that it bears on, whether an AI or the names in it show that.
+  | - It is labeled machine work and states its reason; linking or releasing stays the member's act.
+  | - A dismissal is remembered: the same capture is not suggested for the same question again unless something new connects them.
+  | - It never appears during a heavy act, such as the publication ceremony or a signing dialog.
+  | - A member may turn it off for themselves.
+  | - How often its suggestions are accepted is measured.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → q0wdm6 The workflow never nags and never second-guesses a member
+  see → 1zj258 Captures still held are listed per member and per project, each with its age, and never notified
+  see → 173kb6 Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+  meets ← 12mkqr Suggestions set aside in a project
+  group rnb7d1 Captures still held, and the list members work from:  The list of captures still held, what a member may do from it, and a set-aside that another member's question depends on.
+  last change: c5dk4d3bb 2026-12-29 (delegated) Harvest map §6 item 1161 (Bob, 29 December 2026, in chat, on qt7s6ad5c): an AI looks by itself through members' private documents for what bears on another project's question, as a fourth exception, and for everybody else it goes by names. Whose account pays, and what is read, are the session's readings, for him to overturn.

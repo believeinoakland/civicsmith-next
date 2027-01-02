@@ -1,0 +1,11 @@
+jxjkb9  rule · settled   A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+  in: The work › Intake and capture › Release, set-aside and redaction › Redaction and expunging
+  | A machine may flag candidates for redaction. Carrying it out and approving it are a member's acts. A machine names a hidden field of the file only by a name that the file formats themselves give such a field; a member may name any.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → gsqe8q The machine looks; the member concludes
+  see ← grd3vj The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  group veadnc Redaction and expunging:  How a redaction is made and the original kept, and who acts when material that may not be held is discovered.
+  last change: c33kw7yfz 2026-12-31 (delegated) Harvest map §6 item 1339 (31 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): the form a person reads of a place, and the name of a hidden field that a machine flags, as built in pull request 1397.

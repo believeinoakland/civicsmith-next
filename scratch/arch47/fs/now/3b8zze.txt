@@ -1,0 +1,17 @@
+3b8zze  rule · settled   A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  in: The work › Understanding › The discovery loop
+  why: No member has asked it yet, and its words would tell what the project is about.
+  | What a run over a hidden project surfaces is that project's thinking until a member acts. A question surfaced there, and an account of support suggested there, are seen only by those who see the project. A member opens the question to the team by one act, which says that it is for good and asks for a reason. A question a member asks is the team's from the moment it is asked, save one asked in their own private matter.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  because → 5cnh6y A hidden project's run output keeps its bytes shared and its attribution withheld
+  because → 2x4bv8 Why the evidence is shared and the thinking is not
+  see → m9mq7p A question asked in a member's own private matter stays there until the member makes it a team question
+  see → wtjztg The evidence stays shared, with named exceptions
+  implements ← d4ccd6 `slice/citing`: what members do with a question's evidence
+  implements ← hsvq7f `slice/question-keeping`: questions as they are held, and the one way to write them
+  implements ← qkztj2 `slice/question-reading`: what a question is worth, and what a member reads of it
+  group cgw0sz The discovery loop:  How a finding nobody asked for reaches a member as a proposal, and how machine-surfaced questions are kept and shown. The machine may point; members decide what to pursue.
+  last change: cyp4z214j 2026-12-22 (delegated) Questions: a published finding after reopening, and what the assistant surfaces in a hidden project's run. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 340.

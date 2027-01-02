@@ -1,0 +1,79 @@
+{
+ "reason": "Harvest map §6 item 1434: administrators and the founder see a paper limited to a project only once they have joined that project, as built in the pull request of that item. A session's reading of Bob's items 310 and 1425, for him to overturn; he didn't say it in so many words. Technical readings of sessions under Bob's delegation; nothing else of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1434",
+ "owes": {
+  "72kdx3": [],
+  "cpep47": [],
+  "xchknf": [],
+  "6jk15z": [],
+  "y0cd3w": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "72kdx3",
+   "body": "A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. Whoever limits it has joined each project that they name, but that what is taken from material limited to several may be limited to all of those. Administrators and the founder are not among the members of a project that they haven't joined, hidden or not, and there is no way round it: they see the material once they have joined, like anybody else. (Not built yet: a project's own work that quotes such material, or names it, is read by whoever reads that project's work.) They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: \"Something outside those projects may rest on this.\" It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back, except that material opened to the team may be limited again, on the terms above. The limited redacted copies made from it that they hold go along when it is shared. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.",
+   "note": "Administrators and the founder could read such material of every discoverable project. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "72kdx3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "cpep47",
+   "body": "Administrators and the founder see every discoverable project in full, with its participant lists, but for what a member limited to it in confidence: that they see only once they have joined. Its page tells them so, of every such project alike.",
+   "note": "\"In full\" gave them what was confided to the project's members alone. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "cpep47",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "link",
+   "src": "cpep47",
+   "rel": "see",
+   "dst": "72kdx3"
+  },
+  {
+   "op": "edit",
+   "key": "xchknf",
+   "body": "A member's position in a project is uninvited, invited, joined or owner.\n\n| Position | Sees | May do |\n|---|---|---|\n| Uninvited, hidden project | Nothing. Every answer is as for a project that does not exist | Nothing |\n| Uninvited, discoverable project | Existence and name, in the directory | Ask to join |\n| Invited, not joined | The skeleton | View; join |\n| Joined | Everything, subject to capabilities | Work; fork; ask to leave |\n| Owner | Everything | Invite, remove, set sight, deactivate, vote on owners, answer requests, publish |\n| Administrator, not added | A discoverable project in full, but for what is limited to it in confidence; of a hidden one, its existence, name and owners | Nothing, except adding one owner when every owner is inactive |",
+   "note": "The table said the same. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "xchknf",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "6jk15z",
+   "body": "A task goes to an active owner of a project the document bears on, in this order: the document itself when it is a project; else the project the document is filed in; else the first project that cites it; else a project that the document is limited to. Failing that it goes to an administrator, within the limits on the administrator fallback, and with none it is unassigned. The fallback taken is named on the task so that it can be audited. The owner role is the one that receives tasks; a project has no separate manager. A task is a record of the team; the project it names is its focus, and who may see it follows the rule that no answer about tasks names a document the viewer may not see.",
+   "note": "An administrator who hasn't joined may not see a limited document, so an owner of a project that it is limited to is asked before. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "6jk15z",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "y0cd3w",
+   "body": "An undetermined authority raises a task. The task is a team-scoped record that may name a project as its focus. Where it names one, the task goes to that project's owners; where it names none, or the project has no owner, to an owner of another project that the document bears on, one that it is limited to last, and else to a team administrator who may see the document. Who may see the task follows the rule for a hidden project's thinking. The assignee may forward it to the member best placed to attest. What a member says they made or got in person raises none.",
+   "note": "It named the project of the task alone, and then any administrator. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "y0cd3w",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  }
+ ]
+}

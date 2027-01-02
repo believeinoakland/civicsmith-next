@@ -1,0 +1,12 @@
+y0cd3w  rule · settled   An undetermined authority raises a task
+  in: Common ground › The record › Evidence and provenance › The authority of a captured document
+  why: Someone placed to attest must be asked.
+  | An undetermined authority raises a task. The task is a team-scoped record that may name a project as its focus. Where it names one, the task goes to that project's owners; where it names none, or the project has no owner, to a team administrator. Who may see the task follows the rule for a hidden project's thinking. The assignee may forward it to the member best placed to attest. What a member says they made or got in person raises none.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → ew9bb8 Participation scopes a project's thinking
+  see ← q9dbj2 A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
+  see ← 6jk15z A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
+  see ← 3afc4f The task inbox
+  group vqqsxs The authority of a captured document: Publishing that we do not know who issued a document, and when we recorded that, is honest. Who served a capture's bytes and who issued the document, how each is recorded, and what an undetermined authority sets in motion.
+  last change: cpxrpvr1w 2027-01-01 (delegated) Harvest map §6 item 1392: who reads a match made before a paper was added; a day that a later look didn't find in its paper; what a member made themself asks nobody who issued it; and an act that did nothing has no receipt, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

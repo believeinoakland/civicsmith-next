@@ -1,0 +1,19 @@
+xchknf  design · settled   A member's position in a project
+  in: Common ground › The parties › Projects as a focus on the record › Participation
+  why: One table states what every position sees and may do.
+  | A member's position in a project is uninvited, invited, joined or owner.
+  | 
+  | | Position | Sees | May do |
+  | |---|---|---|
+  | | Uninvited, hidden project | Nothing. Every answer is as for a project that does not exist | Nothing |
+  | | Uninvited, discoverable project | Existence and name, in the directory | Ask to join |
+  | | Invited, not joined | The skeleton | View; join |
+  | | Joined | Everything, subject to capabilities | Work; fork; ask to leave |
+  | | Owner | Everything | Invite, remove, set sight, deactivate, vote on owners, answer requests, publish |
+  | | Administrator, not added | A discoverable project in full; of a hidden one, its existence, name and owners | Nothing, except adding one owner when every owner is inactive |
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  meets → a1sssq An invited member sees the skeleton; a joined one works
+  meets → 9vkpjy Every act on a project checks the actor's own position
+  group dfxpbn Participation: A project scopes the team's thinking before publication, which is the material with strategic and tactical value. How a member comes into a project, what each position sees and may do, and the check every act makes.
+  last change: cx55t1188 2026-12-18 (delegated) Population wave 1: spec 01, Participation, into 47j3vc

@@ -1,0 +1,11 @@
+6jk15z  rule · settled   A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
+  in: The work › Operations and scheduling › The task inbox › Routing a task, and acting on it
+  | A task goes to an active owner of a project the document bears on, in this order: the document itself when it is a project; else the project the document is filed in; else the first project that cites it. Failing that it goes to an administrator, within the limits on the administrator fallback, and with none it is unassigned. The fallback taken is named on the task so that it can be audited. The owner role is the one that receives tasks; a project has no separate manager. A task is a record of the team; the project it names is its focus, and who may see it follows the rule that no answer about tasks names a document the viewer may not see.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → y0cd3w An undetermined authority raises a task
+  see ← vy4vc6 What takes the place of "filed in" when a task is routed
+  group y0n2t5 Routing a task, and acting on it:  To whom a task goes, who may forward, decide or resolve it, what an answer about tasks may reveal, and why a task is never dropped or decided by a machine.
+  last change: cj7bet4n8 2026-12-19 (delegated) Bob's answer to the challenge on how a task's project is chosen, as recommended (harvest map §6 item 115).

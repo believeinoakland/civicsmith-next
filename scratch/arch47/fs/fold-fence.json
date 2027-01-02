@@ -1,0 +1,163 @@
+{
+ "reason": "Harvest map §6 item 1434: what an AI makes is told only to whoever may see all that it had read, that it was made at all included, as built in the pull request of that item. Reading 5 of item 1423, a session's and for Bob to overturn. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1434",
+ "owes": {
+  "@fence": [
+   {
+    "package": "slice/run-kinds",
+    "asks": "Have a member's own notes be a sort of what a run is known to have read, before any AI is given one."
+   },
+   {
+    "package": "slice/assistant",
+    "asks": "Say on a run that only its member can see what it made, where it rests on what others may not see, and say it again before they take a proposal up."
+   }
+  ],
+  "3b8zze": [],
+  "gkb9v6": [],
+  "jxjkb9": [],
+  "2x4bv8": [],
+  "jgrw4q": [],
+  "sywts2": [
+   {
+    "package": "intake/review",
+    "asks": "Count a dismissed suggestion of the pair against a new one also where the run that suggests isn't told of it, as one of a project it sees was counted before."
+   }
+  ],
+  "y3drm9": [
+   {
+    "package": "substrate/ties",
+    "asks": "Refuse a placement that a member set aside also where the run that proposes isn't told of it, as one of its own project or of none was refused before."
+   }
+  ]
+ },
+ "ops": [
+  {
+   "op": "add",
+   "ref": "fence",
+   "parent": "12hc13",
+   "kind": "rule",
+   "standing": "settled",
+   "title": "What an AI makes is shown only to whoever may see all that it rests on",
+   "body": "An answer, a proposal, a draft, a notice or a count that an AI's work brings about is told to a member only where they may see everything that the AI had read by then. An answer is told without what they may not see, and says that something was left out.\n\nA proposal is kept back whole: that there is one, its kind and the papers that it cites are told to nobody from whom something that its run had read is kept. To them it is as one never made, in every list, count, page and search, and in every act: it doesn't stand in their way, and nothing says that it is there. Once a member takes it up it is theirs, and everybody who may see what it names is told of it, without what is still the AI's own words. Whoever set one aside goes on seeing it among those.\n\nWhat is gone for everybody, as a document removed for good, takes the AI's words with it and hides no proposal from whoever could see it as it went. Where nothing tells any more who could, as after a purge, or of a row or a question that is gone, only the member whose run it was goes on being told of the proposal.\n\nThree things are told more widely:\n\n- That an AI pointed out a sentence of a letter, or flagged one of a case's account, is told to whoever may see the text, with the sentence and, of a letter, what for. Why is left out, and nothing tells them that a reason is kept. An approval or a publication waits there for an answer, and silence would read as if nothing was found. Of a run over a hidden project nobody outside that project is told even this.\n- A passage that an AI marked is everybody's once a member used it.\n- That two things of the record conflict rests on these two alone, so whoever sees both is told. Which difference an AI suggests between them is a proposal like any other.\n\nNot built yet: a member's own notes are no sort of what a run is known to have read, so no AI is given any; and a run doesn't say that only its member can see what it made.",
+   "why": "An AI that reads more must not tell a member what they may not see.",
+   "note": "The rule stood only in parts, for an AI's words and for a run over a hidden project. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "@fence",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1423"
+  },
+  {
+   "op": "source",
+   "key": "@fence",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "link",
+   "src": "@fence",
+   "rel": "see",
+   "dst": "gkb9v6",
+   "note": "It is the same rule for a check's result."
+  },
+  {
+   "op": "link",
+   "src": "@fence",
+   "rel": "see",
+   "dst": "5cnh6y",
+   "note": "It says what a hidden project's run keeps back."
+  },
+  {
+   "op": "link",
+   "src": "@fence",
+   "rel": "see",
+   "dst": "b386fv",
+   "note": "It says what taking up and setting aside do."
+  },
+  {
+   "op": "edit",
+   "key": "3b8zze",
+   "body": "What a run over a hidden project surfaces is that project's thinking until a member acts. A question surfaced there, and an account of support suggested there, are seen only by those who see the project. So it is with what a run over anything else surfaces after it had read such a project's work, or material limited to some projects: only those who may see all of that see it. A member opens the question to the team by one act, which says that it is for good and asks for a reason. A question a member asks is the team's from the moment it is asked, save one asked in their own private matter.",
+   "note": "What a run over a question or the record raised after it read such work was held back by its words alone, which the entry didn't say. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "3b8zze",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "gkb9v6",
+   "body": "A check's or detector's result is answered only to a viewer who may see every input it cites. But that an AI pointed out a sentence of a letter, or flagged one of a case's account, is told to whoever may see the text, with the sentence and, of a letter, what for, and without why, since an approval or a publication waits for it. Nothing tells them that a reason is kept.\n\nWhat tells two payments apart for a detector counts among these, such as the events that they are tied to: who doesn't see that isn't shown the result, nor told that one is withheld. (Not built yet: where only words kept inside the team tell them apart, the assistant is shown the result.)",
+   "note": "The text said more than is so: a check that waits for an answer is told without why to whoever may see the text. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "gkb9v6",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "jxjkb9",
+   "body": "A machine may flag candidates for redaction. Carrying it out and approving it are a member's acts. A machine names a hidden field of the file only by a name that the file formats themselves give such a field; a member may name any. Whoever may not see all that its run had read isn't told that it flagged a place. What a member does with a place, covering it or passing it over, ends every flag on it, one that they aren't told of too.",
+   "note": "It said nothing of who is told of a flagged place. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "jxjkb9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "2x4bv8",
+   "body": "A capture, a passage or a reading produced inside a hidden project stays in the shared record and in every count of it, but for a passage that an AI marked and no member has used yet: it is told, and counted, only to whoever may see all that its run had read. What is withheld from outsiders is the fact that the project looked: the attribution, the project's references and anything that would let a member infer the project from a number or a gap.",
+   "note": "A passage that an AI marked told everybody what it had looked at, though it may have read what they may not see. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "2x4bv8",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "jgrw4q",
+   "body": "The record is global and a project is a focus on it. Content is team-wide, but for a passage that an AI marked and no member has used yet: it is told, and counted, only to whoever may see all that its run had read. Where several runs marked it, all that one of them had read is enough. It is the team's for good once a member marks, cites or attests its place, and it stays labeled as the AI's. Whoever has its address can open it all along. One marked before it was kept which run did is told to everybody. A project holds the content that bears on its objective by reference, never by copy. The fence stays: a hidden project's interest in a passage is not disclosed. Focus decides what is shown first; confidentiality decides what may be seen at all.",
+   "note": "The same, with what makes such a passage the team's. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "jgrw4q",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "sywts2",
+   "body": "The machine may suggest that a held capture bears on a member's work, only under six guards:\n\n- It appears where the member already works, never as a notification, for example one quiet line on a question's page that a click opens. The one exception is the notice to whoever holds material limited to some projects, of another project's question that it bears on, whether an AI or the names in it show that.\n- It is labeled machine work and states its reason; linking or releasing stays the member's act.\n- A dismissal is remembered: the same capture is not suggested for the same question again unless something new connects them. (Not built yet: a run that may not be told of the suggestion that was dismissed can make it again.)\n- It never appears during a heavy act, such as the publication ceremony or a signing dialog.\n- A member may turn it off for themselves.\n- How often its suggestions are accepted is measured.",
+   "note": "A suggestion is told by all that its run had read now, and a dismissal is remembered only where the next run is told of it. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "sywts2",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  },
+  {
+   "op": "edit",
+   "key": "y3drm9",
+   "body": "How a package asks for work it needs done that returns a proposal, which a member or the assistant may do, without importing the assistant: looking above all (finding, pursuing, extracting, checking). A package declares a kind of work it asks for: what is asked and the shape of what comes back. It routes only work a package asks for; a member asking the assistant, or having it draft or transcribe, from the interface does not pass through it. Routes register. The member route is `ui/feed`'s and is always present: it keeps each request with whose it is. The assistant registers its route when a team enables it. Packages declare which ops look or propose and which are authored, and do not test identity themselves. An assistant's result is a proposal, and the op that receives it decides whether it enters the record; a member's authored act is never routed. The accepting act has one shape, which work defines with the rule on a member's own words: each package that receives a kind of proposal offers its own accepting act in that shape, writes in its own scope, and records how the proposal was taken up. Edge cases are settled when its contract and the assistant's are written. Setting a proposal aside has one shape too, and one set aside is taken up later by the same accepting act. What is proposed again is a new proposal. A placement in a theme that a member set aside is proposed there again only where the theme's test or the document has changed since: the test, when its words have; the document, when the project holds a newer version whose content differs, or when its text was read anew and differs. A member may take it up, or make it, at any time. (Not built yet: a run that may not be told of the placement that was set aside can propose it again.) Where nothing tells whether the document's text has changed, the placement isn't proposed there again. One set aside in another document of the same text counts too, but not where whoever proposes may not see that document.",
+   "note": "The same of a placement in a theme, against Bob's answer of item 1237. (item 1434)"
+  },
+  {
+   "op": "source",
+   "key": "y3drm9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1434"
+  }
+ ]
+}

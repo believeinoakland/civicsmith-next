@@ -1,0 +1,8 @@
+cpep47  rule · settled   Administrators and the founder see every discoverable project in full
+  in: Common ground › The parties › Projects as a focus on the record › What administrators see of a project
+  why: Custodial sight of what the team has chosen to make discoverable.
+  | Administrators and the founder see every discoverable project in full, with its participant lists.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  group dr7x6p What administrators see of a project: The custodial role needs enough sight to place a legal hold or act on a complaint, and no more. The custodial sight administrators and the founder have of projects, and what stays closed to them.
+  last change: c5scxe66r 2026-12-18 (delegated) Population wave 1: spec 01, What administrators see of a project, into 47j3vc

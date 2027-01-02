@@ -1,0 +1,13 @@
+gkb9v6  rule · settled   A check's or detector's result is answered only to a viewer who may see every input it cites
+  in: The dimensions › Money › One source, and a grade in two parts
+  | A check's or detector's result is answered only to a viewer who may see every input it cites.
+  | 
+  | What tells two payments apart for a detector counts among these, such as the events that they are tied to: who doesn't see that isn't shown the result, nor told that one is withheld. (Not built yet: where only words kept inside the team tell them apart, the assistant is shown the result.)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → jkjtqp A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  group 2hfscx One source, and a grade in two parts:  What a money fact rests on (exactly one source, never a calculation and never a hypothesis), whom it is shown to, and its grade in two parts. A money fact's basis, in the shared rule that every fact carries its basis, is its one source.
+  last change: c2rh878wp 2027-01-02 (delegated) Harvest map §6 item 1418: which figures and days that weren't found in the words cited are told as such, what tells no order of two events, and to whom a detector's result is shown, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.
