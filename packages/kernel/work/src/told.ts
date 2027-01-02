@@ -1,5 +1,5 @@
-// Telling a machine's proposal: its free words, and why another member set it aside, only to a call that may see all that
-// the run which proposed it had read by then.
+// Telling a machine's proposal: that there is one, its free words, and why another member set it aside, only to a call
+// that may see all that the run which proposed it had read by then.
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -86,9 +86,17 @@ export function proposalsTold(
   const kernel = Hold.of(hold);
   let seen: ReturnType<RunReads["seen"]> | null = null;
   return ({ by, machine, at: made }, held, taken = null) => {
-    if (!machine || free.whole.length + free.beside.length === 0) return held;
+    if (!machine) return held;
     seen ??= kernel.readsSeen(ctx);
-    if (seen({ by, at: made })) return held;
+    const reads = seen({ by, at: made });
+    if (reads === true) return held;
+    // Nothing is kept from the system's own calls: to them `false` says only that nothing is known of the run, and a job
+    // that goes over what is open would else lose it. An open proposal is told to nobody else from whom something is kept.
+    // Whoever set it aside was told it once, and its going would tell them that something is hidden.
+    const isKept = reads === false && ctx.class !== "scheduler";
+    const isAnybodys = taken !== null || held.aside?.by === ctx.caller;
+    if (isKept && !isAnybodys) return null;
+    if (free.whole.length + free.beside.length === 0) return held;
     const proposal = withoutFreeWords(free, held.proposal, taken);
     if (proposal === null) return null;
     const told = { ...held, proposal };

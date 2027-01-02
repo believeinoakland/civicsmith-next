@@ -157,7 +157,7 @@ export class Kernel {
     return [...this.#takers].map(([owner, take]) => ({ owner, take }));
   }
 
-  /** What a call may see of what runs read: nothing, while nobody says. */
+  /** How what runs read stands to a call: as of runs of which nothing is known, while nobody says. */
   readsSeen(ctx: CallContext): ReturnType<RunReads["seen"]> {
     return this.#reads?.seen(ctx) ?? (() => false);
   }
