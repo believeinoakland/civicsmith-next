@@ -139,7 +139,8 @@ export type LawyersFileBytes = {
  *  and those in another part; and the counts for the whole taking, the same in each part, `null` where a file is to say
  *  nothing of them, as a member's own. `stayedOut`: how many things stayed out because they came from a person or may tell
  *  who a source is. `giverUnknown`: how many documents are in although nobody had recorded who gave them. `unread`:
- *  whether rows stayed out that couldn't be read as they are kept. */
+ *  whether rows stayed out that can't be read as they are kept, or that are never given out; the page says that it is one
+ *  or the other. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type LawyersLeft = {
   readonly is: "left";

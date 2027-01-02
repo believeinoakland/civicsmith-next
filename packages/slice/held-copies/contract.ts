@@ -66,7 +66,7 @@
 //
 // | The row | |
 // |---|---|
-// | it can't be read: no package here declares its table, or that one never leaves and isn't among `HELD_COPIES_READS` | stays out, and the file says that there is such a one |
+// | it can't be read, as no package here declares its table; or it is never given out, as that one never leaves and isn't among `HELD_COPIES_READS` | stays out, and the file says that there is one or the other |
 // | its table leaves only locked, as those on sources do | stays out |
 // | the id of a source or of an item of the inbox stands in it, or its removal was of one | stays out |
 // | its removal was of a document that a person gave, or that was made from one; or it names one | stays out, with that one's files |
@@ -539,8 +539,8 @@ export type HeldFileBytes = {
 /** The last entry: of the files that copies of this part name, those too large to be in any and those in another part; one
  *  named and neither given nor told of is no longer held. And the counts, for the whole taking: `stayedOut`, the things
  *  that stayed out; `giverUnknown`, the documents of which it isn't shown that no person gave them, whose rows are in but
- *  for what tells how they came; `unread`, whether a row stayed out that couldn't be read. A member's own file has `null`
- *  in their place. */
+ *  for what tells how they came; `unread`, whether a row stayed out that can't be read or that is never given out (rule:
+ *  what goes in, its first line). A member's own file has `null` in their place. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type HeldLeft = {
   readonly is: "left";

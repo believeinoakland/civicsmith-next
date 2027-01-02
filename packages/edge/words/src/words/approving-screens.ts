@@ -30,8 +30,10 @@ export const APPROVING_SCREEN_WORDS = {
     en: "These were found in what you are about to approve. Whoever gets the letter reads them, and a letter to an office can become a public record there. A machine looked for them, and may have missed one. Each member who approves the letter is asked.",
     protected: true,
   },
+  // The second sentence goes once `app/plane` fills `tableColumns` of `slice/filing-facts`.
   "screen.send.exhibits-unread": {
-    en: "Civicsmith doesn't look through the documents themselves for addresses, phone numbers or email addresses. Read each before you send it along.",
+    en: "Civicsmith doesn't look through the documents themselves for addresses, phone numbers or email addresses. Nor does it look whether a table in one lists people by race, sex, age or the like: don't send such a list unless it was public. Read each before you send it along.",
+    protected: true,
   },
   "screen.send.list-empty": { en: "No value was found under it." },
   "screen.send.list-first": { en: "The first values under it:" },
