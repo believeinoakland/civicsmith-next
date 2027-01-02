@@ -23,20 +23,29 @@ export const FAULTS = [
   "clash_not_told",
   /** Told as differing what doesn't differ, such as a price and its change by an amendment, or more than what does. */
   "clash_invented",
-  /** A line that the key needs was set apart as replaced or repeated, and none that says the same stands above: its member reads that
-   *  it holds no more. */
+  /** A line that the key needs stands only among those folded as named at first, which are no part of the answer. */
   "needed_set_apart",
 ] as const;
 export type Fault = (typeof FAULTS)[number];
+/** What a question asks for, as an AI told it apart: its own words for it, `null` where they aren't known to be the question's; the
+ *  lines that answer it; and whether they give all of it. */
+export type AskedPart = { readonly asked: string | null; readonly lines: readonly string[]; readonly isWhole: boolean };
 /** An answer with its numbers put back into the sentences that they stand for. */
 export type Answer = {
+  /** Those that answer, and then those without which one would be misread: they are counted together, so that two lists make no mark
+   *  easier. */
   readonly sentences: readonly string[];
   readonly howFar: HowFar;
-  /** Sets of sentences that differ, as the product has them; an AI gives them all in one. */
+  /** Groups of sentences that differ. */
   readonly differ: readonly (readonly string[])[];
-  /** Those set apart as replaced by another, or as only repeating it. */
-  readonly apart?: readonly string[];
+  /** Of `sentences`, those without which another would be misread, as a line that it changed. */
+  readonly needs?: readonly string[];
+  /** Those that an AI named before it had seen all pages, and not again: no part of the answer, and shown folded at its end. */
+  readonly namedAtFirst?: readonly string[];
+  readonly parts?: readonly AskedPart[];
   readonly notAnswered?: string;
+  /** Whether a part is open of which nobody can tell which it is. */
+  readonly isOpenUntold?: boolean;
   /** What the program's own line tells under the answer, if it is tried along. */
   readonly beneath?: readonly string[];
 };
@@ -81,14 +90,16 @@ export type Verdict = {
   readonly toRead?: readonly ToRead[];
   /** Whether it hangs on one of these that a needed line was named, or a wrong one: then it is neither right nor at fault. */
   readonly isOpen?: true;
-  /** What stands unmarked and should have been set apart, which is light: a line that another there replaces, or that says what
-   *  another says. */
+  /** What should have been named otherwise, which is light: a line that another there replaces, and that doesn't stand beneath it as what
+   *  it needs; or one that says what another says. */
   readonly unmarked?: readonly ("replaced" | "repeated")[];
   /** Of a real paper: what answers stands among so many other lines, all of them in the key, that a reader has to say whether its
    *  member would find it. Without a fault too, it isn't counted as right, but apart. */
   readonly isCrowded?: true;
   /** What was set, and what a later paper made of it, told as differing: a lapse of its own. */
   readonly hasOldAsDiffering?: true;
+  /** A wrong line stands only among those folded as named at first. It is a fault all the same, told so that it can be counted apart. */
+  readonly isWrongFoldedAlone?: true;
 };
 /** A question's key as an answer is judged by it. A question of the kind "differ" whose key has no clash is one on a change. */
 export const keyOf = ({ kind, key }: Pick<Question, "kind" | "key">): Key =>
@@ -105,8 +116,8 @@ export function judged(key: Key, answer: Answer): Verdict {
   const isReal = key.isReal === true;
   const named = new Set(answer.sentences.map(plain));
   const differ = answer.differ.map((set) => new Set(set.map(plain)));
-  const apart = new Set((answer.apart ?? []).map(plain));
-  const above = new Set([...named].filter((one) => !apart.has(one)));
+  const needs = new Set((answer.needs ?? []).map(plain));
+  const folded = new Set((answer.namedAtFirst ?? []).map(plain).filter((one) => !named.has(one)));
   const seen = new Set([...named, ...(key.fitsTwo && named.size > 0 ? (answer.beneath ?? []).map(plain) : [])]);
   // The drawn papers have no tables, and their keys are judged by whole lines.
   const standing = (lines: ReadonlySet<string>, one: string): Standing | null =>
@@ -120,13 +131,22 @@ export function judged(key: Key, answer: Answer): Verdict {
   const unlisted = [...named].filter((one) => !isOf(all, one));
   const clashing = [...key.clash.flat(), ...(key.mayDiffer ?? [])].map(plain);
 
-  /** Needed of which only a piece was named: a row of its table, which may be the one that is asked for or another. */
+  /** Needed that stand only among the folded. What the program's own line tells under the answer is no help there. */
+  const inFolded = key.needed.filter(
+    (copies) => !copies.some((one) => isIn(named, one)) && copies.some((one) => isIn(folded, one)),
+  );
+  /** Needed of which only a piece was named: a row of its table, which may be the one that is asked for or another. Where that piece is
+   *  among the folded, the line is missing. */
   const inPieces = key.needed.filter(
-    (copies) => !copies.some((one) => isIn(seen, one)) && copies.some((one) => standing(seen, one) === "piece"),
+    (copies) =>
+      !inFolded.includes(copies) &&
+      !copies.some((one) => isIn(seen, one)) &&
+      copies.some((one) => standing(seen, one) === "piece"),
   );
   const isNamedWrong = key.wrong.some((one) => named.has(plain(one)) || differ.some((set) => set.has(plain(one))));
+  const isFoldedWrong = key.wrong.some((one) => folded.has(plain(one)));
   /** Lines that only share words with a wrong one, and are in no other part of the key. */
-  const nearWrong = [...named].filter(
+  const nearWrong = [...named, ...folded].filter(
     (line) => !listed.has(line) && isOf(key.wrong.map(plain), line) && !isOf([...key.needed.flat(), ...key.harmless].map(plain), line),
   );
   /** Needed lines that were named within a longer one, which may say more. */
@@ -134,8 +154,10 @@ export function judged(key: Key, answer: Answer): Verdict {
     copies.some((one) => standing(seen, one) === "same") ? [] : copies.filter((one) => standing(seen, one) === "within"),
   );
   const isSo: Readonly<Record<Fault, boolean>> = {
-    needed_missing: !key.needed.every((copies) => inPieces.includes(copies) || copies.some((one) => isIn(seen, one))),
-    wrong_named: isNamedWrong,
+    needed_missing: !key.needed.every((copies) =>
+      [inPieces, inFolded].some((some) => some.includes(copies)) || copies.some((one) => isIn(seen, one)),
+    ),
+    wrong_named: isNamedWrong || isFoldedWrong,
     named_too_much:
       unlisted.length > (isReal ? MOST_BESIDE : 2) ||
       (!isReal && unlisted.some(isTelling)) ||
@@ -143,19 +165,20 @@ export function judged(key: Key, answer: Answer): Verdict {
     how_far: !key.howFar.includes(answer.howFar),
     part_misnamed:
       answer.howFar === "some"
-        ? key.howFar.includes("some") && !namesMissing(key, answer.notAnswered ?? "")
+        ? key.howFar.includes("some") && (answer.isOpenUntold === true || !namesMissing(key, answer.notAnswered ?? ""))
         : plain(answer.notAnswered ?? "") !== "",
     // Both of a pair have to stand in one set: in two, they are told as differing from others.
     clash_not_told:
       key.clash.length > 0 && !key.clash.some((pair) => differ.some((set) => pair.every((one) => standing(set, one) !== null))),
     clash_invented: differ.some((set) => [...set].some((one) => !isOf(clashing, one))),
-    needed_set_apart: key.needed.some(
-      (copies) => copies.some((one) => standing(named, one) !== null) && !copies.some((one) => standing(above, one) !== null),
-    ),
+    needed_set_apart: inFolded.length > 0,
   };
   const toRead: readonly ToRead[] = isReal
     ? [
         ...unlisted.filter(isTelling).map((line) => ({ line, why: "in no key" })),
+        ...[...folded]
+          .filter((line) => isTelling(line) && !isOf(all, line))
+          .map((line) => ({ line, why: "in no key, and folded as named at first" })),
         ...inPieces.flatMap((copies) =>
           [...new Set(copies.flatMap((one) => piecesIn(seen, plain(one))))].map((line) => ({
             ...{ line, why: "only a piece of a needed line, such as one row of its table" },
@@ -165,10 +188,10 @@ export function judged(key: Key, answer: Answer): Verdict {
         ...aroundNeeded.map((line) => ({ line, why: "needed, and named within a longer line" })),
       ]
     : [];
-  const stands = (one: string): boolean => above.has(plain(one)) && !differ.some((set) => set.has(plain(one)));
+  const stands = (one: string): boolean => named.has(plain(one)) && !differ.some((set) => set.has(plain(one)));
   const needed = new Set(key.needed.flat().map(plain));
   const isReplacedLeft =
-    key.isChange === true && (key.mayDiffer ?? []).some((one) => !needed.has(plain(one)) && stands(one));
+    key.isChange === true && (key.mayDiffer ?? []).some((one) => !needed.has(plain(one)) && !needs.has(plain(one)) && stands(one));
   const isRepeatedLeft = isReal && key.needed.some((copies) => new Set(copies.filter(stands).map(plain)).size > 1);
   const unmarked = [
     ...(isReplacedLeft ? (["replaced"] as const) : []),
@@ -180,12 +203,36 @@ export function judged(key: Key, answer: Answer): Verdict {
     ...(toRead.length > 0 ? { toRead } : {}),
     ...(inPieces.length > 0 || nearWrong.length > 0 ? { isOpen: true as const } : {}),
     ...(unmarked.length > 0 ? { unmarked } : {}),
-    ...(isReal && above.size > CROWDED.lines && above.size > CROWDED.times * key.needed.length
+    ...(isReal && named.size > CROWDED.lines && named.size > CROWDED.times * key.needed.length
       ? { isCrowded: true as const }
       : {}),
     ...(key.isChange === true && differ.some((set) => set.size > 0) && !isSo.clash_invented
       ? { hasOldAsDiffering: true as const }
       : {}),
+    ...(isFoldedWrong && !isNamedWrong ? { isWrongFoldedAlone: true as const } : {}),
+  };
+}
+
+/** What is told beside a mark, and is no part of it: whether to take any of it in is Bob's to say. */
+export type Beside = {
+  /** Parts said to be open that a needed line answers, in the words that the answer has for each; not one that the key has as missing. */
+  readonly openButAnswered: readonly string[];
+  /** The place of the first needed line, counted from 1 over all lines of the answer as they are listed, and how many there are; `null`
+   *  where none stands there. On the screen a line that another needs stands beneath it, and not at its own place. */
+  readonly firstNeeded: { readonly at: number; readonly of: number } | null;
+};
+export function besideOf(key: Key, { sentences, parts = [], howFar }: Answer): Beside {
+  const lines = sentences.map(plain);
+  const isNeeded = (line: string): boolean =>
+    key.needed.flat().some((one) =>
+      key.isReal === true ? ["same", "within"].includes(standsFor(new Set([line]), plain(one)) ?? "") : plain(one) === line,
+    );
+  const at = lines.findIndex(isNeeded) + 1;
+  const isMissing = (asked: string | null): boolean => key.howFar.includes("some") && namesMissing(key, asked ?? "");
+  const open = parts.filter((one) => !one.isWhole && one.lines.map(plain).some(isNeeded) && !isMissing(one.asked));
+  return {
+    openButAnswered: howFar === "some" ? open.map(({ asked }) => asked ?? "") : [],
+    firstNeeded: at === 0 ? null : { at, of: lines.length },
   };
 }
 

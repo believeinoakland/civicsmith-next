@@ -124,10 +124,20 @@ export class Cases extends DurableObject<Env> {
     const wentWith = (went: Omit<Went, "way">, way: Way = "exchange") => ({ run: String(run), went: { ...went, way } });
     let did: Parameters<typeof desk.next>[1] = null;
     let calls = 0;
+    let askedOf: string | null = null;
     for (;;) {
       const order = await desk.next(held(run), did);
       if ("halt" in order) break;
-      const { step, told, asked, tools, answer, soFar } = order;
+      const { step, told, asked, tools, answer, soFar, part: _part, name: _name, ai, ...more } = order;
+      // A reply that was cut may be asked for in another way, as with more room or a lower effort. This sender asks in one way alone: so
+      // it stops there, where the trial would else ask otherwise than the product.
+      askedOf ??= JSON.stringify(ai);
+      const others = [...Object.keys(more), ...(askedOf === JSON.stringify(ai) ? [] : ["ai"])];
+      if (others.length > 0) {
+        await w.done("ann", stopRun, { run });
+        const stopped = `the product asks in a way that this sender doesn't know: ${others.join(", ")}`;
+        return wentWith({ calls, stopped, end: null, shown: null });
+      }
       if (typeof asked !== "string" || tools.length > 0 || answer !== null || soFar.length > 0) {
         await w.done("ann", stopRun, { run });
         return wentWith({ calls, stopped: null, end: null, shown: null }, "old");
@@ -157,7 +167,7 @@ export class Cases extends DurableObject<Env> {
 
 type Turns = readonly SaidBefore[];
 /** The former question and its answer as the panel of `ui/ai` gives them back with the next question: by its own code, so that the
- *  lines stand in the order shown, those set apart last, each with the document that it is quoted of. `null` where no line was shown. */
+ *  lines stand in the order shown, each with the document that it is quoted of. `null` where no line was shown. */
 function turnsOf(run: string, asked: string, shown: unknown): Turns | null {
   const over = { kind: "record", item: null } as const;
   const turn = {
@@ -209,7 +219,7 @@ async function asksOver(
     const admitted = await admitPackageCaller(started.given.ops, credential);
     const tool = tools.find((one) => named(one.op) === op);
     const judged = admitted.ok && tool !== undefined ? gate(admitted.value, describeOp(tool.op as never)) : null;
-    const name = wanted.get(op);
+    const name = wanted.get(String(op));
     if (judged === null || !judged.ok || name === undefined)
       return { ok: false, code: "assistant_gate_refused" as never };
     return JSON.parse(mapped(await look(name, mapped(JSON.stringify(args), ours, theirs)), theirs, ours));

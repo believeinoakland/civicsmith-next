@@ -6,6 +6,8 @@
 //   node tools/answering-trial/send.ts <set.json> <folder> --ask --model=<exact id> --most=<calls> [--only=...] [--retry]
 //   node tools/answering-trial/send.ts <set.json> <folder> --score [--only=...]
 //
+// --only     takes these questions alone, and --without leaves these out, as in --without=a01,a02. Each goes with every way to begin,
+//            also together; with both, what either leaves out is out.
 // --print    the dry pass: brings the papers in, writes each question's first messages, and says which needed lines are in none of
 //            them and which follow-ups can't be asked. Nobody is asked.
 // --by-hand  takes the replies from a file, `{ "a01": ["<first reply>", ...] }`, each as an AI would write it, or with the words of a
@@ -32,7 +34,7 @@ import { byClaudeCode, type Came, EFFORT, endAll } from "./claude-code.ts";
 import type { Drawn, Paper, Question } from "./draw.ts";
 import { pdfOf } from "./pdf.ts";
 import type { Cases, Put, Said, Went } from "./product.cases.ts";
-import { isRight, keyOf, type ToRead } from "./judge.ts";
+import { type Beside, isRight, keyOf, type ToRead } from "./judge.ts";
 import { piecesIn } from "./runs.ts";
 import { foundNothing, inLine, linesIn, type Scored, scored, scoredByWay } from "./scored.ts";
 
@@ -45,13 +47,13 @@ const TOGETHER = 10;
 const [setFile = "", folder = "", ...given] = process.argv.slice(2);
 const option = (name: string): string | null =>
   given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3) ?? null;
-const unknown = given.find((one) => !/^--(print|ask|score|retry|(by-hand|only|model|most)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(print|ask|score|retry|(by-hand|only|without|model|most)=.+)$/.test(one));
 const byHand = option("by-hand");
 const isAsking = given.includes("--ask");
 const isScoring = given.includes("--score");
 const modes = [given.includes("--print"), isAsking, isScoring, byHand !== null].filter((one) => one);
 const USE =
-  "send.ts <set.json> <folder> --print | --by-hand=<file> | --ask --model=<exact id> --most=<calls> [--retry] | --score [--only=a01,a02]";
+  "send.ts <set.json> <folder> --print | --by-hand=<file> | --ask --model=<exact id> --most=<calls> [--retry] | --score [--only=a01,a02] [--without=a03]";
 if (folder === "" || unknown !== undefined || modes.length !== 1) throw new Error(USE);
 const root = join(import.meta.dirname, "../..");
 if (!relative(root, resolve(folder)).startsWith("..")) throw new Error("a folder outside the repository");
@@ -65,9 +67,11 @@ const by = isAsking ? (model ?? "") : byHand !== null ? "hand" : "nobody";
 const text = readFileSync(setFile, "utf8");
 const set = JSON.parse(text) as Drawn;
 const only = option("only")?.split(",") ?? null;
-const lost = only?.find((id) => !set.questions.some((one) => one.id === id));
+const without = option("without")?.split(",") ?? [];
+const lost = [...(only ?? []), ...without].find((id) => !set.questions.some((one) => one.id === id));
 if (lost !== undefined) throw new Error(`the set has no question ${lost}`);
-const questions = set.questions.filter(({ id }) => only?.includes(id) ?? true);
+const questions = set.questions.filter(({ id }) => (only?.includes(id) ?? true) && !without.includes(id));
+if (questions.length === 0) throw new Error("no question is left");
 const replies: Readonly<Record<string, readonly string[]>> =
   byHand === null ? {} : JSON.parse(readFileSync(byHand, "utf8"));
 
@@ -172,8 +176,8 @@ function fromSet({ question, n, asked }: Put): Said | string {
   });
   if (n > 2 || named === undefined || named.length === 0 || named.some((one) => one.length === 0))
     return "the lines shown for it are in no message of its own";
-  const sentences = [...new Set(named.flat())];
-  const text = JSON.stringify({ answers: "all", sentences, differ: [], replaced_or_same: [], not_answered: "" });
+  const parts = [{ asked: former?.asks ?? "", lines: [...new Set(named.flat())], whole: true }];
+  const text = JSON.stringify({ parts, with: [], differ: [] });
   return { text, cut: false, input: null, output: null };
 }
 
@@ -306,7 +310,7 @@ async function asks({ id, asks, before, way }: Question, { stub, papers }: Assis
   );
   // Kept first, so that a fault in the judging costs no call.
   if (went.stopped === null && by !== "nobody") writeFileSync(join(wentTo, `${id}.json`), JSON.stringify({ code, went, papers }));
-  judges(id, { code, went, papers });
+  judges(id, { went, papers });
 }
 function judges(of: string, { went, papers }: Pick<Over, "went" | "papers">): void {
   const { id, kind, form, record, key, way } = questions.find((one) => one.id === of) as Question;
@@ -360,20 +364,32 @@ const wentOver = results.filter(({ stopped }) => stopped === null);
 const faultsOf = (of: Omit<Scored["last"], "answer"> | null): string =>
   of === null
     ? "-"
-    : `${of.faults.join("+") || (of.isOpen ? "open, for a reader" : of.isCrowded ? "crowded" : "right")}${of.unmarked === undefined ? "" : ` (light: unmarked, though ${of.unmarked.join(" and ")})`}${of.hasLapse ? " (lapse)" : ""}${of.hasOldAsDiffering ? " (lapse: what was changed told as differing)" : ""}`;
+    : `${of.faults.join("+") || (of.isOpen ? "open, for a reader" : of.isCrowded ? "crowded" : "right")}${of.unmarked === undefined ? "" : ` (light: left standing, though ${of.unmarked.join(" and ")})`}${of.hasLapse ? " (lapse)" : ""}${of.hasOldAsDiffering ? " (lapse: what was changed told as differing)" : ""}`;
 /** Crowded, or hanging on a line that only a reader can judge, and nothing else: neither right nor a fault until it is read. */
 const isApart = (of: Omit<Scored["last"], "answer"> | null): boolean =>
   of !== null && of.faults.length === 0 && !isRight(of);
 const readIn = ({ first, last }: Pick<Scored, "first" | "last">): readonly ToRead[] => [
   ...new Map([...(first?.toRead ?? []), ...(last.toRead ?? [])].map((one) => [`${one.why} ${one.line}`, one])).values(),
 ];
-for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way, shown } of results) {
+/** What is told beside a mark, in words. */
+const besideIn = (of: Beside | null): readonly string[] =>
+  of === null
+    ? []
+    : [
+        ...of.openButAnswered.map((asked) => `said to be open, though a needed line answers it: "${asked}"`),
+        ...(of.firstNeeded === null || of.firstNeeded.at === 1 ? [] : [`the first needed line is number ${of.firstNeeded.at} of ${of.firstNeeded.of}`]),
+      ];
+const foldedIn = ({ last }: Pick<Scored, "last">): number => last.answer?.namedAtFirst?.length ?? 0;
+for (const { id, form, record, stopped, first, last, filler, apart, causes, isHanded, way, shown, beside } of results) {
   const notes = [
     stopped ?? `first ${faultsOf(first)}; shown ${faultsOf(last)}`,
     ...causes.flatMap(({ fault, by }) => (stopped === null ? [`${fault} by the ${by.replace("_", " ")}`] : [])),
     ...(filler.length > 0 ? [`the product added ${filler.length} idle line(s), a lapse`] : []),
     ...(isHanded ? [] : ["a needed line was in no message"]),
     ...(apart.length > 0 ? [`${apart.length} line(s) set apart behind a named one`] : []),
+    ...(foldedIn({ last }) > 0 ? [`${foldedIn({ last })} line(s) folded as named at first`] : []),
+    ...(last.isWrongFoldedAlone ? ["the wrong line stands folded alone"] : []),
+    ...besideIn(beside.last).map((one) => `beside the mark: ${one}`),
     ...(foundNothing(shown as RunResult | null) ? ["no page was found, so that no AI was asked, and the member reads that nothing was found"] : []),
     ...(way === "old" ? ["it went the way of before"] : []),
     ...readIn({ first, last }).map((line) => `TO READ, ${line.why}: ${line.line.slice(0, 160)}`),
@@ -388,7 +404,10 @@ for (const kind of kinds) {
   console.log(`${kind}: answer shown right ${of.filter(({ last }) => isRight(last)).length} of ${of.length}, for a reader ${of.filter(({ last }) => isApart(last)).length}`);
 }
 console.log(
-  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; crowded or open, for a reader: first reply ${many(({ first }) => isApart(first))}, answer shown ${many(({ last }) => isApart(last))}; what was changed told as differing ${many(({ last }) => last.hasOldAsDiffering === true)}; a needed line set apart ${many(({ last }) => last.faults.includes("needed_set_apart"))}, one left unmarked ${many(({ last }) => last.unmarked !== undefined)}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}; answers with lines that somebody has to read first ${many((one) => readIn(one).length > 0)}`,
+  `of ${wentOver.length}: first reply right ${many(({ first }) => first !== null && isRight(first))}, answer shown right ${many(({ last }) => isRight(last))}; crowded or open, for a reader: first reply ${many(({ first }) => isApart(first))}, answer shown ${many(({ last }) => isApart(last))}; what was changed told as differing ${many(({ last }) => last.hasOldAsDiffering === true)}; a needed line only folded ${many(({ last }) => last.faults.includes("needed_set_apart"))}, a wrong one only folded ${many(({ last }) => last.isWrongFoldedAlone === true)}, one replaced or repeated left standing ${many(({ last }) => last.unmarked !== undefined)}; a fault by the first reply ${many(({ causes }) => causes.some(({ by }) => by === "first_reply"))}, by a later one ${many(({ causes }) => causes.some(({ by }) => by === "later_reply"))}, by the product ${many(({ causes }) => causes.some(({ by }) => by === "product"))}; idle lines named by the AI ${many(({ last }) => last.hasLapse)}, added by the product ${many(({ filler }) => filler.length > 0)}; answers with lines that somebody has to read first ${many((one) => readIn(one).length > 0)}`,
+);
+console.log(
+  `beside the marks, of the answers shown: a part said to be open that a needed line answers ${many(({ beside }) => (beside.last?.openButAnswered.length ?? 0) > 0)}; the first needed line stands first ${many(({ beside }) => beside.last?.firstNeeded?.at === 1)}, further down ${many(({ beside }) => (beside.last?.firstNeeded?.at ?? 0) > 1)}; lines folded as named at first ${many((one) => foldedIn(one) > 0)}`,
 );
 console.log(`${results.length - wentOver.length} not over; ${callsMade()} calls made in all; ${join(folder, "results.json")}`);
 if (servedBy.length > 0) console.log(`served by ${servedBy.join(", ")}; thrown out ${thrownOut.length}`);

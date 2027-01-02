@@ -2,7 +2,7 @@
 import { sentencesIn } from "../../packages/found/ai-jobs/src/sentences.ts";
 import type { RunResult } from "../../packages/slice/answer-check/contract.ts";
 import type { Key, Way } from "./draw.ts";
-import { type Answer, type Fault, isTelling, judged, type ToRead, type Verdict } from "./judge.ts";
+import { type Answer, type AskedPart, type Beside, besideOf, type Fault, isTelling, judged, type ToRead, type Verdict } from "./judge.ts";
 import { standsFor } from "./runs.ts";
 
 /** `wrong_way`: a request was asked as a question for the lines of papers, or a question went the way of before. */
@@ -24,6 +24,8 @@ export type Scored = {
   /** Lines that stand below a named one, set apart from it as what comes next in its paper (item 1415): no part of the answer. */
   readonly apart: readonly string[];
   readonly causes: readonly { readonly fault: Told; readonly by: Cause }[];
+  /** Told beside the marks of the first reply and of the answer shown, and in neither. */
+  readonly beside: { readonly first: Beside | null; readonly last: Beside | null };
 };
 
 export const inLine = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -31,13 +33,17 @@ export const inLine = (text: string): string => text.replace(/\s+/g, " ").trim()
 export const linesIn = (asked: string): ReadonlyMap<string, string> =>
   new Map([...asked.matchAll(/^(P\d+\.\d+) (.+)$/gm)].map(([, at = "", line = ""]) => [at, inLine(line)] as const));
 
+const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+const fieldsIn = (value: unknown): { readonly [name: string]: unknown } =>
+  typeof value === "object" && value !== null ? (value as { readonly [name: string]: unknown }) : {};
 /** The answer within a reply, however deep it stands; `null` where there is none. */
 function answerIn(value: unknown): { readonly [name: string]: unknown } | null {
   if (typeof value !== "object" || value === null) return null;
-  if ("answers" in value) return value as { readonly [name: string]: unknown };
+  if ("parts" in value && Array.isArray(value.parts)) return value as { readonly [name: string]: unknown };
   return Object.values(value).reduce<ReturnType<typeof answerIn>>((found, one) => found ?? answerIn(one), null);
 }
-/** A reply as it came, before the product reads, mends or sends back anything; `null` where it holds no such answer. */
+/** A reply as it came, before the product reads, mends or sends back anything; `null` where it holds no such answer, as one cut before
+ *  its end. How far it goes is worked out of its parts, as the product does it; one said to be whole without a line is open. */
 export function repliedIn(text: string, asked: string): Answer | null {
   const lines = linesIn(asked);
   // A number that no line has stays as it is, and is in no key.
@@ -45,13 +51,21 @@ export function repliedIn(text: string, asked: string): Answer | null {
     Array.isArray(all) ? all.map((at) => lines.get(String(at)) ?? String(at)) : [];
   try {
     const said = answerIn(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
-    const howFar = (["all", "some", "none"] as const).find((one) => one === said?.answers);
-    if (said === null || howFar === undefined || !Array.isArray(said.sentences)) return null;
+    const parts = listOf(said?.parts).map((one): AskedPart => {
+      const { asked, lines: its, whole } = fieldsIn(one);
+      return { asked: inLine(String(asked ?? "")), lines: named(its), isWhole: whole === true && named(its).length > 0 };
+    });
+    if (said === null || parts.length === 0) return null;
+    const howFar = parts.every((one) => one.lines.length === 0) ? "none" : parts.every((one) => one.isWhole) ? "all" : "some";
+    const open = howFar === "some" ? parts.filter((one) => !one.isWhole).map(({ asked }) => asked ?? "") : [];
+    const needs = listOf(said.with).flatMap((one) => named(fieldsIn(one).needs));
+    // Numbers that stand in no group of their own are one group.
+    const differ = listOf(said.differ);
+    const groups = [...differ.filter(Array.isArray), differ.filter((one) => !Array.isArray(one))];
     return {
-      ...{ sentences: named(said.sentences), howFar },
-      differ: [named(said.differ)].filter((set) => set.length > 0),
-      apart: named(said.replaced_or_same),
-      notAnswered: String(said.not_answered ?? ""),
+      ...{ sentences: [...new Set([...parts.flatMap((one) => one.lines), ...needs])], howFar, parts, needs },
+      differ: groups.map(named).filter((set) => set.length > 0),
+      ...{ notAnswered: open.join(" ... "), isOpenUntold: open.includes("") },
     };
   } catch {
     return null;
@@ -77,10 +91,11 @@ const endsIn = (notes: readonly { readonly at: number }[]): ReadonlyMap<number, 
   );
 /** The answer as its member is shown it, and the lines in it that no AI named: a sentence that the program shows together with the
  *  next one is the two lines that it is made of, and where it says at which place the one ends, the other is no part of the answer.
+ *  One that was only named at first is none either, with all that it was shown with.
  *  `null` where there is none, or where nothing says how far it goes. */
 function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | null {
   if (result?.is !== "answer" || result.searched === undefined || "withheld" in result.searched) return null;
-  const { answers, differ, apart: below = [], notAnswered, notes, also } = result.searched;
+  const { answers, differ, with: needing = [], first = [], notAnswered, isOpenUntold = false, notes, also } = result.searched;
   if (foundNothing(result)) return { answer: { sentences: [], howFar: "none", differ: [] }, added: [], apart: [] };
   if (answers === null) return null;
   const ends = endsIn(notes);
@@ -93,16 +108,20 @@ function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | 
   const apart = result.sentences.flatMap(({ words }, at) =>
     ends.has(at) ? sentencesIn(words.slice(ends.get(at))).map(({ line }) => inLine(line)) : [],
   );
-  const named = pieces.flatMap(([first = ""]) => first);
+  const isFirst = new Set(first);
+  // By their places in the result, and then those of the answer alone.
+  const placed = pieces.map(([one = ""]) => one);
+  const named = placed.filter((_, at) => !isFirst.has(at));
+  const linesAt = (places: readonly number[]): readonly string[] => places.map((at) => placed[at] ?? "");
   return {
     answer: {
       ...{ sentences: named, howFar: answers, notAnswered: notAnswered.join(" ... ") },
-      differ: differ.map((set) => set.map((at) => named[at] ?? "")),
-      // The same words may stand twice, once for each of two papers: as long as one of them stands above, they do.
-      apart: below.flatMap((at) => (named.some((one, n) => one === named[at] && !below.includes(n)) ? [] : (named[at] ?? ""))),
+      ...{ differ: differ.map(linesAt), needs: needing.flatMap((one) => linesAt(one.needs)), isOpenUntold },
+      // The same words may stand twice, once for each of two papers: as long as one of them is in the answer, they are.
+      namedAtFirst: first.flatMap((at) => pieces[at] ?? []).filter((line) => !named.includes(line)),
       beneath: also.flatMap(({ sentences }) => sentences.map(({ words }) => inLine(words))),
     },
-    added: pieces.flatMap(([, ...more]) => more).filter((line) => !named.includes(line)),
+    added: pieces.flatMap(([, ...more], at) => (isFirst.has(at) ? [] : more)).filter((line) => !named.includes(line)),
     apart: apart.filter((line) => !named.includes(line)),
   };
 }
@@ -111,10 +130,14 @@ function shownIn(result: RunResult | null, lines: ReadonlySet<string>): Shown | 
 const PROPOSED = /\b(?:recommend(?:s|ed|ation|ations)?|draft|propos(?:es|ed|al)|requests? (?:that|approval|authori[sz]ation|your))\b/i;
 const DECIDED = /\b(?:approved|adopted|resolved|awarded|voted|ordained|executed|paid|completed)\b/i;
 const ASKS_FOR_PLANS = /\b(?:recommend|propos|draft|plan|want|ask|request|suggest|budget)/i;
-/** So many lines before one may say what it is, and so many at the head of its paper. */
-const NEAR = { before: 8, head: 5 } as const;
-/** Lines named that may be only recommended, asked for or planned, where a line near them says so and neither they, another line named
- *  of that paper nor its title does. Only a reader can tell whether the near line is on them. */
+/** So many lines before one may be the heading of its item. */
+const NEAR = 8;
+/** Whether a line looks like a heading: a few words that begin like one, with no end of a sentence and no figure behind them. */
+const isHeading = (line: string): boolean =>
+  /^[\p{Lu}\p{N}]/u.test(line) && /\p{L}/u.test(line) && line.split(" ").length <= 12 && !/[.,;?!\d]["”')]*$/.test(line);
+/** Lines named that may be only recommended, asked for or planned, where the heading of their own item says so, which is the last one
+ *  before them, and neither they, another line named of that paper nor its title does. Whether the item was then decided, only a reader
+ *  can tell. */
 function onlyProposed({ asks }: Key, { sentences }: Answer, asked: readonly string[]): readonly ToRead[] {
   if (ASKS_FOR_PLANS.test(asks)) return [];
   const named = new Set(sentences.map(inLine));
@@ -126,9 +149,8 @@ function onlyProposed({ asks }: Key, { sentences }: Answer, asked: readonly stri
     if (own.length === 0 || [title, ...own].some((line) => PROPOSED.test(line))) return [];
     return own.flatMap((line) => {
       const at = lines.indexOf(line);
-      const near = [...lines.slice(0, NEAR.head), ...lines.slice(Math.max(0, at - NEAR.before), at)];
-      const says = DECIDED.test(line) ? undefined : near.findLast((one) => PROPOSED.test(one));
-      return says === undefined ? [] : [{ line, why: `may be only proposed, and the line that says so isn't named: "${says.slice(0, 120)}"` }];
+      const says = DECIDED.test(line) ? undefined : lines.slice(Math.max(0, at - NEAR), at).findLast(isHeading);
+      return says === undefined || !PROPOSED.test(says) ? [] : [{ line, why: `may be only proposed, and the line that says so isn't named: "${says.slice(0, 120)}"` }];
     });
   });
   return [...new Map(found.map((one) => [one.line, one])).values()];
@@ -151,15 +173,17 @@ function ofOtherPaper({ needed, places }: Key, result: RunResult | null, paperOf
   });
 }
 
-/** Sentences shown that are several lines of their page, each beginning anew: rows that the product left joined, as it does those of
- *  words alone, those with one plain number at their end, and a first row behind the line that leads to it. That is known of the
- *  product, and no fault of the AI's, which could name no row alone. */
+/** Whether a line ends with a figure, as a row of a table does. */
+const endsInFigure = (line: string): boolean => /\d[)\]%]*$/.test(line);
+/** Sentences shown that are several lines of their page, each beginning anew and with a figure at its end: rows that
+ *  the product left joined, as it does those with one plain number there. That is known of the product, and no fault of the AI's, which
+ *  could name no row alone. */
 function joinedRows(result: RunResult | null): readonly ToRead[] {
   if (result?.is !== "answer" || result.searched === undefined) return [];
   const ends = endsIn(result.searched.notes);
   return result.sentences.flatMap(({ words }, at) => {
     const lines = words.slice(0, ends.get(at)).trim().split(/\s*\n\s*/);
-    const isJoined = lines.length > 1 && lines.every((line) => /^["'“‘([]*[\p{Lu}\p{N}$]/u.test(line));
+    const isJoined = lines.length > 1 && lines.every((line) => /^["'“‘([]*[\p{Lu}\p{N}$]/u.test(line) && endsInFigure(line));
     return isJoined ? [{ line: inLine(lines.join(" ")), why: `may be ${lines.length} rows that the product left joined` }] : [];
   });
 }
@@ -171,7 +195,7 @@ export function scoredByWay(way: Way, went: Way): Scored | null {
   const faults: readonly Told[] = way === went ? [] : ["wrong_way"];
   return {
     ...{ isHanded: true, missed: [], first: null, last: { faults, hasLapse: false, answer: null }, filler: [], apart: [] },
-    causes: faults.map((fault) => ({ fault, by: "product" })),
+    ...{ causes: faults.map((fault) => ({ fault, by: "product" as const })), beside: { first: null, last: null } },
   };
 }
 export function scored(
@@ -198,9 +222,11 @@ export function scored(
     one === undefined || one.reply === null
       ? null
       : { ...withRead(judge(replied, "unreadable"), proposals(replied)), answer: replied };
-  // One that keeps its answer, or gives other words to search by, holds none: the one before it stands.
+  // One that keeps its answer, gives other words to search by, or was cut holds none: the one before it stands. So it does where a
+  // later one says that nothing answers.
   const later = others.map(({ reply, asked }) => (reply === null ? null : repliedIn(reply, asked)));
-  const latest = later.findLast((answer) => answer !== null) ?? replied;
+  const read = [replied, ...later].filter((answer) => answer !== null);
+  const latest = read.findLast(({ sentences }) => sentences.length > 0) ?? read.at(-1) ?? null;
 
   const shown = shownIn(result, all);
   const keyed = new Set([...key.needed.flat(), ...key.harmless, ...key.wrong].map(inLine));
@@ -216,10 +242,17 @@ export function scored(
     if (!named.includes(fault) || (fault === "needed_missing" && !isHanded)) return "product";
     if (fault === "no_answer") return latest === null && first !== null ? "first_reply" : "product";
     if (first?.faults.includes(fault)) return "first_reply";
-    return judge(latest, "unreadable").faults.includes(fault) ? "later_reply" : "product";
+    // What a later reply left out stands folded, if it was named at first.
+    const faults = judge(latest, "unreadable").faults;
+    return faults.includes(fault === "needed_set_apart" ? "needed_missing" : fault) ? "later_reply" : "product";
   };
   return {
     ...{ isHanded, missed, first, last, filler: shown?.added.filter((line) => !counts(line)) ?? [], apart: shown?.apart ?? [] },
     causes: last.faults.map((fault) => ({ fault, by: causeOf(fault) })),
+    beside: {
+      first: replied === null ? null : besideOf(key, replied),
+      // What is shown doesn't say which line answers which part: that is taken of the reply that it was made of.
+      last: answer === null ? null : besideOf(key, { ...answer, parts: latest?.parts ?? [] }),
+    },
   };
 }
