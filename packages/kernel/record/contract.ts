@@ -1225,8 +1225,8 @@ export const releaseRestriction: (
 
 /** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
  *  call's context and a widening, and adds the projects named to those a live restricted bundle is restricted to: from
- *  its commit whoever sees one of them sees the bundle as those of the first projects do, its history and its earlier
- *  changes included, and it is kept from AI where any of them keeps its material away. It never takes a project away
+ *  its commit each of them opens the bundle as the first projects do (`Creation`), its history and its earlier changes
+ *  included, and it is kept from AI where any of them keeps its material away. It never takes a project away
  *  and is never undone. A litigation hold on a project added covers the bundle from then on (`FocusReader`). The
  *  widening is recorded with the caller, the instant and the reason, and reported as a change in the feed.
  *

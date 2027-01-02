@@ -9,7 +9,7 @@ Rulings 1422, 1423 and 1425; what it means for a member stands in the pull reque
 
 ## Must act
 
-- `kernel/record` `agedFlags`, `dependentsOf` -> none: a limit opens to them as `Creation` says; each asks the record.
+- `kernel/record` `agedFlags`, `dependentsOf`, `widenRestriction` -> none: a limit opens to them as `Creation` says; each asks the record.
 - `kernel/record-declared` * -> none: a type that says nothing of its limits confides, and the thirteen whose limit says whose work a bundle is say so here.
 - `kernel/record-forms` `Creation` -> none: it says to whom a limit opens; the record alone judges it.
 - `intake/withholding` `shareWithProjects` -> none: its comment alone, that nobody but those projects' members sees what was shared; the screens' words change with this landing.

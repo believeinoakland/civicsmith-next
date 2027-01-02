@@ -1103,9 +1103,10 @@ function prepare(
 
 /** The projects a creation's bundle has its sight restricted to, or `null` when there is none: those it asks for, and
  *  every one the bundles it was captured from are limited to. It asks only for a team-wide bundle, at its creation,
- *  each a project's id, named once, at least one, and each a project that opens it to its creator (`projectsAsked`), so
- *  that it can read what it made. A sight narrower than every project holds only projects; for one that is every project, the project reader
- *  says which ids are projects. */
+ *  each a project's id, named once, at least one, and each a project that opens it to its creator, or to which what it
+ *  was captured from is limited already (`projectsAsked`), so that its creator can read what it made. A sight narrower
+ *  than every project holds only projects; for one that is every project, the project reader says which ids are
+ *  projects. */
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 function restrictionOfCreation(
@@ -1117,9 +1118,9 @@ function restrictionOfCreation(
   readonly string[] | null,
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
 > {
-  const asked = restrictionAsked(kernel, target, reach, ctx);
-  if (!asked.ok) return asked;
   const sources = sourcesLimits(kernel, target, reach, ctx);
+  const asked = restrictionAsked(kernel, target, reach, ctx, sources.ok ? sources.value : []);
+  if (!asked.ok) return asked;
   if (!sources.ok) return sources;
   const all = [...new Set([...(asked.value ?? []), ...sources.value])];
   return accept(all.length === 0 ? null : Object.freeze(all));
@@ -1158,6 +1159,7 @@ function restrictionAsked(
   target: Promotion["target"],
   reach: Reach,
   ctx: CallContext,
+  brought: readonly string[],
 ): Outcome<
   readonly string[] | null,
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
@@ -1165,7 +1167,7 @@ function restrictionAsked(
   if (!("create" in target || "replay" in target) || target.restrictedTo === undefined) return accept(null);
   const made = kernel.declared.type("create" in target ? target.create : target.replay);
   const isOwn = made !== null && kernel.declared.ownWork.includes(made.type.kind.prefix);
-  return projectsAsked(kernel, reach, ctx, target.restrictedTo, isOwn);
+  return projectsAsked(kernel, reach, ctx, target.restrictedTo, isOwn, brought);
 }
 
 /** The projects named, where they are a list of at least one, each a trimmed text and named once; or `null`. */
@@ -1181,7 +1183,9 @@ export function listedProjects(asked: unknown): readonly Id<string>[] | null {
 
 /** The projects a team-wide bundle's sight is asked to be restricted to: a list of at least one, each named once and
  *  each one its caller sees, and has joined unless the restriction says whose own work the bundle is, since it would
- *  else close what is confided to its own caller; or why it can't be. */
+ *  else close what is confided to its own caller; or why it can't be. One that the caller only reads may be named where
+ *  what the bundle was captured from is limited to it (`brought`): it is limited so whether or not it is named, and
+ *  who sees that material has joined another of its projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function projectsAsked(
   kernel: Kernel,
@@ -1189,6 +1193,7 @@ export function projectsAsked(
   ctx: CallContext,
   asked: unknown,
   isOwn: boolean,
+  brought: readonly string[] = [],
 ): Outcome<
   readonly Id<string>[],
   RestrictionMalformed | RestrictionMisplaced | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable
@@ -1196,9 +1201,12 @@ export function projectsAsked(
   if (reach.project !== null) return refuse("restriction_misplaced");
   const ids = listedProjects(asked);
   if (ids === null) return refuse("restriction_malformed");
-  const opens = isOwn ? ctx.sight.projects : joinedOf(ctx.sight);
-  if (opens !== "all") {
-    if (!ids.every((project) => opens.includes(project))) return refuse("restriction_unseen");
+  const seen = ctx.sight.projects;
+  const opens = isOwn ? seen : joinedOf(ctx.sight);
+  if (seen !== "all" && opens !== "all") {
+    const mayName = (project: Id<string>) =>
+      opens.includes(project) || (seen.includes(project) && brought.includes(project));
+    if (!ids.every(mayName)) return refuse("restriction_unseen");
   } else {
     const reader = kernel.declared.project;
     if (reader === null) return refuse("projects_unreadable");
