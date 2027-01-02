@@ -46,7 +46,7 @@ export function pickingOf(
 
 type Whose = "picked-by-ai" | "picked-by-you" | "counted-by-us" | "ai-unmarked";
 const whose = (word: Whose): View => layout("small", said(`screen.assistant.${word}`));
-/** A button by which a pick is made or taken back. What takes the place of another has its key, so that the keyboard stays on it. */
+/** A button by which a pick is made or taken back. */
 const does = (
   { change }: Picking,
   key: string,
@@ -57,57 +57,60 @@ const does = (
 const putBack = (picking: Picking, key: string, pick: MemberPick): View =>
   does(picking, key, "screen.assistant.put-back", "screen.assistant.put-back-means", (picks) => unpicked(picks, pick));
 
+/** What a menu holds: what is told first, and what can be pressed. Both always stand, each as one part of the page, and whatever stands
+ *  above a menu is the same before a press and after. So its fold stays open, and the keyboard goes to what takes the place of the button
+ *  that was pressed. */
+const menuOf = (told: readonly (View | null)[], ...buttons: readonly View[]): View =>
+  layout("stack", layout("stack", ...told), layout("acts", ...buttons));
 /** One of Civicsmith's own lines, as what is pressed. Twice small: by that the style sheet knows it from a fold's heading. */
-const pressed = (name: string, title: Phrase, ...menu: readonly (View | null)[]): View =>
-  layout("small", layout("small", fold(name, title, layout("stack", ...menu))));
+const pressed = (name: string, title: Phrase, menu: View): View =>
+  layout("small", layout("small", fold(name, title, menu)));
 
 /** The heading over some of the sentences, as what is pressed: by these two the style sheet leaves it a heading's weight. */
-const headed = (name: string, title: Phrase, ...menu: readonly (View | null)[]): View =>
-  layout("note", layout("small", fold(name, title, layout("stack", ...menu))));
+const headed = (name: string, title: Phrase, menu: View): View =>
+  layout("note", layout("small", fold(name, title, menu)));
 
 /** A sentence as it stands: what it says, which is pressed, with its papers beneath. One that was left out stays at its place as one
- *  line, which holds what it said and what went with it. */
+ *  line, which holds what it said and what went with it. `isGuard`: it may change what another one says that stands. */
 // canon:3sjajj — What was decided for a member in an AI's work is changed where it stands in the data, by pressing it
-export function sentenceShown(picking: Picking, at: number, rests: View | null, gone: readonly View[] = []): View {
+export function sentenceShown(
+  picking: Picking,
+  at: number,
+  rests: View | null,
+  { gone, isGuard }: { readonly gone: readonly View[]; readonly isGuard: boolean },
+): View {
   const { name, from, how } = picking;
   const line = from.lines[at] ?? { text: "", places: [] };
   const key = `line-${name}-${at}`;
   const words = { key: "screen.assistant.line-words", values: { words: line.text } } as const;
-  // Left out or not it is one fold at one place, which stays open and keeps the keyboard.
-  const opens = (title: Phrase, beneath: View | null, ...menu: readonly (View | null)[]): View =>
-    layout("stack", layout("passage", fold(key, title, layout("stack", ...menu))), beneath);
+  // Left out or not it is one fold at one place.
+  const opens = (title: Phrase, beneath: View | null, menu: View): View =>
+    layout("stack", layout("passage", fold(key, title, menu)), beneath);
   switch (how?.lines[at]?.stands) {
     case "left_out":
       return opens(
         "screen.assistant.left-out-by-you",
         null,
-        paragraph(written(line.text)),
-        rests,
-        ...gone,
-        // One of another number comes back with the rest of that.
-        how.lines[at]?.byMember === true ? layout("acts", putBack(picking, key, { does: "leave_out", line })) : null,
+        menuOf([paragraph(written(line.text)), rests, ...gone], putBack(picking, key, { does: "leave_out", line })),
       );
     case "put_in":
       return opens(
         words,
         rests,
-        whose("picked-by-you"),
-        layout(
-          "acts",
+        menuOf(
+          [whose("picked-by-you")],
           does(picking, key, "screen.assistant.take-out-again", "screen.assistant.take-out-again-means", (picks) =>
             unpicked(picks, { does: "put_in", line }),
           ),
         ),
       );
-    default: {
-      const isFirst = from.first?.includes(at) === true;
+    default:
       return opens(
         words,
         rests,
-        whose("picked-by-ai"),
-        layout(
-          "acts",
-          isFirst
+        menuOf(
+          [whose("picked-by-ai")],
+          from.first?.includes(at) === true
             ? does(
                 picking,
                 key,
@@ -115,12 +118,15 @@ export function sentenceShown(picking: Picking, at: number, rests: View | null, 
                 "screen.assistant.put-with-answer-means",
                 (picks) => picked(picks, { does: "put_in", line }),
               )
-            : does(picking, key, "screen.assistant.leave-out", "screen.assistant.leave-out-means", (picks) =>
-                picked(picks, { does: "leave_out", line }),
+            : does(
+                picking,
+                key,
+                "screen.assistant.leave-out",
+                isGuard ? "screen.assistant.leave-out-guard-means" : "screen.assistant.leave-out-means",
+                (picks) => picked(picks, { does: "leave_out", line }),
               ),
         ),
       );
-    }
   }
 }
 
@@ -136,22 +142,20 @@ const sayingSame = (picking: Picking, key: string, lines: readonly PickedFrom["l
 export function differsShown(picking: Picking, at: number, nth: number, isProved: boolean, label: Phrase): View {
   const lines = linesAt(picking, picking.from.differ[nth] ?? []);
   const key = `differ-${picking.name}-${nth}-${at}`;
-  if (picking.how?.saidOfDiffer[nth] !== "same")
-    return pressed(
-      key,
-      label,
-      whose(isProved ? "counted-by-us" : "picked-by-ai"),
-      layout("acts", sayingSame(picking, key, lines)),
-    );
-  const back = layout("acts", putBack(picking, `${key}-same`, { does: "same", lines }));
-  return isProved
-    ? layout(
-        "stack",
-        pressed(key, label, whose("counted-by-us"), back),
-        layout("small", said("screen.assistant.you-said-same")),
-      )
-    : pressed(key, "screen.assistant.you-said-same", whose("picked-by-you"), layout("small", said(label)), back);
+  const isSame = picking.how?.saidOfDiffer[nth] === "same";
+  const button = isSame ? putBack(picking, `${key}-same`, { does: "same", lines }) : sayingSame(picking, key, lines);
+  if (!isProved)
+    return isSame
+      ? pressed(key, "screen.assistant.you-said-same", menuOf([whose("picked-by-you"), toldBefore(label)], button))
+      : pressed(key, label, menuOf([whose("picked-by-ai")], button));
+  return layout(
+    "stack",
+    pressed(key, label, menuOf([whose("counted-by-us")], button)),
+    isSame ? layout("small", said("screen.assistant.you-said-same")) : null,
+  );
 }
+/** What stood in a line before its reader said otherwise, which also names the other sentences. */
+const toldBefore = (label: Phrase): View => layout("small", said(label));
 
 /** That two amounts stand for one thing asked, which no AI marked, by the pair of that number in the answer; `null` once one of the
  *  two has no sentence left. */
@@ -165,9 +169,8 @@ export function twoAmountsShown(picking: Picking, at: number, nth: number, label
     return pressed(
       key,
       label,
-      whose("ai-unmarked"),
-      layout(
-        "acts",
+      menuOf(
+        [whose("ai-unmarked")],
         does(picking, `${key}-differ`, "screen.assistant.say-differ", "screen.assistant.say-same-means", (picks) =>
           picked(picks, { does: "differ", lines }),
         ),
@@ -177,8 +180,7 @@ export function twoAmountsShown(picking: Picking, at: number, nth: number, label
   return pressed(
     key,
     `screen.assistant.you-said-${word}`,
-    whose("picked-by-you"),
-    layout("acts", putBack(picking, `${key}-${word}`, { does: word, lines })),
+    menuOf([whose("picked-by-you"), toldBefore(label)], putBack(picking, `${key}-${word}`, { does: word, lines })),
   );
 }
 
@@ -190,8 +192,10 @@ export function headShown(picking: Picking, number: string, label: Phrase): View
   return headed(
     key,
     label,
-    isChosen ? whose("picked-by-you") : null,
-    layout("acts", isChosen ? showingOthers(picking, key, number) : choosing(picking, key, number)),
+    menuOf(
+      isChosen ? [whose("picked-by-you")] : [],
+      isChosen ? showingOthers(picking, key, number) : choosing(picking, key, number),
+    ),
   );
 }
 const choosing = (picking: Picking, key: string, number: string): View =>
@@ -208,13 +212,12 @@ export function chosenOf({ picks, from: { heads = [] } }: Picking): string | nul
   return only?.does === "only" && heads.some(({ number }) => number === only.number) ? only.number : null;
 }
 /** In place of the heading and the sentences of a number that the reader didn't choose: one line, which holds them. Its fold has the
- *  heading's name, so that the keyboard stays there. */
+ *  heading's name, by which it stays open. */
 export const othersFolded = (picking: Picking, number: string, chosen: string, its: readonly View[]): View =>
   headed(
     `head-${picking.name}-${number}`,
     { key: "screen.assistant.left-out-number", values: { number } },
-    ...its,
-    layout("acts", showingOthers(picking, `head-${picking.name}-${number}`, chosen)),
+    menuOf(its, showingOthers(picking, `head-${picking.name}-${number}`, chosen)),
   );
 
 // ---- of the answer as a whole ----
@@ -228,11 +231,13 @@ export const changedShown = ({ picks }: Picking, isNotPicked: boolean): View =>
     isNotPicked ? paragraph(withIcon("hold", said("screen.assistant.not-picked"))) : null,
   );
 
-/** How far an answer goes as its reader left it: `as_it_came` where no pick of theirs bears on that; `null` where only what they left
+/** How far an answer goes as its reader left it: `as_it_came` where no pick of theirs bears on that, as none by which a sentence was put
+ *  in; `null` where only what they left
  *  out leaves a part open, of which each is told beneath. */
 export function howFarLeft({ how, from }: Picking): Phrase | "as_it_came" | null {
   if (how === null) return "as_it_came";
-  if (how.answered.length === 0 && how.lines.every(({ stands }) => stands === "as_it_came")) return "as_it_came";
+  if (how.answered.length === 0 && how.lines.every(({ stands }) => stands === "as_it_came" || stands === "put_in"))
+    return "as_it_came";
   switch (how.answers) {
     case "all":
       return "screen.assistant.as-left-all";
@@ -248,29 +253,33 @@ export function howFarLeft({ how, from }: Picking): Phrase | "as_it_came" | null
   }
 }
 
-/** The parts of what was asked that no sentence answers wholly, the AI's own first and then those that its reader emptied, and those
- *  that they said are answered: each is pressed, where a sentence stands that may answer it. */
+/** The parts of what was asked that no sentence answers wholly, the AI's own first and then those that its reader emptied. One that they
+ *  said is answered stays where the AI left it open, and else comes last. Each is pressed, where a sentence stands that may answer it. */
 // canon:3sjajj — What was decided for a member in an AI's work is changed where it stands in the data, by pressing it
 export function partsShown(picking: Picking): readonly View[] {
   const { from, how } = picking;
   const came = [...from.notAnswered, ...(from.isOpenUntold === true ? [null] : [])];
   const open = how?.open ?? came.map((asked) => ({ asked, byMember: false }));
+  const answered = how?.answered ?? [];
   const far = how?.answers ?? from.answers;
   const isAnyThere = far !== null && far !== "none" && far !== "nothing_left";
-  const openOf = (isMine: boolean): readonly View[] => {
-    const these = open.filter(({ byMember }) => byMember === isMine);
-    const told = these.filter(({ asked }) => asked !== null);
+  const openOf = (isMine: boolean) => open.flatMap(({ asked, byMember }) => (byMember === isMine ? [asked] : []));
+  const shownUnder = (head: Phrase, all: readonly (string | null)[], isMine: boolean): readonly View[] => {
+    const each = (asked: string | null): View =>
+      answered.includes(asked) ? answeredShown(picking, asked) : partShown(picking, asked, isMine, isAnyThere);
+    const told = all.filter((asked) => asked !== null);
     return [
-      ...(told.length === 0
-        ? []
-        : [
-            paragraph(said(isMine ? "screen.assistant.as-left-open" : "screen.assistant.nothing-found-for")),
-            ...told.map(({ asked }) => partShown(picking, asked, isMine, isAnyThere)),
-          ]),
-      ...(these.length === told.length ? [] : [partShown(picking, null, isMine, isAnyThere)]),
+      ...(told.length === 0 ? [] : [paragraph(said(head)), ...told.map(each)]),
+      ...(told.length === all.length ? [] : [each(null)]),
     ];
   };
-  return [...openOf(false), ...openOf(true), ...(how?.answered ?? []).map((asked) => answeredShown(picking, asked))];
+  const leftOpen = new Set((from.parts ?? []).flatMap(({ asked, isWhole }) => (isWhole ? [] : [asked])));
+  const byAi = from.parts === undefined || how === null ? openOf(false) : [...leftOpen];
+  return [
+    ...shownUnder("screen.assistant.nothing-found-for", byAi, false),
+    ...shownUnder("screen.assistant.as-left-open", openOf(true), true),
+    ...answered.filter((asked) => !leftOpen.has(asked)).map((asked) => answeredShown(picking, asked)),
+  ];
 }
 /** What a part's fold and its button are called, `null` where the answer doesn't have that part by itself, as an older one. */
 function partKey({ name, from: { parts = [] } }: Picking, asked: string | null): string | null {
@@ -285,9 +294,8 @@ function partShown(picking: Picking, asked: string | null, isMine: boolean, isAn
   return pressed(
     key,
     title,
-    whose(isMine ? "picked-by-you" : "picked-by-ai"),
-    layout(
-      "acts",
+    menuOf(
+      [whose(isMine ? "picked-by-you" : "picked-by-ai")],
       does(picking, key, "screen.assistant.say-answered", "screen.assistant.say-answered-means", (picks) =>
         picked(picks, { does: "answered", asked }),
       ),
@@ -301,7 +309,6 @@ function answeredShown(picking: Picking, asked: string | null): View {
     asked === null
       ? "screen.assistant.you-said-part-answered"
       : { key: "screen.assistant.you-said-answered", values: { words: asked } },
-    whose("picked-by-you"),
-    layout("acts", putBack(picking, key, { does: "answered", asked })),
+    menuOf([whose("picked-by-you")], putBack(picking, key, { does: "answered", asked })),
   );
 }

@@ -28,6 +28,10 @@ export const PICKED_SCREEN_WORDS = {
   "screen.assistant.leave-out-means": {
     en: "It stays in its place as one line, left out by you, and doesn't go along with your next question.",
   },
+  // The same of one that may change what another sentence says: no AI is given that one without it.
+  "screen.assistant.leave-out-guard-means": {
+    en: "It stays in its place as one line, left out by you. It still goes along with your next question, behind the sentence that it may change.",
+  },
   "screen.assistant.put-back": { en: "Put it back" },
   "screen.assistant.put-back-means": { en: "It stands again as it came." },
   "screen.assistant.put-with-answer": { en: "Put it with the answer" },
@@ -47,10 +51,14 @@ export const PICKED_SCREEN_WORDS = {
   "screen.assistant.only-this-means": {
     en: "The sentences under any other number are then left out by you. You can show them again.",
   },
-  "screen.assistant.show-others": { en: "Show the others again" },
-  "screen.assistant.show-others-means": { en: "The sentences under the other numbers stand again as they came." },
+  "screen.assistant.show-others": { en: "Show every number again" },
+  "screen.assistant.show-others-means": {
+    en: "The sentences under each number stand again as they did before you chose one.",
+  },
   // What stands in place of what was pressed.
   "screen.assistant.left-out-by-you": { en: "Left out by you" },
+  // Above those that were named at first alone and that the member put with the answer, last among its sentences.
+  "screen.assistant.put-in-by-you": { en: "Put with the answer by you:" },
   "screen.assistant.left-out-number": { en: "Left out by you: {number}" },
   "screen.assistant.you-said-same": { en: "You said that these don't differ." },
   "screen.assistant.you-said-differ": { en: "You said that these differ." },
@@ -59,7 +67,9 @@ export const PICKED_SCREEN_WORDS = {
     en: "You said that the part which the AI didn't name in your words is answered.",
   },
   // How far an answer goes as its member left it.
-  "screen.assistant.as-left-all": { en: "As you left it, there is a sentence for each part." },
+  "screen.assistant.as-left-all": {
+    en: "As you left it, there is a sentence for each part. The AI may have missed one.",
+  },
   "screen.assistant.as-left-untold": {
     en: "You left out a sentence, so Civicsmith can't tell whether the others answer all of it.",
   },
@@ -68,7 +78,7 @@ export const PICKED_SCREEN_WORDS = {
   "screen.assistant.as-left-part-open": {
     en: "As you left it, no sentence answers a part of what you asked. The AI didn't say in your words which part.",
   },
-  "screen.assistant.as-left-nothing": { en: "You left out every sentence." },
+  "screen.assistant.as-left-nothing": { en: "You left out every sentence of the answer." },
   // What goes to an AI, with the member's next question, as said in place of an answer of which no sentence stands.
   "screen.assistant.said-none": { en: "No sentence of the papers stands as an answer." },
 } as const satisfies Record<string, ScreenWord>;

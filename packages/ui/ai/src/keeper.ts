@@ -351,10 +351,17 @@ export class Keeper {
       return filledIn(stood as Kept | null, taken === undefined ? one : { ...one, picks: taken });
     });
     if (stands === null) return this.#change(run, { notKept: "failed" });
-    // One more may have been made while the device wrote.
-    const { [mark]: picks, ...others } = this.#held.picks;
-    if (picks !== undefined && picks !== taken) await this.#pickOnDevice(mark, () => picks);
-    this.#hold({ picks: others });
+    // Where another tab kept the answer with picks of its own, those stand, and that these went is told.
+    let isPicked = taken === undefined || JSON.stringify((stands as unknown as Kept).picks) === JSON.stringify(taken);
+    // More may have been made while the device wrote.
+    for (let last = this.#held.picks[mark]; isPicked && last !== undefined && last !== taken; ) {
+      const now = last;
+      isPicked = await this.#pickOnDevice(mark, () => now);
+      taken = now;
+      last = this.#held.picks[mark];
+    }
+    const { [mark]: _, ...others } = this.#held.picks;
+    this.#hold({ picks: others, ...(isPicked ? {} : { notPicked: mark }) });
     this.#change(run, { notKept: null });
     if (!(await this.#readKept()) || this.#held.kept?.some((each) => each.mark === mark) !== true) return;
     const told = await this.#desk.tell(OPS.answerTaken, { run, mark });
@@ -390,6 +397,13 @@ export class Keeper {
     this.#newest = read;
     // What an earlier release kept in another form is left where it is, and not shown.
     const kept = (all as unknown as readonly Kept[]).filter((one) => one?.form === 1);
+    // An estimate goes by the answers as they stood, so one that waits is put away once a pick moved, in another tab too.
+    const picksOf = (some: readonly Kept[] | null, of: string): string =>
+      JSON.stringify(some?.find(({ mark }) => mark === of)?.picks ?? []);
+    const isMoved = this.#held.kept?.some(
+      ({ mark }) => kept.some((one) => one.mark === mark) && picksOf(this.#held.kept, mark) !== picksOf(kept, mark),
+    );
+    if (isMoved === true && this.#quoting?.run === null) this.putAway();
     this.#hold({ kept, readAt, isUnreadable: false });
     return true;
   }

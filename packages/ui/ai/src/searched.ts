@@ -259,7 +259,19 @@ export function papersShown(
       ...othersOf(at).flatMap(({ others }) => others),
       ...otherOf(at).map(({ other }) => other),
     ]),
-    ...[...beneathOf].flatMap(([at, { own }]) => (isLeftOut(at) ? own.flatMap((one) => neededBy(one) ?? []) : [])),
+    // By a pick another one may come to speak of these. They have their place before it too: a fold that moved would close.
+    ...(picking === null
+      ? []
+      : [
+          ...twoAmounts.flatMap((pair) => pair.flat()),
+          ...(stands.with ?? []).flatMap(({ at, needs }, n) =>
+            stands.with?.some(
+              (other, m) => m !== n && other.at !== at && other.needs.some((one) => needs.includes(one)),
+            )
+              ? [at]
+              : [],
+          ),
+        ]),
   ]);
   /** What comes next in its paper, where that stands with a sentence and is none of them. */
   const nextOf = (at: number): readonly View[] => {
@@ -287,12 +299,16 @@ export function papersShown(
     const sentence =
       changing === null
         ? plain
-        : sentenceShown(changing.picking, at, changing.rests[at] ?? null, isLeftOut(at) ? goneWith(at) : []);
+        : sentenceShown(changing.picking, at, changing.rests[at] ?? null, {
+            gone: isLeftOut(at) ? goneWith(at) : [],
+            isGuard: notes.some((note) => note.why === "next_shown" && note.next === at && !isOut(note.at)),
+          });
     const one = placed(at, sentence);
     const beneathIt = isLeftOut(at)
       ? []
       : [...(beneath[at] ?? []).map((words) => layout("small", words)), ...nextOf(at)];
-    return beneathIt.length === 0 ? one : layout("stack", one, ...beneathIt);
+    // With menus it stands in the same way with nothing beneath it, so that a pick leaves its fold where it is.
+    return beneathIt.length === 0 && changing === null ? one : layout("stack", one, ...beneathIt);
   });
   const some = (places: readonly number[]): readonly View[] => places.flatMap((at) => drawn[at] ?? []);
   /** One beneath a line that was left out, which stands for itself or is to be read with another. */
@@ -301,25 +317,23 @@ export function papersShown(
     const label = { key: "screen.assistant.read-with-number", values: { number: (other ?? 0) + 1 } } as const;
     return [...(other === undefined ? [] : [layout("small", said(label))]), ...some([at])];
   };
-  /** The sentences under a number that the reader didn't choose, as one line that holds them without menus. */
-  const numberLeftOut = (number: string, chosen: string, its: readonly number[], of: Picking): View =>
-    othersFolded(
-      of,
-      number,
-      chosen,
-      its.flatMap((at) => {
-        const { old = [], own = [] } = beneathOf.get(at) ?? {};
-        const still = [...old.map((one) => one.at), ...own].filter((one) => !isGone(one));
-        return [...shown.slice(at, at + 1).map((one) => placed(at, one)), ...goneWith(at), ...still.flatMap(stillHere)];
-      }),
-    );
+  /** The sentences under a number that the reader didn't choose, as one line that holds them without menus. What another sentence still
+   *  needs stays in sight behind it. */
+  const numberLeftOut = (number: string, chosen: string, its: readonly number[], of: Picking): View => {
+    const beneathIt = its.flatMap((at) => {
+      const { old = [], own = [] } = beneathOf.get(at) ?? {};
+      return [...old.map((one) => one.at), ...own].filter((one) => !isGone(one));
+    });
+    const alone = its.flatMap((at) => [...shown.slice(at, at + 1).map((one) => placed(at, one)), ...goneWith(at)]);
+    return layout("stack", othersFolded(of, number, chosen, alone), ...beneathIt.flatMap(stillHere));
+  };
   /** A sentence that answers, with all that stands beneath it. */
   const withBeneath = (at: number): readonly View[] => {
     const stand = beneathOf.get(at) ?? { old: [], own: [] };
     const old = stand.old.filter((one) => !isGone(one.at));
     const own = stand.own.filter((one) => !isGone(one));
     const it = some([at]);
-    if (old.length + own.length === 0) return it;
+    if (stand.old.length + stand.own.length === 0) return it;
     if (isLeftOut(at)) return [layout("stack", ...it, ...[...old.map((one) => one.at), ...own].flatMap(stillHere))];
     const more = own.slice(BENEATH);
     return [
@@ -375,7 +389,9 @@ export function papersShown(
                 ...folded(its, number === null ? SHOWN_APART.others : apart, `more-sentences-${name}-${n}`),
               ),
         )),
-    ...some(putIn),
+    ...(putIn.length === 0
+      ? []
+      : [layout("stack", layout("small", said("screen.assistant.put-in-by-you")), ...some(putIn))]),
     ...(apartStill.length === 0
       ? []
       : [fold(`at-first-${name}`, "screen.assistant.named-at-first", layout("stack", ...some(apartStill)))]),
