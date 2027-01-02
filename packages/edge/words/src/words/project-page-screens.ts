@@ -8,6 +8,9 @@
 import type { ScreenWord } from "./outside/screens.ts";
 
 export const PROJECT_PAGE_SCREEN_WORDS = {
+  "screen.project.asked-here-drawn": {
+    en: "The project draws on more questions than could be looked through, so it may draw on one of these already.",
+  },
   "screen.project.asked-here-more": { en: "More was asked here than could be looked through." },
   "screen.project.beside-recorded": { en: "Set beside the rules:" },
   "screen.project.beside-rules": { en: "Acts set beside a rule" },

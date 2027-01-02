@@ -26,7 +26,7 @@ import { askCells, type CellAt, cellNamed, columnNamed, type WithCells } from ".
 import { cellSaid } from "./calculation-draw.ts";
 import type { CalculationView } from "./calculation-page.ts";
 import { daysSaid } from "./calculation-tables.ts";
-import { focusSent } from "./joined.ts";
+import { focusSent, isOut } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -164,6 +164,7 @@ function standsSaid(
   if (now === "untold") return note("screen.calculation.acts-untold");
   return together(
     note("screen.calculation.acts-differ"),
+    isOut(view.readings.projects, focus) ? note("screen.calculation.acts-again-not-joined") : null,
     layout(
       "acts",
       act(OPS.freezeUses, {

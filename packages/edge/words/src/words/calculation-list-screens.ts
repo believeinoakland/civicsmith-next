@@ -9,6 +9,9 @@ import type { ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const CALCULATION_LIST_SCREEN_WORDS = {
+  "screen.calculation.acts-again-not-joined": {
+    en: "This table is of a project that you haven't joined, so the one that you make again is of no project.",
+  },
   "screen.calculation.book-gives": { en: "What the spreadsheet comes to" },
   "screen.calculation.book-gives-more": { en: "Cells with a result that aren't listed here: {count}" },
   "screen.calculation.book-gives-none": { en: "No cell with a result was found in the file." },
