@@ -79,13 +79,13 @@ test("an address that names no plan is asked for all the same, and leads on to t
 });
 
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
-test("a phase can wait for a duty or a prohibition, and not for what an office only may do", () => {
+test("a phase can wait for a duty, and not for what an office only may do, or may not do", () => {
   const laying: Laying = {
     ...{ scenario: null, began: "", nth: 0, since: "2026-10-08T16:12:00.000Z", phases: [], choosing: 0 },
     ...{ owes: { id: "ENT-1", name: "Harbor Master" }, sought: null },
   };
   const { modalities } = argsOf(asksOf("PLAN-1", { laying }).duties) as { readonly modalities: unknown };
-  assert.deepEqual(modalities, ["duty", "prohibition"]);
+  assert.deepEqual(modalities, ["duty"]);
   assert.equal(OPS.obligationsOf.name, "obligations_of");
 });
 

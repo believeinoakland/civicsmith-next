@@ -485,9 +485,9 @@ function askWriting(writing: Writing | null, now: () => number) {
 }
 
 /** What is looked for as a scenario is laid out: who owes something, their duties, and the times one falls due. What an
- *  office only may do is no duty: nobody meets it or misses it. The times begun already are among them, since a phase may
- *  wait for an answer that is owed now: the days asked for are those on which something set the time running, up to a year
- *  ahead. */
+ *  office only may do, or may not do, is no duty: nobody is ever told to have met it or missed it. The times begun already
+ *  are among them, since a phase may wait for an answer that is owed now: the days asked for are those on which something
+ *  set the time running, up to a year ahead. */
 function askLaying(laying: Laying | null, now: () => number) {
   if (laying === null) return {};
   const { sought, owes, phases, choosing, since, near = [] } = laying;
@@ -504,7 +504,7 @@ function askLaying(laying: Laying | null, now: () => number) {
     ...(owes !== null && {
       owesApart: askChosen(owes.id, now),
       duties: look(OPS.obligationsOf, {
-        ...{ entity: owes.id, as: "obligor", modalities: ["duty", "prohibition"], at: today, withdrawn: false },
+        ...{ entity: owes.id, as: "obligor", modalities: ["duty"], at: today, withdrawn: false },
         ...{ after: null, limit: LISTED },
       }),
     }),
