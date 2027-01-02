@@ -36,8 +36,9 @@ const madeAt = (state: AnalysisState, calculation: string): Instant => {
 /** The events of which what the call saw was withdrawn, and by which the norm that a calculation is measured by binds or
  *  stood, or that a table, a set or a draw it counts was made from, itself or through a calculation it takes as an input;
  *  one too that was withdrawn so as another was joined into it (`eventLost`), by the id that it was kept by. That is asked
- *  as of when the table was made, since a calculation may count it after the two were joined; of what its norm goes by, as
- *  of the calculation and as of before any joining. */
+ *  as of when the table was made, since a calculation may count it after the two were joined; of what its norm goes by, whose
+ *  own instant isn't held, as of the calculation, as of before any joining, and as of each withdrawal, for an event that
+ *  the call first saw once something was joined into it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): readonly EventId[] {
   const found = new Set<EventId>();
@@ -60,7 +61,9 @@ export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calcula
       else if ("draw" in ref) take([ref.draw], at);
     }
     const binding = heldOrNone<EvaluationRead>(state, heldAs.read(id))?.binding?.flat(2) ?? [];
-    for (const when of [at, null]) take(binding, when);
+    for (const one of binding)
+      for (const when of [at, null, ...eventWithdrawn(state.time, ctx, one, true).map((each) => each.at)])
+        take([one], when);
   }
   // A set goes on over what is added to it as it is gone through.
   for (const key of counted)
