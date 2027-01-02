@@ -3,10 +3,10 @@ Arch #48, 2 January 2027. Nothing was run. The round before, at 4aec47ac25, stan
 
 **The code is that of 4aec47ac25:** between the two only words, comments of one contract, SUMMARY.md and the owed page differ; the guard on deactivating is out again whole. Held against src: the new yes, `take-told`, `take-may-leave`, the lawyer's sentence (shown in every file of the team's, also where nothing stayed out) and the contract's rules are true by it.
 
-**Flaws of the round before:** 1 met in words, and the rest of it is `nascd1dx1`, with Bob as `qj9cj9fet`; 2 met; 3 stated openly in contract and owed page; 4 met.
+**Flaws of the round before:** 1 met in words, and the rest of it is `nascd1dx1`, as Bob has decided (item 1439); 2 met; 3 stated openly in contract and owed page; 4 met.
 
 **Left**
-1. **The question to Bob and the notice say two things, weight 3 before he answers.** `qj9cj9fet`, option 1, asks a member "when somebody removes a text while a hold stands"; `nascd1dx1` asks at every removal, hold or none, "so that the question tells nobody that there is a hold". Asked only while one stands, each who removes something learns that a hold stands, one they may not see too, and when. The question's text should say: at every removal. Its cost is then one question more at each.
+1. **Settled: the question was mended to "at every removal", and Bob answered it so (item 1439).** As it stood: `qj9cj9fet`, option 1, asks a member "when somebody removes a text while a hold stands"; `nascd1dx1` asks at every removal, hold or none, "so that the question tells nobody that there is a hold". Asked only while one stands, each who removes something learns that a hold stands, one they may not see too, and when. The question's text should say: at every removal. Its cost is then one question more at each.
 2. **Port's body.md (claude/p53-scratch db9cf924ff) still tells of the guard as built, weight 3:** its line 28 (the row "A day passes"), 48 (ruling 5b whole), 126 ("three readers more"; they are two) and 134 (7ba194d91b "by which a deactivation ends a file"). Line 34's "if it ended, not why" goes too. In 5b's place the gap in a sentence, as the contract has it. Everything else that open.md asked of it is in.
 3. Weight 5: SUMMARY.md:85, "Where no administrator of 30 days or more is left to notice but the two who act" leaves out that fewer than two is enough, also where that one is neither of the two. In summary.txt.
 

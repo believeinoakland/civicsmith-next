@@ -2,7 +2,7 @@
 Held against claude/br-p2-joint 43eefc049d by reading, 2 January 2027 (Arch #48). Nothing was run, folded, raised or closed. P2 is item 1430.
 
 **Before its suites**
-1. Port: the description, open.md. The words are mended. Look whether Bob answered `qj9cj9fet`: if so, reading 8 of 1430.md and one sentence of `5qbxm3` in mkp2.py go by his answer.
+1. Port: the description, open.md. The words are mended. Bob answered (`q3rq7r6c2`, item 1439), and reading 8 of 1430.md and `5qbxm3` in mkp2.py go by it. Look that edge/words src/words/lawyer-page.ts has his sentence for the lawyer ("go through the file for sources with the members who know them, before anything of it is given to anybody else"): 43eefc049d was without it.
 2. main and P1's newest in. The page opened once by hand in a browser with a real file, as Port's byhand.md has it.
 
 **The order**
@@ -15,4 +15,4 @@ Held against claude/br-p2-joint 43eefc049d by reading, 2 January 2027 (Arch #48)
 7. Re-run the population maps that name these keys, if any does.
 8. `notices-done <first line of close.txt> --by <PR>`.
 9. The record, one pull request: 1430.md with PR, DATE, IDS and RUNS; index.txt; summary.txt; and in 1363.md, 1366.md, 1424.md and 1431.md "Not built" or "Built with landing P2" gets "Built with item 1430", with the ids of fold-hold.json. 1405 likewise for its letters and packets.
-10. Questions for Bob: `qj9cj9fet` stands. To tell him in chat: readings 7, 8, 13 and 18 of 1430.md first; then 3, 9, 14, 16, 19 and 23, that no audit covers the cryptography as it is pinned, and that a list by race in a table isn't looked for until B2.
+10. Questions for Bob: none stands; `q3rq7r6c2` is answered (item 1439): mark it applied by fold-hold's change. To tell him in chat: readings 7, 8, 13 and 18 of 1430.md first; then 3, 9, 14, 16, 19 and 23, that no audit covers the cryptography as it is pinned, and that a list by race in a table isn't looked for until B2.
