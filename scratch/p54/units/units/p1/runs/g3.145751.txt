@@ -24,3 +24,7 @@ ran and passed: packages/slice/filings/test/open-points.test.ts
 ran and passed: packages/slice/filings/test/opinion.test.ts
 ran and passed: packages/slice/filings/test/moved-and-spared.test.ts
 ran and passed: packages/slice/filings/test/own-words.test.ts
+ran and passed: packages/slice/filings/test/people-counts.test.ts
+ran and passed: packages/slice/filings/test/quoted-again.test.ts
+ran and passed: packages/slice/filings/test/quoted-sent.test.ts
+ran and passed: packages/slice/filings/test/owners-told.test.ts

@@ -19,7 +19,7 @@ Read in the canon on 2 January 2027, about 14:00 UTC. 1418's folds come first. A
 | `xqks2a` | P2's line on exhibits: "the one thing that its approver may say of it, if any" becomes "what its approver may say of it, if anything, with a line for where anybody can get it". And: "That a list of people is noticed only where a member made a table of it, or said so of a photo." | nobody |
 | `705rzq` | At the end: "It tells which headings stand over a document's tables, to whom a table may be shown." | nobody |
 
-The three notices of the low packages taken in since (`n4qnr2qc6` with `nqc1my2ee`, `n8y9nwfe3`, `n2fzp5khc`) change no entry: `8vc2p7` says it already, and P2's folds tell of the lawyer.
+The notices of the low packages taken in since (`n4qnr2qc6` with `nqc1my2ee`, `n04bwzq9w`, `n8y9nwfe3`, `n2fzp5khc`) change no entry: `8vc2p7` says it already, of a line's start and end too, and P2's folds tell of the lawyer.
 
 kqg8pf, fp4kz9, p80hn5, g518jn, bwp4zd: texts unchanged.
 `af60xm`: text unchanged. Owes: `ui/subjects`, for how many acts a match is held, in time or late, and for how many none (nk11dd1v5). `6mfsp9`: P2's sentence stands; nobody. `substrate/datasets` and `app/plane`, which P2's rows of `wg6dga` and `6mfsp9` name as owing, are done by this landing: P2's "(Not built yet: the headings ...)" goes.

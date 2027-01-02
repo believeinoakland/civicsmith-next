@@ -21,3 +21,5 @@ claude/br-b2-joint 0e01f1102d > 9f6447f675, pushed. NO TEST RAN. Types of analys
 **Papers:** closes.md (two rows more, two fewer open, n04bwzq9w among the open), folds.md (no entry changes), body.md (9, and two lines under what the code doesn't do), the owed page (two rows, in the repository).
 
 **Left:** a reader for 5f39a33d87; Arch's answer on n04bwzq9w; suites when the coordinator says so: analysis, people and organisations, all due by the joint already. `canon merged --dry-run` (at 5f39a33d87) lists both `expunge` items as "changed, its comment alone"; I cut its output before the part on the notices that a merge would raise, so that part is unread.
+
+**Since:** Arch said yes to the first way of n04bwzq9w; its words are in at b39e2fb084, and closes.md, folds.md and body.md say so. Left for the joint: the comment of `LOOKS_OF` (app/plane src/tools.ts), "70 or less" > "about 70 or less" (case_account 70.2).

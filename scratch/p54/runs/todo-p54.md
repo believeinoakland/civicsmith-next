@@ -34,3 +34,9 @@
 - limit-confirm LOWER PART built eb45902cdb; reader running; then send a5a08b7884fc5a62c on (edge/words, ui/subjects, filing-facts occurrenceTexts letter flaw). 
 - PORT B: claude/sm-b34-cases SETTLED 42edf4f1ce; units/b36-cases/joint-give.md on claude/port-b36-scratch. S: units/b34-s/joint-give.md; wait for its named head.
 - B2 head 9f6447f675 (low notices in; 5f39a33d87 read by me, clean): SETTLED. ASKED ARCH n04bwzq9w's words (then the builder a6efdd06833281472 puts them in). Landing L2 (obligations, analysis, money-sums) being drawn.
+- limit-confirm lower part READ a7ea2122b3 (comments; read by me); builder a5a08b... goes on with the upper part + filing-facts flaws.
+- 16:12 MY CONTEXT 41%: NOTHING NEW BEGINS. Land P1, then hand over to #55 by ~50%. nqsh977ry out of L (split of analysis = own job).
+- 16:15 S SETTLED claude/sm-b35-s 92dbc158f8 (units/b34-s/joint-give.md, 20 first files). THE JOINT: claude/br-joint (worktree /home/user/br-joint) from P2 31b69559ed; a worker joins B2, S, 1426 e22e2ae5ec, cases 42edf4f1ce; main LAST, once P1 is on it. units/joint/. n04bwzq9w yes: goes onto br-b2-joint.
+- b39e2fb084 (n04bwzq9w) on br-b2-joint, read by me.
+- removal-question LOWER PART built 0caaa86893; NEEDS A READER (first free place), then its builder a417343ef60d26bd9 goes on: edge/words, ui/shell, ui/document, ui/intake, app/plane. Settle: by_actor, ground in store__locked written, unread.
+- 16:30 removal-question lower part: reader running. L: time.md, entities.md WHOLE (blind readers owed; questions to Arch told; splitEvent flaw notice text in time.md §9 to raise).

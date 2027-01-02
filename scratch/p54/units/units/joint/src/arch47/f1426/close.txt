@@ -1,0 +1,15 @@
+nwqfmwbyp,n0h9wmna3,n69k9gkve,n30maq06q,nq3ftmqwz,ngmd09t0a
+
+# The first line is for `canon notices-done`: six, all to close. Each was read with its newest part (looked at again on 2 January 2027: none has a newer one) and held against 4eef89922b by reading; nothing was run for it. Paths under packages/.
+nwqfmwbyp: found/ai-jobs src/sentences.ts showsCell, isRow (linesIn). Asked "where the text shows that they are rows": met. Rows of a Word table have nb4kv94qp; rows of words alone have none (open.md).
+n0h9wmna3: found/ai-jobs src/unasked.ts partsIn, two steps as takeAll goes; both forms of the notice in test/beside-a-recipe.test.ts; VERSION 5.
+n69k9gkve: intake/interpretation src/own-day.ts; app/plane src/compose.ts:2941. A policy's day, which the notice names too, isn't told, by a ruling: it is the day on which the policy takes effect.
+n30maq06q: app/plane src/named.ts OF_ANYBODY, src/tools.ts. Its second "should", that the question's id isn't given, isn't done, by ruling 1 (item 1421 as read). Close it with that word.
+nq3ftmqwz: ui/ai src/parts.ts aboutOf; src/testing.ts asks nothing of a key.
+ngmd09t0a: edge/words slice-ai-use.ts, slice-assistant.ts:74; ui/ai src/limits.ts isOneMembers. It asked for "You stopped it"; built is "It was stopped", for everybody. Close it with that word.
+
+# NOT closed
+ndv3ngsqk: done are 6-4, 6-10, 6-15, half of 6-8 and the part on a search that found no page. Open: 6-7 (the way to a passage opens its document at the head), 6-8 (a marked passage can't be set aside; and the document's page beside the panel goes on saying "No passage of it is marked yet" until it is opened anew, which the description doesn't name), 6-18 (a phone shows the foot of an answer first).
+n0tbg9zbq is closed already, as no fault.
+# Look before closing whether any has a newer part.
+# nz1w5k4rj (a melted heading) and nb4kv94qp (rows of a Word table) stay open. nwjk5fnrp (b7szx9, from 1437) isn't this landing's: its first point reads as met in found/ai-jobs src/conditions.ts:95 to 99, the other two weren't judged.

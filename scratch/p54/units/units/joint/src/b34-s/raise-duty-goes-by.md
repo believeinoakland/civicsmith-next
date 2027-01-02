@@ -1,0 +1,5 @@
+Weight 3. Asked for by Arch #48 on 2 January 2027, with item 1425 as it is being built; technical, none of it Bob's words. Read in the code, not run.
+
+A duty reads "Overdue" on its page (src/due-date.ts, due-met.ts) to whoever may not see the paper that shows it as met. That is right by 8vc2p7: what is hidden is answered as what is absent, and "undetermined" would tell that something is hidden. It is so today for every member outside the project to which the paper is limited, and with item 1425 for administrators and founders who haven't joined it too. But nothing on the page says what "Overdue" goes by, so it reads firmer about a government than it may be.
+
+Mend: one sentence on the page, always and to everybody alike, whether or not anything is hidden, such as "This goes by the papers that you can read." It gives nothing away because it never varies. It belongs wherever a duty's state is told with no such sentence: here also where a person's or office's duties are listed (src/person-duties.ts) and on the timeline; and in ui/matter (plan-laying.ts) and ui/question (citing.ts), which tell a duty's times too. Words in edge/words.
