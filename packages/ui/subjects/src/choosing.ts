@@ -287,12 +287,18 @@ export type Law = Pick<Norm, "id" | "citation" | "kind"> & {
 /** What of a rule's detail no form takes: of a policy, what gives it force and who owns it; of a standard, when its edition
  *  was dated; and of a decision, where it is reported and what it approves. */
 const MORE: readonly string[] = ["forceSource", "owner", "editionDate", "reporters", "approves"];
-const holdsMore = ({ detail }: Norm): boolean =>
-  typeof detail === "object" &&
-  detail !== null &&
-  Object.entries(detail).some(
-    ([name, is]) => MORE.includes(name) && is !== null && !(Array.isArray(is) && is.length === 0),
-  );
+/** Whether a rule says any of that, or what no form takes of any rule: what made this version, what its copy says of itself
+ *  or how current it is, and an event by which it came into force or ended. */
+const holdsMore = ({ detail, basis, copy, period }: Norm): boolean =>
+  basis !== null ||
+  copy.currentThrough !== null ||
+  copy.saysOfItself.length > 0 ||
+  [period.start, period.end].some((bound) => "event" in bound) ||
+  (typeof detail === "object" &&
+    detail !== null &&
+    Object.entries(detail).some(
+      ([name, is]) => MORE.includes(name) && is !== null && !(Array.isArray(is) && is.length === 0),
+    ));
 const targetOf = ({ detail }: Norm): Target | null =>
   typeof detail === "object" && detail !== null && "target" in detail ? (detail.target as Target | null) : null;
 export const lookForLaw = (words: string): Ask<Page<Norm>> =>

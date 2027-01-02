@@ -134,7 +134,7 @@ export const FIGURE_SCREEN_WORDS = {
     en: "because it can't be told from the words cited whether they give this limit",
   },
   "screen.standard.replaces-more": {
-    en: "The entry it replaces also says something that this form doesn't ask for: who owns the rule, what gives it force, when its edition is dated, where it is reported or what it approves. The new entry won't have that.",
+    en: "The entry it replaces also says something that this form doesn't ask for: who owns the rule, what gives it force, what made this version of it, what its copy says of itself or how current it is, by what event it began or ended, when its edition is dated, where it is reported or what it approves. The new entry won't have that.",
   },
   "screen.standard.replaces-says": {
     en: "Who adopted the entry it replaces, its provisions, duties and calculations aren't carried over. Record anew those that hold for this one too.",

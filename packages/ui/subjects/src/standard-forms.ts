@@ -497,7 +497,7 @@ function declared(
           ]),
       replaced === null ? null : note("screen.standard.replaces-says"),
       replaced?.holdsMore === true ? note("screen.standard.replaces-more") : null,
-      replaced?.target === undefined ? null : targetBefore(replaced.target, target !== null),
+      replaced?.target === undefined ? null : targetBefore(replaced.target, held === "text"),
       target?.fields ?? null,
     ),
     taken: (given) => {
