@@ -68,7 +68,7 @@ Drawn in `units/p2/design.md`. Beside it, for each unit, `account-`, `left-`, `f
 | **A**, the screens (`ui/action`) | not begun | | after F, L3 |
 
 **In this order:**
-1. **The four readings of the table.**
+1. **The four readings.**
    - **B's finding 3, "another paper's words tell nothing",** overturned what seven cases of P1 with a hidden paper expected (`account-b.md`, "beyond", 1). Is that right by `vs0tsj`, or does it take away what P1 guards? Guarding code is left almost without use (`left-b.md`, 5; there too, 4 and 6, a branch without a case and the words of `order_untold`).
 2. **What Arch decided on 2 January, built and then read by somebody else:**
    - **00:04 UTC:** whoever placed the hold and every administrator are told at each step, a stop and each later download too, and the asker may stop it as well. L1's second reader holds it against this. The entries `yeq2a5` and `91ph0h` are folded; P2 closes their ten notices.
