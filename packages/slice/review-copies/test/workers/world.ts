@@ -702,6 +702,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
+      work: workOf(CONTENT_PACKAGE, []),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
       contribute,
       position,

@@ -95,11 +95,12 @@ const placedOf = (viewer: Viewer, row: Row): Placed => {
   return { document, address, piece, order: facts === undefined ? order : orderOf(piece.place, facts) };
 };
 
+/** Where to read on from a piece, `null` where the call is told of none there. */
 const fromPiece = (viewer: Viewer, document: string, address: string): From | null => {
   const row = viewer.state.row(
     sql`SELECT p.*, NULL AS stale_at FROM ${PIECE} p WHERE p.document = ${document} AND p.address = ${address}`,
   );
-  return row === null ? null : placedOf(viewer, row);
+  return row === null || !viewer.isTold(pieceOf(row)) ? null : placedOf(viewer, row);
 };
 
 /** The pieces that meet what is asked, by document, by place and then by address, without their words. */
@@ -165,7 +166,7 @@ export function contentOfDocument(
     pageOf(
       walk(viewer, from, { ...ANY, document }),
       limit,
-      (piece) => shownPiece(viewer, piece, holder, attestations),
+      (piece) => (viewer.isTold(piece) ? shownPiece(viewer, piece, holder, attestations) : null),
       ({ address }) => address,
     ),
   );
@@ -271,8 +272,9 @@ export function contentWhere(
   const state = ContentState.of(contents);
   const viewer = new Viewer(state, ctx);
   const [document = "", address = ""] = after?.split(" ") ?? [];
+  if (after !== null && viewer.holder(document) === null) return refuse("position_malformed");
   const from = after === null ? START : fromPiece(viewer, document, address);
-  if (from === null || (after !== null && viewer.holder(document) === null)) return refuse("position_malformed");
+  if (from === null) return refuse("position_malformed");
   if (sought.cited !== null && state.slots.cited === null) return refuse("cited_unreadable");
   const { place, stale, madeBy, how, words } = sought;
   const caps = capsSought(sought.cap);
@@ -294,7 +296,7 @@ export function contentWhere(
     for (const [n, { piece, holder }] of seen.entries()) {
       if (met[n] !== true) continue;
       const around = words === null ? null : typedAround(viewer, piece, holder, words);
-      if (words !== null && around === null) continue;
+      if ((words !== null && around === null) || !viewer.isTold(piece)) continue;
       if (items.length === most) return accept({ items, next: last });
       items.push({ piece: shownPiece(viewer, piece, holder), around });
       last = `${piece.document} ${piece.address}`;

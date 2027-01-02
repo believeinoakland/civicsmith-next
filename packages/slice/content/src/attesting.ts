@@ -19,6 +19,7 @@ import type {
 import { accept, refuse } from "./outcome.ts";
 import { pieceAt } from "./pieces.ts";
 import { keyOf } from "./places.ts";
+import { takeUp } from "./proposed.ts";
 import { seenPiece } from "./reads.ts";
 import {
   type Attested,
@@ -71,7 +72,8 @@ export function attestText(
   );
   if (isMade) return refuse("attested_already");
   if (!said(asked.compared)) return refuse("words_malformed");
-  state.write(ctx.caller, (tx) =>
+  state.write(ctx.caller, (tx) => {
+    takeUp(tx, piece);
     add(tx, ATTESTATION, {
       id: state.drawn("attestation"),
       document,
@@ -83,8 +85,8 @@ export function attestText(
       by_member: ctx.caller,
       at: state.instant(),
       compared: asked.compared,
-    }),
-  );
+    });
+  });
   return accept(shownPiece(viewer, piece, holder));
 }
 
