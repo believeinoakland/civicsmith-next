@@ -1,0 +1,19 @@
+(node:28808) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/papers-gone.test.ts
+
+▶ papers-gone.cases.ts
+  ✔ the acts that said a cause are named still to who knew the act, whether or not a hidden paper attests it (10612.681331ms)
+  ✔ a determination made since of that act, by who sees the hidden paper, is told to take no other's place, and one made before is (8177.34315ms)
+✔ papers-gone.cases.ts (23560.797352ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24196.219811
+ran and passed: packages/slice/determinations/test/papers-gone.test.ts

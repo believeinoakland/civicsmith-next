@@ -1,0 +1,35 @@
+(node:31074) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/act-gone.test.ts
+
+▶ act-gone.cases.ts
+  ✖ a harm and a cure of an act, or by one, whose papers are gone are told still, and that they went, whatever a hidden paper holds (18920.255025ms)
+  ✔ a cure by a later act stands though a day that no paper gives would put it first, and falls by one that a paper gives (10924.93317ms)
+✖ act-gone.cases.ts (33773.858669ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34276.697083
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a harm and a cure of an act, or by one, whose papers are gone are told still, and that they went, whatever a hidden paper holds (18920.255025ms)
+  Error: the evidence shows undetermined and not compliant ({"by":{"list":"port-ellery-contracts-over-50000","version":1,"sha256":"abd22d75ef21872b9d588ff790c8cbf988034665e119623dee93b7d411a57344"},"part":{"key":"approval","speaksOf":"the vote before the contr; over_limit: not_known held_unread; approved_first: yes ; named_in_order: no ; with_public_body: not_known held_unread)
+      at ../../../tools/world-determinations/src/evidence.ts:173:9
+      at ../../../tools/world-determinations/src/cases.ts:151:5
+      at ../../../tools/world-determinations/src/cases.ts:163:17
+      at test/workers/act-gone.cases.ts:92:20
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/breach-effects/test/act-gone.test.ts
+ ELIFECYCLE  Command failed with exit code 1.
