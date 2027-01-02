@@ -29,3 +29,4 @@
 - 15:00 FLOW 3 paper ready (b35-flow3/; 1,250 lines, two builders; a first commit of types for pieces 1-4c); for-arch sent; BLIND READER going.
 - 15:08 ARCH read S (43f1b0c2e1): mends 1-5 before its list (fs/open.md on claude/arch48-s-drafts 63b13ea4e8): turned down proposed again (1237; ties themes.ts:332, review suggesting.ts:97), withholding passOver by class, reasons for setting aside (work, time, bias), place of a hidden flag told neutrally. MENDER going on claude/sm-b35-s; then ONE new reader of its commits; then new head to Arch. Notice: log of looks/receipt (for T).
 - ARCH on piece 3: all eleven yes (arch-answers.md). Raised on ui/shell fold (right click, long touch). Types of 4b/4c only after their paper's blind reading.
+- 15:20 FLOW 2 READ BLIND: READY (paper-read.md governs under arch-answers.md; the field's better words §6 sent to Arch; pin set last). Builder after the common commit of types (needs flow 3's reading), on S's head + claude/arch48-ai.
