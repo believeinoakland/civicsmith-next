@@ -95,9 +95,8 @@ function failedIn(text: string): number {
 }
 
 /** The characters tier 1 says it failed on, of those that tier 2 may read: what is laid over a page is read by neither. A
- *  count of word gaps is of joins between characters it did decode. A page it
- *  read nothing of, for a reason that covers no counted character, failed on every character any reader finds there:
- *  its zero is an unknown number, never none. */
+ *  count of word gaps is of joins between characters it did decode. A page it read nothing of, for a reason that covers
+ *  no counted character, failed on every character any reader finds there: its zero is an unknown number, never none. */
 // canon:e9yzxn — Why a character count never promotes a page
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function admittedBy({ text, undetermined }: LadderPage): number {

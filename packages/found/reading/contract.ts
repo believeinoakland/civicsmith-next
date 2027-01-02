@@ -130,9 +130,9 @@ export type PageUnread =
   /** Everything read on it fell below the confidence floor and was discarded. */
   // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
   | "below-floor"
-  /** Text is there that no reader decoded, or may be laid over the page, where no reader looks. It is settled where the PDF worker did no better, refused the file or was not
-   *  needed, and owed where it was needed and none is installed (`noPdfWorker`); where that worker failed, the page says
-   *  so instead (`pdf-worker-failed`). */
+  /** Text is there that no reader decoded, or may be laid over the page, where no reader looks. It is settled where the
+   *  PDF worker did no better, refused the file or was not needed, and owed where it was needed and none is installed
+   *  (`noPdfWorker`); where that worker failed, the page says so instead (`pdf-worker-failed`). */
   | "undecoded"
   /** The page could not be reached in the file, or is of an encrypted file that the PDF worker refused. */
   | "page-unreadable"
