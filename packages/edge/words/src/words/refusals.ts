@@ -4681,7 +4681,11 @@ export const OWNERS_REFUSALS = {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
   money: {
-    set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
+    set_unknown: ["There is no such set of money figures that you can see.", "Go back to the list of sets."],
+    focus_refused: [
+      "This is of a project that you have not joined.",
+      "Join that project first. Or start a trail of your own, outside any project.",
+    ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
   "money-sums": {

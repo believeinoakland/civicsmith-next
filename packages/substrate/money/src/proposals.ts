@@ -57,7 +57,7 @@ import {
 import { areWordsKept, digitsOf, standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { readPeriod } from "./period.ts";
-import { decidedSince, holdAct, isToldOf, latestActs, setRow } from "./sets.ts";
+import { decidedSince, holdAct, isToldOf, latestActs, seenThen, setRow } from "./sets.ts";
 import { isObject, json, keysAre, memberReason, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { standingDocument, standingInUse } from "./standing.ts";
 import { type MoneyState, runIn } from "./state.ts";
@@ -126,7 +126,7 @@ function judged(
     if (!keysAre(p, ["set", "fact", "reason"])) return refuse("arguments_malformed");
     const reason = mayBeSilent && p.reason === "" ? "" : memberText(p.reason);
     if (reason === null) return refuse("arguments_malformed");
-    const set = setRow(state, p.set);
+    const set = setRow(state, ctx, p.set);
     if (set === null) return refuse("set_unknown");
     if (set.purpose !== "trail") return refuse("arguments_malformed");
     const fact = seenRow(state, ctx, p.fact);
@@ -196,6 +196,7 @@ function toldTo(state: MoneyState, ctx: CallContext) {
   return (row: Row): { readonly proposal: MoneyProposal; readonly aside?: SetAside } | null => {
     const held = heldIn(row);
     if (!seen(state, ctx, row, held)) return null;
+    if ("inclusion" in held && !seenThen(state, ctx, held.inclusion.fact, row.made_at)) return null;
     const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
     const taken = row.uptake === null ? null : json<Uptake<JsonValue>>(row.uptake);
     const aside = row.aside_by === null ? null : asideOf(row);
@@ -203,6 +204,16 @@ function toldTo(state: MoneyState, ctx: CallContext) {
     return one === null ? null : { ...one, proposal: one.proposal as unknown as MoneyProposal };
   };
 }
+
+/** The project of the trail that an inclusion is for; `null` where that is of none, and for a proposed fact. */
+const projectOfTrail = (state: MoneyState, ctx: CallContext, proposed: MoneyProposal): string | null =>
+  "inclusion" in proposed ? textOrNull(setRow(state, ctx, proposed.inclusion.set)?.focus ?? null) : null;
+
+/** Whether the caller may decide what is proposed: any proposed fact, and an inclusion where they take part in the project
+ *  of its trail, if it is of one. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
+const mayDecide = (state: MoneyState, ctx: CallContext, proposed: MoneyProposal): boolean =>
+  state.takesPart(ctx, projectOfTrail(state, ctx, proposed));
 
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
  *  proposer's, until a member takes it up. */
@@ -338,6 +349,7 @@ export async function acceptMoneyProposalRun(
   | "own_words_required"
   | "fact_unknown"
   | "set_unknown"
+  | "focus_refused"
   | "act_standing"
 > {
   const args = parseAcceptMoneyProposal(given);
@@ -350,12 +362,19 @@ export async function acceptMoneyProposalRun(
   // What is taken up is what the member was told.
   const held = toldTo(state, ctx)(row)?.proposal;
   if (held === undefined) return refuse("proposal_unknown");
+  if (!mayDecide(state, ctx, held)) return refuse("focus_refused");
   const isSilent = "inclusion" in held && held.inclusion.reason === "";
   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
   const uptake = judgeUptake(kind, args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content, isSilent);
   if (refused(content)) return content;
+  if (!mayDecide(state, ctx, content)) return refuse("focus_refused");
+  // Who was told of the proposal sees it taken up, and in which trail; were that another project's, and hidden, that the
+  // act stands in none they see would tell of it.
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const into = projectOfTrail(state, ctx, content);
+  if (into !== null && into !== projectOfTrail(state, ctx, held)) return refuse("arguments_malformed");
   if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
   const kept = uptakeKept(heldIn(row), held, uptake.value);
   const taking = { id: args.value.proposal, uptake: kept as unknown as Taking["uptake"], reason };
@@ -374,7 +393,7 @@ export async function acceptMoneyProposalRun(
     });
   }
   const { set, fact } = content.inclusion;
-  const latest = latestActs(state, null, set).get(fact);
+  const latest = latestActs(state, ctx, set).get(fact);
   if (latest !== undefined && latest.act === "include") return refuse("act_standing");
   return inTransaction(state, ctx, (tx) => {
     // The reason held is the member's own, never the one proposed.
@@ -392,13 +411,18 @@ export async function setAsideMoneyProposalRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
+): Answer<
+  ProposalSetAside,
+  "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown" | "focus_refused"
+> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { reason } = args.value;
   if (reason !== null && beginsWithAddress(reason)) return refuse("text_malformed", tells(field("reason")));
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
+  const held = row === undefined ? null : toldTo(state, ctx)(row);
+  if (held === null) return refuse("proposal_unknown");
+  if (!mayDecide(state, ctx, held.proposal)) return refuse("focus_refused");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

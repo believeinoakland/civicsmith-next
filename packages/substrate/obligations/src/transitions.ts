@@ -533,7 +533,9 @@ async function recordPart(
         // Its last change is asked of a match by the same, or it would lack one at every pass.
         const asks: MatchSight = (match) => {
           const name = namedIn(match);
-          return !matched.untold.has(name) ? sight : set.includes(name) ? ctx : null;
+          // A payment recorded before its match's time was kept is named without it among the projects of that change.
+          const isOld = match.payment !== null && match.at === undefined && among.projects.includes(name);
+          return !matched.untold.has(name) && !isOld ? sight : set.includes(name) ? ctx : null;
         };
         const evidence = measured.of(its, set);
         const standing = its.by(reader, lies, sight, asks, evidence);

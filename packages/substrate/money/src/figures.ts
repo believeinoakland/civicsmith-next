@@ -19,6 +19,7 @@ import {
   factSight,
   figureOf,
   foundOf,
+  isBeforeSight,
   isUnquoted,
   type SourceSight,
   seenRow,
@@ -110,6 +111,8 @@ export class Figures {
   readonly #lost = new Map<string, ReadThen[]>();
   readonly #withdrawn = new Set<string>();
   readonly #sight = new Map<string, SourceSight>();
+  /** Since when the call could read each fact read that rests on a table's row. */
+  readonly #since = new Map<string, Instant>();
   readonly #stands: Standing;
   /** The acts that name a fact read, by its id: those whose facts the call may all see, and whether there are others. */
   readonly #acts = new Map<string, Act[]>();
@@ -145,6 +148,7 @@ export class Figures {
         const [id, sight] = [text(row.id), sourceKey(row)];
         const source = this.#sight.get(sight) ?? sourceSight(this.#state, this.#ctx, row);
         this.#sight.set(sight, source);
+        if (source.since !== null) this.#since.set(id, source.since);
         const is = factSight(this.#state, this.#ctx, row, this.#stands, source);
         if (is === "seen") this.#facts.set(id, rowNow(this.#state, this.#ctx, row));
         else if (is === "gone")
@@ -187,7 +191,8 @@ export class Figures {
 
   /** Reads the facts asked, and from each the acts on it, the facts that they name and the fact it adjusts, until nothing
    *  new is named; and answers the acts that the call may see, the latest first. An act that names a fact out of the
-   *  call's sight is, for it, none: only that there was one is kept, for whom it is told to. One that names a fact gone
+   *  call's sight, or was made before the call could read one of them, is, for it, none: only that there was one is kept,
+   *  for whom it is told to. One that names a fact gone
    *  with what it was read from is none for anybody, which each other fact that it named tells (`removed`). */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #gather(asked: readonly string[]): readonly Act[] {
@@ -203,6 +208,11 @@ export class Figures {
       const named = new Set<string>();
       for (const act of found) {
         read.add(act.seq);
+        // Before what went is told of, since a note of that would tell of the act.
+        if (act.facts.some((fact) => isBeforeSight(act.at, this.#since.get(fact) ?? null))) {
+          for (const fact of act.facts) this.#actHidden.add(fact);
+          continue;
+        }
         if (!act.facts.every((fact) => this.#facts.has(fact))) {
           if (act.facts.some((fact) => this.#hidden.has(fact))) for (const fact of act.facts) this.#actHidden.add(fact);
           else this.#lose(act);

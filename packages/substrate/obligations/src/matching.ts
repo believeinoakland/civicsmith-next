@@ -8,7 +8,7 @@ import { type EventId, eventKnownAs, eventOf, keptAt } from "@civicsmith/substra
 import type { Match, MatchTakenBack, ObligationId } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { parseMatch } from "./declare.ts";
-import { asStands, keptUnder, keyWritten } from "./event-keys.ts";
+import { asStands, keptSince, keptUnder, keyWritten } from "./event-keys.ts";
 import { hypothesisFence } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
@@ -87,12 +87,13 @@ export async function matchRun(
   const { trigger, resting } = found;
   const of = { obligation: id, trigger, resting };
   const events = [...(trigger.kind === "event" ? [trigger.ref] : []), ...(a.event === null ? [] : [a.event])];
-  const at = keptAt(
+  const byEvents = keptAt(
     state.time,
     ctx,
     events.map((one) => one as Id<string>),
     state.now(),
   );
+  const at = keptSince(state, ctx, (a.payment ?? []) as readonly Id<string>[], byEvents);
   return inTransaction<Match | MatchTakenBack, "nothing_matched">(state, ctx, (tx) => {
     // Asked as it is written: of two who take back at once, the second finds nothing.
     const governs = named === 0 ? governingMatch(state, ctx, of, at) : null;

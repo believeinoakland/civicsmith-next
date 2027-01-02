@@ -10,6 +10,7 @@ import { type EventId, eventsMoved } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
 import {
+  actsTold,
   concernsKept,
   concernsSeen,
   eventTold,
@@ -26,6 +27,7 @@ import { hypothesisFence } from "./judge.ts";
 import { accept } from "./outcome.ts";
 import { periodNow, rowNow, rowUndetermined } from "./period.ts";
 import { askedRemoved, datesRemoved, factsRemoved, togetherRemoved } from "./removed.ts";
+import { setRow } from "./sets.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
 import { EVENT_TIE, FACT, MONEY_SET, SAME_SAID, SET_ACT, WITHDRAWAL } from "./tables.ts";
@@ -96,18 +98,29 @@ export function factsWent(
   return held.ok ? factsRemoved(state, ctx, held.value.id, factsNamingParty(state, held.value.id)) : [];
 }
 
+/** An attribution of a project kept from the call counts nothing for it, nor does the call learn that it does for others. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
 export function factsAttributed(money: Money, ctx: CallContext, contract: EntityId): FactsGiven {
   const state = MoneyState.of(money).serve();
+  const included = new Map<string, Row[]>();
+  const isOpen = state.opensTo(ctx);
+  for (const act of state.rows(
+    sql`SELECT a.fact, a.made_at, s.focus FROM ${SET_ACT} a JOIN ${MONEY_SET} s ON s.id = a.money_set WHERE a.act = 'include' AND s.purpose = 'attribution' AND s.concerns = ${contract} AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact)`,
+  ))
+    if (isOpen(act.focus)) included.set(text(act.fact), [...(included.get(text(act.fact)) ?? []), act]);
   return given(
     state,
     ctx,
-    state.rows(
-      sql`SELECT * FROM ${FACT} WHERE phase = 'actual' AND stage = 'paid' AND id IN (SELECT a.fact FROM ${SET_ACT} a WHERE a.act = 'include' AND a.money_set IN (SELECT id FROM ${MONEY_SET} WHERE purpose = 'attribution' AND concerns = ${contract}) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact)) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
-    ),
+    state
+      .rows(
+        sql`SELECT * FROM ${FACT} WHERE phase = 'actual' AND stage = 'paid' AND id IN (SELECT value FROM json_each(${listed([...included.keys()])})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
+      )
+      .filter((row) => actsTold(state, ctx, row, included.get(text(row.id)) ?? []).length > 0),
   );
 }
 
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export function setsIncluding(
   money: Money,
   ctx: CallContext,
@@ -115,24 +128,32 @@ export function setsIncluding(
 ): readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] {
   const state = MoneyState.of(money).serve();
   const stands = state.standing();
-  const seen = new Map<string, boolean>();
-  const isSeen = (fact: string): boolean => {
+  const seen = new Map<string, Row | null>();
+  const seenOf = (fact: string): Row | null => {
     const known = seen.get(fact);
     if (known !== undefined) return known;
     const row = withdrawnOf(state, fact) === null ? factRow(state, fact) : null;
-    const answer = row !== null && factSeen(state, ctx, row, stands);
+    const answer = row !== null && factSeen(state, ctx, row, stands) ? row : null;
     seen.set(fact, answer);
     return answer;
   };
+  const isOpen = state.opensTo(ctx);
   const sets = new Map<string, MoneyFactId[]>();
   for (const row of state.rows(
-    sql`SELECT a.money_set, a.fact FROM ${SET_ACT} a WHERE a.act = 'include' AND a.fact IN (SELECT value FROM json_each(${listed(facts)})) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact) ORDER BY a.money_set, a.fact`,
+    sql`SELECT a.money_set, a.fact, a.made_at, s.focus FROM ${SET_ACT} a JOIN ${MONEY_SET} s ON s.id = a.money_set WHERE a.act = 'include' AND a.fact IN (SELECT value FROM json_each(${listed(facts)})) AND a.seq = (SELECT max(b.seq) FROM ${SET_ACT} b WHERE b.money_set = a.money_set AND b.fact = a.fact) ORDER BY a.money_set, a.fact`,
   )) {
+    if (!isOpen(row.focus)) continue;
     const [set, fact] = [text(row.money_set), text(row.fact)];
-    if (isSeen(fact)) sets.set(set, [...(sets.get(set) ?? []), fact as MoneyFactId]);
+    const held = seenOf(fact);
+    if (held !== null && actsTold(state, ctx, held, [row]).length > 0)
+      sets.set(set, [...(sets.get(set) ?? []), fact as MoneyFactId]);
   }
   return [...sets].map(([set, included]) => ({ set: set as MoneySetId, facts: included }));
 }
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const isSetTold = (money: Money, ctx: CallContext, id: Id<string>): boolean =>
+  setRow(MoneyState.of(money).serve(), ctx, id) !== null;
 
 /** Every period held undetermined, as it is read now: by the team's own statement, the profiles' years, the zone, and
  *  the names of the body whose year it is. */
@@ -160,7 +181,7 @@ export function concernsWithdrawn(
   fact: MoneyFactId,
 ): ReturnType<typeof C.concernsWithdrawn> {
   const state = MoneyState.of(money).serve();
-  const all = concernsKept(state, fact).map(({ id, at }) => {
+  const all = concernsKept(state, fact, ctx).map(({ id, at }) => {
     const told = isEvent(id) ? eventTold(state, ctx, { id, at }) : null;
     const marks = told?.event === null ? told.withdrawn : [];
     const [last] = marks.toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));

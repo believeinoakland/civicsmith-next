@@ -3072,7 +3072,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [TIES_PACKAGE.name]: connectionsResting(ties, stands),
     [TIME_PACKAGE.name]: eventsResting(time),
     [CALENDAR_PACKAGE.name]: stagesResting(calendar),
-    [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
+    [MONEY_PACKAGE.name]: factsResting(money, wholeNow, common.hidden),
     [MONEY_SUMS_PACKAGE.name]: parametersResting(moneySums, wholeNow),
     [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
     [PEOPLE_PACKAGE.name]: peopleResting(people),

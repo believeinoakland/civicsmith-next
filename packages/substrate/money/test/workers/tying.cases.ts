@@ -199,7 +199,11 @@ export const Cases = casesObject({
       const payment = await paidBy(w, notice, "2026-03-01");
       const paid = await fact(w, document(w));
       const resting = () =>
-        factsResting(w.money, () => w.ctx.scheduler)([notice as Id<string>], [PROJECT_A], [PROJECT_A, PROJECT_B]);
+        factsResting(
+          w.money,
+          () => w.ctx.scheduler,
+          () => null,
+        )([notice as Id<string>], [PROJECT_A], [PROJECT_A, PROJECT_B]);
       assert.deepEqual(resting(), []);
       await tie(w, paid, payment);
       assert.deepEqual(resting(), [paid]);
