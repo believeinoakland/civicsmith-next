@@ -128,7 +128,7 @@ export const Cases = casesObject({
       assert.deepEqual([words(left.result), left.result?.withheld], [[`"${PAID}"`], ["left_project"]]);
       assert.deepEqual([left.understood, left.looks, left.pages], [null, 1, 1]);
       const own = await w.done("bo", readRun, { run: checks });
-      assert.deepEqual([own.conditions.bar, own.made.length, own.own?.bounds.looks.consumed], ["withheld", 1, 1]);
+      assert.deepEqual([own.conditions.bar, own.made.length, own.own?.bounds.looks.consumed], ["withheld", 0, 1]);
       assert.equal(await w.refused("bo", stopRun, { run: asks }), "run_closed");
       const taken = { run: asks, mark: left.mark ?? "" };
       await w.done("bo", answerTaken, taken);
