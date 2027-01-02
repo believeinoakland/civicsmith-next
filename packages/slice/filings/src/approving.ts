@@ -27,7 +27,7 @@ import { detailsOf, detailsSaid, namedKept } from "./details.ts";
 import { actOnText, Eyes, textSeen } from "./eyes.ts";
 import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
-import { type ColumnsRead, columnsRead, type ListFound, listsIn, nobodyKept, nobodySaid } from "./lists.ts";
+import { type ColumnsRead, columnsRead, isStopped, type ListFound, listsIn, nobodyKept, nobodySaid } from "./lists.ts";
 import {
   approvalShown,
   type Checked,
@@ -144,10 +144,10 @@ function judge(eyes: Eyes, of: VersionOf, asked: Checked, columns: ColumnsRead):
   const small = those((one) => checked.small.has(one.words));
   if (small.length > 0) give("sentence_small_count", small);
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
-  const lists = listsIn(asking, documents, columns);
+  const lists = listsIn(asking, version, documents, columns);
   if (lists === null) return null;
-  // One of which the approver may say that it is none is asked about, as what is in `details`.
-  const certain = lists.flatMap(({ told }) => (told.maySay === null ? [told.document] : []));
+  // One of which the approver may say what lets it go is asked about, as what is in `details`.
+  const certain = lists.filter(isStopped).map(({ told }) => told.document);
   if (certain.length > 0)
     refusals.push({ code: "exhibit_lists_people", sentences: [], blanks: [], documents: certain });
   // canon:v0sc9r — The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
@@ -261,7 +261,7 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
       if (!stays.ok) return stays;
       const named = detailsSaid(verdict.details, args.details);
       if (!named.ok) return named;
-      const nobody = nobodySaid(verdict.lists, args.listsNobody);
+      const nobody = nobodySaid(eyes, verdict.lists, args.listsNobody);
       if (!nobody.ok) return nobody;
       const { file, fingerprint } = fileOf(eyes, latest);
       const stamp = stampFor(state.facts, ctx, text.project, utf8(file), args.credit);

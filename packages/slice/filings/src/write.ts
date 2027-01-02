@@ -17,6 +17,7 @@ import { followBundle, makeBundle } from "./bundle.ts";
 import { bared, passageMark } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
+  type ApprovalHeld,
   type CiteKept,
   documentsIn,
   fillSlot,
@@ -24,6 +25,7 @@ import {
   type MarkHeld,
   markKey,
   nobodySlot,
+  placeSlot,
   type ReasonHeld,
   reasonSlot,
   stampKept,
@@ -216,12 +218,10 @@ export function keepApproval(
     readonly fingerprint: Sha256Hex;
     readonly basis: string;
     readonly named: string;
-    readonly nobody: readonly {
-      readonly document: Id<string>;
-      readonly says: C.ListSaid;
-      readonly columns: readonly string[];
+    readonly nobody: readonly (ApprovalHeld["nobody"][number] & {
       readonly why: string;
-    }[];
+      readonly address?: string | null;
+    })[];
     readonly stays: readonly (StayAsked & { readonly why: Reason | null })[];
   },
 ): C.FilingsActId {
@@ -235,8 +235,11 @@ export function keepApproval(
       ...{ said_act: at.act, said_slot: at.slot },
     });
   }
-  for (const [place, { why }] of of.nobody.entries()) act.gives(nobodySlot(place), why);
-  const nobody = JSON.stringify(of.nobody.map(({ why: _why, ...one }) => one));
+  for (const [place, { why, address = null }] of of.nobody.entries()) {
+    act.gives(nobodySlot(place), why);
+    if (address !== null) act.gives(placeSlot(place), address);
+  }
+  const nobody = JSON.stringify(of.nobody.map(({ why: _why, address: _address, ...one }) => one));
   const { matterStake, ...stamp } = of.stamp;
   act.gives("file", of.file);
   if (matterStake !== null) act.gives("stake", matterStake.says);

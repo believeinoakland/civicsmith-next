@@ -736,6 +736,7 @@ import {
   DATASETS_PACKAGE,
   registerHypothesisTest as datasetsHypotheses,
   datasetsResting,
+  headingsOf,
   rosterSource,
   startDatasets,
   tableSources,
@@ -2828,13 +2829,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   const facts = startFilingFacts({
-    // `tableColumns` goes here, its one place, and is empty: each column of the tables that a call sees declared from a
-    // document, by its table's key and its own place, with its heading. `values()` has to give every cell
-    // beneath the heading, row by row, "" for an empty one, and `null` where not all can be read. And every column of such a
-    // table is given, whatever its heading: without one that holds names a list of people would pass for figures.
-    // `substrate/datasets` offers no reader of the columns yet, and until it does an exhibit that lists people is
-    // known by a member's mark on a photo alone.
+    // What tells that an exhibit lists people so: the columns of its tables, in the very form that `slice/filing-facts` asks.
     // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+    tableColumns: (ctx, document) => headingsOf(datasets, ctx, document),
+    team: {
+      members: activeMembersReader(members),
+      contributes: memberContributesReader(members),
+      joined: joinedReader(projects),
+    },
     ...common,
     ...holds(FILING_FACTS_PACKAGE),
     record: recordOf(FILING_FACTS_PACKAGE),

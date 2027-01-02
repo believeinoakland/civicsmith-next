@@ -73,6 +73,15 @@ export const DATA_TABLE = table(
       ],
     },
     { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN frozen TEXT`] },
+    // By which the tables read from a document's file are found, each time a letter with it is looked at (`headingsOf`).
+    // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+    {
+      step: 5,
+      statements: (t) => [
+        sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+        sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+      ],
+    },
   ],
 );
 

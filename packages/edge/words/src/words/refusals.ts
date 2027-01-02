@@ -2393,10 +2393,10 @@ export const REFUSALS = {
   ],
   exhibit_lists_people: [
     "An exhibit reads as a list of people by race, sex, age or the like, by the heading of a column in it or by what a member said of a photo, and isn't known to have been public.",
-    "Use a list that was public, or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Where a heading alone tells it, as “Race” over the contests of an election, and no value under it names a race, a sex or the like, you may say that it lists nobody, and why. Where the table plainly holds only figures by group, you may say that, and why. If neither is offered, give the figures in the letter's own words. Each such document is named here.",
+    "Say where anybody can get it, if anybody can; of a photo, say that where it was marked. Whoever began the letter or kept a version of it can't say it while a member who did neither may approve it: that member says it, and sends the letter. Or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Where a heading alone tells it, as “Race” over the contests of an election, and no value under it names a race, a sex or the like, you may say that it lists nobody, and why. Where the table plainly holds only figures by group, you may say that, and why. If nothing is offered, give the figures in the letter's own words. Each such document is named here.",
   ],
   list_unknown: [
-    "You said of a document that it is no list of people, and that isn't asked of it here, or you said it twice.",
+    "You said of a document that it is no list of people, or that anybody can get it, and that isn't asked of it here, or you said it twice.",
     "Read the letter again as it now stands, then decide.",
   ],
   detail_unsaid: [

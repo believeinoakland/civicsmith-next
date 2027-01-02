@@ -45,7 +45,7 @@ test("each detail is asked about, with nothing chosen: one in the words only sta
 });
 
 const LIST = {
-  ...{ document: as<Asking["lists"][number]["document"]>("INFO-1"), marked: false },
+  ...{ document: as<Asking["lists"][number]["document"]>("INFO-1"), marked: false, maySayPublic: false },
   columns: [{ heading: "Race", first: ["Mayor", "Council"] }],
 };
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
@@ -88,6 +88,38 @@ test("that an exhibit is no list of people is said with why, in the words that t
   );
   assert.ok(shut.says("refusal.exhibit_lists_people.says") && shut.text.includes("contests.csv"));
   assert.ok(!shut.says("filings.nobody") && !shut.says("filings.figures") && !shut.acts.includes("approve_text"));
+});
+
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+test("that anybody can get a list is said with where, by a web address or by the page of a document here, and to its writer that another says it", () => {
+  const open = (maySay: "nobody" | null) => asks([], { lists: [{ ...LIST, maySay, maySayPublic: true }] });
+  const { fields, sends } = at(open(null));
+  const named = (from: readonly string[], start: string) => from.find((name) => name.startsWith(start)) ?? "";
+  const [why, where] = [named(fields, "nobody-why-"), named(fields, "nobody-where-")];
+  const word = fields.find((name) => name.startsWith("nobody-") && name !== why && name !== where) ?? "";
+  const ticked = { [word]: ["public"] };
+  assert.deepEqual(sends({ [why]: "They gave it out." }), { missing: "screen.send.lists-needed" });
+  assert.deepEqual(sends({ [why]: "They gave it out." }, { ticked }), { missing: "screen.send.list-where-needed" });
+  const told = (publicAt: object) => ({
+    ...{ ...SENT, details: [] },
+    listsNobody: [{ document: "INFO-1", says: { publicAt }, why: { words: "They gave it out.", drafted: null } }],
+  });
+  const sentAt = (place: string) => sends({ [why]: "They gave it out.", [where]: place }, { ticked });
+  assert.deepEqual(sentAt("https://police.example.gov/a.csv"), told({ address: "https://police.example.gov/a.csv" }));
+  assert.deepEqual(sentAt("https://team.example.org/app/document/INFO-2"), told({ document: "INFO-2" }));
+
+  // Beside another word one of the two is chosen.
+  const both = at(open("nobody"));
+  const [whyBoth, whereBoth] = [named(both.fields, "nobody-why-"), named(both.fields, "nobody-where-")];
+  const wordBoth =
+    both.fields.find((name) => name.startsWith("nobody-") && name !== whyBoth && name !== whereBoth) ?? "";
+  assert.deepEqual(both.sends({ [whyBoth]: "Contests." }, { chosen: { [wordBoth]: "nobody" } }), {
+    ...{ ...SENT, details: [] },
+    listsNobody: [{ document: "INFO-1", says: "nobody", why: { words: "Contests.", drafted: null } }],
+  });
+
+  const another = shown(LETTER, asks([], { lists: [{ ...LIST, maySay: "nobody" }] }), DOCUMENT);
+  assert.ok(another.says("screen.send.list-another") && !another.says("screen.send.list-public"));
 });
 
 test("what an approver said of such an exhibit stands beside their approval", () => {

@@ -55,7 +55,8 @@ import {
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
  *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
  *  emptied for another's sake, which no page shows; and an approval `stays_why.<place>`, why a sentence stays, and
- *  `lists_nobody.<place>`, why an exhibit is no list of people. */
+ *  `lists_nobody.<place>`, why an exhibit is no list of people, or how it is known that anybody can get it, and
+ *  `lists_public.<place>`, the web address where. */
 export type Did = "text_written" | "approved" | "approval_taken_back" | "sent" | "signed_by_partner";
 export const SLOTS = Object.freeze({
   text_written: ["words"],
@@ -69,6 +70,7 @@ export const staysSlot = (blank: string, place: number): string => `stays.${blan
 export const whySlot = (mark: number): string => `mark.${mark}.why`;
 export const stayWhySlot = (place: number): string => `stays_why.${place}`;
 export const nobodySlot = (place: number): string => `lists_nobody.${place}`;
+export const placeSlot = (place: number): string => `lists_public.${place}`;
 export const reasonSlot = (mark: number, reason: number): string => `mark.${mark}.reason.${reason}`;
 
 export type ActHeld = {
@@ -434,12 +436,17 @@ export type ApprovalHeld = {
   /** The documents that the file may call by a name that holds a detail of somebody, each with a print of that name
    *  (`details.ts`); `null` for an approval given before that was asked. */
   readonly named: Readonly<Record<string, string>> | null;
-  /** The exhibits of which its approver said that they are no lists of people, which of the two they said, and a print of every column that told them
-   *  otherwise (`lists.ts`), in the order of the slots that say why. */
+  /** The exhibits that read as lists of people of which its approver said what lets them go, what that was, and a print of
+   *  every column that told them so (`lists.ts`), in the order of the slots that say why. Where anybody can get one, also the
+   *  document that says where, `null` where an address does, which is a slot; whether its approver gave any version of the letter;
+   *  and a print of the file that the exhibit was then. */
   readonly nobody: readonly {
     readonly document: Id<string>;
-    readonly says: C.ListSaid;
+    readonly says: C.ListSaid | "public";
     readonly columns: readonly string[];
+    readonly at?: Id<string> | null;
+    readonly wrote?: boolean;
+    readonly file?: string;
   }[];
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;

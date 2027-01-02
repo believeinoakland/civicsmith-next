@@ -20,7 +20,19 @@ import {
   startFilingTemplates,
 } from "@civicsmith/slice-filing-templates";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { at, world as begin, DUES, id, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import {
+  actor,
+  at,
+  world as begin,
+  DUES,
+  id,
+  START,
+  starter,
+  TIPS,
+  value,
+  type Who,
+  type World,
+} from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
@@ -96,6 +108,11 @@ export const factsOf = starter("slice-filing-facts", (w) => {
     // Which documents were public is known where a test's world has what forgets their copies, and else of none.
     ...(DRAFTS_FORGETTERS.every((one) => w.forgetters.includes(one)) && { renditions: renditionsOf(w) }),
     tableColumns: (ctx, document) => columns.of(ctx, document),
+    team: {
+      members: () => [...w.here.members].flatMap(([name, { active }]) => (active ? [actor(name)] : [])),
+      contributes: authority.memberContributes,
+      joined: authority.joined,
+    },
     obligations: obligationsOf(w),
     entities: entitiesOf(w),
     organisations: organisationsOf(w),
