@@ -104,7 +104,7 @@ test("what the team has published is of nothing that is judged, whatever it name
     nothing,
   );
   const edition = { documents: [HELD, LATE], questions: [ENTITY], project: PROJECT, over: { material: TABLE } };
-  assert.deepEqual(reads("read_case", { edition: null }, edition), nothing);
+  assert.deepEqual(reads("read_case_words", { edition: null }, edition), nothing);
   assert.deepEqual(reads("imported_findings", {}, edition), { ...nothing, documents: [HELD, LATE] });
 });
 
