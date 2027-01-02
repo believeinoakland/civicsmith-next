@@ -39,6 +39,7 @@
     "@civicsmith/slice-filings": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/slice-litigation-holds": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-renditions": "workspace:*",

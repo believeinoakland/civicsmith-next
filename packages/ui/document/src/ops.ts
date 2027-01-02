@@ -23,6 +23,7 @@ import type * as contradictionActs from "@civicsmith/slice-contradiction-acts";
 import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
 import type * as inquiry from "@civicsmith/slice-inquiry";
+import type * as litigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as operations from "@civicsmith/slice-operations";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
@@ -87,6 +88,7 @@ type Owned = Pick<
   Pick<typeof attestations, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
   Pick<typeof sources, "markPaidResult" | "recordGiver" | "shownGenuineStated" | "sourcesOf"> &
   Pick<typeof sourceParts, "sourcePartStanding"> &
+  Pick<typeof litigationHolds, "litigationHolds"> &
   Pick<typeof authority, "directory" | "ownProjects" | "projectStanding"> &
   Pick<typeof members, "membersByHandle"> &
   Pick<typeof provenance, "determineAuthority"> &
@@ -207,6 +209,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   linesOf: opRef("lines_of"),
   linksOf: opRef("links_of"),
   linkVerdicts: opRef("link_verdicts"),
+  litigationHolds: opRef("litigation_holds"),
   markCitable: opRef("mark_citable"),
   markPaidResult: opRef("mark_paid_result"),
   markPhoto: opRef("mark_photo"),

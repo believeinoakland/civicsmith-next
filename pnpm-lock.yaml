@@ -18969,6 +18969,9 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../slice/inquiry
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../../slice/litigation-holds
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations

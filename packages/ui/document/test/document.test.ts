@@ -26,6 +26,7 @@ import * as contradictionActs from "@civicsmith/slice-contradiction-acts";
 import * as filings from "@civicsmith/slice-filings";
 import * as find from "@civicsmith/slice-find";
 import * as inquiry from "@civicsmith/slice-inquiry";
+import * as litigationHolds from "@civicsmith/slice-litigation-holds";
 import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
@@ -158,6 +159,7 @@ test("each op is asked for by its own name", () => {
     ...capture,
     ...sources,
     ...sourceParts,
+    ...litigationHolds,
     ...content,
     ...contradiction,
     ...inquiry,

@@ -231,6 +231,13 @@ function asks(document: string, memory: Memory, now: () => number): { readonly [
         .slice(0, ASKED_ABOUT)
         .map((action) => look(OPS.readAction, { action })),
     ),
+    ...(memory.isHeldBack && {
+      holdsOn: each(look(OPS.heldDocument, { document }), ({ limitedTo }) =>
+        (limitedTo ?? []).map((project) =>
+          look(OPS.litigationHolds, { on: { project }, released: false, after: null, limit: ASKED_ABOUT }),
+        ),
+      ),
+    }),
     watches: withProjects(
       settling(
         look(OPS.watches, {
