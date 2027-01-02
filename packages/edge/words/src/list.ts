@@ -120,7 +120,7 @@ function* every(data: Data): Generator<ListedWord> {
       // before they type a passphrase, and while the file is open.
       const isWarning =
         (program === "browser-tool" && /^(takes|leaves|cost)\.|^team\.any_site_can_say$/.test(key)) ||
-        (program === "lawyers-page" && /^cannot\.|^open_now$/.test(key));
+        (program === "lawyers-page" && /^(cannot|check)\.|^open_now$/.test(key));
       yield plain(`${program}.${key}`, en, isWarning);
     }
   for (const [key, word] of Object.entries(data.screens)) yield plain(key, word.en, word.protected === true);

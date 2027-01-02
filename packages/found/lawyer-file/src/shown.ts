@@ -1,7 +1,7 @@
 // What the page shows, as pieces: elements of a few kinds, and text. What a file holds is only ever text in them, and no
 // piece can be made of it.
 import type { LawyersAbout, LawyersDoneBy, LawyersPageWordKey, LawyersPageWords } from "../contract.ts";
-import type { CopyLine } from "./form.ts";
+import { type CopyLine, FILES_ALONE } from "./form.ts";
 import type { Failed, Opened } from "./reading.ts";
 
 export const MAIN_ID = "file";
@@ -63,6 +63,17 @@ const dayOf = (day: string): string => DAYS.format(new Date(`${day}T00:00:00Z`))
  *  doesn't prove). */
 const CANNOT = ["cannot.changed", "cannot.device", "cannot.maker", "cannot.unlocked", "cannot.lost"] as const;
 
+/** How the file is checked without this page, which can't vouch for itself (the contract's rule: the file's
+ *  fingerprint). */
+const CHECK = [
+  "check.handed",
+  "check.fingerprint",
+  "check.windows",
+  "check.mac",
+  "check.differs",
+  "check.wrong",
+] as const;
+
 /** The page that asks for the passphrase, and why it asks again. */
 export function asking(words: LawyersPageWords, failed: "passphrase" | null): readonly Piece[] {
   const say = sayer(words);
@@ -74,6 +85,11 @@ export function asking(words: LawyersPageWords, failed: "passphrase" | null): re
     el(
       "ul",
       CANNOT.map((key) => el("li", say(key))),
+    ),
+    el("h2", say("check")),
+    el(
+      "ul",
+      CHECK.map((key) => el("li", say(key))),
     ),
     el("form", [
       failed === null ? null : el("p", say(`fails.${failed}`), { class: "warned", role: "alert" }),
@@ -116,27 +132,30 @@ const row = (name: readonly Piece[], ...value: readonly Piece[]): readonly Piece
 function aboutIt(say: Say, about: LawyersAbout): readonly (Piece | null)[] {
   const done = ({ by, on }: LawyersDoneBy) => say("hold.by", { by, day: dayOf(on) });
   const team = row(say("about.team"), about.team);
-  const dispute = about.dispute === null ? [] : row(say("about.dispute"), about.dispute);
+  const told = (name: LawyersPageWordKey, value: string | null) =>
+    row(say(name), ...(value === null ? say("hold.unsaid") : [value]));
   if (about.of === "member") {
+    const dispute = about.dispute === null ? [] : told("about.dispute", about.dispute);
     const { by, on } = about.made;
     return [el("dl", [...team, ...dispute]), el("p", say("own.what", { by, day: dayOf(on) }))];
   }
   return [
     el("dl", [
       ...team,
-      ...dispute,
+      ...told("about.dispute", about.dispute),
       ...row(say("hold.placed"), dayOf(about.placed)),
-      ...row(say("hold.reason"), about.reason),
+      ...told("hold.reason", about.reason),
       ...row(say("hold.asked"), ...done(about.asked)),
       ...row(say("hold.agreed"), ...done(about.agreed)),
     ]),
-    el("p", say("hold.copies", { from: dayOf(about.placed), until: dayOf(about.agreed.on) })),
+    el("p", say("hold.copies", { from: dayOf(about.from), until: dayOf(about.agreed.on) })),
+    about.from > about.placed ? el("p", say("hold.copies_later", { from: dayOf(about.from) })) : null,
     el("p", say("hold.unchosen")),
   ];
 }
 
-/** A file that a copy names: to be saved, or why it isn't here. */
-function fileOf(say: Say, { files, end }: Opened, save: Save, digest: string, name: string): Drawn {
+/** A file that a copy names: to be saved, and whether it is damaged, or why it isn't here. */
+function fileOf(say: Say, { files, damaged, end }: Opened, save: Save, digest: string, name: string): Drawn {
   const pieces = files.get(digest);
   const other = end.elsewhere.find((one) => one.digest === digest);
   const told = pieces
@@ -149,16 +168,23 @@ function fileOf(say: Say, { files, end }: Opened, save: Save, digest: string, na
             ? say("file.too_large", { name, size: other.size })
             : say("file.part", { name, part: other.part }),
       );
-  return el("li", [told, el("p", say("file.fingerprint", { digest }))]);
+  return el("li", [
+    told,
+    el("p", say("file.fingerprint", { digest })),
+    damaged.has(digest) ? el("p", say("file.damaged"), { class: "warned" }) : null,
+  ]);
 }
 
 function copyOf(say: Say, file: Opened, save: Save, { table, row: columns, files }: CopyLine): Drawn {
+  const isAlone = table === FILES_ALONE && columns.length === 0;
   return el("article", [
-    el("h4", [el("bdi", [table])]),
-    el(
-      "dl",
-      columns.flatMap(([column, value]) => row([column], ...(value === null ? say("value.none") : [value]))),
-    ),
+    el("h4", isAlone ? say("files_alone") : [el("bdi", [table])]),
+    isAlone
+      ? el("p", say("files_alone.why"))
+      : el(
+          "dl",
+          columns.flatMap(([column, value]) => row([column], ...(value === null ? say("value.none") : [value]))),
+        ),
     files.length === 0
       ? null
       : el(
@@ -183,6 +209,7 @@ export function shownFile(words: LawyersPageWords, file: Opened, save: Save): re
   return [
     el("h1", say("title"), { id: TITLE_ID, tabindex: "-1" }),
     about.parts === 1 ? null : el("p", say("part.of", { part, parts: about.parts })),
+    about.parts === 1 ? null : el("p", say("part.making", { making: about.making })),
     el("h2", say("about")),
     ...aboutIt(say, about),
     counts === null ? null : el("p", say("counts.stayed_out", { count: counts.stayedOut }), { class: "warned" }),

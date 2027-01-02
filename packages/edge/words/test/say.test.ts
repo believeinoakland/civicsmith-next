@@ -487,8 +487,10 @@ test("the programs' words are in the list, and each asks only for what its contr
   for (const name of asked(BROWSER_TOOL_WORDS)) assert.ok(["team", "origin", "size"].includes(name), name);
   const page: Readonly<Record<string, readonly string[]>> = {
     "part.of": ["part", "parts"],
+    "part.making": ["making"],
     "hold.by": ["by", "day"],
     "hold.copies": ["from", "until"],
+    "hold.copies_later": ["from"],
     "own.what": ["by", "day"],
     days: ["zone"],
     "counts.stayed_out": ["count"],

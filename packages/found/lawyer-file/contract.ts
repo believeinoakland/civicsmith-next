@@ -27,7 +27,8 @@
 // wherever a page is full at 4 MiB. The last says how many pages there are, how many copies, and how the bytes of the
 // pages between are shared out, in their order: so many of copies, or so many of the file with that SHA-256 digest. Of a
 // file whose pages aren't all there, each in its place and as the last one tells, the page says that it isn't whole, and
-// shows nothing.
+// shows nothing. Only once that is settled, by the seals and the last page alone, are the files in it held to their
+// digests: one that differs was so as it was given to the writer, and is told of by itself.
 //
 // A page is 64 KiB long, or that doubled until it holds what it has to. Once a page between is full, all of them are 4 MiB.
 // There is always one, though it hold nothing.
@@ -45,8 +46,22 @@
 // script that stands in the file unsealed. Whoever can change the file on its way can put another script there, which
 // takes the passphrase as it is typed. Nothing in the file can prevent or show that, so the page says it before it asks.
 
+// Rule: the file's fingerprint. What shows such a change is told apart from the file: the SHA-256 digest of all the bytes
+// that `writeLawyersFile` yielded, in lower-case hexadecimal. Whoever gives the file out takes it as the bytes go, and it
+// is the file's once the last has gone: every writing has another, and one that broke off has none. It can't stand in the
+// file, and nothing that a page says of itself is worth anything here.
+//
+// A member reads it to the lawyer from their own screen, by telephone or in person, and never sends it with the file. The
+// lawyer's own device works it out from the file as it came, by a tool that the device has and not by the page, and every
+// character has to be the same. The page tells how before it asks for the passphrase, and that the member's word goes
+// before its own, as a page that was changed would tell it otherwise. A file handed over by somebody the lawyer knows
+// needs no comparing.
+//
+// It shows nothing against whoever can change what the members' screen shows, or the file before it is given out.
+
 import { startLawyersPage as startLawyersPageImpl } from "./src/page.ts";
 import { lawyersShell as lawyersShellImpl } from "./src/shell.ts";
+import { fingerprintGroups as fingerprintGroupsImpl } from "./src/spoken.ts";
 import { writeLawyersFile as writeLawyersFileImpl } from "./src/writer.ts";
 
 // ---- what a file holds ----
@@ -62,24 +77,28 @@ export type LawyersFileNamed = { readonly taking: string; readonly part: number 
 export type LawyersDoneBy = { readonly by: string; readonly on: LawyersDay };
 
 /** What a file is, as its first page tells the lawyer: the team by name; the time zone of its days; how many parts the
- *  taking has; what the dispute is about, in the sentence its members read, `null` where whoever made the file can't see
- *  the hold.
+ *  taking has, and `making`, one text in all parts that were made of the same things in the same order, and another where
+ *  that changed between two downloads, so that parts with different ones may lack something between them; what the dispute
+ *  is about, in the sentence its members read, `null` where that was removed, or whoever made the file can't read it.
  *
- *  `hold` is the file that two members make of a hold's locked copies, with the hold's day and reason, who asked and who
- *  agreed. Its copies are those made from the hold's day to the agreement. `member` is the file that a member makes of
- *  what they themselves may see of what stayed out of the other. */
+ *  `hold` is the file that two members make of a hold's locked copies, with the day the hold was placed, its reason, `null`
+ *  as the dispute is, who asked and who agreed. Its copies are those made from the day `from` to the agreement's: the day
+ *  the hold was placed, or a later one on which the team was put back from a copy, which brings no locked ones along.
+ *  `member` is the file that a member makes of what they themselves may see of what stayed out of the other. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type LawyersAbout = {
   readonly team: string;
   readonly zone: string;
   readonly parts: number;
+  readonly making: string;
   readonly dispute: string | null;
 } & (
   | {
       readonly of: "hold";
       readonly placed: LawyersDay;
-      readonly reason: string;
+      readonly from: LawyersDay;
+      readonly reason: string | null;
       readonly asked: LawyersDoneBy;
       readonly agreed: LawyersDoneBy;
     }
@@ -90,7 +109,8 @@ export type LawyersAbout = {
 export type LawyersValue = string | number | bigint | Uint8Array | null;
 
 /** One locked copy: the day it was made, the name of the table it was in, the row as it was, and the files it names, each
- *  by the SHA-256 digest of its bytes, in lower-case hexadecimal, and a name to save it by. */
+ *  by the SHA-256 digest of its bytes, in lower-case hexadecimal, and a name to save it by. Files that no copy of this part
+ *  names stand in one whose table is `files` and whose row is empty, since the page shows a file by what names it. */
 export type LawyersCopy = {
   readonly is: "copy";
   readonly day: LawyersDay;
@@ -99,8 +119,9 @@ export type LawyersCopy = {
   readonly files: readonly { readonly digest: string; readonly name: string }[];
 };
 
-/** The bytes of a file that copies name, once however many name it. They aren't held to their digest here, and the page
- *  shows nothing at all of a file in which one differs: whoever gives them has made sure of it. */
+/** The bytes of a file that copies name, once however many name it. They aren't held to their digest here. Where they
+ *  differ, as those of a file damaged in storage do, the page says so of that file, still lets it be saved, and shows the
+ *  rest. */
 export type LawyersFileBytes = {
   readonly is: "file";
   readonly digest: string;
@@ -146,11 +167,18 @@ export const writeLawyersFile: (
   entries: AsyncIterable<LawyersEntry>,
 ) => AsyncGenerator<Uint8Array, void, void> = writeLawyersFileImpl;
 
+/** Takes a file's fingerprint, and returns it as it is shown and read aloud: sixteen groups of four characters, as the
+ *  lawyer's own tool writes them but for the spaces between. Throws at what is no SHA-256 digest in lower-case hexadecimal
+ *  (rule: the file's fingerprint). */
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+export const fingerprintGroups: (fingerprint: string) => readonly string[] = fingerprintGroupsImpl;
+
 // ---- as a release is built ----
 
-/** The page's words, by key. What fills a placeholder: `{part}` of `{parts}` in `part.of`; `{by}` and `{day}`, who did it
- *  and when, in `hold.by` and `own.what`; `{from}` and `{until}`, days, in `hold.copies`; `{zone}` in `days`; `{count}` in
- *  `counts.stayed_out` and `counts.giver_unknown`; `{name}`, a file's, in `file.save`, `file.gone`, `file.too_large` with
+/** The page's words, by key. What fills a placeholder: `{part}` of `{parts}` in `part.of`; `{making}` in
+ *  `part.making`; `{by}` and `{day}`, who did it and when, in `hold.by` and `own.what`; `{from}` and `{until}`, days, in
+ *  `hold.copies`, and `{from}` in `hold.copies_later`; `{zone}` in `days`; `{count}` in `counts.stayed_out` and
+ *  `counts.giver_unknown`; `{name}`, a file's, in `file.save`, `file.gone`, `file.too_large` with
  *  its `{size}` in bytes, and `file.part` with the other `{part}`; `{digest}` in `file.fingerprint`. */
 export type LawyersPageWordKey =
   | "title"
@@ -164,6 +192,13 @@ export type LawyersPageWordKey =
   | "cannot.maker"
   | "cannot.unlocked"
   | "cannot.lost"
+  | "check"
+  | "check.handed"
+  | "check.fingerprint"
+  | "check.windows"
+  | "check.mac"
+  | "check.differs"
+  | "check.wrong"
   | "passphrase"
   | "passphrase.show"
   | "open"
@@ -171,6 +206,7 @@ export type LawyersPageWordKey =
   | "fails.passphrase"
   | "fails.not_whole"
   | "part.of"
+  | "part.making"
   | "about"
   | "about.team"
   | "about.dispute"
@@ -179,7 +215,9 @@ export type LawyersPageWordKey =
   | "hold.asked"
   | "hold.agreed"
   | "hold.by"
+  | "hold.unsaid"
   | "hold.copies"
+  | "hold.copies_later"
   | "hold.unchosen"
   | "own.what"
   | "days"
@@ -192,12 +230,15 @@ export type LawyersPageWordKey =
   | "copies"
   | "copies.names"
   | "copies.none"
+  | "files_alone"
+  | "files_alone.why"
   | "value.none"
   | "file.save"
   | "file.gone"
   | "file.too_large"
   | "file.part"
-  | "file.fingerprint";
+  | "file.fingerprint"
+  | "file.damaged";
 
 /** The page's words, a sentence for each key. The edge that builds the page binds them. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -213,7 +254,8 @@ export const lawyersShell: (script: string, words: LawyersPageWords) => Promise<
 
 // ---- in the lawyer's browser ----
 
-/** Begins the page that the script stands in: says what it can't protect against, asks for the passphrase, opens the file,
+/** Begins the page that the script stands in: says what it can't protect against, and how the file is checked without it
+ *  (rule: the file's fingerprint), asks for the passphrase, opens the file,
  *  and shows it, or says that the passphrase doesn't open it or that it isn't whole. Everything from the file is shown as
  *  text. A file in it is only saved, never opened here. */
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it

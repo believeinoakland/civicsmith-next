@@ -58,6 +58,7 @@ function aboutOf(value: unknown): LawyersAbout {
     team: text(read.team),
     zone: text(read.zone),
     parts: count(read.parts),
+    making: text(read.making),
     dispute: orNull(read.dispute, text),
   };
   if (read.of === "member") return { ...every, of: read.of, made: doneBy(read.made) };
@@ -66,7 +67,8 @@ function aboutOf(value: unknown): LawyersAbout {
     ...every,
     of: read.of,
     placed: day(read.placed),
-    reason: text(read.reason),
+    from: day(read.from),
+    reason: orNull(read.reason, text),
     asked: doneBy(read.asked),
     agreed: doneBy(read.agreed),
   };
@@ -166,12 +168,14 @@ export function namedIn(open: string): LawyersFileNamed | null {
 /** The sealed pages as they stand in the file, each in base64, fetched one at a time. */
 export type SealedPages = { readonly count: number; readonly page: (n: number) => string };
 
-/** A file opened, and found whole. `files` has the bytes of each that is in it, in pieces, by its digest. */
+/** A file opened, and found whole. `files` has the bytes of each that is in it, in pieces, by its digest, and `damaged`
+ *  the digests of those whose bytes are others. */
 export type Opened = {
   readonly part: number;
   readonly about: LawyersAbout;
   readonly copies: readonly CopyLine[];
   readonly files: ReadonlyMap<string, readonly Uint8Array[]>;
+  readonly damaged: ReadonlySet<string>;
   readonly end: End;
 };
 
@@ -209,6 +213,7 @@ export async function openedFile(
     if (about === null || end === null || end.pages !== sealed.count) return "not_whole";
     const taken = takerOf(held);
     const files = new Map<string, readonly Uint8Array[]>();
+    const damaged = new Set<string>();
     for (const { digest, size } of end.held) {
       const pieces = taken(size);
       if (pieces === null) return "not_whole";
@@ -217,12 +222,16 @@ export async function openedFile(
           lines.add(piece);
           await rest();
         }
-      else if (files.has(digest) || digestOf(pieces) !== digest) return "not_whole";
-      else files.set(digest, pieces);
+      else if (files.has(digest)) return "not_whole";
+      else {
+        // Every page has opened in its place by now, so that other bytes than the digest's were given to the writer.
+        files.set(digest, pieces);
+        if (digestOf(pieces) !== digest) damaged.add(digest);
+      }
       await rest();
     }
     if (!lines.isWhole() || copies.length !== end.copies) return "not_whole";
-    return { part: named.part, about, copies, files, end };
+    return { part: named.part, about, copies, files, damaged, end };
   } catch (failure) {
     // The last is what text that isn't base64 is met with.
     if (failure instanceof Unlike || failure instanceof SyntaxError || failure instanceof DOMException)

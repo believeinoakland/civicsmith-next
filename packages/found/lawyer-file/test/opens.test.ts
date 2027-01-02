@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { lockFrom, partLocks } from "@civicsmith/found-part-locks";
 import {
+  fingerprintGroups,
   type LawyersAbout,
   type LawyersEntry,
   type LawyersFileNamed,
@@ -14,7 +15,7 @@ import {
 } from "../contract.ts";
 import { type Opener, openerOf, STEPS } from "../src/opening.ts";
 import { type Failed, namedIn, type Opened, openedFile } from "../src/reading.ts";
-import { type Piece, shownFile } from "../src/shown.ts";
+import { asking, type Piece, shownFile } from "../src/shown.ts";
 import { WORDS } from "./words.ts";
 
 const hex = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, "hex"));
@@ -80,9 +81,11 @@ const ABOUT: LawyersAbout = {
   team: HOSTILE,
   zone: "America/New_York",
   parts: 2,
+  making: "00112233aabbccdd",
   dispute: "A made-up dispute.",
   placed: "2026-12-01",
-  reason: "A made-up reason.",
+  from: "2026-12-15",
+  reason: null,
   asked: { by: "Ann", on: "2026-12-30" },
   agreed: { by: "Bo", on: "2026-12-31" },
 };
@@ -104,6 +107,14 @@ async function* entries(): AsyncGenerator<LawyersEntry, void, void> {
   yield { is: "file", digest: digestOf(LARGE), bytes: bytes() };
   yield { is: "left", files: [], counts: { stayedOut: 3, giverUnknown: 0, unread: false } };
 }
+
+async function* inOne(bytes: Uint8Array) {
+  yield bytes;
+}
+
+/** Every text in what is shown, in its order. */
+const textsOf = (pieces: readonly Piece[]): readonly string[] =>
+  pieces.flatMap((piece) => (typeof piece === "string" ? [piece] : textsOf(piece.within)));
 
 /** What the page finds of a file, as its own script does: what stands in the open, and each sealed page. */
 function found(file: string): { readonly named: LawyersFileNamed | null; readonly pages: readonly string[] } {
@@ -154,6 +165,7 @@ test("a file sealed under a lock of the passphrase opens with it, and holds what
   const pieces = whole.files.get(digestOf(LARGE)) ?? [];
   assert.equal(pieces.length, 2);
   assert.equal(digestOf(Buffer.concat(pieces)), digestOf(LARGE));
+  assert.deepEqual([...whole.damaged], []);
 });
 
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
@@ -181,13 +193,10 @@ test("no page's size tells how large a file in it is, and each comes out as it w
   const none = new Uint8Array();
   const copy = (table: string) => ({ is: "copy", day: "2026-12-31", table, row: {}, files: [] }) as const;
   async function* mixed(): AsyncGenerator<LawyersEntry, void, void> {
-    async function* of(bytes: Uint8Array) {
-      yield bytes;
-    }
     yield copy("one");
     yield copy("two");
-    yield { is: "file", digest: digestOf(few), bytes: of(few) };
-    yield { is: "file", digest: digestOf(none), bytes: of(none) };
+    yield { is: "file", digest: digestOf(few), bytes: inOne(few) };
+    yield { is: "file", digest: digestOf(none), bytes: inOne(none) };
     yield copy("three");
     yield { is: "left", files: [], counts: null };
   }
@@ -227,4 +236,62 @@ test("a web page among the copies is text, in the file and on the page, and a fi
   // The team, the value and the file's name.
   assert.equal(texts.filter((one) => one === HOSTILE).length, 3);
   assert.deepEqual(saved, [[HOSTILE, 2]]);
+});
+
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+test("a file damaged before it was sealed is told of by itself, and a page changed after it still opens nothing", async () => {
+  const good = Uint8Array.of(1, 2, 3);
+  const kept = Uint8Array.of(4, 5, 6);
+  const altered = Uint8Array.of(4, 5, 7, 8);
+  async function* mixed(): AsyncGenerator<LawyersEntry, void, void> {
+    yield {
+      is: "copy",
+      day: "2026-12-31",
+      table: "made_up",
+      row: {},
+      files: [{ digest: digestOf(kept), name: "altered.pdf" }],
+    };
+    yield { is: "file", digest: digestOf(kept), bytes: inOne(altered) };
+    yield {
+      is: "copy",
+      day: "2026-12-31",
+      table: "files",
+      row: {},
+      files: [{ digest: digestOf(good), name: "good.pdf" }],
+    };
+    yield { is: "file", digest: digestOf(good), bytes: inOne(good) };
+    yield { is: "left", files: [], counts: null };
+  }
+  const [about = "", one = "", end = "", ...more] = found(await written(NAMED, mixed())).pages;
+  assert.equal(more.length, 0);
+  const whole = await opened([about, one, end]);
+  assert.ok(typeof whole === "object");
+  assert.deepEqual([...whole.damaged], [digestOf(kept)]);
+  assert.equal(hexOf(Buffer.concat(whole.files.get(digestOf(kept)) ?? [])), "04050708");
+  assert.equal(hexOf(Buffer.concat(whole.files.get(digestOf(good)) ?? [])), "010203");
+
+  const texts = textsOf(shownFile(WORDS, whole, () => {}));
+  const at = (text: string): number => {
+    assert.equal(texts.filter((other) => other === text).length, 1, text);
+    return texts.indexOf(text);
+  };
+  // The word stands with the damaged file, before the other, which no row names.
+  assert.ok(at("altered.pdf") < at("file.damaged") && at("file.damaged") < at("files_alone"));
+  assert.ok(at("files_alone") < at("good.pdf"));
+  // What the file is: a reason not told, a day later than the hold's, and the mark that its parts share.
+  for (const text of ["hold.unsaid", "hold.copies_later ", "00112233aabbccdd"]) at(text);
+
+  const changed = Buffer.from(one, "base64");
+  changed[100] = (changed[100] ?? 0) ^ 1;
+  assert.equal(await opened([about, changed.toString("base64"), end]), "not_whole");
+});
+
+// canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+test("a fingerprint is read aloud in groups of four, and the page tells how it is compared before it asks for the passphrase", () => {
+  // FIPS 180's example: the digest of "abc".
+  const groups = fingerprintGroups(digestOf(Buffer.from("abc")));
+  assert.equal(groups.join(" "), "ba78 16bf 8f01 cfea 4141 40de 5dae 2223 b003 61a3 9617 7a9c b410 ff61 f200 15ad");
+  assert.throws(() => fingerprintGroups("BA78"));
+  const texts = textsOf(asking(WORDS, null));
+  assert.ok(texts.slice(0, texts.indexOf("passphrase")).includes("check.fingerprint"));
 });
