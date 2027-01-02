@@ -105,7 +105,7 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  is or changed, or to set aside, and at the foot what was set aside, for them to take up all the same. It opens what a
  *  view names as a `calculation`. The page of a table of what an office did says what it is of and what it leaves out and
  *  offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
- *  before what it came to. What is made from something of a project is made in that project by whoever has joined it, and in
- *  none by anybody else, and who will read it is said before. */
+ *  before what it came to. What is worked out from a trail, a comparison or another calculation of a project is made in that
+ *  project by whoever has joined it, and in none by anybody else; and who will read a calculation is said before it is made. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);

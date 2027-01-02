@@ -55,7 +55,7 @@ export const FIGURE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.money.start-who-sees": {
-    en: "Every member can read a trail: its name, your reasons, and its figures as far as they may see them. One begun in a hidden project is read in that project alone.",
+    en: "Every member can read a trail: its name, your reasons, and its figures as far as they may see them. One begun in a hidden project can be read only by those who have joined that project.",
     protected: true,
   },
   "screen.money.sum-not-found": {

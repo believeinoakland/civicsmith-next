@@ -142,7 +142,7 @@ export function comparing(view: CalculationView, table: string, of: string | nul
                 ["screen.calculation.definition", written(terms.definition)],
               ]),
             ),
-            whoReads(focus),
+            whoReads(view, of),
             layout(
               "acts",
               act(OPS.createCalculation, {

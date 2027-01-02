@@ -22,14 +22,15 @@ import { at, line, sourceIn } from "./calculation-fields.ts";
 import type { From } from "./calculation-forms.ts";
 import { type CalculationView, cleared } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
-import { projectsOf } from "./joined.ts";
+import { isOut, projectsOf } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import { AT, atTimes, gapless, menu, note } from "./parts.ts";
 
-/** Who will be able to read a calculation made in a project, said before it is made. */
+/** Who will be able to read a calculation, said before it is made from what is of this project, or of none; and that it is
+ *  made in none where the member was read not to have joined that one. */
 // canon:x6e7zq — Calculation
-export const whoReads = (sent: string | null): ViewPart =>
-  sent === null ? null : note("screen.calculation.start-who-sees");
+export const whoReads = ({ readings }: CalculationView, of: string | null): View =>
+  note(isOut(readings.projects, of) ? "screen.calculation.start-not-joined" : "screen.calculation.start-who-sees");
 /** The project a request is for: what is limited to one is read in that one alone. None is chosen for the member. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function forWhichProject(view: CalculationView): ViewPart {

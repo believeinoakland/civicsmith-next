@@ -116,7 +116,6 @@ import {
   vintageOf,
 } from "./calculation-tables.ts";
 import { lookForSource } from "./choosing.ts";
-import { focusSent } from "./joined.ts";
 import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -794,11 +793,8 @@ const overFigures = (reading: CalculationView["readings"]["overFigures"]): Readi
   return asked.is !== "read" ? asked : (asked.value ?? { is: "waiting" });
 };
 
-/** A trail's figures, with its project, which what is worked out from them is then of (`focusSent`). */
-const ofTrail = (view: CalculationView, { included, focus }: MoneySet): From => ({
-  money: included.map(({ fact }) => fact),
-  focus: focusSent(view.readings.projects, focus),
-});
+/** A trail's figures, with its project, which what is worked out from them is then of, for whoever has joined it. */
+const ofTrail = ({ included, focus }: MoneySet): From => ({ money: included.map(({ fact }) => fact), focus });
 
 /** The parts of a page that is of no calculation: a table, a trail, a sample, or nothing yet. */
 function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
@@ -823,13 +819,13 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
               "screen.calculation.work",
               set === null || set.included.length === 0
                 ? note("screen.calculation.trail-empty")
-                : workOut(view, ofTrail(view, set)),
+                : workOut(view, ofTrail(set)),
             ),
             set === null || set.included.length === 0
               ? null
               : together(
                   layout("acts", opens(view, "ask", "screen.calculation.ask")),
-                  memory.form === "ask" ? formsOn(view, ofTrail(view, set)) : null,
+                  memory.form === "ask" ? formsOn(view, ofTrail(set)) : null,
                   askedHere(view, { but: [] }),
                   overThis(view, overFigures(readings.overFigures), "screen.calculation.over-figures"),
                 ),

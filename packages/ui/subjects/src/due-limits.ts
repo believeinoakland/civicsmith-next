@@ -62,6 +62,7 @@ import {
   moneyAt,
   note,
   only,
+  realDay,
   timelineOf,
   utcDay,
 } from "./parts.ts";
@@ -122,35 +123,50 @@ export const askLimits = ({ isLimiting, limitSource }: LimitsMemory): object =>
         }),
       );
 
+/** What a rule answers of each day that it was asked of, with what counts no more. */
+export type Undone = readonly Reading<InForceTold>[];
 /** The times a duty falls due, with what the amounts are called by which each lies within its limits or doesn't; of the
  *  one that is shown alone, the event matched to it, and what counts no more behind the rule that it rests on; and each
  *  rule that displaced what the duty rests on, or may have. */
 export type Times = Occurrences & {
-  readonly undone?: Reading<InForceTold>;
+  readonly undone?: Reading<Undone>;
   readonly labels?: Reading<FactLabels>;
   readonly matched?: Reading<EventHeld>;
   readonly cited?: Reading<Bundled>;
 };
-/** The one day on which a time's rule is asked whether it was in force, as `Occurrence` has it: its trigger's, or its due
- *  day where that comes first. `null` where that may be any of several days, or there is none. */
-export function setOffOn({ trigger: { when }, due }: Pick<Occurrence, "trigger" | "due">): string | null {
+/** The days on which a time's rule is asked what counts no more: the one that sets it off, as `Occurrence` has it, its
+ *  trigger's or its due day where that comes first; the first and the last where it may be any of several, since what
+ *  reversed a vote bears on every day from its own; and the day of the read where the trigger has none, as of which the
+ *  answer shown stands then too. An end that is open or unknown is no day. */
+// canon:84kats — An imprecise date is held as a band, graded, and never guessed
+export function setOffOn(
+  { trigger: { when }, due }: Pick<Occurrence, "trigger" | "due">,
+  asOf: string,
+): readonly string[] {
+  if (when === null) return [asOf.slice(0, 10)];
   const dates = !("due" in due) ? [] : "candidates" in due.due ? due.due.candidates : [due.due];
-  const on = when === null ? null : daysOf(when.value);
-  const by = dates.map(({ value }) => daysOf(value));
-  if (on === null || by.includes(null)) return null;
-  const all = [on, ...by.filter((one) => one !== null)];
-  const [first = ""] = all.map(([from]) => from).sort();
-  const last = all.slice(1).map(([, to]) => to);
-  return [on[1], ...last.sort().slice(-1)].sort()[0] === first ? first : null;
+  const on = daysOf(when.value);
+  const by = dates.flatMap(({ value }) => {
+    const days = daysOf(value);
+    return days === null ? [] : [days];
+  });
+  if (on === null || by.length < dates.length) return [];
+  const [first = ""] = [on, ...by].map(([from]) => from).sort();
+  const dueBy = by.map(([, to]) => to).sort();
+  const [last = ""] = [on[1], ...dueBy.slice(-1)].sort();
+  return [...new Set([first, realDay(last)])].filter((day) => day !== "" && day !== "9999");
 }
-/** What the rule behind a time answers of that day, with what counts no more: nothing else tells that of a duty. */
+/** What the rule behind a time answers of each of those days, with what counts no more: nothing else tells that of a duty.
+ *  None where it rests on no rule. */
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
-const askUndone = (obligation: string, asOf: string, date: string): Ask<Reading<InForceTold> | null> =>
+const askUndone = (obligation: string, asOf: string, days: readonly string[]): Ask<Undone> =>
   taken(
     each(look(OPS.readObligation, { obligation, at: asOf.slice(0, 10) }), ({ fields: { source } }) =>
-      "norm" in source ? [look(OPS.inForceAt, { norm: source.norm, instrument: null, path: source.path, date })] : [],
+      "norm" in source
+        ? days.map((date) => look(OPS.inForceAt, { norm: source.norm, instrument: null, path: source.path, date }))
+        : [],
     ),
-    ({ each: [told] }) => told ?? null,
+    (read): Undone => read.each,
   );
 export const askTimes = (
   args: {
@@ -168,37 +184,32 @@ export const askTimes = (
       ...outside.flatMap(({ heldAgainst }) => heldAgainst),
     ]),
   ];
-  type Beside =
-    | { readonly labels: FactLabels }
-    | { readonly matched: EventHeld }
-    | { readonly undone: Reading<InForceTold> | null }
-    | Norm;
+  type Beside = { readonly labels: FactLabels } | { readonly matched: EventHeld } | { readonly undone: Undone } | Norm;
   return taken(
     bundled<Occurrences, Readonly<Record<string, Beside>>>(look(OPS.occurrencesOf, args), (times) => {
       const ids = amounts(times);
       const all = [...times.occurrences, ...times.undated];
       const one = all.find(({ key }) => key === shown);
-      const day = one !== undefined && "answer" in one.derivation.sourceInForce ? setOffOn(one) : null;
+      const days = one !== undefined && "answer" in one.derivation.sourceInForce ? setOffOn(one, args.asOf) : [];
       const event = one?.match?.event ?? one?.matchTakenBack?.match.event ?? null;
       return {
         ...(ids.length > 0 && {
           labels: taken(look(OPS.factLabelsOf, { ids: ids.slice(0, LABELS_MOST) }), (labels): Beside => ({ labels })),
         }),
         ...(event !== null && { matched: taken(askEvent(event, 0), (matched): Beside => ({ matched })) }),
-        ...(day !== null && {
-          undone: taken(askUndone(args.obligation, args.asOf, day), (undone): Beside => ({ undone })),
+        ...(days.length > 0 && {
+          undone: taken(askUndone(args.obligation, args.asOf, days), (undone): Beside => ({ undone })),
         }),
         ...citations(all.flatMap(({ derivation }) => displacedBy(derivation.sourceInForce))),
       };
     }),
     ({ given, more }) => {
       const { labels, matched, undone } = more;
-      const told = undone?.is === "read" ? ("undone" in undone.value ? undone.value.undone : null) : (undone ?? null);
       return {
         ...given,
         ...(labels !== undefined && { labels: only(labels, (one) => ("labels" in one ? one.labels : null)) }),
         ...(matched !== undefined && { matched: only(matched, (one) => ("matched" in one ? one.matched : null)) }),
-        ...(told !== null && { undone: told }),
+        ...(undone !== undefined && { undone: only(undone, (one) => ("undone" in one ? one.undone : null)) }),
         cited: { is: "read", value: { more } },
       };
     },

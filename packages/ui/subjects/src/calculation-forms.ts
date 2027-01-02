@@ -562,15 +562,12 @@ export function askedFor(view: CalculationView, from: From, given: Given): Asked
     methodNote: typed("note") || null,
     evidenceOf: again?.evidenceOf ?? [],
     // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
-    focus: focusOf(view, from),
+    focus: focusSent(view.readings.projects, projectOf(from)),
   };
 }
-/** The project that what the form comes to is made in. */
-const focusOf = (view: CalculationView, from: From): Calculation["focus"] =>
-  focusSent(
-    view.readings.projects,
-    standingOf(from)?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null),
-  );
+/** The project of what the form works from. */
+const projectOf = (from: From): Calculation["focus"] =>
+  standingOf(from)?.focus ?? ("money" in from ? (from.focus as Calculation["focus"]) : null);
 /** What a trial takes of it: all but what is only written beside a result. */
 export const trialOf = ({
   methodNote: _,
@@ -714,7 +711,7 @@ function creating(view: CalculationView, from: From): readonly ViewPart[] {
       takes: "lines",
       ownWords: true,
     }),
-    whoReads(focusOf(view, from)),
+    whoReads(view, projectOf(from)),
     layout(
       "acts",
       act(OPS.createCalculation, {
@@ -758,6 +755,7 @@ export function aWorkbook(view: CalculationView): View {
     sourceIn(view, "workbook", "screen.calculation.workbook-document"),
     line(view, "question", "screen.calculation.question", "screen.calculation.question-help", true),
     periodFields(view),
+    whoReads(view, null),
     layout(
       "acts",
       act(OPS.addWorkbook, {

@@ -551,7 +551,7 @@ export function startTrail({ memory, remember, go, readings }: MoneyView, of: st
   const name = `label-${memory.made}`;
   return form(
     note("screen.money.start-says"),
-    project !== null ? note("screen.money.start-who-sees") : of !== null ? note("screen.money.start-not-joined") : null,
+    note(project === of ? "screen.money.start-who-sees" : "screen.money.start-not-joined"),
     field({ name, label: "screen.money.label", help: "screen.money.label-help", takes: "line", ownWords: true }),
     layout(
       "acts",

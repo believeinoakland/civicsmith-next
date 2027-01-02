@@ -738,6 +738,9 @@ export function daysOf(value: string): readonly [first: string, last: string] | 
     to === null || to === "unknown" ? "9999" : `${to.on}${"-12-31".slice(to.on.length - 4)}`,
   ];
 }
+/** The last day that `daysOf` gives, as the calendar has it: a month's comes as its 31st. */
+export const realDay = (day: string): string =>
+  day.replace(/-31$/, () => `-${new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate()}`);
 /** The first and the last whole day of a span, `null` for an end left open; or `null` where they aren't known as days: a
  *  time of a day, a day that is only about then or perhaps, one of several, or an end that isn't known. */
 // canon:8ghvb1 — Undetermined is a first-class answer

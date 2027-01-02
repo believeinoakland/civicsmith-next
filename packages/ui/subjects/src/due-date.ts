@@ -118,6 +118,7 @@ import {
   placeSaid,
   powerAt,
   proceedingAt,
+  realDay,
   removedSaid,
   standardAt,
   standsBy,
@@ -256,11 +257,8 @@ export function windowOf(trigger: Obligation["fields"]["trigger"], now: () => nu
   const days = trigger.kind === "date" ? daysOf(trigger.date.value) : null;
   return days === null || days[0] === "" || days[1] === "9999"
     ? daysAhead(now, YEARS)
-    : { from: days[0], to: days[1].replace(/-31$/, `-${lastOf(days[1])}`) };
+    : { from: days[0], to: realDay(days[1]) };
 }
-/** The last day of a month, given as its 31st. */
-const lastOf = (day: string): number =>
-  new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate();
 
 const askBeside = (obligation: string, shown: string | null, now: () => number): Ask<NonNullable<Reads["beside"]>> =>
   bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields }) => {
@@ -455,11 +453,13 @@ const dueInTextOf = ({ versions }: Obligation): boolean | null | undefined => ve
 // canon:c8rw4e — The member corrects a wrong match going forward, with notice
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function undoneSaid(behind: Shown["undone"], ofDay: InForceTold | null): ViewPart {
-  const undone = behind?.is === "read" ? (behind.value.undone ?? []) : [];
+  const each = behind?.is === "read" ? behind.value : [];
+  const undone = each.flatMap((one) => (one.is === "read" ? (one.value.undone ?? []) : []));
+  const isUnread = [behind, ...each].some((one) => one?.is === "refused" || one?.is === "unreached");
   return [
     wentDates([...undone, ...(ofDay?.undone ?? [])], "screen.due-date.undone-withdrawn"),
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-    behind?.is === "unreached" ? note("screen.due-date.undone-unread") : null,
+    isUnread ? note("screen.due-date.undone-unread") : null,
   ];
 }
 

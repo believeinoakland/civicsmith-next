@@ -102,10 +102,10 @@ test("what is worked out again from a project's calculation is made there, and t
     const { says, of } = shown({ memory: calculation.memory, draw }, again.id, readings);
     const [create] = of(OPS.createCalculation);
     const { focus } = create?.args({ typed, chosen: () => null, reason: "" }) as Partial<Calculation>;
-    return [focus, says("screen.calculation.start-who-sees")];
+    return [focus, ...["who-sees", "not-joined"].map((key) => says(`screen.calculation.start-${key}`))];
   };
-  assert.deepEqual(made("joined"), [PROJECT, 1]);
-  assert.deepEqual(made("uninvited"), [null, 0]);
+  assert.deepEqual(made("joined"), [PROJECT, 1, 0]);
+  assert.deepEqual(made("uninvited"), [null, 0, 1]);
 });
 
 // ---- money ----

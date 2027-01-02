@@ -32,7 +32,7 @@ const IN_FORCE = { answer: "in_force", reason: { knownThrough: "NRF-1" }, versio
 const day = (value: string, precision = "day") => ({ value, precision, zone: "America/Los_Angeles" });
 
 // canon:43wr4h — How this date was worked out
-test("the rule behind a time is asked of the one day that sets it off, and nothing is asked where that may be several or none", () => {
+test("the rule behind a time is asked of the day that sets it off, of the first and last where it may be several, and of today where there is none", () => {
   const asked = (when: object | null, due: object, source: string = "norm") => {
     const args = { obligation: "DUT-1", asOf: "2026-12-30T12:01:00Z", from: null, to: null };
     const force = source === "norm" ? { source, answer: IN_FORCE } : { source, heldAs: source };
@@ -42,7 +42,8 @@ test("the rule behind a time is asked of the one day that sets it off, and nothi
     );
     return inTurn(duty, { fields: { source: LAW } }).map(({ request }) => [request.op, request.args]);
   };
-  const on = (date: string) => [["norm_in_force_at", { norm: "STD-1", instrument: null, path: "a", date }]];
+  const on = (...dates: readonly string[]) =>
+    dates.map((date) => ["norm_in_force_at", { norm: "STD-1", instrument: null, path: "a", date }]);
   const [trigger, later] = [day("2026-03-10"), { due: day("2026-03-31") }];
   assert.deepEqual(asked(trigger, later), on("2026-03-10"));
   // What is to be done before a meeting is owed before it.
@@ -50,9 +51,11 @@ test("the rule behind a time is asked of the one day that sets it off, and nothi
   assert.deepEqual(asked(trigger, { undetermined: "rule_unknown" }), on("2026-03-10"));
   const either = (...days: readonly string[]) => ({ due: { candidates: days.map((one) => day(one)) } });
   assert.deepEqual(asked(trigger, either("2026-03-31", "2026-04-02")), on("2026-03-10"));
-  assert.deepEqual(asked(trigger, either("2026-03-07", "2026-03-09")), []);
-  assert.deepEqual(asked(day("2026-03", "edtf"), later), []);
-  assert.deepEqual(asked(null, later), []);
+  assert.deepEqual(asked(trigger, either("2026-03-07", "2026-03-09")), on("2026-03-07", "2026-03-09"));
+  // A month's last day, as the calendar has it.
+  assert.deepEqual(asked(day("2026-02", "edtf"), later), on("2026-02-01", "2026-02-28"));
+  // As of the read, as the answer that the op then gives.
+  assert.deepEqual(asked(null, later), on("2026-12-30"));
   // Practice holds no such answer.
   assert.deepEqual(asked(trigger, later, "practice"), []);
 });
@@ -80,7 +83,7 @@ test("one time of a duty tells once of each event against a rule behind it that 
     ...IN_FORCE,
     ...(events.length > 0 && { undone: events.map((event) => ({ event, at: AT })) }),
   });
-  const told = (undone: Reading<object> | null, ofDay: object = force()) => {
+  const told = (undone: Reading<readonly Reading<object>[]> | null, ofDay: object = force()) => {
     const draw = (view: Parameters<typeof dueDate.draw>[0]) =>
       dueDate.draw({ ...view, address: { ...view.address, within: "OCC-1" } });
     const { says } = shown({ memory: dueDate.memory, draw }, "DUT-1", {
@@ -91,13 +94,18 @@ test("one time of a duty tells once of each event against a rule behind it that 
     });
     return ["undone-withdrawn", "withdrawn-on", "undone-unread"].map((key) => says(`screen.due-date.${key}`));
   };
-  assert.deepEqual(told(yes(force("EVT-2"))), [1, 1, 0]);
-  assert.deepEqual(told(yes(force()), force("EVT-2")), [1, 1, 0]);
-  // The same event against both rules is one row.
-  assert.deepEqual(told(yes(force("EVT-2")), force("EVT-2", "EVT-3")), [1, 2, 0]);
-  assert.deepEqual(told(yes(force())), [0, 0, 0]);
-  assert.deepEqual(told({ is: "refused", refusal: { code: "norm_unknown" }, op: null }), [0, 0, 0]);
+  const each = (...all: readonly object[]) => yes(all.map((one) => yes(one)));
+  const refused: Reading<never> = { is: "refused", refusal: { code: "norm_unknown" }, op: null };
+  assert.deepEqual(told(each(force("EVT-2"))), [1, 1, 0]);
+  assert.deepEqual(told(each(force()), force("EVT-2")), [1, 1, 0]);
+  // The same event against both rules, or on both of two days, is one row.
+  assert.deepEqual(told(each(force("EVT-2")), force("EVT-2", "EVT-3")), [1, 2, 0]);
+  assert.deepEqual(told(each(force("EVT-2"), force("EVT-2"))), [1, 1, 0]);
+  assert.deepEqual(told(each(force())), [0, 0, 0]);
+  // What couldn't be read is never taken for none, whatever else was told.
   assert.deepEqual(told({ is: "unreached" }), [0, 0, 1]);
+  assert.deepEqual(told(yes([refused])), [0, 0, 1]);
+  assert.deepEqual(told(yes([yes(force("EVT-2")), { is: "unreached" }])), [1, 1, 1]);
   assert.deepEqual(told(null), [0, 0, 0]);
 });
 

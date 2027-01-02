@@ -17,8 +17,12 @@ export const CALCULATION_LIST_SCREEN_WORDS = {
   "screen.calculation.over-all": { en: "What your team worked out" },
   "screen.calculation.over-all-none": { en: "Nothing has been worked out yet that you can see." },
   "screen.calculation.over-figures": { en: "Worked out from these figures" },
+  "screen.calculation.start-not-joined": {
+    en: "This is of a project that you haven't joined, so what you make here is of no project. Every member who may see what it rests on can read it: its question, your words and its result.",
+    protected: true,
+  },
   "screen.calculation.start-who-sees": {
-    en: "Every member who may see what it rests on can read a calculation: its question, your words and its result. One made in a hidden project is read in that project alone.",
+    en: "Every member who may see what it rests on can read a calculation: its question, your words and its result. One made in a hidden project can be read only by those who have joined that project.",
     protected: true,
   },
   "screen.money.amount-not-found-beneath": {

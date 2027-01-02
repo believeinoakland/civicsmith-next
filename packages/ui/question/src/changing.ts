@@ -279,7 +279,8 @@ function dividing(view: QuestionView, { given: question, each }: Naming<Question
     const persons = naming(view, "divide");
     const labels = toldOf(known, labelsAsk(entitiesOf(question)).key, "labels")?.labels ?? [];
     const alike = alikeAmong({ of: "labels", labels });
-    const [among] = valueIn(view.readings.aboutApart)?.each ?? [];
+    const { aboutApart } = view.readings;
+    const among = aboutApart?.is === "read" ? aboutApart.value?.each[0] : aboutApart;
     const apart = (id: string): Reading<Chosen> | undefined => {
       const nth = alike.indexOf(id);
       if (nth < 0) return undefined;
