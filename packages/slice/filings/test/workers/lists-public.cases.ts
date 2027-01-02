@@ -1,5 +1,6 @@
 // An exhibit that lists people by race and that anybody can get, as one that the police gave out on a request: a member who
-// wrote none of the letter says so, and where, and who wrote it only where nobody else may approve it.
+// wrote none of the letter says so, and where, and whoever wrote some of it only where nobody who
+// wrote none may approve it.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Who } from "@civicsmith/world";
@@ -18,7 +19,7 @@ type Says = ListSaid | { readonly publicAt: ListPlace<string, string> };
 export const Cases = casesObject({
   // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-  "a list of people goes along where another than its writer says where anybody can get it, and its writer may where nobody else can approve the letter":
+  "a list of people goes along where another than its writer says where anybody can get it, and its writers may where nobody else can approve the letter":
     async (state, env) => {
       const w = world(state, env);
       const { asked: finding, document } = await findingOf(w);
@@ -47,6 +48,10 @@ export const Cases = casesObject({
       // Ann wrote it, and bo may approve it too.
       assert.deepEqual(await offered("ann"), [["exhibit_lists_people"], [[null, false]]]);
       assert.deepEqual(await refused("ann", open), ["exhibit_lists_people", [document]]);
+      const bo = w.here.members.get("bo") ?? assert.fail("bo is a member");
+      bo.contributes = false;
+      assert.deepEqual(await offered("ann"), [[], [[null, true]]], "nobody else may approve it");
+      bo.contributes = true;
       assert.deepEqual(await offered("bo"), [[], [[null, true]]]);
       assert.deepEqual(await refused("bo"), ["exhibit_lists_people", [document]]);
       assert.deepEqual(await refused("bo", "figures"), ["list_unknown", [document]]);
@@ -68,13 +73,10 @@ export const Cases = casesObject({
       declared("Hispanic", "Black");
       assert.equal(await isTold(), true, "the word is of the table as it was");
 
-      // Each has now written some of it, so neither may while the other could approve it.
+      // Each has now written some of it, and nobody else may approve it, so either may say so.
       await revise(w, text, `${VOTE} Please answer us.`, { who: "bo", marks });
-      const neither = [["exhibit_lists_people"], [[null, false]]];
-      assert.deepEqual([await offered("ann"), await offered("bo")], [neither, neither]);
-      const bo = w.here.members.get("bo") ?? assert.fail("bo is a member");
-      bo.contributes = false;
-      assert.deepEqual(await offered("ann"), [[], [[null, true]]]);
+      const either = [[], [[null, true]]];
+      assert.deepEqual([await offered("ann"), await offered("bo")], [either, either]);
       await approve(w, text, "ann", [{ document, says: { publicAt: { document: answer } }, why }]);
       assert.deepEqual(await said(), [["ann", 2, answer, true]]);
     },

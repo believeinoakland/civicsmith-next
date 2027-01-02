@@ -107,8 +107,8 @@
 // where values do, and the whole table surely holds figures by groups, that it is these (`figures`); and of any but a marked
 // photo, that anybody can get it (`publicAt`), and where, which Civicsmith doesn't check. This last is not for who wrote any of
 // the letter, by whom a sentence of it first stood, or first cited what it does: another says it, and sends the letter; but
-// where nobody else may approve it (`actsAlone`), they may, and that they did both is kept (`wrote`). The word is of that
-// exhibit and its file as it was then, and told to who gave it and to whoever sees such a column. So a true list whose
+// where nobody who wrote none may approve it (`othersWhoAct`), they may, and that they did both is kept (`wrote`). The word is
+// of that exhibit and its file as it was then, and told to who gave it and to whoever sees such a column. So a true list whose
 // values are codes ("1", "W") or ages, or that wasn't public, goes where a named member says so.
 //
 // Rule: a cite names an edition. A published finding that a member cites at an older edition is kept at the newest that
@@ -1033,7 +1033,7 @@ export type DetailTold = {
 /** An exhibit that reads as a list of people by race and the like: whether a member said so of a photo (`marked`); each column
  *  whose heading tells it, with the first few values beneath it, `null` where not all can be read; which of two words its
  *  approver may say of it, `null` for neither; and whether they may say that anybody can get it: `false` where another has to,
- *  since they wrote any of the text, `null` of a marked photo, whose mark says it. */
+ *  since they wrote any of the text and one who wrote none may approve it, `null` of a marked photo, whose mark says it. */
 export type ListRead = {
   readonly document: Id<string>;
   readonly marked: boolean;

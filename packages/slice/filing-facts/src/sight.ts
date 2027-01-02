@@ -119,14 +119,14 @@ export function placeRefused(facts: C.FilingFacts | State, ctx: CallContext, act
 }
 /** The same rule for everybody else, who are in no session here: whoever contributes and has joined the project, or of an
  *  action of none, whoever contributes. */
-export const actsAlone: typeof C.actsAlone = (sight) => {
+export const othersWhoAct: typeof C.othersWhoAct = (sight) => {
   const { state, ctx, action } = Eyes.of(sight);
   const { team } = state.given;
-  if (action === null || team === undefined) return false;
+  if (action === null || team === undefined) return null;
   const { project } = action;
-  return !team
+  return team
     .members()
-    .some((one) => one !== ctx.caller && team.contributes(one) && (project === null || team.joined(project, one)));
+    .filter((one) => one !== ctx.caller && team.contributes(one) && (project === null || team.joined(project, one)));
 };
 const partRefused = (state: State, ctx: CallContext, action: ActionHeld) =>
   state.given.contribute(ctx) ? placeRefused(state, ctx, action) : ("capability_missing" as const);

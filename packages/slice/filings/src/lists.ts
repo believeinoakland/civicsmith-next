@@ -1,17 +1,17 @@
 // The exhibits of a text that read as lists of people by race and the like, and what its approver says of one. A heading is a
 // guess from a few words ("Race" over an election's contests), so where that alone tells it, and no value beneath it names a
 // race, a sex or the like, a member may say that it lists nobody; and where the whole table surely holds figures, that it
-// holds these. Of any but a marked photo one who wrote none of the text may say that anybody can get it, and where. They say
-// it by the first few values and with a reason, which is kept with their approval. What tells such a list is `listsPeople` of
-// `slice/filing-facts`, and what stands beneath a heading `columnRead`; that is read from a file and so waited for, before an
-// approval is judged.
+// holds these. Of any but a marked photo one who wrote none of the text may say that anybody can get it, and where; and so
+// may one who wrote some, where nobody who wrote none may approve it. They say it by the first few values and with a reason,
+// which is kept with their approval. What tells such a list is `listsPeople` of `slice/filing-facts`, and what stands beneath
+// a heading `columnRead`; that is read from a file and so waited for, before an approval is judged.
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { heldAndVisible, originalsOf } from "@civicsmith/kernel-record";
 import type { Actor, Transaction } from "@civicsmith/kernel-store";
 import type { Reason } from "@civicsmith/slice-action";
-import { actsAlone, type ColumnRead, columnRead, type ListTold, listsPeople } from "@civicsmith/slice-filing-facts";
+import { type ColumnRead, columnRead, type ListTold, listsPeople, othersWhoAct } from "@civicsmith/slice-filing-facts";
 import { isWebAddress } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
@@ -22,6 +22,7 @@ import {
   marksHeld,
   nobodySlot,
   placeSlot,
+  said as saidAt,
   type VersionHeld,
   versionsHeld,
   wordsWritten,
@@ -48,9 +49,10 @@ export async function columnsRead({ state, ctx }: Eyes, of: VersionOf): Promise<
   return new Map(await Promise.all(read));
 }
 
-/** Who wrote any of a version: whoever gave the one in which a sentence of it first stood, or first cited what it cites now;
- *  whoever gave one before it whose words are gone, since they may stand in it; and its own giver, where it has no sentence. */
-function writersOf(state: State, of: VersionHeld): ReadonlySet<Actor> {
+/** Who wrote any of a version: whoever gave the one in which a sentence of it first stood, with its blanks filled as now or
+ *  otherwise, or first cited what it cites now; and its own giver, where it has no sentence. `perhaps` has them too, and
+ *  whoever gave one before it whose words are gone, since they may stand in it. */
+function writersOf(state: State, of: VersionHeld) {
   const sentencesIn = (one: VersionHeld): readonly string[] | null => {
     const words = wordsWritten(state, one);
     if (words === null) return null;
@@ -58,19 +60,28 @@ function writersOf(state: State, of: VersionHeld): ReadonlySet<Actor> {
       cites.length === 0 ? [] : [[sentence, JSON.stringify([sentence, cites.map(({ on }) => on)])] as const],
     );
     const citing = new Map(cited);
-    return sentencesOf(state, words, one.language).flatMap((sentence) => {
-      const key = sentenceKey(sentence);
-      return [key, citing.get(key) ?? []].flat();
-    });
+    // What fills a blank may be another day's, or read anew in another copy, and the sentence about it is the same one's.
+    const bare = (saidAt(state, one.act, "words")?.words ?? "").replace(/\{\{.*?\}\}/gs, "{{}}");
+    // Another language parts words otherwise, and is changed by whoever likes: so each is parted by that of `of` too.
+    return [...new Set([one.language, of.language])].flatMap((language) => [
+      ...sentencesOf(state, words, language).flatMap((sentence) => {
+        const key = sentenceKey(sentence);
+        return [key, citing.get(key) ?? []].flat();
+      }),
+      ...sentencesOf(state, bare, language).map((sentence) => `bare ${sentenceKey(sentence)}`),
+    ]);
   };
   const open = new Set(sentencesIn(of));
-  const writers = new Set<Actor>(open.size === 0 ? [of.by] : []);
+  const surely = new Set<Actor>(open.size === 0 ? [of.by] : []);
+  const perhaps = new Set<Actor>(surely);
   for (const one of versionsHeld(state, of.text)) {
     if (one.version > of.version) break;
     const its = sentencesIn(one);
-    if (its === null || its.filter((sentence) => open.delete(sentence)).length > 0) writers.add(one.by);
+    const isIn = (its ?? []).filter((sentence) => open.delete(sentence)).length > 0;
+    if (isIn) surely.add(one.by);
+    if (isIn || its === null) perhaps.add(one.by);
   }
-  return writers;
+  return { surely, perhaps };
 }
 
 /** An exhibit that reads as such a list, as its approver is told of it; the keys of the columns that tell it; and whether
@@ -95,8 +106,11 @@ export function listsIn(
     return told ? [{ document, ...told }] : [];
   });
   if (found.some(({ columns }) => columns.some(({ key }) => !read.has(key)))) return null;
-  const wrote = found.length > 0 && writersOf(state, version).has(ctx.caller);
-  const maySayPublic = !wrote || (found.length > 0 && actsAlone(sight));
+  if (found.length === 0) return [];
+  const { surely, perhaps } = writersOf(state, version);
+  const wrote = perhaps.has(ctx.caller);
+  // Where it can't be told who else may approve it, or whether one of them wrote any, somebody who wrote none may.
+  const maySayPublic = !wrote || othersWhoAct(sight)?.every((one) => surely.has(one)) === true;
   return found.map(({ document, marked, columns }) => {
     const beneath = columns.map(({ key }) => read.get(key) ?? null);
     return {

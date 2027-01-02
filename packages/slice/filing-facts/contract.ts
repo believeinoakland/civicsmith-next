@@ -227,8 +227,8 @@ import {
 import {
   actionSeen as actionSeenImpl,
   actOnAction as actOnActionImpl,
-  actsAlone as actsAloneImpl,
   openToReaders as openToReadersImpl,
+  othersWhoAct as othersWhoActImpl,
   placeRefused as placeRefusedImpl,
   sightOn as sightOnImpl,
   sightOnNone as sightOnNoneImpl,
@@ -263,7 +263,7 @@ export type FilingFacts = Branded<object, "FilingFacts">;
  *  giver may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
  *  were public, none without it; `tableColumns`, each column of every table declared from a document that a
  *  call sees, one that can't be read among them, none without it; `team`, who is active, contributes and has joined a
- *  project, which `actsAlone` goes by; the active profiles read as one;
+ *  project, which `othersWhoAct` goes by; the active profiles read as one;
  *  authority's readers; the reader of a member's cover; the team's jurisdiction, in whose zone a day is read; the context
  *  of the scheduler's own calls, which sees every project and is shown to nobody; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -362,10 +362,10 @@ export const actOnAction: <K extends string>(
   action: unknown,
   unknown: K,
 ) => Outcome<Sight, NotASession | CapabilityMissing | PositionCode | K> = actOnActionImpl;
-/** Whether nobody on the team but the caller may act on what is prepared of the sight's action, now and by the rule of
- *  `actOnAction`: nobody else who is active and contributes has joined its project or, where it is of none, is there. What
- *  another may see of what it names isn't asked; and where it can't be told, somebody may. */
-export const actsAlone: (sight: Sight) => boolean = actsAloneImpl;
+/** Who on the team but the caller may act on what is prepared of the sight's action, now and by the rule of `actOnAction`:
+ *  whoever else is active, contributes and has joined its project or, where it is of none, is there; `null` where that can't
+ *  be told. What one of them may see of what it names isn't asked. Internal: whoever asks tells nobody who they are. */
+export const othersWhoAct: (sight: Sight) => readonly Actor[] | null = othersWhoActImpl;
 /** Whether everybody who reads what is prepared of a project's actions, or of those of none, sees a thing: what is open to
  *  the team, what is limited to that project and to no other besides, and what the project's own actions keep. What can't be
  *  told is no. It is the one judge of what a text's bundle names by an edge, and of what the record fills a blank from by
