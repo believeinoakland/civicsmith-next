@@ -147,6 +147,9 @@ export const Cases = casesObject({
       assert.deepEqual((await told(w, "bo", true))[0], [watch, "Zanzibar asked for it.", null, "ann"]);
       await w.limit("ann", other, [DUES]);
       assert.deepEqual((await told(w, "bo", true))[0], [watch, "", null, "ann"]);
+      // Taken up, it is there for him still where something that the run had read is kept from him.
+      w.here.runsKept.add("bo");
+      assert.deepEqual((await told(w, "bo", true))[0], [watch, "", null, "ann"]);
     },
 
   // canon:2fvj3r — Expunging

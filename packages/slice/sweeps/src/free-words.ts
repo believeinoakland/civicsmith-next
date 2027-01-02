@@ -77,6 +77,9 @@ const saidIn = (row: Row): Said => ({
         },
 });
 
+/** That a member took it up, as a call is told it that may not see the act: no word of it is theirs to that call. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
+
 /** What tells each proposal of one answer to a call that may see what it names: `null` where it is an AI's own words and
  *  the call may not see all that these rest on, and to it there is none; else without why, and without why another member
  *  set it aside, where the call may not see all of that; nor why they did themselves, once that was removed and a hold
@@ -92,7 +95,8 @@ export function tellingTo(state: SweepsState, ctx: CallContext): (row: Row) => S
     // Taken up in an edit it may be an act over another document, which the call may not see: it isn't told what a member
     // made theirs by that.
     const isSeen = row.act == null || actSeen(state.given.acts, ctx, String(row.act)) !== null;
-    const told = tells(made, said, isSeen ? howTaken(said.proposal, row) : null);
+    const how = howTaken(said.proposal, row);
+    const told = tells(made, said, isSeen || how === null ? how : UNTOLD);
     // Of what is left it reads the rest already as it will once that goes, so their own reason alone tells them of a hold,
     // and of the day it ended.
     const own = told?.aside?.reason ?? null;

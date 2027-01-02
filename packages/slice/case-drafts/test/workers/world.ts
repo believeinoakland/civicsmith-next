@@ -314,7 +314,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     isElsewhere: false,
     /** What a litigation hold is told to be on: every project and case alike, but where a case sets it apart. */
     holdOn: (_project: string, _of: string | null): boolean | null => here.hold,
-    /** The callers who may not see all that the assistant's runs had read. */
+    /** The callers who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
     /** The projects nobody but their creator ever joined. */
     ownMatters: new Set<string>([MINE]),
@@ -462,7 +462,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.blind.has(caller) || "gone",
     }),
   );
   const requests: WorkRequest[] = [];
@@ -706,6 +706,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       acquiring,
       provenance,
       ops: holdOf(CONTENT_PACKAGE),
+      work: workOf(CONTENT_PACKAGE, []),
       record: corpus(CONTENT_PACKAGE, [OBSERVATION]),
       contribute,
       position,

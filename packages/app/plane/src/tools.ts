@@ -36,7 +36,13 @@ import {
   VERSION_FREE_WORDS,
   versionsOf,
 } from "@civicsmith/slice-citing";
-import { contentOfDocument, proposeCitable, readContent, readObservation } from "@civicsmith/slice-content";
+import {
+  CITABLE_FREE_WORDS,
+  contentOfDocument,
+  proposeCitable,
+  readContent,
+  readObservation,
+} from "@civicsmith/slice-content";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import {
   JUDGMENT_FREE_WORDS,
@@ -596,6 +602,7 @@ const PROPOSALS: readonly Proposal[] = [
     {
       made: (answer) => (at(answer, "madeBy") === "assistant" ? thingOf(textAt(answer, "address")) : null),
       quotes: ["quote"],
+      free: CITABLE_FREE_WORDS,
     },
   ],
   [proposeForTheme, "propose_connection", null, { free: THEME_FREE_WORDS }],

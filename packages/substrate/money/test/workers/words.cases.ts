@@ -40,7 +40,7 @@ export const Cases = casesObject({
       w.reads.seen =
         ({ caller }) =>
         () =>
-          caller !== "bo";
+          caller !== "bo" || "gone";
       const doc = document(w);
       const [set, paid] = [await trailOf(w), await fact(w, doc)];
       const settled = { standing: "final", words: "as audited", passage: onPage(doc, 4) };

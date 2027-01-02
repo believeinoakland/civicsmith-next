@@ -1540,6 +1540,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startContent({
       ...holds(CONTENT_PACKAGE),
       ...common,
+      work: workOf(CONTENT_PACKAGE, []),
       record: recordOf(CONTENT_PACKAGE, [OBSERVATION]),
       reviewing,
       withholding,

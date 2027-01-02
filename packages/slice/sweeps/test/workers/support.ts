@@ -306,8 +306,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     asked: null as (() => Promise<void>) | null,
     /** Whether the file scanner answers. */
     scanning: true,
-    /** Who may not see all that the assistant's runs had read. */
+    /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
+    /** From whom something of it is kept. */
+    runsKept: new Set<string>(),
   };
   value(
     registerHoldCheck(store, async (target) => {
@@ -440,7 +442,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.blind.has(caller),
+          !here.runsKept.has(caller) && (!here.blind.has(caller) || "gone"),
     }),
   );
   /** What each request that a route took concerns. */
