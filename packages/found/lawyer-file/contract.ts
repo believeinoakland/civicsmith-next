@@ -192,8 +192,9 @@ export type LawyersPageWords = Readonly<Record<LawyersPageWordKey, string>>;
 
 /** Takes the page's script, bundled from a start by `startLawyersPage`, and its words, and returns the shell that every
  *  file is written into. By the policy it states, a browser loads and sends nothing for the page, and runs no script and
- *  takes no style but these two, known by their digests. Throws where the script holds text that would end it early in a
- *  web page, which a bundler writes otherwise. */
+ *  takes no style but these two, known by their digests. The page asks besides that no browser translate it, which would
+ *  send its text away. Throws where the script holds text that would end it early in a web page, which a bundler writes
+ *  otherwise. */
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
 export const lawyersShell: (script: string, words: LawyersPageWords) => Promise<string> = lawyersShellImpl;
 

@@ -30,10 +30,12 @@ export async function lawyersShell(script: string, words: LawyersPageWords): Pro
   ].join("; ");
   return [
     "<!DOCTYPE html>",
-    '<html lang="en">',
+    // A browser that translates a page sends its text to whoever does it.
+    '<html lang="en" translate="no">',
     "<head>",
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
+    '<meta name="google" content="notranslate">',
     '<meta name="referrer" content="no-referrer">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escaped(words.title)}</title>`,
