@@ -11,7 +11,7 @@ const limit = (most: number) => whole("How many to answer at most.", { least: 1,
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   read_policy: {
     purpose:
-      "Read a body's policy or commitment, with its detail. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word.",
+      "Read a body's policy or commitment, with its detail. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word. Where it is null, say that it couldn't be told whether the passage has that figure.",
     args: record("The policy.", { policy: text("The policy's or commitment's id.") }),
   },
   policies_in_family: {

@@ -647,6 +647,22 @@ function targetReading(
   return { target: { norm, body, definition, reading }, bound };
 }
 
+/** Whether the words cited for a norm's limit have it, where they don't or that can't be told: then whether the target was
+ *  met isn't known, since nothing shows that the limit is the norm's. Nothing where no norm is the threshold, or the norm
+ *  says nothing of it. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function targetInText(
+  state: AnalysisState,
+  ctx: CallContext,
+  threshold: Threshold | null,
+): Pick<Calculation, "targetInText"> {
+  if (threshold === null || !("norm" in threshold)) return {};
+  const norm = normOf(state.norms, ctx, threshold.norm);
+  const found = norm.ok ? norm.value.targetInText : undefined;
+  return found === false || found === null ? { targetInText: found } : {};
+}
+
 /** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
  *  body it was read for, or bore on whether another rule displaced it, as each is answered now: a result and a reading
  *  are kept as they were made, alike for every reader. Nothing where no norm is the threshold. */

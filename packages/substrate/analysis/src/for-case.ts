@@ -37,8 +37,8 @@ export function calculationForCaseRun(
   const parsed = parseId(CALCULATION_ID, id);
   const row = parsed.ok ? calculationRow(state, ctx, parsed.value) : null;
   if (row === null) return refuse("calculation_unknown");
-  // What the call alone is told went is no part of what a case carries.
-  const { targetRemoved: _, figuresRemoved: __, ...held } = calculationOf(state, ctx, row);
+  // What the call alone is told went is no part of what a case carries, nor is what a limit's passage was found to have.
+  const { targetInText: _, targetRemoved: __, figuresRemoved: ___, ...held } = calculationOf(state, ctx, row);
   // Whoever keeps this with a case asks after how it reads too, and not by `standingMark` alone, which a mark that comes to
   // hold again doesn't move.
   const moved = movedFor(state, ctx, row) ? { ...held, status: "stale" as const } : held;

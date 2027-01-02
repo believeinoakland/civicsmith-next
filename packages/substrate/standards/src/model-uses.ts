@@ -12,7 +12,7 @@ const day = (description: string) => text(`A day, as YYYY-MM-DD. ${description}.
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   read_standard: {
     purpose:
-      "Read one edition of a standard, with its detail. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word.",
+      "Read one edition of a standard, with its detail. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word. Where it is null, say that it couldn't be told whether the passage has that figure.",
     args: record("The standard.", { standard: text("The id of the standard's edition.") }),
   },
   standards_by_designation: {

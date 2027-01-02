@@ -68,7 +68,15 @@ import { couldSee, goneNow, keepBehind, keepGone, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { asFilesStand } from "./citations.ts";
-import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf, targetRemoved } from "./compute.ts";
+import {
+  type Asked,
+  askedOf,
+  type ComputeRefusal,
+  compute,
+  passagesOf,
+  targetInText,
+  targetRemoved,
+} from "./compute.ts";
 import { figuresRefused } from "./contacts.ts";
 import {
   CALCULATION_ID,
@@ -145,6 +153,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
     target,
+    ...targetInText(state, ctx, threshold),
     ...targetRemoved(state, ctx, { target, threshold, period }),
     ...figuresRemoved(state, ctx, inputs),
     grade: gradeSeen(state, ctx, row),
@@ -322,6 +331,7 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const trial: Trial = {
     results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
+    ...targetInText(state, ctx, asked.threshold),
     ...targetRemoved(state, ctx, { ...asked, target: computed.target }),
     ...figuresRemoved(state, ctx, asked.inputs),
     grade: computed.grade,

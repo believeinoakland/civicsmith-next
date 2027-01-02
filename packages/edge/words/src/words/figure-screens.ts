@@ -23,6 +23,12 @@ export const FIGURE_SCREEN_WORDS = {
   "screen.calculation.figure-untold": {
     en: "because it can't be told from the words cited whether they give this figure",
   },
+  "screen.calculation.limit-not-found": {
+    en: "because the target's limit wasn't found in the words cited for it. It is what a member entered",
+  },
+  "screen.calculation.limit-untold": {
+    en: "because it can't be told from the words cited for the target whether they give its limit",
+  },
   "screen.calculation.not-found-help": {
     en: "Look at the passage. If the figure or the passage is wrong, put it right: undo the tie, or work it out again. If you counted it or added it up yourself, have it worked out instead: from the table it stands in, from the figures of the money trail, or in a spreadsheet whose cells are each tied to a figure you counted.",
   },
