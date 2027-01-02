@@ -865,7 +865,8 @@ export type Theme = {
  *  one target one placement stands for a call: the membership; or where there is none the first hunch it may be told of,
  *  since one that the assistant proposed is told only to a call that sees the project its run was over, and all that the
  *  run had read by then ("on what a machine's words rest", `kernel/work`), until a member takes it up. To any other call
- *  it is as one never made, and keeps nothing from being proposed or placed. */
+ *  it is as one never made, and keeps nothing from being placed; but what was set aside stops a machine all the same
+ *  (`proposeForTheme`). */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -947,7 +948,8 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
  *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
  *  call, it is answered as it is and nothing more is held. Where a member set aside or rejected one of the same place
  *  in the same text (`TextMarkReader`, read as it was set aside), in this document or in another that the call may see,
- *  it is refused, or each run would bring it back: it is proposed again only once the text differs, or in this document
+ *  it is refused, or each run would bring it back, to a machine also where it isn't told of that one (`Placement`), and
+ *  then nothing else of it is told: it is proposed again only once the text differs, or in this document
  *  never where nothing tells. For one in a document out of the call's sight nothing is refused, which would tell of it.
  *  A theme's test is never changed, so another test is another theme. A member may still place it, or take up the one
  *  set aside. The assistant's is of the project its run is over, or of none, and one of a project, set aside, bars that

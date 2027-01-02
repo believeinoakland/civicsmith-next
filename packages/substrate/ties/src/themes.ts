@@ -319,7 +319,8 @@ export async function proposeRun(
   const project = ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
   // Each run reads the same documents, so a placement a member set aside would come back with every one. What was set
   // aside in a project bars that project's runs alone; and what was in a document out of sight, or no more as it was
-  // read, bars none.
+  // read, bars none. One that a machine's call isn't told of bars it all the same, and is told no more than that; a
+  // member, who would be told by it of something hidden, is stopped by none of those.
   const asides = (rows: Reads, tells: Tells): readonly Row[] => {
     const stands = state.standing();
     return rows(
@@ -329,7 +330,7 @@ export async function proposeRun(
         (row.project === null || row.project === project) &&
         state.sees(ctx, text(row.document)) &&
         stands(text(row.document), placedAt(row)) &&
-        tells(row) !== null,
+        (isMachine || tells(row) !== null),
     );
   };
   // The whole text is read for it, so only where something was set aside whose text is known.

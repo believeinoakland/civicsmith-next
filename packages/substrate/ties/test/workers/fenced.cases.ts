@@ -59,8 +59,11 @@ export const Cases = casesObject({
       value(await act(w, setAsideThemeProposal, { proposal: first, reason: null }));
       assert.deepEqual([await told(ann), await told(bo)], [[0, 0, 0, 0, 1, 1], NONE]);
 
-      // To a run that may not be told of it, it stands in the way of nothing.
-      const second = await propose("A pump is named.", onRecord);
+      // A run that isn't told of it is told that it was set aside, and nothing else. It stops no member, to whom it is as
+      // one never made.
+      const proposal = { theme, target, note: "A pump is named." };
+      refusedWith(await act(w, proposeForTheme, { request: null, proposal }, onRecord), "proposal_set_aside");
+      const second = await propose("A pump is named.", bo);
       assert.notEqual(second, first);
       assert.deepEqual(await told(bo), [1, 1, 1, 1, 0, 0]);
       value(await act(w, setAsideThemeProposal, { proposal: second, reason: null }, bo));
