@@ -16,7 +16,7 @@ import type { ruleStands } from "../contract.ts";
 import { portionsIn } from "./behind.ts";
 import { answerFor, bindingBehind, type NormSource } from "./displaced.ts";
 import { endingNorms } from "./ended.ts";
-import { forceBehind, turnsFor } from "./force.ts";
+import { forceBehind, turnsFor, withPassed } from "./force.ts";
 import { oneEach } from "./matched.ts";
 import { addDays, canonical } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -112,7 +112,8 @@ export function ruleStandsRead(
     !(acts.ok ? acts.value : []).some(({ to }) => to.norm === norm && to.path !== null);
   if (isAlone) return { answer, throughout, on: [] };
   const days = { earliest: first, latest: last };
-  const behind = forceBehind(state, ctx, { source, obligor: body }, { source: "norm", answer }, days, true, ofOwn);
+  const by = { source, obligor: body };
+  const behind = withPassed(forceBehind(state, ctx, by, { source: "norm", answer }, days, true, ofOwn));
   const captures = versions.flatMap(({ basis }) => (basis !== null && "captures" in basis ? basis.captures : []));
   const on = [
     ...[...behind.documents, ...behind.norms, ...behind.events.map(({ event }) => event), ...behind.withdrawn],

@@ -30,7 +30,7 @@ import { conditionOf, documentsOfFacts, heldAgainst, liesOf, limitsOfFacts } fro
 import { parseTransitions } from "./declare.ts";
 import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
-import { type ForceReader, forceBehind, forceReader, withSight } from "./force.ts";
+import { type ForceReader, forceBehind, forceReader, withPassed, withSight } from "./force.ts";
 import { fieldsOf, type Held, heldIds, obligationRow, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { documentsOfLine, type LineBy, limitsOfLine, linesAbove, linesFound, officeCounted } from "./lines.ts";
@@ -276,10 +276,17 @@ const dueKey = ({ trigger, resting }: Given, lines: readonly LineBy[] | null): s
  *  and each thing by which one is stale to some and not to all (the same, `by`), of those that count for anybody or that a
  *  change recorded before rests on. Any other is to each reading as it is to the whole record. A thing that leaves only
  *  whether the duty's rule stands not known (`meets` of a staling) takes from its readings that the duty was met, and not
- *  the calculation: it is then undetermined to them, and never overdue by that. */
+ *  the calculation: it is then undetermined to them, and never overdue by that. So does an event that it goes by of which all
+ *  that a reading saw was withdrawn, though others read it still by a paper of a project: whom such papers are limited to
+ *  (`limits`) makes readings, and each is asked the calculation anew. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:m3nb22 — A count is a disclosure
-function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: readonly Row[]) {
+function entriesOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  { evidenceHeld: evidence, outsiders, ask }: Derived,
+  recorded: readonly Row[],
+) {
   const named = (one: { readonly source: string; readonly calculation: string }) =>
     measuredIn(one.source, one.calculation);
   const rested = new Set(recorded.flatMap((row) => json<Rests>(row.rests).evidence ?? []).map((one) => named(one)));
@@ -295,20 +302,44 @@ function entriesOf({ evidenceHeld: evidence, outsiders }: Derived, recorded: rea
     if (!open.has(named(one)) && (mayCount || rested.has(named(one)))) limited.add(named(one));
     if (mayCount && isBySight) staling.set(named(one), standing);
   }
+  const lostTo = new Map<string, LimitedTo>();
+  for (const { withdrawn = [], ...one } of outsiders) {
+    const whole = evidence.find((other) => named(other) === named(one));
+    if (whole === undefined || (whole.withdrawn ?? []).length > 0 || whole.when === null || whole.meets === false)
+      continue;
+    const limits = withdrawn.flatMap((event) => limitsOnce(state, ctx, event, []));
+    if (limits.length > 0) lostTo.set(named(one), limits);
+  }
+  const asked = new Map<string, readonly Measured[]>();
+  /** What a calculation goes by that was withdrawn for a reading, as who is in those of its projects is answered it. */
+  const withdrawnFor = (one: Measured, set: readonly string[]): NonNullable<Measured["withdrawn"]> => {
+    const limits = lostTo.get(named(one))?.flat() as readonly string[] | undefined;
+    if (limits === undefined) return [];
+    const projects = set.filter((project) => limits.includes(project)).sort();
+    const key = projects.join(" ");
+    const read = asked.get(key) ?? evidenceFor(state, withSight(ctx, projects), ask).evidence;
+    asked.set(key, read);
+    return read.find((other) => named(other) === named(one))?.withdrawn ?? [];
+  };
   const all = new Set(evidence.map(named));
   const sees = (key: string, set: readonly string[]) => all.has(key) && (!limited.has(key) || set.includes(key));
   return {
+    limits: [...lostTo.values()].flat(),
     keys: [...limited, ...evidence.flatMap((one) => (staling.get(named(one)) ?? []).flatMap((by) => keyOf(one, by)))],
     /** The evidence of a derivation as a reading has it. */
     of: ({ evidenceHeld }: Derived, set: readonly string[]): readonly Measured[] =>
       evidenceHeld.flatMap((one) => {
         if (!sees(named(one), set)) return [];
+        const withdrawn = withdrawnFor(one, set);
+        // It takes from the reading that the duty was met, and never makes the calculation stale to it: who is told of no cause
+        // of that reads it as current.
+        const lost = withdrawn.length > 0 ? { meets: null, withdrawn } : {};
         const all = staling.get(named(one));
-        if (all === undefined) return [one];
+        if (all === undefined) return [{ ...one, ...lost }];
         const its = all.filter((by) => by.by === null || keyOf(one, by).some((key) => set.includes(key)));
         const said = all.find(isDoubt)?.meets;
         const meets = its.some(isDoubt) ? null : said === undefined ? one.meets : said;
-        return [{ ...one, current: its.every(isDoubt), meets }];
+        return [{ ...one, current: its.every(isDoubt), meets, ...lost }];
       }),
     /** Whether a reading sees the calculation that a change rests on, stale to it or not. */
     isSeen: (one: Rests["evidence"], set: readonly string[]): boolean => one === null || sees(named(one), set),
@@ -416,7 +447,7 @@ async function recordPart(
     const dating = event?.ok ? limitsOfEvent(state, event.value) : [];
     const matched = limitsOfMatches(state, ctx, one.matches, trigger.kind === "event" ? trigger.ref : null);
     const recorded = standingOf(state, held, one.occurrence.key);
-    const measured = entriesOf(one, recorded);
+    const measured = entriesOf(state, ctx, one, recorded);
     const { sets, ...among } = readingsBy(
       state,
       [
@@ -427,6 +458,7 @@ async function recordPart(
         // Each event's own alone, since only so many projects are told apart.
         limitsOfFacts(state, ctx, one.lies?.by ?? []),
         matched.limits,
+        measured.limits,
         [...matched.untold, ...measured.keys].map((one) => [one]) as unknown as LimitedTo,
       ],
       recorded.map((one) => json<Rests>(one.rests)),
@@ -597,8 +629,10 @@ async function recordPart(
       });
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
+      // What was passed over by its day is named outright: whoever doesn't see it is told their own answer beside the change.
       const behind = ({ by, force, derivation: { sourceInForce } }: Pick<Reading, "by" | "force" | "derivation">) =>
-        force && forceBehind(state, by, { source: force.source, obligor }, sourceInForce, force.days, withEnd);
+        force &&
+        withPassed(forceBehind(state, by, { source: force.source, obligor }, sourceInForce, force.days, withEnd));
       const amountsIn = (one: Pick<Reading, "lies">) => documentsOfFacts(state, ctx, one.lies?.by ?? []);
       /** The documents that say to a reading that nothing is owed: of its source's answer, or of its event's amounts. No
        *  other state rests on one of these. */

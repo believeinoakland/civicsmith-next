@@ -127,6 +127,7 @@ import {
   dutyEnded as dutyEndedImpl,
   everyDutyMet as everyDutyMetImpl,
   heldUses as heldUsesImpl,
+  keySeen as keySeenImpl,
   liveDeadlines as liveDeadlinesImpl,
   normEnded as normEndedImpl,
   obligationKinds as obligationKindsImpl,
@@ -911,19 +912,19 @@ export const occurrenceAt: (
   >
 > = occurrenceAtImpl;
 
-/** Takes the handle, the call's context, an obligation, the inclusive local days its source is asked of (`null` at an
- *  end left open) and one of its occurrences as this call was just answered it (`null` for none), or, with none, an
- *  event that sets none running (`event`), as one outside its condition or of a day on which its source wasn't in
- *  force; and answers in the same turn, each once in id order, what must be seen to be told the source's answer for
- *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
- *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
- *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
- *  matched to it, with what dates that, and a paper that each event had as it was matched; of an event of which the
- *  call sees only what was withdrawn, those papers too; the documents and events of the lines that its due date was
- *  counted by, and a paper by which the call knew each such event, or one behind how its source stood, where it was joined to another; and each calculation that counted, or would have but for such an event. A money fact whose document
- *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
- *  itself is seen by (`obligationRests`), nor that the event names the trigger's entity. With it goes that answer
- *  (`sourceInForce`). Of an obligation that the call may not see its own id is answered, and `null`. */
+/** What only some must see (`standsOn`): whoever sees all of `seeing` reads otherwise without all of `needs`, and
+ *  whoever lacks one of `seeing` reads the same. */
+export type SeenWith = { readonly seeing: readonly Id<string>[]; readonly needs: readonly Id<string>[] };
+
+/** Takes an obligation, the inclusive local days its source is asked of (`null` at an end left open) and one of its
+ *  occurrences as this call was just answered it (`null` for none), or, with none, an event that sets none running
+ *  (`event`), as one outside its condition or of a day on which its source wasn't in force; and answers in the same
+ *  turn, each once in order, what must be seen to be told the source's answer for those days (`sourceInForce`) and that
+ *  occurrence's state, or why that event sets none running: `on` by everybody, `beside` by some (`SeenWith`). Each is
+ *  an id, or a key that `keySeen` answers. Not in it: what the obligation itself is seen by (`obligationRests`), nor
+ *  that the event names the trigger's entity. Of an obligation that the call may not see its own id is answered, and
+ *  `null`. A new kind of thing beneath doesn't compile till it is in `StandsBehind`; a new rule by which one of a known
+ *  kind is passed over shows in no type. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 export const standsOn: (
@@ -935,7 +936,16 @@ export const standsOn: (
     readonly occurrence: Occurrence | null;
     readonly event?: EventId | null;
   },
-) => { readonly on: readonly Id<string>[]; readonly sourceInForce: InForceRead | null } = standsOnImpl;
+) => {
+  readonly on: readonly Id<string>[];
+  readonly beside: readonly SeenWith[];
+  readonly sourceInForce: InForceRead | null;
+} = standsOnImpl;
+
+/** Whether the call is one of those that a key of `standsOn` is for: to whom a payment's figures could be read as they
+ *  were matched, or a calculation is stale by the same. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const keySeen: (obligations: Obligations, ctx: CallContext, key: string) => boolean = keySeenImpl;
 
 /** The occurrences one item of a trigger source started, one for each obligation it set running, in the order of the
  *  obligations' ids: the obligation, the version read, and the occurrence; and what could not be read while they were

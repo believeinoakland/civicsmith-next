@@ -7,7 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
+import { keySeen, obligationOf, obligationRests, type SeenWith } from "@civicsmith/substrate-obligations";
 import {
   type Attestation,
   type AttestationId,
@@ -24,10 +24,26 @@ import type { UsesRead } from "./datasets.ts";
 import type { DatasetsState } from "./state.ts";
 
 /** What each value told rests on: the statements any one of which tells it, each the ids it takes to see that
- *  statement. */
+ *  statement; or a key that obligations answers (`keySeen`); or an id that the call must not see (`UNSEEN` before it),
+ *  since whoever lacks a thing that an answer passed over by its day is told it, and whoever sees the thing must see the
+ *  day (`SeenWith`). */
 export type Rests = readonly (readonly (readonly string[])[])[];
 
 const isEvent = (id: string): boolean => id.startsWith("EVT-");
+/** Before an id: that the call doesn't see it. */
+export const UNSEEN = "!";
+/** Whether it is a key of `standsOn`, and no id. */
+export const isKey = (id: string): boolean => id.startsWith("{");
+const isId = (id: string): boolean => !id.startsWith(UNSEEN) && !isKey(id);
+
+/** The ids that are to be seen: what is not to be seen, and a key, names nothing that was read. */
+export const idsOfRests = (rests: Rests): readonly string[] => rests.flat(2).filter(isId);
+/** The same by value, with those statements alone that name ids, and of the values those that have one. */
+export const statedByIds = (rests: Rests): Rests =>
+  rests.flatMap((statements) => {
+    const left = statements.filter((ids) => ids.every(isId));
+    return left.length === 0 ? [] : [left];
+  });
 
 /** Whether what was read at an instant of an id that something kept here rests on still stands, whoever may see it: of a
  *  document or a norm; another package's row (an event, an obligation, a money fact, a calculation) is asked of itself. */
@@ -46,7 +62,8 @@ function goneAmong(state: DatasetsState, ctx: CallContext, ids: readonly string[
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
  *  time, one withdrawn as it was till then, and by an id that the call knew it by, or that it had as it was read; anything else through the record; and a document that had gone before (`goneAmong`), where it could as that went.
  *  Of an event of which all that the call saw was withdrawn as another was joined into it (`eventLost`), what rests on it
- *  is seen still, but where a row names it (`named`): that id is the other's to the call since. */
+ *  is seen still, but where a row names it (`named`): that id is the other's to the call since. What is not to be seen counts
+ *  as seen by whoever saw it till it was expunged: they have read it without its day, and read the doubt. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function restSeen(
@@ -57,6 +74,8 @@ export function restSeen(
   gone: readonly string[],
   named: readonly string[],
 ): boolean {
+  if (id.startsWith(UNSEEN)) return !state.saw(ctx, id.slice(UNSEEN.length));
+  if (isKey(id)) return keySeen(state.obligations, ctx, id);
   if (isEvent(id)) {
     const event = eventOf(state.time, ctx, id);
     if (event.ok && !event.value.aliases.some(isEvent)) return true;
@@ -100,7 +119,8 @@ const powersRest = (state: DatasetsState, ctx: CallContext, powers: Iterable<str
  *  every one of them, or could as it was expunged: what was read there stands no longer. A power that is answered no more was seen by all it rested on.
  *  An act that is answered no more needs no asking of its own: whoever sees what states its day saw it by that, and one
  *  that no document attests stays. None where the call sees the table whole, or wouldn't have seen it before; and none that
- *  had gone before the table was made (`gone`), by which nothing of it went. */
+ *  had gone before the table was made (`gone`), by which nothing of it went. Nor is there one where it hangs on a key, or on
+ *  not seeing something: neither was seen once, so nothing says why it went. */
 export function lostOf(
   state: DatasetsState,
   ctx: CallContext,
@@ -119,7 +139,7 @@ export function lostOf(
   for (const statements of rests) {
     if (statements.some((ids) => ids.every(isSeen))) continue;
     const seenOnce = statements.find((ids) =>
-      ids.every((id) => isSeen(id) || (!isEvent(id) && state.saw(ctx, id)) || wentBy(id).length > 0),
+      ids.every((id) => isSeen(id) || (isId(id) && ((!isEvent(id) && state.saw(ctx, id)) || wentBy(id).length > 0))),
     );
     if (seenOnce === undefined) return [];
     for (const id of seenOnce) if (!isSeen(id)) for (const one of state.saw(ctx, id) ? [id] : wentBy(id)) lost.add(one);
@@ -159,7 +179,11 @@ export class Stated {
   /** A value told by what an id names: an event by the id that whoever makes the table knows it by, so that they see their
    *  table still once two events that were joined are parted, where it names no other. */
   by(id: string): void {
-    this.#hold([[isEvent(id) ? eventKnownAs(this.#state.time, this.#ctx, id as Id<string>) : id]]);
+    this.#hold([[this.#known(id)]]);
+  }
+
+  #known(id: string): string {
+    return isEvent(id) ? eventKnownAs(this.#state.time, this.#ctx, id as Id<string>) : id;
   }
 
   /** An event that a cell names, which is the one that stands, for everybody alike: where whoever makes the table knows it
@@ -179,6 +203,13 @@ export class Stated {
   /** A value told only by all of these together. */
   byAll(ids: readonly string[]): void {
     for (const id of new Set(ids)) this.by(id);
+  }
+
+  /** A value told to whoever sees all that it needs, and to whoever lacks any of what these dated. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  seenWith({ seeing, needs }: SeenWith): void {
+    const day = [...new Set(needs.map((id) => this.#known(id)))].sort();
+    this.#hold([day, ...seeing.map((id) => [`${UNSEEN}${id}`])]);
   }
 
   /** An act that is only counted beside the rows, so that a number tells of it: the event, its kind, and its day or that
@@ -259,5 +290,5 @@ export class Stated {
  *  and which of these had gone before. */
 export function restedOn(state: DatasetsState, ctx: CallContext, stated: Stated, powers: Iterable<string>) {
   const [rests, by] = [stated.all(), powersRest(state, ctx, powers)];
-  return { rests, powers: by, gone: goneAmong(state, ctx, [...rests.flat(2), ...by.flatMap(({ on }) => on)]) };
+  return { rests, powers: by, gone: goneAmong(state, ctx, [...idsOfRests(rests), ...by.flatMap(({ on }) => on)]) };
 }
