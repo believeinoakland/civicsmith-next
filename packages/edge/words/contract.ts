@@ -12,10 +12,11 @@
 // pages open to them, and `bringWords` brings the rest, as a file of its own where the bundler writes several. What is
 // asked for before then and may be among the rest is noted, and never passed over: what draws a page asks within
 // `withWords`, which tells it to bring the rest and ask again. The words of the programs built apart (`CHECKER_WORDS`,
-// `TEAM_COPY_WORDS`, `FEED_WORDS`, `BROWSER_TOOL_WORDS`) are for whoever builds them: in a browser, reading one of the
-// four throws.
+// `TEAM_COPY_WORDS`, `FEED_WORDS`, `BROWSER_TOOL_WORDS`, `LAWYERS_PAGE_WORDS`) are for whoever builds them: in a browser,
+// reading one of the five throws.
 
 import type { RecipePart, TableRecipe } from "@civicsmith/found-ai-jobs";
+import type { LawyersPageWords } from "@civicsmith/found-lawyer-file";
 import type { Branded } from "@civicsmith/kernel-grammar";
 import type { ItemKindDescription } from "@civicsmith/kernel-notice";
 import type { OpDescription, OutsideBound, RefusalFact } from "@civicsmith/kernel-ops";
@@ -23,7 +24,7 @@ import type { FeedWords } from "@civicsmith/slice-public-read";
 import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
 import type { TeamCopyWords } from "@civicsmith/tool-team-copy";
-import { BROWSER_TOOL, CHECKER, FEED, TEAM_COPY } from "#programs";
+import { BROWSER_TOOL, CHECKER, FEED, LAWYERS_PAGE, TEAM_COPY } from "#programs";
 import type { Vocabulary } from "./src/bind.ts";
 import {
   actWords as actWordsImpl,
@@ -57,8 +58,8 @@ export type ScreenWordKey = keyof typeof SCREEN_WORDS;
  *  `<vocabulary>.<code>`; `refusal.<code>.says` and `.next`, or `refusal.<package>.<code>.…` where a package means
  *  something else by the code; `refusal.fact.<name>` for what a fact that a refusal tells is called; `act.<op's
  *  name>.label`, `.does` and, for its own recommendation, `.refused.<code>`; `item.<kind>.name` and
- *  `item.<kind>.says.<code>`; `checker.`, `team-copy.`, `feed.` and `browser-tool.` before a program's own key; and
- *  `screen.<id>.<part>`.
+ *  `item.<kind>.says.<code>`; `checker.`, `team-copy.`, `feed.`, `browser-tool.` and `lawyers-page.` before a program's
+ *  own key; and `screen.<id>.<part>`.
  *
  *  A key stays when its English changes, and when a package is changed or renames a type; a word that comes to mean
  *  something else takes a new key. */
@@ -235,3 +236,6 @@ export const FEED_WORDS: FeedWords = FEED;
  *  `browser-tool.`. In them `{team}` is the name a page states of itself, `{origin}` its origin, and `{size}` the most
  *  a copy may hold (rule: what a page is sent). */
 export const BROWSER_TOOL_WORDS: ToolWords = BROWSER_TOOL;
+/** The words of the page by which a lawyer opens a locked file, for the edge that builds it. In the list, under
+ *  `lawyers-page.` (rule: what a page is sent). */
+export const LAWYERS_PAGE_WORDS: LawyersPageWords = LAWYERS_PAGE;

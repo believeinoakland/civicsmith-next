@@ -2,6 +2,7 @@
 // `package.json`). A module that a page brings in is sent with it, used or not, and no page has a use for these: in the
 // list they come with the rest.
 
+import type { LawyersPageWords } from "@civicsmith/found-lawyer-file";
 import type { FeedWords } from "@civicsmith/slice-public-read";
 import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
@@ -16,3 +17,4 @@ export const CHECKER = absent<CheckerWords>();
 export const TEAM_COPY = absent<TeamCopyWords>();
 export const FEED = absent<FeedWords>();
 export const BROWSER_TOOL = absent<ToolWords>();
+export const LAWYERS_PAGE = absent<LawyersPageWords>();

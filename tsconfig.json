@@ -14,6 +14,9 @@
       "path": "packages/found/part-locks/test"
     },
     {
+      "path": "packages/found/lawyer-file/test"
+    },
+    {
       "path": "packages/found/row-changes/test"
     },
     {

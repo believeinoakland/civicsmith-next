@@ -1,11 +1,14 @@
 // The words of what runs or is read outside a team's screens: the program a stranger checks a case with, the one that
 // takes a team's copy, a case's feed, and the browser tool. Each contract lists its keys and says what fills a
-// placeholder, but for the browser tool's, said at its words; a key without words does not compile.
+// placeholder, but for the browser tool's, said at its words; a key without words does not compile. Those of the page that
+// opens a lawyer's file have a file of their own.
 
 import type { FeedWords } from "@civicsmith/slice-public-read";
 import type { ToolWords } from "@civicsmith/tool-browser-capture";
 import type { CheckerWords } from "@civicsmith/tool-case-checker";
 import type { TeamCopyWords } from "@civicsmith/tool-team-copy";
+
+export { LAWYERS_PAGE } from "./lawyer-page.ts";
 
 export const CHECKER = {
   "result.recreated": "Recreated",

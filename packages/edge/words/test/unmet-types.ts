@@ -423,6 +423,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ViewId",
     ],
   },
+  "found/lawyer-file": {
+    programs_own_words: ["LawyersLeft", "LawyersPageWordKey"],
+    shape: ["LawyersAbout", "LawyersCopy", "LawyersFileBytes"],
+  },
   "found/passages": {
     between_packages: [
       "ExtentRelation",

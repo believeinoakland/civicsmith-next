@@ -36,6 +36,7 @@
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-id-spaces": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
+    "@civicsmith/found-lawyer-file": "workspace:*",
     "@civicsmith/found-part-locks": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
