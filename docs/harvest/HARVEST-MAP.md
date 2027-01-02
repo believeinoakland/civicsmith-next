@@ -2293,6 +2293,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1437** [A stronger AI looks once more at what came from an AI's answer when a member takes it into a case or a letter](rulings/1437.md). 2 January 2027, Bob
 - **1438** [The search is counted once after its mend, question by question and without any AI](rulings/1438.md). 2 January 2027, Bob
 - **1439** [That a source named only in somebody's own words can still reach the lawyer's file is said beforehand, and whoever removes a text is asked each time whether it tells who a source is](rulings/1439.md). 2 January 2027, Bob
+- **1440** [The search is counted once more, and by it one part of its mend is taken out again](rulings/1440.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 
