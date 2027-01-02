@@ -1,0 +1,90 @@
+(node:31163) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1399
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-preparation packages/slice/determinations packages/slice/breach-effects packages/slice/success-records packages/slice/case-signing packages/slice/escalation packages/slice/filing-facts packages/slice/counsel-packets packages/slice/plans
+
+ran and passed: packages/slice/counsel-packets/test/free-words.test.ts
+ran and passed: packages/slice/counsel-packets/test/event-withdrawn.test.ts
+ran and passed: packages/slice/counsel-packets/test/moved-law.test.ts
+ran and passed: packages/slice/counsel-packets/test/shapes.test.ts
+ran and passed: packages/slice/counsel-packets/test/told-otherwise.test.ts
+ran and passed: packages/slice/counsel-packets/test/words.test.ts
+ran and passed: packages/slice/determinations/test/between.test.ts
+ran and passed: packages/slice/determinations/test/cause.test.ts
+ran and passed: packages/slice/counsel-packets/test/packets.test.ts
+ran and passed: packages/slice/determinations/test/comparing.test.ts
+ran and passed: packages/slice/determinations/test/correcting.test.ts
+ran and passed: packages/slice/determinations/test/counts-unfound.test.ts
+ran and passed: packages/slice/determinations/test/editions.test.ts
+ran and passed: packages/slice/determinations/test/event-withdrawn-joined.test.ts
+ran and passed: packages/slice/determinations/test/event-withdrawn.test.ts
+ran and passed: packages/slice/determinations/test/findings.test.ts
+ran and passed: packages/slice/determinations/test/free-words.test.ts
+ran and passed: packages/slice/determinations/test/evidence.test.ts
+ran and passed: packages/slice/determinations/test/handed-waits.test.ts
+ran and passed: packages/slice/determinations/test/joined-statement.test.ts
+ran and passed: packages/slice/determinations/test/joined-unknown.test.ts
+ran and passed: packages/slice/determinations/test/listed-withdrawn.test.ts
+ran and passed: packages/slice/determinations/test/moved-by-itself.test.ts
+ran and passed: packages/slice/determinations/test/named.test.ts
+ran and passed: packages/slice/determinations/test/judging.test.ts
+ran and passed: packages/slice/determinations/test/office-numbered.test.ts
+ran and passed: packages/slice/determinations/test/parts.test.ts
+ran and passed: packages/slice/determinations/test/prepared-anew.test.ts
+ran and passed: packages/slice/determinations/test/provisions.test.ts
+ran and passed: packages/slice/determinations/test/removing.test.ts
+ran and passed: packages/slice/determinations/test/said.test.ts
+ran and passed: packages/slice/determinations/test/reversals.test.ts
+ran and passed: packages/slice/determinations/test/since-withdrawn.test.ts
+ran and passed: packages/slice/determinations/test/standing.test.ts
+ran and passed: packages/slice/determinations/test/told.test.ts
+ran and passed: packages/slice/filing-facts/test/duty-told.test.ts
+ran and passed: packages/slice/filing-facts/test/figure-unfound.test.ts
+ran and passed: packages/slice/filing-facts/test/event-withdrawn.test.ts
+ran and passed: packages/slice/filing-facts/test/office-numbered.test.ts
+ran and passed: packages/slice/success-records/test/between.test.ts
+ran and passed: packages/slice/success-records/test/cause-undone.test.ts
+ran and passed: packages/slice/success-records/test/choosing.test.ts
+ran and passed: packages/slice/success-records/test/act-told.test.ts
+ran and passed: packages/slice/success-records/test/day-unfound.test.ts
+ran and passed: packages/slice/success-records/test/ended.test.ts
+ran and passed: packages/slice/success-records/test/edition-says.test.ts
+ran and passed: packages/slice/success-records/test/event-withdrawn.test.ts
+ran and passed: packages/slice/success-records/test/handed-unnamed.test.ts
+ran and passed: packages/slice/success-records/test/joined-case.test.ts
+ran and passed: packages/slice/success-records/test/joined-cure.test.ts
+ran and passed: packages/slice/success-records/test/joined-unknown.test.ts
+ran and passed: packages/slice/success-records/test/look-not-told.test.ts
+ran and passed: packages/slice/success-records/test/for-cases.test.ts
+ran and passed: packages/slice/success-records/test/moved.test.ts
+ran and passed: packages/slice/success-records/test/office-numbered.test.ts
+ran and passed: packages/slice/success-records/test/outcomes-over.test.ts
+ran and passed: packages/slice/success-records/test/own-policy.test.ts
+ran and passed: packages/slice/success-records/test/parts.test.ts
+ran and passed: packages/slice/success-records/test/provisions.test.ts
+ran and passed: packages/slice/success-records/test/removing.test.ts
+ran and passed: packages/slice/success-records/test/outcomes.test.ts
+ran and passed: packages/slice/success-records/test/said.test.ts
+ran and passed: packages/slice/success-records/test/rules-moved.test.ts
+ran and passed: packages/slice/success-records/test/successes.test.ts
+ran and passed: packages/slice/success-records/test/undone-unseen.test.ts
+ran and passed: packages/slice/success-records/test/uncarried.test.ts
+ran and passed: packages/slice/success-records/test/why-no-words.test.ts
+ran and passed: packages/slice/success-records/test/why-out.test.ts
+ran and passed: packages/slice/success-records/test/undone.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-holds.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-since.test.ts
+ran and passed: packages/slice/success-records/test/words-gone.test.ts
+ran and passed: packages/slice/success-records/test/words-since.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn.test.ts
+Passed: 187 tasks in 27.0 minutes
+  177 had passed before (19 from the shared cache, 158 from this machine's)
+  10 ran, 0 failed
+  slowest: @civicsmith/slice-plans#test 973 s, @civicsmith/slice-escalation#test 827 s, @civicsmith/slice-breach-effects#test 344 s, @civicsmith/slice-case-preparation#test 278 s, @civicsmith/slice-case-signing#test:publishing 189 s, @civicsmith/slice-success-records#test:whole 170 s, @civicsmith/slice-case-signing#test 133 s, @civicsmith/slice-case-signing#test:beside 133 s
+  146 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-counsel-packets#test: 1 of 8 test files had passed before by themselves, 7 ran
+  @civicsmith/slice-determinations#test: 1 of 29 test files had passed before by themselves, 28 ran
+  @civicsmith/slice-filing-facts#test: 2 of 6 test files had passed before by themselves, 4 ran
+  @civicsmith/slice-success-records#test: 2 of 37 test files had passed before by themselves, 35 ran
+  the whole output: .turbo/check-1798847522214.log

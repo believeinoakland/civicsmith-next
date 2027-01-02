@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.fill("What is worked out","what the decking was to cost"); await ann.fill("From","2026"); await ann.fill("To","2026"); await ann.fill("What counts","the price in the contract"); await reasoned(ann,/^Work it out/,"For the case."); await slow(ann,2000); say(ann.page.url()); await main(ann,"",2300); await links(ann,/^(button|summary)/);

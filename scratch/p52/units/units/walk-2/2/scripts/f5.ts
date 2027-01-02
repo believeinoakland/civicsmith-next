@@ -1,0 +1,10 @@
+import { browser, say, can, end, on, fold, inner, flat, reasoned } from "./lib.ts";
+const ann = await browser.as("ann"); const p = ann.page as any;
+await ann.go("/app/document/INFO-2027-ghs088347eqi6f9t"); 
+await reasoned(ann,p.getByRole("button",{name:/Vouch for this copy/}).first(),"Compared with the paper the registry handed me."); await p.waitForTimeout(1500); await ann.quiet(); await say(ann,"vouched","",900);
+for (const b of ["Say more about this"]) { await p.getByRole("button",{name:b}).click(); await ann.quiet(); } await say(ann,"record of copy","THE RECORD OF THIS COPY",900);
+console.log("registry told on page:", (await ann.words()).includes("registry"));
+await ann.go("/app/file/INFO-2027-ghs088347eqi6f9t"); await say(ann,"file page","",1800); console.log("registry told on file page:", (await ann.words()).includes("registry"));
+await ann.go("/app/proceeding/ENT-2027-0016"); await ann.press("Add a party by role"); await say(ann,"party","PARTIES",1500); await can(ann,"party",/select|radio|text/);
+for (const s of await p.locator("select:visible").all()) console.log(await s.evaluate((x:any)=>x.labels[0]?.innerText+": "+[...x.options].map((o:any)=>o.text).join(" ; ")));
+await end();

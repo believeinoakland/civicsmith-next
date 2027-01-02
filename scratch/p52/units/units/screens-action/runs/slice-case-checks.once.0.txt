@@ -1,0 +1,118 @@
+(node:29783) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/ui-action
+> node --no-warnings tools/build-cache/src/cli.ts once test/against.test.ts test/beneath.test.ts test/chosen.test.ts test/after.test.ts test/cut-rules.test.ts test/person-facts.test.ts
+
+▶ beneath.cases.ts
+  ✔ a calculation that goes by a column of a person's race waits until the case says that this is material (6894.864381ms)
+▶ against.cases.ts
+  ✔ a leg on a standard is measured against the office whose act the case judges on its finding, and without one against the body asked about (11263.060685ms)
+  ✔ a stranger makes a calculation again from the files the case carries, and comes to what it states (5212.094276ms)
+  ✔ a table is carried whose rows the case's covered copy shows, and one that tells more is named by its document alone (6530.927847ms)
+  ✔ a house number covered in a cell of its own is told by no table and no quote, though the same stands beside in an age and in another row (8855.450976ms)
+  ✔ a member's workbook is stated by its cleaned copy, the cells its results stand in, and what checking it found (5702.938843ms)
+  ✔ a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is (5382.523932ms)
+✔ beneath.cases.ts (43193.330306ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43767.061341
+  ✔ a leg is measured on the days of the acts judged on its finding, with what the office was part of then, where what shows either may go; and whatever changes that ends the case (31123.564457ms)
+ran and passed: packages/slice/case-checks/test/beneath.test.ts
+  ✔ a case concerns each office whose act it judges, though no question is about it: a tie to it is disclosed, and a correction of it voids the case (14910.600245ms)
+▶ chosen.cases.ts
+  ✔ the rules that owners put into a draft reach whoever reads the record, and a case prepared goes by them whatever its draft says since (9558.783822ms)
+  ✔ a determination made after it was asked whose acts are judged, and before the case was given what was determined, is told as moved (12564.197755ms)
+  ✔ a paper of a rule left out that holds a text that is sold holds back that rule, as it would were the rule put in, and no other (13586.508882ms)
+  ✔ a search a sentence cites gives no words of a text that is sold but those a finding rests on, and the owner is told (11660.419541ms)
+✔ against.cases.ts (86346.824166ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 86943.839338
+  ✔ what owners left out though it points the other way stands beside what was determined, goes with it, and is told to them (7803.869414ms)
+ran and passed: packages/slice/case-checks/test/against.test.ts
+  ✔ a prepared case that names a rule as left out is judged again once a paper of that rule is found to hold a text that is sold (8922.221767ms)
+  ✔ a prepared case is moved once a paper that it was only judged by is deleted for cause from another published case (8296.367797ms)
+▶ after.cases.ts
+  ✔ a reason removed for good counts as none, voids the case that quoted it, and is told by its ground under a hold (10169.658139ms)
+  ✔ where its documents move each time a case is composed, nothing of what was determined or left out is given (7710.362739ms)
+  ✔ a published case ends what was acknowledged for its draft, and its outcomes are told until whoever keeps them heard (6838.72317ms)
+  ✔ a copy stands, and its sentences may cite and show, while what they rest on is held and open, and no longer (7662.684668ms)
+  ✔ a review copy gives what a case states of a rule and what was left out, goes by the papers of these alone, and a list shipped no more voids the case (10969.51416ms)
+✔ chosen.cases.ts (75087.230117ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75959.104913
+ran and passed: packages/slice/case-checks/test/chosen.test.ts
+✔ a number read where nobody looked is in no passage, no word on a sum and nothing Civicsmith says, and others stay (7.315038ms)
+✔ an act is told by its office alone where a number of it was read in a document that nobody looked through (9.399296ms)
+✔ a cause is cut where nothing tells whether what shows it was looked through: the chain is unread, or the case doesn't carry it (232.598897ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4550.003201
+  ✔ of a list of private persons that wasn't public a case and its copy tell the name alone, and one that rests on it alone is refused (15753.504698ms)
+ran and passed: packages/slice/case-checks/test/cut-rules.test.ts
+  ✖ a sentence on a determination or an outcome is shown outside while what that rests on may go outside, and is covered else (17791.167252ms)
+✔ an address is found in each place where a member wrote, and in no quotation, rule, digest or figure (567.554337ms)
+✔ a private link to what a case shows in part is given only where the record or a member says that it is open (1.095777ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14946.574503
+  ✔ a copy stands no more, and shows no finding by another account of it, once the claim it states was removed for good (7220.142956ms)
+ran and passed: packages/slice/case-checks/test/person-facts.test.ts
+  ✔ a published case whose calculation was given a table read anew since owes that, once it is known since when (10631.013946ms)
+  ✔ an acknowledgment in a team's copy put back stands while its thing does, and what is acknowledged next is told after it (8279.842566ms)
+  ✔ an acknowledgment kept before its word had a table of its own is held, without that word, and is asked for again (46.227789ms)
+✖ after.cases.ts (91001.535343ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91777.113548
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a sentence on a determination or an outcome is shown outside while what that rests on may go outside, and is covered else (17791.167252ms)
+  TypeError: Cannot destructure property 'concerned' of 'undefined' as it is undefined.
+      at ../case-facts/src/acts.ts:110:33
+      at ../case-document/src/content.ts:1114:20
+      at ../case-document/src/content.ts:1111:27
+      at ../case-document/src/content.ts:2247:97
+      at ../case-document/src/page.ts:66:32
+      at ../case-document/src/page.ts:81:10
+      at src/compose.ts:344:43 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/case-checks/test/after.test.ts
+ ELIFECYCLE  Command failed with exit code 1.

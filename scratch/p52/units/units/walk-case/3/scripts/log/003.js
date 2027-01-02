@@ -1,0 +1,1 @@
+const b=await who("ben"); await b.go("/app/queue"); await see(b,"04-ben-queue",{most:3000,pmost:3500}); await b.go("/app/project/"+P); say((await b.pressable()).split("\n").filter(x=>/docket|case|inbox/i.test(x)).join("\n"));

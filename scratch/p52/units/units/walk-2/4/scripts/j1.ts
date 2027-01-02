@@ -1,0 +1,5 @@
+import {browser,end,PP,say,why,ops,seek,D,fold,inner,fields} from "./lib.ts";
+const g=await browser.as("gil"); await seek(g,"padlock","gil padlock after"); await g.shot("j1-find"); console.log(await g.page.evaluate<string>(`[...document.querySelectorAll("main a,main button")].filter(x=>/Follow|No title/.test(x.innerText)).map(x=>x.outerHTML.slice(0,300)).join("\\n")`));
+const a=await browser.as("ann"); const p=PP(a); ops(a,/hand_|entrust|steward|transfer/); await a.go("/app/document/"+D.told);
+let d=await fold(a,"Hand it to another member"); await inner(d,"hand",700); await fields(d);
+for (const who of ["gil","nobodyhere","ben"]) { d=await fold(a,"Hand it to another member"); await d.locator("input[type=text]").first().fill(who); await d.getByRole("button").first().click(); await a.quiet(); const w=p.locator("textarea[data-first]:visible"); if(await w.count()) await why(a,"I am away."); d=await fold(a,"Hand it to another member").catch(()=>null as any); if(d) await inner(d,"to "+who,600); else await say(a,"to "+who,"It is kept to",800); await say(a,"holder","You hold it",200); await a.shot("j1-"+who); } await end();

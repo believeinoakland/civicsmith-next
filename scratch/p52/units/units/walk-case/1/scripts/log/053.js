@@ -1,0 +1,1 @@
+for (const n of ["sol","ann"]){const h=await who(n); await h.go(C); await h.page.waitForTimeout(6000); await h.quiet(); await main(h,"RULES IT SETS BESIDE",700); await main(h,"WHAT IT STILL NEEDS",330); await main(h,"HOW MEMBERS ARE NAMED",700);}

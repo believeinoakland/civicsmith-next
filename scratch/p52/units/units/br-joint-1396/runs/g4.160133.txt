@@ -1,0 +1,9 @@
+(node:15696) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1396-c
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/find packages/slice/following packages/slice/question-reading packages/slice/registers packages/slice/renditions packages/slice/steps packages/slice/citing packages/slice/docket-documents packages/slice/import packages/slice/register-imports packages/slice/watches
+
+STOPPED before anything ran: main has changed what these rest on, so they would run again: @civicsmith/slice-register-imports#test, @civicsmith/slice-registers#test
+Take main in first: git merge origin/main. To test what stands here all the same: --behind-main
+ ELIFECYCLE  Command failed with exit code 1.

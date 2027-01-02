@@ -1,0 +1,20 @@
+(node:21108) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/enough.test.ts
+
+▶ enough.cases.ts
+  ✔ that a rule whose end nothing states was in force isn't told by a repeal after the act that only a paper which doesn't count tells of (3130.899033ms)
+  ✔ of a stated last day and a record that a rule was known in force, and of a stated first day and two captures, those that count are enough (3545.667687ms)
+  ✔ the date that a codifier's copy is current through is as none where the paper that gives it doesn't count (2634.55872ms)
+✔ enough.cases.ts (11197.075278ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11574.91584
+ran and passed: packages/slice/norm-answers/test/enough.test.ts

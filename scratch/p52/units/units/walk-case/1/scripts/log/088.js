@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go(M); await cut(ann,"Outcome |","Civicsmith states",250); await cut(ann,"What the documents show meanwhile","The rule's own",600); await cut(ann,"WHAT IT RESTS ON","WHAT CHANGED",300); await ann.go("/app/case/"+P); await slow(ann,2500); await main(ann,"Drafts and cases",1500); await fields(ann,"",1200);

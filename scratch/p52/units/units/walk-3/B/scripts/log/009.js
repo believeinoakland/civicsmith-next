@@ -1,0 +1,1 @@
+const ann=await who("ann"); await sel(ann,/^Who the account is/,{label:"The public"}); await slow(ann,1500); await cut(ann,"Who the account is",null,3500);  await pick(ann,/^What your team's record says/).catch(()=>say("x")); await slow(ann,2500); await cut(ann,"What your team's record says",null,4500); await fields(ann,"A template",3000);

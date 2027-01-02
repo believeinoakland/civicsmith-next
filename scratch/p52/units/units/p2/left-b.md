@@ -1,0 +1,9 @@
+# P2, B: what is left
+1. **To be read by another:** all three commits of claude/br-p2-b; first finding 3's effect on P1's cases (account-b.md, "beyond", 1).
+2. **No test was run.** New: breach-effects test/named-by-nothing.test.ts, app/plane test/names-in-text.test.ts. Changed: breach-effects joined-own, withdrawn-removed, line-told and the world (so its whole suite); success-records outcomes-over, withdrawn-holds, withdrawn-since, withdrawn; case-checks outcome-over; edge/words (bound.test.ts).
+3. **Due by the contract of breach-effects:** the packages named in read-b.md §5, and case-checks and success-records by src. The unit's page for "Must act" (docs) isn't written: the lander's.
+4. **Not covered by a case:** `over.ts` giving `undetermined` to an owner from whom something of such a cure is withheld. With `not_the_office` the day is no reason to withhold (`cureShown`, cures.ts), so only a rule kept from that owner could bring it, and I found no case that sets this up.
+5. **Code that finding 3 leaves with almost no use, kept as it is:** `isUntold` and `cameBy` (undoing.ts), `isLinkedSince` (eyes.ts), the last clause of `isCarriedSince` (success-records outcomes.ts), `isSince` for a letter (cures-beside.ts). They guard against a hidden paper telling whose a letter is, which none can now. Taking them out is a job of its own, for whoever decides on P1's nym3gzt75.
+6. **A like of finding 6, not changed:** `order_untold` also reads to an edition's owners as "doesn't stand by that any more", though the days may only have ceased to tell. Unlike `not_the_office` it covers a day found to be before the act too, so one line doesn't settle it. No notice was raised.
+7. **Cures fall at the landing:** each that cites a date alone, names neither where the holder is known, or cites another paper; told within a day as `cure_moved`.
+8. notice np7aqkctv closes with the landing.

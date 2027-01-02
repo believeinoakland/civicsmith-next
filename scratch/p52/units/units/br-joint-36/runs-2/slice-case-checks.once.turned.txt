@@ -1,0 +1,18 @@
+(node:7038) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-joint-36
+> node --no-warnings tools/build-cache/src/cli.ts once test/turned.test.ts
+
+▶ turned.cases.ts
+  ✔ a case is void once an office was read as the one measured though it was parted again, or one read so is parted from it (3857.087959ms)
+✔ turned.cases.ts (6356.693445ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6748.976802
+ran and passed: packages/slice/case-checks/test/turned.test.ts

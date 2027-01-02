@@ -1,0 +1,8 @@
+# br-installer: blind reading of c6e3340f2 and f16fa85bb, mended in 02a8da26b. No test was run
+**c6e3340f2 and the permission whole: nothing found.** The token leaves `Permission` only by its cookie (__Host-, HttpOnly, Strict), by the header to api.cloudflare.com and by the body to dash.cloudflare.com; no redirect is followed; nothing is logged; what Cloudflare says has it struck out; begin, end and a cookie too long give it back. The Origin check of the requests is still unit 5's.
+**f16fa85bb: three found, all mended (src/check/name.ts):**
+1. Where the account wouldn't list its Workers, a copy's own stores, gateways and containers were said to be in its way (an untruth). Now "couldn't tell".
+2. While work went on, everything with a name of the copy's was taken for the copy's own, a gateway of the team's too where leave for gateways had been declined at first. Now only what the work wrote down before it made it, or a marked Worker is bound to.
+3. An install that had finished could be sent again to an installer with a newer release: it would have updated a copy that may be claimed by now. Now the name is taken, unless the release is the same.
+**The lock:** two at once: the last writing has it, and the other is told so after three seconds or at its next request; one left behind is over after 600 seconds; a clock ahead never holds longer. Costs and limits: as Cloudflare's pages had them; 20 gateways still remembered and not read.
+**Its 15 cases** (12 check, 3 lock) read line by line: all hold. Changed by the mends: lock's `ours` says what was checked; three cases of check have a line or two more.

@@ -1,0 +1,1 @@
+const ann=await who("ann"); await ann.go("/app/case/"+P); await slow(ann,2000); await pick(ann,/^The next edition/); await ann.fill("The title","The contract for the decking"); await vis(ann,/^Start a draft/); await slow(ann,5000); say(ann.page.url());

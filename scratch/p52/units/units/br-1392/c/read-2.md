@@ -1,0 +1,9 @@
+# Second reading of c: 03c39c29f6, 0e013b42ab, names-after-f-2.patch (in place of names-after-f.patch), 1 January 2027
+Nothing to mend was found; no commit.
+- **Shut out wrongly?** No. `joined_at` is written once, as a member's row is made (kernel/members src/members.ts, the one INSERT); leaving and coming back change `active` and `deactivated_at` alone. Joined, named, left and active again: reads the link, and isn't in `cannotRead`. While away they are in it.
+- **A copy put back:** the members' table is exported, `joined_at` with it, and a link's `made_at` comes back from the part as it was; no founder is claimed where one is held. So both are of the first installation. `madeAt` only ever moves a link later, never before its reader joined; the same millisecond counts as a member.
+- **Does anything tell that a source is linked?** No. sourceLinksOf answers an empty list, readSourceLink `source_link_unknown`, expunging `source_unknown`, each as where there is none, and before a hold is asked; a part holds neither link, nor reading, nor removal. `member_not_active` comes after source and person are the caller's to see, names handles they typed, and doesn't look at links.
+- **Every read goes through `namesReader`:** people.ts (4), locked.ts (governing, replaced, removed), expunge.ts. Each row it is given has `made_at`.
+- **The sentence** "nobody active ... or they joined only after this was said" is true of both causes.
+- **Known, no flaw of this change:** a link whose every named reader is away or never was can be expunged by nobody; whoever links the pair anew replaces it.
+- **names-after-f-2.patch:** what a message names and the call can't see is left out, and then nothing is said, so nothing hints at it; unread is told apart from none; the bound of 200 is as the contract says. The empty press in docket-stating.ts is right: a document can't be chosen with nothing looked for. It applies on c with f at 99455091e3.

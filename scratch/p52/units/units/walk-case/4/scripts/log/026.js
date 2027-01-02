@@ -1,0 +1,1 @@
+const g=await who("gil"); await g.go("/app/wizards/WIZ-2027-i0shk9o6sotvnjh0/1"); await open(g,"Remove words of it for good"); await cut(g,"Remove words of it for good",null,1500); await fields(g,"Remove words",1500);

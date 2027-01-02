@@ -1,0 +1,1 @@
+const ann=await who("ann"); await cut(ann,"End this link","WHAT YOUR TEAM",400); await ann.go("/app/case/"+P); await pick(ann,/^The next edition/); await btn(ann,"Start a draft"); await slow(ann,5000); say(ann.page.url()); await vis(ann,/^Put it in/); await slow(ann,4000); await vis(ann,/^Draw the evidence again/); await slow(ann,9000);

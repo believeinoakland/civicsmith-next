@@ -1,0 +1,2 @@
+const ann=await who("ann"); await ann.go(Q2); await cut(ann,"CONCLUDING","WORK TOWARD",900); await ann.page.locator("main").getByLabel(/^first ·/).first().click(); await ann.fill("What would change it","Another price in a later paper."); await ann.page.locator("main button:visible").filter({hasText:/^Conclude/}).first().click(); await slow(ann,1000); await conf(ann); await slow(ann,2000); 
+await ann.go(Q2+"/"+P); await cut(ann,"CONCLU",null,1800); await links(ann,/onclude/);

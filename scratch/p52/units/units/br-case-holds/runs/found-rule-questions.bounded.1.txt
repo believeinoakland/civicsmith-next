@@ -1,0 +1,24 @@
+(node:2575) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/bounded.test.ts
+
+✔ a day that a keeper's writing is bounded by counts as taken in only where its word says so (210.960518ms)
+✔ the words that bound a day are known beside a day alone (9.621261ms)
+✔ a day that an hour follows, a year and the writing's own day are taken for no more than they say (4.978471ms)
+✔ a span that a keeper's writing names counts only where it holds every day looked at (34.502996ms)
+✔ where the first day looked at isn't known a span tells nothing, and a bound alone does (1.860321ms)
+✔ what clerks write of days reads as far as it says, and gives a true reason where it doesn't (50.213431ms)
+✔ the days that letters in the United States name in short are read, and the first of a span is of the year of its last (21.835939ms)
+✔ a word of time that no settled form uses up keeps a keeper's writing from counting (8.937245ms)
+✔ a day that only a line's end parts from its sentence isn't the letter's own, and a vote told of beside is not passed over (6.594835ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1406.341879
+ran and passed: packages/found/rule-questions/test/bounded.test.ts

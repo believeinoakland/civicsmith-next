@@ -1,0 +1,18 @@
+(node:16618) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-provision-out
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-provision.test.ts
+
+▶ withdrawn-provision.cases.ts
+  ✔ a provision that was withdrawn leaves it known whether the team holds a change of the policy (1472.94908ms)
+✔ withdrawn-provision.cases.ts (2981.828219ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3363.975849
+ran and passed: packages/slice/following/test/withdrawn-provision.test.ts

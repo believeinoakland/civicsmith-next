@@ -1,0 +1,17 @@
+(node:7143) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-letter-cure
+> node --no-warnings tools/build-cache/src/cli.ts once test/rule-put-right.test.ts
+
+✔ that something put an act right is told by words of its own, in a letter and in a packet, and of nothing nothing is (1.763193ms)
+✔ a statement that waits for an event that was withdrawn says so, where it stood and where it would (0.489426ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 732.278886
+ran and passed: packages/ui/action/test/rule-put-right.test.ts

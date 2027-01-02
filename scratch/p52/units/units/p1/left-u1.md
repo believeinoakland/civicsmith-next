@@ -1,0 +1,7 @@
+# U1: left
+1. **The new cases haven't run**, by the coordinator's word: `pnpm -w once test/<file>` for determinations `gone-since`; success-records `gone-unseen`, `borne-out-again`, `listed-joined`; filing-facts `gone-letter`. Then the one check of each package.
+2. **`n2r9zd00w`, point 3, isn't built.** `eventWithdrawn` of substrate/time (Port B's) no longer answers a withdrawal once the withdrawn paper was removed (src/events.ts:747 asks whether the document is seen). It is to answer it from what was kept, as `knownBy` does; then `wentAt` (determinations, standing.ts) takes the earlier of the withdrawal and the removal. Until then a later determination made between the two is told.
+3. **slice/breach-effects (P2):** `outcomeStands`, `cureOf`, `consequenceOf` and `readUnder` read by the whole record, so the cure and the harm on an act's own page can still differ by a hidden paper. Cases no longer go by them for such an act. Look there for the like of `n7pnp0178` too (`eventNow`, line.ts).
+4. **U6:** `OutcomeStands` from `over` is passed over in case-checks `late.ts`; look there for the like of `n7pnp0178`.
+5. Nobody but the writer has read the three commits. The contract of slice/determinations has 44 bytes left.
+6. `slice/filings` and the screens weren't opened: a case of theirs that expects `text_withheld` or "withheld" for an act whose papers are gone would turn. Not searched.

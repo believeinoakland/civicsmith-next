@@ -1,0 +1,18 @@
+(node:6138) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/form-before.test.ts
+
+▶ form-before.cases.ts
+  ✔ a case prepared in the form before is judged again once and stands, and what then moves is told (9053.086754ms)
+✔ form-before.cases.ts (11625.593425ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11948.837105
+ran and passed: packages/slice/case-checks/test/form-before.test.ts

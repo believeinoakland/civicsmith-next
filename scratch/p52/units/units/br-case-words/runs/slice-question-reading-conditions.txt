@@ -1,0 +1,27 @@
+(node:31170) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-words
+> node --no-warnings tools/build-cache/src/cli.ts once test/conditions.test.ts
+
+▶ conditions.cases.ts
+  ✔ a passage counts as cited however its document is read later, a D stated outlasts a threat, and nothing outlasts removal (2544.566984ms)
+  ✔ a passage is connected through its document to one the question is about, and a connection that no longer derives is told (3091.165776ms)
+  ✔ an occurrence is told as it moves and as its obligation is revised, and counts by its rule all the while (8411.70398ms)
+  ✔ an occurrence is limited to those who may see the event that started it, and shares that event's papers (1789.822099ms)
+  ✔ an occurrence of a duty with limits counts by its amounts too, and what one that a call may not see changes is told as withheld alone (2664.769934ms)
+  ✔ a calculation is told once an input of it changed, and counts as it was computed (1623.914817ms)
+  ✔ a withdrawn edition counts as it was frozen, and a finding concluded anew as it stands now (2061.627039ms)
+  ✔ a part of a question divided names what it was divided from and the others (1973.445801ms)
+  ✔ the mark of what a version's legs share moves as they come to share an origin and once more as that is undone, and can't be told over an occurrence they are compared by (2560.082182ms)
+  ✔ a leg on a duty says that what met it went with a letter's old file (2256.037074ms)
+✔ conditions.cases.ts (31073.376607ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31467.578061
+ran and passed: packages/slice/question-reading/test/conditions.test.ts

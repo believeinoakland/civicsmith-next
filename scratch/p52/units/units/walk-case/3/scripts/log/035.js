@@ -1,0 +1,1 @@
+const b=await who("ben"); await approve(b,"INFO-2027-8jizt3tzlvaoveuy","The address is covered."); await b.go("/app/file/INFO-2027-8jizt3tzlvaoveuy/102a8172d2e6aa6ed32aa1fcecbfb580fa3bd7e0a34bd585a30e90ba0929fd71"); await cut(b,"THE SAFE VIEW","ASK FOR",700); await b.shot("18-copy-safe");

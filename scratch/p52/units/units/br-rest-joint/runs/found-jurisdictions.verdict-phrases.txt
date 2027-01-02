@@ -1,0 +1,16 @@
+(node:24363) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-rest-joint
+> node --no-warnings tools/build-cache/src/cli.ts once test/verdict-phrases.test.ts
+
+✔ somebody said to be always lying, or never to be believed after something else, is called a liar all the same (52.242016ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 131.793071
+ran and passed: packages/found/jurisdictions/test/verdict-phrases.test.ts

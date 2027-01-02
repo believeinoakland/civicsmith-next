@@ -1,0 +1,149 @@
+(node:19694) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-joint-1399
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/plan-replies packages/app/plane packages/edge/words packages/ui/ai packages/ui/document packages/ui/find packages/ui/matter packages/ui/projects packages/ui/published packages/ui/question packages/ui/subjects
+
+ran and passed: packages/ui/document/test/amount-unfound.test.ts
+ran and passed: packages/ui/document/test/arrival-written.test.ts
+ran and passed: packages/ui/document/test/keeping.test.ts
+ran and passed: packages/ui/document/test/document.test.ts
+ran and passed: packages/ui/document/test/lines.test.ts
+ran and passed: packages/ui/document/test/names-apart.test.ts
+ran and passed: packages/ui/document/test/nothing-typed.test.ts
+ran and passed: packages/ui/document/test/photo-docket.test.ts
+ran and passed: packages/ui/document/test/photo-uncoverable.test.ts
+ran and passed: packages/ui/document/test/pictured.test.ts
+ran and passed: packages/ui/document/test/stays.test.ts
+ran and passed: packages/ui/document/test/told.test.ts
+ran and passed: packages/ui/document/test/went-for-good.test.ts
+ran and passed: packages/ui/document/test/wrong-match-apart.test.ts
+ran and passed: packages/ui/find/test/joined.test.ts
+ran and passed: packages/ui/find/test/find.test.ts
+ran and passed: packages/ui/find/test/looking.test.ts
+ran and passed: packages/ui/find/test/picture.test.ts
+ran and passed: packages/ui/find/test/said.test.ts
+ran and passed: packages/ui/find/test/staying-in.test.ts
+ran and passed: packages/ui/find/test/taken-back.test.ts
+ran and passed: packages/ui/find/test/tick-apart.test.ts
+ran and passed: packages/ui/find/test/told.test.ts
+ran and passed: packages/ui/matter/test/case-leaves-out.test.ts
+ran and passed: packages/ui/matter/test/cure-fell.test.ts
+ran and passed: packages/ui/matter/test/day-lacking.test.ts
+ran and passed: packages/ui/matter/test/duty-times.test.ts
+ran and passed: packages/ui/matter/test/event-withdrawn.test.ts
+ran and passed: packages/ui/matter/test/figure-read-on.test.ts
+ran and passed: packages/ui/matter/test/figure-unfound.test.ts
+ran and passed: packages/ui/matter/test/file-day.test.ts
+ran and passed: packages/ui/matter/test/handed.test.ts
+ran and passed: packages/ui/matter/test/names-apart.test.ts
+ran and passed: packages/ui/matter/test/matter.test.ts
+ran and passed: packages/ui/matter/test/no-address.test.ts
+ran and passed: packages/ui/matter/test/not-known.test.ts
+ran and passed: packages/ui/matter/test/nothing-typed.test.ts
+ran and passed: packages/ui/matter/test/others-read.test.ts
+ran and passed: packages/ui/matter/test/plan-aside.test.ts
+ran and passed: packages/ui/matter/test/plan-dates-unfound.test.ts
+ran and passed: packages/ui/matter/test/plan-kept.test.ts
+ran and passed: packages/ui/matter/test/plan-laid.test.ts
+ran and passed: packages/ui/matter/test/plan.test.ts
+ran and passed: packages/ui/matter/test/said-so.test.ts
+ran and passed: packages/ui/matter/test/tick-apart.test.ts
+ran and passed: packages/ui/matter/test/told-places.test.ts
+ran and passed: packages/ui/matter/test/undone-beside.test.ts
+ran and passed: packages/ui/projects/test/action-dates.test.ts
+ran and passed: packages/ui/projects/test/aside-analysis.test.ts
+ran and passed: packages/ui/projects/test/aside-links.test.ts
+ran and passed: packages/ui/projects/test/aside.test.ts
+ran and passed: packages/ui/projects/test/beside-withdrawn.test.ts
+ran and passed: packages/ui/projects/test/dashboard-objective.test.ts
+ran and passed: packages/ui/projects/test/not-known.test.ts
+ran and passed: packages/ui/projects/test/project-leads.test.ts
+ran and passed: packages/ui/projects/test/project-people.test.ts
+ran and passed: packages/ui/projects/test/project.test.ts
+ran and passed: packages/ui/projects/test/steps-suggested.test.ts
+ran and passed: packages/ui/projects/test/projects.test.ts
+ran and passed: packages/ui/projects/test/told-apart.test.ts
+ran and passed: packages/ui/projects/test/told-places.test.ts
+ran and passed: packages/ui/projects/test/unexplained.test.ts
+ran and passed: packages/ui/projects/test/withdrawn.test.ts
+ran and passed: packages/ui/published/test/amount-entered.test.ts
+ran and passed: packages/ui/published/test/by-address.test.ts
+ran and passed: packages/ui/published/test/calculation-unfound.test.ts
+ran and passed: packages/ui/published/test/cells-alone.test.ts
+ran and passed: packages/ui/published/test/docket-kind.test.ts
+ran and passed: packages/ui/published/test/docket-original.test.ts
+ran and passed: packages/ui/published/test/docket-size.test.ts
+ran and passed: packages/ui/published/test/duty-ended.test.ts
+ran and passed: packages/ui/published/test/entry-to-come.test.ts
+ran and passed: packages/ui/published/test/left-out.test.ts
+ran and passed: packages/ui/published/test/newer-editions.test.ts
+ran and passed: packages/ui/published/test/not-counted.test.ts
+ran and passed: packages/ui/published/test/open-words.test.ts
+ran and passed: packages/ui/published/test/over-archive.test.ts
+ran and passed: packages/ui/published/test/published.test.ts
+ran and passed: packages/ui/published/test/two-kinds.test.ts
+ran and passed: packages/ui/published/test/undone.test.ts
+ran and passed: packages/ui/published/test/withdrawn-files.test.ts
+ran and passed: packages/ui/question/test/at-request.test.ts
+ran and passed: packages/ui/question/test/compared.test.ts
+ran and passed: packages/ui/question/test/concluding.test.ts
+ran and passed: packages/ui/question/test/evidence.test.ts
+ran and passed: packages/ui/question/test/thinking.test.ts
+ran and passed: packages/ui/question/test/question.test.ts
+ran and passed: packages/ui/question/test/times.test.ts
+ran and passed: packages/ui/question/test/told-places.test.ts
+ran and passed: packages/ui/question/test/unexplained.test.ts
+ran and passed: packages/ui/question/test/ways-beside.test.ts
+ran and passed: packages/ui/question/test/went-for-good.test.ts
+ran and passed: packages/ui/subjects/test/calculation-aside.test.ts
+ran and passed: packages/ui/subjects/test/calculation-held.test.ts
+ran and passed: packages/ui/subjects/test/calculation-listed.test.ts
+ran and passed: packages/ui/subjects/test/case-twice.test.ts
+ran and passed: packages/ui/subjects/test/dates-and-links.test.ts
+ran and passed: packages/ui/subjects/test/day-grades.test.ts
+ran and passed: packages/ui/subjects/test/day-nobodys.test.ts
+ran and passed: packages/ui/subjects/test/day-told.test.ts
+ran and passed: packages/ui/subjects/test/decided.test.ts
+ran and passed: packages/ui/subjects/test/due-date-leads.test.ts
+ran and passed: packages/ui/subjects/test/event-put-right.test.ts
+ran and passed: packages/ui/subjects/test/event-twice.test.ts
+ran and passed: packages/ui/subjects/test/event-withdrawn.test.ts
+ran and passed: packages/ui/subjects/test/figure-in-text.test.ts
+ran and passed: packages/ui/subjects/test/figure-next.test.ts
+ran and passed: packages/ui/subjects/test/link-by-passage.test.ts
+ran and passed: packages/ui/subjects/test/marks.test.ts
+ran and passed: packages/ui/subjects/test/matched-to.test.ts
+ran and passed: packages/ui/subjects/test/money-aside.test.ts
+ran and passed: packages/ui/subjects/test/money-compared.test.ts
+ran and passed: packages/ui/subjects/test/money-found.test.ts
+ran and passed: packages/ui/subjects/test/money-steps.test.ts
+ran and passed: packages/ui/subjects/test/money-tying.test.ts
+ran and passed: packages/ui/subjects/test/moved.test.ts
+ran and passed: packages/ui/subjects/test/of-what.test.ts
+ran and passed: packages/ui/subjects/test/one-place.test.ts
+ran and passed: packages/ui/subjects/test/person-told.test.ts
+ran and passed: packages/ui/subjects/test/power-aside.test.ts
+ran and passed: packages/ui/subjects/test/provisions.test.ts
+ran and passed: packages/ui/subjects/test/standard-aside.test.ts
+ran and passed: packages/ui/subjects/test/standard-gone.test.ts
+ran and passed: packages/ui/subjects/test/taken-in.test.ts
+ran and passed: packages/ui/subjects/test/subjects.test.ts
+ran and passed: packages/ui/subjects/test/timeline-told.test.ts
+ran and passed: packages/ui/subjects/test/told-apart.test.ts
+ran and passed: packages/ui/subjects/test/typed-in-text.test.ts
+ran and passed: packages/ui/subjects/test/went-with-event.test.ts
+ran and passed: packages/ui/subjects/test/withdrawn-provisions.test.ts
+Passed: 231 tasks in 3.8 minutes
+  217 had passed before (31 from the shared cache, 186 from this machine's)
+  14 ran, 0 failed
+  slowest: @civicsmith/app-plane#test 229 s, @civicsmith/slice-plan-replies#test 136 s, @civicsmith/edge-words#test 33 s
+  211 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/ui-document#test: 1 of 15 test files had passed before by themselves, 14 ran
+  @civicsmith/ui-find#test: 1 of 10 test files had passed before by themselves, 9 ran
+  @civicsmith/ui-matter#test: 1 of 25 test files had passed before by themselves, 24 ran
+  @civicsmith/ui-projects#test: 1 of 17 test files had passed before by themselves, 16 ran
+  @civicsmith/ui-published#test: 1 of 19 test files had passed before by themselves, 18 ran
+  @civicsmith/ui-question#test: 1 of 12 test files had passed before by themselves, 11 ran
+  @civicsmith/ui-subjects#test: 1 of 39 test files had passed before by themselves, 38 ran
+  the whole output: .turbo/check-1798850749771.log

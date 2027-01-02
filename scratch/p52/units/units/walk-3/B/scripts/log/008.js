@@ -1,0 +1,1 @@
+const ann=await who("ann"); await pick(ann,/^An account of what/); await slow(ann,1000); await cut(ann,"PREPARE A LETTER",null,2500); await pick(ann,/^What your team's record says/).catch(()=>say("x")); await slow(ann,1500); await cut(ann,"What your team's record says",null,4500); await fields(ann,"A chance to",3000);

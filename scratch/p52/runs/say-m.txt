@@ -1,0 +1,12 @@
+(Port #22.) M's blind checker also reads, against slice/network's contract, commits b9f7806ae and ba1326916 of 871 (on main; read so far by the coordinator alone: weeks sealed late, and cures of a breach counted in the weekly list). `curesWorked` in app/plane/src/compose.ts, which picks the cures out of the feed of slice/determinations, is proven by no case: M adds one, in the tests of app/plane that are there. A fault found is mended here.
+claude/sm-22-j is finished (6e2a7ee8e): M's blind checker also reads its commit 6189da107, which nobody but its author has. M registers the consumers of entities, people and money in app/plane (`nskt0cra0`), and datasets calls `expungeTableFacts` (`n3j4w5ps3`); with them nnkv475yw, nh6ngtmtb and nbpt7z43f are met.
+
+(Port #23:) this landing also closes n9451g4j7 (a proposed match keeps birth dates), mended on claude/sm-22-j: read it first.
+
+(Port #23:) claude/sm-22-l: app/plane calls `bindingsFollowExpunged`, without which nm0cjpkhb is not met. Bob answered qk8kzhwp1 with option 2: duties adopted from the text of a law or a policy stay when the copy is expunged. L had built the other way, and its last commits undo that: the blind checker reads them against his answer and the fold on jv1xs8.
+
+(Port #23:) L is redone at 03dbb1fb9, and once more at 54b2d9d30 for duties adopted from a contract's clause, which stay too by Bob's second answer (qf6yh0hh1, item 902, te0cnm): the blind checker reads those commits (left.md names what). nhetxnjj6 and npgyc4c6c close with this landing, each read first.
+
+(Port #23:) M also mends `nkx9tt3h6` (substrate/obligations; read it whole by `canon notices substrate/obligations`), since this branch opens that package; it closes with this landing.
+
+(Port #23:) claude/sm-b2-x stands (ca9b404f6, by another session; it is claude/sm-22-j whole, with main merged in, and two notices more): merge origin/claude/sm-b2-x in place of claude/sm-22-j. Where it meets main (915), both add the same `keptFrom` import in app/plane's compose.ts: keep one. It closes nmsnp2n9k; np0cg8nfd asks nothing of it. Its part of the description: `git fetch origin claude/port-b2-scratch; git show FETCH_HEAD:scratch/port-b2/runs/HANDOVER-unit-x-pr.md`. K (906) and success-records (912) are on main, so of the branches only this one and claude/sm-22-l are merged in. The limits that L's left.md names (a duty that cites a second document of the same contract goes with that one) are judged by the blind checker against te0cnm.

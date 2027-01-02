@@ -1,0 +1,16 @@
+(node:25938) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-1392-b
+> node --no-warnings tools/build-cache/src/cli.ts once test/cure-fell.test.ts
+
+✔ a cure of an act whose case was withdrawn says that, and not that the evidence shows otherwise (31.777852ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 659.244107
+ran and passed: packages/ui/matter/test/cure-fell.test.ts

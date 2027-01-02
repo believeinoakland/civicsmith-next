@@ -1,0 +1,1 @@
+const q=await who("ann"); await cut(q,"PUBLISH IT ON","WHAT YOU CAN",3500); await fields(q,"What was sent",700); await vis(q,/^(Prepare|List it|Publish)/); await slow(q,2000);  await see(q,"09-prepared",{from:"PUBLISH IT ON",most:6000,noP:1}); await fields(q,"What was sent",700); const o=await some("out"); await o.go(PD); await cut(o,"An entry changes","Ellery Watch",500)

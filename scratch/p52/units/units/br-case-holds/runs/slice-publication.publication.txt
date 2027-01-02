@@ -1,0 +1,108 @@
+(node:12117) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/publication.test.ts
+
+▶ publish.cases.ts
+  ✔ an edition crosses whole in one commit, and a second try answers it as it stands (321.336304ms)
+  ✔ no member's handle is in any row, the record of the commit included (135.193196ms)
+  ✔ a text that is no case, another team's, or one with a fault is refused before any signature is read (261.429413ms)
+  ✔ a case whose file would list more than a manifest holds is refused (2697.1213ms)
+  ✔ an edition a device signed once for all of it is verified in each of its parts (151.248074ms)
+  ✔ every signature must be over what the text states, for this purpose, by one key (167.974808ms)
+  ✔ a member's signed account must be over its words and its document, and its key is then listed (155.031515ms)
+  ✔ the key must be accepted as the signer's now, and the signer must own the project (164.477727ms)
+  ✔ an edition must be the case's next, and say of the one before exactly what was published (212.394486ms)
+  ✔ a first edition needs an id that was drawn here, and asking spends none (120.185772ms)
+  ✔ a signing cannot be later than now, or earlier than the preparation or the last edition (226.239848ms)
+  ✔ a signing given by its day alone is judged by days, and shown as a day (257.571957ms)
+  ✔ a finding keeps one number for one version, whichever case names it; of two cases prepared at once with a new version each, the second is prepared again (192.372136ms)
+  ✔ no file is held for an act that is refused, and none the act does not carry (150.082879ms)
+  ✔ a file carried for an act then refused is dropped, one that anything committed names stays, and an act made ready before carries it anew (330.447465ms)
+  ✔ while one of two overlapping drops of a file may still take it, no act that carries it is committed (355.491593ms)
+  ✔ the original of a photo, or of a document with something covered, and what travels as a fingerprint are owed by no act, refused if brought, and unknown after (375.571408ms)
+  ✔ a letter that held nothing to clean is carried as its own copy, in a case that gives its day alone (250.250402ms)
+  ✔ a file is carried in parts, taken up again from what was kept, and an upload can be dropped (269.098977ms)
+  ✔ a bucket that fails is said to have failed, and nothing is taken from it (188.50547ms)
+  ✔ a file whose drop the bucket failed at first is carried anew a minute after a later drop is answered (196.332384ms)
+  ✔ the key is asked again after the files, and the owners in the commit (145.879831ms)
+  ✔ a commit that fails partway leaves nothing, and the same act then publishes (134.300304ms)
+  ✔ a step takes only what the one before it made (142.722669ms)
+  ✔ a long text is held in pieces and read by any range of it (9956.694865ms)
+✔ publish.cases.ts (18614.761784ms)
+▶ reads.cases.ts
+  ✔ cases are listed the most recently published first, by project or all, a page at a time (456.302513ms)
+  ✔ a page holds what is asked and no more, and a position is only good in its own list (204.481291ms)
+  ✔ a finding is read as each edition published it, and a question an edition only rests on is none of its findings (219.132264ms)
+  ✔ whatever a signed text names is found, by id or by capture, and as what it is there (146.371795ms)
+  ✔ a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until the copy is deleted (204.549017ms)
+  ✔ the documents published findings rest on are those of each case's newest edition, through the whole chain, unless withdrawn (197.171038ms)
+  ✔ a parent or a sibling left unnamed is linked once it is published, and nothing else is (217.692605ms)
+  ✔ the feed gives each move once, in order, and gives back a position nothing follows (138.5455ms)
+  ✔ every key that signed an edition or an entry is listed once, in the order of the keys (200.107025ms)
+  ✔ a case's id resolves in the record once the case has an edition, for any caller (135.882125ms)
+  ✔ a second start is refused with the kernel's own code, and a store of captured files is a defect (99.369535ms)
+✔ reads.cases.ts (3671.492726ms)
+▶ rules.cases.ts
+  ✔ a case file holds the list and the profile its rule is worked out by, once each, and is the one it was without a rule (292.828205ms)
+  ✔ a list or a profile that isn't shipped now as the case names it refuses it before a signature is read, and nothing is stored (160.956256ms)
+  ✔ an outcome that isn't what the list gives, a list read by another place, and a member's words that accuse refuse it (234.914373ms)
+  ✔ a document that an outcome alone was worked out from is one that its finding rests on, and one left out is none (14.421828ms)
+  ✔ an edition that is out is answered as it stands, and keeps its files, though a release has corrected its list since (228.453041ms)
+  ✔ what an edition says that an earlier one read of a rule is asked of that one (147.585066ms)
+✔ rules.cases.ts (2205.868973ms)
+▶ documents.cases.ts
+  ✔ where a document stands, in either form, is told by pages, and is still told once it was deleted there (314.258292ms)
+  ✔ a document deleted as unlawful to hold is refused in either form until an owner lets it in (319.426567ms)
+  ✔ what is said of an entry fits its text, or is a defect (142.729678ms)
+✔ documents.cases.ts (1648.615531ms)
+▶ case-files.cases.ts
+  ✔ the archives are written after, the case is whole meanwhile, and then no alarm is asked for (862.000266ms)
+  ✔ an edition nobody armed the alarm for is found at the next request (176.947038ms)
+NOSENTRY SQLite alarm handler canceled with requestScheduledAlarm.; scheduledTime = 1798772993.774s; localAlarmState.orDefault(kj::UNIX_EPOCH) = 0ns; actorId = 4492b571e70077da948058d800c16db029cba56c3a250f12e880db0901831b86
+NOSENTRY SQLite alarm overdue, running despite AlarmManager mismatch; scheduledTime = 1798772994.141s; localAlarmTime = 1798772994.159s; currentTime = 1798772994.167836304s; actorId = 872978822bb065a3617ad54929dfb854b33aa28acac3b98b748a9702b0c7afb6
+  ✔ stopped at any call to the bucket, and run twice at once, it still ends with one sound set of archives (764.920978ms)
+  ✔ a case file of several parts has an archive for each, in order, wherever the writing is stopped (670.958575ms)
+  ✔ a failure is tried again after longer and longer (167.812468ms)
+  ✔ a file gone from the store stops the archives, says which, and leaves the case readable (366.193035ms)
+  ✔ a file gone while an archive of it is under way leaves no part of that archive in the store (432.538926ms)
+  ✔ a case file past a part's size goes on in the next, in path order, and a larger file has a part to itself (144.519534ms)
+✔ case-files.cases.ts (4459.525755ms)
+▶ deletion.cases.ts
+  ✔ what is destroyed while a hold stands, or can't be asked, is told once to whoever keeps the holds, and waits for none (549.475714ms)
+  ✔ where a document's bytes stand in public is each path of an edition and each entry's copy, and no archive (305.405082ms)
+  ✔ an edition made ready before a file it carries was destroyed is not published over the gap (283.239507ms)
+NOSENTRY SQLite alarm overdue, running despite AlarmManager mismatch; scheduledTime = 1798772999.121s; localAlarmTime = 1798772999.245s; currentTime = 1798772999.248414784s; actorId = ad7218db148a9699ff68826fdd5aa5696c59019088aeabf0f8d876fb1852276c
+  ✔ a bucket that fails is asked again until the last file is gone, an archive under way and its upload among them (971.588896ms)
+  ✔ the copy an entry carried is deleted by an entry of its own, and the entry stays whole and says so (322.352016ms)
+  ✔ an entry is foreseen before anyone signs it: what it would stamp, or what would refuse it (130.338743ms)
+✔ deletion.cases.ts (3424.948827ms)
+▶ document-deletion.cases.ts
+  ✔ a document unlawful to hold is destroyed with its text and the archives that held it, and the edition stays (636.173905ms)
+  ✔ a document goes from every edition its entry concerns, sealed or plain, and from inside an archive, and another case's stays (363.466874ms)
+  ✔ an archive stated as a document too, and what a calculation was given, go with what they hold; a text without a word stays (286.006565ms)
+  ✔ whoever would build on an edition is told what is gone from it, and the newest later one that lacks nothing (203.365359ms)
+NOSENTRY SQLite alarm overdue, running despite AlarmManager mismatch; scheduledTime = 1798773002.873s; localAlarmTime = 1798773002.904s; currentTime = 1798773002.905515463s; actorId = 05809f553ad60eda5ec3f3442e5bda3d3036b66045e809d1b9a0369939ffaac8
+  ✔ stopped while it is owed, under way or destroyed, a document's destruction goes on, and its archives after it (2194.652078ms)
+✔ document-deletion.cases.ts (4668.929914ms)
+▶ export.cases.ts
+  ✔ every table travels by its rows or its rule, and every row's files and texts are found by what the row says (5589.968388ms)
+✔ export.cases.ts (6551.974024ms)
+▶ numbers.cases.ts
+  ✔ an owner is told of everything that would refuse a case, and anyone else that they own nothing of it (543.76749ms)
+  ✔ in a copy put back no edition and no version of a finding is numbered until an owner has compared it (265.403778ms)
+  ✔ a case that lost its last edition gets no other (139.065662ms)
+✔ numbers.cases.ts (1920.916991ms)
+▶ rebuilt.cases.ts
+  ✔ a copy put back finds again what every edition names and rests on, and does the work still owed (772.525249ms)
+✔ rebuilt.cases.ts (1578.868699ms)
+ℹ tests 79
+ℹ suites 0
+ℹ pass 79
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49154.818761
+ran and passed: packages/slice/publication/test/publication.test.ts

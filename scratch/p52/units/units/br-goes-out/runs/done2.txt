@@ -1,0 +1,5 @@
+found/redaction across-cells exit 0
+slice/renditions copy-holds exit 0
+ui/intake goes-out exit 1
+ui/document photo-uncoverable exit 0
+ui/case unseen-held exit 0

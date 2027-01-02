@@ -1,0 +1,74 @@
+(node:19097) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-case-holds
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket.test.ts
+
+▶ filing.cases.ts
+  ✔ any member who holds contribute files, whether or not they joined the project, and it goes where they choose (4005.157912ms)
+  ✔ a filing is refused for its form alone, and the refusal tells which part, and of a long text its size and bound (2280.514906ms)
+  ✔ a response is from whom the edition names, or from a holder until the day their standing ended (2941.444473ms)
+  ✔ the same is filed once on an edition, by whomever, and a filing the caller may not see is told of to nobody (2045.646623ms)
+  ✔ an outline is refused with what filing it would be, as far as it tells, and nothing for want of a document (1928.114403ms)
+✔ filing.cases.ts (16663.029442ms)
+▶ arriving.cases.ts
+  ✔ a member is asked which arrival a response came by where several fit or none does, and never where one alone does (2935.574949ms)
+  ✔ that a member can't tell by which arrival it came is kept so, though one alone fits (2041.117076ms)
+  ✔ a file cut from the team's redacted archive is what was sent only where the original is known to have held it (2511.859062ms)
+  ✔ a page's part is no copy of the team's once its page is gone (1888.123582ms)
+  ✔ an arrival fits from the day the response came, and what no person can have given asks for none (2118.655775ms)
+  ✔ where an arrival is hidden from the member they are asked, and are told only of what they may see (2022.918903ms)
+  ✔ a response, a statement and a reaction rest on no copy the team made, but a statement's that leaves out a session's key (1953.055921ms)
+  ✔ what its sender withdrew is owed as its own once it comes again, and stands in the way until then (1940.345857ms)
+✔ arriving.cases.ts (20498.516725ms)
+▶ foreseen.cases.ts
+  ✔ what changed since a filing was foreseen is judged again as it is filed, and a refusal keeps nothing (2436.514421ms)
+  ✔ two members who file one item that was sent make one filing, and nobody is asked by which arrival it came (2084.03765ms)
+  ✔ the day a sender withdrew is told by the arrival they sent it by, and by no other sending of the same (2035.981815ms)
+✔ foreseen.cases.ts (8239.033977ms)
+▶ reading.cases.ts
+  ✔ a filing says everything that keeps it from being published for what it states (3691.526428ms)
+  ✔ what a document holds of a standard that is sold bars a filing by its kind, and where it can't be told a member looks (3207.707051ms)
+  ✔ a filing says at each reading what became of its document (2432.107958ms)
+  ✔ a response tells whether its sender withdrew it, with the day, or that this can't be told, and is owed all the same (2175.0447ms)
+  ✔ the shelf is read in pages, newest first, without what rests on a document the caller may not see (2445.345067ms)
+✔ reading.cases.ts (16260.516466ms)
+▶ acting.cases.ts
+  ✔ a filing is stated anew over what its reader saw, keeps all that was done, and keeps the mark of a draft (2262.384537ms)
+  ✔ what the docket owes is ended by an owner alone, by stating it as what isn't owed or by taking it back (1729.609958ms)
+  ✔ a redacted copy takes a document's place, and what was said on the document stays with whoever may see that (2519.339557ms)
+  ✔ an owner declines what the docket doesn't owe, and what it owes only for what is so of it (2209.585128ms)
+  ✔ any member marks a filing as pressure, whatever became of it, and the latest mark stands (1778.253411ms)
+✔ acting.cases.ts (12696.958626ms)
+▶ placing.cases.ts
+  ✔ a filing stands in one way at a time, and each way lets only its own acts move it (2506.599608ms)
+  ✔ an entry goes on over what its signer saw, stops without a trace on how the filing stands, and is placed once (1825.081425ms)
+  ✔ what waits for an owner is told in the order it was filed, barred or not, and nothing of what the caller can't see (2248.442771ms)
+  ✔ a response stands in place of its sender's own that was listed as received, and says so to who may see that one (1976.019289ms)
+  ✔ a filing whose copy was purged is seen as its document is, and tells nothing said on the copy until it is stated anew (2215.828529ms)
+✔ placing.cases.ts (12446.531502ms)
+▶ publishing.cases.ts
+  ✔ a filing fits an entry as it was stated only where the summary and the origin that the entry carries are its own (2214.501331ms)
+  ✔ what is known of a withdrawal says what may go of a response: itself, its receipt, or that it was withdrawn (2912.565297ms)
+  ✔ what is known of a standard that is sold is asked anew as a filing is placed, and says whether a receipt is for it (2104.844189ms)
+  ✔ a document is judged beside what its sender has in public on that docket, by whichever part they are named, and the team's beside what it published of the case; and a member is shown which to open together (2362.187715ms)
+  ✔ a member is told why a word given before doesn't answer, and that another has to look where they can't see all of it, and one expunged is among what is public (2299.361482ms)
+  ✔ what was weighed is judged as things stand now, and everything that stands in the way is told (2640.924806ms)
+✔ publishing.cases.ts (16266.798758ms)
+▶ expunging.cases.ts
+  ✔ every word of a filing goes and how it stood stays, and only what a statement needs may then be done (2545.320774ms)
+  ✔ an expunging is refused whole for its ground, its reason, a hold or a place that holds nothing (2075.416283ms)
+  ✔ that a filing was expunged is told, and ends what is owed of it, though a purge took its newest words before (2080.038723ms)
+  ✔ the entry under way and the suggestion go in the same commit, or nothing does (1791.721921ms)
+  ✔ what contests an edition and what is marked as pressure is read in order, wherever a page ends (1786.977361ms)
+  ✔ a document isn't limited out of the sight of those who see a filing on it, until that is taken back (1826.617647ms)
+✔ expunging.cases.ts (13771.156314ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117354.566267
+ran and passed: packages/slice/docket/test/docket.test.ts

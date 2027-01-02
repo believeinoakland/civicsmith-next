@@ -1,0 +1,2 @@
+const ann=await who("ann"); await cut(ann,"WHAT STARTING IT",null,900); say(await ann.page.evaluate("[...document.querySelectorAll('main input,main textarea')].filter(x=>x.checkVisibility()).map(x=>(x.labels?.[0]?.innerText||'')+'='+(x.type==='radio'?x.checked:x.value)).join('; ')")); say(await ann.shot("06-start"));
+await ann.go("/app/actions/"+P); await main(ann,"",600); await links(ann,/ACTN/);

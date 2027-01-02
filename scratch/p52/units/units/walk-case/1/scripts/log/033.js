@@ -1,0 +1,1 @@
+const p=ann2.page.locator("main"); const l=p.getByRole("link",{name:"clerk-before.docx"}); say(await l.count(), await l.first().getAttribute("href")); await p.getByRole("button",{name:"Look it over"}).last().click(); await ann2.quiet(); await main(ann2,"clerk-before.docx",1500); await fields(ann2,"clerk-before",900);

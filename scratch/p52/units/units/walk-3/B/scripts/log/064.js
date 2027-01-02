@@ -1,0 +1,1 @@
+const ben=await who("ben"),ann=await who("ann"); await act(ben,/^Withdraw this event/,"I think it was entered wrongly."); await ben.go(EV); await main(ben,"",1200); await fields(ben,"Follow from",600); await ben.go(M); await slow(ben,3000); await main(ben,"",3000);
