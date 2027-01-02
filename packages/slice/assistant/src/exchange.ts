@@ -240,14 +240,14 @@ function keeps(
   return wrote.ok ? "searched" : "halted";
 }
 /** The pages that a first search left, and those that it read, for a second look. */
-const leftBy = ({ isWhole, found, papers, ends }: Extract<Searched, { readonly ok: true }>): Left | null =>
+const leftBy = ({ isWhole, found, papers, named, ends }: Extract<Searched, { readonly ok: true }>): Left | null =>
   isWhole
     ? null
     : {
         unread: found.flatMap(({ document, place, title, isRead, isCopy }) =>
           isRead || isCopy ? [] : [{ document, place, title }],
         ),
-        ends,
+        ...{ named, ends },
         copies: found.flatMap(({ document, place, isCopy }) => (isCopy ? [{ document, place }] : [])),
         read: papers.flatMap(({ document, pages }) => pages.map(({ place }) => keyOf({ document, place }))),
       };
