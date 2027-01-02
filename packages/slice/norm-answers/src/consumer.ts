@@ -20,7 +20,7 @@ import { eventRelationsChangedAfter } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { clearGone } from "./clearing.ts";
 import { keepGone } from "./gone.ts";
-import { eventDocuments } from "./list.ts";
+import { eventDocuments, eventRemoved } from "./list.ts";
 import { note } from "./noted.ts";
 import type { EachNoted } from "./noted-row.ts";
 import { pairNamed, pairNow } from "./spelling.ts";
@@ -57,7 +57,8 @@ function documentsHere(state: State): ReadonlySet<string> {
     ...state
       .rows(sql`SELECT each FROM ${NOTED}`)
       .flatMap((row) => Object.values(readAs<EachNoted>(row.each)).flatMap(({ c, u }) => [...c, ...u])),
-    ...column("event").flatMap((event) => eventDocuments(state, event)),
+    // One that went is among them, since its removal is what moves something.
+    ...column("event").flatMap((event) => [...eventDocuments(state, event), ...eventRemoved(state, event)]),
     ...column("norm").flatMap(ofNorm),
   ]);
 }
