@@ -5,7 +5,7 @@ Ruling 1423; what it means for a member stands in the pull request's description
 ## For the canon
 
 - The new rule of `ai-sight.md`, fold 1 (*What an AI makes is shown only to whoever may see all that it rests on*): so for a respect recommended, a place flagged to be covered, what is proposed in time, statements proposed from an outside policy, and an address that a run asks for. A conflict that an AI judged stays with whoever sees both its sides, since it rests on these alone (`qtt0qv`).
-- `jxjkb9`: a place that the assistant flagged is told to whoever may see all that its run had read, and what a member does with a place is done with every flag on it.
+- `jxjkb9`: a place that the assistant flagged is told whole to whoever may see all that its run had read; the rest of it stands in `b35-sight-found.md`.
 
 ## Must act
 
