@@ -219,31 +219,43 @@ function byWords({ sentences, parts, with: needed, differ }: AnswerFromRecord): 
     differ: differ.map(at),
   };
 }
-/** What a whole second answer takes along of the first, beside the lines that it names itself: of a group that differed those that it
- *  names again, where that is more than one; and the heading of a line that it names, on that line's page, unless it names one for it there itself. */
+/** What a whole second answer takes along of the first, beside the lines that it names itself. Of a group that differed of which it names
+ *  a line, all the others, each in that line's part and with what it needed: a clash that was found stays told. Only one that the second
+ *  puts beneath a line that answers doesn't come back, since that is where a line goes that another changed. Of a line that it names
+ *  itself the heading on that line's page, unless it names one for it there itself. */
 function takenAlong(first: ByWords, second: ByWords, all: Sentences): ByWords {
   const answers = new Set(second.parts.flatMap(({ lines }) => lines));
+  const beneath = new Set(second.with.flatMap(({ needs }) => needs));
+  const differed = first.differ
+    .filter((group) => group.some((line) => answers.has(line)))
+    .map((group) => ({ group, left: group.filter((line) => answers.has(line) || !beneath.has(line)) }))
+    // One that is left alone of several differs from none.
+    .filter(({ group, left }) => group.length === 1 || left.length > 1)
+    .map(({ left }) => left);
+  const parts = [...second.parts];
+  for (const group of differed) {
+    const to = parts.findIndex(({ lines }) => group.some((line) => answers.has(line) && lines.includes(line)));
+    const part = parts[to];
+    if (part !== undefined) parts[to] = { ...part, lines: [...new Set([...part.lines, ...group])] };
+  }
   const isOnOnePage = (one: string, other: string): boolean => {
     const [a, b] = [all.get(one), all.get(other)];
     return a !== undefined && a.paper === b?.paper && a.address === b.address;
   };
+  const needsOf = (line: string, needed: ByWords["with"]): readonly string[] =>
+    needed.flatMap(({ lines, needs }) => (lines.includes(line) ? needs : []));
   const headingsOf = (line: string, needed: ByWords["with"]): readonly string[] =>
-    needed
-      .flatMap(({ lines, needs }) => (lines.includes(line) ? needs : []))
-      .filter((need) => isHeadingAlone(need) && isOnOnePage(line, need));
-  const kept = [...answers].flatMap((line) => {
-    const needs = headingsOf(line, second.with).length > 0 ? [] : headingsOf(line, first.with);
+    needsOf(line, needed).filter((need) => isHeadingAlone(need) && isOnOnePage(line, need));
+  const kept = [...new Set(parts.flatMap(({ lines }) => lines))].flatMap((line) => {
+    const isOwn = answers.has(line);
+    const needs = !isOwn
+      ? needsOf(line, first.with)
+      : headingsOf(line, second.with).length > 0
+        ? []
+        : headingsOf(line, first.with);
     return needs.length === 0 ? [] : [{ lines: [line], needs }];
   });
-  const differed = first.differ.flatMap((group) => {
-    const again = group.filter((line) => answers.has(line));
-    return again.length === group.length || again.length > 1 ? [again] : [];
-  });
-  return {
-    parts: second.parts,
-    with: [...second.with, ...kept],
-    differ: [...differed, ...second.differ],
-  };
+  return { parts, with: [...second.with, ...kept], differ: [...differed, ...second.differ] };
 }
 
 export function answerFromRecord(
