@@ -288,6 +288,7 @@ export const quoted = (over: object = {}): Answer<"quoteRun"> =>
     },
     serves: { account: account(), ai: "north-1" },
     takes: { estimate: { known: false }, notEstimated: [], notServed: [] },
+    most: null,
     recipientToTell: null,
     leavesOut: 0,
     cannot: null,

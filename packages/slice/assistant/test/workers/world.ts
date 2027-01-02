@@ -265,6 +265,7 @@ const accountsOf = starter("the accounts", (w) => {
       hold,
       account: "AIACCT-team" as AiAccountId,
       payer: now.owner,
+      of: now.owner.kind,
       ai: "ai-1" as AiId,
       aiName: "one",
       model: "one",

@@ -266,6 +266,8 @@ export async function quoted(state: State, ctx: CallContext, args: C.AssistantAs
     bounds: is.bounds,
     serves,
     takes: offer.takes,
+    // No run asks a stronger AI yet: this is told with the first that does (`AssistantStart.stronger`).
+    most: null,
     recipientToTell: code === "recipient_not_told" ? (detail?.recipient ?? null) : null,
     leavesOut: is.leavesOut,
     cannot,

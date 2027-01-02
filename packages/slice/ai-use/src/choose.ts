@@ -304,6 +304,7 @@ function along(bench: Bench, work: Work): Along {
  *  work out is told of, with that provider's words. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export function decide(bench: Bench, work: Work, asked: Asked): Decided | Refusal {
+  // `UseAsked.only` isn't gone by here yet, and nobody gives it: it comes with the first who asks a stronger AI.
   const met = along(bench, work);
   const decided = decideAmong(bench, work, asked, met);
   if (decided.ok) return decided;
@@ -514,6 +515,7 @@ export function hold(
     hold: id,
     account,
     payer: owner,
+    of: pay.of,
     ai: view.ai,
     aiName: view.name,
     model: view.model,

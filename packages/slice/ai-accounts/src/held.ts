@@ -15,7 +15,7 @@ import { putOpening } from "./openings.ts";
 import { accept } from "./outcome.ts";
 import { ownersNow, TEAM } from "./owners.ts";
 import { presents } from "./presents.ts";
-import { sequenceFor } from "./ranking.ts";
+import { type Served, sequenceFor } from "./ranking.ts";
 import { putChange, setting } from "./settings.ts";
 import type { AiState } from "./state.ts";
 import { TOLD } from "./tables.ts";
@@ -41,7 +41,7 @@ function* keptBy(catalog: Catalog.CatalogNow, held: Account, work: WorkToPay): G
   if (words !== null) yield { by: "unattended_ruled_out", words };
 }
 
-function toPay(state: AiState, held: Account, work: WorkToPay): AccountToPay {
+function toPay(state: AiState, { held, of }: Served, work: WorkToPay): AccountToPay {
   const catalog = state.catalog.now();
   const isMeasured = (amount: C.Amount): boolean => isMeasurable(catalog, held, unitOf(amount));
   const { owner } = held;
@@ -50,6 +50,7 @@ function toPay(state: AiState, held: Account, work: WorkToPay): AccountToPay {
   const free = freeOn(catalog, held);
   return {
     line: lineOf(catalog, held),
+    of,
     way: held.way,
     connecting: held.generation,
     keptBy: [...keptBy(catalog, held, work)],
@@ -68,7 +69,10 @@ function forWork(state: AiState, account: C.AiAccountId, work: WorkToPay): Accou
   const held = liveAccount(state, account);
   if (held === null) return null;
   const isTheirs = !isLentFor(held, work) || (work.project !== null && loanTo(state, held, work.project) !== null);
-  return isTheirs ? toPay(state, held, work) : null;
+  if (!isTheirs) return null;
+  const listed = sequenceFor(state, work).find((one) => one.held.account === held.account);
+  // One on no list for the work is the member's where it is their own, as for a question that it explores by itself.
+  return toPay(state, listed ?? { held, of: held.owner.kind === "member" ? "member" : "team" }, work);
 }
 
 /** Whether a recipient may be sent the work: the member it is for was told of it, or, for work of no one member's, one
@@ -87,7 +91,7 @@ function isTold(state: AiState, member: Actor | null, payer: C.AccountOwner, to:
 export const heldOf = (state: AiState): AccountsHeld =>
   Object.freeze({
     ready: () => settleLoans(state),
-    mayPay: (work) => sequenceFor(state, work).map((held) => toPay(state, held, work)),
+    mayPay: (work) => sequenceFor(state, work).map((one) => toPay(state, one, work)),
     forWork: (account, work) => forWork(state, account, work),
     latestConnecting: (account) => heldAccount(state, account)?.generation ?? null,
     told: (member, payer, recipient) => isTold(state, member, payer, recipient),

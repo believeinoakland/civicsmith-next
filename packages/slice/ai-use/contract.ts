@@ -532,6 +532,8 @@ export type UseAsked = {
   readonly instead: AiAccountId | null;
   readonly room: Omit<Room, "money">;
   readonly reads: number;
+  /** Only this AI on this account, and nothing else: whatever keeps these from serving refuses. It moves to no other. */
+  readonly only?: { readonly account: AiAccountId; readonly ai: AiId };
 };
 
 /** A name for one member with one provider, drawn at random and the same for each call, so that a provider can tell one
@@ -549,7 +551,9 @@ export type FalseAlarms = {
   readonly tested: NonNullable<PartResult["tested"]>;
 };
 
-/** The account and AI a step may use, until `lapses`, or later where a call is allowed (`UseHoldId`): who pays; the AI,
+/** The account and AI a step may use, until `lapses`, or later where a call is allowed (`UseHoldId`): who pays; whose AI
+ *  it is at this step (`of`), as `AccountToPay` of `slice/ai-accounts` says, by the list it serves from and not by who
+ *  pays; the AI,
  *  by the name to send, the adapter that asks it where the account is connected as it is, with the settings to hand it,
  *  by which whoever asks knows whether the AI searches by itself, and the address, `null` for a listed AI, which `door`
  *  or its adapter knows; the door at which its provider takes the account's key, a team's own AI's being an `OwnDoor`,
@@ -567,6 +571,7 @@ export type Chosen = {
   readonly hold: UseHoldId;
   readonly account: AiAccountId;
   readonly payer: AccountOwner;
+  readonly of: AccountOwner["kind"];
   readonly ai: AiId;
   readonly aiName: string;
   readonly model: string;

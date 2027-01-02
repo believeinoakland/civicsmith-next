@@ -195,6 +195,7 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    word, says nothing of when, and is never shown without all of `by`. One may stand here twice, each time with other sentences.
  *  - `parts`: what the question asks for, as an AI told it apart: the question's words, `null` where they aren't known; the places of
  *    the sentences that answer it; and whether the AI calls it whole. Missing where `answers` is `null`, and in an older answer.
+ *    `wholeOn`: where a stronger AI calls it whole, the places of those by which it does, so that any other may go.
  *  - `twoAmounts`: two lists of places for each: the sentences that give the one amount, and those that give the other, for one part.
  *    No clash is said. `heads`: the numbers of contracts or cases under which the sentences stand apart, each with its places. Where
  *    there are any there are two or three, and a sentence that stands under none, or under several, is in none.
@@ -231,6 +232,7 @@ export type AnswerSearched = {
     readonly asked: string | null;
     readonly lines: readonly number[];
     readonly isWhole: boolean;
+    readonly wholeOn?: readonly number[];
   }[];
   readonly twoAmounts?: readonly (readonly [readonly number[], readonly number[]])[];
   readonly heads?: readonly { readonly number: string; readonly at: readonly number[] }[];
@@ -266,13 +268,61 @@ export type AnswerSearched = {
     readonly isBeside: boolean;
     readonly isAllSearchable: boolean;
   };
+  /** Papers in which more may stand, where the answer isn't whole: those that bear the question's names and were hardly read, or else
+   *  those with a page that was found and not read; the nearest first, three at most, each one that a search of this run found. `read`:
+   *  the pages that the AI had, as stretches from and to, counted from 1. `of`: how many pages the paper itself has, with text or
+   *  without, and more than were read. `null`: it has no page numbers, or that isn't known; then no number is told. Whoever shows one
+   *  asks for its name, and without an answer says nothing of it. Missing where there is none. */
+  readonly notWhole?: readonly {
+    readonly document: Id<string>;
+    readonly read: readonly (readonly [number, number])[];
+    readonly of: number | null;
+  }[];
+  /** Whether a stronger AI looked once more at what the first left open; missing where none was to. Every number is a place in the
+   *  answer's sentences.
+   *  - `not`: none did, or what it gave isn't used: the account has none that may be asked; too little was left for it, on the account or
+   *    of what the question may take; it couldn't be reached or didn't answer in time; its answer couldn't be used; or the member stopped
+   *    it. While a run still goes on that may be said too early.
+   *  - `read`: it read the papers too, and both answers are put together. `onlyFirst`: sentences that answer and that the first AI alone
+   *    named, each with why it stands: it gives another amount or day than `others`; the first AI said that they differ, or that it
+   *    changes them; the stronger one names nothing for that part; `null`, nobody can tell that it doesn't clash. `onlyStronger`: those
+   *    that it alone named. `isDisputed`: the two don't agree whether a part is whole.
+   *  - `compared`: it was only asked how two sentences stand to each other that the first said differ. `set`: which of `differ`; that one
+   *    of them, `newer`, gives what changed the other; that both say the same; or that they speak of different things. */
+  readonly stronger?:
+    | {
+        readonly did: "not";
+        readonly why: "none_there" | "little_left" | "no_answer" | "unusable" | "stopped";
+      }
+    | {
+        readonly did: "read";
+        readonly onlyFirst: readonly {
+          readonly at: number;
+          readonly why: "amount" | "day" | "said" | "replaces" | "none" | null;
+          readonly others: readonly number[];
+        }[];
+        readonly onlyStronger: readonly number[];
+        readonly isDisputed: boolean;
+      }
+    | {
+        readonly did: "compared";
+        readonly pairs: readonly {
+          readonly set: number;
+          readonly says: "changes" | "same" | "apart";
+          readonly newer?: number;
+        }[];
+      };
 };
 /** What is left of it for whoever may see no more all that the run read, since each number would tell of the rest: of the sentences
  *  that are left, at their places among these, the notes, which is to be read with which, which another here replaces, and which were
  *  named at first alone. A sentence said to be replaced goes with any of those that may have replaced it, unless another entry for it is
- *  whole; and what stood only beneath sentences that went goes with them, so that nothing passes for an answer that was none. */
+ *  whole; and what stood only beneath sentences that went goes with them, so that nothing passes for an answer that was none.
+ *  `onlyFirst`: the places of those that answer and that the first of two AIs alone named, since such a one is no plain answer. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export type SearchedLeft = { readonly withheld: true } & Pick<AnswerSearched, "notes" | "with" | "first" | "replaced">;
+export type SearchedLeft = { readonly withheld: true; readonly onlyFirst?: readonly number[] } & Pick<
+  AnswerSearched,
+  "notes" | "with" | "first" | "replaced"
+>;
 
 /** What a run came to, after the check. A sentence that failed it is left out, never reworded, and `withheld` says why,
  *  once for each. An answer with none left says that it could not be established. The one question back, and the words

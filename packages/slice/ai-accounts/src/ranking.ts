@@ -14,11 +14,13 @@ import { LISTED } from "./tables.ts";
 
 type For = { readonly member: Actor | null; readonly project: ProjectId | null };
 
+/** An account and whose AI it makes its own, by the list that it serves a piece of work from. */
+export type Served = { readonly held: Account; readonly of: C.AccountOwner["kind"] };
 /** Every account that may pay for a piece of work, the first to be used first. An account never turned on counts as
  *  none; the team's own runs are the team's alone to pay. */
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
 // canon:mpg6yx — A member can rank the AI accounts available to them
-export function sequenceFor(state: AiState, { member, project }: For): readonly Account[] {
+export function sequenceFor(state: AiState, { member, project }: For): readonly Served[] {
   const own: C.AccountOwner | null = member === null ? null : { kind: "member", member };
   const levels: readonly C.AccountOwner[] =
     own === null ? [TEAM] : [...(project === null ? [] : [{ kind: "project", project } as const]), own, TEAM];
@@ -36,7 +38,13 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
         taken.add(held.account),
     ),
   );
-  if (own === null || ranking === null) return groups.flat();
+  const served = (level: number, held: Account): Served => {
+    const list = levels[level]?.kind;
+    // Another's that a member added to their own list is no AI of the member's: it reads no more than the team's.
+    return { held, of: list === "project" || (list === "member" && held.owner.kind === "member") ? list : "team" };
+  };
+  if (own === null || ranking === null)
+    return groups.flatMap((accounts, level) => accounts.map((held) => served(level, held)));
 
   // The ranking says when each of the member's own is used, and when the turn is a project's or the team's; which of
   // theirs it then is, their owner's order says.
@@ -60,7 +68,10 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
   // and another project's that the member added to their own list.
   const isMine = ({ held }: Turn): boolean => sameOwner(held.owner, own);
   const others = all.filter((turn) => !isMine(turn))[Symbol.iterator]();
-  return turns.map((turn) => (isMine(turn) ? turn : (others.next().value ?? turn)).held);
+  return turns.map((turn) => {
+    const { level, held } = isMine(turn) ? turn : (others.next().value ?? turn);
+    return served(level, held);
+  });
 }
 
 /** Whether an account on an owner's list counts there for a member's work. One lent to a project is still the lender's

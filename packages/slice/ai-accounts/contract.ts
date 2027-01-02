@@ -1305,7 +1305,10 @@ export type KeptFromServing =
   | { readonly by: "off" | "stopped" | "not_connected" | "warning_unaccepted" | "use_switched_off" }
   | { readonly by: "unattended_ruled_out"; readonly words: readonly TermsRead[] };
 
-/** An account as a piece of work may be paid by it: its line, with the AIs it serves in order; how it is connected, and
+/** An account as a piece of work may be paid by it: its line, with the AIs it serves in order; whose AI that makes it
+ *  (`of`), by the list it serves the work from: the project's on the project's list, the team's and a teammate's lent one
+ *  too; the member's where their own stands on their own; and the team's in every other case, another project's account
+ *  or the team's on a member's own list among them; how it is connected, and
  *  the number of that connecting; everything that keeps it from serving the work, in the order `KeptFromServing` names
  *  them; whether it explores; how its provider stands; and what binds its use: its limits, the loan by which it would
  *  pay, `null` for work it pays for as its owner's, and its plan's free amount, `null` where there is none. Of each,
@@ -1315,6 +1318,7 @@ export type KeptFromServing =
 // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
 export type AccountToPay = {
   readonly line: AccountLine;
+  readonly of: AccountOwner["kind"];
   readonly way: ConnectWay;
   readonly connecting: number;
   readonly keptBy: readonly KeptFromServing[];

@@ -240,10 +240,21 @@ export type SaidBefore = {
   readonly run: string;
   readonly quotes?: readonly { readonly document: string; readonly quote: string }[];
 };
+/** That a question is asked anew to read on. `run`: the one whose answer it goes on from. The assistant's turn of that run stands last in
+ *  `before`, without words, and its `quotes` are the sentences as the member left them: the program looks their pages up again, and no
+ *  AI is told of them or of this. Where that turn may not be told, this goes too. `papers`: those to look in before others, three at
+ *  most, each with the pages read already, counted from 1. One that the run may not read is passed over. `settled`: groups of that
+ *  answer's sentences of which the member said that they differ, or that they don't, so that no AI is asked about them again. */
+// canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
+export type ReadOn = {
+  readonly run: string;
+  readonly papers: readonly { readonly document: string; readonly read: readonly (readonly [number, number])[] }[];
+  readonly settled?: readonly (readonly { readonly document: string; readonly quote: string }[])[];
+};
 /** What a member asks for. Each is one part, by `ASKED_PARTS`, the field's own (`DraftField`) or its kind's
  *  (`WorkTaken`).
  *
- *  - `ask`: a question in plain words, with what was said before it.
+ *  - `ask`: a question in plain words, with what was said before it; with `on`, one asked before, to look further into it.
  *  - `explain`: what a charge, a rule or a provision held in the record means, and never whether somebody followed it.
  *    `what` is its id: a fact of money or a duty for a charge, a norm for a rule or a provision, or the document that
  *    states one. The id of any other thing held is taken too; one that the caller or the run may not see is
@@ -270,7 +281,12 @@ export type SaidBefore = {
 // canon:tg1zjb — Let the assistant work my objective
 // canon:v21az0 — Open a check run on a question or project
 export type AskedFor =
-  | { readonly is: "ask"; readonly words: string; readonly before: readonly SaidBefore[] }
+  | {
+      readonly is: "ask";
+      readonly words: string;
+      readonly before: readonly SaidBefore[];
+      readonly on?: ReadOn;
+    }
   | { readonly is: "explain"; readonly what: string; readonly words: string; readonly before: readonly SaidBefore[] }
   | { readonly is: "read"; readonly document: string }
   | { readonly is: "check" }

@@ -581,6 +581,8 @@ export type AnswerFromRecord = Part & {
     readonly asked: string | null;
     readonly lines: readonly number[];
     readonly isWhole: boolean;
+    /** Where a stronger AI calls it whole: the sentences by which it does. Any other may go and it stays whole. */
+    readonly wholeOn?: readonly number[];
   }[];
   /** Of sentences that answer, those without which they would be taken for something else, the one that they changed among them. One
    *  of `needs` may answer itself, and is then in `parts` too. Of a first answer stands a heading on its line's page, as long as the line
@@ -630,6 +632,21 @@ export type AnswerFromRecord = Part & {
   } | null;
   /** Whether the question asks for what no number of pages settles, as "which", "every" and "the latest" do. */
   readonly mayBeMore: boolean;
+  /** What two AIs said of the same question, a first and a stronger one, where their answers were put together; missing where one alone
+   *  answered. `onlyFirst`: sentences that answer and that only the first named, with why each stands: it gives another "amount" or "day"
+   *  than `others`; the first AI "said" that they differ, or that it "replaces" them; the stronger one named "none" for that part; or
+   *  `null`, where nobody can tell that it doesn't clash. What only the first named and clashes with nothing is in `namedAtFirst`.
+   *  `onlyStronger`: those that answer and that only the other named. `isDisputed`: one calls a part whole that the other calls open, and
+   *  both go by the same sentences or the stronger is the one that calls it open. */
+  readonly two?: {
+    readonly onlyFirst: readonly {
+      readonly at: number;
+      readonly why: "amount" | "day" | "said" | "replaces" | "none" | null;
+      readonly others: readonly number[];
+    }[];
+    readonly onlyStronger: readonly number[];
+    readonly isDisputed: boolean;
+  };
 };
 /** What the same member asked just before, and what they were shown for it, in the papers' own words. A question may lean on it, as
  *  by "it". */

@@ -67,6 +67,9 @@
 // | working | what is left of its step's room doesn't bear the next call | working, likewise, the account chosen anew by what that call sends; where that was done and the account bears it, the run has too little left itself, and ends for its bound of tokens |
 // | working | silence | working, in a new stretch, from what it found; the fourth time running, ended `no_sign_of_life` |
 // | working | a bound spent, or the end of its table | ended: what stands is checked and shown, and nothing more is proposed |
+// | working | an answer stands, and a stronger AI is to look once more | working, with the next message; that answer is shown meanwhile |
+// | working, a stronger AI looks | its time is over, or anything by which a run else waits or ends, but what bars the run | ended `finished`, with what stands |
+// | working, a stronger AI looks | what its AI was given may be read no more | working, the step begun again from the search, by the first AI; the stronger one isn't asked again if the question had gone out to it |
 // | not ended | `stopRun`, or its expunging | ended `stopped`: no answer of its AI's is taken from here |
 // | not ended | its credential over, or its member gone | ended `credential_ended` |
 // | not ended | its member no more in its project, its question out of its sight, it is kept from AI, or this copy has no worker | ended `refused`, by that code |
@@ -144,7 +147,15 @@
 // and keeps each look as one of an AI's; where not everything in scope fits one message, an AI is asked for other words to search by,
 // before the first search and once more for what an answer left open; the AI is handed one message and names sentences, and is asked again by
 // `found/ai-exchange` alone; and the answer is those sentences whole, with `searched`. Its bounds are `EXCHANGE_BOUNDS`, and it proposes nothing. Any step
-// begun again goes on from what is held, and searches anew only where something of that went.
+// begun again goes on from what is held, and searches anew only where something of that went. Where the question goes on from an
+// earlier answer (`ReadOn` of `slice/run-kinds`), the program looks up that answer's sentences and the papers named there before all
+// else, and no AI is told of it; where that answer's turn may not be told, it is a question like any other.
+//
+// Rule: a stronger AI. Where the answer to such a question leaves a part open, or nobody can tell how far it goes, an AI that
+// `AssistantStart.stronger` names over the one that answered is asked the same question once, on the same account; where the
+// answer is whole and two of its sentences are said to differ and nobody settled that, it is asked about those alone. The first
+// answer is written down as finished before, so whatever then goes wrong only ends the run: it waits for nothing, moves to no other account
+// or AI, and makes no second call for what was given out. What came of it is `stronger` of `AnswerSearched`.
 //
 // Rule: what a refusal tells. What was wrong goes as a fact (`RefusalFact` of `kernel/ops`): which bound and its most,
 // which text and its size, what of `shown` is another now. What a package beneath told of its refusal is passed on
@@ -240,7 +251,7 @@ import type {
   AiAccountId,
   SuggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
-import type { AiId, Recipient, UseTotals } from "@civicsmith/slice-ai-catalog";
+import type { AiId, Estimate, Recipient, UseTotals } from "@civicsmith/slice-ai-catalog";
 import type {
   AccountsForWork,
   ActEstimate,
@@ -415,7 +426,8 @@ export type ExploringAccount = {
  *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
  *  none, which must see what the work is of (`mayHandOver`); and what each package gave to remove the words that an AI
  *  proposed to it (`wordsForgetters` of `kernel/work`), asked anew each time. `jobs` are those that may start through the
- *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. `paperDays`: the one
+ *  exchange, `JOBS_OFFERED` of `found/ai-jobs` where it isn't given, which only Civicsmith's own tests do. `stronger`: AIs
+ *  that did better than another at a question asked as a job, where `ai` looks once more at what `than` left open. `paperDays`: the one
  *  day by which each of some papers may be told, with the kind of date that gives it, as the call may see it (`daysStated` of
  *  `substrate/time`); where it isn't given no paper has one, and nothing is said of that. */
 // canon:3axwg0 — No team is offered a job through the exchange until the final rules are approved and the job is tested under them
@@ -469,6 +481,7 @@ export type AssistantStart = {
   readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
   readonly wordsForgetters: () => ReturnType<typeof wordsForgetters>;
   readonly jobs?: readonly JobName[];
+  readonly stronger?: readonly { readonly ai: AiId; readonly than: AiId }[];
   readonly paperDays?: (
     ctx: CallContext,
     papers: readonly Id<string>[],
@@ -582,7 +595,8 @@ export type AssistantAsked = {
 export type QuoteShown = Branded<string, "QuoteShown">;
 
 /** What a run would take, before anything is sent: its part; what it may do; the most it may do of each thing; the
- *  account and AI that would serve it, and what it is estimated to take, for all its steps; whom the member is still to
+ *  account and AI that would serve it, and what it is estimated to take, for all its steps; `most`, what it takes in all if
+ *  a stronger AI has to read it too, `null` where none would be asked; whom the member is still to
  *  be told of; and how many turns of the conversation given back would be left out. `cannot` says why it would not
  *  start now, with what the member could do about it, `null` where it would. `shown` is given back to start it, within
  *  the hour. `uses` are those that some tool it is given serves, the op that receives a request's work among them. */
@@ -595,6 +609,7 @@ export type RunQuoted = {
   readonly bounds: Bounds;
   readonly serves: { readonly account: AccountLine; readonly ai: AiId } | null;
   readonly takes: ActEstimate;
+  readonly most: Estimate | null;
   readonly recipientToTell: Recipient | null;
   readonly leavesOut: number;
   readonly cannot: { readonly code: StartCode; readonly detail: ChooseDetail | null } | null;
@@ -647,7 +662,8 @@ export type StartCode =
   | RemadeElsewhere
   | ChooseCode;
 
-/** Takes what a run would be, and answers what it would take. It opens nothing and sends nothing. */
+/** Takes what a run would be, and answers what it would take. It opens nothing and sends nothing. A question's `on` is refused as
+ *  malformed like all else: three papers at most, each stretch of pages two whole numbers from 1 in order. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export const quoteRun: Op<AssistantAsked, RunQuoted, ArgumentsMalformed | NotASession, "look"> = quoteRunImpl;
 
@@ -783,7 +799,8 @@ export const runs: Op<
  *  `mark` and `result` are there once the run has ended, whatever it came to, or, of one that reads for a standing
  *  question, once a reading has, until the copy here is deleted (`answerTaken`). Of a run that reads for a standing
  *  question, what is answered is the oldest reading no device has taken, `news` says which news it read, and the next
- *  is answered once that one is taken; `news` is `null` for any other run. `searches` are those made of the open web
+ *  is answered once that one is taken; `news` is `null` for any other run. While a stronger AI looks once more at an
+ *  answer, `result` has that answer already, without a `mark`: no device keeps it yet. `searches` are those made of the open web
  *  toward the same answer (`searchesOf` of `slice/run-web`). */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
