@@ -27,3 +27,7 @@ Unit 9 (out, by Arch); n47rpg6gh's second text; npk9ks2en (obligation-forms, aft
   3. Whoever isn't shown the passage of a limit, as the assistant of a standard kept inside the team, isn't told `targetInText` either, and so reads "met". Needs a word in the contract of norms.
   4. What a case carries of a calculation (`calculationForCase`) has the target's reading and not the mark. Nothing draws it today.
   5. When the hidden letter of a passed-over version is expunged, the table goes for everybody, those too who never saw that version (datasets expunged.ts `statedIn`). Hides only.
+
+## Added by the second reader (read-judge-2.md)
+- At the joint: limit-unfound.cases.ts expects `true` of a limit that can't be told; it is `null` now. Change that line before any run.
+- 2 and 5 mended (a0e856bb87, needs a reader); 3 can't happen; 4 not worth it; 1 stands. New: no act confirms a limit (notice on `registerLimitReader`).

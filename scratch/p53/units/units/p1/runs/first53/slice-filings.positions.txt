@@ -1,0 +1,17 @@
+(node:22950) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/positions.test.ts
+
+✔ what a body should never do, should not, must not or ought to is a position, each by one phrase (330.912605ms)
+✔ the same words without a body before them, or a body whose rule is asked for or quoted, are none (118.594077ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5826.776451
+ran and passed: packages/slice/filings/test/positions.test.ts

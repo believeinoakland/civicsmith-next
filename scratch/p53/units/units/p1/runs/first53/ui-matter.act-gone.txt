@@ -1,0 +1,17 @@
+(node:4330) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/act-gone.test.ts
+
+✔ the harm and the cure that were told before are shown still, with what went, and never that an event was withdrawn (39.88555ms)
+✔ the later act's page goes on saying that it was linked as what put an earlier one right (6.535641ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1077.010311
+ran and passed: packages/ui/matter/test/act-gone.test.ts

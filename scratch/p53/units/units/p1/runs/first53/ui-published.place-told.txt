@@ -1,0 +1,18 @@
+(node:4748) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/place-told.test.ts
+
+✔ the sentence names the page, and a line beneath it the exact place, of a page alone too (1.781087ms)
+✔ where the exact place says no more it isn't said twice (0.756916ms)
+✔ an amount over a figure that wasn't found in its words is said to rest on one that a member entered (1.85713ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1757.281038
+ran and passed: packages/ui/published/test/place-told.test.ts

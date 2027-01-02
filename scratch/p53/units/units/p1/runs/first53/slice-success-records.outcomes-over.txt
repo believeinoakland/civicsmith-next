@@ -1,0 +1,21 @@
+(node:25671) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/outcomes-over.test.ts
+
+▶ outcomes-over.cases.ts
+  ✔ an outcome that an edition states is over once a member ends its link or says otherwise, and until it is said again (17816.923802ms)
+  ✔ that the paper which showed it was removed for good is told as that, and not that it doesn't hold (18066.64225ms)
+  ✔ an outcome that a member may not see can't be told of, over or not, and keeps no other from them (12622.075041ms)
+  ✔ that the outcome holds again by a paper that a member may not see isn't told to them by its silence (17278.441318ms)
+✔ outcomes-over.cases.ts (68634.226778ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69073.70769
+ran and passed: packages/slice/success-records/test/outcomes-over.test.ts

@@ -1,0 +1,28 @@
+(node:32571) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/bound.test.ts
+
+✔ the ops and the kinds of item of the built packages are found (1.258003ms)
+✔ every act has a name and a sentence of what it does, and no words are left of an act that is gone (8.92927ms)
+✔ what an act does is protected exactly where the act is signed, final, irreversible or outward (2.608909ms)
+✔ no act is said to be beyond undoing that isn't protected (4.798678ms)
+✔ every kind of item has a name and a sentence for each code it says, and for no other (1.940973ms)
+✔ every package is a dependency, so that one given its code is tested here before it merges (0.830618ms)
+✔ an edge package is none of those worded here, wherever its folder lies, but the feed (0.346287ms)
+✔ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (8467.382651ms)
+✔ a new code is found though its text is another package's code, or it stands in an answer or an unexported type (48.093051ms)
+✔ a type read as another's words has them there for each of its codes (158.058386ms)
+✔ a refusal that several packages declare was read in each: one condition, or words of the package's own (7921.522535ms)
+✔ an act's own recommendation is for a code the act may refuse with (1.055195ms)
+✔ the ops the compiler finds are those that run, with their codes (1.035983ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32223.00193
+ran and passed: packages/edge/words/test/bound.test.ts

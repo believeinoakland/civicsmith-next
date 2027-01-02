@@ -35,3 +35,11 @@
 - 15:26 headings READ BLIND (headings-read.md governs); nke4mfxxc must land with it, n2mks89sz stays. STARTED builder claude/br-b2-headings. ARCH asked whether an owner's yes is wanted for 'Anybody can get it' (taken: approver's word).
 - 15:30 ARCH on nke4mfxxc: approver's word enough, if the place is a held document or a web address, the approver didn't write the letter, and the word is for that one exhibit unchanged. Given to the builder.
 - 15:31 exception: where nobody else may approve, the writer may give that word; history says so. Given to the builder.
+- 15:36 groups.txt: ui/interface added (Arch: due.mjs doesn't see it). kernel/ops' suite runs here now.
+- 15:45 kernel/ops' suite PASSED (P1). B2 PAGES SETTLED claude/br-b2-pages 10e2f8332a (read by me). STARTED claude/br-b2-acts (unit 10 + the suit's page). 4 RUN: joint, judge-2, headings, acts.
+- 15:52 B2 JUDGE a0e856bb87 (null limit rule, an endless read mended); third reader STARTED (read-judge-3.md). nvcdx4787: no act confirms a limit; ASKED ARCH: own unit after B2. Joint told (limit-unfound: [no, null]).
+- 15:56 Arch: case-checks, case-preparation PASSED; determinations runs there; breach-effects given next (head 9840a19fbf).
+- 16:10 P1: determinations' older file cause FAILED (Arch's machine): P1's own 6c23d97152 too strict after a purge; mended (newest commit). determinations' suite runs AGAIN whole at the new head once Arch's present run has ended. Success-records' files all passed; filing-facts too.
+- 16:13 split: ARCH determinations (again), breach-effects, action, litigation-holds, action-dates, filing-facts; HERE success-records, action-keeping, case-signing, escalation (runs/mine1.txt).
+- 14:03 BOB, typed in chat to Port #53: "Give me a prompt to refresh you". NOTHING NEW BEGINS. Workers told to stop cleanly (joint, judge-3).
+- B2 headings BUILT claude/br-b2-headings d260800dc3; B2 acts BUILT claude/br-b2-acts 7e4910cef8; both unread.

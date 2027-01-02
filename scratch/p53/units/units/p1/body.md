@@ -99,6 +99,7 @@ Open: `nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its secon
 ### Found by the first runs, and mended in this landing
 - A paper that an event only tells was removed counted among those that attest it (`slice/norm-answers`, `eventDocuments`); on `main` until this.
 - This landing's own, never on `main`: an act whose papers are gone to somebody was judged for them as though its paper still stood, and its event was named (`slice/determinations`, `isActSeen`); and whether what a published edition states still stands ended in an error wherever anything stood, since `onceInCall` of `kernel/ops` refused a copy of the scheduler's context, under which its contract says that the work is done each time. Its code does so now; no contract item changed.
+- After a purge, by which the record doesn't tell when an act's paper went, nobody was told any more which acts had said a cause, so nobody could remove those words for good (`slice/determinations`, this landing's own). Who knew the act is told so again, as on `main`, and never the words. *So a member who knew the act and hadn't been told "not followed" can gather that it once read so.*
 
 ### Runs
 (For the lander: how many files ran, which failed and why, and how many runs were needless. By the writing of this page no case of P1 had run, but for one file of item 1409: found/jurisdictions test/details.test.ts, 7 of 7.)

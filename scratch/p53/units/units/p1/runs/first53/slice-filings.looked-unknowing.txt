@@ -1,0 +1,19 @@
+(node:23819) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/looked-unknowing.test.ts
+
+▶ looked-unknowing.cases.ts
+  ✔ a letter approved anew by one who sees the withdrawn event by a hidden paper reads to another as if its giver had known (31626.596902ms)
+  ✔ what moved hidden from whoever approves once more stays told to those who see it, and is told to the giver by nothing (11324.754492ms)
+✔ looked-unknowing.cases.ts (49704.825958ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50470.377278
+ran and passed: packages/slice/filings/test/looked-unknowing.test.ts

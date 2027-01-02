@@ -1,0 +1,23 @@
+(node:4857) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/not-known.test.ts
+
+✔ a plan can be about a question that was only asked in its project, which is offered once and says so (4.264976ms)
+✔ that there is nothing to plan for is said only once the questions asked in the project were read too (0.605371ms)
+✔ an address that names no plan is asked for all the same, and leads on to the lists there are (0.855558ms)
+✔ a phase can wait for a duty, and not for what an office only may do, or may not do (0.286788ms)
+✔ beside the line of time it is said that the dates of an option not started yet stand at the option (51.493763ms)
+✔ what a question that isn't known would read is said to be only that, and not where the documents show it both ways (30.546726ms)
+✔ a sum of money is written as a reader writes it, with every digit the record holds (0.85303ms)
+✔ the days a rule was in force are told as from the one until the other, and a bound that isn't stated is said to be so (8.182674ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1004.866515
+ran and passed: packages/ui/matter/test/not-known.test.ts

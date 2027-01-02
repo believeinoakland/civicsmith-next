@@ -1,0 +1,19 @@
+(node:23960) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/edition-says.test.ts
+
+▶ edition-says.cases.ts
+  ✔ a case moves by the act's event being withdrawn, told as that, and by nothing that is determined of that act since (11829.006512ms)
+  ✔ each owner is told of an act, and of an undoing, that an edition states and whose event was withdrawn since (29452.284013ms)
+✔ edition-says.cases.ts (47103.58873ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47606.94436
+ran and passed: packages/slice/success-records/test/edition-says.test.ts

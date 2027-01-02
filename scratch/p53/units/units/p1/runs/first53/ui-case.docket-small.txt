@@ -1,0 +1,21 @@
+(node:5754) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/docket-small.test.ts
+
+✔ whom to ask before something is listed is said only while it isn't, and that nobody knows the sender goes on being said (4.453811ms)
+✔ what was done with a filing ends with the entry that took its listing back (0.849826ms)
+✔ where a filing is stated anew both reasons say at their fields that they are wanted (1.481476ms)
+✔ an owner is told before they sign what the entry before it said otherwise of contesting (1.005781ms)
+✔ a public reason that was refused stands in its field still, and is prepared again from there (3.252213ms)
+✔ one refused for an address in its document asks for a word on that, and for nothing else anew (1.479189ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1443.256586
+ran and passed: packages/ui/case/test/docket-small.test.ts

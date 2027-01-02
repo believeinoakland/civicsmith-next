@@ -1,0 +1,19 @@
+(node:16886) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/gone-letter.test.ts
+
+▶ gone-letter.cases.ts
+  ✔ a sentence that cites an act whose papers are gone is checked alike, whoever holds another paper of it (22784.089934ms)
+  ✔ the sum in a passage that was laid bears out a sentence, and another sum isn't borne out (13289.736036ms)
+✔ gone-letter.cases.ts (39471.499255ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39906.808149
+ran and passed: packages/slice/filing-facts/test/gone-letter.test.ts

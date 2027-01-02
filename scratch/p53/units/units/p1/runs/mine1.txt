@@ -1,0 +1,19 @@
+(node:23691) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/success-records packages/slice/action-keeping packages/slice/case-signing packages/slice/escalation
+
+ran and passed: packages/slice/success-records/test/between.test.ts
+ran and passed: packages/slice/success-records/test/cause-undone.test.ts
+ran and passed: packages/slice/success-records/test/choosing.test.ts
+ran and passed: packages/slice/success-records/test/day-unfound.test.ts
+ran and passed: packages/slice/success-records/test/ended.test.ts
+ran and passed: packages/slice/success-records/test/event-withdrawn.test.ts
+ran and passed: packages/slice/success-records/test/act-told.test.ts
+ran and passed: packages/slice/success-records/test/handed-unnamed.test.ts
+ran and passed: packages/slice/success-records/test/joined-case.test.ts
+ran and passed: packages/slice/success-records/test/joined-cure.test.ts
+ran and passed: packages/slice/success-records/test/joined-unknown.test.ts
+ran and passed: packages/slice/success-records/test/look-not-told.test.ts
+ ELIFECYCLE  Command failed.

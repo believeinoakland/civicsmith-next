@@ -1,0 +1,18 @@
+(node:5974) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/way-to-paper.test.ts
+
+✔ where a paper stands in the way its own page is the way, and the act only where something is done there (18.105293ms)
+✔ where the rule's own words are missing the way is the rule (3.723358ms)
+✔ of an office that has another of its name an owner is led to the office and to the act, and nobody else is told (8.170761ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1674.714805
+ran and passed: packages/ui/case/test/way-to-paper.test.ts

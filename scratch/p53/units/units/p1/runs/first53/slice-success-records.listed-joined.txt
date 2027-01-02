@@ -1,0 +1,18 @@
+(node:23387) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/listed-joined.test.ts
+
+▶ listed-joined.cases.ts
+  ✔ one of an event is listed by the event that it was joined to since, and by its own id to who had withdrawn it (3272.270358ms)
+✔ listed-joined.cases.ts (5951.077727ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6442.965493
+ran and passed: packages/slice/success-records/test/listed-joined.test.ts

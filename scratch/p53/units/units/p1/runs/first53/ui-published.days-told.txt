@@ -1,0 +1,18 @@
+(node:4329) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/days-told.test.ts
+
+✔ a day within a sentence reads as one by itself does, a month too, and what is neither stands as it is (50.786196ms)
+✔ the day of an undoing and of words left open stand so in their sentences (1.364703ms)
+✔ a document without a title is called by when it was taken in: by itself by the moment, in a sentence by the day by UTC (0.452872ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3415.37329
+ran and passed: packages/ui/published/test/days-told.test.ts

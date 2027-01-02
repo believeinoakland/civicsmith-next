@@ -1,0 +1,17 @@
+(node:5582) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/claim-word.test.ts
+
+✔ each is told with its word, and where that is changed (17.918777ms)
+✔ an amount over a figure that wasn't found is said to rest on what a member entered, to an owner and on the copy (4.702175ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1663.393829
+ran and passed: packages/ui/case/test/claim-word.test.ts
