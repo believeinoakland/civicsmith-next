@@ -723,7 +723,7 @@ export function countedOf<E extends MeasuredEvidence>(evidence: readonly E[]): E
 
 /** The rule by which alone a calculation meets the duty: that of its source, where it is a law or an order, for the body
  *  that owes it. */
-const ruleOf = ({ source, obligor }: ObligationFields): EvidenceAsk["rule"] =>
+export const ruleOf = ({ source, obligor }: ObligationFields): EvidenceAsk["rule"] =>
   source.kind === "norm" || source.kind === "court" ? { norm: source.norm, path: source.path, body: obligor } : null;
 
 /** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
@@ -1012,7 +1012,7 @@ export function deriveOccurrence(
       match: match === null ? null : asStands(state, ctx, match),
       ...(takenBack === null || back === null ? {} : { matchTakenBack: { ...takenBack, match: back } }),
       // canon:m3nb22 — A count is a disclosure
-      evidence: evidence.map(({ stalings: _, ...one }) => one),
+      evidence: evidence.flatMap(({ stalings: _, withheld, ...one }) => (withheld === true ? [] : [one])),
       derivation,
     },
     none,
