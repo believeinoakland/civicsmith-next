@@ -30,3 +30,4 @@
 - 15:20 T's PAPER drawn whole (b36-t/paper.md; for-arch.md 6 points sent; BLIND READER due). RAISED for Bob: q9p4atv8k on 72kdx3 (words that rest on a confidential paper; T doesn't merge before his answer). Types' builder told of AccountToPay.of.
 - 15:22 ARCH answered T's six (b36-t/arch-answers.md).
 - 15:23 PIECE 3B READ, SOUND as mended: sm-b36-menus ee955036d5; short second reader due for 540885cc40. HANDOVER drafted in /home/user/sm-b36-handover; PROMPT-PORT-B37.md written. Waits for the types' builder alone.
+- 15:24 TYPES of pieces 1+4 DONE: sm-b36-read-on 8a2c647971 (unread); piece 1 A not begun (left-a.md). NOTHING RUNS. #36 STOPS: handover by pull request from claude/sm-b36-handover; prompt runs/PROMPT-PORT-B37.md, given to Bob. Port may name the joint's head (claude/br-joint) at any time: reading what it wrote in S's packages is #37's first job.
