@@ -280,16 +280,19 @@ const proposedIn = (state: BiasState, id: string): StatementsProposed =>
 const NO_WORDS: FreeWords = { whole: [], beside: [] };
 /** That a member took one up, in whichever words. */
 const TAKEN_UP: Uptake<JsonValue> = { uptake: "own_words", content: null };
-/** What says of each proposal of one answer whether it is there for the call: of a project that it sees, and a machine's
- *  that no member took up only where nothing is kept from it that the run had read, or it set the proposal aside. */
+/** What is told of each proposal of one answer beside the proposal itself: how it was set aside, or `null` where it isn't
+ *  there for the call. It is where it is of a project that the call sees, and of a machine's that no member took up only
+ *  where nothing is kept from it that the run had read, or it set the proposal aside. Why another did is told only where
+ *  nothing is kept. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-function toldTo(state: BiasState, ctx: CallContext): (row: Row) => boolean {
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function toldTo(state: BiasState, ctx: CallContext): (row: Row) => { readonly aside: SetAside | null } | null {
   const told = proposalsTold(state.work, ctx, NO_WORDS);
   return (row) => {
-    if (!sees(ctx, projectOf(row.project))) return false;
+    if (!sees(ctx, projectOf(row.project))) return null;
     const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
     const aside = row.aside_by === null ? null : (asideOf(row).aside ?? null);
-    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN_UP) !== null;
+    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN_UP);
   };
 }
 
@@ -297,7 +300,7 @@ function toldTo(state: BiasState, ctx: CallContext): (row: Row) => boolean {
  *  not there for the call are not told apart. */
 function untaken(state: BiasState, ctx: CallContext, id: string): Row | null {
   const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND uptake IS NULL`);
-  return row !== null && toldTo(state, ctx)(row) ? row : null;
+  return row !== null && toldTo(state, ctx)(row) !== null ? row : null;
 }
 
 /** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
@@ -323,26 +326,26 @@ export async function openProposalsRun(
   const { request, after, limit, aside = false, about = null } = args;
   // A proposal decided since is a position still.
   const read = after === null ? null : state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
-  const isTold = toldTo(state, ctx);
-  if (after !== null && (read === null || !isTold(read))) return refuse("position_malformed");
+  const tells = toldTo(state, ctx);
+  if (after !== null && (read === null || tells(read) === null)) return refuse("position_malformed");
   const rows = state
     .rows(
       sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${read === null ? 0 : Number(read.seq)} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
     )
-    .filter(
-      (row) =>
-        isMadeAbout(state.work, ctx, { by: text(row.proposer), project: textOrNull(row.project) }, about) &&
-        isTold(row),
-    );
+    .filter((row) => isMadeAbout(state.work, ctx, { by: text(row.proposer), project: textOrNull(row.project) }, about))
+    .flatMap((row) => {
+      const told = tells(row);
+      return told === null ? [] : [{ row, became: told.aside === null ? {} : { ...asideOf(row), aside: told.aside } }];
+    });
   const items = rows.slice(0, limit).map(
-    (row): OpenProposal<StatementsProposed> => ({
+    ({ row, became }): OpenProposal<StatementsProposed> => ({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
       proposal: proposedIn(state, text(row.id)),
       by: text(row.proposer) as OpenProposal<StatementsProposed>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
-      ...(aside ? asideOf(row) : {}),
+      ...(aside ? became : {}),
     }),
   );
   return accept({ items, next: rows.length > items.length ? (items.at(-1)?.id ?? null) : null });

@@ -32,7 +32,9 @@ export const Cases = casesObject({
       const propose = async () =>
         value(await act(w, proposeStatements, { request: null, proposal: POLICY }, assistant)).proposal;
       const [first, second] = [await propose(), await propose()];
-      await wrote(w, setAsideStatements, { proposal: second, reason: "We wrote our own." }, bo);
+      const [hers, his] = ["We hold to our own.", "We wrote our own."];
+      await wrote(w, setAsideStatements, { proposal: second, reason: his }, bo);
+      const aside = (reason: string | null, proposal: unknown = first) => [proposal, POLICY.title, reason];
       w.reads.seen =
         ({ caller }) =>
         () =>
@@ -42,14 +44,14 @@ export const Cases = casesObject({
       const told = async (ctx: CallContext) => {
         const open = value(await act(w, openStatementProposals, asked, ctx)).items;
         const aside = value(await act(w, openStatementProposals, { ...asked, aside: true }, ctx)).items;
-        return [open.map(({ id }) => id), aside.map(({ id }) => id)];
+        return [open.map(({ id }) => id), aside.map((one) => [one.id, one.proposal.title, one.aside?.reason])];
       };
       // What he set aside himself he goes on reading.
       assert.deepEqual(
         [await told(ann), await told(bo)],
         [
-          [[first], [second]],
-          [[], [second]],
+          [[first], [aside(his, second)]],
+          [[], [aside(his, second)]],
         ],
       );
       const taking = {
@@ -61,15 +63,22 @@ export const Cases = casesObject({
       refusedWith(await act(w, setAsideStatements, { proposal: first, reason: null }, bo), "proposal_unknown");
       refusedWith(await act(w, openStatementProposals, { ...asked, after: first }, bo), "position_malformed");
 
-      await wrote(w, setAsideStatements, { proposal: first, reason: null }, ann);
+      await wrote(w, setAsideStatements, { proposal: first, reason: hers }, ann);
       assert.deepEqual(
         [await told(ann), await told(bo)],
         [
-          [[], [first, second]],
-          [[], [second]],
+          [[], [aside(hers), aside(his, second)]],
+          [[], [aside(his, second)]],
         ],
       );
+      // Taken up, everybody sees it. Why it had been set aside is not told to whoever something is kept from.
       await wrote(w, acceptStatements, taking, ann);
-      assert.deepEqual(await told(bo), [[], [first, second]]);
+      assert.deepEqual(
+        [await told(ann), await told(bo)],
+        [
+          [[], [aside(hers), aside(his, second)]],
+          [[], [aside(null), aside(his, second)]],
+        ],
+      );
     },
 });
