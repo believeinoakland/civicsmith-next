@@ -945,7 +945,7 @@ export const standsOn: (
 
 /** Whether the call is one of those that a key of `standsOn` is for: to whom a payment's figures could be read as they
  *  were matched, or a calculation is stale by the same. Given `could`, which says of an id whether the call could see it,
- *  also where one that the key names is seen no more and the call could see each: no more can be told then. */
+ *  that is asked of a figure, or of what a calculation was stale by, once it went: no more can be told of it then. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const keySeen: (
   obligations: Obligations,

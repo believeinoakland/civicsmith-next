@@ -1,13 +1,14 @@
 // Keys by which a package above that keeps what `standsOn` answered asks here who was told something that no id tells. A
 // key has ids, a cause and an instant alone, no name and no day, since it stays wherever it was kept.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import type { EvidenceAsk, ObligationId } from "../contract.ts";
+import { factWasSeen } from "./event-keys.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { ofEvent } from "./named.ts";
-import { dueOf, evidenceFor, type Measured, matchSeen, ruleOf } from "./occurrences.ts";
+import { dueOf, evidenceFor, type Measured, ruleOf } from "./occurrences.ts";
 import { canonical, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -75,8 +76,8 @@ function isStaleTo(state: ObligationsState, ctx: CallContext, key: StaleKey): bo
 }
 
 /** Whether the call is one of those that a key is for; of no key of this package, never. With `could`, which says of an id
- *  whether the call could see it, one that names what is seen no more is told by that alone: since when a figure could be
- *  read, and to whom a calculation was stale, went with it. */
+ *  whether the call could see it, that alone says it of a figure that the call is answered no more, since when it could be
+ *  read went with it; each that stays is asked of still. So it says of a stale calculation once one that its key names went. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:tnxf4b — The removal of cited material is never silent
 export function keySeenRead(
@@ -87,11 +88,12 @@ export function keySeenRead(
 ): boolean {
   const read = parsed(key);
   if (read === null) return false;
-  const went = (names: readonly string[]): boolean =>
-    could !== undefined && names.some((id) => !state.sees(ctx, id)) && names.every(could);
-  if (isPayment(read)) {
-    const payment = read.payment as readonly MoneyFactId[];
-    return matchSeen(state, ctx, { event: null, payment, at: read.at as Instant }) || went(payment);
-  }
-  return isStale(read) && (isStaleTo(state, ctx, read) || went([read.obligation, read.event, read.calculation]));
+  if (isPayment(read))
+    return read.payment.every(
+      (fact) => (factWasSeen(state, ctx, fact as MoneyFactId, read.at) ?? could?.(fact)) === true,
+    );
+  if (!isStale(read)) return false;
+  const names = [read.obligation, read.event, read.calculation];
+  const isGone = could !== undefined && names.some((id) => !state.sees(ctx, id)) && names.every(could);
+  return isGone || isStaleTo(state, ctx, read);
 }
