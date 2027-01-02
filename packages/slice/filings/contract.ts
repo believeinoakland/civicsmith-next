@@ -1332,9 +1332,14 @@ export type UnsentCode = "approved_unsent" | "approved_basis_moved";
 /** That an approved text speaks of a rule of which its breach was since put right, or of which something tells otherwise how
  *  it stood, by what not everyone in the project sees; that the text doesn't say so, and whoever wrote it may not know. Or that something it rests on moved (rule: what moved),
  *  which whoever approved it may not see. Or that it says a number under ten over a count of people by race or the like
- *  (rule: a small number of people, of `slice/filing-facts`), which whoever approved it may not see either. */
+ *  (rule: a small number of people, of `slice/filing-facts`), or has an exhibit that lists people so
+ *  (`exhibit_lists_people`), which whoever approved it may not see either. */
 export type OwnersToldCode =
-  "approved_rule_put_right" | "approved_rule_otherwise" | "approved_rests_moved" | "approved_small_count";
+  | "approved_rule_put_right"
+  | "approved_rule_otherwise"
+  | "approved_rests_moved"
+  | "approved_small_count"
+  | "approved_lists_people";
 /** The kinds of item filings puts before members, for the composition root to bind to the catalog. First, a To-do for each
  *  approval standing of the latest version of a text not sent (rule: how a text stands), while its action goes on, to
  *  the member who approved it alone, while they see the text. It names the text and its action, and leaves by
@@ -1343,7 +1348,7 @@ export type OwnersToldCode =
  *
  *  Second, a To-do for an owner of the action's project for whom `otherwise` of `BeforeApproving` holds something: one for
  *  each of the first two codes, each rule told an instance; and of the third, naming nothing, for one who didn't approve it
- *  themself, where by their sight what it rests on moved; and of the fourth, naming nothing, where they see the count; while the latest version has an approval standing, by whomever, the
+ *  themself, where by their sight what it rests on moved; and of the fourth and the fifth, naming nothing, where they see the count, or what tells that it is such a list; while the latest version has an approval standing, by whomever, the
  *  text isn't sent and its action goes on. It goes by that owner's own sight, and says what the text's page says to them.
  *  Nobody else is told that there is one, or that none could be: not who wrote the text, nor an owner who doesn't see what
  *  it goes by. It holds nothing up, since that would tell. Each owner has one of their own, which leaves also by the
