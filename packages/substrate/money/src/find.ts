@@ -31,6 +31,7 @@ import {
 import {
   concernsSeen,
   concernsTold,
+  factRow,
   factSeen,
   figureOf,
   foundOf,
@@ -155,7 +156,7 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
   const standing = () => standingOf(state, ctx, row).standing;
   const valid = () => validityOf(period as DateTime | null);
   return {
-    place: { at: text(row.made_at), id },
+    place: { at: recordedAt(state, ctx, row), id },
     type: MONEY_FACT_TYPE,
     concerns,
     cites,
@@ -246,13 +247,16 @@ function candidate(state: MoneyState, ctx: CallContext, held: Row): FindRecord {
 }
 
 /** The standing facts the call may see, in the order recorded, read a few at a time so a look stops where it is told
- *  to. */
+ *  to. A place says when its fact was recorded as the call is told that (`recordedAt`), since a page names it; the look goes
+ *  on from when it was. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 function facts(state: MoneyState, ctx: CallContext): FindSource {
   return function* (after) {
     const stands = state.standing();
     let { at, id } = after ?? { at: "", id: "" };
+    const from = after === null ? null : factRow(state, id);
+    if (from !== null && factSeen(state, ctx, from, stands)) at = text(from.made_at);
     for (;;) {
       const rows = state.rows(
         sql`SELECT * FROM ${FACT} WHERE (made_at, id) > (${at}, ${id}) ORDER BY made_at, id LIMIT ${ROWS}`,

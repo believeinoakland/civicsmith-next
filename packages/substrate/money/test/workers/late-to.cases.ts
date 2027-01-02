@@ -79,6 +79,8 @@ async function town(s: DurableObjectState) {
   };
   return { w, writes, written, opens };
 }
+const searched = (w: World, ctx: CallContext, ask: Partial<FindAsk> = {}) =>
+  value(findIn(w.reader, ctx, pkg("substrate-money"), { ...EVERY, ...ask }));
 const trail = async (w: World, purpose = "trail", concerns: string | null = null) =>
   (await wrote(w, createSet, { purpose, label: "Paving", concerns, focus: null, reason: "To follow it." })).set;
 const include = (set: string, of: string) => ({ set, fact: of, act: "include", reason: "It is of the same job." });
@@ -128,7 +130,7 @@ export const Cases = casesObject({
       /** What a call is told of the row's figure, and of what members did with it. */
       const told = async (ctx: CallContext) => {
         const { fact: held, standings, ties, states } = await looked(w, readFact, { fact: row }, ctx);
-        const items = value(findIn(w.reader, ctx, pkg("substrate-money"), EVERY)).items;
+        const items = searched(w, ctx).items;
         const found = items.find((one) => one.record === row)?.shown.find((one) => one.part === "recorded")?.value;
         const on = standingFactsOn(w.money, ctx, { concerning: [paid], phase: null, stage: null });
         const counted = factsAttributed(w.money, ctx, contract);
@@ -161,6 +163,18 @@ export const Cases = casesObject({
         ...{ on: [[], false], counted: [[], false], including: 0, acts: [[], []], beside: true },
       };
       assert.deepEqual([await told(ann), await told(bo)], [hers, his]);
+
+      // Where a search goes on from says no earlier day either, and passes nothing over.
+      const pages: string[] = [];
+      for (let after: FindAsk["after"] = null; ; ) {
+        const got = searched(w, bo, { after, limit: 1 });
+        pages.push(...got.items.map((one) => one.record));
+        if (got.next === null) break;
+        const [at, last] = JSON.parse(got.next) as readonly [string, string];
+        assert.equal(at, last === open ? MADE : since);
+        after = got.next;
+      }
+      assert.deepEqual(pages.toSorted(), [read, row, open, fresh].toSorted());
 
       // He does the same, which is refused to nobody as done already, and has the row that was withdrawn written anew.
       await tie(w, row, paid, bo);
