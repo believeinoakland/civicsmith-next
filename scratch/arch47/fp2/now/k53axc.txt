@@ -1,0 +1,23 @@
+k53axc  package · settled   `slice/filing-facts`: what the record gives for a letter, a filing or a packet
+  in: Architecture › Packages and their contracts › Slice packages › Packages of what a team does
+  why: What the record gives changes for other reasons than how a letter is written, approved, sent and removed, and together they pass the size a package is held to. A packet for counsel needs it and is no letter.
+  | What the record gives for a text that goes out, asked anew each time and kept nowhere: what one call sees of an action, Civicsmith's statement for outside the team, what fills a blank or why nothing does, how a sentence stands to what it cites, the points of an account, the exhibits beside the venue's standard, what must be disclosed, the stamp, and whether a text may be prepared at all. It has no table and no op, and knows no letter: `slice/filings` and `slice/counsel-packets`, above it, ask it, so that a letter and a packet say alike what both must say.
+  properties: tier=slices (from hdn4pz)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → mvz62j A write-up names the office and the official responsible, and staff below only where the evidence turns on their own act
+  implements → g65vv8 Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
+  implements → 33kt9c Every filing and communication gets the sentence-by-sentence check a case's account gets
+  implements → bwetvc Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+  implements → 07m27g Evidence grades and venues
+  implements → extqfz Filing
+  implements → frq2dt Grade A is the highest grade the product offers, not a minimum
+  implements → 7tkt9r That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  implements → hpvkta The check against the record
+  implements → q23br9 The venue sets the standard of evidence, and no action is refused for its evidence grade
+  implements → y8zgab When an action's text names a pending measure or a candidate, the campaign-spending rule is shown once
+  implements → s4een1 Wherever Civicsmith names a government act, it says exactly which one it is
+  group kb1zwa Packages of what a team does:  What a team does with what it has learned, one capability to a member: determinations, with the answers of each act and norm beneath them, and what a breach did and the records of success above them; actions, in five packages (the action as it is held, what members do with it, the holds that keep it, the locked copies of a hold taken out for a lawyer, and its dates); filings, with their templates and what the record gives for them beneath, and counsel packets above them; escalation; and plans, with what is proposed for them above.
+  last change: c79erg0e3 2027-01-01 (delegated) Harvest map §6 item 1397 (1 January 2027, a session, under Bob's delegation of technical questions, items 208, 243 and 528; none of it his words): slice/filings is cut in two, since its contract would pass the size it is held to: the entry of the new package slice/filing-facts beneath it.

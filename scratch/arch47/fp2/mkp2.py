@@ -37,7 +37,7 @@ What came from a person, or may tell who a source is, stays out of the file, and
 
 With each download of that file, every member who may see something of a source that stayed out, and wasn't told before, is told that a file was made for a lawyer, whoever asked and whoever agreed like any other. Each may hand what they may see of it to the lawyer themselves, in a locked file of their own, which they make with their password while the other can be downloaded, and can download from a day later on, for seven days. Nobody but that member is told that they were told, or made one, and they alone can stop it, but that stopping the other file, or releasing the hold, ends it. It has what they see as they download it; what no longer shows who could see it is in nobody's.
 
-A discarded message from the doorbell that was cleared while the hold stood was every member's to see, so every member is told because of one, and may hand it over. A member may know that there is a legal dispute. Whoever may not see the hold isn't told which dispute it is, what it is about, who placed the hold and why, or how much is locked, nor, but for an administrator, who asked for the file or agreed to it.
+A discarded message from the doorbell was every member's to see. So where one was cleared, or removed by a member, while the hold stood, every member is told, and may hand it over. A member may know that there is a legal dispute. Whoever may not see the hold isn't told which dispute it is, what it is about, who placed the hold and why, or how much is locked, nor, but for an administrator, who asked for the file or agreed to it. So their own file doesn't say on which day such a message went, since that would tell that the hold stood then.
 
 Nobody opens a locked copy in Civicsmith in any other way."""
 if not SAYS_ALL:
@@ -47,6 +47,7 @@ s7=rep(s7,"Ask that the locked copies be taken out for a lawyer, with a reason (
 y=rep(body('y830vm'),"when whoever placed the hold asks, seeing none of them (not built yet);","when whoever placed the hold, or another member in their stead, asks, seeing none of them, or stop that;")
 w=rep(body('0ww3af'),"are taken out for a lawyer (not built yet);","are taken out for a lawyer;\n- making a locked file of one's own for that lawyer, of what one may see of a source;")
 m=rep(body('m99y27'),"in a locked file, where a litigation hold kept it (not built yet).","in a locked file of their own, where a litigation hold kept it after it was removed.")
+dk=body('84qp3v')+" When a file is made for a lawyer, every member is told because of such a copy, and may hand it over, as the rule on holds says."
 l5=rep(body('5md28d'),"No screen, search, count or AI shows it, and no copy of the team carries it.","No screen, search, count or AI shows it, and no copy of the team carries it. A lawyer may be given it to read, in the file that two members take out together, or in that of a member who may see the source it came from.")
 e=rep(body('yeq2a5'),"who agreed, each download, and who stopped it.","who agreed, each download with the fingerprint of the file, and who stopped it.")
 e=rep(e,"and makes for each who asks a locked file of their own, of what they may see.","and makes for each who asks a locked file of their own, of what they may see; of that it keeps, for that member alone, what they did.")
@@ -58,6 +59,7 @@ fold('fold-hold.json',"how two members take a litigation hold's locked copies ou
   ('y830vm',y,"By item 1424 an administrator can stop it too.",[]),
   ('0ww3af',w,"Two acts that ask for the password are built.",[]),
   ('m99y27',m,"A member's own file for a lawyer is built.",[]),
+  ('84qp3v',dk,"By item 1431 every member may know of such a copy, though it tells them that there is a legal dispute.",[]),
   ('5md28d',l5,"Nobody read such a copy before; a lawyer may now.",[]),
   ('yeq2a5',e,"The fingerprint of each download, and what is kept of a member's own file, are new.",[]),
   ('91ph0h',g,"What the page says before it asks for the passphrase is new.",[])])
@@ -74,6 +76,9 @@ z=rep(on1411('zs1b3b'),"a letter's writer is shown that, and may take it out. (N
 r=body('wg6dga')+"""
 
 A document that lists private persons with such a fact, and isn't known to have been public, is no exhibit of a letter or a filing, and the letter isn't approved while it is one. It is known by the heading of a table that the approver sees declared from the document, or by what a member said of a photo. A heading is a guess. So where it alone tells of such a list, and no value beneath it names a race, a sex or the like, whoever approves may say that the document lists nobody. Where values do, and the whole table surely holds figures by groups, they may say that these are figures, and no list of people. Each is asked at each approval, with why, and kept with their name. Any other counts as a list, and its figures go in the letter's own words. Each owner of the project who sees what tells of such a list has a To-do on an approved letter that carries one, unless an approver said so of all that this owner sees there. A list whose values are codes or ages may so go out on a named member's word. Nothing tells of a table that the approver may not see. A packet for the team's lawyer carries its documents whole. (Not built yet: the headings of tables aren't read for this, so only a photo that a member marked is known, and any other such list goes out with no word of it.)"""
+ls=rep(on1411('6mfsp9'),"No finding rests on it alone, and a standard beside it isn't counted as other evidence.","No finding rests on it alone, and a standard beside it isn't counted as other evidence. Nor is it an exhibit of a letter or a filing; a packet for the team's lawyer carries it whole.")
+fk=rep(body('k53axc'),"how a sentence stands to what it cites","how a sentence stands to what it cites, whether a document reads as a list of people by race and the like")
+pk=rep(body('1x7a5m'),"What a packet must disclose, its stamp, Civicsmith's own statement in it and whether a member's words accuse, it asks of `slice/filings`.","What a packet must disclose, its stamp, Civicsmith's own statement in it, and whether its words say a small number of people, it asks of `slice/filing-facts`; whether a member's words accuse, of `slice/filings`.")
 q=rep(body('rh116q')," (Not built yet: a list sent whole as an exhibit of a letter, and a packet's own words, aren't looked at.)"," So is a number in a document that is sent along.")
 q=rep(q,"It holds nothing back, and where no owner sees the count nobody is told.\n","""It holds nothing back, and where no owner sees the count nobody is told.
 
@@ -90,6 +95,9 @@ fold('fold-letter.json',"what whoever approves a letter is shown of addresses, p
   ('2scjq0',t,"The file of a letter or a packet left such a name out, whoever it was of. Written on the text of item 1411.",[]),
   ('zs1b3b',z,"As of a document's name with an address in it. Written on the text of item 1411.",[]),
   ('wg6dga',r,"A list of people by race that nobody knew to have been public could go out whole with a letter.",['6mfsp9']),
+  ('6mfsp9',ls,"It said nothing of a letter's exhibit. Written on the text of item 1411.",[]),
+  ('k53axc',fk,"The package judges one thing more.",[]),
+  ('1x7a5m',pk,"Most of this it asks of the package that was split off since, and one thing more.",[]),
   ('rh116q',q,"A packet's own words could say a small number that a letter may not.",[]),
   ('wh5t51',o,"\"We ask that ...\" was told as a fact that nothing bears out.",[]),
   ('v0sc9r',a,"A figure in such a sentence is asked about all the same.",[]),

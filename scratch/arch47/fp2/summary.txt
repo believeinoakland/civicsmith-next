@@ -2,7 +2,7 @@ docs/engineering/slices/SUMMARY.md, as on claude/br-p2-joint 354acd3c97, which c
 
 1. Line 85, "**What a litigation hold covers.**"
    After:  "and a member who may see it can hand it over in a locked file of their own *(your ruling)*."
-   add:    " Of that file nobody else is told *(a session's decision)*. A message from the doorbell that was discarded was everybody's to see, so for one of these every member is told that a file was made. Members may know that there is a legal dispute, and nothing confidential of it *(your ruling)*."
+   add:    " Of that file nobody else is told *(a session's decision)*. A message from the doorbell that was discarded was everybody's to see, so because of one of these every member may be told that a file was made. Members may know that there is a legal dispute, and nothing confidential of it *(your ruling)*."
 
 2. Line 86, "**How an escalation ends.**"
    After:  "or the act undone; a promise doesn't."

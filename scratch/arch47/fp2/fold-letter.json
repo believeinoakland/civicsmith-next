@@ -6,6 +6,9 @@
   "2scjq0": [],
   "zs1b3b": [],
   "wg6dga": [],
+  "6mfsp9": [],
+  "k53axc": [],
+  "1x7a5m": [],
   "rh116q": [],
   "wh5t51": [],
   "v0sc9r": [],
@@ -65,6 +68,42 @@
    "src": "wg6dga",
    "rel": "see",
    "dst": "6mfsp9"
+  },
+  {
+   "op": "edit",
+   "key": "6mfsp9",
+   "body": "Where a document that a published case carries lists private persons with their race, ethnicity, sex, age or the like, and the document was public, nothing in it is covered for that, neither the names nor the facts, whether or not they are material to the case. It is otherwise with a person's home address, phone number and email address that it prints: they are covered there too, unless they are said to be material to the case.\n\nWhere it wasn't public, as when somebody gave it to the team or it is confidential, it isn't published, with names covered or without, and leaves with no review copy either. The case may name it as support for a finding, by a fingerprint sealed with a secret that the team keeps, with nothing quoted from it. Nothing is worked out from it for the case: no figure, no event and no outcome of a rule. No finding rests on it alone, and a standard beside it isn't counted as other evidence. Nor is it an exhibit of a letter or a filing; a packet for the team's lawyer carries it whole. A case that does more with it is refused. A register's file that somebody gave with no address where it was published, or that was fetched signed in, counts as such a list.\n\nA document was public where anybody could get it: its maker published it, it stands in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it. Whoever put it there doesn't matter: a leak and a newspaper's copy count too. No member is asked to confirm it.\n\nCivicsmith itself finds this only of what the team's copy fetched without signing in, at an address it keeps whole, or what came so in an archive file or with a page. It stays so when the page is gone. A link that holds a key, or by which somebody shares a file of theirs, doesn't show it by itself, since perhaps only those who were given it can find it.\n\nWhere a document isn't found so, the member who prepares the case may say where anybody can get it: a web address, or an office that gives it to anybody who asks. It then counts as public. Civicsmith checks neither, and the case's owners are shown each such document before they sign, with who said it and where. Until then it counts as not public, and whoever looks through it says whether it lists private persons so. Nothing is preselected, no program guesses, and without an answer the look isn't kept. In a review copy nothing is quoted from a document of the case that wasn't public until a member has looked through it.\n\nA photo or a scan of such a list counts as one. Whoever checks a photo that wasn't public says whether it shows one, or where anybody can get it.\n\nOn a case's docket too, whoever files or brings a document may say where anybody can get it, and an owner is told who said so, and where, before they sign. On that word alone it goes with every person's home address, phone number and email address that it prints covered, and the docket tells where anybody can get the original, and never who said so. Whoever files or brings the document is asked too what stands in it of anyone's home, and until they answer it waits. There one stays in sight only where Civicsmith itself finds that the document was public and whoever prepares the entry says that it is material to the case, with the reason.\n\n(Not built yet: in a list that was public a home address and a phone number stay in sight, in a case and, where Civicsmith itself finds that it was public, on a docket. An email address is covered nowhere by itself, and nobody can say on a docket that a detail is material.)",
+   "note": "It said nothing of a letter's exhibit. Written on the text of item 1411. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "6mfsp9",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "k53axc",
+   "body": "What the record gives for a text that goes out, asked anew each time and kept nowhere: what one call sees of an action, Civicsmith's statement for outside the team, what fills a blank or why nothing does, how a sentence stands to what it cites, whether a document reads as a list of people by race and the like, the points of an account, the exhibits beside the venue's standard, what must be disclosed, the stamp, and whether a text may be prepared at all. It has no table and no op, and knows no letter: `slice/filings` and `slice/counsel-packets`, above it, ask it, so that a letter and a packet say alike what both must say.",
+   "note": "The package judges one thing more. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "k53axc",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "1x7a5m",
+   "body": "What is prepared for a lawyer the team names, for a claim or for the team's defense: the matters as they stand, a chronology, exhibits, norms, candidate theories and deadlines; and the theories proposed. What a packet must disclose, its stamp, Civicsmith's own statement in it, and whether its words say a small number of people, it asks of `slice/filing-facts`; whether a member's words accuse, of `slice/filings`.",
+   "note": "Most of this it asks of the package that was split off since, and one thing more. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "1x7a5m",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
   },
   {
    "op": "edit",
