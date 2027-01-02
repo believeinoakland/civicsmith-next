@@ -9,6 +9,7 @@ import {
   askHoldOf,
   declareTable,
   fileSize,
+  type HoldAsking,
   nameLockedReader,
   type PackageDeclaration,
   type RemovalSaid,
@@ -252,8 +253,13 @@ const ELSEWHERE: PackageDeclaration<"meaning"> = {
   idKinds: [],
   dependsOn: [],
 };
-/** Has that package write these things, and a secret beside them, and remove them all as given in confidence. */
-export async function removed(w: World, words: Readonly<Record<string, string | Uint8Array>>): Promise<void> {
+/** Has that package write these things, and a secret beside them, and remove them all as given in confidence; as a letter
+ *  goes that quoted a document, where they follow the removal of one. */
+export async function removed(
+  w: World,
+  words: Readonly<Record<string, string | Uint8Array>>,
+  follows?: string,
+): Promise<void> {
   const { store } = w.holds(ELSEWHERE);
   const by = { producedBy: { component: ELSEWHERE.name, version: "0.1.0" }, actor: "ann" as Actor };
   const done = { ok: true, value: true } as const;
@@ -262,7 +268,9 @@ export async function removed(w: World, words: Readonly<Record<string, string | 
     value(run(tx, sql`INSERT INTO ${secrets} VALUES ('s', 'hush')`));
     return done;
   });
-  await askHoldOf(store, { over: { form: "whole" }, ground: "confidential" }, () =>
+  const whole: HoldAsking = { over: { form: "whole" }, ground: "confidential" };
+  const asking = follows === undefined ? whole : { ...whole, follows: follows as Id<string> };
+  await askHoldOf(store, asking, () =>
     transact(store, by, (tx) => {
       value(run(tx, sql`DELETE FROM ${things}`));
       value(run(tx, sql`DELETE FROM ${secrets}`));

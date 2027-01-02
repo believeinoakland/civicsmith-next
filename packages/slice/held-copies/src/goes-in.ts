@@ -86,6 +86,43 @@ const isOf = ({ from }: LockedCopy, owner: string, table: string): boolean =>
 export const nameOfTable = ({ owner, table }: NonNullable<LockedCopy["from"]>): string =>
   `${owner.replace("@civicsmith/", "")}/${table}`;
 
+// ---- what something else is held back for ----
+
+/** The tables of texts that an AI wrote, or that were put together from several documents. No row of one says all that its
+ *  words were made from: what a run read, or a letter quotes, stands elsewhere, and isn't locked with them. */
+const MADE: ReadonlySet<string> = new Set([
+  ...["intake-interpretation/proposal_text", "intake-review/suggestion", "slice-action-dates/proposed"],
+  ...["slice-assistant/words", "slice-assistant/find_words", "slice-case-drafts/proposal"],
+  ...["slice-case-drafts/proposal_words", "slice-case-preparation/case_text", "slice-counsel-packets/proposal_words"],
+  ...["slice-counsel-packets/words", "slice-determinations/comparison_words", "slice-docket-inbox/suggestion"],
+  ...["slice-filings/proposed", "slice-filings/words", "slice-following/open_proposal", "slice-plan-replies/words"],
+  ...["slice-register-imports/proposal", "slice-review-copies/drawn_words", "slice-run-web/words"],
+  ...["slice-steps/proposal_words", "slice-sweeps/proposal", "slice-understanding/offered_words"],
+]);
+
+/** The documents of which a locked copy is held back as it may tell who a source is, whenever it was made; and each other
+ *  one that came from one of those, with that one. It is one step and no more: what names a document of the second kind is
+ *  not held back for it, or by names of names hardly anything would go in. */
+type HeldBack = { readonly documents: ReadonlySet<string>; readonly madeFrom: ReadonlyMap<string, string> };
+const EVER = "1970-01-01T00:00:00Z" as Instant;
+function heldBackNow(state: State): HeldBack {
+  const documents = new Set<string>();
+  const others: LockedRemoval[] = [];
+  for (const one of removalsIn(state, EVER, null)) {
+    const own = namedIn(one.ids.join("\n")).documents;
+    if (one.told === null && own.length > 0) others.push(one);
+    if (one.told !== null) for (const document of own) documents.add(document);
+  }
+  const madeFrom = new Map<string, string>();
+  if (documents.size > 0)
+    for (const { removal } of others)
+      for (const row of rowsOf(state, removal)) {
+        const from = isOf(row, CAPTURE, "arrival") ? row.values?.from_document : null;
+        if (typeof from === "string" && documents.has(from)) madeFrom.set(String(row.values?.document), from);
+      }
+  return { documents, madeFrom };
+}
+
 // ---- the walk ----
 
 /** Stands in the place of a table's name, with an empty row, where files are named apart from any row. */
@@ -130,18 +167,18 @@ export function* rowsOf(state: State, removal: number): Generator<LockedCopy> {
   }
 }
 
-/** Every removal made from an instant on to another, in order. */
-export function* removalsIn(state: State, from: Instant, until: Instant): Generator<LockedRemoval> {
+/** Every removal made from an instant on to another, or to now, in order. */
+export function* removalsIn(state: State, from: Instant, until: Instant | null): Generator<LockedRemoval> {
   for (let after = 0; ; ) {
     const { removals, next } = lockedRemovals(state.given.copies, from, after, REMOVALS);
-    for (const one of removals) if (Date.parse(one.at) <= Date.parse(until)) yield one;
+    for (const one of removals) if (until === null || Date.parse(one.at) <= Date.parse(until)) yield one;
     if (removals.length === 0 || next === after) return;
     after = next;
   }
 }
 
 /** One removal's copies that go in; what stays out is told to the tally. */
-function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generator<Copied> {
+function* copiesOf(state: State, removal: LockedRemoval, back: HeldBack, tally: Tally): Generator<Copied> {
   const { givers } = state.given;
   const asked = new Map<string, boolean>();
   const isGiven = (document: Id<string>): boolean => {
@@ -154,26 +191,47 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
   const own = namedIn(removal.ids.join("\n"));
   // What may tell who a source is stays out with all that went with it, and counts once: by the document that it was of,
   // or else once for the act, by a key that no row has. Only whoever removed it can have said that it doesn't tell that.
-  const { told } = removal;
-  const outWhole = isOut(own) ?? (told === null ? undefined : (own.documents[0] ?? `told/${told}`));
+  const { told, ids } = removal;
+  const outWhole =
+    isOut(own) ??
+    (told === null
+      ? own.documents.map((document) => back.madeFrom.get(document)).find((one) => one !== undefined)
+      : (own.documents[0] ?? `told/${told}`));
+  /** The same of a row or a file, which counts with the document that it names where that is held back. Of a document that
+   *  went with a "No" though a part of it was held back before, the answer stands. */
+  const isOutBeside = (named: Named): string | undefined =>
+    isOut(named) ?? named.documents.find((one) => back.documents.has(one) && !own.documents.includes(one));
   // A document's own locked rows show that no person gave it where each way that it came says so. What follows its removal
   // is locked in commits of their own, after it.
   const { ways } = tally;
   const called = new Map<string, string>();
+  let isItself = false;
   for (const row of rowsOf(state, removal.removal)) {
     const { values } = row;
     if (values === null) continue;
+    if (isOf(row, CAPTURE, "document")) isItself ||= own.documents.some((one) => one === values.document);
     if (isOf(row, FILES, "named") && typeof values.name === "string") called.set(String(values.capture), values.name);
     if (!isOf(row, CAPTURE, "arrival")) continue;
     const document = String(values.document);
     ways.set(document, ways.get(document) !== false && values.given !== null && Number(values.given) === 0);
   }
   const isShown = (document: string): boolean => ways.get(document) === true;
+  // What follows the removal of a document, as a letter that quoted it, was answered for with that alone. Where it doesn't
+  // name what else it was made from it may hold words of any document that is held back, so while one is it stays out, and
+  // counts with the document that it went with.
+  const isUntold = back.documents.size > 0 && own.documents.length > 0 && !isItself;
+  const mayHoldOthers = (copy: LockedCopy, values: NonNullable<LockedCopy["values"]>): boolean => {
+    if (back.documents.size === 0 || ids.length === 0 || copy.from === null) return false;
+    const isMade = MADE.has(nameOfTable(copy.from));
+    if (isMade && own.documents.length > 0) return true;
+    return (isMade || isUntold) && !Object.values(values).some((one) => typeof one === "string" && ids.includes(one));
+  };
+  const withIt = own.documents[0] ?? `made/${removal.removal}`;
 
   /** The files that this removal let go and that go in, by digest, each with the name to save it by. */
   const files = new Map<Sha256Hex, string>();
   for (const { digest, of } of removal.files) {
-    const thing = outWhole ?? isOut(namedIn(of));
+    const thing = outWhole ?? isOutBeside(namedIn(of)) ?? (isUntold && !ids.includes(of) ? withIt : undefined);
     if (thing !== undefined) tally.things.add(thing);
     else files.set(digest, called.get(digest) ?? of);
   }
@@ -200,7 +258,7 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
       tally.unread = true;
       continue;
     }
-    const thing = outWhole ?? isOut(names);
+    const thing = outWhole ?? isOutBeside(names) ?? (mayHoldOthers(copy, values) ? withIt : undefined);
     if (thing !== undefined) {
       tally.things.add(thing);
       continue;
@@ -240,5 +298,6 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
 
 /** Every locked copy of a stretch of time that goes in, in the order they were made. */
 export function* goesIn(state: State, from: Instant, until: Instant, tally: Tally): Generator<Copied> {
-  for (const removal of removalsIn(state, from, until)) yield* copiesOf(state, removal, tally);
+  const back = heldBackNow(state);
+  for (const removal of removalsIn(state, from, until)) yield* copiesOf(state, removal, back, tally);
 }

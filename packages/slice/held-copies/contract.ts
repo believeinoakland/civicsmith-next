@@ -114,12 +114,16 @@
 // | the id of a source or of an item of the inbox stands in it, or its removal was of one | stays out |
 // | its removal was of a document that a person gave, or that was made from one; or it names one | stays out, with that one's files |
 // | whoever removed it didn't answer that it can't tell who a source is: they answered that it may, or that they don't know, or didn't answer, or nobody was asked, as of what is cleared on its day (`told` of `LockedRemoval` in `kernel/store`) | stays out, with its files |
+// | it names a document whose own copy stays out by the line above, whenever that was removed; or its removal was of one that came from such a document | stays out, and counts with that one |
+// | while there is such a document: it isn't that which was removed but went with it, as a letter that quoted it, and doesn't name that; or an AI wrote it, or it was put together from several documents, and nothing in it shows that it is itself what somebody answered for | stays out, as nothing in it tells all that it was made from |
 // | else | goes in |
 //
 // Of a document that goes in and whose own locked rows don't show that no person gave it, what tells how it came stays out,
 // and the rest goes in: the file says of how many documents. What stayed out is counted by things and not by rows, each
 // once, for the whole taking; what stayed out by the answer alone by the document that it was of, and else once for all
-// that one act removed. A file that is no longer held is told of as gone, and one too large to go in as such, with its size. No
+// that one act removed. It goes one step and no further: what names a document that only came from one held back, or a
+// question, a project or an action of which something was, goes in; and so does what quotes one without naming it, where a
+// member answered for just that. A file that is no longer held is told of as gone, and one too large to go in as such, with its size. No
 // call tells any of this; it stands in the entries that are sealed.
 
 // Rule: a member's own file. With each download of a taking, before its first byte, every member active then is asked of,
