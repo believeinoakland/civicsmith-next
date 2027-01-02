@@ -1,0 +1,72 @@
+# Port B #14, from 29 December 2026, 21:24 UTC
+Tue Dec 29 21:25:01 UTC 2026
+- Arch #32 and Port #33 told. Handover on main was already #13's; nothing to merge there
+- workers: new reader of 7093e4e4d (sm-b13-tables -> p19/b13-tables/read-2.md); blind readers of the contracts of units 4+9b (p19/b14-read4) and 8a+8b (p19/b14-read8), both on worktree sm-b13-papers, own files; sorter of new notices (p19/b14-notices)
+- Port #33: sm-b13-tables lands AFTER claude/br-act-named and claude/br-public (it writes when both are in); its 1224, material-trait, photos come after ours
+- Arch #32: 1248+1250 on main: take main into every branch BEFORE its next run; next free item 1229; 1221 lands in turn with Port's 1204
+- Arch: NEW UNIT item 1229 (set-aside suggestions, Bob's 1228): kernel/work once, then packages, then screens; signing part = Port #33's 12a; after 1221; design now, tell Arch when it stands. Next free 1230
+- Port #33 asks one read for 12a: p19/b14-setaside/asked.md. Design of 1229 starts at the first free worker slot
+- 1229: six readings of 1228 wait for Bob (viewer); build nothing that hangs on them; design goes on
+- notices SORTED (p19/b14-notices): 118 new outside Port's; 71 closable BUT vkn739 (24) and 72p2gr (21) read in only half the packages: the same worker (a98aa74202b0e2cb4) reads the rest before any is closed. Free work after unit 3: nxx50srhd + ny1hrh6fv, one branch. Tell Port: twins npghdpn5m, n7ytkpc6q; n0x0z867a to be judged again
+- design of 1229 started: claude/sm-b14-aside, p19/b14-setaside
+- 8a READY after mends 3801373f3: builder on claude/sm-b14-parts, p19/b14-parts; 8b sound on paper. asked Arch for 8a's item number. told Port of partOfHeld (norm-answers)
+- 8a = item 1230 (put it for ITEM in p19/b14-parts/pr.md); next free 1231
+- units 4 + 9b READ, ready (0ed186686, daf6ebca1). Builder of 4 on claude/sm-b14-measures (from sm-b13-tables), p19/b14-measures. 9b waits for 3, 8b, three reads of Port. NEXT free slot: fresh worker reads the rest of vkn739/72p2gr
+- unit 3 SOUND: a62e5a27c, ed04f3937 read by me, sound. READY; waits only for Port's word that br-act-named + br-public are in; then merge main by hand, push, open13.sh tables, bg.sh. Unit 4's number asked (1231?). Notices' rest being verified (a0bd93d65db82f9cb -> verified.md)
+- unit 4 = item 1231; next free 1232. Arch folds the two clauses (rh116q, g8fs3a)
+- Port #33 ALLOWS us the three reads of 9b: slice/norm-answers open NOW (mend there too partOfHeld: a corrected office's part_of lines, its notice on normsRead); slice/determinations only after act-named is on main. NEXT free slot: branch claude/sm-b14-reads
+- Bob answered readings 1 and 2 of 1228 (asked.md); 3-6 wait
+- 1229 DESIGN stands fb6450d27 (sm-b14-aside; owed/set-aside.md; p19/b14-setaside/design.md); blind reader going -> p19/b14-setaside/read.md; Arch+Port told. NEXT free slot: claude/sm-b14-reads
+- Port agrees to suggestedAgainst; act-named + br-public in their last runs, its word comes as each merges
+- Arch answered on 1229 (asked.md): list yes; held documents + declined watches covered; finds that cut against count at signing; money drops the reason. Passed to the reader afdf7b9f2ac0e7702, who draws it in; the additions need another's eyes
+- Bob answered 3-6 (asked.md): 4 = the case NAMES each with reason; 6 = a theme placement proposed again only when test or document changed. ALL of 1229 free. Items 1232-1237; next free 1238
+- Port asks a second read for slice/case-checks (asked.md, end); both forms go to it before building
+- 69 notices verified and closed by verified-ids.txt; nnetba80e + nkfkzqmad go to sm-b14-reads (three reads of 9b, partOfHeld, both small mends), builder going
+- 8a BUILT b6709135a, 69f1dc2a6 (item 1230), blind reader a9bc611f2efb94074 going; act-named must be merged into it (left.md)
+- 1263 on main: items 1232-1237 + both clauses folded; (a),(b) in asked.md, passed on
+- 1229 design READ and widened 8ed22c5a0; next: a new worker reads the reader's parts, THEN builds pull request 1 (kernel/work + substrate) on claude/sm-b14-aside; lands after 1221. 2a = signing reads for Port, 2b slices, 3 screens
+- act-named = PR 1264 in ci; then Y (br-public); then our 1221. Port agrees to both reads (asked.md, one condition for 2a)
+- order for 1229: the notice at the reason field goes with part 3 or earlier, before Port's case names reasons; Port told
+- sm-b14-reads BUILT 1fe02879f (ids n7mj7fdjj,nnetba80e,nkfkzqmad), blind reader af-new going; determinationsOfActs left until act-named (1264) is in: left.md; number asked for the registers ruling (1238?)
+- 1238 = registers requests (sm-b14-reads); next free 1239
+- 1264 act-named IN (c3c964f53). Y = 1266, then our 1221. After the reader of sm-b14-reads: writer af22293689ca5fef2 adds determinationsOfActs
+- 12mkqr = the list's screen (ui/projects); legs both sides told whole (asked.md, for 2a)
+- 1239 = owners decide on each untaken suggestion before signing: 2a's read for case-checks gives the open ones too (asked.md). Next free by Arch: ask
+- sm-b14-reads READ sound f4c230951; writer af22293689ca5fef2 reads that commit and builds determinationsOfActs; then it needs a short read of that commit
+- unit 4 BUILT d1b035023 (item 1231), blind reader going (it also fills ITEM in owed/b14-measures.md)
+- 8a READ sound 303233a75 (act-named in); 5bb941c25 read by me next. Plan: JOIN tables + parts (+ reads, + measures if ready) into one PR after 1266, since time/obligations are low: branch claude/sm-b14-joint
+- JOINT branch claude/sm-b14-joint = tables + parts + main; pr.md by join14.py; opens when Y (1266) is in. Asked Port: 8b now? ui/subjects for unit 5? unit 5 paper being drawn (p19/b14-screens)
+- Port #33, 22:11 UTC: BUILD 8b NOW on one branch: norm-answers, determinations, success-records, ui/matter free; case-checks LAST, on main with material-trait + photos in. Port #34 has the slices' part read before it merges. ui/subjects is OURS (unit 5). NEXT free slot: 8b on claude/sm-b14-binds, from sm-b14-joint + sm-b14-reads
+- reads 7ea6f0074 read by me sound, JOINED into sm-b14-joint (3 parts, 8 ids). 8b builder on claude/sm-b14-binds (from joint), p19/b14-binds; item number to ask (1240?)
+- aside part 1: 9 of 11 packages built untested; second builder going (merges joint in, finishes, reads the nine). After it: a reader for its commits
+- 8b = item 1240 (for ITEM in p19/b14-binds/pr.md); next free 1241; Arch fine with the joint PR after 1266
+- unit 4 READ sound 632709b25 (read by me), JOINED: joint = 1221+1230+1231+1238. 2a (signing reads + notice at the reason) building on claude/sm-b14-signing (from sm-b14-aside), p19/b14-signing
+- Port #33 stops, Port #34 follows (its id: list_sessions). 1266 merges by itself; then open the joint PR without a further word
+- unit 5 DRAWN 8d2542633 (sm-b14-screens; p19/b14-screens/unit-5.md): 5a beneath, 5b acts, 5c comparison + gate; blind reader going, who also proves and raises the flaws (power falls due; UNASKED kinds; DueBasis; measures not gated in case-checks/determinations/filings)
+- JOINT PR = 1271 (1221,1230,1231,1238), 1266 in; land-1271.log. Unit 5 READ 72c1ddca2: 5a+5b builder on claude/sm-b14-acts; 5c gate needs Port #34; 5d duties, 5e assistant later. Notices raised npdj8k7mc nn913fa1k nzsa10zvv n6fm377m1
+- unit 5 = 1241; next free 1242. Flaws nn913fa1k, nzsa10zvv, n6fm377m1 are OURS after 1229 part 1; n6fm377m1 FIRST. Arch folds screen texts after 1271
+- 2a BUILT untested 064413b29 (sm-b14-signing); blind reader going; runs after part 1's pass. Forms: suggestedAgainst / suggestionsAgainst (was setAsideAgainst) / undecidedAgainst. Tell Port #34 forms + 'kernel/ops makes no context of project sight: case-checks must be handed one'
+- 2a READ, e4f036f75; mender going for findings A, B (and reads that commit); C asked of Arch
+- qrpw1x5ws to Bob (contrary answers); mender of 2a adds the list of other open AI-suggested answers
+- 2a mended a364c663f, code done, needs: part 1 passed -> merge, 6 packages' runs, reader of a364c663f (assistant's shortened comments too). 2b builder on claude/sm-b14-aside-slices (from signing)
+- 8b (1240) BUILT but case-checks 2f89d7d6a; reader going; case-checks waits for Port's material-trait + photos (left.md, two patches)
+- 5a+5b (1241) BUILT ca8c084e7 (sm-b14-acts), blind reader going; lands after 1271
+- 8b READ sound but case-checks (9c4ab32fd, c2a284b0c, 63c8b4161: whoever writes case-checks reads these three first). 5d + n6fm377m1: contract being drawn on claude/sm-b14-duties (from acts), p19/b14-duties
+- 2b: 10 of 14 built untested; second builder going (operations, register-imports, contradiction+acts; reads the ten)
+- 1271: ci failed once (plan-replies' case > 30 s in one storage operation on a slow runner; mended by `apart`), pushed again, lander runs
+- aside part 1 BUILT + TESTED e10995428; reader going. acts READ sound 17a70393e (to be read by me/another). 2a: reader+runner going. n2qxdsb3z stays open for slices/screens
+- 5d DRAWN cd63c308c (sm-b14-duties; owed/like-cases-duties.md; p19/b14-duties/unit-5d.md): step 1 (n6fm377m1) builder going on sm-b14-duties; step 2 (nzsa10zvv + n2j97jjcy) needs its contract read blind; 3 entering a duty; 4 after 5c
+- aside part 1 READ sound ec9db3f5b. JOINT-2 = claude/sm-b14-joint-2 = aside + acts (+ signing when passed): opens after 1271 is in
+- 1271 MERGED, 8 closed, Arch told. joint-2 merged (one conflict in edge/words acts.ts by hand)
+- 1274: folds of 1271 in. Power = 71c24g (ui/subjects). Five notices on ui/subjects: na1xhpyhd na6sz375q nbn2x3cbf nm7053877 nwtzfnste: close with 1241 what it does
+- JOINT-2 PR = 1275 (1229 part 1 + 1241), lander runs. Next joint-3: signing (2a) + aside-slices (2b) + duties step 1
+- duties step 1 BUILT c88c1decb (1242 asked), reader going; joins joint-3
+- handover being drafted: claude/sm-b14-handover (STATE: lines to fill)
+- 1242 confirmed; next free 1243. Arch sees 1275 in if it isn't merged when #14 stops; Arch tells Bob when the prompt is on main
+- handover drafted 370b8b09c, read by me; three STATE lines to fill
+- 2a SOUND + TESTED c511249dc; its reader's mends read by me
+- duties step 1 SOUND 10283ecf4 (78b112b35 read by me next); steps 2-4 ready with the reader's section
+- duties 78b112b35 read by me, sound. aside-slices asked to stop cleanly; handover: only 2b's STATE left
+- 1275 MERGED, 21 closed. Handover f53e87c75 being read, then its PR. #14 STOPS; Bob asked for the prompt at 50%
+- Handover = PR 1276 (49fc4e73a). All workers ended or stopped, all branches pushed. #14 STOPS
+- FOR #15, newer than the page (23:40 UTC): 1276 is on main. Port #34 = session_012hdw2SVp9dCjskWunwVqj8 has started; the agreement on 8b stands (ours, slice/case-checks last). Its 1224, photos, br-material and cells land joined as claude/br-joint-34; it tells you when that is in: then write 8b's case-checks. Told it that the slice part of 8b can be read now on claude/sm-b14-binds 63c8b4161, and that the signing reads land next

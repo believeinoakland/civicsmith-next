@@ -1,0 +1,440 @@
+diff --git a/packages/substrate/organisations/contract.ts b/packages/substrate/organisations/contract.ts
+index c1685b3e7..bb5dafd00 100644
+--- a/packages/substrate/organisations/contract.ts
++++ b/packages/substrate/organisations/contract.ts
+@@ -66,8 +66,8 @@ import type {
+ import type {
+   Acceptance,
+   OpenProposal,
+-  OpenProposalsAsked,
+   ProposalSetAside,
++  ProposalsAsked,
+   Proposed,
+   SettingAside,
+   WorkHold,
+@@ -1226,8 +1226,8 @@ export const linesListed: (
+ 
+ /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
+  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
+- *  sent twice is held twice. Members' ties, source links and a hidden project's rows are never in what the assistant
+- *  reads. */
++ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. Members'
++ *  ties, source links and a hidden project's rows are never in what the assistant reads. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+ export const proposeToOrganisations: Op<
+@@ -1238,24 +1238,26 @@ export const proposeToOrganisations: Op<
+ > = proposeToOrganisationsImpl;
+ 
+ /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a
+- *  page of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine
+- *  work; one that names anything the call may not see is neither listed nor counted. */
++ *  page of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who
++ *  proposed it and whether it is machine work; one that names anything the call may not see is neither listed nor
++ *  counted. By `about`, those alone of runs over projects named. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export const openOrganisationsProposals: Op<
+-  OpenProposalsAsked,
++  ProposalsAsked,
+   Page<OpenProposal<OrganisationsProposal>>,
+   ArgumentsMalformed | PositionMalformed,
+   "look"
+ > = openOrganisationsProposalsImpl;
+ 
+-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
+- *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
+- *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
+- *  `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it
+- *  performs, `createEntity`, though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of
+- *  an observation. */
++/** Takes the acceptance of a proposal, set aside or not, and performs the act it proposes as the member's own, the
++ *  uptake kept, after `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line
++ *  through `recordLine`, each refusing as that act does; a match becomes an identity claim only with the member's basis
++ *  and grade, in `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the
++ *  acts it performs, `createEntity`, though a line can be withdrawn by `withdrawLine`: it carries no rung, on the
++ *  ground of an observation. */
+ // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+ export const acceptOrganisationsProposal: Op<
+   Acceptance<OrganisationsProposal>,
+@@ -1278,10 +1280,10 @@ export const acceptOrganisationsProposal: Op<
+ > = acceptOrganisationsProposalImpl;
+ 
+ /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
+- *  other that isn't taken is `arguments_malformed`. */
++ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set it
++ *  aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already
++ *  taken up or set aside, or names something the caller may not see. A reason that begins with a web address is
++ *  `text_malformed`; any other that isn't taken is `arguments_malformed`. */
+ // canon:3c03sk — Proposal
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ export const setAsideOrganisationsProposal: Op<
+diff --git a/packages/substrate/organisations/src/declare.ts b/packages/substrate/organisations/src/declare.ts
+index bfc891de5..84b220c9c 100644
+--- a/packages/substrate/organisations/src/declare.ts
++++ b/packages/substrate/organisations/src/declare.ts
+@@ -26,7 +26,7 @@ import {
+   declareWorkKind,
+   type Proposed,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   type WorkKind,
+@@ -527,7 +527,7 @@ export const proposeToOrganisations: typeof C.proposeToOrganisations = must(
+ 
+ export const openOrganisationsProposals: typeof C.openOrganisationsProposals = lookOp(
+   "open_organisations_proposals",
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+ );
+ 
+ export const acceptOrganisationsProposal: typeof C.acceptOrganisationsProposal = authoredOp(
+diff --git a/packages/substrate/organisations/src/expunged.ts b/packages/substrate/organisations/src/expunged.ts
+index cb1cadead..23c8f67e7 100644
+--- a/packages/substrate/organisations/src/expunged.ts
++++ b/packages/substrate/organisations/src/expunged.ts
+@@ -124,7 +124,10 @@ function takeWords(tx: Transaction, went: Went): void {
+     tx,
+     sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${citedIn(1)}))`,
+   );
+-  runIn(tx, sql`UPDATE ${PROPOSAL} SET proposal = '{}' WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`);
++  runIn(
++    tx,
++    sql`UPDATE ${PROPOSAL} SET proposal = '{}', aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`,
++  );
+   runIn(
+     tx,
+     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${citedIn(0)}))`,
+diff --git a/packages/substrate/organisations/src/proposals.ts b/packages/substrate/organisations/src/proposals.ts
+index 800bef8f0..34b1b6e65 100644
+--- a/packages/substrate/organisations/src/proposals.ts
++++ b/packages/substrate/organisations/src/proposals.ts
+@@ -11,15 +11,16 @@ import {
+   type OpenProposal,
+   type ProposalSetAside,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
++  type SetAside,
+   type WorkProposalId,
+   type WorkRequestId,
+ } from "@civicsmith/kernel-work";
+ import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
+ import type { CitationRefused, ContactInText, LineId, OrganisationsProposal } from "../contract.ts";
+-import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
++import { hypothesisIn, inTransaction, isMember, seesProject } from "./acts.ts";
+ import { citePassage, documentsInUse } from "./citations.ts";
+ import { CAPACITIES, kindOf, LINE_KINDS, LINE_ROLES, MATCH_FIELDS, oneOf } from "./declare.ts";
+ import { basisInUse, citedBy, entityAt, holdLine, isOfNow, judgeLine, type LineCode, refusalOf } from "./lines.ts";
+@@ -156,10 +157,18 @@ function seen(state: OrgState, ctx: CallContext, row: Row): boolean {
+   const held = json<OrganisationsProposal>(row.proposal);
+   // A decided one that cited what went since holds nothing of what it proposed.
+   if (Object.keys(held).length === 0) return false;
++  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
++  if (row.project !== null && !seesProject(ctx, text(row.project))) return false;
+   const read = judged(state, ctx, held, text(row.made_at) as Instant);
+   return read.ok || !UNSEEN.includes(read.code);
+ }
+ 
++/** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
++ *  project; `null` for a run over none, and for a member's own call. */
++// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
++const projectOfRun = (ctx: CallContext): string | null =>
++  ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
++
+ /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
+ // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+ const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+@@ -188,13 +197,14 @@ export async function proposeToOrganisationsRun(
+     if (!used.ok) return used;
+     runIn(
+       tx,
+-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.readAt(...documentsOf(proposal))})`,
++      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${projectOfRun(ctx)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.readAt(...documentsOf(proposal))})`,
+     );
+     return accept({ proposal: id });
+   });
+ }
+ 
+-/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
++/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
++ *  it names. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ export async function openOrganisationsProposalsRun(
+@@ -202,20 +212,23 @@ export async function openOrganisationsProposalsRun(
+   ctx: CallContext,
+   given: unknown,
+ ): Answer<Page<OpenProposal<OrganisationsProposal>>, "arguments_malformed" | "position_malformed"> {
+-  const args = parseOpenProposalsAsked(given);
++  const args = parseProposalsAsked(given);
+   if (!args.ok) return args;
+-  const { request, after, limit } = args.value;
++  const { request, after, limit, aside, about } = args.value;
++  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
++  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
+   let position = 0;
+   if (after !== null) {
+-    const [row] = state.rows(sql`SELECT seq, proposal, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
++    const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+     if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
+     position = Number(row.seq);
+   }
+   const rows = state.rows(
+-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
++    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+   );
+   const items: OpenProposal<OrganisationsProposal>[] = [];
+   for (const row of rows) {
++    if (projects !== null && !projects.includes(String(row.project))) continue;
+     if (!seen(state, ctx, row)) continue;
+     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+     items.push({
+@@ -225,11 +238,25 @@ export async function openOrganisationsProposalsRun(
+       by: text(row.proposer) as OpenProposal<OrganisationsProposal>["by"],
+       machine: Number(row.machine) === 1,
+       at: text(row.made_at) as Instant,
++      ...(aside ? asideOf(row) : {}),
+     });
+   }
+   return accept({ items, next: null });
+ }
+ 
++/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
++ *  did. */
++const asideOf = (row: Row): Pick<OpenProposal<OrganisationsProposal>, "aside" | "taken"> => ({
++  aside: {
++    by: text(row.aside_by) as SetAside["by"],
++    at: text(row.aside_at) as Instant,
++    reason: textOrNull(row.aside_reason),
++  },
++  ...(row.uptake === null
++    ? {}
++    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
++});
++
+ /** Takes a proposal up as the member's own act, as proposed, edited, or in their own words: a person through
+  *  entities' `createEntity`, a line through the checks `recordLine` makes, from the passage proposed and with no date
+  *  stated; a match makes nothing, a claim being the member's act with their basis and grade. */
+@@ -252,9 +279,9 @@ export async function acceptOrganisationsProposalRun(
+   if (!args.ok) return args;
+   if (!isMember(ctx)) return refuse("not_a_member");
+   const [row] = state.rows(
+-    sql`SELECT proposal, made_at, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
++    sql`SELECT proposal, project, made_at, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+   );
+-  if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
++  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+   const held = json<OrganisationsProposal>(row.proposal);
+   if (!seen(state, ctx, row)) return refuse("proposal_unknown");
+   const uptake = judgeUptake(kindOf(held), args.value.taken);
+@@ -311,7 +338,7 @@ export async function acceptOrganisationsProposalRun(
+ /** Registers a proposed person through entities' `createEntity`, which writes in a transaction of its own that this
+  *  one cannot join. So the proposal is marked taken up first: a second acceptance is refused before it could register
+  *  the person again, and the uptake is never lost. Where the person is then not registered, the mark is taken back and
+- *  the proposal is open again. */
++ *  the proposal stands as it did, open or set aside. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ async function registerPerson(
+   state: OrgState,
+@@ -363,7 +390,7 @@ export async function setAsideOrganisationsProposalRun(
+   if (!isMember(ctx)) return refuse("not_a_member");
+   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
+     return refuse("text_malformed", aboutField("reason"));
+-  const [row] = state.rows(sql`SELECT proposal, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
++  const [row] = state.rows(sql`SELECT proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+   if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
+   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
+ }
+diff --git a/packages/substrate/organisations/src/tables.ts b/packages/substrate/organisations/src/tables.ts
+index 4bc535925..16c1a692b 100644
+--- a/packages/substrate/organisations/src/tables.ts
++++ b/packages/substrate/organisations/src/tables.ts
+@@ -319,8 +319,9 @@ export const RUN = table(
+ 
+ /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
+  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
+- *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. It holds what
+- *  the line made of it says, so it goes when that line is expunged. A match names its fields alone. */
++ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why; or both; and
++ *  the project that the assistant's run was over, which alone is told of it, `null` for any other. It holds what the
++ *  line made of it says, so it goes when that line is expunged. A match names its fields alone. */
+ // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+ export const PROPOSAL = table(
+   "proposal",
+@@ -336,6 +337,7 @@ export const PROPOSAL = table(
+       sql`UPDATE ${t} SET proposal = json_set(proposal, '$.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(proposal, '$.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(proposal, '$.match') IS NOT NULL`,
+       sql`UPDATE ${t} SET uptake = json_set(uptake, '$.content.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(uptake, '$.content.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(uptake, '$.content.match') IS NOT NULL`,
+     ],
++    (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`],
+   ),
+ );
+ 
+diff --git a/packages/substrate/organisations/src/uptake.ts b/packages/substrate/organisations/src/uptake.ts
+index c564efb9d..f99bc5424 100644
+--- a/packages/substrate/organisations/src/uptake.ts
++++ b/packages/substrate/organisations/src/uptake.ts
+@@ -14,7 +14,7 @@ import { PROPOSAL } from "./tables.ts";
+ export type Taking = { readonly id: WorkProposalId; readonly uptake: Uptake<JsonValue>; readonly at: Instant };
+ 
+ /** Marks the proposal taken up as what the act made, by the caller, in the act's own transaction; or refuses one
+- *  already taken up or set aside, and the refusal, returned from the transaction, undoes the act with it. */
++ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export function takeUp(
+   tx: Transaction,
+@@ -24,7 +24,7 @@ export function takeUp(
+ ): Outcome<true, "proposal_unknown"> {
+   const marked = runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${taking.at}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
++    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${taking.at}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL RETURNING id`,
+   );
+   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
+ }
+@@ -35,7 +35,8 @@ export function complete(tx: Transaction, taking: Taking, made: string): true {
+   return true;
+ }
+ 
+-/** Takes back an uptake marked before its act, which made nothing: the proposal is open again. */
++/** Takes back an uptake marked before its act, which made nothing: the proposal is open again, or set aside as it was.
++ *  */
+ export function release(tx: Transaction, taking: Taking): true {
+   runIn(
+     tx,
+diff --git a/packages/substrate/organisations/test/workers/expunge.cases.ts b/packages/substrate/organisations/test/workers/expunge.cases.ts
+index 1a28a9306..b1dcdd6fe 100644
+--- a/packages/substrate/organisations/test/workers/expunge.cases.ts
++++ b/packages/substrate/organisations/test/workers/expunge.cases.ts
+@@ -35,6 +35,7 @@ import {
+   sectorRemoved,
+   sectorRemovedFor,
+   sectorsOf,
++  setAsideOrganisationsProposal,
+   setSector,
+   staffingAt,
+   structureAt,
+@@ -155,9 +156,10 @@ export const Cases = casesObject({
+         (await looked(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant)).proposal;
+       await propose(stated(gone, 6));
+       const decided = await propose(stated(gone, 7));
++      await wrote(w, setAsideOrganisationsProposal, { proposal: decided, reason: "It names another clerk." });
+       const taken = { uptake: "edited", content: stated(stays, 8) };
+       await wrote(w, acceptOrganisationsProposal, { proposal: decided, taken });
+-      const texts = ["Acting Clerk", ...[3, 4, 5, 6, 7].map((page) => `page ${page}`)];
++      const texts = ["Acting Clerk", ...[3, 4, 5, 6, 7].map((page) => `page ${page}`), "another clerk"];
+       const standing = (of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
+       assert.deepEqual(standing(texts), texts);
+       const marks = () => [linesMark(w.organisations), linesAboveMark(w.organisations, bureau)];
+@@ -195,7 +197,8 @@ export const Cases = casesObject({
+       assert.deepEqual([by?.held, by?.purged], [false, true], "and what it hid stays hidden");
+       assert.equal(await sector(), "company", "an act that rested on the document is shown to nobody");
+       const open = { request: null, after: null, limit: 10 };
+-      assert.deepEqual((await looked(w, openOrganisationsProposals, open)).items, []);
++      for (const aside of [false, true])
++        assert.deepEqual((await looked(w, openOrganisationsProposals, { ...open, aside })).items, []);
+       refusedWith(await act(w, openOrganisationsProposals, { ...open, after: decided }), "position_malformed");
+ 
+       await line(w, pat, office, from(other, 9));
+diff --git a/packages/substrate/organisations/test/workers/proposals.cases.ts b/packages/substrate/organisations/test/workers/proposals.cases.ts
+index 4df79bf84..d8dc9f551 100644
+--- a/packages/substrate/organisations/test/workers/proposals.cases.ts
++++ b/packages/substrate/organisations/test/workers/proposals.cases.ts
+@@ -18,6 +18,7 @@ import {
+   failUptakes,
+   looked,
+   onPage,
++  PROJECT_A,
+   refusedWith,
+   requestId,
+   UNHELD_PROPOSAL,
+@@ -258,13 +259,32 @@ export const Cases = casesObject({
+       const reason = `Read wrong. ${"\u{1F4DC}".repeat(1_100)}`;
+       const kept = value(await aside(second, ` ${reason} `)).written;
+       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason });
+-      refusedWith(
+-        await act(w, acceptOrganisationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+-        "proposal_unknown",
+-      );
+       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
+       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
+       assert.equal(value(await aside(third, null)).written.reason, null);
++      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++      const taking = { proposal: second, taken: { uptake: "as_proposed" } };
++      value(await act(w, acceptOrganisationsProposal, taking));
++      refusedWith(await act(w, acceptOrganisationsProposal, taking), "proposal_unknown");
++      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
++        (
++          await looked(
++            w,
++            openOrganisationsProposals,
++            { request: null, after: null, limit: 10, aside: true, about },
++            ctx,
++          )
++        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
++      const ofSecond = [second, "ann", reason, "ann"];
++      assert.deepEqual(await apart(), [ofSecond, [third, "ann", null, undefined]]);
++      assert.deepEqual(await apart(w.ctx.bo), [ofSecond], "nothing of a hidden document");
++      // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
++      const over = await send(null, plain, w.ctx.inRun);
++      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[again], null], "told to its project alone");
++      refusedWith(await aside(over, null, w.ctx.bo), "proposal_unknown");
++      value(await aside(over, "Not ours."));
++      const ofRun = [over, "ann", "Not ours.", undefined];
++      assert.deepEqual([await apart(w.ctx.ann, [PROJECT_A]), await apart(w.ctx.bo, [PROJECT_A])], [[ofRun], []]);
+     },
+ 
+   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+diff --git a/packages/substrate/organisations/test/workers/support.ts b/packages/substrate/organisations/test/workers/support.ts
+index c81a6aa27..6677eef8f 100644
+--- a/packages/substrate/organisations/test/workers/support.ts
++++ b/packages/substrate/organisations/test/workers/support.ts
+@@ -39,6 +39,7 @@ import {
+   type Op,
+   type PackageOps,
+   type ResolvedCaller,
++  type RunId,
+   registerAssistantGate,
+   registerClassResolver,
+   registerSightProducer,
+@@ -263,6 +264,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
+   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
+   adminAway: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: null, away: true },
+   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
++  /** The assistant in a run that Ann started over her project. */
++  inRun: {
++    caller: actor("ai-1"),
++    class: "assistant",
++    actsFor: actor("ann"),
++    session: null,
++    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
++  },
+   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
+ };
+ 
+@@ -276,7 +285,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
+ 
+ export type Contexts = Readonly<
+   Record<
+-    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "scheduler",
++    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "inRun" | "scheduler",
+     CallContext
+   >
+ >;
+@@ -548,6 +557,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
+     away: value(await admitCaller(ops, "away")),
+     adminAway: value(await admitCaller(ops, "adminAway")),
+     assistant: value(await admitCaller(ops, "assistant")),
++    inRun: value(await admitCaller(ops, "inRun")),
+     scheduler: value(await admitCaller(ops, "scheduler")),
+   };
+   return {

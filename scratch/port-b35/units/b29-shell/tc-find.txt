@@ -1,0 +1,13 @@
+(node:20255) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> @civicsmith/ui-find@ typecheck /home/user/sm-b29-screens/packages/ui/find
+> tsc -b test
+
+(node:20267) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+test/joined.test.ts(125,5): error TS2322: Type '{ [x: `apart:${string}`]: Reading<Chosen> | undefined; start: Reading<readonly Passed[]>; around: Reading<Named<Walked>>; between: Reading<Named<Walked>>; ... 5 more ...; cited: Reading<...>; }' is not assignable to type '{ readonly [x: `apart:${string}`]: Reading<Chosen>; readonly start: Reading<readonly Passed[]>; readonly around: Reading<Named<Walked>>; ... 6 more ...; readonly cited: Reading<...>; }'.
+  '`apart:${string}`' index signatures are incompatible.
+    Type 'Reading<Chosen> | undefined' is not assignable to type 'Reading<Chosen>'.
+      Type 'undefined' is not assignable to type 'Reading<Chosen>'.
+ ELIFECYCLE  Command failed with exit code 2.

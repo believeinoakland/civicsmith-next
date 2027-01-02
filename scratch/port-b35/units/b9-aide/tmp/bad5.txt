@@ -1,0 +1,4 @@
+Call the clerk if there is no answer.
+Ask the clerk for the lease if no bond was posted.
+If there is no answer, call the clerk.
+Ask the clerk what no lease says.

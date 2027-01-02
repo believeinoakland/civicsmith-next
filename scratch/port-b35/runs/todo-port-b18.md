@@ -1,0 +1,41 @@
+# Port B #18, begun 30 December 2026, 15:13 UTC (main b01b11a74)
+- Arch #34 and Port #38 told 15:2x. New items go from 1304 (Arch); handover begins at 42%, closed by 50%. No code onto main before joint 39.
+- 15:15 four DRAWERS of 1261 papers going (brief b18-1261/brief.md): acts, plans, packets, registers -> b18-<x>/paper.md. Each then gets a blind reader, then the same worker builds.
+- NEXT: after joint 39 nagh8xrps+nb0k0387x, n9405thrp; after joint 40 n3d4cwks4
+- COUNT avoidable runs: 1 (votes: cases exported under a wrong name, 1 second)
+- 15:15 Port #38: all of section A is free, office-acts too; it tells when joints 39, 40 are merged; aeae1684e0 touches slice/plans
+- 15:19 acts PAPER ready; BLIND READER going -> b18-acts/paper-read.md (brief b18-1261/blind.md); its drawer a14f0d577fc4c26d6 builds after
+- 15:20 registers PAPER ready, (a) five things in wizard-scripts (b) bundle column mended here; BLIND READER going -> b18-registers/paper-read.md; its drawer ab659c2beeb56ddfa builds after
+- 15:20 the drawers stand at 320-389K: a NEW worker builds from each paper + paper-read, not its drawer
+- 15:21 packets PAPER ready; BLIND READER going -> b18-packets/paper-read.md; the mark for a moved law (nzwg3fyp6) waits for joint 39 (endOn of substrate/norms)
+- 15:22 plans PAPER ready; BLIND READER going -> b18-plans/paper-read.md. FOUR readers at once now: no builder before one returns
+- 15:22 acts paper READ (paper-read.md governs); BUILDER going (brief b18-1261/build.md)
+- 15:24 registers paper READ; BUILDER going. Settled: by-name removal of a machine's words asks the whole store's holds (5qbxm3); told Port of slice/action-dates + slice/guides
+- 15:26 packets paper READ; BUILDER going (without nzwg3fyp6, which waits for joint 39). Port mends action-dates + guides holds in joint 40
+- 15:27 plans paper READ; BUILDER going (raises the ui/matter notice itself). Four builders at once. NEXT: each gets a NEW reader of the code, the last reader runs the suites
+- 15:30 acts BUILT 01bf72671; READER 1 going (brief b18-1261/code-read.md). SUITES wait for the JOINT branch after joint 39, so each runs once
+- 15:33 acts SOUND (ea71a0076 a comment, read by me). Settled: a why left in an edit is the member's and goes with its document by that document's hold. DONE until the joint
+- 15:33 DRAWER of nagh8xrps + nb0k0387x going on claude/sm-b18-votes (stands on br-joint-39 9b8194ac2) -> b18-votes/paper.md; feeds in slice/determinations + success-records are Port's: agree before code
+- 15:34 registers BUILT 074345ad5c; READER 1 going -> b18-registers/read-1.md
+- 15:37 registers SOUND (df1d1be50f read by me: right). DONE until the joint
+- 15:37 plans BUILT 55edd7de8f (raised nvbjty6hx on ui/matter: Port's); READER 1 going -> b18-plans/read-1.md
+- 15:41 votes PAPER ready; 1286 overrules its section 8 (a bare 'not followed' over a hidden repeal in a case); BLIND READER going -> b18-votes/paper-read.md; then agree section 5 with Port
+- 15:43 plans READER 1: mended aa4e6fb1cb (own words by the plan's hold, AI's text stays hidden); READER 2 going -> b18-plans/read-2.md
+- 15:44 packets BUILT 9731e28c43 (without nzwg3fyp6); READER 1 going -> b18-packets/read-1.md. OPEN for plans+packets alike: 'expunged' answered while an AI's copy stays under a hold elsewhere, and what removes it after
+- 15:46 votes paper READ: half A (nagh8xrps) ready, alone; half B (nb0k0387x) waits for a statement in the case (nc0vjnr8f, Port's packages); raised npn2recxk nqbktftv5 nc0vjnr8f
+- 15:47 Arch: nc0vjnr8f = item 1304 (before a first case is published, not the walk): WE build it after the joint unless Port #39 has slice/case-checks etc. open; w6sevv words into pr.md. Next free 1305. Waiting for Port's answer on half A's lines
+- 15:47 Port AGREES to half A's lines (own commits; norm-answers: a hearing alone, endOn is norms'; br-joint-40 changes slice/determinations' expunging: keep both). 1304 (nc0vjnr8f) is PORT #39's, after joint 40, NOT ours; nb0k0387x waits for it. Joint 39's last suites are running
+- 15:48 packets READER 1: mended 4c54cbfcb7; decided: whoever set a find aside untold removes only their OWN reason (same reader mends it). Then READER 2, after plans' reader 2 says what removes a hidden copy after a hold
+- 15:50 plans READER 2: mended 5620863276 (consumer removes hidden copies daily after the hold; no second history line). READER 3 going: that commit + expungeOptionProposal records a team hold on the other three grounds -> read-3.md. packets must get the SAME daily removal (its reader 2)
+- 15:50 packets mended 7917172135; READER 2 going -> b18-packets/read-2.md (adds the daily removal + the record of a team hold on the other grounds)
+- 15:54 plans SOUND (473a6a1489 + a3527708dc read by me: right). DONE until the joint. Coordinator at 284K (handover from 420K)
+- 15:57 packets READER 2: 9c7417ea33 (consumer counsel-packets-left); READER 3 going on it alone -> read-3.md. Then the JOINT
+- 15:58 votes half A BUILT 035e8c0b1c; READER 1 going -> b18-votes/read-1.md, who also mends nqbktftv5 (merge) if ~6 lines
+- 15:58 BUILDER of n9405thrp going on claude/sm-b18-aside (over br-joint-39) -> b18-aside/
+- 16:00 packets READER 3: d9502293f3 read by me: right -> packets SOUND. Same mend in plans 419ffccdaf (mine: the joint's reader reads it). JOINT claude/sm-b18-joint begun on br-joint-39 + main
+- 16:01 JOINT holds acts, registers, plans, packets (conflict only in owed/b16-why.md: mended by hand); types running. STILL TO MERGE IN: votes, aside. Then a reader of the joining (with 419ffccdaf), joint18.py for pr.md, ids.txt, suites once AFTER joint 39 is on main and votes is in, open18.sh joint, bg.sh
+- 16:04 votes SOUND (nqbktftv5 mended too; 8a40581790, e691e19804 = the reader's own: joint reader reads them); merged into the joint. Raised ncxnaaaq0 (takenBack compares raw ids; substrate/norms, small)
+- 16:04 BUILDER of ncxnaaaq0 going on claude/sm-b18-merged (over the joint) -> b18-merged/
+- 16:07 ncxnaaaq0 BUILT fb2a9c24b1, merged into the joint; JOINT READER going -> b18-joint/read.md (fb2a9c24b1, 419ffccdaf, 8a40581790, e691e19804, the joining). aside still to come
+- 16:08 aside BUILT bd7bed6448; READER going -> b18-aside/read-1.md (raises notice(s) for Power, figures, rules: same promise, no page). NEXT UNIT after the joint: those
+- 16:05 Bob: "Finish up your work. Development is about to move to another account. Prepare an initial prompt for the Port B session under this other account." Nothing new begun; both readers ended cleanly. aside merged into the joint (3b6a044502). No suite has run. The page PORT-B-HANDOVER.md governs from here; prompt in runs/PROMPT-PORT-B19.md

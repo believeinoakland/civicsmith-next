@@ -1,0 +1,3 @@
+Weight 5, before any screen joins events (item 1400, its second half). Read in the code, not run; nobody reaches it until then. By the reader of substrate/time in item 1418. Two events are joined, and the one whose id is kept is the one whose papers a project had withdrawn as recorded by mistake. `eventIs` then reads a success on it as one that counts again, since the id that is kept opens the other event.
+
+Should: an act that the project had withdrawn goes on reading as withdrawn. How substrate/time tells it since 1418: rulings 9 to 12 of its description, and scratch/port-b32/units/b32-known/code-read-2.md on the branch claude/port-b32-scratch.

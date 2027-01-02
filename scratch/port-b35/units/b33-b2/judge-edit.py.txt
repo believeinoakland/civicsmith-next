@@ -1,0 +1,42 @@
+import re,sys
+p=sys.argv[1]; s=open(p).read(); n0=len(s.encode())
+def rep(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:80]); s=s.replace(a,b)
+i=s.index("/** Takes the handle, the call's context, an obligation, the inclusive local days its source is asked of (`null` at an\n *  end left open)")
+j=s.index("// canon:p80hn5",i)
+s=s[:i]+'''/** What only some must see to be told the same (`standsOn`, `ruleStands`): whoever sees all of `seeing` reads otherwise
+ *  without all of `needs`, and whoever lacks one of `seeing` reads the same. */
+export type SeenWith = { readonly seeing: readonly Id<string>[]; readonly needs: readonly Id<string>[] };
+
+/** Takes the handle, the call's context, an obligation, the inclusive local days its source is asked of (`null` at an
+ *  end left open) and one of its occurrences as this call was just answered it (`null` for none), or, with none, an
+ *  event that sets none running (`event`), as one outside its condition or of a day on which its source wasn't in
+ *  force; and answers in the same turn, each once in order, what must be seen to be told the source's answer for those
+ *  days (`sourceInForce`) and that occurrence's state, or why that event sets none running: `on` by everybody, `beside`
+ *  by some (`SeenWith`). Each is the id of a document, a norm, an event, a calculation, an item of a trigger source or
+ *  a money fact whose document isn't told, or a key that `keySeen` answers. Not in it: what the obligation itself is
+ *  seen by (`obligationRests`), nor that the event names the trigger's entity. Of an obligation that the call may not
+ *  see its own id is answered, and `null`. */
+'''+s[j:]
+rep(''') => { readonly on: readonly Id<string>[]; readonly sourceInForce: InForceRead | null } = standsOnImpl;
+''',''') => {
+  readonly on: readonly Id<string>[];
+  readonly beside: readonly SeenWith[];
+  readonly sourceInForce: InForceRead | null;
+} = standsOnImpl;
+
+/** Whether the call is one of those that a key of `standsOn` is for: to whom a payment's figures could be read as they
+ *  were matched, or a calculation is stale by the same. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const keySeen: (obligations: Obligations, ctx: CallContext, key: string) => boolean = keySeenImpl;
+''')
+rep("  ruleStands as ruleStandsImpl,\n","  keySeen as keySeenImpl,\n  ruleStands as ruleStandsImpl,\n")
+rep("`on` is what must be seen to be told so\n *  beside the norm's own bounds, empty where nothing else bears;","`on` and `beside` are what must be seen to be told so (`standsOn`)\n *  but for the norm's own bounds, empty where nothing else bears;")
+rep(") => { readonly answer: InForceAnswer; readonly throughout: boolean; readonly on: readonly Id<string>[] } | null =\n  ruleStandsImpl;",""") => {
+  readonly answer: InForceAnswer;
+  readonly throughout: boolean;
+  readonly on: readonly Id<string>[];
+  readonly beside: readonly SeenWith[];
+} | null = ruleStandsImpl;""")
+open(p,"w").write(s); print(n0,len(s.encode()),100000-len(s.encode()))

@@ -1,0 +1,3 @@
+Weight 3, before any screen joins events (item 1400, its second half). Read in the code, not run; nobody reaches it until then. A list asked about an event goes by the id that stands for the whole record (`listRun`, src/successes.ts, `eventIdOf` of both). Bo withdrew all he saw of event A, and A is then joined with B through a paper that he can't see. Asked about B, the list gives him his own record of A. So he learns of the joining. The lines of `slice/determinations` that are asked for by an act do the like.
+
+Should: both ids are compared as the call itself knew them (`eventKnownAs` of substrate/time), so that whoever wasn't told of a joining gets what they got before it.

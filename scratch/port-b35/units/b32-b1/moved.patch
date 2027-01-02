@@ -1,0 +1,94 @@
+diff --git a/packages/substrate/money-sums/test/workers/detector-sight.cases.ts b/packages/substrate/money-sums/test/workers/detector-sight.cases.ts
+index a4bd9f6f10..d5f51771d4 100644
+--- a/packages/substrate/money-sums/test/workers/detector-sight.cases.ts
++++ b/packages/substrate/money-sums/test/workers/detector-sight.cases.ts
+@@ -1,7 +1,7 @@
+ // A detector's result is shown only to who sees what told its payments apart: the events, entities and lines that they
+ // concern.
+ import assert from "node:assert/strict";
+-import { type EventId, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
++import { type EventId, holdEvent, mergeEvents, partEvents } from "@civicsmith/substrate-time";
+ import { casesObject } from "@civicsmith/workers-test/cases";
+ import { defineDetector, detectorResults, recordDetectorGate, summable } from "../../contract.ts";
+ import {
+@@ -89,11 +89,19 @@ export const Cases = casesObject({
+       const own = await looked(w, summable, { facts, chosen: null });
+       assert.deepEqual("waitsOn" in own && own.waitsOn.map(({ why }) => why), ["one_or_two_unsaid"]);
+ 
+-      // Once those two events are one the payments may be, which she isn't told either.
++      // Once those two events are one the payments may be, which she isn't told either; and no more once they are parted.
+       await wrote(w, mergeEvents, { keep: first, absorb: second, reason: "They are one." }, w.ctx.admin);
+-      await fact(w, document(w), { kind: "gift" });
+       await fireOnce(w);
+       assert.deepEqual(await told(w.ctx.admin), [[payees.one, payees.one, payees.none].sort(), 1]);
+       assert.deepEqual(await told(), [[payees.none], 0]);
++      await wrote(w, partEvents, { event: second, theirs: [], reason: "They were two." }, w.ctx.admin);
++      await fireOnce(w);
++      assert.deepEqual(
++        [await told(w.ctx.admin), await told()],
++        [
++          [every, 0],
++          [[payees.none], 0],
++        ],
++      );
+     },
+ });
+diff --git a/packages/substrate/money/contract.ts b/packages/substrate/money/contract.ts
+index c49a6a2812..2b7b0a2a40 100644
+--- a/packages/substrate/money/contract.ts
++++ b/packages/substrate/money/contract.ts
+@@ -1239,7 +1239,8 @@ export type FactChanged = {
+  *  way it entered, each withdrawal, and each act by which one is tied to an event or parted from it; and `next`, where
+  *  to read on: the position given where nothing followed. Not told: that a fact is gone, which only a purge of the
+  *  whole store does; that a document it rests on was expunged or limited, which the record and `intake/capture` tell;
+- *  nor that an event it concerns was joined, parted or withdrawn. Internal: it applies no sight. */
++ *  nor that an event it concerns was joined, parted or withdrawn: `moneyMoved` is another text then, and names none.
++ *  Internal: it applies no sight. */
+ // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+ export const factsChangedAfter: (
+   money: Money,
+@@ -1417,8 +1418,9 @@ export const setsIncluding: (
+ /** Takes a function that gives the scheduler's own context, by which a body's names are read, and answers a text that
+  *  is another once anything has moved that a pattern over facts may turn on: a fact recorded, withdrawn, tied to an
+  *  event or gone with an expunged document or a file; an act on a fact in a set; what was said of facts that may be one
+- *  figure; or a fiscal year by which a held fact's period is placed. Two texts have no order. Read before a run and
+- *  kept with it, it tells afterward whether another is due. */
++ *  figure; a fiscal year by which a held fact's period is placed; or an event joined, parted, split, withdrawn or
++ *  brought back, whether or not a fact concerns it. Two texts have no order. Read before a run and kept with it, it
++ *  tells afterward whether another is due. */
+ // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+ export const moneyMoved: (money: Money, whole: () => CallContext) => string = together.moneyMoved;
+ 
+diff --git a/packages/substrate/money/src/together.ts b/packages/substrate/money/src/together.ts
+index ceac8bd942..d9f7183597 100644
+--- a/packages/substrate/money/src/together.ts
++++ b/packages/substrate/money/src/together.ts
+@@ -6,7 +6,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
+ import { bundlesGaveWay } from "@civicsmith/kernel-record";
+ import { type Row, sql } from "@civicsmith/kernel-store";
+ import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+-import type { EventId } from "@civicsmith/substrate-time";
++import { type EventId, eventsMoved } from "@civicsmith/substrate-time";
+ import type * as C from "../contract.ts";
+ import type { AccountingPeriod, FactsGiven, Money, MoneyFactId, MoneySetId } from "../contract.ts";
+ import {
+@@ -176,8 +176,8 @@ export function concernsWithdrawn(
+ }
+ 
+ /** A digest of the last thing done of each kind that a pattern over facts may turn on: a fact recorded, withdrawn, tied
+- *  to an event or gone with what it was read from, an act on a fact in a set, and what was said of facts; with the periods held
+- *  undetermined, as they are read now. */
++ *  to an event or gone with what it was read from, an act on a fact in a set, and what was said of facts; with the periods
++ *  held undetermined, as they are read now, and what tells that an event moved, by which two facts are told apart. */
+ // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+ export function moneyMoved(money: Money, whole: () => CallContext): string {
+   const state = MoneyState.of(money).serve();
+@@ -187,7 +187,7 @@ export function moneyMoved(money: Money, whole: () => CallContext): string {
+   const at = [last?.recorded, last?.withdrawn, last?.acted, last?.said, last?.tied].map((one) =>
+     one == null ? null : Number(one),
+   );
+-  return sha256(canonicalJson([...at, periodsNow(state, whole)] as unknown as JsonValue));
++  return sha256(canonicalJson([...at, periodsNow(state, whole), eventsMoved(state.time)] as unknown as JsonValue));
+ }
+ 
+ // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector

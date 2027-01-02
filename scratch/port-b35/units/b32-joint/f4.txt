@@ -1,0 +1,12 @@
+packages/slice/understanding
+packages/slice/aspirations
+packages/slice/project-journal
+packages/slice/case-evidence
+packages/slice/projects
+packages/slice/action-keeping
+packages/slice/action
+packages/slice/filing-templates
+packages/slice/litigation-holds
+packages/slice/action-dates
+packages/ui/home
+packages/ui/intake

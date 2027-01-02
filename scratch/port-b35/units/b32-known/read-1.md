@@ -1,0 +1,14 @@
+# Reading part 1 of item 1400: the door, office-acts, datasets. Somebody new
+Read first /tmp/claude-0/s/988891995808/scratchpad/p18/runs/worker.md, /tmp/claude-0/s/988891995808/scratchpad/p19/read-brief.md, /tmp/claude-0/s/988891995808/scratchpad/p19/b18-1261/code-read.md; then in /tmp/claude-0/s/988891995808/scratchpad/p19/: b29-known-id/ (arch-answers.md over paper-read.md over paper.md), b32-known/ends-read.md and pr.md.
+Branch claude/sm-b32-read1, tree /home/user/sm-b32-read1, yours alone, at the builder's head. **You read and mend app/plane (src/event-names.ts, door.ts, compose.ts), slice/office-acts and substrate/datasets.** substrate/time is being built further by somebody else on claude/sm-b32-known: read what the others rest on, mend nothing there; what you find in it goes into your page for its reader.
+**Before the builder's pages, your own list:** every way by which an answer, a file, a push or a made page reaches a member or an AI without passing `answers`; every way an id of an event enters. Then weigh:
+1. **A refusal after an act that was done** (byKnownIds: the second admission fails, and the member reads a refusal though the act stands). Is that reachable, and untrue? Admit before the act whenever something might be named, or say what is true: find the smallest mend, and its cost for the everyday call, where no event was ever joined.
+2. Two admissions around one call: does the second see what changed by the act itself (a joining, a parting, a withdrawal, leaving a project), and which is then the right sight for naming?
+3. Words of a member, of an AI and of a paper that hold an id beside blanks; canonical JSON whose order changes by a renamed key; a position that comes back; a digest or a signature over an answer; the size and time of walking a large answer.
+4. office-acts and datasets: who is told what an office said of an act, before a joining, while joined, after a parting; the frozen table withheld: from whom too much, from whom too little.
+5. doorOf and eventNames have no case over real packages: is one needed, and is it cheap in tools/world or app/plane's own tests? If so write it, walked by hand first.
+6. The old cases of the three packages and of ui/subjects and every user of theirs, by reading: what does the change make untrue? Cases that join events in other packages were read by nobody.
+No suite is run: types, and a test file only where your mend changed what it rests on, or a new one of yours. No AI is asked. Commits small, pushed to claude/sm-b32-read1, ending with
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018BhcedwpaGKxcgNhqsnih8
+Your page: /tmp/claude-0/s/988891995808/scratchpad/p19/b32-known/code-read-1.md. Under 350,000 tokens. Last message at most 12 lines: SOUND or not, the head, what weighed, what the reader of time should look at.

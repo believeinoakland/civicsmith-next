@@ -1,0 +1,7 @@
+# Building a 1261 unit from its paper
+Read /tmp/claude-0/s/988891995808/scratchpad/p18/runs/worker.md, /tmp/claude-0/s/988891995808/scratchpad/p19/b18-1261/brief.md (stage 2 is yours), then in your unit's folder paper.md and paper-read.md. **paper-read.md governs over paper.md.** Neither is drawn again; where the code shows either wrong, do what the code asks and say so in pr.md.
+First merge origin/main in (git fetch origin main) if it moved. Then the code, commit by commit, pushed. Write new cases in a small test file of their own; before its first run walk each case through the code by hand, value by value. You run the types and those new files alone; whole suites go into left.md under "To run".
+At the end: pr.md (title first line, rulings with tradeoffs, canon texts for Arch, notices met, old cases changed and why), ids.txt (the notices met, commas, nothing else), left.md. Stay under 400,000 tokens: read sparingly.
+Last message at most 10 lines: BUILT, the head's hash, the sizes, needless runs, what the reader of the code should weigh.
+
+**Settled by the coordinator, 5qbxm3 read whole:** an AI's own words that rest on more than the document they are about are kept while ANY hold stands in the team, on the ground of confidentiality. That goes for a member's removal by name as well as for the forgetter: ask the whole store, not the proposal's project alone. What is a member's own goes by its project, as before.

@@ -1,0 +1,169 @@
+## in ui-feed
+ngyb7d5hc  flaw  ItemHomes  (open)
+  from: report by vm:28785 2027-01-01T03:21:52.169Z
+      On ui/feed `ItemHomes`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F17, made by two members.
+      Papers brought in from a project with "Keep it to this project" (our letter, the fee quote, the late reply) stand in the queue of that project's members under "Under no question or project you can see". They are kept to Pier 7 and were added from there, and both members are in it.
+      Way: Pier 7 > Add > a file, "Keep it to this project" > Queue.
+      Should: under Pier 7 (3e8sf3).
+      Cause: src/reading.ts, `homesOf`, takes the item's own project and what cites the document (`aboveReader`, app/plane src/above.ts). A project that a document is merely kept to is neither.
+      To do: count as a home each project the document is limited to, as far as the call sees it.
+
+
+## in ui-feed
+n4364a34g  flaw  TaskKind  (open)
+  from: report by vm:28799 2027-01-01T03:21:52.601Z
+      On ui/feed `TaskKind`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F18, seen once.
+      "It is not established who issued this document. Say who issued it, pass it to a member who may be able to tell, or put it aside." is asked as a to-do about the team's own letter, which the member had just brought in as "I made it myself". It comes for each photo and note that a member makes.
+      Way: Add > A file or photo > "I made it myself" > Queue.
+      Should: nobody is asked who issued what a member said they made. It is that member's.
+      Cause: src/tasks.ts makes `authority_undetermined` of every receipt whose authority is undetermined (`awaits`, `deal`), whatever the member said of where it came from. What was "picked up" or "handed over" goes by the same route `in_person`, so what the member said has to be asked, not the route alone; whether the receipt can tell them apart is to be looked at first.
+
+## in ui-find
+nsy79769n  flaw  findIn  (open)
+  from: report by vm:28724 2027-01-01T03:21:50.310Z
+      On ui/find `findIn`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F8, seen once.
+      "Find in this" for a term gives each match as the bare word: "vote", "vote", "page 1" twice, with none of the words around it. A member has to open each to learn which is meant.
+      Way: a document, the minutes of 14 September > Find in this > a term, "vote".
+      Should: each match with the words around it, as Find shows a passage (r36beb: each is a citable address).
+      Cause: the match's passage is the term alone, and src/find-in-found.ts says nothing of a `term` (`readThere`, line 118). Look first whether slice/find `findInThis` can answer the sentence or the line.
+
+
+## in ui-find
+n0nhwsttd  flaw  find  (open)
+  from: report by vm:28741 2027-01-01T03:21:50.741Z
+      On ui/find `find`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F9. Weight 3.** A lead that a member wrote isn't found by its own words, and Find doesn't say that it never looks in leads, as it says of questions and watched addresses. Seen once; nothing in slice/find names leads. Way: write a lead, then Find a word of it. Should: say so, with the way to Leads.
+      **F27. Weight 3.** Find lists a determination as "No title", and neither the project nor its questions lead to it by a name. Seen once. Way: bring a matter to its answer, then Find with nothing typed. Should: what it is of, the act and the norm, in the place of a title. Words: `screen.find.no-title`, src/parts.ts:337.
+      **F10. Weight 4.** Two people named Tobias Fenn stand in the list alike. Should: what tells them apart beside them, as on People (b2hfhj). Seen once.
+
+## in ui-intake
+nyhqzt57m  flaw  held  (open)
+  from: report by vm:28696 2027-01-01T03:21:49.390Z
+      On ui/intake `held`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F6, and story 2's 2-17.
+      In Held captures every row, a photo, a court's order and a ZIP too, says "Undetermined, Whether your team holds its figures in a later state can't be told: nobody has said yet what they count and when, or the document is out of use." Two walkers.
+      Way: Add > See held captures.
+      Should: nothing of figures where the document has none or nobody has read any; the sentence only where a figure is in question (qgypzy, 9pvqmf).
+      Cause: src/later.ts:32 says it wherever `later` is `null`, which is also the answer for a document of which nothing is recorded; see `BroughtIn` of intake/review whether it can tell the two apart.
+
+## in ui-home
+n6twwn2r3  flaw  queue  (open)
+  from: report by vm:28813 2027-01-01T03:21:53.066Z
+      On ui/home `queue`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **F29. Weight 3.** An item reads "This has changed at its source. About a document", with two links beneath, both "See to it on its page", that lead to two different pages, and "This bears on no project that could set it aside", of a question asked in the member's own project. Nothing tells which page changed. In "Compare the two" both copies are linked as "a document". Seen once, with a picture.
+      Way: a watched or captured page changes at its source; Document > Look now; Queue.
+      Should: the document's name or address, and each link says where it leads.
+      Cause: src/acts.ts:534 words each of `pages` alike; a page captured without a title has none to show, so its address should stand.
+      
+      **F30, F31. Weight 3.** A vote to remove an owner is in the queue of the one it is about as a to-do, for as long as it is open, with one button, "Vote to remove this owner", which ends their own ownership. That not voting is against, that there is no vote against, and that a vote can't be taken back is said nowhere, not to whoever begins one either. It is so by item 982 (5), a session's decision. Seen once, and read in the code.
+      Way: Ben > Pier 7 > Vote to remove this owner (Ann), with a reason; Ann > Queue.
+      Should: before the vote, that it can't be taken back; in the queue of the one concerned, that they need do nothing if they disagree, and the button reads as on the project's page, "Vote to stop being an owner". The same holds of administrators (item 985).
+      Cause: src/acts.ts:141 to 149 gives no `label` where `member` is the reader, as ui/projects src/project-people.ts:188 does; the act's words are edge/words acts.ts:322.
+
+## in ui-projects
+n4v5zecds  flaw  project  (open)
+  from: report by vm:28829 2027-01-01T03:21:53.506Z
+      On ui/projects `project`, kind flaw. Weight 3. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. F32, made twice.
+      Whoever closes a project reads "What is still open is kept beside your reason." Closed, it says "What was still open when it was closed: Can't be worked out", with no why, though two requests under way, a plan and dates were open. Before closing, the page tells how far the questions and their steps have come, and says nothing of the actions and the plan.
+      Way: a project whose objective has no condition, with an action and a plan open > Close this project.
+      Should: what is open is told before, actions, plans and dates too, and what is kept is what the words promise; or the words say what is kept: what the objective's condition still lacked. Where there is no condition, say that (8ghvb1, wqpag1).
+      Cause: slice/projects src/left.ts keeps the gaps of the condition alone, so without one `state` is `cannot_be_computed`; src/project-life.ts:346 words that under "What was still open".
+
+
+## in ui-projects
+n93g8msyj  flaw  objective  (open)
+  from: report by vm:31332 2027-01-01T03:23:53.060Z
+      On ui/projects `objective`, kind flaw. Weight 3, of named people. Second internal walk, story 2 (2-16), 1 January 2027, on main c8aa3b89c5; seen once, and read in the code.
+      "What it is about" offers people of one name without telling them apart: "T. Fenn / Person, body or thing", "Tobias Fenn / Person, body or thing" three times.
+      Way: a project > Objective > State the objective > "Fenn" > Look for it.
+      Should: what tells them apart beside each, and beside the one chosen, as on Person and Timeline (b2hfhj, 96be7r). Cause: src/looking.ts:67 gives each subject its label and the one kind `screen.find.kind-subject`. ui/document has the same flaw in its own chooser (n5q042jw6, 6).
+
+## in ui-subjects
+ndr52tnr3  flaw  person  (open)
+  from: report by vm:31021 2027-01-01T03:23:48.987Z; report by vm:31049 2027-01-01T03:23:49.733Z
+      On ui/subjects `person`, kind flaw. Weight 3, untrue of the record. Second internal walk, story 1 (1-4), 1 January 2027, on main c8aa3b89c5; seen once, and the cause read in the code.
+      A contract's own page says "The record joins nothing here yet. A connection comes when a document names this beside something else, or when you add a fact below.", while £72,000 is recorded on that very contract. Explore connections from it says "The record joins nothing to this by the kinds you follow, on that day", with Money among the kinds. The page's closed fold "Follow from here" has the £72,000, from the City to Dray and Sons, under "Its money".
+      Way: Money trail > the row of £72,000.00 opened > "What it is about: Contract No. 2026-14" > its page; then Explore connections.
+      Should: "nothing" is never said where there is something (9yzbj1); a contract is a front door of Explore connections (56qa64), and its amounts are money facts that concern it (4f0xx6).
+      Cause: money is walked from payer to payee alone (`followFlow`, substrate/money src/flows.ts), never by what a figure concerns; src/person-graph.ts and ui/find's Explore say "nothing" from that walk.
+      To do, the smaller: where money is recorded on the one the page is of, page and Explore say so, with the way to it. A step from a contract to those its money goes between is more, and is weighed by itself.
+      
+      On ui/subjects `person`, kind flaw. Second internal walk, story 2, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **2-2. Weight 3, of a named person.** A fact about somebody begins with "Undetermined, because no dates are stated", a dated death too: "Death: 2026-09-20 / Undetermined, because no dates are stated". What is undetermined isn't said; beside a day it contradicts itself, and it is the most prominent thing in the row. Seen twice.
+      Way: a person > Add a fact from a document > Name, or Death with its day > a passage > Add it.
+      Should: of a birth and a death nothing of when it held, nor "Since" and "Until" in the form; of the rest, that it isn't stated since when (8ghvb1).
+      Cause: src/person-facts.ts:66, `period(fact.valid)` whatever the kind.
+      
+      **2-3. Weight 3, of a named person.** "Tobias Fenn · Claimed the same person": which Tobias Fenn isn't said, where the record follows two. Made twice; only following the link tells. Should: what tells them apart stands beside the name, as in the lists to choose from (b2hfhj, 96be7r). src/person-same.ts. The same on Timeline, in its own notice.
+      
+      **2-9. Weight 4.** Right after a claim by two passages is recorded, "a name that is still being read, page 1" stands in place of both papers until the page is opened again. And as the reason for withdrawing a fact opens, "recorded by ann on ..." floats half way down the row at its left.
+
+
+## in ui-subjects
+n3x6ybnyc  flaw  calculation  (open)
+  from: report by vm:31035 2027-01-01T03:23:49.373Z; report by vm:32123 2027-01-01T03:24:34.247Z
+      On ui/subjects `calculation`, kind flaw. Weight 3 each. Second internal walk, story 1, 1 January 2027, on main c8aa3b89c5.
+      
+      **1-7.** Three payments of 4 September, 27 November and 4 December, from 1 October to 31 December, "Over which period are they taken? Quarter": "This could not be read. The calculation can't be worked out as it is written. Reason: The sum would mix different periods. Step: total. Look at the step named here." No step named "total" stands on the page, and nothing says which figure lies outside. "A period you name", with the same two days, works, 45,500.00 GBP with the September payment named as left out, and nothing there says so. Made twice.
+      Way: a trail > Work out a total of these figures > From, To, Quarter, Add up > Work it out.
+      Should: the refusal names the figure and the way on (ktanx7), or the quarter of those two days is offered as that period (55y2x9). Cause: edge/words codes/found-calc.ts:99, `sum_mixed_period`; src/calculation-figures.ts.
+      
+      **1-8.** What the team worked out is listed nowhere but in Find. Calculations offers tables, samples and spreadsheets; two totals just made, and one of the seed, stand neither there, nor at the trail whose figures were added up, nor at the project. Way: work out a total; Pier 7 > Calculations.
+      Should: a member, and the second one who may check it (07x2fv), finds it where it belongs. Cause: src/calculation.ts:912 asks `calculationsOf` only by an input, on one calculation's own page; the op takes a project (`focus`) as well.
+      
+      On ui/subjects `calculation`, kind flaw. Weight 3. Second internal walk, story 1 (1-9), 1 January 2027, on main c8aa3b89c5; made twice, and read in the code.
+      "Go on to the columns" with no name of a column written does nothing and says nothing. Nor is the member told that Civicsmith doesn't read the names from the file's first row.
+      Way: Calculations > Declare the table > choose the document > leave "The names of its columns" empty > Go on to the columns.
+      Should: "Write the names of its columns." (ktanx7), which src/calculation-proposed.ts:454 says already (`screen.calculation.columns-needed`). Cause: src/calculation-forms.ts:177 to 185 takes an empty list.
+
+
+## in ui-subjects
+ngrrada4w  flaw  proceeding  (open)
+  from: report by vm:31290 2027-01-01T03:23:51.947Z
+      On ui/subjects `proceeding`, kind flaw. Second internal walk, story 2, 1 January 2027, on main c8aa3b89c5; held against the code there.
+      
+      **2-10. Weight 3, of a court's order.** Whoever holds an order as an obligation is asked for "The paragraph that says so", with the help "Such as paragraph 4 of the order." They write "paragraph 2", and the duty then says for good "The part that says so, as it was entered: paragraph 2 / These words weren't found in its text as it was read". The order prints "2. The defendant ... shall file". So following the help puts a doubt on a true duty. Made twice; with "1" typed there is none, since a "1" stands anywhere.
+      Way: Proceeding > Hold an order as an obligation > the order > the City > "paragraph 2" > the passage > Hold; then "How was this worked out?".
+      Should: a paragraph's number isn't held against the text as quoted words are (w3rmsn; jv1xs8 "naming the clause"; s9p9w3 is of words entered as the order's own). Cause: `clauseInText` of substrate/obligations looks for the clause whole; the help is edge/words screens.ts:8521. To do, the smaller: the form asks for the words that say so, as printed, with the help changed. Else substrate/obligations tells a mere number apart. Look at the same field on Standard and on a contract's duty.
+      
+      **2-11. Weight 3, of a court's orders.** "Order of 14 December 2026, MC-26-0142 / Undetermined, because not all later decisions could be read · on December 31, 2026". Meant is whether it still stands; a reader takes the order itself for in doubt. The same without a subject: on the City's page, "Undetermined, because its source states no end"; "Party to Orrin v. ... / Undetermined, because no dates are stated". Should: of what it is said, such as "Whether it still stands: undetermined, because ..." (8ghvb1), as an office's holder now has it. src/proceeding.ts, `standsSaid`; person-duties.ts; person-lines.ts.
+      
+      **2-12. Weight 3.** A form sends the member to another page, and has forgotten all when they come back. "Hold an order as an obligation", all filled in, is refused, truly, because it isn't recorded whether the City is part of government; the form's own link leads to recording that; Back, and the form is shut and empty, seven fields. Made twice. Likewise "Link a decision to what it interprets" > "Enter the part on the rule's own page"; and "Add a party by role" for somebody nobody follows yet has neither a link to People nor a word that they must be added there, while the case itself is offered as a party to itself. Should: what was filled in waits for the member. For links that open beside the page see `linkBeside` of ui/shell (nq4ypb7z0): with that mended, these could open so.
+      
+      **2-15. Weight 3, lightly.** A suit's kind has to be one of the place's list, so a suit over the closing of a pier had to be registered as a "suit on a budget commitment", which the case's head then says of it. The short list is the made-up town's. Should: a way to say that the list doesn't name its kind. src/proceeding-kinds.ts. Seen once.
+      
+      **2-17. Weight 4.** A link of an order to a bylaw stands on the case's page without its grade; both rules' pages show "Connection B".
+
+## in ui-wizards
+n2nk6rpe5  flaw  wizards  (open)
+  from: report by vm:31318 2027-01-01T03:23:52.715Z
+      On ui/wizards `wizards`, kind flaw. Weight 3. Second internal walk, stories 1 and 2 (1-1, 2-13), 1 January 2027, on main c8aa3b89c5; two walkers, and read in the code.
+      **1. By file.** A guide's step "capture the budget", "the claim", "a filing", followed on Add with "A file or photo" chosen: "Show me where" says "The button isn't on this page now. Something may have to be opened or chosen first, or this act isn't one you can do." while "Add this file" stands there. A paper on the member's own machine is the plain case. On "From an address" it rings "Capture", well.
+      Way: Pier 7 > Add a document > A file or photo > Show me how > Follow the money > Start it > Show me where.
+      Should: the act that brings it in is rung, whichever of the two (a0ngsg, 1sxerg; item 1354).
+      Cause: src/library.ts:152, 179, 236, 257 name `capture_address` alone: "Get a record", "Check a claim", "Follow a proceeding", "Follow the money". The file form's act is `finish_upload` (ui/intake src/bring.ts:186).
+      **2. "Follow a proceeding", step 2.** On the list of proceedings the same words; "Enter a proceeding" has to be pressed first, which neither the step nor the message names. Should: that button is rung while the form is shut. Cause: the step names `register_proceeding`, whose button stands only in the open form.
+
+## in ui-document
+n5q042jw6  flaw  document  (open)
+  from: report by vm:28681 2027-01-01T03:21:48.938Z
+      On ui/document `document`, kind flaw. Second internal walk, story 3, 1 January 2027, on main c8aa3b89c5; held against the code there. Weight 3 each. Story 2's 2-14, 2-1 and 2-9 with them.
+      
+      **1. Where a paper or photo came from, and who has held it, is shown nowhere (F3, 2-14).** Whoever adds something they made or were handed has to write when, with what, from whom, who has held it since, and their word for it. Add says: "Who made or obtained it, when and how are kept with it, so anyone can see where it came from." The document's page shows none of it: "Nobody has said yet whether a person gave it. You brought it in." Nor does its file's page. It weighs 1 in kind once the paper's origin is questioned, since what a member said is then hidden from the rest. Two walkers, and read in the code.
+      Way: Add > A file or photo > "I made it myself", or "I was handed it" > fill in all > open the document, "Say more about this" too.
+      Should: the chain of custody stands on the document (y8kt8x, t5casm), to whoever may be told it and no further: what may name somebody who gave the team something in confidence goes by the receipt's own limits (kernel/provenance, `InHandLocator` and what stands of it).
+      Cause: only ui/intake src/bring.ts writes these fields; nothing in ui/document reads `custody`, `deviceOrSetting` or `attestation`. Find out first which read of intake/capture may answer them.
+      
+      **2. Of a photo that the member took herself (F1).** "It has this grade because it was handed over in person." and "Only a copy graded B can be vouched for, and this one is graded lower. If whoever issued it has published it, capture it from there and vouch for that copy." Nobody handed it over, and nobody issued it. Way: Add > A file or photo > "I made it myself" > open it > Why this copy has grade C. Should: "because a member made or got it in person", as edge/words codes/intake-attestations.ts:51 says it already; and for one's own photo what another member can do, or that nothing more is to be done. Words: edge/words codes/intake-capture.ts:66, screens.ts:3759.
+      
+      **3. A photo's page doesn't show the photo (F2).** It says "There are no words to show", or the few words read in it. The picture stands only under "See the file and its safety checks" > "Show the safe view", and folded away under what a published photo covers (src/keeping.ts, `photo`). Should: on the page, or a word where it is. Made twice.
+      
+      **4. A photo saved as a progressive JPEG (F4).** "The program that reads pictures of pages refused it", and nothing a member can do. That found/images doesn't decode these is a known, stated limit. Should: why in words, and the way on, such as saving it again as an ordinary JPEG or PNG. That it had no safe view either may be the walk's own drawer. Made with two files.
+      
+      **5. Look now, and the page stays as it was (F28).** Right after "Look now" found a changed page, and its new copy of 11:10 PM stood listed beneath, the page still said "Unchanged at its source as of December 31, 2026 at 10:41 PM."; opened again, "Changed at its source". Seen once, no cause seen. Way: a captured address whose page has changed > Document > Look now. Should: what was just found.
+      
+      **6. Two people of one name, of a named person (2-1).** "Say whom a passage names" > "Fenn" offers "Tobias Fenn / Tobias Fenn / T. Fenn" with nothing beside them, and then says "You chose: Tobias Fenn". A wrong guess ties a contract to the wrong man. Made three times. Should: as Person and Timeline tell them, "Tobias Fenn · Person · Kettle Lane Signs, from May 1, 2021 ..." (b2hfhj, 96be7r). Cause: src/naming.ts gives the chooser of src/picking.ts `{ id, name: label }`; `says` is there for it and unused. ui/subjects has the words.
+      
+      **7. Weight 4 (2-9).** "People and organizations it names": "Undetermined, Names could not be looked for in it because ...", a capital after the comma.

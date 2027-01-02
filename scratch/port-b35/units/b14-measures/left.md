@@ -1,0 +1,6 @@
+- Lands after claude/sm-b13-tables.
+- For Arch: the sentence for `rh116q` (in the owed page and pr.md).
+- Unit 5: screens, the assistant's tools, words of the columns (nk11dd1v5). Unit 6: the case.
+- ids.txt is empty: this unit meets no open notice whole. Open on packages it touches, none about its lines: edge/words nebxk0z4n, n05fth6ej; app/plane nkfkzqmad, nxbtwdxns.
+- origin/main (1264, substrate/time) came in after like-cases' and app/plane's tests had passed; since then both were only type-checked, and ci runs them.
+- edge/words src/words/codes/slice-case-facts.ts still calls the kind `consistency` "How alike the decisions are"; unit 6 words it anew with the case, and it was left since the words of a case are signed.

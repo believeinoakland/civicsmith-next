@@ -1,0 +1,3 @@
+Weight 3, of a government. Read in the code, not run. `isBefore` (src/cures.ts:57) orders two acts by `eventDateHeld`, and so also by a day that the words cited were found not to give. If that day lies before the breach, it refuses the order that a member stated, and a cure that stands reads as none (`followedNot`, "order_untold"). So an office reads as not having cured, by a day that no paper gives.
+
+Should: such a day orders nothing here (s9p9w3, 25jh66), as `sequence` of substrate/time will have it with landing B1. `eventListed` and `isDayUnfound` of substrate/time tell it already, so that no contract has to change for it.

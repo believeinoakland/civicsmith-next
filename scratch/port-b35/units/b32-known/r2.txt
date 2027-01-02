@@ -1,0 +1,18 @@
+(node:22824) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/sm-b33-time
+> node --no-warnings tools/build-cache/src/cli.ts once packages/substrate/office-acts/test/apart-statement.test.ts
+
+▶ apart-statement.cases.ts
+  ✔ what was said of an act that was withdrawn for somebody is told of no other that its event was joined to, and what is said since is (896.267865ms)
+✔ apart-statement.cases.ts (2138.894812ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2762.043379
+ran and passed: packages/substrate/office-acts/test/apart-statement.test.ts

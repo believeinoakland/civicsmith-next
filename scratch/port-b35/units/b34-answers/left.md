@@ -1,0 +1,7 @@
+- Shape of the answer: commit b7bf79de77 (contracts only: AnswerFromRecord of found/ai-jobs, AnswerSearched of slice/answer-check).
+- Built and pushed: §1 points 1, 2, 3, 5, 6, and 4 as pr.md's ruling 7 says; §2 to the letter (VERSION 5, words taken from the page by a script). Not built: 7 (struck-out.md), 8 (see below).
+- Point 8: the program can't tell a heading of several lines that melted into one from any other long heading, so no word is shown; the page then asks for a notice (on found/ai-jobs, `sentences.ts`): not raised here.
+- To run (whole suites, by the reader): found/ai-jobs, slice/answer-check, slice/assistant, ui/ai, fleet/agent, edge/words.
+- Old cases changed: slice/assistant test/workers/on-record (its `names`, used by 15 files); of these exchange and second-look ran and passed.
+- Where a second reader should look: `takenAlong` and `resultOf` (found/ai-jobs/src/from-record.ts), `isSameInFigures` (amounts.ts), `placeOfLines` and `isParted` (slice/answer-check), `standing` (slice/assistant/src/papers-own.ts).
+- Head 8a3e9115d6 after the first reader (read.md).

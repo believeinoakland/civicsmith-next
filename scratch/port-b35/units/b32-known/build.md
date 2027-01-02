@@ -1,0 +1,14 @@
+# Item 1400: a joined event by the id each member knew. The builder, part 1
+Read first /tmp/claude-0/s/988891995808/scratchpad/p18/runs/worker.md, /tmp/claude-0/s/988891995808/scratchpad/p19/b18-1261/brief.md (stage 2), then /tmp/claude-0/s/988891995808/scratchpad/p19/b29-known-id/: arch-answers.md over paper-read.md over paper.md. Nothing is drawn again; where the code shows a page wrong, do what the code asks and say so.
+Branch claude/sm-b32-known, tree /home/user/sm-b32-known, yours alone. It stands on claude/sm-b31-after (item 1415, which lands first and also changes substrate/time's dated facts and app/plane's compose.ts). That branch still moves: the coordinator takes it in later. 1395 to 1398 are on main and in your tree, so lines named in the papers have moved.
+
+**Yours:** substrate/time (eventKnownAs, ownIdsOf with finding 1, asTold, setOff, the contract's line), slice/office-acts (statementKnownBy; the request kept by the id that the run is told, finding 2), substrate/datasets (the ways at the four places; the table withheld after a parting), app/plane (src/event-names.ts, the door both ways, findings 3, 6 and 7).
+**Not yours:** ui/subjects and the joining screen (part 2); every package of Port's. The keys with a blank (RuleUnshown) and the kept id of a draft are mended by others: the door gets no exception for them.
+
+Who may learn of what is the whole point: for each answer that leaves, ask what Bo, who knew A alone, can tell from it. A refusal after the act must be the true one.
+The contract of substrate/time is changed by others in this same landing after you (sequence, splitEvent, eventIdsSeen: being drawn now), so keep its text short (limit 100,000 bytes).
+**Tests:** new cases in small files of their own, walked by hand first, in the true shape, never cast past the type. Before the first run search the old cases of each package for what becomes untrue, known already: time known-by.cases.ts:141, datasets event-joined.cases.ts:26. Lists of ALL of something that you add to (a contract's items taken whole in a shapes.test.ts, packages, tools). You run the types of what you touched and your own new files by `pnpm once`, nothing else; suites go into left.md. Wide types by runs/types.sh alone. Canon by runs/canon.sh alone.
+Commit by commit, pushed to claude/sm-b32-known; no pull request; the commits end with
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_018BhcedwpaGKxcgNhqsnih8
+**At the end,** in /tmp/claude-0/s/988891995808/scratchpad/p19/b32-known/: pr.md (rulings with tradeoffs; "For the folds" by item 1408, per canon entry what the code doesn't do of it and who still owes something, or "none"), ids.txt (notices met: looked at are nv8yn4h1j and nn53yvfg3), left.md (to run; needless runs). Under 400,000 tokens. Last message at most 12 lines: BUILT, head, sizes, needless runs, what the reader should weigh.

@@ -1,0 +1,13 @@
+packages/tool/case-checker/contract.ts:422 (Difference)  canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+      now: A calculation that differs or is tied to no source isn't published, disclosed or not
+packages/tool/case-checker/contract.ts:577 (Unconfirmed)  canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+      now: A calculation that differs or is tied to no source isn't published, disclosed or not
+packages/tool/case-checker/src/calculations.ts:69 (againstStated)  canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+      now: A calculation that differs or is tied to no source isn't published, disclosed or not
+packages/tool/case-checker/src/program.ts:310 (ruleLines)  canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/tool/case-checker/test/calculations.test.ts:156 (a recipe the case itself says differs lowers its own result and not its finding's)  canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+      now: A calculation that differs or is tied to no source isn't published, disclosed or not
+packages/tool/case-checker/test/rules.test.ts:100 (the program prints as Civicsmith's only what came out the same, and of no outcome the format's words alone)  canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+exit 0

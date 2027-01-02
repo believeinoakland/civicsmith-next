@@ -1,0 +1,7 @@
+nj72bxp31  flaw  search  (open)
+  from: report by vm:23157 2027-01-01T04:12:03.096Z
+      Weight 3, and it grows with the record. Found by the trial of the search (item 1389), 1 January 2027; timed there, the cause read in the code.
+      
+      A search took 2.1 seconds in a record of 514 papers (1,739 pages) and 3.7 seconds in one of 769 papers (10,077 pages), one search at a time. Nearly the same for the slowest as for the mean, so it isn't the words. Every search also counts how the text of up to 1,000 papers stands (`tallyOf`: `textStatesOf`, then `isShort` with two more reads for each). A member waits for it at each search, and a question to the record makes about ten.
+      
+      Wanted: (1) the tally asked once for a page of searching and not for every search, or worked out in one read and not paper by paper; (2) an optional `tally: false` beside `after` and `limit` in `search`, for a caller that asks many times, where the level `content` then doesn't claim `whole`. First see that the seconds do go there.

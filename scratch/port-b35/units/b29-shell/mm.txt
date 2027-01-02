@@ -1,0 +1,4 @@
+Merge the reader's mends of ui/case (claude/sm-b30-read-c)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAN5enP5jFdVedtms9pbW8
