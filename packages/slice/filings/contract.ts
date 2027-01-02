@@ -100,6 +100,7 @@
 // (`detailFinder` of `found/jurisdictions`) may go out in a text, which is no publication. Whoever approves it is shown each,
 // at every approval and as far as they see it, and leaves it in or takes it out: one in the words or in a stake printed, by
 // changing those; one in the name or address of a document, there, and the file then doesn't call that by it (`unnamed`).
+// What a document sent along says itself isn't looked through, and nothing tells of it.
 //
 // Rule: an exhibit that reads as a list of people by race and the like (`listsPeople` of `slice/filing-facts`, which says what
 // isn't found) stops an approval. Where the heading of a column alone tells it, and no value read beneath names a race, a
