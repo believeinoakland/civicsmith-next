@@ -60,7 +60,7 @@ export const Cases = casesObject({
           byAssistant,
         ]);
       assert.deepEqual(value(await flag("assistant", nameIn(WORDS), others, others)), { flagged: 2 });
-      assert.deepEqual(value(await flag("dee", others)), { flagged: 0 });
+      assert.deepEqual(value(await flag("dee", others)), { flagged: 1 });
       assert.deepEqual(await flagged("dee"), [
         [1, "identity", true],
         [2, "other", true],
@@ -72,7 +72,7 @@ export const Cases = casesObject({
       assert.deepEqual(value(await flag("assistant", others)), { flagged: 0 });
       assert.deepEqual(value(await flag("dee", others)), { flagged: 1 });
       await made(w, "ann", document);
-      assert.deepEqual(await flagged("ann"), [[3, "other", false]]);
+      assert.deepEqual(await flagged("ann"), [[4, "other", false]]);
 
       w.heldFor.set(document, "awaiting_scan");
       assert.deepEqual(await flag("ann", others), {

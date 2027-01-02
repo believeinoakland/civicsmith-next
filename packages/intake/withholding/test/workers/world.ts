@@ -119,8 +119,8 @@ export const DUES = "PROJ-2026-bbbbbbbbbbbbbbbb" as Id<string>;
 /** Hidden from whoever isn't in it; the other two are discoverable. */
 export const HIDDEN = "PROJ-2026-cccccccccccccccc" as Id<string>;
 /** Ann is in the two first projects, bo in `TIPS`, cy in `DUES`. Dee is in `HIDDEN`, and holds no capability to contribute; the
- *  assistant works for ann. */
-export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "scheduler";
+ *  assistant works for ann, and so does another run. */
+export type Who = "ann" | "bo" | "cy" | "dee" | "assistant" | "another_run" | "scheduler";
 const IN: Readonly<Record<string, readonly Id<string>[]>> = {
   ann: [TIPS, DUES],
   bo: [TIPS],
@@ -204,8 +204,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
       const who = presented as Who;
       const caller = actor(who);
-      if (who === "assistant") {
-        const run = { id: "run-1" as RunId, context: { kind: "record" } } as const;
+      if (who === "assistant" || who === "another_run") {
+        const run = { id: (who === "assistant" ? "run-1" : "run-2") as RunId, context: { kind: "record" } } as const;
         return { ok: true, value: { caller, class: "assistant", actsFor: actor("ann"), session: null, run } };
       }
       if (who === "scheduler") return { ok: true, value: { caller, class: "scheduler", actsFor: null, session: null } };

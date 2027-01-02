@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { flagForRedaction, limitedDocuments, passOverCandidates, type Removal, redactionsOf } from "../../contract.ts";
-import { TIPS, type Who, world } from "./world.ts";
+import { actor, TIPS, type Who, world } from "./world.ts";
 
 const on = (page: number, reason: string): Removal => ({ place: { at: "page", page }, class: "other", reason });
 
@@ -14,11 +14,11 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const document = await w.bring("ann", "The plan.", { limitedTo: [TIPS] });
-      const blind = new Set<Who>(["bo"]);
+      // Something is kept from bo that the first run had read, and nothing that the other had.
       w.reads.seen =
         ({ caller }) =>
-        () =>
-          ![...blind].some((who) => who === (caller as string));
+        ({ by }) =>
+          caller !== actor("bo") || by !== actor("assistant");
       const flag = async (who: Who, ...removals: readonly Removal[]) =>
         (await w.done(who, flagForRedaction, { document, removals })).flagged;
       const told = async (who: Who) =>
@@ -42,16 +42,19 @@ export const Cases = casesObject({
 
       // What he finds himself stands for him; whoever may see both is told of the place once.
       assert.equal(await flag("bo", on(0, "It names her.")), 1);
-      assert.deepEqual([await told("ann"), await told("bo")], [both, [[3, "It names her."]]]);
+      const his = [[3, "It names her."]];
+      assert.deepEqual([await told("ann"), await told("bo")], [both, his]);
 
-      // A run that isn't told of a place flags it anew, and is not stopped by what nobody covering it was shown.
-      blind.add("assistant");
-      assert.equal(await flag("assistant", on(1, "A name.")), 1);
-      assert.deepEqual(await told("ann"), both);
+      // The flag that he isn't told of stops neither another run nor a member who is, so that he learns what they found.
+      assert.equal(await flag("another_run", on(1, "A name.")), 1);
+      assert.deepEqual([await told("ann"), await told("bo")], [both, [...his, [4, "A name."]]]);
+      assert.equal(await flag("ann", on(1, "It names him.")), 1);
+      assert.equal(await flag("bo", on(1, "A name.")), 0);
+      assert.equal(await flag("assistant", on(1, "")), 0);
 
       // What a member did with a place is done with each flag on it, and no machine brings it up again.
       assert.equal(await passOver("bo", 3), 1);
-      assert.deepEqual([await told("ann"), await told("bo")], [both.slice(1), []]);
+      assert.deepEqual([await told("ann"), await told("bo")], [both.slice(1), [[4, "A name."]]]);
       assert.equal(await flag("assistant", on(0, "")), 0);
     },
 });
