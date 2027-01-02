@@ -1,5 +1,6 @@
 // The machine's own words on a conflict, why it judged two sides so and why it recommended a respect: told to whoever may
-// see all that its run had read, and gone for good once something of that is. Bo, once blind, may not see all of it.
+// see all that its run had read, and gone for good once something of that is. Bo, once blind, may not see all of it; to
+// whoever is bereft something of it is there no more.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -54,7 +55,7 @@ export const Cases = casesObject({
       const none = await w.raise(one.side, other.side, { reason: "" });
       assert.equal(none.ok ? "accepted" : none.code, "text_malformed", "a member gives a reason");
 
-      w.here.blind.add("bo");
+      w.here.bereft.add("bo");
       assert.deepEqual(await told(w, candidate, "ann"), all);
       const his = { raised: "", recommended: ["", "", "One is rounded."], aside: [] };
       assert.deepEqual(await told(w, candidate, "bo"), his);
@@ -109,7 +110,7 @@ export const Cases = casesObject({
       assert.deepEqual((await did(w, candidate, "cy")).slice(0, 2), [two, two]);
       assert.equal(await newest("bo"), "said_to_differ");
       // Whoever did it goes on reading that, and why.
-      w.here.blind.add("ann");
+      w.here.bereft.add("ann");
       assert.deepEqual((await did(w, candidate, "ann")).slice(0, 2), [two, two]);
     },
 

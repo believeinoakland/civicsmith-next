@@ -36,7 +36,7 @@ Nine rules a change must keep.
 6. A duty leaves only by a member's act that resolves it, or with the material expunged; never because a side is held no longer.
 7. No words of a side are copied here: a quoted part is its place in the side, with a digest that tells whether the same words still stand there.
 8. No refusal, item or fact tells of a thing the caller may not see.
-9. Why the machine raised a candidate, judged a pair no conflict or recommended a respect is told by all that its run had read, in one place, `tellingTo` (`free-words.ts`), which every read asks; so is why a member set a recommendation aside, but to that member. A member takes a respect and never the machine's words, so those stay the machine's.
+9. Why the machine raised a candidate, judged a pair no conflict or recommended a respect is told by all that its run had read, in one place, `tellingTo` (`free-words.ts`), which every read asks, and a recommendation that no respect was taken from is there by the same alone (`seesRecommendation`); so is why a member set a recommendation aside, but to that member. A member takes a respect and never the machine's words, so those stay the machine's.
 
 Export classes: candidates, acts, recommendations, askings, responses, what was expunged under a hold and the questions to be handed back are exported; the run a candidate came from, what is told where a document that is gone took a conflict, and the secret that passages which went are named under, to administrators only; the feed, when a conflict that was removed had stood, how far others' feeds were read and what is still to be removed, never.
 
