@@ -135,8 +135,12 @@ export const mayStop = (stands: C.TakingStands): boolean => goesOn(stands) || st
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export function isTeamTold({ given }: State, { asked, placedBy }: Held, agreedBy: Actor): boolean {
   const by = instantAt(Date.parse(asked.at) - KNOWN_FOR, "millisecond");
-  // One who had left and was brought back since is as new as an account just made: whoever brought them back may be them.
-  const placer = [placedBy].filter((one) => given.activeMember(one) && given.memberThen(one, by));
+  // One who was brought back since is as new as an account just made, whether they had left by then or only after it:
+  // whoever brought them back may be them.
+  const placer = [placedBy].filter((one) => {
+    const left = given.lastDeparture(one);
+    return given.activeMember(one) && given.memberThen(one, by) && (left === null || Date.parse(left) < Date.parse(by));
+  });
   const administrators = given.custody().administrators.filter((one) => {
     const since = given.administratorSince(one);
     return since !== null && Date.parse(since) < Date.parse(by);

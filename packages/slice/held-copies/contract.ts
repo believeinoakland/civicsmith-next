@@ -42,7 +42,7 @@
 //
 // | Counted as told, if they are so now | And were so 30 days before the asking |
 // |---|---|
-// | whoever placed the hold, an active member | a member then, and not one who had left and was brought back only since |
+// | whoever placed the hold, an active member | a member then, and without a break since |
 // | each administrator | one without a break since then |
 //
 // Of whom the record doesn't tell it, as in a copy put back without who did what, none is counted.
@@ -68,7 +68,8 @@
 // with their name, and is told as any other: with it to who has a part, and that it was stopped to the other members.
 //
 // That the hold was released meanwhile, or that one of the two is lacking, isn't told them: until its time is over such a
-// file reads as it did, and can be stopped.
+// file reads as it did, and can be stopped. But once another was asked for of the same hold it reads `over`, as it would in
+// a copy put back: so nobody's one stop is spent on the first while the other goes on.
 
 // Rule: how a taking stands.
 //
@@ -185,6 +186,7 @@ import type {
   AdministratorSinceReader,
   CustodyReader,
   DemandKindUnlisted,
+  LastDepartureReader,
   MemberSinceReader,
   MemberThenReader,
 } from "@civicsmith/kernel-members";
@@ -279,9 +281,9 @@ export type HeldFiles = {
  *  document and what a member may see of a source; `linked`, what people offers so, by which it is told who reads a link;
  *  the files; `holdFor`, a hold as a member would see it in a session of their own, or `null`; `asMember`, the context of
  *  a member who is away, by which it is asked what they may see and nothing else, `null` for one who isn't admitted; who
- *  administers and who is active, since when each member is one and administers, and who was one just before something
- *  went; the kinds of lawful demand that the team's jurisdiction lists; the zone the team is in, `null` where none is
- *  stated, and days are then those of UTC; the clock and the randomness. */
+ *  administers and who is active, since when each member is one and administers, who was one just before something went,
+ *  and when each last left; the kinds of lawful demand that the team's jurisdiction lists; the zone the team is in,
+ *  `null` where none is stated, and days are then those of UTC; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type HeldCopiesStart = {
   readonly store: PackageStore;
@@ -302,6 +304,7 @@ export type HeldCopiesStart = {
   readonly activeMembers: ActiveMembersReader;
   readonly memberSince: MemberSinceReader;
   readonly memberThen: MemberThenReader;
+  readonly lastDeparture: LastDepartureReader;
   readonly administratorSince: AdministratorSinceReader;
   readonly demandKinds: DemandKindReader;
   readonly zone: () => string | null;
@@ -481,9 +484,9 @@ export const expungeFromTaking: Op<
 // ---- a file that every member is told of ----
 
 /** A file for a lawyer as every member is told of it (rule: when every member is told): its id, which names no taking; from
- *  when to when it can be downloaded at the most; how it stands by its time and its stops alone, never `asked` or
- *  `suspended`; and whether the caller may stop it: not, while it is `agreed` or `open`, where they stopped one for the
- *  same hold before. */
+ *  when to when it can be downloaded at the most; how it stands by its time, its stops and whether another was asked for
+ *  since, never `asked` or `suspended`; and whether the caller may stop it: not, while it is `agreed` or `open`, where
+ *  they stopped one for the same hold before. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ToldFile = {
   readonly file: string;

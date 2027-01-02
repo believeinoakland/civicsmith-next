@@ -2777,6 +2777,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       activeMembers: activeMembersReader(members),
       memberSince: memberSinceReader(members),
       memberThen: memberThenReader(members),
+      lastDeparture: lastDepartureReader(members),
       administratorSince: administratorSinceReader(members),
     }),
   );
