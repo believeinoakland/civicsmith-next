@@ -12,10 +12,9 @@ import { determinationSight } from "@civicsmith/slice-determinations";
 import { type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { CONSEQUENCE_ID } from "./declare.ts";
-import { type ConsequenceKept, type CureKept, consequenceKept, cureKept, replacedBy, type UndoneKept } from "./kept.ts";
-import { type InLine, lineOf, withdrawnAt } from "./line.ts";
+import { type ConsequenceKept, type CureKept, consequenceKept, cureKept, replacedBy } from "./kept.ts";
+import { type InLine, lineOf } from "./line.ts";
 import type { State } from "./state.ts";
-import { undoneNot } from "./undoing.ts";
 import { accept, refuse } from "./values.ts";
 import { actKept } from "./words.ts";
 
@@ -189,27 +188,15 @@ export function actsBecame(state: State, ctx: CallContext, { breach, by, ...norm
   ];
   return became.find((one) => one === "event_withdrawn") ?? became[0] ?? null;
 }
-/** Whether the office's document was linked only once the event that told whose it is was withdrawn for the call, to which
- *  nothing else tells it: who sees that event by another paper alone can have linked it then, which would tell of the
- *  paper. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-function isLinkedSince(state: State, ctx: CallContext, { cure }: CureKept, by: UndoneKept, act: InLine): boolean {
-  if (ctx.class === "scheduler") return false;
-  const since = withdrawnAt(state, ctx, by.shownIn);
-  const at = since === null ? undefined : actKept(state, cure)?.at;
-  return since !== null && at !== undefined && at >= since && undoneNot(state, ctx, by, act) === "not_the_office";
-}
 /** A cure is seen by who sees what it joins: both determinations, or the breach's and the office's document. To any other
- *  it is as none, so nothing tells that it is withheld. `eyes` are those on the breach's project, whose record it is. */
+ *  it is as none, so nothing tells that it is withheld. `eyes` are those on the breach's project, whose record it is. That
+ *  the document was linked is told of no paper beside it: its own words alone tell whose it is, to all who see it alike. */
 export function cureSeen(state: State, ctx: CallContext, asked: unknown): Seen<CureKept> | null {
   const kept = typeof asked === "string" ? cureKept(state, asked) : null;
   const breach = kept === null ? null : determinationSeen(state, ctx, kept.breach);
   if (kept === null || breach === null || !breach.eyes.tellsRecord(kept.cure, kept, "not_followed")) return null;
   const { by } = kept;
-  if ("undone" in by)
-    return breach.eyes.sees(by.undone.document) && !isLinkedSince(state, ctx, kept, by, breach.kept)
-      ? { kept, eyes: breach.eyes }
-      : null;
+  if ("undone" in by) return breach.eyes.sees(by.undone.document) ? { kept, eyes: breach.eyes } : null;
   const later = determinationSeen(state, ctx, by.followed);
   return later?.eyes.tellsRecord(kept.cure, kept, "followed") === true ? { kept, eyes: breach.eyes } : null;
 }

@@ -4,7 +4,7 @@
 import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { consequenceOf, cureOf, eventWithdrawnAt, outcomeStands, undoingOf } from "@civicsmith/slice-breach-effects";
+import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
 import {
   type CureShown,
   type DeterminationActId,
@@ -196,10 +196,10 @@ function holdsFor({ given: { effects } }: State, ctx: CallContext, { kind, id }:
   const part = consequenceOf(effects, ctx, id);
   return !part.ok || !part.value.stirred.some((one) => one === "event_withdrawn" || one === "act_gone");
 }
-/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn or gone for the call, or the one
- *  by which the document that shows the act undone is told as the office's own, where another paper alone holds that still.
- *  Who sees that paper alone can have carried it then, so that it would tell of the paper, as a cure or a harm recorded
- *  since does (`cureOf`, `consequenceOf`). */
+/** Whether a cure or a harm was carried only once the event of an act that it joins was withdrawn or gone for the call, where
+ *  another paper alone holds that still. Who sees that paper alone can have carried it then, so that it would tell of the
+ *  paper, as a cure or a harm recorded since does (`cureOf`, `consequenceOf`). Whose the document is that shows an act
+ *  undone no such paper tells, so nothing is asked of that here. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, at }: Carried): boolean {
   const { effects, whole, determinations } = given;
@@ -213,15 +213,11 @@ function isCarriedSince({ given }: State, ctx: CallContext, { of: { kind, id }, 
     const part = consequenceOf(effects, whole(), id);
     return part.ok && isSince(part.value.determination, part.value.norm, part.value.portion, "not_followed");
   }
-  const [cure, seen] = [cureOf(effects, whole(), id), cureOf(effects, ctx, id)];
-  if (!cure.ok || !seen.ok) return false;
-  const { breach, by, norm, portion, because } = cure.value;
+  const cure = cureOf(effects, whole(), id);
+  if (!cure.ok) return false;
+  const { breach, by, norm, portion } = cure.value;
   if (isSince(breach, norm, portion, "not_followed")) return true;
-  if ("followed" in by) return isSince(by.followed, norm, portion, "followed");
-  if (seen.value.because !== "not_the_office" || because === "not_the_office") return false;
-  const told = undoingOf(effects, cure.value.cure);
-  const since = told === null ? null : eventWithdrawnAt(effects, ctx, told.shownIn);
-  return since !== null && at >= since;
+  return "followed" in by && isSince(by.followed, norm, portion, "followed");
 }
 /** Why an outcome is none to publish, by the sight of the whole record but for what `holdsFor` says, or `null` where it is
  *  one: `carryOutcome` refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it
