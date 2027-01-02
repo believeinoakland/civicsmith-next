@@ -28,11 +28,12 @@ import { passedIn, passOf, restsOfFiles, type TestFile } from "./counted.ts";
 import { type Failure, failuresOn, filesFailedIn, isFailure, saysFailed } from "./failures.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
 import { hashOf, isHeld, ownPasses, runOnce } from "./once.ts";
+import { type Owed, owedOn } from "./owed.ts";
 import { packagesOf } from "./packages.ts";
 import { partsOf } from "./parts.ts";
 import { type Patient, patiently } from "./patience.ts";
 import { partTasks, pastTheCache, restingOnMachine, undeclaredReaches, withoutTests } from "./reaches.ts";
-import { startRelay } from "./relay.ts";
+import { type Relay, startRelay } from "./relay.ts";
 import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
 import { knownOf } from "./rests.ts";
 import { sharesOf } from "./shares.ts";
@@ -215,6 +216,37 @@ function suiteHash(turbo: string, folder: string, file: string): string | undefi
   return planned.find((it) => it.package === name && it.task === task)?.hash;
 }
 
+/** Where this machine notes the passes that the shared cache still lacks when a run ends. A run that went on though main
+ *  had changed what it rests on notes none of its own. `ci`, whose machines last no longer than their run, has none. */
+const owedHere = (): { readonly owed?: Owed } => {
+  if (inCi) return {};
+  const owed = owedOn(ROOT);
+  return { owed: letting.includes(BEHIND_MAIN) ? { ...owed, add: () => false } : owed };
+};
+
+/** What the totals say of the shared cache. `whenAsked` is what it did before the tests ran. */
+function ofShared({ counts, trouble }: Relay, whenAsked = ""): string[] {
+  const why = trouble();
+  const times = counts.failures > 0 ? `failed ${counts.failures} times while the tests ran` : "didn't take every pass";
+  return [
+    ...(counts.handedUp > 0
+      ? [`${counts.handedUp} passes of earlier runs here that it had lacked, handed up now`]
+      : []),
+    ...(why === null ? [] : [`the shared cache ${times} (${why})${whenAsked}`]),
+  ];
+}
+
+/** Offers the shared cache what earlier runs noted, after a command that has no relay of its own. */
+async function handUpOwed(): Promise<void> {
+  const [store, { owed }] = [storeOf(process.env), owedHere()];
+  if (store === null || owed === undefined || owed.all().length === 0) return;
+  const rules = { barred: () => false, changed: () => false };
+  const relay = await startRelay(ownPasses(ROOT), store, rules, Date.now, { owed });
+  await relay.handUp();
+  await relay.stop();
+  for (const line of ofShared(relay)) console.log(line);
+}
+
 /** One test file or check program, or several (single.ts). */
 async function once(turbo: string, words: readonly string[]): Promise<number> {
   const shared = patientStore(storeOf(process.env));
@@ -256,6 +288,7 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
     failed: ({ hash }, log) => failures.keep(hash, { at: new Date().toISOString(), log }),
   });
   if (again.length > 0 && reason !== "") console.log(againLine(again));
+  if (shared !== null && shared.gaveUp() === null) await handUpOwed();
   return code;
 }
 
@@ -413,7 +446,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     );
     return 0;
   }
-  const relay = await startRelay(ownPasses(ROOT), store, { barred: (hash) => barred.has(hash), changed });
+  const rules = { barred: (hash: string) => barred.has(hash), changed };
+  const relay = await startRelay(ownPasses(ROOT), store, rules, Date.now, owedHere());
 
   const looked = await relay.lookUp(
     planned.map(({ hash }) => hash),
@@ -545,6 +579,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
       return main([verb, ...rest]);
     }
   for (const line of lines) console.error(line);
+  // Only now, so that it takes nothing from what the lookups may ask.
+  if (patient?.gaveUp() === null) await relay.handUp();
   const partly = isStopped
     ? []
     : suites.filter(({ taskId: id }) =>
@@ -582,7 +618,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   if (isStopped || going.length === 0) {
     await relay.stop();
     if (left.length > 0) console.log(leftLine);
-    for (const line of byFiles) console.log(line);
+    for (const line of [...byFiles, ...(inCi ? [] : ofShared(relay))]) console.log(line);
     if (failedApart.length > 0) console.log(`FAILED: ${apartLine}`);
     else if (!isStopped) console.log("Nothing else to run.");
     if (inCi && missed + missedFiles > 0) console.log(`::warning::${unknownLine}`);
@@ -689,10 +725,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const again = reason === "" ? [] : its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
   if (again.length > 0 && !inCi) notes.push(againLine(again));
   if (missed + missedFiles > 0) notes.push(unknownLine);
-  if (relay.trouble() !== null)
-    notes.push(
-      `the shared cache failed ${relay.counts.failures} times while the tests ran (${relay.trouble()})${missed > 0 ? "" : "; before that it had answered for all of them"}`,
-    );
+  notes.push(...ofShared(relay, missed > 0 ? "" : "; before that it had answered for all of them"));
   const names = new Set(planned.flatMap((it) => (it.task === "test" ? [it.package] : [])));
   const empty = withoutTests(ROOT).filter((name) => names.has(name));
   if (empty.length > 0) notes.push(`no test file, so nothing was tested: ${empty.join(", ")}`);
