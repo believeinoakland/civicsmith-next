@@ -57,7 +57,8 @@ Everything under "Rulings" is a session's technical reading, for Bob to overturn
 
 - Types of all that stands above `found/formats-pdf` and `intake/text`: 151 type checks ran, none failed.
 - Each new file once, all green: `found/formats-pdf` laid (5 cases; a sixth and a page of another came with the reader's mends), `found/reading` rules-laid (3), `intake/text` costs (1).
-- The suites of the three packages and `found/redaction` test/find.test.ts are run by the reader: SUITES_RESULT
+- The suites of `found/formats-pdf`, `found/reading` and `intake/text`, once, together, with the reader's mends in: all passed (18 tasks ran, none failed).
+- **Not run:** `found/redaction` test/find.test.ts. `pnpm once` answered "passed already": by its rule a change behind an unchanged contract item makes no test above it due, and `ci` goes by the same rule. By reading it holds: redaction finds the words by its own walk, and the bound on the work, by which that case is told as unread, is spent on the fonts' maps and not on the width of their codes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 https://claude.ai/code/session_018BhcedwpaGKxcgNhqsnih8

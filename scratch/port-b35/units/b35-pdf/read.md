@@ -18,3 +18,8 @@ Outcome: SOUND, with two mends. Whole diff read against main before landing.md a
 - **`costsWords`:** `textSha256` is of the page's exact text, null for none and for a page half landed, and halves are left out of `heldWords`. The same digest is the same words; pictures' words are carried over apart, as for a page read. No old case expects "stays" over identical words.
 - **find.test.ts, four fonts:** the 1,600 "x" begin a line of their own and the pattern has no end mark; the maps are made anew as often as before, so the bound is spent as before.
 - **Contracts:** each changed sentence holds. Shown words: "because its letters could not be made out" on a page with a stamp alone is not apt; unit C has it.
+
+## Runs
+- `pnpm check` of the three packages, once: 18 tasks ran, 0 failed, 1.1 minutes. Types of formats-pdf and reading before it; biome ci clean (26 files).
+- `pnpm once` of redaction's find.test.ts ran NOTHING: "passed already". The record counts a contract's items, not the code behind them, and find.test.ts uses `readPdf`, whose type is as it was. So that case is held by reading alone (find.ts takes its words from its own walk and only adds from `readPdf`; `isCutShort` rests on the bound, spent by the maps). The refusal was left standing.
+- Needless runs: none.

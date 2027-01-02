@@ -38,3 +38,5 @@
 - ARCH #48 closes; ARCH #49 (Bob starts it) gets S's head, 1435's unit A with its folds, and the handover. Arch's mends on S: scratch/arch48/r1434.md on claude/arch48-scratch. 1426's head: claude/arch48-ai e22e2ae5ec. adjusted in ui/ai: AGREED.
 - ARCH #49 = session_018BhcedYkVacgbvCxYQkMjc, lead. Send it S's new head before any suite; 1435 unit A may land once read.
 - ARCH #49 draws 4a, 4b, 4c (scratch/arch49/flow4/, claude/arch49-scratch); piece 1's rest still needs Port B's paper: for #36.
+- PDF UNIT A READ, SOUND 564feb72c6 (find.test.ts of redaction not due by the record; traced by two readers); PR 1517, bg.sh.
+- 16:25 S's MENDS built 531c4d79a6; READER going (read-9.md); then head to Arch #49. Raised: slice/assistant runSeen (looks by reads; T).
