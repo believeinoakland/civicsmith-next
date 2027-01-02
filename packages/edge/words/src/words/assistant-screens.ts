@@ -29,10 +29,12 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.sentence-place": { en: "Sentence {number}" },
   // What the program doesn't prove by amounts or days is told as the AI's word.
   "screen.assistant.papers-differ": { en: "The AI says that sentence {number} gives this differently." },
-  // Behind it stand their places, as behind the two after it.
-  "screen.assistant.some-differ": { en: "The AI says that at least one of these sentences gives this differently:" },
-  "screen.assistant.some-differ-amount": { en: "At least one of these sentences gives another amount:" },
-  "screen.assistant.some-differ-day": { en: "At least one of these sentences gives another day:" },
+  // By their places, as in the two after it.
+  "screen.assistant.some-differ": {
+    en: "The AI says that at least one of these sentences gives this differently: {numbers}.",
+  },
+  "screen.assistant.some-differ-amount": { en: "At least one of these sentences gives another amount: {numbers}." },
+  "screen.assistant.some-differ-day": { en: "At least one of these sentences gives another day: {numbers}." },
   "screen.assistant.paper-differs": { en: "The AI says that this gives one thing in two ways. Look at it." },
   "screen.assistant.paper-differs-amount": { en: "This gives two different amounts." },
   "screen.assistant.paper-differs-day": { en: "This gives two different days." },
@@ -49,9 +51,10 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.replaces-this": { en: "The AI says that the sentence above replaces this:" },
   "screen.assistant.sentence-replaces-this": { en: "The AI says that sentence {number} replaces this:" },
   "screen.assistant.other-replaces-this": { en: "The AI says that another sentence here replaces this:" },
-  // Beneath each of two amounts that the program finds for one thing asked. It says that there are two, and not that one is wrong.
+  // Beneath each of two amounts that the program finds for one thing asked. It says that there are two, and not that one is wrong. The
+  // dot before it is Civicsmith's own sign of doubt, and stands nowhere else.
   "screen.assistant.two-amounts": {
-    en: "Two amounts stand here for this. The other is in sentence {number}. They may be for two things.",
+    en: "• Two amounts stand here for this. The other is in sentence {number}. They may be for two things.",
   },
   // Above the sentences under each number of a contract or case, where the question named none, and above those that are left.
   "screen.assistant.under-number": { en: "{number} stands in these sentences or in their papers' titles:" },

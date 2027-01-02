@@ -16,8 +16,8 @@ const beneath = (texts: readonly string[], differ: readonly (readonly number[])[
   ).map((view) => {
     const drawn = JSON.stringify(view);
     const [, one] = /"screen\.assistant\.papers-differ","values":\{"number":(\d+)\}/.exec(drawn) ?? [];
-    const [, many] = /"screen\.assistant\.some-differ"(.*)$/.exec(drawn) ?? [];
-    const places = [...(many ?? "").matchAll(/"text":"(\d+)"/g)].map(([, number]) => Number(number));
+    const [, many] = /"screen\.assistant\.some-differ","values":\{"numbers":"([\d, ]+)"\}/.exec(drawn) ?? [];
+    const places = many === undefined ? [] : many.split(", ").map(Number);
     return {
       number: /"screen\.assistant\.sentence-place","values":\{"number":(\d+)\}/.exec(drawn)?.[1] ?? null,
       differs: one === undefined ? places : Number(one),
@@ -66,7 +66,7 @@ test("only what the program proves is said as a fact, and of all else that the A
     );
     const key = /"((?:screen\.assistant\.[a-z]+-differ|answer-check\.)[^"]*)"/.exec(JSON.stringify(first))?.[1];
     assert.ok(key !== undefined);
-    return say({ key, values: { number: 2 } } as Parameters<typeof say>[0]);
+    return say({ key, values: { number: 2, numbers: "2, 3" } } as Parameters<typeof say>[0]);
   };
   // An answer that an older release kept says nothing of proof.
   for (const by of [null, undefined])
@@ -75,7 +75,7 @@ test("only what the program proves is said as a fact, and of all else that the A
       [
         "The AI says that this gives one thing in two ways. Look at it.",
         "The AI says that sentence 2 gives this differently.",
-        "The AI says that at least one of these sentences gives this differently:",
+        "The AI says that at least one of these sentences gives this differently: 2, 3.",
       ],
     );
   assert.deepEqual(
@@ -83,7 +83,7 @@ test("only what the program proves is said as a fact, and of all else that the A
     [
       "This gives two different amounts.",
       "Sentence 2 gives another amount.",
-      "At least one of these sentences gives another amount:",
+      "At least one of these sentences gives another amount: 2, 3.",
     ],
   );
   assert.deepEqual(
@@ -91,7 +91,7 @@ test("only what the program proves is said as a fact, and of all else that the A
     [
       "This gives two different days.",
       "Sentence 2 gives another day.",
-      "At least one of these sentences gives another day:",
+      "At least one of these sentences gives another day: 2, 3.",
     ],
   );
 });

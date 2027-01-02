@@ -56,6 +56,7 @@ import {
 import { leftAs } from "./left-as.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
+import { changedShown, pickingOf } from "./picks.ts";
 import { asRead, namedAlone, papersShown, saidWithNext, searchedShown } from "./searched.ts";
 import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
@@ -649,12 +650,16 @@ function bodyOf(result: Result, turn: Turn, none: View, at: Speaking): View {
       const { sentences: all, searched = { withheld: true, notes: [] } } = asRead(result);
       const { notes } = searched;
       const days = "withheld" in searched ? [] : searched.days;
-      const shown = spokenShown(namedAlone(all, notes), at, days);
+      const named = namedAlone(all, notes);
+      const shown = spokenShown(named, at, days);
+      const picking = pickingOf(named, { searched }, turn, at.ways.keeper);
+      const changing = picking && { picking, rests: named.map(({ rests }) => restsShown(rests, at, days)) };
       const papers = "withheld" in searched ? { ...searched, differ: [] } : searched;
       return layout(
         "stack",
-        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, all, papers, turn.key)),
-        "withheld" in searched ? null : searchedShown(searched, (also) => spokenShown(also, at, days)),
+        picking === null ? null : changedShown(picking, turn.isNotPicked),
+        ...(shown.length === 0 ? [paragraph(none)] : papersShown(shown, all, papers, turn.key, changing)),
+        "withheld" in searched ? null : searchedShown(searched, (also) => spokenShown(also, at, days), picking),
         result.legal ? layout("small", said("screen.assistant.legal")) : null,
         result.asksBack === null
           ? null

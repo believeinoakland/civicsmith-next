@@ -3,8 +3,19 @@
 
 import { codeWord, say } from "@civicsmith/edge-words";
 import type { AnswerSearched, AnswerSentence, RunResult, SearchedLeft } from "@civicsmith/slice-answer-check";
-import { called, day, fold, layout, paragraph, said, strong, together, type View } from "@civicsmith/ui-shell";
+import { called, day, fold, layout, type Phrase, paragraph, said, strong, type View } from "@civicsmith/ui-shell";
 import { line, listing, sentences, space } from "./parts.ts";
+import {
+  chosenOf,
+  differsShown,
+  headShown,
+  howFarLeft,
+  othersFolded,
+  type Picking,
+  partsShown,
+  sentenceShown,
+  twoAmountsShown,
+} from "./picks.ts";
 
 type Stands = Pick<AnswerSearched, "with" | "first" | "replaced" | "heads">;
 type Notes = Stands & Pick<AnswerSearched, "differ" | "differBy" | "notes" | "twoAmounts">;
@@ -143,6 +154,8 @@ const SHOWN = 8;
 const SHOWN_APART = { two: 4, more: 2, others: 2 } as const;
 /** How many are shown beneath one sentence, without those that it replaces, before the rest folds. */
 const BENEATH = 4;
+/** An answer whose reader may change it, and what each of its sentences rests on. */
+export type Changing = { readonly picking: Picking; readonly rests: readonly (View | null)[] };
 /** The sentences as they are shown, each with what it is beneath it, and that another here gives the same thing differently. That is
  *  said of each, and not once above them: others may stand between, and both may be of one paper. They stand as `asRead` has them: each
  *  that answers has those beneath it that are to be read with it, or their place where they stand beneath another one; beyond the first
@@ -150,32 +163,59 @@ const BENEATH = 4;
  *  a paper and may change what the sentence says stands right beneath it, always, and for what it is, or is told by its place where it
  *  is one of them. A sentence that another one speaks of has its place above it. One that another replaces stands first beneath that one,
  *  never in a fold, behind the AI's word that says so. Under two or three numbers of contracts each has its own heading and its own fold,
- *  so that none stands where its number isn't told. `name` tells the folds from the screen's others. */
+ *  so that none stands where its number isn't told. `name` tells the folds from the screen's others.
+ *
+ *  With `changing` each sentence and what was decided of it opens its menu, and stands as its reader left it: `rests` is what each rests
+ *  on. No number moves by that. One left out stays at its place, and what went with it stands in its fold; one put in stands last. */
 export function papersShown(
   shown: readonly View[],
   all: readonly AnswerSentence[],
   { differ, differBy = [], notes, twoAmounts = [], ...stands }: Notes,
   name = "",
+  changing: Changing | null = null,
 ): readonly View[] {
+  const picking = changing?.picking ?? null;
+  const how = picking?.how ?? null;
+  const isLeftOut = (at: number): boolean => how?.lines[at]?.stands === "left_out";
+  const isGone = (at: number): boolean => how?.lines[at]?.stands === "gone";
   const lines = namedAlone(all, notes).map((one) => one.words.replace(/\s+/g, " ").trim());
   /** By each set that a sentence is in, those that may differ from it, and by what that is proved. One with its very words, in another
    *  paper, doesn't. */
   const othersOf = (at: number): readonly Differing[] =>
     differ.flatMap((set, n) =>
-      set.includes(at) ? [{ by: differBy[n] ?? null, others: set.filter((other) => lines[other] !== lines[at]) }] : [],
+      set.includes(at)
+        ? [{ n, by: differBy[n] ?? null, others: set.filter((other) => lines[other] !== lines[at]) }]
+        : [],
     );
   const { first = [], heads = [] } = stands;
   const { groups, answers } = answersIn(shown.length, stands);
   const beneathOf = beneathIn(answers, stands);
-  /** Where the other of two amounts stands. */
-  const otherOf = (at: number): readonly number[] =>
-    twoAmounts.flatMap((pair) =>
-      pair.flatMap((places, n) => (places.includes(at) ? (pair[1 - n] ?? []).slice(0, 1) : [])),
+  const isOut = (at: number): boolean => isLeftOut(at) || isGone(at);
+  /** Where the other of two amounts stands, by each pair that a sentence is in: the first of those left that give it. */
+  const otherOf = (at: number): readonly { readonly n: number; readonly other: number }[] =>
+    twoAmounts.flatMap((pair, n) =>
+      pair.flatMap((places, side) =>
+        places.includes(at)
+          ? [...(pair[1 - side] ?? [])]
+              .sort((one, other) => Number(isOut(one)) - Number(isOut(other)))
+              .slice(0, 1)
+              .map((other) => ({ n, other }))
+          : [],
+      ),
     );
   const isOnce = notes.filter(({ why }) => why === "around").length >= SAID_ONCE;
   const beneath = shown.map((_, at) => [
-    ...othersOf(at).map(differsFrom),
-    ...otherOf(at).map((other) => said({ key: "screen.assistant.two-amounts", values: { number: other + 1 } })),
+    ...othersOf(at).map((one) => {
+      const label = differsFrom(one);
+      // What gives a thing in two ways by itself is looked at on its page, and by no menu.
+      return picking === null || one.others.length === 0
+        ? said(label)
+        : differsShown(picking, at, one.n, one.by !== null, label);
+    }),
+    ...otherOf(at).flatMap(({ n, other }) => {
+      const label = { key: "screen.assistant.two-amounts", values: { number: other + 1 } } as const;
+      return (picking === null ? said(label) : twoAmountsShown(picking, at, n, label)) ?? [];
+    }),
     ...(beneathOf.get(at)?.others ?? []).map((other) =>
       said({ key: "screen.assistant.read-with-sentence", values: { number: other + 1 } }),
     ),
@@ -194,6 +234,9 @@ export function papersShown(
     if (one === undefined || more.length > 0) return [];
     return [n === 0 && one === above && beneath[above]?.length === 0 && endOf(above, notes) === null ? null : one];
   };
+  /** The line that stands and is still to be read with one whose own was left out. */
+  const neededBy = (need: number): number | undefined =>
+    stands.with?.find(({ at, needs }) => needs.includes(need) && !isOut(at))?.at;
   const spokenOf = new Set([
     ...[...beneathOf].flatMap(([at, { old, own, others }]) => [
       ...others,
@@ -201,30 +244,72 @@ export function papersShown(
       ...(old.length > 0 && own.length > 0 ? [at] : []),
     ]),
     ...notes.flatMap((note) => (note.why === "next_shown" ? [note.next] : [])),
-    ...shown.flatMap((_, at) => [...othersOf(at).flatMap(({ others }) => others), ...otherOf(at)]),
+    ...shown.flatMap((_, at) => [
+      ...othersOf(at).flatMap(({ others }) => others),
+      ...otherOf(at).map(({ other }) => other),
+    ]),
+    ...[...beneathOf].flatMap(([at, { own }]) => (isLeftOut(at) ? own.flatMap((one) => neededBy(one) ?? []) : [])),
   ]);
-  const drawn = shown.map((sentence, at) => {
-    const place = said({ key: "screen.assistant.sentence-place", values: { number: at + 1 } });
-    const one = spokenOf.has(at) ? layout("stack", layout("small", place), sentence) : sentence;
-    const own = beneath[at] ?? [];
+  /** What comes next in its paper, where that stands with a sentence and is none of them. */
+  const nextOf = (at: number): readonly View[] => {
     const end = endOf(at, notes);
     const next = end === null ? null : (all[at]?.words.slice(end).trim() ?? null);
-    if (own.length === 0 && next === null) return one;
-    return layout(
-      "stack",
-      one,
-      ...own.map((words) => layout("small", words)),
-      next === null
-        ? null
-        : paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next])),
-    );
+    return next === null
+      ? []
+      : [paragraph(said(codeWord("answer-check.answer-searched.notes.why", "with_next")), space, quoted([next]))];
+  };
+  /** A sentence with its place above it, where another one speaks of it. */
+  const placed = (at: number, sentence: View): View =>
+    spokenOf.has(at)
+      ? layout(
+          "stack",
+          layout("small", said({ key: "screen.assistant.sentence-place", values: { number: at + 1 } })),
+          sentence,
+        )
+      : sentence;
+  /** What went with one that was left out, which its fold holds without menus. */
+  const goneWith = (at: number): readonly View[] => [
+    ...nextOf(at),
+    ...shown.flatMap((one, its) => (how?.lines[its]?.goneWith === at ? [placed(its, one), ...nextOf(its)] : [])),
+  ];
+  const drawn = shown.map((plain, at) => {
+    const sentence =
+      changing === null
+        ? plain
+        : sentenceShown(changing.picking, at, changing.rests[at] ?? null, isLeftOut(at) ? goneWith(at) : []);
+    const one = placed(at, sentence);
+    const beneathIt = isLeftOut(at)
+      ? []
+      : [...(beneath[at] ?? []).map((words) => layout("small", words)), ...nextOf(at)];
+    return beneathIt.length === 0 ? one : layout("stack", one, ...beneathIt);
   });
   const some = (places: readonly number[]): readonly View[] => places.flatMap((at) => drawn[at] ?? []);
+  /** One beneath a line that was left out, which stands for itself or is to be read with another. */
+  const stillHere = (at: number): readonly View[] => {
+    const other = isLeftOut(at) ? undefined : neededBy(at);
+    const label = { key: "screen.assistant.read-with-number", values: { number: (other ?? 0) + 1 } } as const;
+    return [...(other === undefined ? [] : [layout("small", said(label))]), ...some([at])];
+  };
+  /** The sentences under a number that the reader didn't choose, as one line that holds them without menus. */
+  const numberLeftOut = (number: string, chosen: string, its: readonly number[], of: Picking): View =>
+    othersFolded(
+      of,
+      number,
+      chosen,
+      its.flatMap((at) => {
+        const { old = [], own = [] } = beneathOf.get(at) ?? {};
+        const still = [...old.map((one) => one.at), ...own].filter((one) => !isGone(one));
+        return [...shown.slice(at, at + 1).map((one) => placed(at, one)), ...goneWith(at), ...still.flatMap(stillHere)];
+      }),
+    );
   /** A sentence that answers, with all that stands beneath it. */
   const withBeneath = (at: number): readonly View[] => {
-    const { old = [], own = [] } = beneathOf.get(at) ?? {};
+    const stand = beneathOf.get(at) ?? { old: [], own: [] };
+    const old = stand.old.filter((one) => !isGone(one.at));
+    const own = stand.own.filter((one) => !isGone(one));
     const it = some([at]);
     if (old.length + own.length === 0) return it;
+    if (isLeftOut(at)) return [layout("stack", ...it, ...[...old.map((one) => one.at), ...own].flatMap(stillHere))];
     const more = own.slice(BENEATH);
     return [
       layout(
@@ -260,21 +345,29 @@ export function papersShown(
       ...(rest.length === 0 ? [] : [fold(called, title, layout("stack", ...rest.flatMap(withBeneath)))]),
     ];
   };
+  const chosen = picking === null ? null : chosenOf(picking);
+  const putIn = first.filter((at) => how?.lines[at]?.stands === "put_in");
+  const apartStill = first.filter((at) => !putIn.includes(at));
   const apart = heads.length > 2 ? SHOWN_APART.more : SHOWN_APART.two;
   return [
     ...(isOnce ? [layout("small", said("screen.assistant.around-says"))] : []),
     ...(heads.length === 0
       ? folded(answers, SHOWN, `more-sentences-${name}`)
       : groups.map(({ number, answers: its }, n) =>
-          layout(
-            "stack",
-            paragraph(strong(said(headOf(number)))),
-            ...folded(its, number === null ? SHOWN_APART.others : apart, `more-sentences-${name}-${n}`),
-          ),
+          picking !== null && chosen !== null && number !== null && number !== chosen
+            ? numberLeftOut(number, chosen, its, picking)
+            : layout(
+                "stack",
+                picking === null || number === null
+                  ? paragraph(strong(said(headOf(number))))
+                  : headShown(picking, number, headOf(number)),
+                ...folded(its, number === null ? SHOWN_APART.others : apart, `more-sentences-${name}-${n}`),
+              ),
         )),
-    ...(first.length === 0
+    ...some(putIn),
+    ...(apartStill.length === 0
       ? []
-      : [fold(`at-first-${name}`, "screen.assistant.named-at-first", layout("stack", ...some(first)))]),
+      : [fold(`at-first-${name}`, "screen.assistant.named-at-first", layout("stack", ...some(apartStill)))]),
   ];
 }
 /** What stands above a sentence that another one replaces, always as the AI's word. */
@@ -285,19 +378,18 @@ function replacesThis([by]: readonly (number | null)[]) {
     : ({ key: "screen.assistant.sentence-replaces-this", values: { number: by + 1 } } as const);
 }
 
-type Differing = { readonly by: "amount" | "day" | null; readonly others: readonly number[] };
+type Differing = { readonly n: number; readonly by: "amount" | "day" | null; readonly others: readonly number[] };
 /** From which of the others a sentence differs, and whether by what the program proves or by the AI's word. Of more than one nobody
  *  knows which: two of three may agree. */
-function differsFrom({ by, others }: Differing): View {
+function differsFrom({ by, others }: Omit<Differing, "n">): Phrase {
   const [first, ...more] = others.map((at) => at + 1);
   const proved = by === null ? "" : (`-${by}` as const);
-  if (first === undefined) return said(`screen.assistant.paper-differs${proved}`);
+  if (first === undefined) return `screen.assistant.paper-differs${proved}`;
   if (more.length === 0) {
     const key = by === null ? "screen.assistant.papers-differ" : codeWord("answer-check.answer-searched.differ-by", by);
-    return said({ key, values: { number: first } });
+    return { key, values: { number: first } };
   }
-  const all = [first, ...more].map((number) => called(String(number)));
-  return together(said(`screen.assistant.some-differ${proved}`), space, listing(...all));
+  return { key: `screen.assistant.some-differ${proved}`, values: { numbers: [first, ...more].join(", ") } };
 }
 
 const quoted = (words: readonly string[]): View => listing(...words.map((one) => called(`“${one}”`)));
@@ -349,31 +441,40 @@ function howFar({ answers, read, words: sought, notRead: { pages, isMore } }: An
     : "screen.assistant.no-page-read";
 }
 
-/** The lines under the sentences; `drawn` shows sentences of papers as the answer's own are. That all there is was read is said only where nothing at all stands against it; and what the
+/** The lines under the sentences; `drawn` shows sentences of papers as the answer's own are. With `picking` they say how far it
+ *  goes as its reader left it, and each part that is open opens its menu. That all there is was read is said only where nothing at all stands against it; and what the
  *  assistant never looks in is said always, in the same words, whether or not there is any. */
 // canon:b7szx9 — Five jobs are asked through the exchange first: a rule beside the record, another account, two editions of a text, a table, and evidence for and against a claim
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function searchedShown(
   searched: AnswerSearched,
   drawn: (sentences: readonly AnswerSentence[]) => readonly View[],
+  picking: Picking | null = null,
 ): View {
+  const far = picking === null ? "as_it_came" : howFarLeft(picking);
+  const isCounted = picking?.how?.isCounted ?? true;
   const { answers, notAnswered, isOpenUntold = false, counted, mayBeMore, withoutDay, read } = searched;
+  const howTold = [
+    far === null ? null : said(far === "as_it_came" ? howFar(searched) : far),
+    // Beside none there is no more.
+    mayBeMore && read.pages > 0 ? said("screen.assistant.may-be-more") : null,
+  ].filter((one) => one !== null);
   const unread = notRead(searched.notRead);
   const searchedFor = (byAi: boolean) => searched.words.flatMap((one) => (one.byAi === byAi ? [one.says] : []));
   return layout(
     "stack",
-    paragraph(
-      sentences(
-        said(howFar(searched)),
-        // Beside none there is no more.
-        mayBeMore && read.pages > 0 ? said("screen.assistant.may-be-more") : null,
-      ),
-    ),
+    howTold.length === 0 ? null : paragraph(sentences(...howTold)),
     // A request that wasn't seen to be one was searched for as a question, and nothing was written.
     answers === "none" ? paragraph(said("screen.assistant.ask-to-write")) : null,
-    notAnswered.length === 0 ? null : paragraph(said("screen.assistant.nothing-found-for"), space, quoted(notAnswered)),
-    isOpenUntold ? paragraph(said("screen.assistant.part-untold")) : null,
-    counted === null
+    ...(picking === null
+      ? [
+          notAnswered.length === 0
+            ? null
+            : paragraph(said("screen.assistant.nothing-found-for"), space, quoted(notAnswered)),
+          isOpenUntold ? paragraph(said("screen.assistant.part-untold")) : null,
+        ]
+      : partsShown(picking)),
+    counted === null || !isCounted
       ? null
       : paragraph(
           line(
