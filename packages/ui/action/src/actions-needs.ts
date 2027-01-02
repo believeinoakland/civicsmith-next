@@ -41,6 +41,10 @@ const OURS: readonly string[] = [
   // `slice/litigation-holds`
   "hold_told",
   "hold_unsaid",
+  // `slice/held-copies`
+  "locked_copies_told",
+  "locked_copies_wanted",
+  "own_lawyers_file",
   // `slice/escalation`
   "escalation_stage_proposed",
 ];
@@ -78,14 +82,21 @@ function wordsOf({ liking }: Pick<DashboardView, "liking">, item: Item): View {
 }
 
 /** The kinds of item that are answered on Litigation hold. */
-const ON_HOLD: readonly string[] = ["hold_told", "hold_unsaid"];
-/** The page of Litigation hold where an item is answered: that of the hold it is about; or, of a legal threat, that of the
+const ON_HOLD: readonly string[] = [
+  "hold_told",
+  "hold_unsaid",
+  "locked_copies_told",
+  "locked_copies_wanted",
+  "own_lawyers_file",
+];
+/** The page of Litigation hold where an item is answered: that of the hold it is about, or of a hold's locked copies under way
+ *  for a lawyer, or of the reader's own file for one; or, of a legal threat, that of the
  *  action or the case it came to, or of its project; or of every hold and threat, where it has none of these. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 function holdOf(item: Item): string {
   const { subject, instances, basis, homes } = item;
   const all = [subject, ...instances, ...basis.rests, ...homes.cases];
-  const on = ["litigation_hold", "action", "case", "project"]
+  const on = ["litigation_hold", "locked_copies_taking", "own_lawyers_file", "action", "case", "project"]
     .map((is) => all.find(({ kind }) => kind === is))
     .find((one) => one !== undefined);
   return screenAddress(AT.hold, { subject: on === undefined ? null : String(on.id) });
