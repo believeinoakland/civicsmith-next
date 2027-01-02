@@ -157,7 +157,7 @@ test("a file sealed under a lock of the passphrase opens with it, and holds what
 });
 
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
-test("another passphrase opens nothing, and a file with a page cut, swapped, left out or of another part isn't whole", async () => {
+test("another passphrase opens nothing, and a file with a page cut, swapped, left out, or of another part or another writing isn't whole", async () => {
   assert.equal(await opened(pages, openerOf("another made-up passphrase", NAMED.taking)), "passphrase");
   // What it is, two pieces of the file, the copies, and the end.
   const [about = "", one = "", two = "", copies = "", end = ""] = pages;
@@ -168,6 +168,8 @@ test("another passphrase opens nothing, and a file with a page cut, swapped, lef
   assert.equal(await opened([about, one, two, end]), "not_whole");
   const other = found(await written({ ...NAMED, part: 2 }));
   assert.equal(await opened([about, one, two, other.pages[3] ?? "", end]), "not_whole");
+  const again = found(await written(NAMED));
+  assert.equal(await opened([about, one, two, again.pages[3] ?? "", end]), "not_whole");
 });
 
 // canon:91ph0h — `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it

@@ -13,7 +13,10 @@
 // |---|---|
 // | the shell | the web page that `lawyersShell` makes, the same in every file of a release. What follows stands where its one mark `<!--sealed-->` stood |
 // | in the open | `<script id="open" type="application/json">` with the form's name, the taking's id and the part's number, and nothing else of the team's |
-// | each sealed page | `<script type="application/octet-stream">` with the page in base64, sealed as version 1 of `found/part-locks` seals, and bound to the JSON text `["civicsmith lawyers-file",1,<taking>,<part>,<n>]`, with no white space, `n` the page's number from 1 |
+// | each sealed page | `<script type="application/octet-stream">` with the page in base64, sealed as version 1 of `found/part-locks` seals, and bound to the JSON text `["civicsmith lawyers-file",1,<taking>,<part>,<n>]`, with no white space, `n` the page's number from 1. From the second page on, the text has a sixth value: the 32 bytes of the public half with which the first page is sealed, in lower-case hexadecimal |
+//
+// So a page opens in its own place of its own file alone. The same part written again is another file, since a copy may
+// have been destroyed between the two, and no page of one passes in the other.
 //
 // The lock is made of the passphrase as `found/part-locks` makes one, for the taking's id in the place of a copy's and
 // `lawyer` in that of a handle. The page takes away blanks before and after what is typed, so the passphrase that the

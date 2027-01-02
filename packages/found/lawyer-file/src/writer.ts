@@ -21,6 +21,7 @@ import {
   OPEN_TYPE,
   SEALED_TYPE,
   utf8,
+  writingOf,
 } from "./form.ts";
 
 /** What of a page's 4 MiB is left for bytes, beside the longest line that stands before any. */
@@ -80,9 +81,11 @@ export async function* writeLawyersFile(
     throw new Error("a lawyer's file is named in another form");
 
   let pages = 0;
+  let writing = "";
   const page = async (head: Head, bytes: Uint8Array = new Uint8Array()): Promise<Uint8Array> => {
     pages += 1;
-    const sealed = await seal(boundOf(named, pages), joined([utf8(`${JSON.stringify(head)}\n`), bytes]));
+    const sealed = await seal(boundOf(named, pages, writing), joined([utf8(`${JSON.stringify(head)}\n`), bytes]));
+    if (pages === 1) writing = writingOf(sealed);
     return utf8(`<script type="${SEALED_TYPE}">${base64Of(sealed)}</script>\n`);
   };
 

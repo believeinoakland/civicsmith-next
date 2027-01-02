@@ -16,9 +16,14 @@ export const SEALED_TYPE = "application/octet-stream";
 /** What the lock is made for, in the place of a member's handle. */
 export const HANDLE = "lawyer";
 
-/** What a page is bound to, `n` its number from 1. */
-export const boundOf = ({ taking, part }: LawyersFileNamed, n: number): string =>
-  JSON.stringify(["civicsmith lawyers-file", 1, taking, part, n]);
+/** What tells one writing of a file from every other, read from its first page as it is sealed: the public half that was
+ *  drawn for that page alone. */
+export const writingOf = (first: Uint8Array): string => hexOf(first.subarray(1, 33));
+
+/** What a page is bound to, `n` its number from 1, and `writing` what `writingOf` reads, which the first page can't say
+ *  of itself. */
+export const boundOf = ({ taking, part }: LawyersFileNamed, n: number, writing: string): string =>
+  JSON.stringify(["civicsmith lawyers-file", 1, taking, part, n, ...(n === 1 ? [] : [writing])]);
 
 /** A copy as its line has it: its columns in their order, each value as the lawyer reads it. */
 export type CopyLine = {

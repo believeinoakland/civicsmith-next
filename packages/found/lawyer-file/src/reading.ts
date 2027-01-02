@@ -1,7 +1,7 @@
 // A file read from its sealed pages: opened, held to its last page, and each thing in it known for what it is before any
 // is shown. Nothing of it is trusted for having opened (the contract's rule: what the file doesn't prove).
 import type { LawyersAbout, LawyersDoneBy, LawyersFileNamed, LawyersLeft } from "../contract.ts";
-import { boundOf, bytesOf, type CopyLine, type End, FORM, NEWLINE } from "./form.ts";
+import { boundOf, bytesOf, type CopyLine, type End, FORM, NEWLINE, writingOf } from "./form.ts";
 import { digestOf, type Opener, opensPage } from "./opening.ts";
 
 // ---- what JSON holds ----
@@ -166,12 +166,15 @@ export async function openedFile(
 ): Promise<Opened | Failed> {
   let about: LawyersAbout | null = null;
   let end: End | null = null;
+  let writing = "";
   const copies: CopyLine[] = [];
   const lines = lineReader((line) => void copies.push(copyOf(JSON.parse(line))));
   const files = new Map<string, { readonly pieces: Uint8Array[]; size: number }>();
   try {
     for (let n = 1; n <= sealed.count; n++) {
-      const page = opensPage(opener, boundOf(named, n), bytesOf(sealed.page(n)));
+      const locked = bytesOf(sealed.page(n));
+      if (n === 1) writing = writingOf(locked);
+      const page = opensPage(opener, boundOf(named, n, writing), locked);
       if (page === null) return n === 1 ? "passphrase" : "not_whole";
       const { head, bytes } = halves(page);
       if ((head.is === "about") !== (n === 1) || (head.is === "end") !== (n === sealed.count)) return "not_whole";
