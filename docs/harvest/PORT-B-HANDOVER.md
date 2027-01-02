@@ -41,7 +41,7 @@ Item 1402: addresses, phone numbers and email addresses that an investigation ne
 
 Then: join all into one branch on main with 1426 and P1, types, a description from `pr-1.md` to `pr-7.md`, somebody who holds it against the code, the list (nearly every suite above `kernel/ops`), split with Arch. That administrators don't read a paper limited to a project they haven't joined is a **session's reading** of items 310 and 1425, never told as Bob's words. For T: what `port-answers.md`, `read-5.md` (4) and paper-read.md (F14) name.
 
-**D. The AI flow with T:** [`ai-flow.md`](../engineering/slices/port/owed/ai-flow.md) (on claude/arch47 until it is on main) and [`ai-sight.md`](../engineering/slices/port/owed/ai-sight.md). Nothing of it begins before Arch says so: it waits for the trial with Opus and for somebody who searches the page for faults. With it goes claude/sm-b34-cases, 36663fa483: published cases for a plain question, built, **not read** (`b33-b3/pr-plain.md`), item 1421's rest.
+**D. The AI flow with T:** [`ai-flow.md`](../engineering/slices/port/owed/ai-flow.md) and [`ai-sight.md`](../engineering/slices/port/owed/ai-sight.md). Nothing of it begins before Arch says so: it waits for the trial with Opus and for somebody who searches the page for faults. With it goes claude/sm-b34-cases, 36663fa483: published cases for a plain question, built, **not read** (`b33-b3/pr-plain.md`), item 1421's rest.
 
 **B2 is handed to Port:** `b33-b2/HANDOVER-B2.md`.
 
