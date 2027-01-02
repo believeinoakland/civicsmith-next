@@ -12,7 +12,7 @@
 - `slice/case-words` * -> none: three keys more, said by `slice/case-document` here; four sentences changed, which `ui/published` says alike here.
 - `slice/contradiction` * -> none: `beneathNotInText` may be left out; `slice/case-checks` and `ui/case` take it here. The rest is comments.
 - `slice/contradiction-acts` `Pair`, `KeyReport` -> none: `yearUnfound` may be left out, and no screen shows a pair of amounts yet.
-- `slice/determinations` * -> none: `determinationJudged` is new, asked by `slice/success-records` and `slice/filing-facts` here; `act_gone` among `because`, as above; `beginDetermination` is reversible. The rest is comments.
+- `slice/determinations` * -> none: `determinationJudged` is new, asked by `slice/success-records` and `slice/filing-facts` here; `act_gone` among `because`, as above; `beginDetermination` is reversible; before any screen joins events, `ActShown` may say `withdrawn` with no `event`, which `slice/success-records`, `slice/filing-facts`, `ui/matter` and `ui/projects` read so here. The rest is comments.
 - `slice/docket` `NotNamedInCase` -> none: `edition_names_nobody` is new; `slice/docket-inbox` and `edge/words` have it here.
 - `slice/docket-signing` * -> none: `entry`, `before`, `email` and two codes are new; `ui/case`, `ui/projects` and `edge/words` have them here, and `slice/case-checks` gives `borne_out`.
 - `slice/export` `takeRendering` -> none: a money fact has `beneath`, and two columns, which its description names.
