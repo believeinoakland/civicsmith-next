@@ -2384,7 +2384,7 @@ export const REFUSALS = {
     "Say “fewer than ten”, give a wider group, or count in a list that was public. Where a workbook counted in such a list, have Civicsmith count in the list itself, without the workbook. A number that counts something else goes into a sentence of its own that cites what shows it. Each sentence is named here.",
   ],
   exhibit_lists_people: [
-    "An exhibit lists people by race, sex, age or the like, and isn't known to have been public.",
+    "An exhibit reads as a list of people by race, sex, age or the like, by the heading of a column in it or by what a member said of a photo, and isn't known to have been public.",
     "Use a list that was public, or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Each such document is named here.",
   ],
   detail_unsaid: [
