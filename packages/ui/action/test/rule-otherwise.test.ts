@@ -13,7 +13,7 @@ const APPROVAL = {
     identity: { team: { slug: "lakeshore", displayName: null }, domain: null, logo: null, stake: null },
     matterStake: null,
   },
-  ...{ replaced: false, moved: false, stays: [], takenBack: null },
+  ...{ replaced: false, moved: false, stays: [], unnamed: [], listsNobody: [], takenBack: null },
 };
 const letter = (more: object = {}) => ({
   ...{ text: "OUTG-1", action: "ACTN-1", project: OWN.project, is: "filing", purpose: { for: "action" } },
@@ -32,7 +32,9 @@ const letter = (more: object = {}) => ({
   ...{ passageElsewhere: [], basisMoved: false, movedBy: null, withheld: false, seen: "s" },
   ...more,
 });
+const NONE = { refusedFor: [], stays: [], details: [], lists: [], otherwise: [] };
 const RULE = { norm: "STD-1", portion: null, citedAs: "P.E.B.L. § 41", putRight: false };
+/** What its approver is told comes with a letter that isn't recorded as sent, and with no other. */
 const shown = (text: object, otherwise: readonly object[], refusedFor: readonly object[] = []) =>
   drawn(screen, {
     subject: "ACTN-1",
@@ -42,7 +44,15 @@ const shown = (text: object, otherwise: readonly object[], refusedFor: readonly 
       ...{ pointed: yes([]), whole: whole() },
       texts: yes({
         given: page(text),
-        more: { text: yes({ given: { text }, more: { judging: yes({ refusedFor, stays: [], otherwise }) } }) },
+        more: {
+          text: yes({
+            given: {
+              text,
+              approving: "sent" in text && text.sent !== null ? null : { ...NONE, refusedFor, otherwise },
+            },
+            more: {},
+          }),
+        },
       }),
     },
   });

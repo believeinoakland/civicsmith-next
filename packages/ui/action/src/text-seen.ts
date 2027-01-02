@@ -39,6 +39,8 @@ export type Blank = Text["blanks"][number];
 export type QuotationGone = Extract<Blank, { readonly name: `quoted_${string}` }>;
 export const isQuotationGone = (blank: Blank): blank is QuotationGone => blank.name.startsWith("quoted_");
 export type Approval = Text["approvals"][number];
+/** What its approver is told before they approve it, which comes with the letter itself. */
+export type Asking = NonNullable<Answer<"readOutgoing">["approving"]>;
 export type Purpose = Text["purpose"];
 export type TextStates = Taken<"prepareText">["states"];
 export type Mark = TextStates["marks"][number];
@@ -72,15 +74,14 @@ export type TextReads = {
 };
 /** What the record gives for a text, with the names of what that names. */
 type Given = Bundle<Before, Documents & { readonly labels?: Labels }>;
-/** A text with the names of what it holds; while it can still be changed what the record gives for it now, and what would
- *  keep it from being approved; and whether words that a member pasted hold it. */
+/** A text, and while it can be approved what its approver is told first; with the names of what it holds; what the record
+ *  gives for it now, while it can still be changed; and whether words that a member pasted hold it. */
 export type Shown = Bundle<
   Answer<"readOutgoing">,
   Documents &
     CalledOut & {
       readonly labels?: Labels;
       readonly before?: Given;
-      readonly judging?: Answer<"beforeApproving">;
       readonly compared?: Answer<"compareCopy">;
       /** The work that members asked for about it. */
       readonly askedWork: AskedRead;
@@ -191,12 +192,18 @@ const askBefore = (action: string, purpose: Purpose) =>
   ) as Ask<NonNullable<TextReads["before"]>>;
 
 function askShown(action: string, text: string, { version, comparing, askedWork }: TextMemory): Ask<Shown> {
-  return bundled(refreshed(look(OPS.readOutgoing, { text, version })), ({ text: one }) => ({
+  return bundled(refreshed(look(OPS.readOutgoing, { text, version })), ({ text: one, approving }) => ({
     ...namesIn(
       one.blanks,
       [
         ...one.exhibits.map(({ piece }) => String(piece.document)),
         ...one.passageElsewhere.map(String),
+        ...(approving?.details ?? []).flatMap(({ document }) => (document === null ? [] : [String(document)])),
+        ...(approving?.lists ?? []).map(({ document }) => String(document)),
+        ...one.approvals.flatMap(({ unnamed, listsNobody }) => [
+          ...unnamed.map(String),
+          ...listsNobody.map(({ document }) => String(document)),
+        ]),
         ...one.statements.flatMap(({ from }) => from.map(String)),
         ...one.signatories.flatMap(({ held }) =>
           "document" in held && held.document !== null ? [String(held.document)] : [],
@@ -210,7 +217,6 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
     ]),
     ...(one.sent === null &&
       one.version === one.latest && {
-        judging: refreshed(look(OPS.beforeApproving, { text })),
         before: askBefore(action, one.purpose),
       }),
     askedWork: askAsked({ kind: "text", id: text }, askedWork),

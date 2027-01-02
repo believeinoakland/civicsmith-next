@@ -34,7 +34,7 @@ export function drawn<R, M>(screen: Screen<R, M>, given: Given = {}) {
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, text: JSON.stringify(view), says: (key: string) => keys.includes(key) };
+  return { view, keys, acts, text: JSON.stringify(view), says: (key: string) => keys.includes(key) };
 }
 
 export const page = (...items: readonly object[]) => ({ items, next: null });

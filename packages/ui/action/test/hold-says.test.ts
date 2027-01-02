@@ -96,7 +96,7 @@ test("a document that was removed for good is said to be, and one that couldn't 
 
 test("a document that shows a happening of a packet is called by its name, asked with the others", () => {
   const one = (document: string, here: string | null) => ({
-    ...{ document, here, name: null, address: null, linkKept: false, leftOut: false },
+    ...{ document, here, name: null, address: null, linkKept: false },
   });
   const more = { "outside:0": yes([one("INFO-1", "minutes.pdf"), one("INFO-2", null)]) } as unknown as More;
   assert.ok(JSON.stringify(documentIn(more, "INFO-1")).includes("minutes.pdf"));

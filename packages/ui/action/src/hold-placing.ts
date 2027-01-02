@@ -32,6 +32,7 @@ import {
   whichOf,
 } from "./hold-seen.ts";
 import { cameSaid, placeCalled } from "./hold-shown.ts";
+import { takingOut } from "./hold-taking.ts";
 import { disputeAsked, disputeFrom, telling } from "./hold-told.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -177,14 +178,15 @@ export function placing(view: HoldView): View | null {
   );
 }
 
-/** What can be done with a hold: its notice, and releasing it, which is offered once what that lets go was read; and what its
- *  dispute is about with who was told, which stays to be read once it is released. */
+/** What can be done with a hold: its notice, and releasing it, which is offered once what that lets go was read; and what
+ *  its dispute is about with who was told, and who took its locked copies out for a lawyer, which both stay to be read
+ *  once it is released. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export function withHold(view: HoldView, { hold, on, released }: Hold, more: More): View | null {
   const { memory, readings, remember, me } = view;
   if (me?.active !== true) return null;
   const id = String(hold);
-  if (released !== null) return telling(view, id, false);
+  if (released !== null) return layout("stack", telling(view, id, false), takingOut(view, id, false));
   const before = courtBefore(readings.court, OPS.releaseLitigationHold.name);
   const isOpen = memory.releasing === id;
   const project = "project" in on ? on.project : valueOf(more[`action:${on.action}`])?.action.project;
@@ -204,6 +206,7 @@ export function withHold(view: HoldView, { hold, on, released }: Hold, more: Mor
       }),
     ),
     telling(view, id, true),
+    takingOut(view, id, true),
     !isOpen
       ? null
       : state(asked(readings.releasing), ({ given: { frees, hold: told } }) =>
@@ -217,6 +220,7 @@ export function withHold(view: HoldView, { hold, on, released }: Hold, more: Mor
                       list(frees.map((one) => said(codeWord("litigation-holds", one)))),
                     ),
                 small(said("screen.hold.frees-unseen")),
+                note(said("screen.hold.take-release")),
                 onlyReading(view, project == null ? null : String(project)),
                 before.note,
                 act(OPS.releaseLitigationHold, {

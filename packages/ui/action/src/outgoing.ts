@@ -112,15 +112,6 @@ export function outsideToCome(read: Outside, id: string | null = null): Reading<
   const parts = partsOf(read);
   return parts.length === 0 ? { is: "waiting" } : parts.find(({ is }) => is !== "read");
 }
-/** The documents whose name or address is left out there, since a person's home address or telephone number may stand in
- *  it: of these, each once, or of all that were asked for. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export function namesLeftOut(read: Outside, ids: readonly string[] | null = null): readonly string[] {
-  const left = partsOf(read)
-    .flatMap((part) => valueOf(part) ?? [])
-    .filter((one) => one.leftOut);
-  return [...new Set(left.map(({ document }) => document))].filter((id) => ids === null || ids.includes(id));
-}
 /** What the team itself calls a document of those that were asked for, for a page that names many: `undefined` where that
  *  wasn't read. */
 export const namedHere = (read: Outside, id: string): string | null | undefined => outsideOf(read, id)?.here;
@@ -300,11 +291,20 @@ export function topLine(words: string): string | null {
 // canon:0mywrp — Only administrators, and the member themselves, see cover and handle together
 export const isCoverUntold = ({ stamp: { author } }: Pick<Approval, "stamp">): boolean =>
   "name" in author && author.name === null;
+/** What an approval's file calls a document: "a document" where its approver took out the name, or wasn't asked about it
+ *  as it now is (`unnamed`), and else what it is called outside. Whatever prints such a file names by this alone. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const namedIn =
+  ({ unnamed }: Pick<Approval, "unnamed">, named: Named): Named =>
+  (document) =>
+    unnamed.some((one) => String(one) === document) ? plain("screen.document.a-document") : named(document);
 /** The file a member sends: whose it is, what is printed before the words, the words, the exhibits, and at the foot the
  *  exact text that the stamp is of, so that whoever gets it can check it. `null` where the approved file isn't there to
- *  be read, or would print a cover that isn't told here. Of a records request the line it begins with stands above everything else too. */
-export function fileText(approval: Approval, named: Named, isRequest = false): string | null {
+ *  be read, or would print a cover that isn't told here. Of a records request the line it begins with stands above
+ *  everything else too. `outside` is what a document is called outside the team, whole. */
+export function fileText(approval: Approval, outside: Named, isRequest = false): string | null {
   const { file, text } = approval;
+  const named = namedIn(approval, outside);
   if (file === null || text === null || isCoverUntold(approval)) return null;
   const first = isRequest ? topLine(file.words) : null;
   const parts: readonly (readonly string[])[] = [

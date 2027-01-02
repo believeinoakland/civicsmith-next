@@ -12,10 +12,11 @@ import { type Bundle, bundled, maybe, pageAt, type Turned, valueOf } from "./par
 export type Hold = LitigationHold;
 export type Pressure = PressureListed;
 
-/** What the address names, told by the form of its id: a hold, an action, a case or a project; or nothing, for all that the
+/** What the address names, told by the form of its id: a hold, one taking out of its locked copies, an action, a case or a project;
+ *  or nothing, for all that the
  *  reader may see. */
 export type Which =
-  | { readonly is: "hold" | "action" | "case" | "project"; readonly id: string }
+  | { readonly is: "hold" | "taking" | "action" | "case" | "project"; readonly id: string }
   | { readonly is: "all"; readonly id: null };
 export const whichOf = (subject: string | null): Which =>
   subject === null
@@ -23,11 +24,13 @@ export const whichOf = (subject: string | null): Which =>
     : {
         is: subject.startsWith("LHOLD-")
           ? "hold"
-          : subject.startsWith("ACTN-")
-            ? "action"
-            : subject.startsWith("CASE-")
-              ? "case"
-              : "project",
+          : subject.startsWith("LTAKE-")
+            ? "taking"
+            : subject.startsWith("ACTN-")
+              ? "action"
+              : subject.startsWith("CASE-")
+                ? "case"
+                : "project",
         id: subject,
       };
 
@@ -55,6 +58,10 @@ export type Reads = {
   /** What the dispute of one hold is about and who was told of it; and the members who may be. */
   readonly dispute?: Answer<"holdDispute">;
   readonly members?: Answer<"membersByHandle">;
+  /** What was done to take one hold's locked copies out for a lawyer; and all of it that is under way and in which the
+   *  reader has a part, on the page of every hold and on that of one such taking. */
+  readonly takings?: Answer<"takingsOf">;
+  readonly underWay?: Answer<"openTakings">;
   readonly held?: Answer<"search">;
   readonly persons?: Persons;
 };
@@ -69,6 +76,10 @@ export type Memory = {
   readonly releasing: string | null;
   /** The hold of which it is shown what its dispute is about, and who was told. */
   readonly telling: string | null;
+  /** The hold of which it is shown how its locked copies are taken out for a lawyer; and the passphrase that this browser
+   *  drew for one such taking, until its administrator agreed. */
+  readonly taking: string | null;
+  readonly passphrase: { readonly taking: string; readonly words: string } | null;
   readonly open: string | null;
   readonly asked: { readonly question: string; readonly of: string } | null;
   readonly recorded: boolean;
@@ -94,6 +105,8 @@ export const EMPTY: Memory = {
     on: "",
     releasing: null,
     telling: null,
+    taking: null,
+    passphrase: null,
     open: null,
     asked: null,
   },
@@ -151,6 +164,7 @@ export function asks(
   const on = is === "action" ? { action: id } : is === "project" ? { project: id } : null;
   const releasing = is === "hold" ? id : memory.releasing;
   const telling = is === "hold" ? id : memory.telling;
+  const taking = is === "hold" ? id : memory.taking;
   const held = askHeld(memory.looking, "document", ["documents"]);
   const pressed = (holdUnsaid: boolean, turned: Turned): Ask<Pressures> =>
     bundled<Answer<"pressures">, Around>(
@@ -170,7 +184,8 @@ export function asks(
       refreshed(look(OPS.litigationHolds, { on, released: true, after: pageAt(memory.holdsOn), limit: PAGE })),
       ({ items }) => holdsAround(items.filter((one) => isHere(which, one))),
     ),
-    ...(is !== "hold" && { threats: pressed(true, memory.threatsOn), pressure: pressed(false, memory.pressureOn) }),
+    ...(is !== "hold" &&
+      is !== "taking" && { threats: pressed(true, memory.threatsOn), pressure: pressed(false, memory.pressureOn) }),
     ...(is === "action" && { action: look(OPS.readAction, { action: id }) }),
     ...(is === "case" && {
       prepared: bundled(look(OPS.ownProjects, {}), (all) =>
@@ -188,6 +203,8 @@ export function asks(
       releasing: bundled(look(OPS.beforeReleasing, { hold: releasing }), ({ hold }) => holdsAround([hold])),
     }),
     ...(telling !== null && { dispute: refreshed(look(OPS.holdDispute, { hold: telling })) }),
+    ...(taking !== null && { takings: refreshed(look(OPS.takingsOf, { hold: taking })) }),
+    ...((is === "all" || is === "taking") && { underWay: refreshed(look(OPS.openTakings, {})) }),
     members: look(OPS.membersByHandle, { beginning: null, after: null, limit: MEMBERS }),
     ...(held !== null && { held }),
     ...askPersons(memory.naming, now),

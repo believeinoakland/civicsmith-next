@@ -51,7 +51,7 @@ import {
   worded,
   wordsOf,
 } from "./parts.ts";
-import { languages } from "./text-prepare.ts";
+import { languageCalled, languageFrom, languages } from "./text-prepare.ts";
 
 type Reads = {
   readonly releasing: Bundle<Answer<"beforeReleasing">, Around>;
@@ -139,7 +139,7 @@ function preparing(view: NoticeView, hold: Hold): View {
               help: "screen.hold-notice.language-help",
               takes: "line",
               most: 35,
-              starts: "en",
+              starts: languageCalled("en"),
               suggests: languages(),
             }),
             creditField(
@@ -158,7 +158,7 @@ function preparing(view: NoticeView, hold: Hold): View {
                 does: (given) => {
                   const [words, language, credit] = [
                     given.typed(name),
-                    given.typed("language").trim(),
+                    languageFrom(given.typed("language")),
                     creditGiven(view, given),
                   ];
                   const lacks: Phrase | null =

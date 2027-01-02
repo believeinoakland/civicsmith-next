@@ -52,13 +52,13 @@ const APPROVAL = {
     identity: { team: { slug: "lakeshore", displayName: null }, domain: null, logo: null, stake: null },
     matterStake: null,
   },
-  ...{ replaced: false, moved: false, stays: [], takenBack: null },
+  ...{ replaced: false, moved: false, stays: [], unnamed: [], listsNobody: [], takenBack: null },
 };
 const APPROVED = letter({ approvedBy: ["ana"], approvals: [APPROVAL] });
-const nothing = yes({ refusedFor: [], stays: [], otherwise: [] });
+const nothing = { refusedFor: [], stays: [], details: [], lists: [], otherwise: [] };
 const shown = (
   text: object | null,
-  more: { readonly readings?: object; readonly refusedFor?: object; readonly memory?: object } = {},
+  more: { readonly readings?: object; readonly refusedFor?: readonly object[]; readonly memory?: object } = {},
 ) =>
   drawn(screen, {
     subject: "ACTN-1",
@@ -69,7 +69,15 @@ const shown = (
       ...{ pointed: yes([]), whole: whole() },
       texts: yes({
         given: page(...(text === null ? [] : [text])),
-        more: text === null ? {} : { text: yes({ given: { text }, more: { judging: more.refusedFor ?? nothing } }) },
+        more:
+          text === null
+            ? {}
+            : {
+                text: yes({
+                  given: { text, approving: { ...nothing, refusedFor: more.refusedFor ?? [] } },
+                  more: {},
+                }),
+              },
       }),
       ...more.readings,
     },
@@ -128,11 +136,7 @@ test("a letter made from a starter template that no lawyer reviewed says so firs
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 test("a blank left open says what it is of and why, and keeps the letter from being approved", () => {
   const open = { name: "contact", value: null, why: "yours_to_fill" };
-  const refusedFor = yes({
-    refusedFor: [{ code: "blank_open", sentences: [], blanks: ["contact"] }],
-    stays: [],
-    otherwise: [],
-  });
+  const refusedFor = [{ code: "blank_open", sentences: [], blanks: ["contact"] }];
   const { says, acts } = shown(letter({ blanks: [open] }), { refusedFor });
   assert.ok(says("screen.send.blank-contact"));
   assert.ok(says("filings.yours_to_fill"));

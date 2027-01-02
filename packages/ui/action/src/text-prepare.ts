@@ -1,7 +1,7 @@
 // Preparing a text: what it is for, where its words start, what the record fills in and what a member writes in; and the
 // next version of one, which keeps the words, the blanks and what was said of each sentence at once.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, say } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -188,8 +188,17 @@ function answering(view: TextView, action: Action, text: Text | null, isAsked: b
 }
 
 const LANGUAGES = ["en", "es", "zh", "vi", "tl"] as const;
-/** The languages a field for one is filled with, each by its name. */
-export const languages = () => LANGUAGES.map((value) => ({ value, words: said(`screen.send.language-${value}`) }));
+/** What a language is called in a field for one: by its name, and one that has none here by its code. */
+export const languageCalled = (code: string): string => {
+  const known = LANGUAGES.find((one) => one === code);
+  return known === undefined ? code : say({ key: `screen.send.language-${known}` });
+};
+/** The languages that such a field offers. */
+export const languages = () =>
+  LANGUAGES.map((code) => ({ value: languageCalled(code), words: said(`screen.send.language-${code}`) }));
+/** The code of the language that stands in such a field, given by its name or by its code. */
+export const languageFrom = (given: string): string =>
+  LANGUAGES.find((code) => languageCalled(code).toLowerCase() === given.trim().toLowerCase()) ?? given.trim();
 /** The language it is written in, and whether it names a measure or a candidate. */
 const aboutIt = (text: Text | null): View =>
   together(
@@ -199,7 +208,7 @@ const aboutIt = (text: Text | null): View =>
       help: "screen.send.language-help",
       takes: "line",
       most: 35,
-      ...(text !== null && { starts: text.language }),
+      ...(text !== null && { starts: languageCalled(text.language) }),
       suggests: languages(),
     }),
     field({
@@ -242,7 +251,7 @@ function statesGiven(
   const actBefore = all.find(({ name }) => name === "act")?.value ?? null;
   const isPassageStated = fills.act !== undefined && (text === null || fills.act !== actBefore);
   if (isPassageStated && before === null) return missing("screen.send.still-reading");
-  const language = given === null ? (text?.language ?? "") : typed("language");
+  const language = given === null ? (text?.language ?? "") : languageFrom(typed("language"));
   if (language === "") return missing("screen.send.language-needed");
   const answer = given?.chosen(`answer-${key}`) ?? answerDayOf(text);
   return {
@@ -641,7 +650,12 @@ function beginning(view: TextView, action: Action, given: Before): View {
             args: (all) => {
               if (purpose === null) return missing("screen.send.purpose-needed");
               const typed = from === "template" ? (templateWords ?? "") : all.typed(wordsIn);
-              if (typed.trim() === "") return missing("screen.send.words-needed");
+              if (typed.trim() === "")
+                return missing(
+                  from === "record" && accountOf(given).trim() !== ""
+                    ? "screen.send.words-keep"
+                    : "screen.send.words-needed",
+                );
               const states = statesGiven(
                 view,
                 null,

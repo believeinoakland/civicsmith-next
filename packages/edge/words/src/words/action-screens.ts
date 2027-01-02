@@ -796,7 +796,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.letter.grade": { en: "graded" },
   "screen.letter.link-kept": { en: "{site} (a private link, which isn't given here)" },
   "screen.letter.names-left-out": {
-    en: "The file doesn't give the file name, or the web address, of these documents. What reads as a street address or a telephone number stands in it, and that may be a person's own. If a reader has to know which document it is, describe it in your own words:",
+    en: "The file calls each of these only “a document”. What reads as a street address, a phone number or an email address stands in its name or its web address, and whoever approved this version took that out, or wasn't asked about the name as it is now. If a reader has to know which document it is, describe it in the letter in your own words:",
   },
   "screen.letter.no-bar": { en: "This project sets no minimum strength for its findings." },
   "screen.letter.no-day": { en: "a day that isn't settled yet" },
@@ -1035,7 +1035,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.language-en": { en: "English" },
   "screen.send.language-es": { en: "Spanish" },
   "screen.send.language-help": {
-    en: "The language the letter is written in, as a short code, such as en for English. Civicsmith checks sentences in English alone.",
+    en: "The language the letter is written in. Choose one that is offered here, or for another type its code, such as ko for Korean. Civicsmith checks sentences in English alone.",
   },
   "screen.send.language-needed": { en: "Say which language it is written in first." },
   "screen.send.language-tl": { en: "Tagalog" },
@@ -1289,6 +1289,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.send.words-help": {
     en: "What was said of a sentence goes on to the next version only while the sentence stays exactly as it was.",
   },
+  "screen.send.words-keep": { en: "Keep these words or write your own first." },
   "screen.send.words-needed": { en: "Write the letter first." },
   "screen.send.written-by": { en: "Written by" },
 
@@ -1803,7 +1804,7 @@ export const ACTION_SCREEN_WORDS = {
   "screen.hold-notice.for": { en: "This notice is for the hold on" },
   "screen.hold-notice.go-hold": { en: "See the hold" },
   "screen.hold-notice.language-help": {
-    en: "The language the notice is written in, as a short code, such as en for English.",
+    en: "The language the notice is written in. Choose one that is offered here, or for another type its code, such as ko for Korean.",
   },
   "screen.hold-notice.language-needed": { en: "Say which language the notice is written in first." },
   "screen.hold-notice.name-nobody": { en: "Say in your account how you sent it, and name nobody you sent it to." },

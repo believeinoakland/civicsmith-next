@@ -27,7 +27,7 @@ import {
 import type { Action } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import type { Answer } from "./ops.ts";
-import { lineShown, namesLeftOut, type Outside, outsideNamed, outsideToCome, printed } from "./outgoing.ts";
+import { lineShown, type Outside, outsideNamed, outsideToCome, printed } from "./outgoing.ts";
 import {
   isUnread,
   joined,
@@ -42,6 +42,7 @@ import {
   valueOf,
 } from "./parts.ts";
 import {
+  type Asking,
   type Blank,
   beforeOf,
   isDocument,
@@ -59,7 +60,7 @@ import {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export function rulesOtherwise(
-  rules: Answer<"beforeApproving">["otherwise"],
+  rules: Asking["otherwise"],
   screen: "screen.send" | "screen.brief-counsel",
 ): View | null {
   const told = (of: typeof rules, title: Phrase, says: Phrase): View | null =>
@@ -113,14 +114,6 @@ export const documentWords =
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export const nameToCome = (view: Seen, documents: readonly string[]): Reading<unknown> | undefined =>
   documents.length === 0 ? undefined : outsideToCome(aroundOf(view));
-
-/** What a member is told above such a file, before they send it: which documents it doesn't call by their names, and why.
- *  They are named as the team knows them. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const leftOutSaid = (ids: readonly string[], named: (id: string) => View): View | null =>
-  ids.length === 0 ? null : layout("box", note(said("screen.letter.names-left-out")), list(ids.map(named)));
-export const leftOutHere = (view: Seen, documents: readonly string[]): View | null =>
-  leftOutSaid(namesLeftOut(aroundOf(view), documents), (id) => documentHere(view, id));
 
 /** Words of several paragraphs, as a letter has them. */
 export const prose = (words: string): readonly View[] => paragraphs(words).map((one) => paragraph(written(one)));
@@ -319,6 +312,7 @@ export const exhibitsShown = (view: Seen, text: Pick<Text, "exhibits" | "standar
     layout(
       "stack",
       note(said("screen.send.exhibits-says")),
+      text.exhibits.length === 0 ? null : small(said("screen.send.exhibits-unread")),
       exhibitsBeside(text, (id) => documentHere(view, id)),
     ),
   );

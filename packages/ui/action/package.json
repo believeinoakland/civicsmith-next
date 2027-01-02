@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@civicsmith/edge-words": "workspace:*",
+    "@civicsmith/found-lawyer-file": "workspace:*",
+    "@civicsmith/found-part-locks": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
@@ -27,6 +29,7 @@
     "@civicsmith/slice-filings": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
+    "@civicsmith/slice-held-copies": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-litigation-holds": "workspace:*",
     "@civicsmith/slice-plan-replies": "workspace:*",

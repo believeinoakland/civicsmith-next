@@ -16,7 +16,7 @@ const SITE = "https://www.dropbox.com";
 const [LINKED, NAMED, SHARED] = ["INFO-1", "INFO-2", "INFO-3"];
 const ALL = [LINKED, NAMED, SHARED];
 const called = (document: string, name: string | null, address: string | null, linkKept = false) => ({
-  ...{ document, name, address, linkKept, leftOut: false },
+  ...{ document, name, address, linkKept },
 });
 /** What the page inside calls each, and what each is called outside. */
 const INSIDE = Object.fromEntries(
