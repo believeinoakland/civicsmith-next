@@ -484,7 +484,7 @@ export function calculationRow(
   for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, row, ref, within, lost)) return null;
   if (!measureSeen(state, ctx, row)) return null;
   if (chosenHeld(row) !== null && !besideSeen(state, ctx, row)) return null;
-  if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id), lost)) return null;
+  if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
   return row;
 }
 
@@ -562,10 +562,10 @@ const refStands = (
     : refSeen(state, ctx, ref, seen, lost) && (!("table" in ref) || isTableThen(state, text(row.id), ref.table));
 
 /** Whether the call may see the source of a binding of a workbook, as it was read when that was made. */
-export function bindingSeen(state: AnalysisState, ctx: CallContext, binding: Row, lost = false): boolean {
+export function bindingSeen(state: AnalysisState, ctx: CallContext, binding: Row): boolean {
   const source = json<{ readonly table?: TableKey; readonly cites?: CitedPassage }>(binding.source);
   return source.table !== undefined
-    ? isCounted(state, ctx, { table: source.table }, lost) &&
+    ? countedSeen(state, ctx, { table: source.table }) !== null &&
         isTableThen(state, text(binding.calculation), source.table)
     : source.cites !== undefined && state.reads(ctx, source.cites, madeAt(binding));
 }
@@ -601,7 +601,7 @@ function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold: Thresh
 
 /** Whether the call may see a workbook's capture and every binding's source, a withdrawn one included, since a read
  *  answers every binding. */
-export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation: string, lost = false): boolean {
+export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
   const [book] = state.rows(
     sql`SELECT w.document, w.capture, c.made_at FROM ${WORKBOOK} w JOIN ${CALCULATION} c ON c.id = w.calculation WHERE w.calculation = ${calculation}`,
   );
@@ -613,7 +613,7 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
     state.isFile(document, text(book.capture)) &&
     state
       .rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`)
-      .every((binding) => bindingSeen(state, ctx, binding, lost))
+      .every((binding) => bindingSeen(state, ctx, binding))
   );
 }
 

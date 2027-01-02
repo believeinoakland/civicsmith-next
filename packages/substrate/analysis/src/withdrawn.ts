@@ -35,33 +35,40 @@ const madeAt = (state: AnalysisState, calculation: string): Instant => {
 
 /** The events of which what the call saw was withdrawn, and by which the norm that a calculation is measured by binds or
  *  stood, or that a table, a set or a draw it counts was made from, itself or through a calculation it takes as an input;
- *  one too that was withdrawn so as another was joined into it (`eventLost`), by the id that it was kept by. */
+ *  one too that was withdrawn so as another was joined into it (`eventLost`), by the id that it was kept by. That is asked
+ *  as of when the table was made, since a calculation may count it after the two were joined; of what its norm goes by, as
+ *  of the calculation and as of before any joining. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function restsOnWithdrawn(state: AnalysisState, ctx: CallContext, calculation: string): readonly EventId[] {
   const found = new Set<EventId>();
-  const under = new Map<string, Instant>();
-  for (const id of andBeneath(state, calculation)) {
-    const at = madeAt(state, id);
-    const take = (ids: readonly string[]): void => {
-      for (const one of ids) if (!under.has(one)) under.set(one, at);
-    };
-    for (const { ref } of inputsHeld(state, id)) {
-      if ("table" in ref) take([ref.table]);
-      else if ("set" in ref) take([ref.set]);
-      else if ("draw" in ref) take([ref.draw]);
-    }
-    take(heldOrNone<EvaluationRead>(state, heldAs.read(id))?.binding?.flat(2) ?? []);
-  }
-  for (const [id, at] of under) {
-    if (id.startsWith("EVT-")) {
+  const asked = new Set<string>();
+  const counted = new Set<string>();
+  const take = (ids: readonly string[], at: Instant | null): void => {
+    for (const id of ids) {
+      if (shaKey(id) !== null) counted.add(id);
+      if (!id.startsWith("EVT-") || asked.has(`${id} ${at}`)) continue;
+      asked.add(`${id} ${at}`);
       for (const event of withdrawnAs(state, ctx, id)) found.add(event);
       if (eventLost(state.time, ctx, id as EventId, at) === "withdrawn") found.add(id as EventId);
     }
-    const key = shaKey(id);
-    if (key === null) continue;
-    for (const { ids, stated } of countedThrough(state.datasets, key as Parameters<typeof countedThrough>[1]).flat())
-      for (const one of [...ids, ...stated.flat(2)]) if (!under.has(one)) under.set(one, at);
+  };
+  for (const id of andBeneath(state, calculation)) {
+    const at = madeAt(state, id);
+    for (const { ref } of inputsHeld(state, id)) {
+      if ("table" in ref) take([ref.table], at);
+      else if ("set" in ref) take([ref.set], at);
+      else if ("draw" in ref) take([ref.draw], at);
+    }
+    const binding = heldOrNone<EvaluationRead>(state, heldAs.read(id))?.binding?.flat(2) ?? [];
+    for (const when of [at, null]) take(binding, when);
   }
+  // A set goes on over what is added to it as it is gone through.
+  for (const key of counted)
+    for (const { ids, stated, at } of countedThrough(
+      state.datasets,
+      key as Parameters<typeof countedThrough>[1],
+    ).flat())
+      take([...ids, ...stated.flat(2)], at);
   return [...found];
 }
 

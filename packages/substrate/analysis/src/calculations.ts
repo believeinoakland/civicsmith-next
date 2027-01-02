@@ -956,7 +956,8 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       const mayMeet = meets === true || (isWithheld && meets === null);
       const restsOn = mayMeet ? restsOnWithdrawn(state, ctx, text(row.id)) : [];
       const isBehind =
-        meets === true && (restsOn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
+        meets === true &&
+        (isWithheld || restsOn.length > 0 || withdrawnBy(state, ctx, json<Threshold>(row.threshold)).length > 0);
       const withdrawn =
         mayMeet && isCurrent ? [...new Set([...restsOn, ...stale.flatMap(({ events }) => events)])].sort() : [];
       evidence.push({

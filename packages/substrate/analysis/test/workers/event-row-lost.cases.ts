@@ -1,5 +1,6 @@
 // What a duty says to Bo that a calculation measured over a table of acts, one of which he withdrew as recorded by mistake,
-// and somebody else reads by a paper that he can't see, once another act, which he reads, is joined into it.
+// and somebody else reads by a paper that he can't see, once another act, which he reads, is joined into it; whether the
+// calculation was made before they were joined or since.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { freezeOccurrences } from "@civicsmith/substrate-datasets";
@@ -62,10 +63,8 @@ export const Cases = casesObject({
       const all = value(await table(w, offices, [column("office")])).written.key;
 
       const norm = (await targetPolicy(w, harbour, "at_least", { value: "0.2", sign: "+", precision: "exact" })).id;
-      const { id } = await wrote(
-        w,
-        createCalculation,
-        {
+      const measured = async (by: CallContext) => {
+        const given = {
           question: "What share was filed?",
           terms: { counts: "awards", population: "acts", definition: "filed", measuresOn: day("2026-02-20") },
           ...{ period: YEAR, kind: "target", threshold: { norm, path: null }, methodNote: null, focus: null },
@@ -87,10 +86,12 @@ export const Cases = casesObject({
             output: "share",
           },
           evidenceOf: [{ obligation, occurrence }],
-        },
-        bo,
-      );
-      await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." }, bo);
+        };
+        const { id } = await wrote(w, createCalculation, given, by);
+        await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." }, by);
+        return id;
+      };
+      const id = await measured(bo);
 
       /** What obligations is told of it, asked of the target's own rule. */
       const told = (ctx: CallContext) => {
@@ -130,5 +131,17 @@ export const Cases = casesObject({
         [true, false],
       );
       assert.deepEqual([told(ann), await says(ann)], [[[id, true, undefined, undefined]], unjudged]);
+
+      later(w, 1);
+      const since = await measured(ann);
+      assert.deepEqual(
+        told(bo),
+        [id, since].map((each) => [each, null, [award], true]),
+      );
+      assert.deepEqual(await says(bo), ["undetermined", "event_withdrawn", []]);
+      assert.deepEqual(
+        told(ann),
+        [id, since].map((each) => [each, true, undefined, undefined]),
+      );
     },
 });
