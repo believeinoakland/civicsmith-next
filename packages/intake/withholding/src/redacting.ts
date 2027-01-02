@@ -84,8 +84,8 @@ const isNamedByFormat = ({ place }: C.Removal): boolean =>
   place.at !== "metadata" || HIDDEN_FIELDS.includes(place.field);
 
 /** A place that stands flagged is not flagged twice, and one that a member dealt with is not brought up again by a
- *  machine. One that an AI flagged and this call isn't told of stops nobody while it is open: else what it found would be
- *  found again and shown to no one who covers the document. */
+ *  machine. One that an AI flagged stops its own run alone while it is open, since not everybody who covers the document is
+ *  told of it (`flaggedTold`): else what a member or another run found would be shown to none of those. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export async function flagRun(
   state: State,
@@ -104,8 +104,9 @@ export async function flagRun(
     if (!areReasons(state, ctx, document, isMachine ? removals.filter(isReasoned) : removals))
       return refuse("words_malformed");
     const held = candidatesOf(state, document);
-    const dealtWith = isMachine ? held.filter((one) => one.state !== "open") : [];
-    const stands = new Set([...dealtWith, ...flaggedTold(state, ctx, document)].map((one) => placeOf(one.removal)));
+    const isStanding = ({ state: stands, row }: Candidate): boolean =>
+      stands === "open" ? row.by_assistant === 0 || row.by_actor === ctx.caller : isMachine;
+    const stands = new Set(held.filter(isStanding).map((one) => placeOf(one.removal)));
     const last = held.at(-1)?.candidate ?? 0;
     const added = removals.filter((one) => {
       const isNew = !stands.has(placeOf(one));
