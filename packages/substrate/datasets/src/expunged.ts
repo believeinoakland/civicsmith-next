@@ -33,6 +33,7 @@ import { emptied, saysOf } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { holdStandIn, standInOf } from "./stand-in.ts";
 import { DatasetsState, runIn } from "./state.ts";
+import { idsOfRests } from "./stated.ts";
 import {
   DATA_TABLE,
   DRAW,
@@ -84,7 +85,7 @@ function statedIn(state: DatasetsState, ctx: CallContext, row: Row, went: readon
   const { rests, gone } = usesOf(state, row);
   const documents = went.filter((one) => !gone.includes(one));
   if (documents.length === 0) return false;
-  const ids = [...new Set(rests.flat(2))];
+  const ids = [...new Set(idsOfRests(rests))];
   if (ids.some((id) => (documents as readonly string[]).includes(id))) return true;
   const stands = dutiesOutside(state.obligations, () => ctx)({ documents, within: [], projects: [] });
   return ids.some((id) => {

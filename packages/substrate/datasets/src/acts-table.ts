@@ -36,7 +36,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { json } from "./shapes.ts";
 import { holdStandIn, secretOf, standInOf } from "./stand-in.ts";
 import { type DatasetsState, runIn } from "./state.ts";
-import { governingOf, Stated } from "./stated.ts";
+import { governingOf, idsOfRests, Stated } from "./stated.ts";
 import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
 
 /** The most acts one frozen table takes, those told beside its rows among them. */
@@ -374,7 +374,7 @@ export function holdActs(state: DatasetsState, ctx: CallContext, composed: Compo
   const rowsHeld = isRead(state, key);
   const made: Instant = state.nowOf([
     ...new Set([
-      ...read.rests.flat(2),
+      ...idsOfRests(read.rests),
       ...read.powers.flatMap(({ on }) => on),
       ...read.places.map((one) => one.document),
     ]),
