@@ -1,8 +1,8 @@
 // The exhibits of a text that read as lists of people by race and the like, and what its approver says of one. A heading is a
 // guess from a few words ("Race" over an election's contests), so where that alone tells it, and no value beneath it names a
 // race, a sex or the like, a member may say that it lists nobody; and where the whole table surely holds figures, that it
-// holds these. Of any but a marked photo one who wrote none of the text may say that anybody can get it, and where; and so
-// may one who wrote some, where nobody who wrote none may approve it. They say it by the first few values and with a reason,
+// holds these. Of any but a marked photo one who gave no version of the text may say that anybody can get it, and where; and
+// so may one who gave one, where everybody else who may approve it did too. They say it by the first few values and with a reason,
 // which is kept with their approval. What tells such a list is `listsPeople` of `slice/filing-facts`, and what stands beneath
 // a heading `columnRead`; that is read from a file and so waited for, before an approval is judged.
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
@@ -17,22 +17,16 @@ import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
 import {
   type ApprovalHeld,
-  fillsHeld,
   isFingerprint,
   markKey,
-  marksHeld,
   nobodySlot,
   placeSlot,
-  said as saidAt,
   type VersionHeld,
   versionsHeld,
-  wordsWritten,
 } from "./held.ts";
 import { printedWith, type VersionOf } from "./lines.ts";
-import { LEAD, VIEW } from "./opinion.ts";
-import { sentencesOf } from "./splitting.ts";
 import type { State } from "./state.ts";
-import { accept, fingerprintOf, keyedFingerprint, refuse, sentenceKey } from "./values.ts";
+import { accept, fingerprintOf, keyedFingerprint, refuse } from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 
 /** What was read beneath each column that told a call of a list, by the column's key. */
@@ -51,71 +45,12 @@ export async function columnsRead({ state, ctx }: Eyes, of: VersionOf): Promise<
   return new Map(await Promise.all(read));
 }
 
-/** A sentence without what no writer of it gave: an item's mark before it, and the words that Civicsmith puts in where a
- *  member states it as an opinion. */
-const plain = (sentence: string): string => sentence.replace(LEAD, "").replaceAll(VIEW, "");
-/** What begins the keys of what a member gave themself, and not the record. */
-const OWN = "own ";
-/** The parts of a version by which its writers are told, in the sentences of its own language and of another; `null` once
- *  its words are gone. */
-function partsOf(state: State, one: VersionHeld, language: string): ReadonlySet<string> | null {
-  const words = wordsWritten(state, one);
-  if (words === null) return null;
-  const marks = marksHeld(state, one);
-  const cited = marks.flatMap(({ sentence, cites }) =>
-    cites.length === 0 ? [] : [[sentence, JSON.stringify([sentence, cites.map(({ on }) => on)])] as const],
-  );
-  const citing = new Map(cited);
-  // What fills a blank may be another day's, or read anew in another copy, and the sentence about it is the same one's.
-  const bare = (saidAt(state, one.act, "words")?.words ?? "").replace(/\{\{.*?\}\}/gs, "{{}}");
-  // Another language parts words otherwise, and is changed by whoever likes: so each is parted by that of the latest too.
-  const sentences = [...new Set([one.language, language])].flatMap((each) => [
-    ...sentencesOf(state, words, each).flatMap((sentence) => {
-      const key = sentenceKey(sentence);
-      return [key, citing.get(key) ?? []].flat();
-    }),
-    ...sentencesOf(state, bare, each).flatMap((sentence) =>
-      [sentence.replace(LEAD, ""), plain(sentence)].map((said) => `${OWN}${sentenceKey(said)}`),
-    ),
-  ]);
-  // Whoever changes a word around it takes over neither what another wrote into a blank nor what another cited.
-  const typed = fillsHeld(state, one).flatMap(({ from, value }) =>
-    value !== null && (from === "member" || (typeof from === "object" && "changed" in from))
-      ? [`${OWN}fill ${sentenceKey(plain(value))}`]
-      : [],
-  );
-  const things = marks.flatMap(({ cites }) => cites.map(({ thing }) => `${OWN}cite ${thing}`));
-  return new Set([...sentences, ...typed, ...things]);
-}
-/** Who wrote any of a version: whoever gave one in which a sentence of it, what a member wrote into a blank of it or what it
- *  cites first stood, or stood again after it was taken out; and its own giver, where it has no sentence. `perhaps` has
- *  them too, and whoever gave one before it whose words are gone, since they may stand in it, or in which a sentence reads
- *  otherwise only by what fills its blanks, since the record may have filled those. */
-function writersOf(state: State, of: VersionHeld) {
-  const now = partsOf(state, of, of.language) ?? new Set<string>();
-  const surely = new Set<Actor>(now.size === 0 ? [of.by] : []);
-  const perhaps = new Set<Actor>(surely);
-  let before: ReadonlySet<string> = new Set();
-  let isUnknown = false;
-  for (const one of versionsHeld(state, of.text)) {
-    if (one.version > of.version) break;
-    const its = partsOf(state, one, of.language);
-    if (its === null) {
-      perhaps.add(one.by);
-      isUnknown = true;
-      continue;
-    }
-    const given = [...its].filter((part) => now.has(part) && !before.has(part));
-    if (given.length > 0) perhaps.add(one.by);
-    // What stands first after words that are gone may have been theirs.
-    if (!isUnknown && given.some((part) => part.startsWith(OWN))) surely.add(one.by);
-    [before, isUnknown] = [its, false];
-  }
-  return { surely, perhaps };
-}
+/** Who wrote a version: whoever gave it or any before it, also one of which nothing stands in it any more. */
+const writersOf = (state: State, of: VersionHeld): ReadonlySet<Actor> =>
+  new Set(versionsHeld(state, of.text).flatMap(({ version, by }) => (version <= of.version ? [by] : [])));
 
 /** An exhibit that reads as such a list, as its approver is told of it; the keys of the columns that tell it; and whether
- *  they wrote any of the version. */
+ *  they are a writer of the version. */
 export type ListFound = { readonly told: C.ListRead; readonly keys: readonly string[]; readonly wrote: boolean };
 /** What may be said of such a list by what was read beneath its columns. Of one that a member marked, nothing. */
 function sayable(marked: boolean, beneath: readonly (ColumnRead | null)[]): C.ListSaid | null {
@@ -137,10 +72,10 @@ export function listsIn(
   });
   if (found.some(({ columns }) => columns.some(({ key }) => !read.has(key)))) return null;
   if (found.length === 0) return [];
-  const { surely, perhaps } = writersOf(state, version);
-  const wrote = perhaps.has(ctx.caller);
-  // Where it can't be told who else may approve it, or whether one of them wrote any, somebody who wrote none may.
-  const maySayPublic = !wrote || othersWhoAct(sight)?.every((one) => surely.has(one)) === true;
+  const writers = writersOf(state, version);
+  const wrote = writers.has(ctx.caller);
+  // Where it can't be told who else may approve it, somebody may who is no writer of it.
+  const maySayPublic = !wrote || othersWhoAct(sight)?.every((one) => writers.has(one)) === true;
   return found.map(({ document, marked, columns }) => {
     const beneath = columns.map(({ key }) => read.get(key) ?? null);
     return {
@@ -184,7 +119,7 @@ function placeJudged({ state, ctx }: Eyes, list: string, at: C.ListPlace<string,
 export function nobodySaid(eyes: Eyes, found: readonly ListFound[], given: readonly Said[]) {
   const lists = new Map<string, ListFound>(found.map((one) => [one.told.document, one]));
   const items = (documents: readonly string[]) => ({ items: documents as readonly Id<string>[] });
-  // Whoever wrote any of the letter is told that another may say it, and not that nobody is asked.
+  // A writer of the letter is told that another may say it, and not that nobody is asked.
   const another = given.filter(
     ({ document, says }) => typeof says !== "string" && lists.get(document)?.told.maySayPublic === false,
   );
@@ -216,7 +151,7 @@ export function nobodySaid(eyes: Eyes, found: readonly ListFound[], given: reado
 /** The file that a document stands by, as it is named in what an approval keeps. */
 const fileOf = (state: State, document: Id<string>): string => originalsOf(state.given.record, document).now ?? "";
 /** The same as an approval keeps it: of each column a print of its key under a secret, so that the word holds of no other;
- *  and of a list that anybody can get also where, whether its giver wrote any of the letter, and such a print of its file. */
+ *  and of a list that anybody can get also where, whether its giver is a writer of the letter, and such a print of its file. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function nobodyKept(state: State, tx: Transaction, said: readonly Kept[]) {
   if (said.length === 0) return [];

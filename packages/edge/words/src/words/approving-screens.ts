@@ -35,7 +35,7 @@ export const APPROVING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.send.list-another": {
-    en: "If anybody can get this document, a member who wrote none of this letter has to say so and send it, since you wrote some of it.",
+    en: "You began this letter or kept a version of it. If anybody can get this document, a member who did neither has to say so and send it.",
   },
   "screen.send.list-empty": { en: "No value was found under it." },
   "screen.send.list-first": { en: "The first values under it:" },
@@ -62,7 +62,7 @@ export const APPROVING_SCREEN_WORDS = {
   },
   "screen.send.list-why-said": { en: "Why:" },
   "screen.send.list-wrote-too": {
-    en: "The member who said so had written some of the letter too. Nobody who had written none of it could approve it then.",
+    en: "The member who said so had begun the letter or kept a version of it. So had everybody who could approve it then.",
   },
   "screen.send.listed-nobody": {
     en: "{member} said of these exhibits, which read as lists of people, why they can go along",

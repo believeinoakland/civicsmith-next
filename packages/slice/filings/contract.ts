@@ -105,11 +105,11 @@
 // isn't found) stops an approval, till whoever approves says what lets it go, each time, with why, by the headings and first
 // values: where a heading alone tells it, and no value beneath names a race, a sex or the like, that it lists nobody (`nobody`);
 // where values do, and the whole table surely holds figures by groups, that it is these (`figures`); and of any but a marked
-// photo, that anybody can get it (`publicAt`), and where, which Civicsmith doesn't check. This last is not for who wrote any of
-// the letter, by whom a sentence of it or their own words in a blank first stood or were put back, or who first cited what it does: another says it, and sends the letter; but
-// where nobody who wrote none may approve it (`othersWhoAct`), they may, and that they did both is kept (`wrote`). The word is
-// of that exhibit and its file as it was then, and told to who gave it and to whoever sees such a column. So a true list whose
-// values are codes ("1", "W") or ages, or that wasn't public, goes where a named member says so.
+// photo, that anybody can get it (`publicAt`), and where, which Civicsmith doesn't check. This last is not for a writer of
+// the letter, who gave this version or any before it: another says it, and sends the letter; but where everybody else who may
+// approve it (`othersWhoAct`) is a writer too, they may, and that is kept (`wrote`). The word is of that exhibit and its file
+// as it was then, and told to who gave it and to whoever sees such a column. So a true list whose values are codes ("1", "W")
+// or ages, or that wasn't public, goes where a named member says so.
 //
 // Rule: a cite names an edition. A published finding that a member cites at an older edition is kept at the newest that
 // claims the same, by which alone it may be cited now, and the cite says at which they gave it (`movedFrom` of `TextCite`),
@@ -1033,7 +1033,7 @@ export type DetailTold = {
 /** An exhibit that reads as a list of people by race and the like: whether a member said so of a photo (`marked`); each column
  *  whose heading tells it, with the first few values beneath it, `null` where not all can be read; which of two words its
  *  approver may say of it, `null` for neither; and whether they may say that anybody can get it: `false` where another has to,
- *  since they wrote any of the text and one who wrote none may approve it, `null` of a marked photo, whose mark says it. */
+ *  since they are a writer of the text and not all who may approve it are, `null` of a marked photo, whose mark says it. */
 export type ListRead = {
   readonly document: Id<string>;
   readonly marked: boolean;

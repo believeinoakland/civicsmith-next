@@ -438,7 +438,7 @@ export type ApprovalHeld = {
   readonly named: Readonly<Record<string, string>> | null;
   /** The exhibits that read as lists of people of which its approver said what lets them go, what that was, and a print of
    *  every column that told them so (`lists.ts`), in the order of the slots that say why. Where anybody can get one, also the
-   *  document that says where, `null` where an address does, which is a slot; whether its approver wrote any of the letter;
+   *  document that says where, `null` where an address does, which is a slot; whether its approver gave any version of the letter;
    *  and a print of the file that the exhibit was then. */
   readonly nobody: readonly {
     readonly document: Id<string>;

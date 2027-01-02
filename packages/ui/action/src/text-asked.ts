@@ -142,7 +142,7 @@ const BEFORE_SAYING = {
 const wordSaid = (word: Word): View => said(word === PUBLIC ? "screen.send.list-public" : codeWord("filings", word));
 
 /** What tells that an exhibit reads so: what a member said of a photo; and each heading, with the first few values read
- *  beneath it. And to who wrote any of the letter, that another has to say that anybody can get it. */
+ *  beneath it. And to who gave a version of the letter, that another has to say that anybody can get it. */
 const readsSo = ({ marked, columns, maySayPublic }: List): View =>
   layout(
     "stack",
