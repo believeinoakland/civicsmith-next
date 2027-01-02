@@ -21,10 +21,10 @@ Everything under "Rulings" is a session's technical reading, for Bob to overturn
 2. **Words laid over a page are told and not read:** one mark a page, `form-text-unread`, count 0, with a `rect`, the box around them. *Tradeoff:* a reason of its own would be plainer, but 17 packages use the list of reasons. The sentence shown for a page in part, "some letters could not be made out", is true and not apt; better words are left to unit C.
 3. **Such a mark sends a page nowhere, weighs nothing between two readers, leaves a scan to the OCR worker, and outlives the PDF worker's text.** No reader of ours reads annotations. It is kept with its `rect` where the state shortens a page's marks, or a scan of many strips under a stamp would no longer be known for a scan.
 4. **A field counts as filled by its value, or, where it states none, by what it draws itself.** An empty string or a space in its look is an empty field.
-5. **What can't be reached is told:** a reference to nothing, a list that can't be read, what the bound on the work left out. A reference to an object that is there and is `null` is a deleted note, and isn't.
+5. **What can't be reached is told:** a reference to nothing, a list that can't be read, what the bound on the work left out. Looking through an annotation's words counts toward that bound, or one long blank comment that thousands of annotations name would hold a reading up. A reference to an object that is there and is `null` is a deleted note, and isn't.
 6. **A page cut out of a large file says only that something is on it,** unless that is links and the windows of comments alone. *Tradeoff:* in such a paper an empty field or a plain highlight is told too. Up to 200 annotations of the page are looked at, after all that the page itself needs was read.
 7. **A reviewer's comment is told though it isn't printed.** Otherwise its words are in the file and nobody says so.
-8. **A simple font's code is one byte,** in whatever width its map writes it. No tradeoff found: a code that the map lacks stays marked.
+8. **A simple font's code is one byte,** in whatever width its map writes it. A code that the map lacks stays marked. A font that names no known kind is read by its map, as before: nothing says that its codes are single bytes.
 9. **The same words cost a document nothing** (`costsWords` in `intake/text`), whatever is newly told of the page. A page with other or fewer words is judged as before.
 10. **`RangeAt.needed` is gone.** With ruling 1 it could add nothing. A reading stored midway by an earlier build has the field still; nobody reads it, and it goes on, so `FORM` stays.
 
@@ -56,7 +56,7 @@ Everything under "Rulings" is a session's technical reading, for Bob to overturn
 ### What ran
 
 - Types of all that stands above `found/formats-pdf` and `intake/text`: 151 type checks ran, none failed.
-- Each new file once, all green: `found/formats-pdf` laid (5 cases), `found/reading` rules-laid (3), `intake/text` costs (1).
+- Each new file once, all green: `found/formats-pdf` laid (5 cases; a sixth and a page of another came with the reader's mends), `found/reading` rules-laid (3), `intake/text` costs (1).
 - The suites of the three packages and `found/redaction` test/find.test.ts are run by the reader: SUITES_RESULT
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
