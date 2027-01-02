@@ -143,7 +143,7 @@ export const ACTS = {
     "Limit to projects",
     "From now on only members of these projects see it here, not an administrator or the founder who has joined none of them.",
   ],
-  pass_over_candidates: ["Pass over", "These places are not suggested again."],
+  pass_over_candidates: ["Pass over", "An AI may suggest a place again for another kind of detail."],
   put_upload_part: ["Send the next piece", "The next piece of your file is sent."],
   record_uncaptured: [
     "Record a source not captured",

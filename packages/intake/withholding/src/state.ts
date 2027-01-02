@@ -31,8 +31,7 @@
 //
 // 3. A flagged place, in `CANDIDATE.state`.
 //      none               -> open       `flagForRedaction`: none at a place that stands open by a member or this caller,
-//                                       nor, by a machine, at one that a member took, or passed over for that
-//                                       kind
+//                                       nor, by a machine, at one that a member took, or passed over for that kind
 //      open               -> taken      `redactDocument` removes that very place
 //      passed             -> taken      the same
 //      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place

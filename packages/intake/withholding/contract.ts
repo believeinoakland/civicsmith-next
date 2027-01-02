@@ -853,10 +853,11 @@ export const registerPlaceJudge: (withholding: WithholdingActs, judge: PlaceJudg
 
 /** Takes a document, places that may need redacting, 1 to 1,000, each with its class and why, all of them together at
  *  most 500,000 bytes as JSON in UTF-8, and flags them as candidates, for a member to look at: nothing is removed. A
- *  place that a member flagged, or this caller, is flagged once while it stands, a machine doesn't bring up again one
- *  that a member covered, nor for the same class one they passed over, and `flagged` counts what is new. One that another run flagged is flagged anew,
- *  since not everybody is told of that (`redactionsOf`). A machine may leave a reason empty, and a member never does:
- *  another is refused `words_malformed`. An `extent` is held as `readExtent` of `found/passages` reads it, and what it can't read is
+ *  place that a member flagged, or this caller, is flagged once while it stands, and `flagged` counts what is new. No
+ *  machine brings up again a flagged place that a member covered, nor, for the same class, one that they passed over. One
+ *  that another run flagged is flagged anew, since not everybody is told of that (`redactionsOf`). A machine may leave a
+ *  reason empty, and a member never does: another is refused `words_malformed`. An `extent` is held as `readExtent` of
+ *  `found/passages` reads it, and what it can't read is
  *  refused; so is, all of it, a flagging with one that lies outside the document (`PlaceJudge`), `arguments_malformed`.
  *  A machine names a hidden field by one of the names that the formats give theirs (`HIDDEN_FIELDS`):
  *  any other is refused `arguments_malformed`, for it could hold words of the machine's. A member may name any, as an
