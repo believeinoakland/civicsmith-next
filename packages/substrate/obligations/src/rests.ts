@@ -86,7 +86,7 @@ export type EventBeside = {
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
  *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
  *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
- *  it names an exception), or, marked so in changes recorded before each was told to those it is one for (`told`), those
+ *  it names an exception), with when it was made, of money facts alone; or, marked so in changes recorded before each was told to those it is one for (`told`), those
  *  of one whose being taken back made the change, or of one of which it can't be told whether it had happened (`isUnsure`); the events that dated that match (absent from changes recorded before it was kept); what it
  *  takes to see an event trigger beside the documents its day was read from (absent as those are); what its norm's
  *  in-force answer turned on (`null` for another source, and where no day sets it off); where its trigger had a condition,
@@ -115,6 +115,7 @@ export type Rests = {
   readonly match: {
     readonly event: EventId | null;
     readonly payment: readonly MoneyFactId[] | null;
+    readonly at?: Instant;
     readonly isTakenBack?: true;
     readonly isUnsure?: true;
   } | null;
@@ -195,10 +196,17 @@ export function datingSeen(state: ObligationsState, ctx: CallContext, one: Dated
 export const matchRests = (match: Match | null, isUnsure = false): Rests["match"] =>
   match === null || (match.event === null && match.payment === null)
     ? null
-    : { event: match.event, payment: match.payment, ...(isUnsure ? { isUnsure } : {}) };
+    : {
+        ...{ event: match.event, payment: match.payment },
+        ...(match.payment === null ? {} : { at: match.at }),
+        ...(isUnsure ? { isUnsure } : {}),
+      };
 
-/** Whether two records of what a state rests on name the same match. */
-export const sameMatch = (a: Rests["match"], b: Rests["match"]): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Whether two records of what a state rests on name the same match, whenever it was made: one made again is no change. */
+export function sameMatch(a: Rests["match"], b: Rests["match"]): boolean {
+  const named = (one: Rests["match"]) => JSON.stringify(one === null ? null : { ...one, at: undefined });
+  return named(a) === named(b);
+}
 
 /** The event and norm ids a source's in-force answer names, wherever in it they stand. */
 export function idsIn(value: unknown, out: string[] = []): string[] {

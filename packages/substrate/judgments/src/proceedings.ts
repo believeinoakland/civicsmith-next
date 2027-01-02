@@ -20,6 +20,7 @@ import type * as C from "../contract.ts";
 import {
   DESCRIPTION_MAX,
   FACET,
+  KIND_NOT_LISTED,
   NUMBER_MAX,
   PAGE_MAX,
   parseCorrectProceeding,
@@ -198,7 +199,7 @@ function judgedFacet(
   const forum = entityOf(state.given.entities, ctx, given.forum);
   if (!forum.ok) return refuse("entity_unknown");
   if (!FORUM_KINDS.includes(forum.value.kind)) return refuse("forum_not_an_organisation");
-  if (!kindKnown(state, given.kind)) return refuse("proceeding_kind_unknown");
+  if (given.kind !== KIND_NOT_LISTED && !kindKnown(state, given.kind)) return refuse("proceeding_kind_unknown");
   if (caption !== null && !state.sees(ctx, caption.document)) return refuse("passage_unknown");
   return accept({
     proceeding: proceeding.value.id,

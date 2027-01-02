@@ -1316,7 +1316,10 @@ export const ACTS = {
   resolve_references: ["Say whom these words mean", "The names in the document lead to them."],
   testify_resolution: ["Say whom this means", "Your word is recorded, under your name."],
   withdraw_alias: ["Take back this name", "It stays readable, marked as taken back."],
-  withdraw_identifier: ["Take back this identifier", "It stays readable, marked as taken back."],
+  withdraw_identifier: [
+    "Take back this identifier",
+    "It counts no more. The record keeps it, with who took it back and why.",
+  ],
   withdraw_relation: ["Take back this relation", "It stays readable, marked as taken back."],
   withdraw_proceeding: [
     "Withdraw this proceeding as entered twice",

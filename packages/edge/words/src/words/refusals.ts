@@ -2393,10 +2393,10 @@ export const REFUSALS = {
   ],
   exhibit_lists_people: [
     "An exhibit reads as a list of people by race, sex, age or the like, by the heading of a column in it or by what a member said of a photo, and isn't known to have been public.",
-    "Use a list that was public, or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Where a heading alone tells it, as “Race” over the contests of an election, and no value under it names a race, a sex or the like, you may say that it lists nobody, and why. Where the table plainly holds only figures by group, you may say that, and why. If neither is offered, give the figures in the letter's own words. Each such document is named here.",
+    "Say where anybody can get it, if anybody can; of a photo, say that where it was marked. Whoever began the letter or kept a version of it can't say it while a member who did neither may approve it: that member says it, and sends the letter. Or give figures in its place: ten or more, or “fewer than ten”. The exhibit goes once no sentence rests on it, nor the action itself. Where a heading alone tells it, as “Race” over the contests of an election, and no value under it names a race, a sex or the like, you may say that it lists nobody, and why. Where the table plainly holds only figures by group, you may say that, and why. If nothing is offered, give the figures in the letter's own words. Each such document is named here.",
   ],
   list_unknown: [
-    "You said of a document that it is no list of people, and that isn't asked of it here, or you said it twice.",
+    "You said of a document that it is no list of people, or that anybody can get it, and that isn't asked of it here, or you said it twice.",
     "Read the letter again as it now stands, then decide.",
   ],
   detail_unsaid: [
@@ -3399,7 +3399,7 @@ export const REFUSALS = {
   proceeding_held: ["This proceeding has already been entered.", "Correct what is there."],
   proceeding_kind_unknown: [
     "The places your team works in name no such kind of proceeding, or they disagree on it.",
-    "Choose one from the list.",
+    "Choose one from the list, or say that it is of no kind that your places list.",
   ],
   treatment_path_refused: [
     "The part of the earlier decision is needed when it was changed, and only then.",
@@ -4681,7 +4681,11 @@ export const OWNERS_REFUSALS = {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
   money: {
-    set_unknown: ["There is no such set of money figures.", "Go back to the list of sets."],
+    set_unknown: ["There is no such set of money figures that you can see.", "Go back to the list of sets."],
+    focus_refused: [
+      "This is of a project that you have not joined.",
+      "Join that project first. Or start a trail of your own, outside any project.",
+    ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
   "money-sums": {

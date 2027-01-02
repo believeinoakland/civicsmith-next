@@ -513,6 +513,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       traverse,
       jurisdiction: () => current,
       fiscalYear: () => null,
+      // No set here names a project.
+      position: () => null,
+      fence: () => "fenced",
       clock,
     }),
   );
@@ -790,10 +793,16 @@ function documentText(author: string, cites: readonly string[]): string {
 let captures = 0;
 
 /** A captured document, held team-wide, or restricted to project A where asked, written by the author given and citing
- *  what is given; answers its id. */
-export function captured(w: World, restricted = false, author = "tester", cites: readonly string[] = []): string {
+ *  what is given, of a file that no other has unless its digest is given; answers its id. */
+export function captured(
+  w: World,
+  restricted = false,
+  author = "tester",
+  cites: readonly string[] = [],
+  file: string | null = null,
+): string {
   captures += 1;
-  const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
+  const digest = (file ?? sha256(`capture ${captures} ${Math.random()}`)) as Sha256Hex;
   let made: Promoted | undefined;
   value(
     transact(

@@ -59,6 +59,6 @@ export const Cases = casesObject({
       assert.deepEqual(await read(["1", "W", "34"]), { first: ["1", "W", "34"], named: false });
       for (const one of ["Hispanic", "Female", "Black or African American"])
         assert.equal((await read([...contests, one]))?.named, true, one);
-      assert.deepEqual([await read(null), await read([])], [null, null]);
+      assert.deepEqual([await read(null), await read([])], [null, { first: [], named: false }]);
     },
 });

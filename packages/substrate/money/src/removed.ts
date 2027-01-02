@@ -171,7 +171,7 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] {
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const events = facts.flatMap(({ id }) =>
-    concernsKept(state, text(id)).flatMap(({ id: kept, at }) => {
+    concernsKept(state, text(id), ctx).flatMap(({ id: kept, at }) => {
       if (!isEvent(kept)) return [];
       const event = kept as Id<string>;
       const [stands] = eventIdsSeen(state.time, ctx, event);

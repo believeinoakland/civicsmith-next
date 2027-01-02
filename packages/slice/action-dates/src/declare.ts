@@ -258,22 +258,22 @@ const look = <A, T extends JsonValue, K extends string>(
   );
 const { orNull: or, record, text: said, whole, flag, word } = shapes;
 const page = {
-  after: or(said("The position the page before answered as `next`, or null for the first page.")),
-  limit: whole("How many to answer at most.", { least: 1, most: PAGE_MAX }),
+  after: or(said("`next` of the page before; null for the first page.")),
+  limit: whole("The most to answer.", { least: 1, most: PAGE_MAX }),
 };
 const whichAction = record("Which action.", { action: said("The action's id.") });
-const inProject = or(said("The id of the project they were made in, or null for any."));
+const inProject = or(said("The id of their project; null for any."));
 
 export const stateClock: typeof C.stateClock = act("state_clock", PARSE.stateClock, "reversible");
 export const settleClock: typeof C.settleClock = act("settle_clock", PARSE.settleClock, "reversible");
 export const clocks: typeof C.clocks = look("clocks", PARSE.clocks, {
   purpose:
-    "Lists the dates that the team's actions run under, the earliest due first, each with why it is due, how it was counted and how it stands. A date that passed is a question and no finding of a breach. One that reads `source_ended` is owed no more: the law it rests on, or the one provision of it that `ended` names by `portion`, ended before its day, and `ended` gives the last day it was in force, which may have been earlier where `exact` is false. Those of an action that has ended are listed only where that action is named. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left.",
+    "Lists the dates that the team's actions run under, the earliest due first, each with why it is due, how it was counted and how it stands. A date that passed is a question and no finding of a breach. One that reads `source_ended` is owed no more: the law it rests on, or the provision that `ended` names by `portion`, ended before its day; `ended` gives the last day it was in force, which may have been earlier where `exact` is false. Those of an ended action are listed only where it is named. `removed` is as `read_action` has it of its date, and is told as there.",
   args: record("Which dates.", {
     project: inProject,
-    action: or(said("The id of the action they are of, or null for any.")),
+    action: or(said("The id of their action; null for any.")),
     owedBy: or(word("Whose the date is: the other side's, the team's own, or not stated; null for any.", OWED_BY)),
-    stands: or(word("How the date stands, or null for any.", STANDS)),
+    stands: or(word("How the date stands; null for any.", STANDS)),
     ...page,
   }),
 });
@@ -288,7 +288,7 @@ export const recordSent: typeof C.recordSent = act("record_sent", PARSE.recordSe
 export const recordReceived: typeof C.recordReceived = act("record_received", PARSE.recordReceived, "reversible");
 export const readAction: typeof C.readAction = look("read_action", PARSE.readAction, {
   purpose:
-    "Reads one action whole: whom it speaks to, what it asks, its laws, what it rests on and what that has to disclose, the statements of Civicsmith's that it carries, how it stands, the date that comes next and whether a litigation hold reaches it. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left. In `rests`, `removed` names one that a determination was worked out from, of when the act was, of whether a norm applied or of what was done: say so too. `holderRemoved` names one that said who held the office it speaks to: say so too.",
+    "Reads one action whole: whom it speaks to, what it asks, its laws, what it rests on and what that has to disclose, the statements of Civicsmith's that it carries, how it stands, the date that comes next and whether a litigation hold reaches it. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left. In `rests`, `removed` names one that a determination was worked out from, of when the act was, of whether a norm applied or of what was done, and `holderRemoved` one that said who held the office it speaks to: say so too.",
   args: whichAction,
 });
 export const actions: typeof C.actions = look("actions", PARSE.actions, {

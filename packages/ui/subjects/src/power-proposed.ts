@@ -33,8 +33,8 @@ import {
   type ViewPart,
   written,
 } from "@civicsmith/ui-shell";
-import { projectsOf } from "./calculation-asking.ts";
 import { chooseSource } from "./choosing.ts";
+import { forProjects } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -89,8 +89,7 @@ export function asking(view: PowerView, power: string, acts: ReturnType<typeof s
   const { memory, remember, readings } = view;
   // By the page of the list too: an act out of sight is never one that is sent.
   const [which, project] = [`ask-acts-${memory.turned.length}-${memory.made}`, `ask-project-${memory.made}`];
-  const projects = atTimes(readings.projects);
-  const mine = projects?.is === "read" ? projectsOf(projects.value) : [];
+  const { mine, told, lacks } = forProjects(readings.projects);
   return form(
     note("screen.power.ask-says"),
     field({
@@ -108,7 +107,7 @@ export function asking(view: PowerView, power: string, acts: ReturnType<typeof s
       found: atTimes(readings.source),
     }),
     note("screen.power.ask-document-help"),
-    projects?.is === "refused" || projects?.is === "unreached" ? note("screen.calculation.projects-unread") : null,
+    told,
     mine.length === 0
       ? null
       : menu(
@@ -127,6 +126,7 @@ export function asking(view: PowerView, power: string, acts: ReturnType<typeof s
           const document = memory.source.chosen?.passage.document;
           if (events.length === 0) return { missing: "screen.power.ask-acts-needed" };
           if (document === undefined) return { missing: "screen.power.ask-document-needed" };
+          if (lacks !== null) return lacks;
           return {
             project: chosen(project) || null,
             document,

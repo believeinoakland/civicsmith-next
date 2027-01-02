@@ -305,14 +305,18 @@ export type World = {
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
   readonly lineSight: Map<string, readonly string[]>;
-  /** Bindings the binding resolver answers as adopted, by `table:binding`, and the actors who may see them. */
+  /** Bindings the binding resolver answers as adopted, by `table:binding`, the actors who may see them, and since when
+   *  each could read the table, for whom it isn't since before all else. */
   readonly bindings: Map<
     string,
-    { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
-      AdoptedBinding,
-      "passage" | "standing" | "dated" | "membersOnly"
-    >
+    {
+      readonly by: string;
+      readonly seenBy: readonly string[] | "all";
+      readonly since?: Readonly<Record<string, Instant>>;
+    } & Pick<AdoptedBinding, "passage" | "standing" | "dated" | "membersOnly">
   >;
+  /** The projects that every member may learn of; any other is hidden. */
+  readonly discoverable: Set<string>;
   /** The documents, or `whole`, that a litigation hold stands over. */
   readonly holds: Set<string>;
   /** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
@@ -469,6 +473,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
+  const discoverable = new Set<string>();
   const start: MoneyStart = {
     store: value(bindPackage(store, MONEY_PACKAGE)),
     ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
@@ -480,6 +485,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     traverse,
     jurisdiction: () => current,
     fiscalYear: teamFiscalYearReader(instance),
+    position: ({ sight }, project) => {
+      if (sight.projects === "all") return "uninvited";
+      return sight.projects.includes(project) ? "joined" : discoverable.has(project) ? "uninvited" : null;
+    },
+    fence: ({ sight }, project) =>
+      sight.projects === "all" || sight.projects.includes(project) || discoverable.has(project) ? "open" : "fenced",
     clock,
   };
   const money = value(startMoney(start));
@@ -501,13 +512,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         const held = bindings.get(`${table}:${binding}`);
         if (held === undefined || (held.seenBy !== "all" && !held.seenBy.includes(ctx.caller)))
           return { ok: true, value: null };
-        const { by, seenBy: _seenBy, ...more } = held;
+        const { by, seenBy: _seenBy, since, ...more } = held;
         const adopted: AdoptedBinding = {
           ...more,
           binding: binding as BindingKey,
           table: table as TableKey,
           adoptedBy: actor(by),
-          at: "2026-12-01T00:00:00.000Z" as never,
+          at: since?.[ctx.caller] ?? ("2026-12-01T00:00:00.000Z" as Instant),
         };
         return { ok: true, value: adopted };
       }),
@@ -561,6 +572,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     lines,
     lineSight,
     bindings,
+    discoverable,
     heldFor,
     inside,
     holds,

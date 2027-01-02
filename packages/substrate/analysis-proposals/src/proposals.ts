@@ -540,12 +540,15 @@ export async function acceptProposalRun(state: ProposalsState, ctx: CallContext,
     });
     return !declared.ok && declared.code === "table_unknown" ? refuse("input_unknown") : declared;
   }
-  if ("recipe" in content)
+  if ("recipe" in content) {
+    const project = textOrNull(rowFor(state, ctx, id, "untaken")?.project) as Id<string> | null;
     return takeUpInAnalysis<"proposal_unknown">(state.analysis, ctx, {
-      makes: { recipe: content.recipe, methodNote: reason },
+      // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+      makes: { recipe: content.recipe, methodNote: reason, project },
       open,
       mark,
     });
+  }
   const { words: note, ...finding } = content.lint;
   return takeUpInAnalysis<"proposal_unknown">(state.analysis, ctx, {
     makes: { noted: { ...finding, note } },

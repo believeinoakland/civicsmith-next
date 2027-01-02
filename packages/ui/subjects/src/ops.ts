@@ -39,6 +39,7 @@ import { opRef, type RefOf } from "@civicsmith/ui-shell";
 type Owned = Pick<
   typeof entities,
   | "addAlias"
+  | "addIdentifier"
   | "concerns"
   | "createEntity"
   | "declareRelation"
@@ -53,6 +54,7 @@ type Owned = Pick<
   | "subjectsNamed"
   | "testify"
   | "withdrawAlias"
+  | "withdrawIdentifier"
   | "withdrawRelation"
 > &
   Pick<
@@ -179,6 +181,7 @@ type Owned = Pick<
     | "declareTable"
     | "drawsFrom"
     | "drawsHeld"
+    | "freezeOccurrences"
     | "freezeSet"
     | "freezeUses"
     | "frozenStands"
@@ -318,6 +321,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   factsDue: opRef("facts_due"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
+  freezeOccurrences: opRef("freeze_occurrences"),
   freezeSet: opRef("freeze_set"),
   freezeUses: opRef("freeze_uses"),
   frozenStands: opRef("frozen_stands"),
@@ -367,6 +371,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readCalculation: opRef("read_calculation"),
   readDraw: opRef("read_draw"),
   readEntity: opRef("read_entity"),
+  addIdentifier: opRef("add_identifier"),
+  withdrawIdentifier: opRef("withdraw_identifier"),
   readEvent: opRef("read_event"),
   readFact: opRef("read_money_fact"),
   readInstance: opRef("read_instance"),

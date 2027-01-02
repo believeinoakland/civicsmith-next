@@ -3,14 +3,18 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Aspiration, Contact, Goal, PursuitEntry } from "@civicsmith/slice-aspirations";
+import { type Chosen, personsToTick } from "@civicsmith/ui-apart";
 import {
   act,
+  type Choice,
+  called,
   field,
   fold,
   form,
   layout,
   type Phrase,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -39,7 +43,7 @@ import {
   worded,
 } from "./parts.ts";
 import { departing, kept, WHOSE } from "./project-ground.ts";
-import { isIn, projectOf } from "./project-seen.ts";
+import { type Beside, isIn, projectOf } from "./project-seen.ts";
 
 // ---- what the two share ----
 
@@ -139,19 +143,39 @@ function takesPart(view: ObjectiveView, { scope }: Aspiration): boolean {
 const isTheirs = (view: ObjectiveView, { of }: Aspiration["scope"]): boolean =>
   of === "team" ? view.me?.administrator === true : of === "member" || isIn(view);
 
+/** What tells one of those asked for apart from another of the name, by whose it is where that was read, and by its place
+ *  where it wasn't; `undefined` where it wasn't asked. */
+function apartAt(
+  read: Reading<Beside<unknown, Chosen> | undefined> | undefined,
+  ids: readonly string[],
+  id: string,
+): Reading<Chosen> | undefined {
+  if (read?.is !== "read") return ids.includes(id) ? read : undefined;
+  const each = read.value?.each ?? [];
+  return each.find((one) => one.is === "read" && one.value.entity.id === id) ?? each[ids.indexOf(id)];
+}
+
 /** Whom it directs work at, among those the objective is about and those it names already. */
+// canon:b2hfhj — There is one entity per person across every role and every source
 const directed = (view: ObjectiveView, name: string, held: readonly string[]): View | null => {
-  const { work, named, aspirations } = view.readings;
+  const { work, named, aspirations, apart, aimed } = view.readings;
   const about = work.is === "read" ? (work.value.objective?.scope.about ?? []) : [];
   const all = [...new Set([...held, ...about].map(String))];
   const names = [...labelsIn(named), ...labelsIn(aspirations)];
-  return all.length === 0
+  const choices = all.map((id): Choice => {
+    const label = names.find((one) => one.id === id)?.label ?? null;
+    if (label === null) return { value: id, words: said("screen.project.somebody") };
+    const each = [apartAt(aimed, held, id) ?? apartAt(apart, view.memory.about ?? about.map(String), id)];
+    const [choice] = personsToTick({ given: { persons: [{ person: id, label }] }, each }).choices;
+    return choice ?? { value: id, words: called(label) };
+  });
+  return choices.length === 0
     ? null
     : field({
         name,
         label: "screen.objective.aims",
         help: "screen.objective.aims-help",
-        takes: { any: all.map((id) => ({ value: id, words: subjectAmong(names, id) })) },
+        takes: { any: choices },
         choices: "plain",
         held,
       });

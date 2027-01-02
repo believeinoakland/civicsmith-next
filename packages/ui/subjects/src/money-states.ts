@@ -21,7 +21,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { amountDoubt, amountOf, type Called, doubtsOf, type Known, sourceSaid } from "./money-page.ts";
+import { amountOf, type Called, doubtsOf, type Known, sourceSaid } from "./money-page.ts";
 import { standingBrief } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
 import { dateShown, gapless, inLine, moneyAt, note } from "./parts.ts";
@@ -175,7 +175,7 @@ export function statesOn(given: WithStates): ViewPart {
                   one === own ? tag("screen.money.this-one") : own === undefined ? null : said(beside(one, own)),
                   standingBrief(one.standing),
                   one === own ? sourceSaid(given) : sourceOf(given, one.fact),
-                  amountDoubt(one),
+                  ...doubtsOf(one),
                 ],
                 ...(canSay &&
                   one !== own && {

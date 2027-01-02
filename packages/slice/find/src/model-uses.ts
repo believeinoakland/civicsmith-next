@@ -4,14 +4,14 @@ import { ASSISTANT_HITS_MAX, DOCUMENTS_NAMED_MAX, QUERY_MAX, TERM_MAX } from "./
 
 const { either, flag, list, orNull, record, text, whole, word } = shapes;
 
-const literal = (one: string): ArgumentShape => word("Which it is.", [one]);
+const literal = (one: string): ArgumentShape => word("Fixed.", [one]);
 const oneOf = word;
 
-const after = orNull(text("The position the page before answered as `next`; null for the first page."));
-const limit = whole("How many to answer at most.", { least: 1, most: ASSISTANT_HITS_MAX });
+const after = orNull(text("`next` of the page before; null for the first page."));
+const limit = whole("The most to answer.", { least: 1, most: ASSISTANT_HITS_MAX });
 const project = text("The project's id.");
 
-const focus = record("One project's selection, which is where work in a project starts.", {
+const focus = record("One project's selection, where work in a project starts.", {
   in: literal("focus"),
   project,
 });
@@ -19,41 +19,38 @@ const documents = record("Documents named one by one.", {
   in: literal("documents"),
   documents: list("Their ids.", text("A document's id."), { most: DOCUMENTS_NAMED_MAX }),
 });
-const selection = record("A selection a member holds; the assistant holds none.", {
-  in: literal("selection"),
-  selection: text("Its id."),
-});
 const whole_ = record("The whole record.", {
   in: literal("whole"),
-  from: orNull(text("The id of the project whose selection was stepped out of; null for none.")),
+  from: orNull(text("The id of the project whose selection was left; null for none.")),
 });
-const within = either("Where to look.", [focus, whole_, documents, selection]);
+const within = either("Where to look.", [focus, whole_, documents]);
+/** What narrows a look. Each also takes what its caller watches, and a selection as its place: an assistant has neither, so it
+ *  isn't told of them. */
 const only = orNull(
   either("What it is narrowed to; null for nothing.", [
     record("What changed after an instant.", {
       only: literal("changed_since"),
       since: text("The instant, as 2026-12-31T00:00:00Z."),
     }),
-    record("What the caller watches: nothing, for the assistant.", { only: literal("watched") }),
     record("What anyone flagged for a second look.", { only: literal("flagged") }),
     record("What awaits a member's review.", { only: literal("awaiting_review") }),
   ]),
 );
-const ask = record("What is searched for, and where.", {
+const ask = record("The search.", {
   query: text(
-    `At most ${QUERY_MAX} characters. Words side by side are all wanted; AND, OR, NOT in capitals; "a phrase"; prefix*; NEAR(a b, 5); -excluded; field:value, field:>value, field:a..b as the vocabulary lists them; text:word asks the team's own notes alone; sort:field.`,
+    `At most ${QUERY_MAX} characters. Words side by side are all wanted; AND, OR, NOT in capitals; "a phrase"; prefix*; NEAR(a b, 5); -excluded; field:value, field:>value, field:a..b by the vocabulary; text:word for the team's own notes alone; sort:field.`,
   ),
   within,
   only,
-  lanes: orNull(list("The lanes to look in, by name.", text("A lane's name, as the vocabulary gives it."), {})),
+  lanes: orNull(list("The lanes to look in.", text("A lane's name, by the vocabulary."), {})),
   on: orNull(
     record("Local days, both included, in which a dimension's record must hold or have happened.", {
       from: text("The first day, as 2026-12-31."),
-      to: text("The last day, as 2026-12-31."),
+      to: text("The last day, likewise."),
     }),
   ),
   join: orNull(
-    oneOf("How parts side by side are joined: null for all, and any of them where that finds nothing.", ["all", "any"]),
+    oneOf("How parts side by side are joined: null for all, then any where that finds nothing.", ["all", "any"]),
   ),
 });
 
@@ -67,7 +64,7 @@ const use = (purpose: string, args: string, fields: Readonly<Record<string, Argu
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 const KEPT_LEFT_OUT =
-  "Whatever would be found only by a text that only members may read is left out, whether or not there is any: a standard whose own text it is, a connection through an entity named at an end only there, and a money fact or a marked passage that only its words would find.";
+  "What only a text for members alone would find is left out, whether or not there is any: a standard whose own text it is, a connection through an entity named at an end only there, a money fact or a marked passage that only its words would find.";
 
 export const VOCABULARY_USE = use(
   "Lists what a search can be asked: its lanes, every field with what it holds, the two arms, and the kinds of record no search looks in.",
@@ -75,8 +72,8 @@ export const VOCABULARY_USE = use(
   {},
 );
 export const SEARCH_USE = use(
-  `Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them; such a document is marked undetermined in about unless the rest of its text names the entity. ${KEPT_LEFT_OUT}`,
-  "What to search for, and which page.",
+  `Searches the record, in lanes, each in its own order: documents, passages of their text, the team's own notes, marked passages, people and bodies, and each kind of fact. A hit is an address, no evidence that what it says is so; words marked machineRead may be wrong, and those marked envelope aren't the document's own text. Each lane says how far it was looked in: nothing found in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them; such a document is undetermined in about unless the rest of its text names the entity. ${KEPT_LEFT_OUT}`,
+  "The search.",
   { ask, after, limit },
 );
 export const COUNT_USE = use(
@@ -113,7 +110,7 @@ export const FIND_IN_THIS_USE = use(
   "What to find, where, and which page.",
   {
     ask: record("What to find.", {
-      within: either("Where to look, never the whole record.", [focus, documents, selection]),
+      within: either("Where to look, never the whole record.", [focus, documents]),
       kinds: list(
         "The kinds to find.",
         oneOf("A kind.", ["people", "money", "dates", "requirements", "events", "term"]),

@@ -2,14 +2,11 @@
 // its file, and what a remark on a spreadsheet means. Each request comes to the member, who does the work or starts the
 // assistant on it, and it names what they chose and nothing else.
 
-import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { LintKind } from "@civicsmith/substrate-analysis";
 import type { AnalysisAsked } from "@civicsmith/substrate-analysis-proposals";
 import type { Table } from "@civicsmith/substrate-datasets";
 import {
   act,
-  type Choice,
-  called,
   form,
   type Given,
   layout,
@@ -25,22 +22,20 @@ import { at, line, sourceIn } from "./calculation-fields.ts";
 import type { From } from "./calculation-forms.ts";
 import { type CalculationView, cleared } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
+import { forProjects, isOut } from "./joined.ts";
 import { OPS } from "./ops.ts";
-import { AT, atTimes, gapless, menu, note } from "./parts.ts";
+import { AT, gapless, menu, note } from "./parts.ts";
 
-const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
-/** The member's projects to choose from, each by its name. */
-export const projectsOf = (all: readonly ProjectStanding[]): readonly Choice[] =>
-  all
-    .filter(({ position }) => SEES.includes(position))
-    .map(({ project, name }) => ({ value: project as string, words: called(name) }));
+/** Who will be able to read a calculation, said before it is made from what is of this project, or of none; and that it is
+ *  made in none where the member was read not to have joined that one. */
+// canon:x6e7zq — Calculation
+export const whoReads = ({ readings }: CalculationView, of: string | null): View =>
+  note(isOut(readings.projects, of) ? "screen.calculation.start-not-joined" : "screen.calculation.start-who-sees");
 /** The project a request is for: what is limited to one is read in that one alone. None is chosen for the member. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function forWhichProject(view: CalculationView): ViewPart {
-  const projects = atTimes(view.readings.projects);
-  if (projects?.is === "refused" || projects?.is === "unreached") return note("screen.calculation.projects-unread");
-  const mine = projects?.is === "read" ? projectsOf(projects.value) : [];
-  if (mine.length === 0) return null;
+  const { mine, told } = forProjects(view.readings.projects);
+  if (mine.length === 0) return told;
   return menu(
     at(view, "project"),
     "screen.calculation.ask-project",
@@ -70,7 +65,9 @@ const asking = (
     reason: "none",
     args: (given) => {
       const ask = asked(given);
-      return "missing" in ask ? ask : ({ project: given.chosen(at(view, "project")) || null, ask } as never);
+      if ("missing" in ask) return ask;
+      const { lacks } = forProjects(view.readings.projects);
+      return lacks ?? ({ project: given.chosen(at(view, "project")) || null, ask } as never);
     },
     // What was asked is told here by something it names, once it stands.
     next: async (_answer, given) => {

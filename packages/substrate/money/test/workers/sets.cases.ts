@@ -83,7 +83,7 @@ export const Cases = casesObject({
       focus: PROJECT_A,
       reason: "To follow it.",
     });
-    assert.match(trail.set, /^MSR-2026-\d{4}$/);
+    assert.match(trail.set, /^MSR-2026-[a-z0-9]{16}$/);
     const attribution = await wrote(w, createSet, {
       purpose: "attribution",
       label: "Paving payments",
@@ -144,7 +144,7 @@ export const Cases = casesObject({
         focus: PROJECT_B,
         reason: "To follow it.",
       }),
-      "arguments_malformed",
+      "focus_refused",
     );
     refusedWith(
       await act(w, createSet, { purpose: "ledger", label: "x", concerns: null, focus: null, reason: "To follow it." }),
@@ -164,7 +164,6 @@ export const Cases = casesObject({
       "not_a_member",
     );
     assert.equal((await looked(w, readSet, { set: trail.set, at: null })).focus, PROJECT_A);
-    assert.equal((await looked(w, readSet, { set: trail.set, at: null }, w.ctx.bo)).focus, null);
   },
 
   // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs

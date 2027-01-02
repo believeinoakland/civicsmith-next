@@ -127,7 +127,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
   stays: "Why it stays as it is",
-  lists_nobody: "Why it is no list of people",
+  lists_nobody: "Why an exhibit that reads as a list of people can go along",
 });
 
 /** How one of Civicsmith's statements in a text stands, and why none can be given. */

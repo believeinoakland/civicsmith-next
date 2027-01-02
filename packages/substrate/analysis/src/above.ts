@@ -5,7 +5,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { Analysis, AnalysisTaking, CalculationId, RecipeFor, RecipeJudged, StandsBehind } from "../contract.ts";
-import { hypothesisFence } from "./acts.ts";
+import { focusAllowed, hypothesisFence } from "./acts.ts";
 import { Beneath, readAmong } from "./behind.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { askedOf } from "./compute.ts";
@@ -62,7 +62,10 @@ async function judged(state: AnalysisState, ctx: CallContext, makes: AnalysisTak
     const fence = hypothesisFence(state, [inputs]);
     if (fence !== null) return fence;
     const made = { question, kind, terms, period, inputs, recipe, methodNote: makes.methodNote };
-    return judgeCalculation(state, ctx, { ...made, threshold: null, evidenceOf: [], focus: null });
+    // Whoever takes no part in the project that it was proposed in makes it in none.
+    // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+    const focus = focusAllowed(state, ctx, makes.project) ? makes.project : null;
+    return judgeCalculation(state, ctx, { ...made, threshold: null, evidenceOf: [], focus });
   }
   const noted = judgeLintNote(state, ctx, makes.noted);
   if (!noted.ok) return noted;

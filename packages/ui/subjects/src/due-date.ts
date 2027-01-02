@@ -2,11 +2,12 @@
 // a member works out here, from a rule of their places, a day that a document states, an event it comes before or their own.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DueAsk, DueProposed } from "@civicsmith/substrate-calendar";
 import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
-import type { InForceAnswer } from "@civicsmith/substrate-norms";
+import type { InForceTold } from "@civicsmith/substrate-norms";
 import type {
   EventOutside,
   Obligation,
@@ -49,6 +50,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
+import { NO_TABLING, type TablingMemory, tablingActs } from "./due-acts.ts";
 import { type FactsRead, toConfirm } from "./due-facts.ts";
 import {
   askLimits,
@@ -118,8 +120,10 @@ import {
   placeSaid,
   powerAt,
   proceedingAt,
+  realDay,
   removedSaid,
   standardAt,
+  standsBy,
   thisMinute,
   timelineOf,
   today,
@@ -150,7 +154,8 @@ type Sets = "rule" | Stated | "dependency" | "window";
 type Quoted = { readonly status: string; readonly whole: string; readonly number: number };
 type Memory = Quoting &
   LimitsMemory &
-  MeetingMemory & {
+  MeetingMemory &
+  TablingMemory & {
     /** Whether the form for quoting what an office reported of the duty stands open. */
     readonly isQuoting: boolean;
     /** The quotation last taken back, whose act stays drawn with its receipt. */
@@ -176,7 +181,7 @@ type DutyAsked =
   | { readonly ahead: Times }
   | { readonly limit: Known }
   | { readonly norm: NormRead }
-  | { readonly inForce: InForceAnswer }
+  | { readonly inForce: InForceTold }
   | { readonly statuses: StatusesRead }
   | { readonly words: Words };
 type Reads = PlacesRead &
@@ -192,6 +197,8 @@ type Reads = PlacesRead &
     /** What happened among which is what met the duty, while a member says so. */
     readonly happened?: Named<Page<Event>>;
     readonly source?: SearchAnswer;
+    /** The member's projects, while a table of a duty's acts is asked for. */
+    readonly projects?: readonly ProjectStanding[];
     /** What is read for quoting an office's answer; the statuses for the row of one taken back too. */
     readonly statuses?: StatusesRead;
     readonly reported?: SearchAnswer;
@@ -246,7 +253,7 @@ function dayStated({ due, trigger }: Obligation["fields"]): string | null {
   return date === null ? null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(date.value)?.[0] ?? null);
 }
 /** No form open: one stands open at a time, so opening any closes the others. */
-const ALL_SHUT = { ...NONE_QUOTED, ...NO_LIMITS, ...NO_MEETING, isQuoting: false } as const;
+const ALL_SHUT = { ...NONE_QUOTED, ...NO_LIMITS, ...NO_MEETING, ...NO_TABLING, isQuoting: false } as const;
 /** How far ahead a duty's times are looked for. The day of one that falls due on a day it names is found however far. */
 const YEARS = 2;
 /** The days in which the times still to come are looked for: those of the date that starts it, where one does. */
@@ -255,11 +262,8 @@ export function windowOf(trigger: Obligation["fields"]["trigger"], now: () => nu
   const days = trigger.kind === "date" ? daysOf(trigger.date.value) : null;
   return days === null || days[0] === "" || days[1] === "9999"
     ? daysAhead(now, YEARS)
-    : { from: days[0], to: days[1].replace(/-31$/, `-${lastOf(days[1])}`) };
+    : { from: days[0], to: realDay(days[1]) };
 }
-/** The last day of a month, given as its 31st. */
-const lastOf = (day: string): number =>
-  new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate();
 
 const askBeside = (obligation: string, shown: string | null, now: () => number): Ask<NonNullable<Reads["beside"]>> =>
   bundled(look(OPS.readObligation, { obligation, at: utcDay(now()) }), ({ fields }) => {
@@ -449,6 +453,21 @@ const wentOutside = (all: readonly EventOutside[]): readonly RemovedFrom[] =>
 /** Whether the passage that states a duty's day was found to give it: as its last version has it. */
 const dueInTextOf = ({ versions }: Obligation): boolean | null | undefined => versions.at(-1)?.dueInText;
 
+/** What was recorded against the rule that a duty rests on, or that states its day, and counts no more: of each event the
+ *  page tells by whom, and why. */
+// canon:c8rw4e — The member corrects a wrong match going forward, with notice
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function undoneSaid(behind: Shown["undone"], ofDay: InForceTold | null): ViewPart {
+  const each = behind?.is === "read" ? behind.value : [];
+  const undone = each.flatMap((one) => (one.is === "read" ? (one.value.undone ?? []) : []));
+  const isUnread = [behind, ...each].some((one) => one?.is === "refused" || one?.is === "unreached");
+  return [
+    wentDates([...undone, ...(ofDay?.undone ?? [])], "screen.due-date.undone-withdrawn"),
+    // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+    isUnread ? note("screen.due-date.undone-unread") : null,
+  ];
+}
+
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
@@ -462,7 +481,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
   const counted = dueInText === false ? null : doubtOnDue(one, undefined);
   const windows = [{ from: null, to: null }, windowOf(given.fields.trigger, view.now)];
   const dayLaw = besideOf(view, DAY_LAW_HELD);
-  const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
+  const ofDay = dayLaw?.is === "read" && "inForce" in dayLaw.value ? dayLaw.value.inForce : null;
   return together(
     layout(
       "acts",
@@ -476,13 +495,19 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
     metBy(one),
     takingMatchBack(view, given, one, windows),
     sayingWhatMet(
-      { ...view, remember: (some) => view.remember({ ...NONE_QUOTED, ...NO_LIMITS, isQuoting: false, ...some }) },
+      {
+        ...view,
+        remember: (some) => view.remember({ ...NONE_QUOTED, ...NO_LIMITS, ...NO_TABLING, isQuoting: false, ...some }),
+      },
       duty,
       one,
       windows,
       atTimes(view.readings.happened),
     ),
-    removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
+    removedSaid(
+      [...removed, ...wentOf(one), ...given.passagesRemoved, ...(ofDay?.removed ?? [])],
+      view.liking.language,
+    ),
     section(
       "screen.due-date.how",
       together(
@@ -514,6 +539,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
           ...lawOfDaySaid(view, given.fields),
           ["screen.due-date.looked-in", said(codeWord("dimension", derivation.level))],
         ]),
+        undoneSaid(one.undone, ofDay),
         workedOut(due, {
           doubt: doubt === null ? counted : inLine(doubt, counted),
           isUnfound: dueInText === false || one.isDueUnfound === true,
@@ -529,7 +555,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
 
 /** A time it falls due, or an act outside its limits, with what the amounts behind it are called, and the event matched to
  *  the one shown alone. */
-type WithLabels = { readonly [K in "labels" | "matched" | "cited"]: Times[K] | undefined };
+type WithLabels = { readonly [K in "labels" | "matched" | "cited" | "undone"]: Times[K] | undefined };
 type Shown = Occurrence & WithLabels;
 /** The times a duty falls due, those past and those to come, each once; and what of them could not be read. */
 function timesOf({ readings }: DueView): Reading<{
@@ -537,7 +563,7 @@ function timesOf({ readings }: DueView): Reading<{
   /** The acts whose amount lies outside the limits that the duty states. */
   readonly outside: readonly (EventOutside & WithLabels)[];
   /** What was recorded of days that turned out to set off nothing. */
-  readonly notOwed: Occurrences["notOwed"];
+  readonly notOwed: readonly (Occurrences["notOwed"][number] & WithLabels)[];
   /** What went of what sets, moves or meets any of them. */
   readonly removed: readonly RemovedFrom[];
   /** Those that went with an event of which something was withdrawn. */
@@ -554,14 +580,17 @@ function timesOf({ readings }: DueView): Reading<{
     every.filter(({ key }, nth) => every.findIndex((one) => one.key === key) === nth);
   const labeled = <T>(of: (times: Times) => readonly T[]): readonly (T & WithLabels)[] =>
     both.flatMap((times) =>
-      of(times).map((one) => ({ ...one, labels: times.labels, matched: times.matched, cited: times.cited })),
+      of(times).map((one) => ({
+        ...one,
+        ...{ labels: times.labels, matched: times.matched, cited: times.cited, undone: times.undone },
+      })),
     );
   return {
     is: "read",
     value: {
       all: once([...labeled(({ occurrences }) => occurrences), ...labeled(({ undated }) => undated)]),
       outside: once(labeled(({ outside }) => outside)),
-      notOwed: once(both.flatMap((one) => one.notOwed)),
+      notOwed: once(labeled(({ notOwed }) => notOwed)),
       removed: both.flatMap((one) => one.removed),
       withdrawn: once(both.flatMap((one) => one.withdrawn ?? [])),
       untold:
@@ -617,7 +646,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
           : left.length > 0
             ? outsideOn(left)
             : none.length > 0
-              ? notOwedTold(none)
+              ? together(notOwedTold(none), undoneSaid(none[0]?.undone, null))
               : went !== undefined
                 ? wentDate(went)
                 : // One withdrawn before its day has none, and the page says above that it was.
@@ -1000,6 +1029,8 @@ export const dueDate: Screen<Reads, Memory> = {
     numbers: {},
     ...NO_LIMITS,
     ...NO_MEETING,
+    ...NO_TABLING,
+    tabled: 0,
     metMade: 0,
     again: 0,
     limitMade: 0,
@@ -1026,6 +1057,7 @@ export const dueDate: Screen<Reads, Memory> = {
       ...(asked !== null && { worked: look(OPS.proposeDeadline, { ask: asked }) }),
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...askLimits(memory),
+      ...(memory.isTabling && { projects: look(OPS.ownProjects, {}) }),
       facts: look(OPS.factsDue, { after: null, limit: FACTS }),
     };
   },
@@ -1072,7 +1104,8 @@ export const dueDate: Screen<Reads, Memory> = {
                     // One form stands open at a time, so opening this one closes the other.
                     {
                       ...view,
-                      remember: (some) => view.remember({ ...NONE_QUOTED, isQuoting: false, ...NO_MEETING, ...some }),
+                      remember: (some) =>
+                        view.remember({ ...NONE_QUOTED, isQuoting: false, ...NO_MEETING, ...NO_TABLING, ...some }),
                     },
                     held.given,
                     (limit) => limitOf(view, limit),
@@ -1083,7 +1116,15 @@ export const dueDate: Screen<Reads, Memory> = {
                     note("screen.due-date.power"),
                     layout("links", link(powerAt(subject), withIcon("standard", said("screen.due-date.to-power")))),
                   )
-                : ofDuty(view, subject, within),
+                : together(
+                    standsBy(),
+                    ofDuty(view, subject, within),
+                    held === null || within !== null
+                      ? null
+                      : tablingActs(view, held.given, (isTabling) =>
+                          view.remember({ ...ALL_SHUT, isTabling, tabled: view.memory.tabled + 1 }),
+                        ),
+                  ),
               held !== null
                 ? isPower
                   ? null

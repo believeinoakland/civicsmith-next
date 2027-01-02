@@ -4,8 +4,8 @@ import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
 
 const { flag, list, orNull, record, text, whole, word } = shapes;
 
-const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
-const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
+const after = orNull(text("`next` of the page before; null for the first page."));
+const limit = (most: number) => whole("The most to answer.", { least: 1, most });
 const day = (description: string) => text(`A day, as YYYY-MM-DD. ${description}.`);
 
 const norm = text("The norm's id.");
@@ -16,10 +16,10 @@ const path = orNull(text("The portion's path; null for the whole norm."));
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   norms_in: {
     purpose:
-      "List the norms held, by kind, instrument, portion or citation, or only those in force on a date. `removed`, on a norm or a bound of its period, names a document from which something read there was removed, and the day: say so. Where `targetInText` is false, the figure of its target wasn't found in the passage cited for it: say that it is its declarer's word.",
+      "List the norms held, by kind, instrument, portion or citation, or only those in force on a date. `removed`, on a norm or a bound of its period, names a document from which something read there was removed, and the day: say so. `targetInText` is as `read_norm` has it, and is told as there.",
     args: record("Which norms.", {
-      kind: orNull(text("The kind of norm, such as statute, policy or court; null for every kind.")),
-      instrument: orNull(text("The key of the instrument they are versions of; null for every one.")),
+      kind: orNull(text("Their kind, such as statute, policy or court; null for any.")),
+      instrument: orNull(text("The key of the instrument they are versions of; null for any.")),
       path: orNull(text("The path of a portion they hold; null for any.")),
       citation: orNull(text("Text their citation holds; null for any.")),
       at: orNull(day("Only those in force on this date; null for all")),

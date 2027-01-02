@@ -13,7 +13,7 @@ import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, Standin
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse, type OfNow } from "./citations.ts";
 import { oneOf, parseStateStanding } from "./declare.ts";
-import { boundOf, factRow, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
+import { actsTold, boundOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { hypothesisFence, type Judging, refused } from "./judge.ts";
 import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -130,9 +130,11 @@ function standingHeld(row: Row): FactStanding | null {
   };
 }
 
-/** Everything members said of a fact's standing, oldest first. */
-const saidRows = (state: MoneyState, fact: string): readonly Row[] =>
-  state.rows(sql`SELECT * FROM ${STANDING_SAID} WHERE fact = ${fact} ORDER BY seq`);
+/** Everything members said of a fact's standing that the call is told of, by when it was said (`actsTold`), oldest first. */
+function saidRows(state: MoneyState, ctx: CallContext, row: Row): readonly Row[] {
+  const said = state.rows(sql`SELECT * FROM ${STANDING_SAID} WHERE fact = ${text(row.id)} ORDER BY seq`);
+  return actsTold(state, ctx, row, said);
+}
 
 /** Whether a fact's own source is a row of a table, so that its standing may stand in that row. */
 const isRow = (row: Row): boolean => row.source_fact === null && row.sight_table !== null;
@@ -155,7 +157,7 @@ const saidIn = (rows: readonly Row[]): readonly Said[] =>
 /** What is said of a fact's standing, in the order in which each holds before the next: what members said, the latest
  *  first; what it was recorded with; and what its table says of its data as a whole. */
 function* standings(state: MoneyState, ctx: CallContext, row: Row): Iterable<Said> {
-  yield* saidIn([...[...saidRows(state, text(row.id))].reverse(), row]);
+  yield* saidIn([...[...saidRows(state, ctx, row)].reverse(), row]);
   const standing = ofTable(state, ctx, row);
   if (standing !== null) yield { place: -1, standing, at: null };
 }
@@ -191,7 +193,7 @@ export function standingRemoved(state: MoneyState, ctx: CallContext, row: Row): 
   if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const stands = state.standing();
   const gone: Read[] = [];
-  for (const one of saidIn([...[...saidRows(state, text(row.id))].reverse(), row])) {
+  for (const one of saidIn([...[...saidRows(state, ctx, row)].reverse(), row])) {
     const document = standingDocument(one.standing);
     if (isSeen(state, ctx, stands, one)) return saidRemoved(state, ctx, row, gone);
     if (document !== null && one.at !== null && !isStanding(stands, one)) gone.push({ document, at: one.at });
@@ -217,9 +219,9 @@ export const standingsPlaced: typeof C.standingsPlaced = (money, ctx, fact) => {
 };
 
 /** What members said of a fact's standing since it was recorded, oldest first, as far as the call may see it. */
-export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string): readonly StandingSaid[] {
+export function standingsSaid(state: MoneyState, ctx: CallContext, fact: Row): readonly StandingSaid[] {
   const stands = state.standing();
-  return saidRows(state, fact)
+  return saidRows(state, ctx, fact)
     .map((row) => ({
       place: Number(row.seq),
       standing: standingHeld(row) as FactStanding,
@@ -229,10 +231,7 @@ export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string)
     .filter((one) => isSeen(state, ctx, stands, one))
     .map((one) => ({
       ...{ by: one.by, at: one.at },
-      standing: standingTold(state, ctx, one.standing, () => {
-        const row = factRow(state, fact);
-        return row === null || isUnquoted(state, ctx, row);
-      }),
+      standing: standingTold(state, ctx, one.standing, () => isUnquoted(state, ctx, fact)),
     }));
 }
 
@@ -247,7 +246,7 @@ export function standingDocuments(
   unseen: (document: string) => boolean,
 ): readonly string[] {
   const stands = state.standing();
-  const own = saidIn([...saidRows(state, text(row.id)), row])
+  const own = saidIn([...saidRows(state, whole, row), row])
     .filter((one) => isStanding(stands, one))
     .map(({ standing }) => standingDocument(standing));
   const table = own.every((document) => document !== null && unseen(document)) ? ofTable(state, whole, row) : null;

@@ -25,7 +25,9 @@ export const people: AnyScreen = defineScreen(peopleImpl);
  *  and whether another record is the same person; with the acts that add to these, withdraw one, or remove one where the
  *  law requires it; and what was removed so, by its kind and its ground, never by what it said. Of an office it says where
  *  it came from; and of an office or a body, its powers and what is asked of it, each entered there by what a rule
- *  says; nobody is asked whether it was done. It opens what a view names as an `entity`. */
+ *  says; nobody is asked whether it was done. Of each it has the published numbers, with the passage each was read from or
+ *  that no document that the reader can see is cited for it, and the acts that add one and take one back. It opens what a
+ *  view names as an `entity`. */
 // canon:27322k — Person
 export const person: AnyScreen = defineScreen(personImpl);
 
@@ -44,8 +46,9 @@ export const timeline: AnyScreen = defineScreen(timelineImpl);
  *  duty falls due, and `/app/due-date/<obligation>` lists each; `/app/due-date`, or `/app/due-date/<event>` with the
  *  event it is counted from, works one out as the member asks, and records nothing. A member says there which event
  *  met a duty, of which it says who said so, when and why, and withdraws a duty; whether it was in time is worked out,
- *  and nobody is asked. It lists the holidays, hours and zones that a live due date is counted on and somebody has to
- *  confirm. It opens what a view names as an `obligation`. */
+ *  and nobody is asked. Of a duty that an event sets off they make a table there of the acts of the days they name. It lists the holidays, hours and zones that a live due date is counted on and somebody has to
+ *  confirm. Of one time it tells each event against a rule behind the duty that counts no more, all that the reader could see
+ *  of it having been withdrawn. It opens what a view names as an `obligation`. */
 // canon:43wr4h — How this date was worked out
 export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 
@@ -61,7 +64,8 @@ export const dueDate: AnyScreen = defineScreen(dueDateImpl);
 export const power: AnyScreen = defineScreen(powerImpl);
 
 /** A court case or another proceeding, at `/app/proceeding/<id>`, the id being that of an entity of the kind
- *  `proceeding`: its court, number and neutral label, which are entered there where they aren't yet; its parties by role;
+ *  `proceeding`: its court, number, kind and neutral label, which are entered there where they aren't yet, a kind that the
+ *  team's places don't list as just that; its parties by role;
  *  the registers followed for it; its dates beside what the team did; its decisions; and what these, or a report,
  *  require of whom by when. `/app/proceeding` lists every one entered, and enters another. */
 // canon:ss9p66 — Proceeding
@@ -73,8 +77,9 @@ export const proceeding: AnyScreen = defineScreen(proceedingImpl);
  *  Beneath stands each figure that was proposed for the trail and set aside, for a member to include all the same.
  *  What a source doesn't state is said to be undetermined, with what would help, and nothing is ever added up. The id of
  *  one figure opens that one; of somebody or something the record follows, every figure of theirs, and of a contract also
- *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail. It opens
- *  what a view names as `money` (a figure) or a `money_set`. */
+ *  what was committed against what was paid; of a project, the trails begun in it. `/app/money` begins a trail, and says who
+ *  will read it. One of a project that the reader hasn't joined is read with no act in it. It opens what a view names as
+ *  `money` (a figure) or a `money_set`. */
 // canon:ctghwy — Money trail
 export const moneyTrail: AnyScreen = defineScreen(moneyTrailImpl);
 
@@ -92,7 +97,7 @@ export const standard: AnyScreen = defineScreen(standardImpl);
 /** A figure worked out, at `/app/calculation/<id>`: what it came to and out of how many, each step of how, what went in
  *  and how good each is, and what could not be counted, told apart. A member has one worked out from a table's rows, from
  *  the figures of a trail or from what another was worked out from, and accepts it; hands in a spreadsheet of their own,
- *  ties its cells to the record, has it worked out again and accepts it, whatever that finds; and spot-checks a count, by
+ *  reads which cells its results stand in, with the values that the file holds, ties its cells to the record, has it worked out again and accepts it, whatever that finds; and spot-checks a count, by
  *  a random sample anybody can draw again and what members saw. `/app/calculation/table-<key>` is a table read in, with
  *  the samples drawn from its rows, `/app/calculation/draw-<key>` a sample, with each thing drawn and every visit to it,
  *  and `/app/calculation/<id of a money trail>` works out a total of its figures and lists what was worked out from any
@@ -101,6 +106,9 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  is or changed, or to set aside, and at the foot what was set aside, for them to take up all the same. It opens what a
  *  view names as a `calculation`. The page of a table of what an office did says what it is of and what it leaves out and
  *  offers no sample of its acts, and there the member compares its acts; a comparison shows which acts count and which don't, and why,
- *  before what it came to. */
+ *  before what it came to. That of a table of the acts that one duty covers says how the duty stood to each, as its maker
+ *  could see it at the minute that it names, offers to make it again as of now, and has no comparison; of a prohibition's it
+ *  says only what it is. What is worked out from a trail, a comparison or another calculation of a project is made in that
+ *  project by whoever has joined it, and in none by anybody else; and who will read a calculation is said before it is made. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);

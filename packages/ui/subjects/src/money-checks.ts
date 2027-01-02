@@ -29,7 +29,6 @@ import {
 } from "@civicsmith/ui-shell";
 import { overSaid } from "./calculation-figures.ts";
 import {
-  amountDoubt,
   amountOf,
   type Called,
   type ChecksAt,
@@ -124,7 +123,7 @@ function waiting(waits: readonly WaitsOn[], { at, known, chosen, choose }: Choos
               key: `${at}-${fact}`,
               mark: withIcon("money"),
               words: strong(link(moneyAt(fact), called(amountOf({ figure })))),
-              beneath: [standingBrief(standing), sourceOf(known, fact), orderSaid(of, one.states), amountDoubt(of)],
+              beneath: [standingBrief(standing), sourceOf(known, fact), orderSaid(of, one.states), ...doubtsOf(of)],
               end: press({
                 key: "count",
                 label: "screen.money.count-this",

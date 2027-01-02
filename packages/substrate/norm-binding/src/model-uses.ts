@@ -5,8 +5,8 @@ import { proposedShape } from "@civicsmith/kernel-work";
 
 const { either, json, list, orNull, record, text, whole, word } = shapes;
 
-const after = orNull(text("The position the page before answered as `next`, or null for the first page."));
-const limit = (most: number) => whole("How many to answer at most.", { least: 1, most });
+const after = orNull(text("`next` of the page before; null for the first page."));
+const limit = (most: number) => whole("The most to answer.", { least: 1, most });
 const day = (description: string) => text(`A day, as YYYY-MM-DD. ${description}.`);
 const passage = (description: string) =>
   record(description, {
@@ -23,12 +23,12 @@ const why = text("Why it is proposed.");
 export const modelUses = (forces: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_norm: {
     purpose:
-      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. In `whom`, `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. In an adoption and an imposition, `takes` says how much of the norm it takes in: the whole, one part, or, with a null path, a part that isn't recorded. `overrides` are what another policy displaces of it, each a portion, and until when. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so. Where `targetInText` is false, the figure of the norm's target wasn't found in the passage cited for it: say that it is the declarer's word.",
+      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. In `whom`, `reliances` are offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or doesn't. `takes`, of an adoption or an imposition, says how much of the norm it takes in: the whole, one part, or, with a null path, a part that isn't recorded. `overrides` are the portions of it that another policy displaces, and until when. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so. Where `targetInText` is false, its target's figure wasn't found in the passage cited for it: say that it is its declarer's word; where null, that it couldn't be told whether it is there.",
     args: record("The norm.", { norm }),
   },
   norm_binds_at: {
     purpose:
-      "Find whether a norm, the whole of it, bound a body on a date. Where only a part of it was taken in, or how much isn't recorded, the answer is undetermined: never say then that the body has to follow it, or didn't. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left. `undone` names later events that had reversed or amended what an adoption, a norm or a law rests on, and when they were withdrawn as recorded by mistake: say that they count no more.",
+      "Find whether a norm, the whole of it, bound a body on a date. Where only a part was taken in, or how much isn't recorded, the answer is undetermined: never say then that the body has to follow it, or didn't. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left. `undone` names later events that had reversed or amended what an adoption, a norm or a law rests on, and when they were withdrawn as recorded by mistake: say that they count no more.",
     args: record("The norm, the body and the date.", {
       norm,
       body: text("The body's entity id."),

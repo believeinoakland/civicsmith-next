@@ -462,7 +462,8 @@ export type DueRead = AsJson<DueDate>;
  *  it from a schedule. *
  *  Once two events were joined, what was matched to the occurrence of either counts for that of the one that stands: the
  *  latest governs, of those that the call may see. A match is read by whoever sees, or saw, a paper that its events
- *  had as it was made; one added later opens none made before, and a joining neither. A match taken back takes with it what it
+ *  had as it was made; one added later opens none made before, and a joining neither. One by a payment is read by whoever
+ *  could read each of its figures as it was made (`factSeenSince` of `substrate/money`). A match taken back takes with it what it
  *  had corrected: of its own event, and since they were joined of either. Parted again, each has its own.
  */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it

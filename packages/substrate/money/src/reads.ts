@@ -159,7 +159,7 @@ export async function readFactRun(
     adjustments,
     states: new Figures(state, ctx, [id]).held(id),
     mayBeOne: mayBeOneOfAll(state, ctx, row),
-    standings: standingsSaid(state, ctx, id),
+    standings: standingsSaid(state, ctx, row),
     ties: tiesOf(state, ctx, id),
     removed: besideRemoved(state, ctx, row),
   });

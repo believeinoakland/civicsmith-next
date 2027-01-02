@@ -6,6 +6,7 @@ import {
   approveText,
   type BeforeApproving,
   beforePreparing,
+  type ListPlace,
   type ListSaid,
   type OutgoingShown,
   prepareText,
@@ -60,7 +61,11 @@ export async function staying(w: World, text: string, who: Who = "ann") {
 /** Each detail that an approver is asked about, left in. */
 export const leaving = async (w: World, text: string, who: Who = "ann") =>
   (await approving(w, text, who)).details.map(({ words: told, document }) => ({ words: told, document, stays: true }));
-type Nobody = readonly { readonly document: string; readonly says: ListSaid; readonly why: Reason }[];
+type Nobody = readonly {
+  readonly document: string;
+  readonly says: ListSaid | { readonly publicAt: ListPlace<string, string> };
+  readonly why: Reason;
+}[];
 export async function approve(w: World, text: string, who: Who = "ann", listsNobody: Nobody = []) {
   const stays = await staying(w, text, who);
   const details = await leaving(w, text, who);

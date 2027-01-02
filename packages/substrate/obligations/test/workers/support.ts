@@ -19,6 +19,7 @@ import {
   declareIdKind,
   type Heading,
   type Id,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
@@ -367,6 +368,8 @@ export type Fakes = {
   readonly tables: Map<string, CitedPassage>;
   /** The project outside which the binding of a table is answered to nobody, by the table's key. */
   readonly boundIn: Map<string, Id<string>>;
+  /** Since when a call could read a table, by what it sees, by the table's key; before all else of any other. */
+  readonly readSince: Map<string, (sight: Sight) => Instant>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
   /** What the passage reader answers of a document's passages; `true` where none is given. */
@@ -574,6 +577,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       traverse,
       jurisdiction: () => current,
       fiscalYear: () => null,
+      // No set here names a project.
+      position: () => null,
+      fence: () => "fenced",
       clock,
     }),
   );
@@ -581,12 +587,14 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   // Every binding is one Ann adopted, and names no document its table is from but where a case says one.
   const tables: Fakes["tables"] = new Map();
   const boundIn: Fakes["boundIn"] = new Map();
+  const readSince: Fakes["readSince"] = new Map();
   value(
     registerBindingResolver(money, ({ sight }, table, binding) => {
       const within = boundIn.get(table);
       if (within !== undefined && sight.projects !== "all" && !sight.projects.includes(within))
         return { ok: false, code: "binding_unknown" as ForeignCode };
-      const by = { adoptedBy: actor("ann"), at: "2026-01-01T00:00:00.000Z" as never };
+      const at = readSince.get(table)?.(sight) ?? ("2026-01-01T00:00:00.000Z" as Instant);
+      const by = { adoptedBy: actor("ann"), at };
       const passage = tables.get(table);
       return { ok: true, value: { binding, table, ...(passage && { passage }), ...by } };
     }),
@@ -677,6 +685,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     again: () => undefined,
     tables,
     boundIn,
+    readSince,
     withheldFrom: new Set(),
     notInUse,
     holds,

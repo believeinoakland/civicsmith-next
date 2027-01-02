@@ -261,7 +261,7 @@ export const captureAddress: typeof C.captureAddress = act("capture_address", PA
 export const askForCapture: typeof C.askForCapture = act("ask_for_capture", PARSE.askForCapture, true);
 export const requestCapture: typeof C.requestCapture = propose("request_capture", PARSE.requestCapture, {
   purpose:
-    "Asks the system to capture a public address you found word for word in what was fetched in this run or in a document you read, or one made from such an address by changing only a date or a short number. The system fetches it; read what came of it with capture_requests. Where the team already holds the same data in a later or more final state, nothing is asked for and you are told which document has it: tell your member, who may bring the other in with a reason.",
+    "Asks the system to capture a public address you found word for word in what this run fetched or a document you read, or one that differs from such an address only in a date or a short number. The system fetches it; read what came of it with capture_requests. Where the team holds the same data in a later or more final state, nothing is asked for and you are told which document has it: tell your member, who may bring the other in with a reason.",
   args: shapes.record("What to capture.", {
     address: shapes.text("The address, as you found it."),
     words: shapes.orNull(

@@ -486,8 +486,7 @@ export type Terms = {
   readonly figures: FiguresChosen | null;
 };
 
-/** Terms as an act is given them: what is left out of `figures`, or is `null` there, is not chosen, and holds as
- *  `FiguresChosen` says of nothing chosen. */
+/** Terms as an act is given them: what is left out of `figures`, or is `null` there, isn't chosen (`FiguresChosen`). */
 export type TermsGiven = Omit<Terms, "figures"> & {
   readonly figures?: { readonly [Part in keyof FiguresChosen]?: FiguresChosen[Part] | null } | null;
 };
@@ -575,13 +574,12 @@ export type Results = {
  *  bind it, or stand for it, on some day before (`not_throughout`), or that isn't known. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export type LimitUndetermined = "displacement_undetermined" | "not_throughout";
-/** Whether a target was met, for a calculation of kind target: where the target binds the body measured all through the
- *  period, met, not met or undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the
- *  body; where its binding is undetermined, or whether its norm stood for the body as a limit, the comparison with the
- *  reason. Nothing shows in which portion of the norm the target stands, so where only a part was taken in, or a part was
- *  changed, displaced or repealed, that is undetermined. It is seen only by who sees each document by which the body is
- *  bound, or isn't, by which the limit stood, or by which either can't be told. Whether the measure's definition differs
- *  from the target's own is said beside it, never judged equal. */
+/** Of a calculation of kind target: where the target binds the body measured all through the period, met, not met or
+ *  undetermined; where it is a benchmark, only the comparison, labeled "not binding on" the body; where its binding is
+ *  undetermined, or whether its norm stood for the body as a limit, the comparison with the reason. Nothing shows in which
+ *  portion of the norm the target stands, so where only a part was taken in, changed, displaced or repealed, that is
+ *  undetermined. Only who sees each document by which the body is bound or isn't, the limit stood, or either can't be
+ *  told, sees it. Whether the measure's definition differs from the target's own is said beside it, never judged equal. */
 // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
 // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
 // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
@@ -660,11 +658,14 @@ export type TypedInText = { readonly amount: boolean | null; readonly period?: b
  *
  *  `inText` tells of each figure typed into it, by its input's name, as `threshold`, or by the id of a workbook's standing
  *  tie; absent where there is none. `countsUnfound` says that a figure that its result counts,
- *  itself or by one beneath it, a money fact's too, wasn't found as entered: the result is then no fact that the record shows.
+ *  itself or by one beneath it, a money fact's or a norm's limit too, wasn't found as entered: the result is then no fact that the record shows.
  *
- *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
- *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
- *  of the figures its inputs name, and of their tables' editions (`figuresRemoved`). It may so rest on what is left.
+ *  `targetInText`, of a norm's limit, is `Norm`'s where not `true`: whether the target was met isn't known then, whatever
+ *  `target` says.
+ *
+ *  Beside these, as told to this call now, what went with a document or its file: of whether a threshold's norm was in
+ *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing
+ *  and states of the figures its inputs name, and their tables' editions (`figuresRemoved`).
  *
  *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -690,6 +691,7 @@ export type Calculation = {
   readonly results: Results;
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
+  readonly targetInText?: false | null;
   readonly targetRemoved?: readonly RemovedNote[];
   readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
@@ -781,8 +783,7 @@ type ComputeRefused =
   | HypothesisCited
   | HypothesesUnreadable;
 
-/** What `createCalculation` and `trialEvaluation` take as `unknown`. As `WorkbookGiven`, it only names what is taken:
- *  the act still judges what it is given. */
+/** What `createCalculation` and `trialEvaluation` take as `unknown`, and judge all the same, as `WorkbookGiven`. */
 export type CalculationGiven = Pick<Calculation, "period" | "recipe" | "threshold" | "evidenceOf"> & {
   readonly terms: TermsGiven;
   readonly inputs: readonly Pick<Input, "name" | "ref">[];
@@ -825,19 +826,19 @@ export const createCalculation: Op<
   "authored"
 > = core.createCalculation;
 
-/** What a trial evaluation answers: what creation would store, and what went as `Calculation` tells it. */
+/** What a trial evaluation answers: what creation would store, and the rest as `Calculation` tells it. */
 export type Trial = {
   readonly results: Results;
   readonly target: TargetReading | null;
+  readonly targetInText?: false | null;
   readonly targetRemoved?: readonly RemovedNote[];
   readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };
 
-/** Takes what `createCalculation` takes but the note, the evidence and the focus, and answers what creation would
- *  store, writing nothing. Over a table kept from the call it is refused as `not_a_session` (rule: what is kept inside
- *  the team). */
+/** Takes what `createCalculation` takes but the note, the evidence and the focus, and writes nothing. Over a table kept
+ *  from the call it is refused as `not_a_session` (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
 export const trialEvaluation: Op<
@@ -1338,7 +1339,8 @@ export type SecondCheck = {
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
  *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included.
  *
- *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
+ *  `results` are the cells its results stand in, as the file holds them (`WorkbookForCase`), `null` where kept from the
+ *  call; `membersOnly` says that something is left out (rule: what is kept inside the team). */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1353,6 +1355,7 @@ export type Workbook = {
   readonly lint: readonly LintFinding[];
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
+  readonly results: WorkbookForCase["results"] | null;
   readonly grade: GradeFacts;
   readonly membersOnly?: true;
 };
@@ -1546,12 +1549,16 @@ export const sheetHeldAs: (
 ) => Promise<Outcome<string | null, WorkbookUnknown>> = above.sheetHeldAs;
 
 /** What a package above has done here as a member takes up what it holds proposed. What it makes: a calculation of a
- *  recipe, under that note on its method, with no threshold, evidence or focus; or a note against a finding of lint.
+ *  recipe, under that note on its method, with no threshold or evidence, made in `project` where the caller takes part in it; or a note against a finding of lint.
  *  `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks it as taken up,
  *  given the transaction and the calculation made, `null` for a note. */
 export type AnalysisTaking<C extends string> = {
   readonly makes:
-    | { readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>; readonly methodNote: string }
+    | {
+        readonly recipe: Readonly<Record<keyof RecipeFor, unknown>>;
+        readonly methodNote: string;
+        readonly project: Id<string> | null;
+      }
     | {
         readonly noted: {
           readonly calculation: string;

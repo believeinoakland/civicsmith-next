@@ -121,7 +121,7 @@ Opens `kernel/store`, `members`, `record`, `provenance`; `substrate/judgments`, 
 
 ### P2. Letters, lawyers and holds (Port)
 
-**Built with its landing** ([`p2-letters-holds.md`](p2-letters-holds.md)). Left open of it: `ng6mjddhk` (the headings of tables, with B2), `ncxmcpcwh`, `n5q042jw6` (a photo's size before its first mark) and `ne7rw81b2`.
+**Built with its landing** ([`p2-letters-holds.md`](p2-letters-holds.md)). Left open of it: `n2mks89sz` (a list in a file that came out of an exhibit), `ncxmcpcwh`, `n5q042jw6` (a photo's size before its first mark) and `ne7rw81b2`.
 
 Opens `slice/litigation-holds` with one new package, `filings`, `counsel-packets`, `breach-effects`, `plans`, `plan-replies`, `steps`, `citing`, the seven of `nsnxvxy2k` but for `contradiction`, and for their comments `looks`, `understanding`, `aspirations`, `import-arrivals`, `register-imports`; `intake/inbox`, `sources`; `ui/action`, `matter`, `document`; `app/plane`.
 
@@ -129,7 +129,7 @@ Opens `slice/litigation-holds` with one new package, `filings`, `counsel-packets
 |---|---|---|
 | `n5bm7znf6` `nhhs976q8` `njb2cmjg2` | Two members take a hold's locked copies out for a lawyer ([1363](../../../../harvest/rulings/1363.md), [1366](../../../../harvest/rulings/1366.md), [1371](../../../../harvest/rulings/1371.md)). 1,450 lines. Before a team's first real hold | `litigation-holds`: yes |
 | `nt8h26t51` `n8r27qm4s` `ngpwsg44a` | Its screen, its words, its wiring | no |
-| `ng6mjddhk` `nrg1m2dr1` | A list by race and the like goes out whole as a letter's exhibit; a small count in a packet's own words. Before any real team's papers | `filings`, `counsel-packets`: yes |
+| `nrg1m2dr1` | A small count in a packet's own words. Before any real team's papers | `counsel-packets`: yes |
 | `np7aqkctv` | A paper counts as an office's own by words that don't name it. Needs B1 | `breach-effects`: yes |
 | `n3qy51qfs` | A letter's sentences are checked three times over | no |
 | `nsnxvxy2k` | Seven packages don't ask whether a thing bears on a dispute. That of `contradiction` goes with P1 | no |

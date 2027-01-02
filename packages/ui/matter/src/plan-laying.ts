@@ -241,6 +241,8 @@ function dutyChosen(
                   .filter(({ key, state: stands }) => String(key) !== String(time) && stands !== "discharged")
                   .map((time) => ({ value: String(time.key), words: timeSaid(time) })),
               ),
+              // Always, and in the same words: said only where something is hidden, it would tell that something is.
+              small(said("screen.subject.stands-by")),
               unread.length === 0 ? null : small(said("screen.plan.duty-times-unread")),
             ),
           ),

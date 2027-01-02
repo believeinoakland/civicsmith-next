@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, expungedAt, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { countedThrough } from "@civicsmith/substrate-datasets";
+import { countedCould, countedThrough } from "@civicsmith/substrate-datasets";
 import { factsOutside, MONEY_FACT_ID } from "@civicsmith/substrate-money";
 import { dutiesOutside, OBLIGATION_ID } from "@civicsmith/substrate-obligations";
 import {
@@ -20,6 +20,7 @@ import {
 import { CALCULATION_ID } from "./declare.ts";
 import { behindCalculation } from "./documents.ts";
 import { goneBefore } from "./noted.ts";
+import { Once } from "./once.ts";
 import { json, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, runIn } from "./state.ts";
 import { BEHIND, CALC_INPUT, CALCULATION } from "./tables.ts";
@@ -66,6 +67,7 @@ const namesOf = (state: AnalysisState, holder: string): readonly string[] =>
 export class Beneath {
   readonly #state: AnalysisState;
   readonly #under = new Map<string, ReadonlySet<string>>();
+  readonly #beneath = new Map<string, readonly string[]>();
   readonly #isGone = new Map<string, boolean>();
   /** The projects in which any table, set or draw that was gone through was made. */
   readonly projects = new Set<string>();
@@ -89,16 +91,17 @@ export class Beneath {
   under(holder: string): ReadonlySet<string> {
     const known = this.#under.get(holder);
     if (known !== undefined) return known;
-    const found = new Set<string>();
+    const found = this.behind(this.#named(holder));
     this.#under.set(holder, found);
-    for (const name of [...namesOf(this.#state, holder), ...this.#above(holder)])
-      for (const one of this.#at(name)) found.add(one);
     return found;
   }
 
   /** The same behind some names. */
   behind(names: readonly string[]): ReadonlySet<string> {
-    return new Set(names.flatMap((name) => [...this.#at(name)]));
+    const all = new Set(names);
+    // A set goes on over what is added to it as it is gone through, so that one which rests on itself is gone through once.
+    for (const name of all) for (const one of this.#at(name)) all.add(one);
+    return new Set([...all].filter((name) => shaKey(name) === null));
   }
 
   /** Whether anything is noted of an id, here or above. */
@@ -106,22 +109,25 @@ export class Beneath {
     return this.#noted.has(id) || this.#above(id).length > 0;
   }
 
-  #at(name: string): Iterable<string> {
-    if (isCalculation(name)) return [name, ...this.under(name)];
-    const key = shaKey(name);
-    if (key === null) return this.isNoted(name) ? [name, ...this.under(name)] : [name];
-    const known = this.#under.get(name);
+  #named(holder: string): readonly string[] {
+    return [...namesOf(this.#state, holder), ...this.#above(holder)];
+  }
+
+  /** What a name itself names, one step down. */
+  #at(name: string): readonly string[] {
+    const known = this.#beneath.get(name);
     if (known !== undefined) return known;
-    const found = new Set<string>();
-    this.#under.set(name, found);
-    for (const { project, ids, stated } of countedThrough(
-      this.#state.datasets,
-      key as Parameters<typeof countedThrough>[1],
-    ).flat()) {
-      if (project !== null) this.projects.add(project);
-      for (const id of [...ids, ...stated.flat(2)]) for (const one of this.#at(id)) found.add(one);
-    }
+    const key = shaKey(name);
+    const found =
+      key !== null ? this.#through(key) : isCalculation(name) || this.isNoted(name) ? this.#named(name) : [];
+    this.#beneath.set(name, found);
     return found;
+  }
+
+  #through(key: string): readonly string[] {
+    const ways = countedThrough(this.#state.datasets, key as Parameters<typeof countedThrough>[1]).flat();
+    for (const { project } of ways) if (project !== null) this.projects.add(project);
+    return [...new Set(ways.flatMap(({ ids, stated }) => [...ids, ...stated.flat(2)]))];
   }
 
   /** Of what stands behind something, the ids of another package's rows that a call which sees everything is answered no
@@ -212,33 +218,22 @@ export function readAmong(
 /** Whether the call may be told that a calculation went: one that could see all that stood behind it, each table by any
  *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
  *  was limited to, one that stays, though its file gave way, by who sees it, and an id that went with either by those
- *  that it went with; and till the pass that notes that, by the documents it was read in. */
+ *  that it went with; and till the pass that notes that, by the documents it was read in. One that counts a table which
+ *  rests on it too is judged by all else, as it was seen while it stood (`Asking` of `substrate/datasets`); and a table that
+ *  is told to whoever doesn't see something, or to whom a duty stood so, by that too (`countedCould`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure
 export function couldSee(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
-  const known = new Map<string, boolean>();
-  const could = (name: string): boolean => {
-    const held = known.get(name);
-    if (held !== undefined) return held;
-    known.set(name, false);
-    const answer = isCalculation(name) ? computed(name) : shaKey(name) === null ? named(name) : counted(name);
-    known.set(name, answer);
-    return answer;
-  };
+  const known = new Once<boolean>(true);
+  const could = (name: string): boolean =>
+    known.of(name, () => (isCalculation(name) ? computed(name) : shaKey(name) === null ? named(name) : counted(name)));
   const computed = (id: string): boolean => {
     const [row] = state.rows(sql`SELECT focus FROM ${CALCULATION} WHERE id = ${id}`);
     return row !== undefined && state.open(ctx, row.focus) && namesOf(state, id).every(could);
   };
   const counted = (key: string): boolean =>
-    countedThrough(state.datasets, key as Parameters<typeof countedThrough>[1]).every((ways) =>
-      ways.some(
-        ({ project, ids, stated }) =>
-          state.open(ctx, project) &&
-          ids.every(could) &&
-          stated.every((statements) => statements.some((one) => one.every(could))),
-      ),
-    );
+    countedCould(state.datasets, ctx, key as Parameters<typeof countedCould>[2], could);
   // Asked of few, and it judges for the call each document that ever went.
   let read: ReturnType<typeof readInLetters> | null = null;
   const named = (id: string): boolean => {

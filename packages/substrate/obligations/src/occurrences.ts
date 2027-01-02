@@ -60,7 +60,7 @@ import type {
 import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
-import { allIdsOf, asStands, isLost, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
+import { allIdsOf, asStands, factWasSeen, isLost, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -604,7 +604,7 @@ function paymentDate(
 }
 
 /** What a match names, but for an exception, which every sight sees; with when it was made, where that is known. */
-type Named = Pick<Match, "event" | "payment"> & { readonly at?: string };
+type Named = Pick<Match, "event" | "payment"> & { readonly at?: Instant };
 
 /** The date a match meets its occurrence on: its event's, or its payment's, whose facts may be read by another sight
  *  (`by`) than what dates them. */
@@ -619,7 +619,7 @@ export function matchDate(state: ObligationsState, ctx: CallContext, match: Name
 }
 
 /** Whether the call may see what a match names: its event, by a paper that it had when the match was made, or every money
- *  fact it pays with. An event of which what the call saw was withdrawn counts, also once another was joined into it
+ *  fact it pays with, each of which it could read then (`factWasSeen`). An event of which what the call saw was withdrawn counts, also once another was joined into it
  *  (`isLost`), so that the match stands until a member puts it right. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function matchSeen(state: ObligationsState, ctx: CallContext, match: Named): boolean {
@@ -629,7 +629,8 @@ export function matchSeen(state: ObligationsState, ctx: CallContext, match: Name
         wasSeen(state, ctx, match.event, match.at ?? null)) ||
       isLost(state, ctx, match)
     );
-  if (match.payment !== null) return match.payment.every((fact) => factOf(state.money, ctx, fact).ok);
+  if (match.payment !== null)
+    return match.payment.every((fact) => factWasSeen(state, ctx, fact, match.at ?? null) === true);
   return true;
 }
 

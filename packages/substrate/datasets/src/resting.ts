@@ -3,6 +3,7 @@
 // with them, and one of theirs and of something besides is lost to whoever sees the rest.
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   goneOutside,
   type KeptOnDocuments,
@@ -15,13 +16,14 @@ import {
 } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { keySeen } from "@civicsmith/substrate-obligations";
 import type { Column, CountedOutside, CountedRef, Datasets, SeenThrough } from "../contract.ts";
 import { declarationsNamed, declarationsOf, usesOf } from "./datasets.ts";
 import { heldList, listOf } from "./lists.ts";
 import { standsBy } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
-import { type Rests, restStands } from "./stated.ts";
+import { isKey, type Rests, restStands, statedByIds, UNSEEN } from "./stated.ts";
 import { DATA_TABLE, DRAW, FROZEN_SET, INGEST, VISIT } from "./tables.ts";
 
 /** How one thing stands, `null` where that can't be told. */
@@ -49,6 +51,8 @@ class Outside {
   readonly #how: (id: Id<string>) => Told;
   readonly #known = new Map<string, Told>();
   readonly #counted = new Map<string, readonly Told[]>();
+  /** How many times a calculation was asked about. */
+  #calculations = 0;
 
   constructor(state: DatasetsState, hidden: HiddenReader, stands: OutsideReader, asked: LimitAsked) {
     this.#state = state;
@@ -56,7 +60,13 @@ class Outside {
     this.#within = asked.within;
     this.#gone = goneOutside(state.record, asked);
     const how = stands(asked);
-    this.#how = (id) => this.#once(id, () => how(id));
+    // A calculation may count the very table that is being worked out. Its own package answers it then, and keeps what it
+    // finds, so neither it nor what was worked out by it is kept here.
+    this.#how = (id) => {
+      if (!id.startsWith("CALC-")) return this.#once(id, () => how(id));
+      this.#calculations += 1;
+      return how(id);
+    };
   }
 
   #once(key: string, work: () => Told): Told {
@@ -82,10 +92,17 @@ class Outside {
 
   /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. By a document that had
    *  gone before (`gone`) nothing goes as another is expunged; where one is to be limited, it is as limited still as it was.
-   *  It is asked of either way, since `substrate/analysis` learns by what is asked which documents a table is seen by. */
+   *  It is asked of either way, since `substrate/analysis` learns by what is asked which documents a table is seen by: so
+   *  what is not to be seen is asked of only where something is to be limited. Whoever lacks it is told still, and so is
+   *  whoever is left outside once it is limited. What a key tells rests on no document. */
   readonly #read =
     (at: Instant, gone: readonly string[] = []) =>
     (id: string): Told => {
+      if (isKey(id)) return "apart";
+      if (id.startsWith(UNSEEN)) {
+        const on = this.#within.length === 0 ? "apart" : this.id(id.slice(UNSEEN.length));
+        return on === null ? null : on === "hidden" || on === "goes" ? "apart" : "hidden";
+      }
       if (gone.includes(id) && expungedAt(this.#state.record, id as Id<string>) !== null) {
         const stands = this.id(id);
         return this.#within.length === 0 ? "apart" : stands;
@@ -148,6 +165,7 @@ class Outside {
   #whole(key: string): readonly Told[] {
     const known = this.#counted.get(key);
     if (known !== undefined) return known;
+    const before = this.#calculations;
     const each = [
       ...declarationsOf(this.#state, key).map((row) => this.declaration(row)),
       ...this.#state
@@ -156,7 +174,7 @@ class Outside {
     ];
     const stands = each.length === 0 ? this.#gone([]) : byAny(each.map(together));
     const on = each.find((one) => together(one) === stands) ?? [stands];
-    this.#counted.set(key, on);
+    if (this.#calculations === before) this.#counted.set(key, on);
     return on;
   }
 
@@ -229,19 +247,21 @@ export const datasetsResting =
     return isUntold ? null : restingOutside(state.record, asked, kept);
   };
 
+/** One way by which something counted is seen, with all that a frozen table of acts rests on. */
+type Way = Omit<SeenThrough, "stated"> & { readonly rests: Rests };
+
 /** What a table, a set or a draw is seen by, as it is held: every declaration and freezing, whether or not its document
  *  is held still. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
-export function countedThrough(datasets: Datasets, key: string): readonly (readonly SeenThrough[])[] {
-  const state = DatasetsState.of(datasets).serve();
-  const way = ({ focus, made_at }: Row, ids: readonly unknown[], stated: Rests = []): SeenThrough => ({
+function waysOf(state: DatasetsState, key: string): readonly (readonly Way[])[] {
+  const way = ({ focus, made_at }: Row, ids: readonly unknown[], rests: Rests = []): Way => ({
     project: focus === null ? null : (text(focus) as Id<string>),
     ids: ids as readonly Id<string>[],
-    stated: stated as SeenThrough["stated"],
+    rests,
     at: text(made_at) as Instant,
   });
-  const whole = (of: string): readonly SeenThrough[] => [
+  const whole = (of: string): readonly Way[] => [
     ...declarationsNamed(state, of).map((row) => {
       if (row.document !== null) return way(row, [row.document]);
       const { events, rests } = usesOf(state, row);
@@ -257,4 +277,36 @@ export function countedThrough(datasets: Datasets, key: string): readonly (reado
     .rows(sql`SELECT testimony, exhibits FROM ${VISIT} WHERE draw = ${key}`)
     .flatMap((row) => [text(row.testimony), ...json<readonly string[]>(row.exhibits)]);
   return [whole(text(draw.frame)), [way(draw, visits)]];
+}
+
+export const countedThrough = (datasets: Datasets, key: string): readonly (readonly SeenThrough[])[] =>
+  waysOf(DatasetsState.of(datasets).serve(), key).map((ways) =>
+    ways.map(({ rests, ...way }) => ({ ...way, stated: statedByIds(rests) as SeenThrough["stated"] })),
+  );
+
+/** Whether the call could see it, each id by what `could` says; what isn't an id as the table itself is shown by it
+ *  (`restSeen`). */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function countedCould(
+  datasets: Datasets,
+  ctx: CallContext,
+  key: string,
+  could: (id: string) => boolean,
+): boolean {
+  const state = DatasetsState.of(datasets).serve();
+  const told = (id: string): boolean =>
+    isKey(id)
+      ? keySeen(state.obligations, ctx, id, could)
+      : id.startsWith(UNSEEN)
+        ? !state.saw(ctx, id.slice(UNSEEN.length))
+        : could(id);
+  return waysOf(state, key).every((ways) =>
+    ways.some(
+      ({ project, ids, rests }) =>
+        state.open(ctx, project) &&
+        ids.every(could) &&
+        rests.every((statements) => statements.some((one) => one.every(told))),
+    ),
+  );
 }

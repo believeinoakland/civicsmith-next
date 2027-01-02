@@ -741,6 +741,8 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, fam
       traverse,
       jurisdiction,
       fiscalYear: () => null,
+      position,
+      fence: (ctx, project) => fence(ctx, project),
       clock,
     }),
   );

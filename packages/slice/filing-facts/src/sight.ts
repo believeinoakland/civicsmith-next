@@ -117,6 +117,17 @@ export function placeRefused(facts: C.FilingFacts | State, ctx: CallContext, act
   // What a published case opened is read, and acted on by nobody it let in.
   return sightOf(state.given.actions, ctx, action.action) === "sees" ? null : ("not_joined" as const);
 }
+/** The same rule for everybody else, who are in no session here: whoever contributes and has joined the project, or of an
+ *  action of none, whoever contributes. */
+export const othersWhoAct: typeof C.othersWhoAct = (sight) => {
+  const { state, ctx, action } = Eyes.of(sight);
+  const { team } = state.given;
+  if (action === null || team === undefined) return null;
+  const { project } = action;
+  return team
+    .members()
+    .filter((one) => one !== ctx.caller && team.contributes(one) && (project === null || team.joined(project, one)));
+};
 const partRefused = (state: State, ctx: CallContext, action: ActionHeld) =>
   state.given.contribute(ctx) ? placeRefused(state, ctx, action) : ("capability_missing" as const);
 /** The eyes of a member who may act on an action's texts, or why they may not, what they can't see being refused as

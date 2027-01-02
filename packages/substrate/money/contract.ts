@@ -22,7 +22,8 @@
 //   holds.
 // - One of them withdrawn: it is no state any more, and the figure stands by those that are left, linked as they were.
 // - An act that names a fact out of the call's sight, as once its document is limited: for that call it was never made.
-//   What the acts that it does see say holds, and nothing tells that there was another.
+//   What the acts that it does see say holds, and nothing tells that there was another. So it is with whatever was done
+//   with a figure of a table's row before the call could read that (`factSeenSince`).
 // - Said to be one, and no longer alike, as when a fiscal year is stated otherwise: the act links them no more, until
 //   they are alike again.
 //
@@ -47,6 +48,13 @@
 // call, the grade of a side is the strongest mention's that isn't kept, undetermined where there is none, whether or
 // not a kept one names the entity.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+//
+// Rule: a set of a project. A trail or attribution that names a project is answered, listed and counted, with what is
+// proposed for it, only for a call to which the fence holds that project open, as one that isn't hidden is to every
+// member. To any other it is as if never made, here and in what packages above make of it. Only who has joined the
+// project begins a set for it, acts in that or decides what is proposed for it; to propose asks no more than to read.
+// A set of no project is the whole team's.
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
@@ -147,9 +155,8 @@ export const MONEY_FACT_ID: IdKind<"MNY"> = declare.MONEY_FACT_ID;
 /** A money fact's id. */
 export type MoneyFactId = Id<"MNY">;
 
-/** A money set's id kind (a trail or an attribution): prefix `MSR`, sequential, the old record's form. A set is a record
- *  of the team, answered to every caller, only its focus and the acts on facts they may not see withheld, so a counter
- *  tells nothing hidden. */
+/** A money set's id kind (a trail or an attribution): prefix `MSR`, opaque, since a gap in a count would tell of a
+ *  hidden project's; the old record's sequence is read still. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 export const MONEY_SET_ID: IdKind<"MSR"> = declare.MONEY_SET_ID;
 
@@ -169,7 +176,7 @@ export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = declare.MONEY_PAC
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const MONEY_READINGS: OwnerReadings = MONEY_READINGSImpl;
 
-/** Money's handle: given by the composition root to the packages that depend on money, and used to fill the slots. */
+/** Money's handle, by which packages above ask, and fill the slots. */
 export type Money = Branded<object, "Money">;
 
 /** The fiscal year a team itself states, kept by `kernel/instance` beside its time zone: the first day (`MM-DD`) and
@@ -179,12 +186,12 @@ export type Money = Branded<object, "Money">;
 export type TeamFiscalYearReader = () => { readonly start: string; readonly namedBy: "start" | "end" } | null;
 
 /** Whether the caller holds the contribute capability: given by the composition root, from `kernel/authority`, to the
- *  packages above that own a project's switch, as `substrate/money-sums`. Money itself never asks. Whether they have
- *  joined a project is `PositionReader`'s to answer. */
+ *  packages above that own a project's switch, as `substrate/money-sums`. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export type ContributeReader = (ctx: CallContext) => boolean;
 
-/** What money is given at startup. `followFlow` walks through `traverse`. */
+/** What money is given at startup. `followFlow` walks through `traverse`; `position` and `fence` are
+ *  `kernel/authority`'s `positionReader` and `projectFence` (rule: a set of a project). */
 export type MoneyStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -196,6 +203,8 @@ export type MoneyStart = {
   readonly traverse: Traverse;
   readonly jurisdiction: JurisdictionReader;
   readonly fiscalYear: TeamFiscalYearReader;
+  readonly position: PositionReader;
+  readonly fence: (ctx: CallContext, project: Id<string>) => "open" | "fenced";
   readonly clock: Clock;
 };
 
@@ -305,9 +314,9 @@ export type LineReader = (ctx: CallContext, line: Id<string>) => boolean;
 export const registerLineReader: (money: Money, reader: LineReader) => Outcome<true, SlotClosed> =
   handle.registerLineReader;
 
-/** The caller's position in a project, as participation and never as sight; `null` where the caller cannot see the
- *  project or the id names none. An administrator who sees a project they never joined is `uninvited`. Shaped as
- *  `kernel/authority`'s `PositionReader`, which money imports not. */
+/** The caller's position in a project, as participation and never as sight: an administrator who sees one they never
+ *  joined is `uninvited`; `null` where the caller cannot see it or the id names none. Shaped as `kernel/authority`'s,
+ *  which money imports not. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 export type PositionReader = (
   ctx: CallContext,
@@ -322,10 +331,11 @@ export type TableKey = Sha256Hex;
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that members adopted, as the call sees it: the binding's key, the
- *  table's key, the passage of the captured document the table was read from, and who adopted it and when, of several
- *  the first whose paper the call sees. Datasets' own record, held opaque here but for the passage: no new fact is
- *  written from a table whose document is not in use, and a search finds the table's facts by it, for a call that sees
- *  that document. Absent, a search by document misses those facts, and each says that its document's use is
+ *  table's key, the passage of the captured document the table was read from, and who adopted it, of several the first
+ *  whose paper the call sees. `at` is since when the call could read the table's rows by it: by any paper that it sees,
+ *  or could until that went, and by the crosswalks that they are read through. Held opaque but for the passage: no new
+ *  fact is written from a table whose document is not in use, and a search finds the table's facts by it, for a call
+ *  that sees that document. Absent, a search by document misses those facts, and each says that its document's use is
  *  undetermined (`FactSource`). `standing` is how settled the table's source says its data is as a whole, read afresh,
  *  so that a correction there holds here at once; absent, nobody has said, the source says it row by row, or it went
  *  (`standingRemoved`, as `Removed` has it). `dated` is the date that a member said the table's source was made or
@@ -444,21 +454,19 @@ export type FiscalYearUnread = {
 };
 
 /** The accounting period a figure belongs to, with its precision and zone (a band for a span of days), and, where the
- *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no
- *  body. A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one
- *  naming no body by the team's own statement, else by the fiscal year the team's profiles give where they agree.
- *  The label is kept as the source prints it, and names the year that the body calls so; or, by two years written one
- *  after the other (`2026/27`), the one that begins in the first and ends in the second; or, by one year, the one that
- *  the body names by that year alone. Around the years stands nothing, or what stands there in the body's own name for
- *  the year, or the whole is a form in which the place's papers write one. No other label names a year, and it is refused
- *  with the names that the years near it go by. In a table's cell, digits that may as well be a month (`2011/12`) name
- *  one only where the body calls it so.
- *  Where no year can be read, the fact is held, not refused, with `undetermined`
- *  saying why and citing each profile's year, and its `period` is `null`: its period is undetermined, never placed
- *  by a guess, until the member names the body, or the profile or the team states the year. Such a period is read
- *  afresh at every read, so the fact is placed from the read after the year is stated. Where a date-time is stated
- *  beside such a label, the period is that date-time, and `undetermined` says why the label was not checked against
- *  it. Never the date of the occurrence. */
+ *  source names a fiscal year, its label and the body whose fiscal year it is, or `null` where the label names no body.
+ *  A label naming a body is placed by that body's fiscal year in the profiles, whatever the team states; one naming no
+ *  body by the team's own statement, else by the fiscal year the team's profiles give where they agree. The label is
+ *  kept as the source prints it, and names the year that the body calls so; or, by two years written one after the
+ *  other (`2026/27`), the one that begins in the first and ends in the second; or, by one year, the one that the body
+ *  names by that year alone. Around the years stands nothing, or what stands there in the body's own name for the year,
+ *  or the whole is a form in which the place's papers write one. No other label names a year, and it is refused with
+ *  the names that the years near it go by. In a table's cell, digits that may as well be a month (`2011/12`) name one
+ *  only where the body calls it so. Where no year can be read, the fact is held, not refused: `undetermined` says why
+ *  and cites each profile's year, and `period` is `null`, never a guess. It is read afresh each time, so the fact is
+ *  placed once the member names the body, or the profile or the team states the year. Where a date-time is stated
+ *  beside such a label, the period is that date-time, and `undetermined` says why the label was not checked against it.
+ *  Never the date of the occurrence. */
 // canon:cypkr2 — Period, of an amount
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
@@ -662,11 +670,10 @@ export type MoneyFact = {
   readonly membersOnly?: true;
 };
 
-/** A fact as read, with the signed adjustments of it answered beside it, never netted into it; the figure it states,
- *  with its other states; the facts that may state the same payment, of all that the call may see; and what members
- *  said of its standing since it was recorded, oldest first, as far as the call may see it; and `ties`, of each event
- *  the call sees, what a member said last, the latest first. `removed` is of the fact it adjusts and of its
- *  adjustments. */
+/** A fact as read, with its signed adjustments beside it, never netted into it; the figure it states, with its other
+ *  states; the facts that may state the same payment, of all that the call may see; and what members said of its
+ *  standing since it was recorded, oldest first, as far as the call may see it; and `ties`, of each event the call
+ *  sees, what a member said last, the latest first. `removed` is of the fact it adjusts and of its adjustments. */
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 // canon:5nm0qr — A figure's revision history is evidence
 export type FactRead = {
@@ -719,8 +726,8 @@ export type PartyAsked =
 // canon:ankyqb — What money buys: purchases and quantities, with unit costs as calculations
 export type BuysAsked = { readonly what: string; readonly quantity: string | null };
 
-/** A fact's one source as an op is given it, unchecked: a passage, a row of a table under a binding, or another fact. A
- *  row read from a held fact may carry its `use`, which is set aside. */
+/** A fact's one source as an op is given it, unchecked. A row read from a held fact may carry its `use`, which is set
+ *  aside. */
 // canon:gcc1fk — Each money fact cites exactly one source
 export type SourceAsked =
   | { readonly passage: PassageAsked }
@@ -766,7 +773,7 @@ export type TextMalformed = "text_malformed";
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 
-/** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
+/** `found/calc` can't read the figure, or it carries no currency; the detail has the fault. */
 export type FigureMalformed = "figure_malformed";
 
 /** A kind, phase, stage, basis, standing, debt part, fund type, balance class, set purpose or way of choosing is not
@@ -792,10 +799,9 @@ export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
 
-/** The passage lies in a document that is held and that the call may see, and that is not released for use, or that no
- *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
- *  (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too.
- *  A fact already held on it is still read. */
+/** The passage lies in a document that the call may see, and that is not released for use, or that no passage can be
+ *  cited from now; the detail names the document (`items`) and says why (`heldFor`). It is asked again as the act
+ *  writes. A fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
@@ -861,12 +867,12 @@ export type InquiryUnseen = "inquiry_unseen";
  *  parties, balance class, what it buys, what it concerns, its one source and how it was read, and the inquiry it is
  *  recorded while asking (or `null`), and records it as the caller's act. A period's fiscal label is placed as
  *  `AccountingPeriod` states. Its grade is earned from its source and method, never given; a member's typed figure from
- *  a PDF enters at once, at a single typing's grade. Every fact, in whatever way it enters, is written at one site, in
- *  money's own transaction, which keeps it to one home, one source, an exact signed figure, no hypothesis and no
- *  obligation concerned: it is a row, which the record's gate does not judge. What the source rests on must be in use:
- *  the passage's document, the document a table was read from, or whichever of these a source fact rests on. A passage
- *  must lie inside its document; where the record cannot tell, the fact is recorded and its source says so
- *  (`HeldPassage`). Rung: reversible, by `withdrawFact`. */
+ *  a PDF enters at once, at a single typing's grade. Every fact, in whatever way it enters, is written at one site,
+ *  which keeps it to one home, one source, an exact signed figure, no hypothesis and no obligation concerned, since the
+ *  record's gate judges no row. What the source rests on must be in use: the passage's document, the document a table
+ *  was read from, or whichever of these a source fact rests on. A passage must lie inside its document; where the
+ *  record cannot tell, the fact is recorded and its source says so (`HeldPassage`). Rung: reversible, by
+ *  `withdrawFact`. */
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
@@ -920,8 +926,8 @@ export const recordFact: Op<
   "authored"
 > = declare.recordFact;
 
-/** Takes a fact and a reason, and withdraws it, as the caller's act: nothing is deleted; it stays, shown withdrawn with
- *  who, when and why, and is never counted. */
+/** Withdraws a fact, as the caller's act: nothing is deleted; it stays, shown withdrawn with who, when and why, and is
+ *  never counted. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const withdrawFact: Op<
   { readonly fact: string; readonly reason: string },
@@ -930,9 +936,9 @@ export const withdrawFact: Op<
   "authored"
 > = declare.withdrawFact;
 
-/** Takes a typed fact, and records the caller's attestation that the figure is as its source prints it, raising its
- *  grade as any attestation raises a typing. Only a member other than the one who typed it attests. It carries no rung,
- *  on the ground of an observation. */
+/** Takes a typed fact, and records the caller's attestation that the figure is as its source prints it, which raises
+ *  its grade. Only a member other than the one who typed it attests. It carries no rung, on the ground of an
+ *  observation. */
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 export const attestFigure: Op<
   { readonly fact: string },
@@ -1041,8 +1047,8 @@ export const writeFactsFromTable: Op<
 
 // ---- reads of facts ----
 
-/** Takes a fact, and answers it with its adjustments and the states of its figure beside it, as the call's sight
- *  allows: a fact follows its source's visibility, and one whose source is a fact follows that fact's. */
+/** Answers a fact with what stands beside it, as the call's sight allows: a fact follows its source's visibility, and
+ *  one whose source is a fact follows that fact's. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 export const readFact: Op<{ readonly fact: string }, FactRead, ArgumentsMalformed | FactUnknown, "look"> =
@@ -1061,12 +1067,12 @@ export type FactListed = MoneyFact & {
 };
 
 /** Takes an entity (a party, a fund, or a thing the facts concern), a period, kinds and phases (each `null` for all),
- *  whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of the facts that the
- *  call may see, never a total: oldest period first, and in a period the states of one figure together, the latest by
- *  their sources' own dates leading and those out of order last (`FigureState`), each naming the others. A fact whose
- *  period is undetermined can't be shown to lie outside any, so it is listed under each, after the placed facts, and
- *  says so; but beside a state of its figure that is placed there, where there is one. The first page says what went of
- *  all of them (`Removed`). */
+ *  whether withdrawn facts are listed, and a limit (at most 500), and answers a page of the facts that the call may
+ *  see, never a total: oldest period first, and in a period the states of one figure together, the latest by their
+ *  sources' own dates leading and those out of order last (`FigureState`), each naming the others. A fact whose period
+ *  is undetermined can't be shown to lie outside any, so it is listed under each, after the placed facts, and says so;
+ *  but beside a state of its figure that is placed there, where there is one. The first page says what went of all of
+ *  them (`Removed`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
@@ -1085,13 +1091,12 @@ export const moneyOf: Op<
   "look"
 > = declare.moneyOf;
 
-/** Takes a document, and answers what the call is told went from the facts read in it. */
+/** Answers what the call is told went from the facts read in a document. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const factsRemoved: Op<{ readonly document: string }, Removed, ArgumentsMalformed | DocumentUnknown, "look"> =
   declare.factsRemoved;
 
-/** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that
- *  reads documents. It is a read, so a document out of use is answered as any other. */
+/** Answers the standing facts whose source is a passage or lies inside it, of a document out of use too. */
 export const factsFromPassage: Op<
   { readonly passage: PassageAsked; readonly limit: number },
   { readonly facts: readonly MoneyFactId[]; readonly more: boolean },
@@ -1132,8 +1137,8 @@ export type FactLabel = {
   readonly membersOnly?: true;
 };
 
-/** Takes up to 500 ids of any kind, more being malformed, and answers for each, in the order given, what a short name
- *  of that fact is made of, or `null`, alike for one that is not held and one that the call may not see. */
+/** Answers for each of up to 500 ids of any kind (more is malformed), in the order given, what a short name of that
+ *  fact is made of, or `null`, alike for one that is not held and one that the call may not see. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const factLabelsOf: Op<
@@ -1154,31 +1159,45 @@ export const factOf: (
   words?: "all",
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = handle.factOf;
 
-/** Takes a fact's id, and answers the document the fact rests on in the end: its
- *  passage's, that of the fact it rests on, or the one its table was read from; `null` where the table's binding names
- *  none, or the call may not see the fact. The one way to learn a table's document, which `FactSource` doesn't tell. */
+/** Answers since when the call could read a fact: one that rests in the end on a table's row, as its binding has it
+ *  (`AdoptedBinding.at`); `null` within, one that rests on a document. `null` whole where the call may not see the fact.
+ *  What was kept of it before then may tell of a hidden paper. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const factSeenSince: (
+  money: Money,
+  ctx: CallContext,
+  fact: Id<string>,
+) => { readonly since: Instant | null } | null = handle.factSeenSince;
+
+/** Answers the document that a fact rests on in the end: its passage's, that of the fact it rests on, or its table's,
+ *  which nothing else tells; `null` where the table's binding names none, or the call may not see the fact. */
 // canon:m6svhy — A money fact follows its source's visibility
 export const documentUnder: (money: Money, ctx: CallContext, id: Id<string>) => Id<string> | null =
   handle.documentUnder;
 
 /** Takes a function that gives the scheduler's own context, by which alone is asked what document each table was read
- *  from, and returns the reader by which is told what here rests, by no edge of the record, on documents about to be
- *  limited to some projects (`registerRestingReader` and `WithholdingStart.resting` of `intake/withholding`). A fact
- *  goes with the document its source is in, so what counts is what is left behind: each trail or attribution with an
- *  act on such a fact; each standing fact from elsewhere that adjusts one, or concerns an event that goes with the
- *  documents; each fact from elsewhere of which a member said, together with such a fact, whether they are one figure,
- *  where that governs; each whose standing a passage of the documents states; what cites such a fact outside those
- *  projects; and a fund whose type a passage of the documents states. What governs a check or a detector so is told by
- *  `parametersResting` of `substrate/money-sums`. It answers `null` where one of these rests on a fact from a table
- *  whose binding names no document. */
+ *  from, and `kernel/authority`'s `hiddenReader`, and returns the reader by which is told what here rests, by no edge
+ *  of the record, on documents about to be limited to some projects (`registerRestingReader` and
+ *  `WithholdingStart.resting` of `intake/withholding`). A fact goes with the document its source is in, so what counts
+ *  is what is left behind: each trail or attribution with an act on such a fact, but of a hidden project among those;
+ *  each standing fact from elsewhere that adjusts one, or concerns an event that goes with the documents; each fact
+ *  from elsewhere of which a member said, together with such a fact, whether they are one figure, where that governs;
+ *  each whose standing a passage of the documents states; what cites such a fact outside those projects; and a fund
+ *  whose type a passage of the documents states. What governs a check or a detector so is told by `parametersResting`
+ *  of `substrate/money-sums`. It answers `null` where one of these rests on a fact from a table whose binding names no
+ *  document. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
-export const factsResting: (money: Money, whole: () => CallContext) => RestingReader = resting.factsResting;
+export const factsResting: (
+  money: Money,
+  whole: () => CallContext,
+  hidden: (project: Id<string>) => { readonly hidden: boolean } | null,
+) => RestingReader = resting.factsResting;
 
-/** Takes a fact, and answers all that is said of its standing whose passage the call may see, that which holds first
- *  (`FactStanding`) and then the rest in order; none for a fact it may not see. For a package that tells a caller
- *  whether the standing they read moved: with the whole record's context it learns what each reads, by the documents
- *  they see, and tells nobody of the others. */
+/** Answers all that is said of a fact's standing whose passage the call may see, that which holds first
+ *  (`FactStanding`), then the rest in order; none for a fact it may not see. A package that tells a caller whether the
+ *  standing they read moved learns by it, with the whole record's context, what each reads, and tells nobody of the
+ *  others. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const standingsPlaced: (money: Money, ctx: CallContext, fact: Id<string>) => readonly StandingPlaced[] =
@@ -1223,8 +1242,8 @@ export const concernsWithdrawn: (
 ) => readonly { readonly event: EventId; readonly at: Instant; readonly before: readonly Id<string>[] }[] =
   together.concernsWithdrawn;
 
-/** A position in the feed of what is done to facts. Positions only increase, and those given to what is done
- *  follow the clock, so that a team's copy put back goes on past every position read before. */
+/** A position in the feed of what is done to facts: it only increases, and follows the clock, so that a team's copy put
+ *  back goes on past every position read before. */
 export type FactPosition = Branded<number, "FactPosition">;
 
 /** What was done to a fact, and when: `tied` of a tie taken back too. */
@@ -1235,12 +1254,12 @@ export type FactChanged = {
   readonly at: Instant;
 };
 
-/** Answers in order, after a position (`null` for the start) and at most 500 at once, each fact recorded, in whatever
- *  way it entered, each withdrawal, and each act by which one is tied to an event or parted from it, so that one fact
- *  may come more than once; and `next`, where to read on: the position given where nothing followed. Not told: that a
- *  fact is gone, which only a purge of the whole store does; that a document it rests on was expunged or limited, which
- *  the record and `intake/capture` tell; nor that an event it concerns was joined, parted or withdrawn: `moneyMoved` is
- *  another text then, and names none. Internal: it applies no sight. */
+/** Answers in order, after a position (`null` for the start) and at most 500 at once, each fact recorded, each
+ *  withdrawal, and each act by which one is tied to an event or parted from it, so a fact may come more than once; and
+ *  `next`, where to read on: the position given where nothing followed. Not told: that a fact is gone, which only a
+ *  purge of the whole store does; that a document it rests on was expunged or limited, which the record and
+ *  `intake/capture` tell; nor that an event it concerns was joined, parted or withdrawn: `moneyMoved` is another text
+ *  then, and names none. Internal: it applies no sight. */
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const factsChangedAfter: (
   money: Money,
@@ -1248,10 +1267,9 @@ export const factsChangedAfter: (
   limit: number,
 ) => { readonly changes: readonly FactChanged[]; readonly next: FactPosition | null } = feed.factsChangedAfter;
 
-/** Takes the id to read after (or `null` for the start) and a limit (1 to 1,000), and answers a page of the standing
- *  facts the call may see, whatever its class, in the order of their ids as text: for an export's rendering, which
- *  cites each by its id. One it may not see, or withdrawn, is passed over unsaid; one recorded behind the position
- *  while the listing goes on is not in it. */
+/** Answers a page of at most 1,000 standing facts the call may see, whatever its class, in the order of their ids as
+ *  text: for an export's rendering, which cites each by its id. One it may not see, or withdrawn, is passed over
+ *  unsaid; one recorded behind the position while the listing goes on is not in it. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const factsListed: (
@@ -1261,10 +1279,10 @@ export const factsListed: (
   limit: number,
 ) => Outcome<Page<MoneyFact>, ArgumentsMalformed | PositionMalformed> = handle.factsListed;
 
-/** Takes the handle, the call's context, an entity, its side, an optional period, a limit and, for what follows a read
- *  cut at it, the fact to read after, and answers the standing facts naming the entity there, oldest period first, one
- *  whose period is undetermined listed under every period, last; and whether more were held. A period that is itself
- *  undetermined, and a fact that the read does not list, are refused as malformed. */
+/** Takes an entity, its side, a period or `null`, a limit and, for what follows a read cut at it, the fact to read
+ *  after, and answers the standing facts naming the entity there, oldest period first, one whose period is undetermined
+ *  listed under every period, last; and whether more were held. A period that is itself undetermined, and a fact that
+ *  the read does not list, are refused as malformed. */
 // canon:ttn97y — Money a person gave or received is a money fact with that person as payer or payee
 export const factsOfParty: (
   money: Money,
@@ -1277,7 +1295,7 @@ export const factsOfParty: (
 ) => Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> =
   handle.factsOfParty;
 
-/** Takes the handle, and answers the name `kernel/dimension` gave the flow kind. */
+/** Answers the name `kernel/dimension` gave the flow kind. */
 export const flowKind: (money: Money) => RelationshipKindName = handle.flowKind;
 
 // ---- facts that state one figure ----
@@ -1347,7 +1365,8 @@ export type StatesHeld = {
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` for one not held
  *  or that the call may not see; `unsaid`, the facts asked, but for withdrawn ones, that may state one payment though
  *  nobody has said so, in groups; and `unseen`, whether a fact asked, another state of its figure, or a fact that an
- *  act on any of these names, was left out because the call may not see it; one gone (`registerMoneyExpunged`) is as if
+ *  act on any of these names, was left out because the call may not see it, or an act on them that was made before
+ *  it could read one; one gone (`registerMoneyExpunged`) is as if
  *  never entered. `unseen` is for the package that asks, which tells it to no caller of an op. Two facts may state one
  *  payment where every state of the one's figure is alike to every state of the other's (rule: which facts are alike),
  *  no act that holds says that they are two, and they come from two documents, with nothing else that both state to
@@ -1364,11 +1383,10 @@ export type StatesAnswered = {
   readonly unseen: boolean;
 };
 
-/** Takes facts' ids, and answers the figure each states and which of them may be one payment, called without waiting.
- *  It is the one holder of both, and of the order of a figure's states; which of them counts is for whoever uses them
- *  to have chosen (`found/calc`'s `statesCounted`). A package that asks whether what it worked out still stands, which
- *  must be the same whoever asks, gives `all`: `unsaid` then goes by the words kept from the call too, and that package
- *  tells it to no caller. */
+/** Answers the figure each fact states and which of them may be one payment. It is the one holder of both, and of the
+ *  order of a figure's states; which of them counts is for whoever uses them to have chosen (`found/calc`'s
+ *  `statesCounted`). A package that asks whether what it worked out still stands, which must be the same whoever asks,
+ *  gives `all`: `unsaid` then goes by the words kept from the call too, and that package tells it to no caller. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1401,19 +1419,21 @@ export const standingFactsOn: (
   },
 ) => FactsGiven = together.standingFactsOn;
 
-/** Takes a contract, and answers the standing paid actual facts that members count
- *  toward it: those that the latest act on them in an attribution of it includes. */
+/** Answers the standing paid actual facts that the latest act on them in an attribution of the contract includes. */
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
 export const factsAttributed: (money: Money, ctx: CallContext, contract: EntityId) => FactsGiven =
   together.factsAttributed;
 
-/** Takes facts' ids, and answers each set, in id order, whose latest acts include any of these, with those of them that
- *  it includes, as far as they stand and the call may see them. */
+/** Answers each set, in id order, whose latest acts include any of the facts, with those of them, as far as they stand
+ *  and the call may see them. */
 export const setsIncluding: (
   money: Money,
   ctx: CallContext,
   facts: readonly Id<string>[],
 ) => readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] = together.setsIncluding;
+
+/** Whether `readSet` answers the call a set: for a package that tells what it worked out of one. */
+export const isSetTold: (money: Money, ctx: CallContext, id: Id<string>) => boolean = together.isSetTold;
 
 /** Takes a function that gives the scheduler's own context, by which a body's names are read, and answers a text that
  *  is another once anything has moved that a pattern over facts may turn on: a fact recorded, withdrawn, tied to an
@@ -1483,10 +1503,10 @@ export type SetAct = {
 };
 
 /** A set as read at a moment: its id, purpose and label; what it concerns (for an attribution, its one contract); the
- *  project it names as its focus, shown only to who may see the project; who made it, when and why (`null` for one made
- *  before a reason was asked); the facts it includes, each of an attribution read "attributed by a member" with its
- *  reason; every act, oldest first; and the machine's proposed inclusions, labeled, not yet decided, each with the
- *  proposal `acceptMoneyProposal` takes up. `removed` is of the facts it has acts on. */
+ *  project it names as its focus; who made it, when and why (`null` for one made before a reason was asked); the facts
+ *  it includes, each of an attribution read "attributed by a member" with its reason; every act, oldest first; and the
+ *  machine's proposed inclusions, labeled, not yet decided, each with the proposal `acceptMoneyProposal` takes up.
+ *  `removed` is of the facts it has acts on. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
 // canon:te25x3 — An attribution concerns exactly one contract
@@ -1509,8 +1529,11 @@ export type MoneySet = {
   }[];
 } & Removed;
 
-/** No set has that id. */
+/** No set has that id, or its project is fenced from the call. */
 export type SetUnknown = "set_unknown";
+
+/** The project that the set is to name, or names, is one that the caller hasn't joined. */
+export type FocusRefused = "focus_refused";
 
 /** An attribution names no contract, or one that is not of kind `contract`. */
 export type NotAContract = "not_a_contract";
@@ -1531,7 +1554,7 @@ export const createSet: Op<
     readonly reason: string;
   },
   { readonly set: MoneySetId },
-  ArgumentsMalformed | NotAMember | TextMalformed | VocabularyUnknown | NotAContract | EntityUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | VocabularyUnknown | NotAContract | EntityUnknown | FocusRefused,
   "authored"
 > = declare.createSet;
 
@@ -1542,11 +1565,18 @@ export const createSet: Op<
 export const actInSet: Op<
   { readonly set: string; readonly fact: string; readonly act: string; readonly reason: string },
   SetAct,
-  ArgumentsMalformed | TextMalformed | NotAMember | SetUnknown | FactUnknown | VocabularyUnknown | ActStanding,
+  | ArgumentsMalformed
+  | TextMalformed
+  | NotAMember
+  | SetUnknown
+  | FocusRefused
+  | FactUnknown
+  | VocabularyUnknown
+  | ActStanding,
   "authored"
 > = declare.actInSet;
 
-/** Takes a set and a moment (or `null` for now), and answers it as it stood then. */
+/** Answers a set as it stood at a moment, or now with `null`. */
 export const readSet: Op<
   { readonly set: string; readonly at: string | null },
   MoneySet,
@@ -1612,7 +1642,7 @@ export type FundTypeRead = {
   readonly basis: { readonly passage: HeldPassage } | { readonly memberWord: true } | null;
 } & Removed;
 
-/** Takes a fund, and answers its type. */
+/** Answers a fund's type. */
 export const fundTypeOf: Op<
   { readonly fund: string },
   FundTypeRead,
@@ -1681,10 +1711,10 @@ export const openMoneyProposals: Op<
  *  the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal, set aside or not, and performs it as the member's own act: a fact through
- *  `recordFact`, with no parties, since a proposed fact states none; an inclusion through `actInSet`; each refusing as
- *  that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the uptake, and as the
- *  inclusion's. Rung: reasoned, the heaviest of its acts. */
+/** Takes up a proposal, set aside or not, as the member's own act: a fact through `recordFact`, with no parties, since a
+ *  proposed one states none; an inclusion through `actInSet`, never edited into a trail of another project; each
+ *  refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the uptake, and
+ *  as the inclusion's. Rung: reasoned, the heaviest of its acts. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal> & { readonly reason: string },
@@ -1705,6 +1735,7 @@ export const acceptMoneyProposal: Op<
   | HypothesisCited
   | HypothesesUnreadable
   | SetUnknown
+  | FocusRefused
   | ActStanding,
   "authored"
 > = declare.acceptMoneyProposal;
@@ -1716,6 +1747,6 @@ export const acceptMoneyProposal: Op<
 export const setAsideMoneyProposal: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
+  ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown | FocusRefused,
   "authored"
 > = declare.setAsideMoneyProposal;

@@ -427,6 +427,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       work: value(bindWorkPackage(work, MONEY_PACKAGE.name, MONEY_WORK_KINDS as never)),
       ...common,
       fiscalYear,
+      position: (ctx, project) => positions.get(`${ctx.caller} ${project}`) ?? null,
+      fence: ({ sight }, project) => (sight.projects === "all" || sight.projects.includes(project) ? "open" : "fenced"),
     }),
   );
   let whole: CallContext | null = null;

@@ -37,6 +37,7 @@ import type {
   KeptReader,
   LineReader,
   MoneyStart,
+  PositionReader,
   TeamFiscalYearReader,
 } from "../contract.ts";
 import { GONE } from "./tables.ts";
@@ -64,6 +65,8 @@ export class MoneyState {
   readonly traverse: Traverse;
   readonly #jurisdiction: () => Jurisdiction;
   readonly fiscalYear: TeamFiscalYearReader;
+  readonly #fence: MoneyStart["fence"];
+  readonly #position: PositionReader;
   readonly #clock: Clock;
   flow: RelationshipKindName | null = null;
   /** Whether money has served a call: from then on no slot is filled. */
@@ -85,6 +88,8 @@ export class MoneyState {
     this.traverse = given.traverse;
     this.#jurisdiction = given.jurisdiction;
     this.fiscalYear = given.fiscalYear;
+    this.#fence = given.fence;
+    this.#position = given.position;
     this.#clock = given.clock;
   }
 
@@ -133,6 +138,29 @@ export class MoneyState {
     if (typeof zone !== "object" || zone === null || Array.isArray(zone)) return null;
     const value = (zone as { readonly [key: string]: unknown }).value;
     return typeof value === "string" ? value : null;
+  }
+
+  /** Tells, for one read or act, whether what names this focus may be told to the call: what names none, or a project that
+   *  the fence holds open. Each project is asked once. */
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
+  opensTo(ctx: CallContext): (focus: unknown) => boolean {
+    const asked = new Map<unknown, boolean>();
+    return (focus) => {
+      if (focus === null) return true;
+      const isOpen = asked.get(focus) ?? this.#fence(ctx, String(focus) as Id<string>) === "open";
+      asked.set(focus, isOpen);
+      return isOpen;
+    };
+  }
+
+  /** Whether the caller may name this focus, or act in what names it: none, or a project that they have joined, whatever
+   *  their sight of it. */
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  takesPart(ctx: CallContext, focus: unknown): boolean {
+    if (focus === null) return true;
+    const position = this.#position(ctx, String(focus) as Id<string>);
+    return position === "joined" || position === "owner";
   }
 
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */

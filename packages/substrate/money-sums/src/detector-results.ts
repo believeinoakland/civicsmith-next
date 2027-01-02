@@ -1,10 +1,10 @@
 // What the detectors noticed, as a project reads it: only from a version measured at most 20%, only where the detector is
 // on, and only where the call may see all that a result turns on. Every other result is withheld, and never counted.
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
-import { factOf, statesOf } from "@civicsmith/substrate-money";
+import { factOf, isSetTold, MONEY_SET_ID, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import type { Noticed } from "../contract.ts";
 import { seesProject } from "./acts.ts";
@@ -48,7 +48,9 @@ function noticedStands(state: SumsState, detector: string, version: number): boo
  *  other state of their figures, and every fact that an act on any of these names; and what the facts concerned, by which
  *  the run told two payments apart, of any fact that the call sees. A run sees the whole record, so this is asked in the
  *  reader's own sight; of the facts of all together first, and of fewer and fewer only where something is out of it. One
- *  held before it was kept what the facts concerned is shown to nobody until its next run. */
+ *  held before it was kept what the facts concerned is shown to nobody until its next run. Nor is one of a set that is not
+ *  told to the call, as a trail of a hidden project is not. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function seenOf(state: SumsState, ctx: CallContext, rows: readonly Row[]): readonly Row[] {
   const seen = new Set<string>();
@@ -84,7 +86,14 @@ function seenOf(state: SumsState, ctx: CallContext, rows: readonly Row[]): reado
       return "concerned" in rests ? [[held, rests] as const] : [];
     }),
   );
-  return rows.filter((row) => seen.has(text(row.rests)));
+  const sets = new Map<string, boolean>();
+  const isSubjectTold = (subject: string): boolean => {
+    if (!parseId(MONEY_SET_ID, subject).ok) return true;
+    const told = sets.get(subject) ?? isSetTold(state.money, ctx, subject as Id<string>);
+    sets.set(subject, told);
+    return told;
+  };
+  return rows.filter((row) => seen.has(text(row.rests)) && isSubjectTold(text(row.subject)));
 }
 
 /** A page of what the detectors switched on for a project noticed, with how many of their evaluations were

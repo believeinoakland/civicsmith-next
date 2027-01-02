@@ -68,7 +68,15 @@ import { couldSee, goneNow, keepBehind, keepGone, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { asFilesStand } from "./citations.ts";
-import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf, targetRemoved } from "./compute.ts";
+import {
+  type Asked,
+  askedOf,
+  type ComputeRefusal,
+  compute,
+  passagesOf,
+  targetInText,
+  targetRemoved,
+} from "./compute.ts";
 import { figuresRefused } from "./contacts.ts";
 import {
   CALCULATION_ID,
@@ -145,6 +153,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
     target,
+    ...targetInText(state, ctx, threshold),
     ...targetRemoved(state, ctx, { target, threshold, period }),
     ...figuresRemoved(state, ctx, inputs),
     grade: gradeSeen(state, ctx, row),
@@ -322,6 +331,7 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const trial: Trial = {
     results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
+    ...targetInText(state, ctx, asked.threshold),
     ...targetRemoved(state, ctx, { ...asked, target: computed.target }),
     ...figuresRemoved(state, ctx, asked.inputs),
     grade: computed.grade,
@@ -911,7 +921,8 @@ export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id
  *  whoever knew that; that the call may see whole, each with the date its terms state it measures; and what
  *  the call is told went of the others, which is all that is asked for of every occurrence of an obligation. One that is
  *  withheld only since the call lost an event that a table of it has as a row (`countedLost`) is told as `withheld`, and
- *  says no more whether the duty was met: nobody is late for that. */
+ *  says no more whether the duty was met: nobody is late for that. Asked about one alone (`only`), it reads no other
+ *  and tells nothing of what went: `couldSee` asks that of one, by a key, and would be asked again by it. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:tnxf4b — The removal of cited material is never silent
@@ -935,7 +946,9 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
           row,
         ]),
       ).values(),
-    ].sort((a, b) => Number(a.seq) - Number(b.seq));
+    ]
+      .filter(({ id }) => ask.occurrence === null || ask.only === undefined || ask.only === id)
+      .sort((a, b) => Number(a.seq) - Number(b.seq));
     const evidence: MeasuredEvidence[] = [];
     for (const { id } of ask.occurrence === null ? [] : rows) {
       const whole = calculationRow(state, ctx, text(id));
@@ -943,8 +956,14 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
       if (row === null || ask.occurrence === null) continue;
       const isWithheld = whole === null;
       const judged = meetsRule(row, ask.rule);
-      // By a figure that its source doesn't have, nobody is told to have met the duty, nor to be overdue beside it.
-      const meets = judged !== null && countsUnfound(state, ctx, text(row.id)) ? null : judged;
+      // By a figure that its source doesn't have, or a limit that the rule's own words don't, or of which that can't be told,
+      // nobody is told to have met the duty, nor to be overdue beside it. Whoever sees the calculation sees the words cited
+      // for the limit (`thresholdSeen`), so each of them is told alike.
+      // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+      const isUnfound = () =>
+        targetInText(state, ctx, json<Threshold | null>(row.threshold)).targetInText !== undefined ||
+        countsUnfound(state, ctx, text(row.id));
+      const meets = judged !== null && isUnfound() ? null : judged;
       // One by which the rule wasn't met leaves the duty as without it, and a doubt about the rule takes nothing from that.
       const stale = staleBy(state, ctx, text(row.id), isWithheld);
       // That its figures read otherwise since an event was withdrawn is such a doubt: nobody is late for that.
@@ -972,7 +991,8 @@ export function occurrenceEvidence(state: AnalysisState): OccurrenceEvidence {
         ...stalingsTold(state, ctx, text(row.id), isBehind ? null : meets),
       });
     }
-    return accept({ evidence, removed: calculationsRemoved(state, ctx, rows) });
+    const isAlone = ask.occurrence !== null && ask.only !== undefined;
+    return accept({ evidence, removed: isAlone ? [] : calculationsRemoved(state, ctx, rows) });
   };
 }
 

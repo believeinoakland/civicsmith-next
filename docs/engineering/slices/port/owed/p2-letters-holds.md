@@ -2,7 +2,7 @@
 
 What is left of it. The rest stands in the pull request's description.
 
-- **Until Port B's B2 is in, no heading of a table is read for a letter's exhibit.** `tableColumns` of `slice/filing-facts` is empty in `app/plane` src/compose.ts, where `startFilingFacts` is called. It wants every column of every table declared from a document that the call sees: which table, a key that is another once anything in the table reads otherwise, the heading, and every cell beneath it, row by row (`ng6mjddhk`).
+- **A list of people in a file that came out of an exhibit, or in rows of a register's file that wasn't public, goes along with a letter and nobody is told** (`n2mks89sz`). To be mended before any real team sends letters.
 - **No real team takes a lawyer's file out before landing S** (`nbdjf6v51`; ai-sight.md): until then an administrator is told of a paper limited to an open project that they never joined, and can have it in a file of their own.
 - **The three packages of noble cryptography are pinned to 2.4.0,** below what their author supports for ciphers and hashes (2.5.0). Whoever looks after dependencies looks at advisories for the three by hand. A newer version is another decision: the inside of the cipher and the hash was written anew in December 2026, and no audit covers it.
 - **Whoever can't see a hold can still gather a little of when it stood:** whoever remembers which discarded messages went when, or reads on a document's page the day it was removed, knows that a hold stood then, as there is a copy of it. It can't be kept from a member who may hand the thing over (Bob, `qtfmgtd6r`).
@@ -32,7 +32,7 @@ What is left of it. The rest stands in the pull request's description.
 - `slice/citing` `expungeFromQuestion` -> none: its comment.
 - `slice/content` `expungeObservation` -> none: its comment.
 - `slice/counsel-packets` * -> none: `sentence_small_count`, a kind of item and `items` of the start are new; `ui/action`, `ui/home`, `edge/words` and `app/plane` have them here, and `ui/projects` reads packets with no change.
-- `slice/filing-facts` * -> none: `smallCounts`, `listsPeople` and `columnRead` are new, asked by `slice/counsel-packets` and `slice/filings` here; `tableColumns` may be left out, and is, as said above.
+- `slice/filing-facts` * -> none: `smallCounts`, `listsPeople` and `columnRead` are new, asked by `slice/counsel-packets` and `slice/filings` here; `tableColumns` and `team` may be left out; `app/plane` gives both, the first from `headingsOf` of `substrate/datasets`.
 - `slice/filings` * -> none: `beforeApproving` is gone, and `readOutgoing` answers what it did; `approveText` takes `details` and `listsNobody`; `calledOutside` gives names whole, and `unnamed` of an approval says which its file doesn't use. `ui/action`, `ui/document`, `slice/plans`, `slice/plan-replies`, `slice/counsel-packets`, `edge/words` and `app/plane` are changed here or read it with no change.
 - `slice/following` `expungeFollowWords` -> none: its comment.
 - `slice/guides` `expungeGuideWords` -> none: its comment.

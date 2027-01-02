@@ -46,17 +46,18 @@ function named({ names }: Known, id: string): View {
 }
 
 /** The events of a figure, each with who tied it and with the act that takes it back, those it was parted from; and the act
- *  by which it is tied to another. */
+ *  by which it is tied to another. Of a withdrawn figure, or where the act isn't offered, its events alone. */
 // canon:ctghwy — Money trail
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 export function tying(view: MoneyView, known: Known, ties: Ties = []): ViewPart {
   const { memory, remember, offers } = view;
   const { fact } = known;
-  if (fact.withdrawn !== null || !offers(OPS.tieToEvent)) return null;
+  const mayTie = fact.withdrawn === null && offers(OPS.tieToEvent);
   const events = fact.concerns.filter(isEvent);
   const isOpen = memory.tying?.fact === fact.id;
   const parted = ties.filter(({ tied }) => !tied);
+  if (!mayTie && events.length + parted.length === 0) return null;
   const close = () => remember({ ...cleared(memory), form: "" });
   return together(
     events.length + parted.length === 0
@@ -77,15 +78,17 @@ export function tying(view: MoneyView, known: Known, ties: Ties = []): ViewPart 
                       moment(tie.at),
                     ),
               ),
-              layout(
-                "acts",
-                act(OPS.tieToEvent, {
-                  key: id,
-                  label: "screen.money.tie-back",
-                  tone: "quiet",
-                  args: () => ({ fact: fact.id, event: id, tied: false }),
-                }),
-              ),
+              mayTie
+                ? layout(
+                    "acts",
+                    act(OPS.tieToEvent, {
+                      key: id,
+                      label: "screen.money.tie-back",
+                      tone: "quiet",
+                      args: () => ({ fact: fact.id, event: id, tied: false }),
+                    }),
+                  )
+                : null,
             );
           }),
           ...parted.map(({ event, by, at }) =>
@@ -97,21 +100,25 @@ export function tying(view: MoneyView, known: Known, ties: Ties = []): ViewPart 
               ),
             ),
           ),
-          events.length === 0 ? null : note("screen.money.tie-back-says"),
+          events.length === 0 || !mayTie ? null : note("screen.money.tie-back-says"),
         ),
     // Told only to whoever could see the event that was withdrawn (`dayWithdrawn`), who may bring it back as well.
-    fact.dayWithdrawn === true ? note("screen.money.tie-withdrawn") : null,
-    layout(
-      "acts",
-      press({
-        key: "tie",
-        label: isOpen ? "screen.timeline.close-form" : "screen.money.tie-say",
-        means: isOpen ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
-        does: () =>
-          isOpen ? close() : remember({ ...cleared(memory), form: "", tying: { fact: fact.id, of: namedBy(fact) } }),
-      }),
-    ),
-    isOpen ? tie(view, fact, events, close) : null,
+    mayTie && fact.dayWithdrawn === true ? note("screen.money.tie-withdrawn") : null,
+    !mayTie
+      ? null
+      : layout(
+          "acts",
+          press({
+            key: "tie",
+            label: isOpen ? "screen.timeline.close-form" : "screen.money.tie-say",
+            means: isOpen ? "screen.timeline.closes-form" : "screen.timeline.opens-form",
+            does: () =>
+              isOpen
+                ? close()
+                : remember({ ...cleared(memory), form: "", tying: { fact: fact.id, of: namedBy(fact) } }),
+          }),
+        ),
+    mayTie && isOpen ? tie(view, fact, events, close) : null,
   );
 }
 

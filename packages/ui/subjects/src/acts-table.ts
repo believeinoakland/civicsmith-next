@@ -1,8 +1,10 @@
-// The page of a table of what an office did: what it is of, what was left out of it, and its acts, each by name. It says
-// what the table holds, and nothing of whether a rule was followed.
+// The page of a table of the uses of powers: what it is of, what was left out of it, and its acts, each by name; and what the
+// page of a duty's acts (`acts-duty.ts`) shares with it. It says what the table holds, and nothing of whether a rule was
+// followed.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { FrozenOf, Table } from "@civicsmith/substrate-datasets";
+import type { Obligation } from "@civicsmith/substrate-obligations";
 import {
   type Ask,
   act,
@@ -26,6 +28,7 @@ import { askCells, type CellAt, cellNamed, columnNamed, type WithCells } from ".
 import { cellSaid } from "./calculation-draw.ts";
 import type { CalculationView } from "./calculation-page.ts";
 import { daysSaid } from "./calculation-tables.ts";
+import { focusSent, isOut } from "./joined.ts";
 import { OPS } from "./ops.ts";
 import {
   after,
@@ -47,27 +50,30 @@ import { eventSaid } from "./timeline-page.ts";
 type OfUses = Extract<FrozenOf, { readonly of: "uses" }>;
 /** A table of the uses of powers; `null` for any other table, one of a duty's acts too. */
 export const usesIn = ({ frozen }: Table): OfUses | null => (frozen?.of === "uses" ? frozen : null);
-/** Whether a table is a list of the acts that one duty covers. */
-export const isOfDuty = ({ frozen }: Table): boolean => frozen?.of === "occurrences";
+/** What a table was asked for, of the acts that one duty covers. */
+export type OfDuty = Extract<FrozenOf, { readonly of: "occurrences" }>;
+/** A table of the acts that one duty covers; `null` for any other table. */
+export const dutyIn = ({ frozen }: Table): OfDuty | null => (frozen?.of === "occurrences" ? frozen : null);
 
 type Answered<O> = O extends Ask<infer T> ? T : never;
 const askNamesOf = (ids: readonly string[]) => look(OPS.namesOfObligations, { ids });
-const askStands = (table: string) => look(OPS.frozenStands, { table });
+export const askStands = (table: string) => look(OPS.frozenStands, { table });
 const askRows = (table: string, turned: Turned) =>
   look(OPS.readTable, { table, after: after(turned), limit: ACTS_SHOWN });
-type RowsAnswer = Answered<ReturnType<typeof askRows>>;
-type ActRow = RowsAnswer["rows"]["items"][number];
+export type RowsAnswer = Answered<ReturnType<typeof askRows>>;
+export type ActRow = RowsAnswer["rows"]["items"][number];
 const ACTS_SHOWN = 50;
 
-/** What is asked beside a table of acts: a page of its acts, what its powers and its office are called, and whether it
- *  would read the same now. */
+/** What is asked beside a table of acts: a page of its acts, what its powers and its office are called, or of a duty's acts
+ *  the duty with every version of it, and whether it would read the same now. */
 export type ActsMore = {
   readonly rows: WithCells<RowsAnswer>;
   readonly of: Named<Answered<ReturnType<typeof askNamesOf>>>;
+  readonly duty: Named<Obligation>;
   readonly stands: Answered<ReturnType<typeof askStands>>;
 };
 
-const cellIn = ({ columns }: Pick<Table, "columns">, { cells }: ActRow, column: string): string | null =>
+export const cellIn = ({ columns }: Pick<Table, "columns">, { cells }: ActRow, column: string): string | null =>
   cells[columns.findIndex(({ name }) => name === column)] ?? null;
 /** The cells of a table's rows, each with its column. */
 const cellsIn = ({ table: { columns }, rows }: RowsAnswer): readonly CellAt[] =>
@@ -78,11 +84,18 @@ const cellsIn = ({ table: { columns }, rows }: RowsAnswer): readonly CellAt[] =>
     }),
   );
 
+/** Asks for a page of a table's acts, each event with it, and what the cells of these columns name, of every column where
+ *  none are given. */
+export const askPage = (table: string, turned: Turned, shown: readonly string[] | null = null) =>
+  askCells(
+    askRows(table, turned),
+    (read) => cellsIn(read).filter(([column]) => shown === null || shown.includes(column)),
+    ({ table, rows }) => ({ events: rows.items.flatMap((one) => cellIn(table, one, "event") ?? []) }),
+  );
+
 /** What is asked of one, by what it was asked for. */
 export const askActs = ({ key }: Table, { powers, office }: OfUses, turned: Turned) => ({
-  rows: askCells(askRows(key, turned), cellsIn, ({ table, rows }) => ({
-    events: rows.items.flatMap((one) => cellIn(table, one, "event") ?? []),
-  })),
+  rows: askPage(key, turned),
   of: named(askNamesOf(powers ?? []), () => ({ entities: office === null ? [] : [office] })),
   stands: askStands(key),
 });
@@ -152,7 +165,7 @@ export const lacksSaid = (one: {
 
 /** Whether it would read the same now, with the way to make it anew by the same asking. */
 function standsSaid(
-  { go }: CalculationView,
+  view: CalculationView,
   { focus }: Table,
   { of: _, undated: __, canceled: ___, unlinked: ____, ...asked }: OfUses,
   stands: Reading<ActsMore["stands"]> | undefined,
@@ -163,13 +176,14 @@ function standsSaid(
   if (now === "untold") return note("screen.calculation.acts-untold");
   return together(
     note("screen.calculation.acts-differ"),
+    isOut(view.readings.projects, focus) ? note("screen.calculation.acts-again-not-joined") : null,
     layout(
       "acts",
       act(OPS.freezeUses, {
         key: "again",
         label: "screen.calculation.acts-again",
-        args: () => ({ ...asked, focus }),
-        then: ({ written: { table } }) => go(tableAt(table.key)),
+        args: () => ({ ...asked, focus: focusSent(view.readings.projects, focus) }),
+        then: ({ written: { table } }) => view.go(tableAt(table.key)),
       }),
     ),
   );
@@ -180,7 +194,7 @@ function standsSaid(
 /** Why a cell is empty. The table lists only the first of them; of the others the cell beside it tells why. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:0qkhff — That an office stated no reason is a member's word on a document they read
-function emptyWhy(table: Table, row: ActRow, column: string): View {
+export function emptyWhy(table: Table, row: ActRow, column: string): View {
   if (column === "subject") return said("screen.calculation.acts-no-subject");
   const beside = column === "reason" || column === "decision" ? cellIn(table, row, `${column}_said`) : null;
   if (beside === "none_stated" || beside === "not_found" || beside === "not_checked")
@@ -188,8 +202,23 @@ function emptyWhy(table: Table, row: ActRow, column: string): View {
   return beside === "not_looked_for" ? gap("nobody") : cellSaid(table, row.row, column, null);
 }
 
+/** An act by what it was and its day, or that it can't be shown. */
+export function actSaid({ names }: WithCells<RowsAnswer>, table: Table, row: ActRow): View {
+  const event = names.event(cellIn(table, row, "event") ?? "");
+  return strong(
+    event === "unseen"
+      ? said("screen.power.cant-show")
+      : typeof event === "string"
+        ? said(UNTOLD[event])
+        : eventSaid({ event, names: null }),
+  );
+}
+/** The way to an act's own page. */
+export const toAct = (table: Table, row: ActRow): View =>
+  layout("links", link(timelineOf([cellIn(table, row, "event") ?? ""]), said("screen.power.to-event")));
+
 function rowsOn(table: Table, frozen: OfUses, read: WithCells<RowsAnswer>): View {
-  const { names, given } = read;
+  const { given } = read;
   const cell = (row: ActRow, column: string): View => {
     const value = cellIn(table, row, column);
     return value === null ? emptyWhy(table, row, column) : cellNamed(read, column, value);
@@ -204,25 +233,13 @@ function rowsOn(table: Table, frozen: OfUses, read: WithCells<RowsAnswer>): View
     rows: given.rows.items,
     key: (row) => String(row.row),
     columns: [
-      {
-        heading: codeWord("acts-table", "event"),
-        cell: (row) => {
-          const event = names.event(cellIn(table, row, "event") ?? "");
-          return strong(
-            event === "unseen"
-              ? said("screen.power.cant-show")
-              : typeof event === "string"
-                ? said(UNTOLD[event])
-                : eventSaid({ event, names: null }),
-          );
-        },
-      },
+      { heading: codeWord("acts-table", "event"), cell: (row) => actSaid(read, table, row) },
       ...SHOWN.slice(0, 4).map(column),
       ...(frozen.classBy === null ? [] : [column("subject_class")]),
     ],
     panel: (row) =>
       together(
-        layout("links", link(timelineOf([cellIn(table, row, "event") ?? ""]), said("screen.power.to-event"))),
+        toAct(table, row),
         ...beneath.map((name) => layout("small", columnNamed(name, null), called(": "), cell(row, name))),
       ),
     empty: note("screen.calculation.acts-rows-none"),

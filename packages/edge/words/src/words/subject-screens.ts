@@ -146,6 +146,57 @@ export const SUBJECT_SCREEN_WORDS = {
     en: "These figures are of more than one period, so they can't be added up as you chose.",
   },
   "screen.calculation.acts-overdue": {
-    en: "the day had passed, and nothing held met it when the table was made",
+    en: "the day had passed, and its maker could see nothing that met it when the table was made",
   },
+  "screen.calculation.acts-duty": { en: "The duty" },
+  "screen.calculation.acts-duty-again": { en: "Make it again as of now" },
+  "screen.calculation.acts-duty-as-of": { en: "As things stood at" },
+  "screen.calculation.acts-duty-asks": {
+    en: "“Overdue” is a question to look into. It does not say that anyone broke a rule.",
+  },
+  "screen.calculation.acts-duty-behind": {
+    en: "Of the times that the duty's own page shows, it tells what met the duty, who said so and why, and why it is undetermined where it is, as things are now.",
+  },
+  "screen.calculation.acts-duty-changed": {
+    en: "This duty was changed after the table was made. What it was and who owed it stand here as they were then.",
+  },
+  "screen.calculation.acts-duty-differ": {
+    en: "By what you can see now, it would read otherwise for that same time.",
+  },
+  "screen.calculation.acts-duty-ended": {
+    en: "By what the table's maker could see, what the duty rests on ended before this was due",
+  },
+  "screen.calculation.acts-duty-held-only": {
+    en: "The table goes by what your team held, and its maker could see, when it was made: of the acts and their amounts, of what met the duty, and of what the duty rests on. More may have happened. The office is the one that your team held as owing the duty then, whatever the day of an act.",
+  },
+  "screen.calculation.acts-duty-none-left-out": {
+    en: "Of this duty and these days, no act that its maker could see was left out.",
+  },
+  "screen.calculation.acts-duty-not-in-force": {
+    en: "By what the table's maker could see, what the duty rests on wasn't in force on the day that counts, so nothing was owed",
+  },
+  "screen.calculation.acts-duty-not-told": {
+    en: "By what the table's maker could see, it couldn't be told whether the duty takes in this act",
+  },
+  "screen.calculation.acts-duty-outside": { en: "acts outside the limits that the duty states: {count}" },
+  "screen.calculation.acts-duty-ties": {
+    en: "Ties held that day between whom it concerned and the office, or who decided for it",
+  },
+  "screen.calculation.acts-duty-unseen": {
+    en: "The duty that this table is of can't be shown, and so its acts can't.",
+  },
+  "screen.calculation.acts-duty-withdrawn": { en: "This duty was withdrawn. The table stays as it was made." },
+  "screen.due-date.acts-table": { en: "Set its acts side by side" },
+  "screen.due-date.acts-table-days-needed": { en: "Give the first and the last day." },
+  "screen.due-date.acts-table-says": {
+    en: "Every act of these days that sets this duty off, and that you can see, is taken; none can be picked. The table keeps how the duty stands to each of them now.",
+  },
+  "screen.due-date.acts-table-who-sees": {
+    en: "Every member who may see all that it rests on can read the table, and that you made it. One made for a hidden project can be read only by those who have joined that project.",
+    protected: true,
+  },
+  "screen.proceeding.kinds-no-place": { en: "Your team has chosen no place, so no list of kinds is here." },
+  "screen.proceeding.kind-entered-unlisted": { en: "entered as of a kind that your places don't list" },
+  "screen.proceeding.kind-not-listed": { en: "It is of a kind that your places don't list" },
+  "screen.proceeding.kind-not-listed-help": { en: "Say what kind it is in the neutral label." },
 } as const satisfies Record<string, ScreenWord>;

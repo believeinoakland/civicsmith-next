@@ -9,7 +9,7 @@ import { photoSaid, wasPublic } from "@civicsmith/slice-renditions";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
 import type * as C from "../contract.ts";
-import { areFigures } from "./figures.ts";
+import { areFigures, ROWS_MOST } from "./figures.ts";
 import { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 
@@ -75,8 +75,12 @@ const FIRST = 5;
 /** A value is read as a heading is, since a heading may be the value itself, as "Hispanic" over yes and no. */
 export const columnRead: typeof C.columnRead = async (sight, { declared }, { table, values }) => {
   const { state } = Eyes.of(sight);
-  const all = [...new Set((await values())?.map((one) => one.trim()))].filter((one) => one !== "");
-  if (all.length === 0) return null;
+  const cells = await values();
+  if (cells === null) return null;
+  const all = [...new Set(cells.map((one) => one.trim()))].filter((one) => one !== "");
+  // Nothing stands there, so nobody's race does; and so long a table is none of figures, whatever its other columns hold.
+  if (all.length === 0 || cells.length > ROWS_MOST)
+    return { first: all.slice(0, FIRST), named: all.some(factReader(state)), figures: false };
   const reads = personHeading(state.given.profiles().view);
   const beside = await Promise.all(
     declared

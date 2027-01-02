@@ -23,6 +23,15 @@ export const FIGURE_SCREEN_WORDS = {
   "screen.calculation.figure-untold": {
     en: "because it can't be told from the words cited whether they give this figure",
   },
+  "screen.calculation.limit-help": {
+    en: "To have this told, the target's rule has to be entered again as a correction of the one held, citing a copy whose words can be read and give the limit. No form takes a target's limit yet, so that can't be done on these pages. Once it is done, this can be worked out again against the new entry. A duty held under the old entry has to be held anew under the new one.",
+  },
+  "screen.calculation.limit-not-found": {
+    en: "because the target's limit wasn't found in the words cited for it. It is what a member entered",
+  },
+  "screen.calculation.limit-untold": {
+    en: "because it can't be told from the words cited for the target whether they give its limit",
+  },
   "screen.calculation.not-found-help": {
     en: "Look at the passage. If the figure or the passage is wrong, put it right: undo the tie, or work it out again. If you counted it or added it up yourself, have it worked out instead: from the table it stands in, from the figures of the money trail, or in a spreadsheet whose cells are each tied to a figure you counted.",
   },
@@ -50,6 +59,14 @@ export const FIGURE_SCREEN_WORDS = {
     en: "because it could not be read just now whether the words cited for this amount give it",
   },
   "screen.money.parted-by": { en: "Parted from it by {member}" },
+  "screen.money.start-not-joined": {
+    en: "You haven't joined this project, so a trail that you start here is of no project. Every member can read it: its name, your reasons, and its figures as far as they may see them.",
+    protected: true,
+  },
+  "screen.money.start-who-sees": {
+    en: "Every member can read a trail: its name, your reasons, and its figures as far as they may see them. One begun in a hidden project can be read only by those who have joined that project.",
+    protected: true,
+  },
   "screen.money.sum-not-found": {
     en: "{count} of the figures counted here, or the figures they were read from, weren't found as entered in the words cited for them. The result rests on what members entered.",
   },
@@ -75,6 +92,10 @@ export const FIGURE_SCREEN_WORDS = {
     en: "An event that this figure was tied to was withdrawn. The figure can be parted from it only once that event is brought back, but you can tie it to another event now.",
   },
   "screen.money.tied-by": { en: "Tied by {member}" },
+  "screen.money.to-project": { en: "Open the project" },
+  "screen.money.trail-not-joined": {
+    en: "This trail is of a project that you haven't joined. You can read it. To put a figure in it or leave one out, join the project first.",
+  },
   "screen.money.year-not-found": {
     en: "The words cited for it, as they were read, name another year or day. This one is what a member entered.",
   },

@@ -157,14 +157,40 @@ const unseenThrough = (state: DatasetsState, ctx: CallContext, roles: Roles, col
  *  parties are read through a crosswalk the call may not see. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function bindingRow(state: DatasetsState, ctx: CallContext, key: string): Row | null {
-  const row = state
-    .rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key} ORDER BY made_at, declaration`)
-    .find((one) => declarationSeen(state, ctx, Number(one.declaration)));
+const bindingRow = (state: DatasetsState, ctx: CallContext, key: string): Row | null =>
+  adoptionSeen(state, ctx, key)?.row ?? null;
+
+/** That adoption, with every other of its binding, whoever sees them, the first first, and the columns of its table. */
+function adoptionSeen(state: DatasetsState, ctx: CallContext, key: string) {
+  const adopted = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key} ORDER BY made_at, declaration`);
+  const row = adopted.find((one) => declarationSeen(state, ctx, Number(one.declaration)));
   const declared = row === undefined ? undefined : declarationOf(state, Number(row.declaration));
   if (row === undefined || declared === undefined) return null;
-  const unseen = unseenThrough(state, ctx, json<Roles>(row.roles), json<readonly Column[]>(declared.columns));
-  return unseen === null ? row : null;
+  const cols = json<readonly Column[]>(declared.columns);
+  return unseenThrough(state, ctx, json<Roles>(row.roles), cols) === null ? { row, adopted, cols } : null;
+}
+
+/** Since when the call could read a table's rows by its binding: from the first adoption over a declaration that it sees,
+ *  or could until what that was read from went; and not before it could so read each crosswalk that whom a row names is
+ *  read through. An adoption and a declaration keep their place and time when their words are taken out. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function boundSince(
+  state: DatasetsState,
+  ctx: CallContext,
+  { row, adopted, cols }: NonNullable<ReturnType<typeof adoptionSeen>>,
+): Instant {
+  const could = (one: Row | undefined): boolean =>
+    one !== undefined &&
+    (one.document === null
+      ? tableSeen(state, ctx, one)
+      : state.open(ctx, one.focus) && state.saw(ctx, text(one.document)));
+  const first = adopted.find((one) => one === row || could(declarationOf(state, Number(one.declaration)))) ?? row;
+  const through = crosswalksOf(json<Roles>(row.roles), cols).flatMap(
+    (key) => declarationsOf(state, key).find(could)?.made_at ?? [],
+  );
+  // One clock writes them all in one form, so the latest is the last as text.
+  return [first.made_at, ...through].map(text).sort().at(-1) as Instant;
 }
 
 /** The declaration of a binding's table that facts are written from: the one it was adopted over, or another the call
@@ -509,15 +535,17 @@ function standingOf(state: DatasetsState, ctx: CallContext, declaration: Row): F
  *  the call may see a declaration it was adopted over and each crosswalk its columns are read through, or `null`; with
  *  the passage of the declaration a new fact would be written from, or of the one it was adopted over where none is
  *  released for use, and what is said of that declaration's data: how settled its source calls it, and the date a member
- *  gave that source; and whether the table's words are kept from the call, by any place it was declared from. Money shows a fact written by it only where this answers it. */
+ *  gave that source; whether the table's words are kept from the call, by any place it was declared from; and since when
+ *  the call could read the table's rows by it. Money shows a fact written by it only where this answers it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function bindingResolver(datasets: Datasets): BindingResolver {
   const state = DatasetsState.of(datasets);
   return (ctx, table, binding): Outcome<AdoptedBinding | null, ForeignCode> => {
-    const row = bindingRow(state.serve(), ctx, binding);
-    if (row === null || text(row.data_table) !== table) return accept(null);
+    const adoption = adoptionSeen(state.serve(), ctx, binding);
+    if (adoption === null || text(adoption.row.data_table) !== table) return accept(null);
+    const { row } = adoption;
     const usable = declarationToCite(state, ctx, row);
     const seq = usable.ok ? usable.value : Number(row.declaration);
     const declaration = declarationsOf(state, text(row.data_table)).find((one) => Number(one.seq) === seq);
@@ -534,7 +562,7 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
       ...(passage && dated !== null ? { dated } : {}),
       ...(isTableKept(state, ctx, text(row.data_table)) ? { membersOnly: true as const } : {}),
       adoptedBy: text(row.author) as AdoptedBinding["adoptedBy"],
-      at: text(row.made_at) as Instant,
+      at: boundSince(state, ctx, adoption),
     });
   };
 }

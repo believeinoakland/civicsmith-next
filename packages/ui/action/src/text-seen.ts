@@ -202,7 +202,12 @@ function askShown(action: string, text: string, { version, comparing, askedWork 
         ...(approving?.lists ?? []).map(({ document }) => String(document)),
         ...one.approvals.flatMap(({ unnamed, listsNobody }) => [
           ...unnamed.map(String),
-          ...listsNobody.map(({ document }) => String(document)),
+          ...listsNobody.flatMap(({ document, says }) => [
+            String(document),
+            ...(typeof says !== "string" && "document" in says.publicAt && says.publicAt.document !== null
+              ? [String(says.publicAt.document)]
+              : []),
+          ]),
         ]),
         ...one.statements.flatMap(({ from }) => from.map(String)),
         ...one.signatories.flatMap(({ held }) =>

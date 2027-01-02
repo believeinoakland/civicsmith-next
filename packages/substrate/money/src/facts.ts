@@ -2,7 +2,7 @@
 // earned at each read, and the fact as answered.
 import type { Figure } from "@civicsmith/found-calc";
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -71,8 +71,13 @@ export function boundOf(state: MoneyState, ctx: CallContext, row: Row): AdoptedB
 }
 
 /** Whether the call may see what a fact rests on, and the document that is, `null` where its table's binding names none.
- *  Where the binding isn't answered, it is the one that the binding named as the fact was written. */
-export type SourceSight = { readonly isSeen: boolean; readonly document: string | null };
+ *  Where the binding isn't answered, it is the one that the binding named as the fact was written. `since` is since when
+ *  the call could read the table's rows (`AdoptedBinding.at`), `null` of a fact that rests on none. */
+export type SourceSight = {
+  readonly isSeen: boolean;
+  readonly document: string | null;
+  readonly since: Instant | null;
+};
 
 /** The sight of a fact's source: the document it rests on, or the binding of the table its source is a row of, and the
  *  document it names the table read from. With no resolver registered, a fact from a table is seen by no one, nor is one
@@ -80,13 +85,47 @@ export type SourceSight = { readonly isSeen: boolean; readonly document: string 
 export function sourceSight(state: MoneyState, ctx: CallContext, row: Row): SourceSight {
   const bound = row.sight_document === null ? boundOf(state, ctx, row) : null;
   const document = textOrNull(row.sight_document) ?? bound?.passage?.document ?? null;
-  if (document === null && bound === null) return { isSeen: false, document: textOrNull(row.table_document) };
-  return { isSeen: document === null || state.sees(ctx, document), document };
+  if (document === null && bound === null)
+    return { isSeen: false, document: textOrNull(row.table_document), since: null };
+  return { isSeen: document === null || state.sees(ctx, document), document, since: bound?.at ?? null };
 }
 
-/** How a call stands to a fact: it sees it, or may not; or the fact is gone for everybody with what it was read from,
- *  whether or not its words have been taken out yet, and whether or not the binding of its table is answered still. Facts
- *  of one source have one `sight`. */
+/** Whether something was done before a call could read the table's rows that it was done with (`SourceSight`), as of the
+ *  call nothing so done is known: it would tell that somebody had the table from another paper. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isBeforeSight = (at: unknown, since: Instant | null): boolean =>
+  since !== null && compareInstants(text(at) as Instant, since) < 0;
+
+/** Of the acts on a fact, each with when it was made, those that the call is told of. What the fact rests on is asked only
+ *  where there is an act, since a table gives thousands of facts. */
+export function actsTold(state: MoneyState, ctx: CallContext, row: Row, acts: readonly Row[]): readonly Row[] {
+  if (acts.length === 0 || row.sight_table === null) return acts;
+  const { since } = sourceSight(state, ctx, row);
+  return acts.filter((act) => !isBeforeSight(act.made_at, since));
+}
+
+/** Whether a fact is itself what somebody did with a table's row, or a figure of one, before the call could read that: it
+ *  was recorded by a member then, or withdrawn; or it was read since from one that was. What the machine wrote of a row is
+ *  the row's own. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function isOfBefore(state: MoneyState, row: Row, since: Instant | null): boolean {
+  const isOfMachine = ({ source_fact, machine }: Row) => source_fact === null && Number(machine) === 1;
+  if (since === null || (row.source_fact === null && !isBeforeSight(row.made_at, since))) return false;
+  return state
+    .rows(
+      sql`WITH RECURSIVE beneath (id) AS (SELECT ${text(row.id)} UNION SELECT f.source_fact FROM ${FACT} f JOIN beneath ON f.id = beneath.id WHERE f.source_fact IS NOT NULL) SELECT f.source_fact, f.machine, f.made_at, (SELECT w.made_at FROM ${WITHDRAWAL} w WHERE w.fact = f.id) AS withdrawn_at FROM ${FACT} f WHERE f.id IN (SELECT id FROM beneath)`,
+    )
+    .some(
+      (one) =>
+        (!isOfMachine(one) && isBeforeSight(one.made_at, since)) ||
+        (one.withdrawn_at != null && isBeforeSight(one.withdrawn_at, since)),
+    );
+}
+
+/** How a call stands to a fact: it sees it, or may not, also where the fact was made or withdrawn before the call could
+ *  read what it rests on (`isOfBefore`); or the fact is gone for everybody with what it was read from, whether or not its
+ *  words have been taken out yet, and whether or not the binding of its table is answered still. Facts of one source have
+ *  one `source`. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function factSight(
@@ -94,10 +133,10 @@ export function factSight(
   ctx: CallContext,
   row: Row,
   stands: Standing = state.standing(),
-  { isSeen, document }: SourceSight = sourceSight(state, ctx, row),
+  { isSeen, document, since }: SourceSight = sourceSight(state, ctx, row),
 ): "seen" | "unseen" | "gone" {
   if (document !== null && !stands(document, text(row.made_at) as Instant)) return "gone";
-  return isSeen ? "seen" : "unseen";
+  return isSeen && !isOfBefore(state, row, since) ? "seen" : "unseen";
 }
 
 /** Whether the call may see a fact. A read of many facts gives the one `stands` that it asks of all. */
@@ -262,30 +301,37 @@ export function gradeOf(state: MoneyState, ctx: CallContext, row: Row): MoneyGra
  *  the id that it had. */
 type Kept = { readonly id: string; readonly at: Instant };
 
-/** What members said last of a fact and each event, the latest first, by the event's id as it is held. One taken back was
- *  kept (`at`) when what is taken back was, so that its end is told to those alone who were told of it. */
+/** What members said last of a fact and each event, the latest first, by the event's id as it is held, and for a call of
+ *  what it is told of alone (`actsTold`). One taken back was kept (`at`) when what is taken back was, so that its end is
+ *  told to those alone who were told of it. */
 function tiesHeld(
   state: MoneyState,
   fact: string,
+  ctx: CallContext | null,
 ): readonly (Kept & { readonly tied: boolean; readonly by: Actor; readonly said: Instant })[] {
-  const acts = state.rows(
+  const held = state.rows(
     sql`SELECT event, tied, author, made_at, (SELECT made_at FROM ${FACT} WHERE id = ${fact}) AS recorded_at FROM ${EVENT_TIE} WHERE fact = ${fact} ORDER BY position DESC`,
   );
+  const row = ctx === null || held.length === 0 ? null : factRow(state, fact);
+  const acts = ctx === null || row === null ? held : actsTold(state, ctx, row, held);
   const last = new Map<string, Row>();
   for (const row of acts) if (!last.has(text(row.event))) last.set(text(row.event), row);
-  return [...last].map(([id, row]) => {
+  return [...last].flatMap(([id, row]) => {
     const tied = Number(row.tied) === 1;
     const begun = tied ? row : acts.find((one) => one.event === row.event && Number(one.tied) === 1);
+    // What the machine writes of a row names nothing that it concerns, so this took back a tie that the call isn't told of.
+    if (begun === undefined && acts.length < held.length) return [];
     const at = text(begun?.made_at ?? row.recorded_at) as Instant;
-    return { id, at, tied, by: text(row.author) as Actor, said: text(row.made_at) as Instant };
+    return [{ id, at, tied, by: text(row.author) as Actor, said: text(row.made_at) as Instant }];
   });
 }
 
 /** What a fact concerns, the one holder of it: the events that members tied to it, the latest first; then what it was
- *  recorded with, in the order given, but for an event that a member spoke of since. */
+ *  recorded with, in the order given, but for an event that a member spoke of since. For a call (`ctx`), by the ties that
+ *  it is told of. */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
-export function concernsKept(state: MoneyState, fact: string): readonly Kept[] {
-  const ties = tiesHeld(state, fact);
+export function concernsKept(state: MoneyState, fact: string, ctx: CallContext | null): readonly Kept[] {
+  const ties = tiesHeld(state, fact, ctx);
   const spoken = new Set(ties.map(({ id }) => id));
   const recorded = state
     .rows(
@@ -297,7 +343,7 @@ export function concernsKept(state: MoneyState, fact: string): readonly Kept[] {
 
 /** The ids that a fact concerns as they are kept, for what goes by no call's sight. */
 export const concernsOf = (state: MoneyState, fact: string): readonly Id<string>[] =>
-  concernsKept(state, fact).map(({ id }) => id as Id<string>);
+  concernsKept(state, fact, null).map(({ id }) => id as Id<string>);
 
 /** The event kept by an id, as the call is told it: the one that stands now, or what was withdrawn of it for the call;
  *  `null` where it sees neither, or where the event was joined into another and the call didn't know it when it was kept:
@@ -335,7 +381,7 @@ export function factsNamed(state: MoneyState, targets: readonly string[]): reado
  *  the call finds no fact by one that it didn't know when the fact was kept by it, nor what was kept of one that was
  *  another event to it as the two were joined. One that was withdrawn since, or
  *  whose paper went, is looked for by all its ids still, as one never joined is by its own: else a payment that counted
- *  would count no more. */
+ *  would count no more. Nor is a fact of a table's row found by a tie that the call isn't told of. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: readonly string[]): readonly string[] {
   const joined = targets.filter(isEvent).flatMap((target) => {
@@ -343,16 +389,22 @@ export function factsNamedTo(state: MoneyState, ctx: CallContext, targets: reado
     return ids.length > 1 ? [{ target, ids }] : [];
   });
   const isJoined = (target: string) => joined.some((one) => one.target === target);
+  const alone = targets.filter((target) => !isJoined(target));
+  const named = factsNamed(state, alone);
+  const ofTables = new Set(
+    state
+      .rows(
+        sql`SELECT id FROM ${FACT} WHERE sight_table IS NOT NULL AND id IN (SELECT value FROM json_each(${canonicalJson(named)}))`,
+      )
+      .map(({ id }) => text(id)),
+  );
   const found = new Set(
-    factsNamed(
-      state,
-      targets.filter((target) => !isJoined(target)),
-    ),
+    named.filter((fact) => !ofTables.has(fact) || concernsKept(state, fact, ctx).some(({ id }) => alone.includes(id))),
   );
   for (const { target, ids } of joined)
     for (const fact of factsNamed(state, ids))
       if (
-        concernsKept(state, fact).some(
+        concernsKept(state, fact, ctx).some(
           ({ id, at }) =>
             ids.includes(id) && knownBy(state.time, ctx, id as Id<string>, at, target as Id<string>).length > 0,
         )
@@ -373,7 +425,7 @@ export function concernsTold(
   const [seen, events]: [Id<string>[], Event[]] = [[], []];
   // Whether the event that dates the fact is the call's, once one is found that does or would.
   let dated: "told" | "withdrawn" | null = null;
-  for (const kept of concernsKept(state, fact)) {
+  for (const kept of concernsKept(state, fact, ctx)) {
     const id = kept.id as Id<string>;
     if (!isEvent(id)) {
       const isLine = id.startsWith("LIN-");
@@ -395,7 +447,7 @@ export function concernsTold(
 /** What members said last of a fact and each event that the call is told of, the latest first. Of one that two ids name,
  *  since another was joined into it, what made the fact stand to it as it does for the call. */
 export function tiesOf(state: MoneyState, ctx: CallContext, fact: string): readonly EventTie[] {
-  const ties = tiesHeld(state, fact);
+  const ties = tiesHeld(state, fact, ctx);
   if (ties.length === 0) return [];
   const standing = new Set<string>(concernsSeen(state, ctx, fact));
   const told = new Set<EventId>();
@@ -431,7 +483,8 @@ export function isUnquoted(state: MoneyState, ctx: CallContext, row: Row): boole
 }
 
 /** The fact as answered to the call: what it concerns and the inquiry, each shown only to who may see it; and the words
- *  it was read from only where they are not kept from the call, unless `all` are asked for. */
+ *  it was read from only where they are not kept from the call, unless `all` are asked for. One written before the call could
+ *  read it is told as of when it could. */
 // canon:ztmym0 — A fact recorded while asking an inquiry keeps that inquiry beside it, shown only to who may see the inquiry
 export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): MoneyFact {
   const id = text(row.id);
@@ -462,11 +515,19 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: 
     attestations: attestationsOf(state, id),
     inquiry: inquiry !== null && state.sees(ctx, inquiry) ? (inquiry as Id<string>) : null,
     by: text(row.author) as MoneyFact["by"],
-    at: text(row.made_at) as Instant,
+    at: recordedAt(state, ctx, row),
     withdrawn: withdrawnOf(state, id),
   };
   if (!isUnquoted(state, ctx, row)) return fact;
   return words === "all" ? { ...fact, membersOnly: true } : factUnquoted(fact);
+}
+
+/** When a fact was recorded, as the call is told it: no earlier than it could read what the fact rests on. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function recordedAt(state: MoneyState, ctx: CallContext, row: Row): Instant {
+  const at = text(row.made_at) as Instant;
+  const since = row.sight_table === null ? null : sourceSight(state, ctx, row).since;
+  return since !== null && isBeforeSight(at, since) ? since : at;
 }
 
 /** The fact's figure as `found/calc` reads it. */
