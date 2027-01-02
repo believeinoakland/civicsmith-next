@@ -31,7 +31,7 @@ Read at origin/main 36f66183b0 (1 January 2027). Read only: nothing run, nothing
 | `b9k6ym` | "a name, a birth, a death, a locality" | Add an address, a phone number, an email address |
 | `w57fr8` | "A telephone number or street address that may be a person's is left out of a cell before the fingerprint is made" and the next two sentences | The table is held as its source has it. What may be a person's detail is found as a case is prepared, and a table that holds one goes out only without it |
 | `epffy2` | "takes street addresses and telephone numbers out of them, keeping where an address is" | "finds street addresses, phone numbers and email addresses in them, and tells where an address is" |
-| `2scjq0` | "a street address or a telephone number stands … isn't given, unless that name or address was itself public" | Add email. Public and material are both needed in a case and on a docket. Letter and packet: as `qseb6s6g5` is answered |
+| `2scjq0` | "a street address or a telephone number stands … isn't given, unless that name or address was itself public" | Add email. Public and material are both needed in a case and on a docket. Letter and packet: as `qseb6s6g5` was answered (item 1405), built with the landing of P2 |
 | `zs1b3b` | last sentence, the same words | Follows `2scjq0` |
 | `yq4kcs` | "A response with a person's home address or telephone number in it, the sender's own too, is listed as received" | Add another person's email address; the sender's own: question 3 |
 | `3m9ae9` | "can't stay in a document that wasn't public as Civicsmith itself finds" | "can't stay, unless it was public and is said to be material". Email is there already |

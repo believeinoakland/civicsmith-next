@@ -117,6 +117,8 @@ Opens `kernel/store`, `members`, `record`, `provenance`; `substrate/judgments`, 
 
 ### P2. Letters, lawyers and holds (Port)
 
+**Built with its landing** ([`p2-letters-holds.md`](p2-letters-holds.md)). Left open of it: `ng6mjddhk` (the headings of tables, with B2), `ncxmcpcwh`, `n5q042jw6` (a photo's size before its first mark) and `ne7rw81b2`.
+
 Opens `slice/litigation-holds` with one new package, `filings`, `counsel-packets`, `breach-effects`, `plans`, `plan-replies`, `steps`, `citing`, the seven of `nsnxvxy2k` but for `contradiction`, and for their comments `looks`, `understanding`, `aspirations`, `import-arrivals`, `register-imports`; `intake/inbox`, `sources`; `ui/action`, `matter`, `document`; `app/plane`.
 
 | Notice | What | Contract |
