@@ -37,7 +37,9 @@ const isOnOnePage = (one: At, other: At): boolean => one.paper === other.paper &
  *  AI may have that now, is left out, and a sentence with no place left. What stands around the same words may take them back in one
  *  paper and not in another, so each place is judged by itself: those of a sentence of which the same is to be said stand with it as
  *  one, and the others as another beside it. `placesOf` gives those of a sentence that was named, and `isAll` says that each has one.
- *  `apartOf` gives those of the sentences that an AI set apart, without each that may change what another says. */
+ *  `standing` gives how sentences stand to each other, by their places: what is to be read `with` one that answers, and those named
+ *  at `first` alone. One of these that may take back what another says is no such, and is read with that one. `differing` gives those
+ *  that differ. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, judges: Judges) {
   const all = named.flatMap(({ copies, ...one }, of) => [one, ...copies].map((place) => ({ ...place, of })));
@@ -85,15 +87,49 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     return [...word, next === null ? { at, why: "with_next", ends: text.length } : { at, why: "next_shown", next }];
   });
   const placesOf = (of: number): readonly number[] => sentences.flatMap((one, at) => (one.of === of ? [at] : []));
-  const isNext = (at: number): boolean => notes.some((note) => note.why === "next_shown" && note.next === at);
+  function standing({
+    parts,
+    with: needed,
+    namedAtFirst,
+  }: Pick<AnswerFromRecord, "parts" | "with" | "namedAtFirst">): Required<Pick<AnswerSearched, "with" | "first">> {
+    const answers = new Set(parts.flatMap(({ lines }) => lines.flatMap(placesOf)));
+    const first = new Set(namedAtFirst.flatMap(placesOf));
+    const beneath = new Map<number, Set<number>>();
+    const put = (at: number, need: number): void => {
+      if (!answers.has(need)) beneath.set(at, (beneath.get(at) ?? new Set()).add(need));
+    };
+    for (const { lines, needs } of needed)
+      for (const at of lines.flatMap(placesOf)) for (const need of needs.flatMap(placesOf)) put(at, need);
+    for (const note of notes) {
+      if (note.why !== "next_shown" || first.has(note.at) || !first.delete(note.next)) continue;
+      // What it may take back may stand beneath another one itself.
+      const above = [...beneath].find(([, needs]) => needs.has(note.at))?.[0] ?? note.at;
+      put(above, note.next);
+    }
+    return { with: [...beneath].map(([at, needs]) => ({ at, needs: [...needs] })), first: [...first] };
+  }
+  /** The sets that differ of which each sentence is shown, with by what each is proved to. One that is left of two would tell of the
+   *  other. */
+  function differing({
+    differ,
+    differBy,
+  }: Pick<AnswerFromRecord, "differ"> & Partial<Pick<AnswerFromRecord, "differBy">>): Required<
+    Pick<AnswerSearched, "differ" | "differBy">
+  > {
+    const whole = differ.flatMap((set, n) => {
+      const places = set.map(placesOf);
+      return places.every((of) => of.length > 0) ? [{ set: places.flat(), by: differBy?.[n] ?? null }] : [];
+    });
+    return { differ: whole.map(({ set }) => set), differBy: whole.map(({ by }) => by) };
+  }
   return {
     sentences: sentences.map((one, at) =>
       quoting(one.places, nextAt(one, at) === null ? (one.both ?? one.text) : one.text),
     ),
     notes,
     placesOf,
-    apartOf: (set: readonly number[]): readonly number[] =>
-      set.map(placesOf).flatMap((places) => (places.some(isNext) ? [] : places)),
+    standing,
+    differing,
     isAll: named.every((_, of) => sentences.some((one) => one.of === of)),
   };
 }

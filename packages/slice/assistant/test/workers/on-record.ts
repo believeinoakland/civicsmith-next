@@ -153,5 +153,13 @@ export const names = (
   answers: "all" | "some" | "none",
   sentences: readonly string[],
   { differ = [], left = "" }: { readonly differ?: readonly string[]; readonly left?: string } = {},
-) => JSON.stringify({ answers, sentences, differ, replaced_or_same: [], not_answered: left });
+) =>
+  JSON.stringify({
+    // With "some" another thing that is asked has no line, in the words of `left`.
+    parts: [
+      ...(answers === "none" ? [] : [{ asked: "", lines: sentences, whole: true }]),
+      ...(answers === "all" ? [] : [{ asked: left, lines: [], whole: false }]),
+    ],
+    ...{ with: [], differ: differ.length === 0 ? [] : [differ] },
+  });
 export const wordsGiven = (...words: readonly string[]) => JSON.stringify({ words });

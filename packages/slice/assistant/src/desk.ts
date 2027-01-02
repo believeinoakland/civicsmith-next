@@ -10,6 +10,7 @@ import {
   instructionsFor,
   nextStep,
   type StepOrder,
+  withLessEffort,
 } from "@civicsmith/fleet-agent";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, describeOp } from "@civicsmith/kernel-ops";
@@ -35,7 +36,7 @@ import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
 import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
-import { asksAhead, givesOut, messageOf, prepares } from "./exchange.ts";
+import { asksAhead, cutsBefore, givesOut, messageOf, prepares } from "./exchange.ts";
 import { wayOf } from "./jobs.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
@@ -54,6 +55,8 @@ import { allWordsOf, askedOf, wordsOf } from "./words.ts";
 const HALT = { halt: true } as const;
 /** The most tokens one call may write, however many are left. */
 const MOST_WRITTEN = 16_000;
+/** The same for an AI whose reply was cut before its end and that can't be told to think less. */
+const MORE_WRITTEN = 32_000;
 /** A stretch whose bearer ends sooner than this gives way to another between two steps. */
 const HALF_AN_HOUR = 30 * 60_000;
 
@@ -162,6 +165,18 @@ function searchesBy(state: State, run: AtWork, { adapter }: Chosen): Asks["searc
   return searchBy(state.given.web, run.run, form?.search(adapter.settings as unknown as JsonValue) ?? "none");
 }
 
+/** How an AI is asked whose replies to this message were cut off `cuts` times in a row, as in its thinking: each time with a lower
+ *  effort, and once its settings have none to lower, with more room. */
+function askedOtherwise(settings: JsonValue, cuts: number): { readonly settings: JsonValue; readonly writes?: number } {
+  let own = settings;
+  for (let n = 0; n < cuts; n++) {
+    const less = withLessEffort(own);
+    if (less === null) return { settings: own, writes: MORE_WRITTEN };
+    own = less;
+  }
+  return { settings: own };
+}
+
 async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<StepOrder | typeof HALT> {
   const { work } = run;
   if (work.asks !== null) {
@@ -188,11 +203,15 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     return HALT;
   }
   const { chosen } = choice;
+  const { settings, ...writes } = askedOtherwise(
+    chosen.adapter.settings as unknown as JsonValue,
+    cutsBefore(state, run),
+  );
   const asks: Asks = {
     step,
     ai: {
       model: chosen.model,
-      adapter: { name: chosen.adapter.name, settings: chosen.adapter.settings as unknown as JsonValue },
+      adapter: { name: chosen.adapter.name, settings },
       address: chosen.address,
       door: chosen.door,
       endUser: chosen.endUser,
@@ -200,6 +219,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     named: chosen.ai,
     searches: searchesBy(state, run, chosen),
     room: chosen.room,
+    ...writes,
     on: { account: chosen.account, payer: chosen.payer },
   };
   const given = state.transact(ctx, (tx) => {
@@ -381,7 +401,7 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
   const others = callsIn(state, run, call.step).filter(({ id }) => id !== call.id);
   const fitting = state.given.accounts.fits(hold, asks.room, others.map(asHeld), {
     reads,
-    writes: Math.min(MOST_WRITTEN, leaves),
+    writes: Math.min(asks.writes ?? MOST_WRITTEN, leaves),
     searches: wantsSearches,
     opens: opening !== null,
   });
@@ -421,11 +441,20 @@ async function told(
   step: string,
   call: Parameters<Desk["told"]>[2],
 ): ReturnType<Desk["told"]> {
+  // Nothing here knows how low an effort an AI takes, or how much it may write at most. One whose reply was cut, and whose provider
+  // refuses the other way that it was asked then, gave an empty reply, and is asked in the usual way again.
+  const now = stillAt(state, held, step);
+  const isOtherRefused =
+    (call.trouble?.what === "form_refused" || call.trouble?.what === "too_long") &&
+    call.opening === null &&
+    now !== null &&
+    cutsBefore(state, now) > 0;
   // Counted before anything is judged, the bearer and the run among it.
-  const counted = tells(state, call as CallTold);
+  const counted = tells(state, (isOtherRefused ? { ...call, trouble: null } : call) as CallTold);
   const entered = await enters(state, held, step, false);
   if (counted !== null) await keepSearches(state, counted, call, entered !== null);
   if (entered === null || counted === null) return HALT;
+  if (isOtherRefused) return { go: true };
   const what = call.trouble?.what;
   // The statement to an account may be refused and the work not. And what passed the check goes out, though its AI
   // declines to mend the rest, and a question is searched though it declines to give other words first.

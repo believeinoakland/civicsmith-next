@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { answerFromRecord, type RecordPaper } from "../contract.ts";
 import { drive, inTurn } from "./driven.ts";
 import { HANDED } from "./pin.ts";
+import { reply } from "./replies.ts";
 
 const paper = (id: string, title: string, text: string): RecordPaper => ({
   ...{ id, title, day: null },
@@ -15,10 +16,8 @@ const BOTH = [
   paper("b", "Completion record", "The inspection was completed on 9 October 2051."),
 ];
 const daysFor = (question: string): number | null =>
-  drive(
-    answerFromRecord(HANDED, { question, papers: BOTH, before: null }),
-    inTurn({ answers: "all", sentences: ["P1.1", "P2.1"], differ: [], replaced_or_same: [], not_answered: "" }),
-  ).result.counted?.days ?? null;
+  drive(answerFromRecord(HANDED, { question, papers: BOTH, before: null }), inTurn(reply("all", ["P1.1", "P2.1"])))
+    .result.counted?.days ?? null;
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 test("days are counted where a question asks for a length of time or whether something was in time, and not for a day", () => {

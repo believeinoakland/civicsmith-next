@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { answerFromRecord, type FormerQuestion, otherWords, type RecordPaper } from "../contract.ts";
 import { drive, inTurn, onlyJob } from "./driven.ts";
 import { HANDED, pinOf } from "./pin.ts";
+import { reply } from "./replies.ts";
 
 const paper = (id: string, title: string, text: string): RecordPaper => ({
   ...{ id, title, day: null },
@@ -19,16 +20,13 @@ const COST = "What does it cost?";
 const before = (...quotes: FormerQuestion["quotes"]): FormerQuestion => ({ question: COST, quotes });
 const made = (former: FormerQuestion | null, papers = PAPERS) =>
   answerFromRecord(HANDED, { question: QUESTION, papers, before: null, former });
-const reply = (answers: string, sentences: readonly string[], left = "") => ({
-  ...{ answers, sentences, differ: [], replaced_or_same: [], not_answered: left },
-});
 /** What stands behind the question. */
 const behind = (shown: string, end: string) => `A member asks of the team's papers:
 And when does it end?
 
 Before this, the member asked:
 What does it cost?
-${shown}Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Only the member's question is to be answered${end}.
+${shown}Where the member's question leans on the question before it, as by "it", "they" or "the second one", read it so. Where it doesn't say what it wants to know, as in "And the year after?", it wants to know the same as the question before, of something else. Only the member's question is to be answered${end}.
 
 Which lines of the papers here answer this?`;
 const AGAIN =
@@ -43,15 +41,15 @@ test("the question before stands behind the question, both times, with the numbe
     { paper: "c", text: "It ends\nin May. Bly signs." },
     { paper: "n", text: "signs" },
   );
-  const { sent, result } = drive(made(former), inTurn(reply("some", ["P1.2"], "What does it cost ... it end")));
+  const { sent, result } = drive(made(former), inTurn(reply("some", ["P1.2"], [], "What does it cost ... it end")));
   // The newsletter's "Bly signs." was shown to nobody.
   assert.equal(timesIn(sent[0]?.said, behind("The lines shown for it: P1.1, P1.2, P1.3.\n", AGAIN)), 2);
-  assert.equal(timesIn(sent[0]?.said, "copied from the member's question, with"), 1);
+  assert.equal(timesIn(sent[0]?.said, "the words of the member's question that ask for it, copied, with"), 1);
   // Only the new question is answered, and has parts left open.
   assert.deepEqual(result.notAnswered, ["it end"]);
   assert.equal(
     pinOf(onlyJob(made(former)), new Map()),
-    "a112c224661d8ef91ef2fb6ff0cd5c3a49f8fc42edae647cc6a40d575f835480",
+    "9cb25fff323264676defa0ac8c2a159c39829084e45187f880059456b386d0fa",
   );
 });
 
