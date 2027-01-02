@@ -1,4 +1,4 @@
-Weight 2. Read in the code of claude/br-b2-joint (9a89afe3d0), not run. For `calculation` of ui/subjects. NOT RAISED: it waits for Arch's answer to question 2 of design.md.
+Weight 2. Read in the code of claude/br-b2-joint (9a89afe3d0), not run. For `calculation` of ui/subjects. By Arch's answer of 2 January 2027 it is built after the joint that brings a target into the form of a rule.
 
 No form lets a member hold a calculation to a rule's target, and none ties one to a duty. `create_calculation` takes both (`threshold` with a norm and the body measured, `evidenceOf` with a duty's occurrence). The form sends them only where a calculation that has them is worked out again (`again?.threshold ?? null`, `again?.evidenceOf ?? []` in src/calculation-forms.ts); a measure sends `evidenceOf: []` (src/calculation-measure.ts), and a proposed recipe has neither. So nobody who works on the pages alone is told that a target was met or missed, and no duty is measured there (m8xvcm, kqg8pf), also once the form that enters a rule takes a target (ntmz1qedf).
 

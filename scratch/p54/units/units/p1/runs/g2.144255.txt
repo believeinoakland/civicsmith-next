@@ -11,3 +11,10 @@ ran and passed: packages/slice/counsel-packets/test/shapes.test.ts
 ran and passed: packages/slice/counsel-packets/test/told-otherwise.test.ts
 ran and passed: packages/slice/counsel-packets/test/words.test.ts
 ran and passed: packages/slice/counsel-packets/test/packets.test.ts
+Passed: 182 tasks in 10.8 minutes
+  174 had passed before (3 from the shared cache, 171 from this machine's)
+  8 ran, 0 failed
+  slowest: @civicsmith/slice-plans#test 645 s, @civicsmith/slice-plan-replies#test 181 s
+  41 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/slice-counsel-packets#test: 1 of 8 test files had passed before by themselves, 7 ran
+  the whole output: .turbo/check-1798900987552.log

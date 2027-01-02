@@ -1,0 +1,4 @@
+Second line, 2 January 2027 (item 1439). Bob answered `q3rq7r6c2` in the viewer on 2 January 2027, 13:58:32 UTC: "As recommended." So the question at every removal is decided, and this is built before any real team takes a lawyer's file out. Two corrections to what stands above:
+
+1. Beside the question one sentence more belongs to it, as the option he agreed to had it: where a member marks a person as a protected source, the page says "Call them by another name in your notes."
+2. It is not some twenty callers. Listed by the ops' own declarations, 49 acts remove for good with a password, in 46 packages, and the hold is asked about in 128 places. So no caller is changed: the page asks, the request carries the answer, and kernel/store notes it on the locked copy. The design: units/removal-question/design.md, in the porting session's papers.

@@ -6,3 +6,5 @@
 14:39:31 group 1 begins: 4 packages
 14:42:55 group 1 passed
 14:42:55 group 2 begins: 4 packages
+14:57:51 group 2 passed
+14:57:51 group 3 begins: 1 packages
