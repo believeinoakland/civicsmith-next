@@ -588,8 +588,13 @@ export type AnswerFromRecord = Part & {
   readonly with: readonly { readonly lines: readonly number[]; readonly needs: readonly number[] }[];
   /** Groups of sentences in `parts` that give one thing differently: of those in one at least two can't both be right, and not each
    *  need differ from each other. One alone in its group gives a thing in two ways itself. None holds two that the program proved to
-   *  say the same, in whatever way their figures and days are written: then the others stand by twos. */
+   *  say the same, in whatever way their figures and days are written: then the others stand by twos. That they differ is the AI's word. */
   readonly differ: readonly (readonly number[])[];
+  /** For each group of `differ`, in its order, by what the program proves that its sentences give two things: each of them another amount
+   *  of money, or another day, than at least one other, and one alone two of them itself. The two amounts are for the same unit, as a
+   *  month, or one figure for two times. `null` where that isn't proved, also where a word, a name or a number may make the two of
+   *  different things. It says that there are two, and never that only one can be right. */
+  readonly differBy: readonly ("amount" | "day" | null)[];
   /** Sentences of the answer `before` that a whole second reply doesn't name again and that differ from none that it names, and so are no
    *  part of the answer: the AI named them before it had seen the other pages. They are in none of the lists above. */
   readonly namedAtFirst: readonly number[];

@@ -102,7 +102,11 @@ export const namedIn = ({ parts }: Said): readonly string[] => [...new Set(parts
 export function putInPlace(said: Said, isPaper: (at: string) => boolean, isLine: (at: string) => boolean): Said {
   const withoutTitles = (some: readonly string[]): readonly string[] =>
     some.every(isPaper) ? some : some.filter((at) => !isPaper(at));
-  const differ = said.differ.map(withoutTitles);
+  // A line that differed from a title alone isn't said to differ from itself: the title goes back.
+  const differ = said.differ.map((group) => {
+    const left = withoutTitles(group);
+    return left.length === 1 ? group : left;
+  });
   const parts = said.parts.map((one) => ({ ...one, lines: withoutTitles(one.lines) }));
   for (const group of differ) {
     const missing = group.filter((at) => isLine(at) && !parts.some(({ lines }) => lines.includes(at)));

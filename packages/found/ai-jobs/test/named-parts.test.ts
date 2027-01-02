@@ -41,7 +41,7 @@ test("the program works out how far an answer goes, by its parts, and a heading 
       { asked: "Who won the bid", lines: [0], isWhole: true },
       { asked: "what was Bly paid", lines: [1], isWhole: false },
     ],
-    ...{ with: [{ lines: [1], needs: [2] }], differ: [], namedAtFirst: [] },
+    ...{ with: [{ lines: [1], needs: [2] }], differ: [], differBy: [], namedAtFirst: [] },
     ...{ counted: null, mayBeMore: false, faults: [], open: null },
   });
   // Words that don't stand in the question tell nobody what is open.

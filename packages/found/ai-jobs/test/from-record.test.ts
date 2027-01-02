@@ -22,7 +22,7 @@ function run(question: string, papers: readonly RecordPaper[], ...replies: reado
 }
 const textsOf = ({ sentences }: AnswerFromRecord) => sentences.map(({ text }) => text);
 const NOTHING_ELSE = {
-  ...{ with: [], namedAtFirst: [], notAnswered: [], isOpenUntold: false },
+  ...{ with: [], differBy: [], namedAtFirst: [], notAnswered: [], isOpenUntold: false },
   ...{ counted: null, mayBeMore: false, faults: [], open: null },
 };
 
@@ -64,7 +64,7 @@ test("the eight cases, each answered in one message by sentences that the progra
       ],
       reply("all", ["P1.1", "P2.1", "P3.1", "P4.1"], ["P2.1", "P3.1", "P4.1"]),
       {
-        ...{ answers: "all", differ: [[1, 2, 3]] },
+        ...{ answers: "all", differ: [[1, 2, 3]], differBy: [null] },
         texts: [
           "The price of the Pell Creek culvert contract shall not exceed $210,000.",
           "The City pays one hundred ninety-eight thousand five hundred dollars ($189,500).",
@@ -227,10 +227,8 @@ test("what the program can prove wrong goes back once, and the next answer is ta
       'You gave an entry in "parts" without "whole" as true or false.',
     ],
     [reply("all", []), 'You gave an entry in "parts" with "whole" as true, and named no line for it.'],
-    [
-      reply("all", ["P1.1", "P1.2"], ["P1.1"]),
-      `You named P1.1 alone in a group of "differ", and it gives neither two amounts nor two days. P1.1 reads: 'The roof was mended for $500.'`,
-    ],
+    // A line that differs from a title alone isn't said to give a thing in two ways.
+    [reply("all", ["P1.1"], ["P1", "P1.1"]), "You named the sentence 'P1', and this item has none of that number."],
   ];
   for (const [given, told] of wrong) {
     const { sent, result } = run("What did the roof cost?", ROOF, given, reply("some", ["P1.2"]));
@@ -273,16 +271,8 @@ test("a paper's number beside its lines is dropped, and one line may differ from
 });
 
 test("where it isn't settled how far the sentences answer, they stand and nothing is said of that", () => {
-  const held = run("What did the roof cost?", ROOF, reply("all", ["P1.1"], ["P1.1"]));
-  assert.deepEqual([held.result.answers, held.result.differ], ["all", []]);
-  // Given again as it was, it isn't asked for a third time.
-  assert.equal(held.sent.length, 2);
-  assert.deepEqual(
-    held.result.faults.map(({ code }) => code),
-    ["contradicts_itself", "held_against_proof"],
-  );
   // Stopped after its first reply.
-  const stopped = run("What did the roof cost?", ROOF, reply("all", ["P1.1", "P1.2"], ["P1.1"]), undefined);
+  const stopped = run("What did the roof cost?", ROOF, reply("all", ["P1.1", "P1.2"], ["P1.1", "P1.9"]), undefined);
   assert.equal(stopped.sent.length, 2);
   assert.deepEqual([stopped.result.answers, stopped.result.differ], [null, []]);
   assert.equal(stopped.result.sentences.length, 2);
