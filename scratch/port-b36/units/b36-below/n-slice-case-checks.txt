@@ -1,0 +1,127 @@
+nv691neya  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+  change c7yg09qza: Harvest map §6 item 976 (Bob, 27 December 2026, "As recommended.", to qyfhfkyty): a finding against an office names what the office is measured against; without that, only the facts are published, against nobody.
+  change ck5as2mep: Harvest map §6 item 995 (Bob, 27 December 2026, his own words in chat), with item 990: a member never claims that anybody broke a rule. Part 2: conclusions, letters and the text of a case, and the grounds for asserting a breach early, which go. The design is the session's.
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+  change c3agdhb1y: Harvest map §6 item 1392, as built in the pull request of that item: an office as the giver of a paper; a certificate of fewer days; what a case tells of an act beside it; the editions that an outcome rests on; a rule whose finding isn't published yet; withdrawn cases on the team's pages; and a newer edition on the docket. Technical readings of the session under Bob's delegation.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+      
+      Where the same case states what came of the act, that is told beside the act and in the finding against it, with the way to the outcome: that the office undid the act, by which document of its own and of which day; that another act of the office followed the rule, and, where the dates don't show that it came later, that this is the team's word; or that a harm was addressed. That the effect isn't stated is said only where the case states none of these either. The case tells only what it states itself: not of a cure that the team holds and the case leaves out, nor of one that was ended after the edition was signed. Where two acts are told in the same words, and neither their dates nor a cure tells them apart, what came of one is told beside the other as of what may be another act.
+  cited at: packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/notices.ts (NOTICES.cause_not_shown)
+
+n56bnm5wb  requirement  wg6dga  Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change c3g7949x3: Harvest map §6 item 1185 (Bob, 29 December 2026, 16:55:20 UTC, "option 3", in the viewer, on q5yg5ktfk): where a private person's race is material to the case, the case may name that person beside it, where the case's owners say why. It governs as the later over item 973 for a person so named.
+  change c8b4hse5n: Harvest map §6 item 1207 (Bob, 29 December 2026, 18:59:54 UTC, his own words in the viewer, on q94ddrd3g): where the original document was public, nothing justifies hiding what it says of people in a published case. It governs as the later over item 984, and over the readings of items 1180 and 1185 on what is covered in a list, for a document that was public. That home addresses and telephone numbers stay covered (item 756), what counts as public, and that a list that wasn't public doesn't leave until it can surely be covered, are the session's readings, for him to overturn.
+  change ctrmgyjc0: Harvest map §6 item 1218 (Bob, 29 December 2026, about 19:29 UTC, his own words in chat): "a home address that a public document itself prints may be left in sight in the case's copy of the document." It governs as the later over item 756 for the copy of a document that was public, and replaces reading 1 of item 1216 and reading 2 of item 1207. That telephone numbers go the same way is the session's reading, for him to overturn.
+  new entry:
+    title:
+      Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too. The one exception is a private person whom a published case names beside such a fact, where it is material to the case and the case's owners say why.
+      
+      A document that was public, and that the comparison rests on, isn't covered for this: a published case carries it as it is.
+  cited at: packages/slice/case-checks/src/calculations.ts (calculationStated), packages/slice/case-checks/test/workers/beneath.cases.ts (Cases.a count over a frozen table of acts is stated in no case, which says so and brings no file of it, and one over another table is)
+
+nf8zpwcbh  requirement  rh116q  Outside the team, a group of fewer than ten people is given as "fewer than ten"  (open)
+  change cb058fd1t: Harvest map §6 item 973 (Bob, 27 December 2026, his own words in the viewer, on q5aw0bnq8): people may be compared by race, ethnicity, sex, age or the like inside the team, and outside it these facts are given only anonymized, aggregated as figures, or both.
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  change cn3rfsxc0: Harvest map §6 item 1057, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): what substrate/like-cases gives, by its contract on paper for unit 4, and that how often like cases ended alike isn't told outside the team by a column of people. The latter is a reading of his items 973 and 1109, for him to overturn.
+  change c0a1crxze: Harvest map §6 items 1057 and 1058, as brought up to date on 29 December 2026 (sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words), asked by Port B #14: what of like cases and repeated reasons is told outside the team, a reading of items 1109 and 1214; and which acts a count's period holds. Both are for him to overturn.
+  change c05k27r28: Harvest map §6 items 1231 and 1238 (sessions, under Bob's delegation of technical questions, items 208 and 243, 29 December 2026; none of it his words), as built in pull request 1271: how often reasons are repeated is told outside the team, a reading of Bob's items 1109 and 1214 for him to overturn; the measures are built; and of what is asked of the public registers only a search in the member's own words is the asker's alone.
+  new entry:
+    title:
+      Outside the team, a group of fewer than ten people is given as "fewer than ten"
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+      
+      People alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.
+      
+      Where this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.
+      
+      A letter or a filing isn't approved while a sentence, however it is marked, says a number from one to nine and cites something that rests, or ever rested, on a count by such a column over a list that Civicsmith doesn't know to have been public, or of which that can't be told, as of a workbook. So a small number of something else is refused over such a cite too. No reason lets it stand. The member writes "fewer than ten", gives a wider group, has the count made from a list that was public, or cites for another number only what shows that. Where the list was public, such a number may stand. What the approver can't see beneath a cite is told only as something withheld, and the letter can't be approved by them; but where no page tells them even that, such a number passes and they are told nothing. Each owner of the project who sees the count then has a To-do on the approved letter until it goes out or is written anew. It holds nothing back, and where no owner sees the count nobody is told.
+      
+      Not found are: a number in a sentence that cites nothing; one that follows from two larger ones, as from "12 of 14"; one in quotation marks, or written out in another language than English; what a published case, or another team's that was accepted, already states; and a column whose heading doesn't say that it is about people. (Not built yet: a list sent whole as an exhibit of a letter, and a packet's own words, aren't looked at.)
+      
+      How often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.
+  cited at: packages/slice/case-checks/src/people-list.ts (isOfPeopleList), packages/slice/case-checks/test/workers/people-untold.cases.ts (Cases.a count by race over a public list is stated, and isn't once it rests too on what no document is told of)
+
+nsfajy57q  requirement  8g2s0y  Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more  (open)
+  change cs47naaqg: Harvest map §6 item 1058 (27 December 2026, sessions, under Bob's delegation of technical questions, item 243; none of it his words): when an office is part of a body, how the use of a policy is counted, when a standard may be leaned on, and how small numbers are told, for what Bob ruled in items 957, 959, 960, 973, 976, 990 and 991. By Port B's contracts on paper, units 7 to 12.
+  change chzbpmer1: Harvest map §6 item 1109 (Bob, 28 December 2026, "option 2" on qcg4d7rms): other numbers by race or the like over the same acts are given only where nobody can be singled out.
+  change csafdxazd: Harvest map §6 item 1211 (29 December 2026, sessions, under Bob's delegation of technical questions, items 208 and 243; none of it his words): how numbers of people by race or the like are told outside the team, as slice/use-counts was built (pull request 1253). Readings of his item 1109 ("option 2") and of item 973, for him to overturn.
+  new entry:
+    title:
+      Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      One number less another that shares its acts is a small one, and could tell who a person is.
+    body:
+      Once a published edition of the team, whichever project's, has given numbers by race, ethnicity, sex, age or the like, a later one gives other numbers that share an act or a person with them only where nobody can be singled out by setting them side by side. Over the same acts, every number told of a group is the same as before or differs by ten people or more. So the number of a group's people may stay the same while what came of them changed. The ten holds of each part by itself: of the people who came, of those who dropped out and of those put right in one way, each group has none, or ten or more, and they are of two groups at least. Numbers by another such column, or with other groups told together over the same acts, aren't given beside the earlier ones.
+      
+      The same numbers of the same acts may be given again; the later edition says so and leads there. Where the earlier numbers were wrong, the new edition says so, whatever the right ones come to, and takes them out of what the case rests on. Where it gives no new ones, it says why, with one reason, whichever part of this rule stood in the way.
+      
+      Every edition that is public is compared, those that hang together only through another among them, and so is what the same edition tells already. One that says it gives no numbers is compared as if it had given them, since that too tells of people. Nothing else is looked at. Where nothing of the kind is public before it, an edition doesn't mention numbers that it can't give; only the team sees that they were kept back. That another project has such numbers in a draft or in a review copy is told to nobody.
+  cited at: (nowhere in this package)
+
+nbn2tmtjf  flaw  composeCase  (open)
+  from: report by vm:2303 2027-01-01T13:44:46.598Z; report by vm:6846 2027-01-01T15:19:18.417Z
+      Weight 3. Read in the code (`ofEvent`, src/bound.ts:67, asked at :81, :91, :96 and :98), not run. Nobody reaches it until a screen joins events, which comes with item 1396. Only ever less is said than is known.
+      
+      What a case can't rest on is asked of an event by all its papers. Once another event is joined into it, the other's papers are asked as well, and where one of them can't stand in the case, the event is taken out: how a norm binds then reads undetermined on the draft, though the event was known by a paper that the case has.
+      
+      Should: the event is asked by the papers by which it was known as the thing behind the norm was recorded (`knownBy` of substrate/time, 8vc2p7). The like in slice/norm-answers is raised there.
+      
+      **Weight 2, before a team's first case.** By reading on claude/br-joint-1396-c (ce97eafe07), not run.
+      
+      A member brings a list that was never public, with a column "Race", and counts "how many Black applicants were refused": 4. Whoever looks through the list answers "no" to whether it lists private persons by race or the like. Then the case carries the list and gives the 4 as "4", in the result and in the rows that each step took and gave, in print, in the published copy and in the checker's file. It does so though a member called the race material to the case and named this very calculation.
+      
+      Where they answer "yes" nothing is wrong: `private_list_told` refuses the case (`slice/case-judging` src/checks.ts:1039), and a review copy gives no calculation (src/copied.ts:262).
+      
+      Cause: src/calculations.ts:75-76 refuses tables of what an office did alone (`ToldBy.ofActs`), and `ToldBy` of `substrate/like-cases` says itself that a column of people in a declared table isn't told there. Calling the fact material only ends the question to the owner (src/person-facts.ts:160-165).
+      
+      Beside it, two calculations of which no owner is asked at all (`factsIn`, src/person-facts.ts:139-149): one that reads the column of a list joined on the right, which the recipe calls "b.Race"; and one that takes in the result of another that goes by such a column.
+      
+      Should: a calculation that goes by such a column, over a list not known to have been public, goes into no case once a member called the fact material for it. The want says why, and the ways on: say where anybody can get the list, rest on one that was public, or count without the column. Both blind spots are closed by `whatItTells`, which follows a column through joins and calculations taken in, told of declared tables too (`6mfsp9`, `wg6dga`).
+      
+      Not settled, and Arch's: whether a small number from a list that was public may stand as it is. `rh116q` has no exception for it.
+
+nbydh7e3q  flaw  judgeCaseNow  (open)
+  from: report by vm:6880 2027-01-01T15:19:19.488Z
+      **Weight 3, nothing wrong yet: what the numbers of people will need here once a case gives them** (unit 6 of docs/engineering/slices/port/owed/like-cases.md). Written down as the notices on `8g2s0y` of `slice/case-evidence` and `slice/case-preparation` are closed, since those two packages compute and print no number. The notices on `wg6dga`, `rh116q` and `8g2s0y` of this package stay open for the rest.
+      
+      By `8g2s0y` a case's numbers are compared with every edition that is public, whichever project's. Between preparing a case and signing it another project may publish numbers over the same acts. By reading, nothing voids the prepared case for that: no line of `CHECKED` (`slice/case-check-forms`) is judged by what another project's edition tells of the same acts.
+      
+      Should: `judgeCaseNow` compares again with what is public by then, and a prepared case whose numbers may not stand beside it is refused. The preparer is told that it has to be prepared again.
+
+nb37g643z  flaw  LateDisclosureCode  (open)
+  from: report by vm:1674 2027-01-01T22:29:34.532Z
+      Weight 3, found by reading claude/br-p1-u2 (127c800406), not by a run.
+      
+      An owner's entry on the public docket says that a calculation of a published edition comes to something else now (`calculation_differs`), or that a problem was flagged in another team's work that the edition rests on, or something found missing from it (`issue_flagged`, `gap_found`). Then the calculation agrees again, the flag is settled, or what was missing came. The docket's last word is then untrue, and no owner is told.
+      
+      It is what nm1svmrq5 mends for an outcome and an act. Cause: `lateDisclosuresOf` (src/late.ts) gives nothing of what no longer differs, and nothing of these has `of`.
+      
+      To do: give each of these, where the call can be told that it holds again, as `borne_out` with `says: null` and `of` (`LateDisclosure` of slice/docket-signing), which the docket already takes. An owner who can't be told reads nothing of it.

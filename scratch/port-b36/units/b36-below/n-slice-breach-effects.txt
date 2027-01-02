@@ -1,0 +1,37 @@
+np7aqkctv  flaw  undoingOf  (open)
+  from: report by vm:3852 2027-01-01T13:28:25.095Z
+      Weight 3. Read in the code of main (src/undoing.ts:53, `tellsOwn`), not run.
+      
+      A document counts as an office's own by a participant in the part of author, sender or signatory, whatever words that part cites. A passage that gives only the letter's date makes it the office's, and a case may then state that the office undid its act.
+      
+      Should: by words found to lack every word of the office's name, and of its holder's, it is undetermined whose the document is.
+      
+      To mind: it needs an answer kept by substrate/time, whose contract is full, and a reader registered in app/plane like `statedReader`. The page of an event says it to whoever looks since item 1395; the case doesn't know.
+
+n1xy9wm8w  flaw  cureOf  (open)
+  from: report by vm:14285 2027-01-01T22:04:46.869Z; report by vm:5846 2027-01-01T22:34:18.462Z
+      Weight 3, of a government. Read in the code, not run. `isBefore` (src/cures.ts:57) orders two acts by `eventDateHeld`, and so also by a day that the words cited were found not to give. If that day lies before the breach, it refuses the order that a member stated, and a cure that stands reads as none (`followedNot`, "order_untold"). So an office reads as not having cured, by a day that no paper gives.
+      
+      Should: such a day orders nothing here (s9p9w3, 25jh66), as `sequence` of substrate/time will have it with landing B1. `eventListed` and `isDayUnfound` of substrate/time tell it already, so that no contract has to change for it.
+      
+      On slice/breach-effects `cureOf`, kind flaw. Weight 2, public, of an office. Read in the code of claude/br-p1-u1, not run. It is so on main too.
+      
+      A member carried a cure into a case's next edition: a later act of the office that followed the rule. Then the one paper that attested that later act is removed for good. The case leaves the cure out and states the breach, and nobody is told that the cure fell out. So an edition can be signed that says that the office broke the rule, without a word to its owners of what had put it right. The same for a harm put right once the papers of its act are gone, where the breach itself is stated no more.
+      
+      The contract of slice/success-records promises otherwise (rule: what no paper shows any more): "whoever prepares the case is told that what showed it was removed for good and that another can be brought in".
+      
+      Cause: to a call that knew an act by papers that are gone, `mayTell` of `determinationSight` is false and `toldBefore` is `null`, so `tellsRecord` (src/eyes.ts) is false, and `cureOf` and `consequenceOf` answer as unknown. `outcomeSeen` (slice/success-records src/outcomes.ts) is then `null`, and `outcomes` (src/for-cases.ts) tells of an outcome that is out only to who sees it. An edition's `over` has an exception for it (`isLaterGone`); the case has none.
+      
+      Should: who might be told of the cure or the harm until the papers went is told of it still, as where an event was withdrawn: what was recorded by then, and nothing recorded since, which only who sees another paper can have made. Then the case tells them with `shownNoMore`, alike whether or not a hidden paper attests the act (8vc2p7, tnxf4b). `wasTold` of slice/norm-answers with `wentAt` of slice/determinations tells it already for `causesSaid`.
+      
+      To mind: nmmpxp948 (substrate/time) changes `wentAt`. The determination's page would show such a cure or harm too, and mustn't say that an event was withdrawn.
+
+nv8hqpgxx  flaw  outcomeStands  (open)
+  from: report by vm:5377 2027-01-01T22:49:44.599Z
+      On slice/breach-effects `outcomeStands`, kind flaw. Weight 3. Read in the code of claude/br-p1-u1, not run. What is left of left-u1.md, point 3, after U1b.
+      
+      A member carried a harm put right, or a cure, into a case. Every paper by which the owners knew the act was removed for good, and a paper that they can't see attests it still. Who sees that one makes a later determination of the act, and rests it on a finding of a held case. From then on the case says to the other owners that the outcome waits for a publication, where it said that nothing shows it any more; and a prepared case moves. So they learn that something they can't see holds the act.
+      
+      Cause: `outcomeStands` answers `null` by the determination under which the harm or the cure is read by the whole record (`readUnder`, `partRead`), and `carriedAs` (src/for-cases.ts) and `movedSince` (src/moved.ts) of slice/success-records ask that before whether the act is lost to the case (`outcomeLost`). They have to: `outcomeLost` reads the cure by `cureOf`, which asks how a determination stands, and that may ask the same held case in turn.
+      
+      Should: which determinations a harm or a cure names is answered without asking how any stands (as `curesLinked` does of cures), by the determinations of the line that the sight given is told are of the act. Then whether the act is lost is asked first.

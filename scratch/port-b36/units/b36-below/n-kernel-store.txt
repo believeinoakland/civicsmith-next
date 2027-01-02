@@ -1,0 +1,56 @@
+n6ewrae5m  requirement  m99y27  A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them  (open)
+  change cvehbz4rf: Harvest map §6 item 1366 (Bob, 1 January 2027, in chat, on q9gsnxsnk: "As a newsroom does").
+    body before:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+    body now:
+      A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked, but for what a member who may see it hands to a lawyer themselves, in a locked file, where a litigation hold kept it (not built yet). Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+  cited at: packages/kernel/store/contract.ts (LeavesLocked), packages/kernel/store/contract.ts (LockedRow), packages/kernel/store/contract.ts (OwnerLocked), packages/kernel/store/src/export.ts ((file)), packages/kernel/store/test/workers/restore.cases.ts (Cases.of a table that leaves locked an exporter answers its class alone, and a restoration is held to none of its rows)
+
+n8ntse084  flaw  removedWhileHeld  (open)
+  from: report by vm:15403 2027-01-01T08:39:37.810Z; report by vm:31878 2027-01-01T09:19:50.589Z
+      Weight 2. Waits: court orders are on hold (items 727, 731), and nothing is built for it before. Found by reading item 1392, 1 January 2027.
+      
+      A text that was locked for more than one reason keeps its words after one of the things it quotes was destroyed on a court's order or a listed demand. Nobody is told of that destruction: `removedWhileHeld` tells only of what proved unlawful to hold. Two ways: a locked copy destroyed by `destroyLockedCopy` (src/locks.ts, `destroyLocked`), and a question or an import destroyed outright after the text was locked for something else (src/locks.ts, `settleGoing`). Until the last hold ends, the prepared case's text stays in its locked copy. Nobody reads it there, and an owner can destroy that copy by its preparation's id.
+      
+      Should: both are told of, on any ground but confidential, which widens what `HeldRemoval` promises; `destroyedOf` in slice/case-preparation then takes every such ground, and slice/litigation-holds reads its words against it.
+      
+      Weight 3. Found by reading, not by a run; older than claude/br-hold-follows.
+      
+      `removedWhileHeld` tells a removal under every id that its asking named: what went as a whole, and what it only hangs on (`about`). A reader can't tell the two apart. So where a prepared case quotes a document that was removed as confidential and is locked, and since the case was prepared something else that hangs on that document, or words redacted in it, was removed as unlawful to hold, `whatWent` of slice/case-checks takes the document for destroyed, and the case's text, or its locked copy, is destroyed though a litigation hold keeps the document. The same for a review copy's evidence. Rare.
+      
+      Should: `HeldRemoval` says which id was removed as a whole, apart from what the asking was about; `destroyedOf` and `wayOf` of slice/case-checks and `inTurn` of intake/withholding then go by that one. Goes with n8ntse084, which widens the same type.
+
+n1yfy6w9a  flaw  askHoldOf  (open)
+  from: report by vm:30982 2027-01-01T08:54:26.552Z
+      Weight 4. Found by reading, not by a run; older than claude/br-hold-follows.
+      
+      A locked copy that `askHoldOf` makes of something that `follows` a document is known by that one document. Where its words come of several documents, and another of these is destroyed later as unlawful to hold, nothing finds the copy, and those words stay locked until the last hold ends. Nobody reads them there.
+      
+      Who is so: what a run of the assistant read, found or said (`slice/assistant`), an AI's words in proposals (every `WordsForgetter`, which finds no live row the second time), a letter that a passage went from as it was (`removePassage` of intake/withholding), and what lies in `elsewhere` of `whenExpunged`. Not so: a prepared case's text and the evidence of a review copy, which are looked at once a day for it.
+      
+      Should: whoever asks says beside what it `follows` what else its words may come of, where that is known, and the locked copy is found by each. Goes with n8ntse084, which opens the same functions.
+
+n8svxh29c  flaw  LeavesLocked  (open)
+  from: report by vm:7698 2027-01-01T23:39:46.807Z
+      Weight 1, a comment. What is left of ng31cwckv. Read in the contract, not run.
+      
+      `LeavesLocked` says that such rows "are a source's, or words that may name whoever gave the team something". kernel/members keeps cover names so too (src/tables.ts). Put "are a source's, or may tell who gave something or has a cover name: they leave" in its place: 4 bytes fewer, and 3 are free.
+      
+      It waits, by Arch #46's word (1 January 2027), for a landing that opens kernel/store anyway: no lowest contract is opened for a comment.
+
+nascd1dx1  flaw  HoldAsking  (open)
+  from: report by vm:8630 2027-01-02T13:36:06.721Z; report by vm:24413 2027-01-02T14:59:33.414Z
+      Weight 2, before any real team takes a lawyer's file out. Arch #48 decided on 2 January 2027 that it is a landing of its own, after item 1430; a session's decision, none of it Bob's words.
+      
+      A source whom somebody only named in their own words, as in a note that says "Jane from payroll told me", goes into the lawyer's file of locked copies, and nothing finds it. slice/held-copies (src/goes-in.ts) keeps a row out by ids alone: a source's, an inbox item's, or a document's that a person gave. Item 1366 says that what tells who a source is stays out. Since item 1430 the lawyer's page and the acts of asking and agreeing say so plainly; that is all.
+      
+      The only moment at which a true answer can be had is the removal, when whoever removes something still has the text before them. Later nobody may read a locked copy, and a member told afterwards could only point from memory, and could keep evidence from the lawyer.
+      
+      Recommended: whoever removes something is asked there whether it tells who a source is, in the one place where the acts of removal ask about a hold (`askHoldOf`). It is asked at every removal, hold or none, so that the question tells nobody that there is a hold. What is so marked stays out of the team's file and is counted, as what stays out is today. Some 150 lines: kernel/store, the twenty or so callers, edge/words, and the test in slice/held-copies. To settle while building: that the mark is itself a detail about a source (yt47r5), and who may read it; what somebody is asked who removes many things at once; and that the sentence "may be named in the file" stays, since a member may not know or may answer wrongly.
+      
+      Papers: source-in-words.md on claude/p53-scratch, scratch/p53/units/units/p2/.
+      
+      Second line, 2 January 2027 (item 1439). Bob answered `q3rq7r6c2` in the viewer on 2 January 2027, 13:58:32 UTC: "As recommended." So the question at every removal is decided, and this is built before any real team takes a lawyer's file out. Two corrections to what stands above:
+      
+      1. Beside the question one sentence more belongs to it, as the option he agreed to had it: where a member marks a person as a protected source, the page says "Call them by another name in your notes."
+      2. It is not some twenty callers. Listed by the ops' own declarations, 49 acts remove for good with a password, in 46 packages, and the hold is asked about in 128 places. So no caller is changed: the page asks, the request carries the answer, and kernel/store notes it on the locked copy. The design: units/removal-question/design.md, in the porting session's papers.

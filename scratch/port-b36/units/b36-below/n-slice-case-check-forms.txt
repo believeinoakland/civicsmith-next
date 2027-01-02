@@ -1,0 +1,11 @@
+n320ha5ay  flaw  Wanted  (open)
+  from: report by vm:15057 2027-01-01T17:39:40.418Z
+      Light, for later (Arch #45, 1 January 2027). With item 1399 a case refuses ANY figure of a calculation that goes by people's race, ethnicity or the like over a list that isn't known to have been public, once the fact is called material, and not only one under ten. Item 973 asks for less: a figure of ten or more could stand, if the list's rows didn't travel with the case. What to do, if ever wanted: let such a figure stand without the list's rows, and say in the case that they are left out.
+
+nayna2wx2  flaw  CannotGo  (open)
+  from: report by vm:30691 2027-01-02T00:03:21.671Z
+      **Weight 3.** Found by reading, on claude/br-p1-u7 (P1, read-u7), 1 January 2027; not tried.
+      
+      Where a document keeps a rule out of a case, Case tells the owner why and leads to the document's own page, since it is seen to there (ui/case src/rules-told.ts, `not_publishable`, `cannotGo`). Of the reason `deleted_for_cause` that isn't so: what can be done is to let the document in again, with a reason (`letMaterialIn` of slice/docket-signing, `xxcn1b`), and that act stands at the deletion's entry on the docket of the case it was deleted from (ui/case src/docket-listed.ts, `mayLetIn`). The document's page has nothing of it, and the reason names no entry. So the owner is led to a page on which nothing can be done.
+      
+      Should: with `deleted_for_cause`, the entry by which it was deleted, to an owner who may see it (slice/case-checks src/settling.ts has it by `unlawfulOver`), and a way there in ui/case; to whoever may not see that entry, that only an owner of the case it was deleted from can let it in again.

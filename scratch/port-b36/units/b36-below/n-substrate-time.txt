@@ -1,0 +1,69 @@
+ngmcxzp3d  flaw  eventIdsSeen  (open)
+  from: report by vm:29630 2027-01-01T08:04:06.730Z; report by vm:19734 2027-01-01T13:21:11.637Z; report by vm:14935 2027-01-01T22:05:19.087Z
+      On substrate/time `eventIdsSeen`, kind flaw. Weight 2. Read in the code of claude/sm-b24-joined (src/ids-seen.ts). Nobody meets it until a screen offers both the joining and the splitting of events; none does.
+      An event whose duty was matched as met is joined into another. Then a member takes its papers out again by `splitEvent`, and not by `partEvents`. From then on nobody hears of that match, not even who sees every paper; the duty reads as overdue, for the event split off and, where nothing else met it, for the one kept. Joining the two again doesn't bring the match back.
+      Cause: a splitting makes a new event, and the match stays under the id of the one that was joined, of which no attestation is left with the event that stands. Once they are joined again, the papers count as of the event split off, since `since` can't say "until the splitting, and again from the joining on"; counting them as of both would give their readers what was matched to the kept event in between.
+      Should: what was matched to an event goes on counting for whoever sees a paper that it had then. Either `by` says until when too (the splitting is logged, `split_out`), or `splitEvent` refuses exactly the papers that an event brought in by a joining and leads to `partEvents`, which loses nothing. The second is smaller.
+      Found by reading the code; nothing was run.
+      
+      Weight 3. Read in the code of item 1395 (src/events.ts, `keepLimits`, `limitsKept`), not run. Nobody reaches it today: no code outside the tests calls `purge`. To be mended before any does.
+      
+      Once a paper is purged, the record tells no more whom it was limited to. Since 1395 each attestation keeps that, as it stood when its event last had a paper added or was joined. A paper limited after that, and then purged, is told of again to those whom the limit had shut out; one opened after that, and then purged, is lost to those who saw it (weight 2).
+      
+      Should: what is kept follows the paper's limits until it is purged (8vc2p7, p80hn5). To do: keep them anew when a document's limits change, by the feed of the record, or as it is purged, by the step that purges.
+      
+      Beside it, weight 2, older, and not followed to the end: `limitsOnce` of substrate/obligations, asked with `null`, finds no limits of a purged paper.
+      
+      Decided by Arch #46, 1 January 2027. The first half is met: what the call sees of either side of a joining can't be split off, and leads to the parting (`events_joined`, `isParting` in src/event-acts.ts). What is left of it, the first paper of the event kept split off, is ntp0jstd3. Only the second half stays open here, what is kept of a paper's limits once it is purged. It is due before anything purges; today no package calls `purge`. The mend as drawn: the step that purges keeps the limits first, in its own transaction, and does the same for `limitsOnce` of substrate/obligations (scratch/port-b32/units/b32-known/time-paper.md, 4).
+
+ntp0jstd3  flaw  splitEvent  (open)
+  from: report by vm:31809 2027-01-01T13:25:25.937Z; report by vm:14920 2027-01-01T22:05:18.745Z
+      Weight 2, of a government. Splitting off an event's first paper, with no joining before it, still loses a duty's match: the split off part gets a new id, and what had met a duty under the old one is read by nobody, so that the duty reads "Overdue". No screen splits an event today; the op answers it.
+      
+      Decided by Arch #46, 1 January 2027: it stays out of landing B1, though that opens this contract, since no package calls `splitEvent`. It is due before any screen splits an event. The mend as drawn: a split that names the event's earliest paper, where the call sees it, is refused, and the member splits off the others instead; 5 lines and a code with its words (scratch/port-b32/units/b32-known/time-paper.md, 3, on the branch claude/port-b32-scratch).
+
+nc33tqa2x  flaw  isPutOff  (open)
+  from: report by vm:14895 2027-01-01T22:05:18.396Z; report by vm:13114 2027-01-01T22:42:53.012Z
+      Weight 3, of a government. Read in the code, not run. `isPutOff` (src/events.ts:680) takes an event that is marked postponed as put off for good, whatever day is held for it since. So what is timed from it stays undetermined, and a duty that is overdue by its new day is never told as that. The canon has it otherwise (0sqc31): "until its new date is held, whatever its status says".
+      
+      Should: once the record holds the new day itself, entered or found with its source, a postponed event dates again, as a rescheduled one does. An old day with a changed status is no new day. Decided by Arch #46, 1 January 2027; mended with landing B1 if it is as small as it looks.
+      
+      Walked through by hand, 1 January 2027, and left out of item 1418: some 110 lines of code and 90 of cases, over the bound that Arch set. The small form, in which a postponed event goes by what a rescheduled one goes by, would tell duties as overdue by days that nobody gave as new, in four ways: above all where the event held no day as it was postponed, and the old one is entered later. Even the full form can't tell a day between, found late, from the new one. Today there is a way, by reading: the member states `rescheduled` once the new day governs. The walk and a proposal: scratch/port-b32/units/b32-known/left.md on the branch claude/port-b32-scratch.
+
+nw8en5kxb  flaw  eventKnownAs  (open)
+  from: report by vm:8159 2027-01-01T23:40:45.355Z
+      On substrate/time `eventKnownAs`, kind flaw. Weight 3; nobody meets it until a screen joins events. Read in the code of claude/br-p1 (time at c3cede3f29, item 1418), not run. It concerns `knownBy` as much. The same text was first added by mistake to nmmpxp948, which is another matter and is met by item 1418; this one stands by itself.
+      
+      A member saw event A by one paper, and that paper was withdrawn or removed. Then somebody who sees a hidden paper of A joins event B, which the member sees too, into A, so that A's id is the one kept. From then on time answers the member of A's id exactly as it answers one who never knew A: `knownBy`, `knownByEach`, `eventIdsSeen` and `eventKnownAs` tell nothing of what was kept by it before. That is right for what is shown. But a package can't tell the two apart, and for them it must do different things. Where B's id is the one kept it can, since A's id then names nothing to that member.
+      
+      What goes wrong by it:
+      1. slice/determinations: `actToCall` (src/standing.ts) says `gone` or `withdrawn` of an act before the joining and `unknown` after it. So `isActLost` turns from yes to no, and how the whole record reads that act's norms counts again as somebody is judged for. The joining is told by that (8vc2p7).
+      2. slice/case-checks: `eventLost` (src/seen.ts) has to work it out itself, from the papers that the whole record knew A by. Of a paper that was purged it can't: `limitedTo` of a purged document says that it was open to all. So an event that a project never knew, by a limited paper, is taken for lost once that is purged, and what a draft says of it falls away. Time keeps whom such a paper was limited to (`keepLimits`), but hands it to nobody.
+      
+      Cause: `sidesOf` (src/apart.ts) finds both, `keptBefore` and the sides that are apart, and only what follows from them is answered.
+      
+      Should: one internal answer of time, for a call and an id that something was kept by: whether all that the call had seen of that id's event was withdrawn or gone as it was joined to the one that the call reads now, whichever id was kept. It is shown to nobody, as `knownBy` isn't. Then `eventLost` of slice/case-checks is that one question, and slice/determinations asks the same, in place of a second copy of it.
+
+nz8gydgav  flaw  timeline  (open)
+  from: report by Arch #48 2027-01-02T13:11:31.685Z
+      On substrate/time `eventsFor` and `timeline`, kind flaw. Weight 2, before any screen joins events (items 1400, 1418). Read in the code, and looked at again on main once item 1418 was merged; not run.
+      
+      Events of one day, and undated ones, are ordered by the id that stands (`sortKey(when, id)` in `placedInOrder` and `laneOf`, src/event-reads.ts), while each reader is told the id by which they knew the event (app/plane src/event-names.ts). Bo knew A alone, and A was joined into B. He is told A, but it stands in the list where B's id would. Who compares the order with the ids can see that one stands out of place, and so guess that another id is behind it.
+      
+      Should: order events of one day by the id that the reader is told (`eventKnownAs`), or by something that no id shows. A position to read on from is made of the same key, so both change together. Each event would be asked its name; only one that others were joined into needs it.
+
+nc9pcamq5  flaw  knownBy  (open)
+  from: report by Arch #48 2027-01-02T13:11:36.268Z
+      On substrate/time `knownBy`, kind flaw. Weight 3, before any screen joins events (items 1400, 1418). Read in the code, and looked at again on main once item 1418 was merged; not run; nobody reaches it until then.
+      
+      Bo withdrew all that he saw of event A, as recorded by mistake. Somebody else reads A by another paper still, and A is joined into event B, which Bo reads. To Bo the two are two still. Then Carol, who knows A alone, records a payment of it. What she keeps is kept by A, so that it is hers still once the two are parted. But since the joining it is a payment of the one event.
+      
+      Bo finds it on B's page, as he should: `knownBy(A, at, as B)` says yes for what was kept since the joining. Its event is then asked for by the kept id, A, which to him is withdrawn. So the payment that he reads on B's page has no day, "the event was withdrawn", while others read B's day. It is untrue, and it lets him guess that A and B were joined.
+      
+      Where: every package that asks `eventOf` and then `eventWithdrawn` by the id kept, and `knownBy` beside it: money `eventTold` (src/facts.ts), norms and norm-binding `seesEvent` (src/state.ts), analysis and datasets `restSeen` (src/stated.ts), organisations (src/validity.ts), calendar `placedAs` (src/placed.ts), counsel-packets (src/eyes.ts).
+      
+      Should: what was kept by an id since its event was joined is read as of the event that it was joined to, by whoever reads that one.
+      
+      Why not in substrate/time alone: `eventOf` and `eventWithdrawn` are given no instant. And if `knownBy(A, at)` said no for what was kept since, Bo's own act on A after the joining would be kept from himself.
+      
+      Proposed: one read of substrate/time that takes a kept id and its instant, and answers the id to ask by: the event that it was joined to, where the joining is earlier and the two are two to the call (`isOfOtherSince` and `sidesOf` of src/apart.ts judge that already), else the id itself. About ten lines there and some 500 bytes of its contract (99,627 of 100,000 are taken, so it is split first); then one line in each package named. What Bo himself keeps on A after the joining has to be walked first: it should go on reading as of A to him.
