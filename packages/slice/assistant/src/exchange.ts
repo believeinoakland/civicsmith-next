@@ -115,12 +115,21 @@ const questionOf = (state: State, run: AtWork): string => {
 const formerOf = (state: State, run: AtWork): Former | null =>
   formerIn(askedOf(state, run, run.work.answer)?.asked ?? null);
 const handed = () => ({ rules: { work: exchangeTold() }, digest: sha256 });
+/** An answer that an older release kept tells nothing of its parts: all its sentences then answer one. */
+const ofNow = (came: AnswerFromRecord): AnswerFromRecord =>
+  (came.parts as unknown) === undefined
+    ? {
+        ...came,
+        parts: [{ asked: null, lines: [...came.sentences.keys()], isWhole: came.answers === "all" }],
+        ...{ with: [], namedAtFirst: [], isOpenUntold: false },
+      }
+    : came;
 /** The question to the papers of a run, made anew from what it keeps, which is the same each time. */
 function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "papers" | "first">) {
   const before = formerOf(state, run);
   const quotes = (before?.quotes ?? []).map(({ document, quote }) => ({ paper: document, text: quote }));
   const made = answerFromRecord(handed(), {
-    ...{ question: questionOf(state, run), papers, before: first?.came ?? null },
+    ...{ question: questionOf(state, run), papers, before: first === null ? null : ofNow(first.came) },
     former: before === null ? null : { question: before.question, quotes },
   });
   if (!made.ok) throw new TypeError("assistant: a message that was filled to its size is too large");
@@ -497,7 +506,8 @@ function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null
 
 /** The answer as it stands, with what was looked through for it. */
 // canon:ej0xnp — The assistant answers only from what the team holds
-function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, came: AnswerFromRecord): RunResult {
+function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, before: AnswerFromRecord): RunResult {
+  const came = ofNow(before);
   const { given } = state;
   const { answer } = run.work;
   const rests = restsOf(state, run, answer, "read");
@@ -525,9 +535,11 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, placesOf, apartOf, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, placesOf, standing, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
-  const named = came.sentences.flatMap(({ copies, ...one }) => [one, ...copies]);
+  // What was named at first alone tells nothing of the contract that the answer is on.
+  const answering = came.sentences.filter((_, at) => !came.namedAtFirst.includes(at));
+  const named = answering.flatMap(({ copies, ...one }) => [one, ...copies]);
   const beside = { named, shown: sentences.map(({ words }) => words) };
   const also = alsoShown(isAnswered ? alsoBeside(questionOf(state, run), beside, papers) : [], judges);
   const all = [...sentences, ...also.flatMap((one) => one.sentences)];
@@ -547,8 +559,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
       isOpenUntold: came.isOpenUntold,
       // One that is left of two that differ would tell of the other.
       differ: isAll ? came.differ.map((set) => set.flatMap(placesOf)) : [],
-      // One set apart with none above that replaces it would tell of the other too.
-      apart: isAll ? apartOf(came.apart ?? []) : [],
+      ...standing(came),
       notes,
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,

@@ -31,10 +31,13 @@ export const ASSISTANT_SCREEN_WORDS = {
   // Behind it stand their places.
   "screen.assistant.some-differ": { en: "At least one of these sentences here gives this differently:" },
   "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
-  // Above the last of the sentences.
-  "screen.assistant.set-apart": {
-    en: "Set apart by the AI, as replaced or repeated by another sentence here:",
-  },
+  // Between a sentence and those without which it would be taken for something else; and in their place where they stand beneath
+  // another one.
+  "screen.assistant.read-with": { en: "Read this with it:" },
+  "screen.assistant.read-with-sentence": { en: "Read sentence {number} with this." },
+  // What the sentences beyond the first eight fold to, and, last of all, those that are no part of the answer.
+  "screen.assistant.more-sentences": { en: "More sentences that answer: {count}" },
+  "screen.assistant.named-at-first": { en: "Named at first, before the AI had seen all the pages" },
   "screen.assistant.how-far-unsettled": { en: "How far this answers what you asked wasn't settled." },
   // In its place where no page was read. What wasn't searched or counted stands beneath.
   "screen.assistant.found-nothing": {
@@ -43,7 +46,10 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.no-page-read": {
     en: "No page was read for this, so nothing here answers it. That doesn't show that there is nothing.",
   },
-  "screen.assistant.nothing-found-for": { en: "No sentence here answers:" },
+  "screen.assistant.nothing-found-for": { en: "Not answered here, or not wholly:" },
+  "screen.assistant.part-untold": {
+    en: "A part of what you asked isn't answered here, or not wholly. The AI didn't say in your words which part.",
+  },
   "screen.assistant.ask-to-write": {
     en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",
   },

@@ -181,8 +181,8 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    what comes next may turn it, and is one of these sentences itself, at the place `next`, which may be any but its own. Whoever
  *    shows it says so beneath it, with that place.
  *  - `with`: of a sentence that answers, at `at`, the places of those without which it would be taken for something else, as the heading
- *    of its table or a line that it changed. Whoever shows them shows one that answers nothing itself beneath the first sentence that
- *    needs it, and says beneath the others where it stands. The sentences that answer come first, and of more than eight the rest is
+ *    of its table or a line that it changed. One that answers itself isn't among them, and has its own place. Whoever shows them
+ *    shows each beneath the first sentence that needs it, and says beneath the others where it stands. The sentences that answer come first, and of more than eight the rest is
  *    folded, with their number told. `first`: the places of sentences that an AI named before it had seen all the
  *    pages, and not again after it: they are no part of the answer, stand in `differ` and `with` nowhere, and are shown last, folded.
  *    An answer that an older release kept has neither.
