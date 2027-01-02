@@ -102,7 +102,7 @@ async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
   const told = (await state.lateDisclosures?.(ctx, ref)) ?? null;
   const others = (told ?? []).flatMap((one) => {
     if (one === null || one === "acceptance_ended") return [];
-    const answered = answeredOn(state, ref.case, { late: one.key });
+    const answered = answeredOn(state, ref.case, { late: one.key, of: one.of });
     return answered === "answered" ? [] : [{ late: { ...one, since: later(answered.until, one.since) }, answered }];
   });
   const hasEnded = told?.includes("acceptance_ended") === true;

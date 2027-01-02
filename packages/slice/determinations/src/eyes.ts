@@ -13,7 +13,7 @@ import { DETERMINATION_ID } from "./declare.ts";
 import { type DeterminationKept, determinationKept } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { notesKept } from "./noted.ts";
-import { eventNow, knewEvent } from "./spelling.ts";
+import { eventNow, isOfCall, knewEvent } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -53,10 +53,11 @@ export class Eyes {
     return sees;
   }
   /** Whether the call sees the event of an act that something kept at an instant names: it sees the event as that stands,
-   *  and knew it by the id kept. One of whose papers it knew none is as hidden once it is joined to one that it sees. */
+   *  and knew it by the id kept. One of whose papers it knew none is as hidden once it is joined to one that it sees; and
+   *  so is one whose papers are gone, where the call sees only what was withdrawn of another that it was joined to. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   seesEvent(event: string, at: Instant): boolean {
-    return this.sees(eventNow(this.state, event)) && knewEvent(this, event, at);
+    return this.sees(eventNow(this.state, event)) && knewEvent(this, event, at) && isOfCall(this, event);
   }
   /** Whether an entity may be named. The registry's entities are no things of the record's, and none is hidden. */
   seesEntity(entity: string): boolean {

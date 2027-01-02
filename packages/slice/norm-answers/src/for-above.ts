@@ -9,7 +9,7 @@ import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allCount, isGone, ownSight, tellsProject } from "./counts.ts";
+import { allCount, countsHere, isGone, ownSight, tellsProject } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { isKeptFrom } from "./kept.ts";
 import { knowsOf } from "./known.ts";
@@ -20,6 +20,7 @@ import {
   eventDocuments,
   forceOn,
   forceTold,
+  isWordless,
   listOf,
   overDays,
   partOfDocuments,
@@ -32,12 +33,12 @@ import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { ACT_DAYS, outcomeOf, partOf, RULE, type Working, workingOf } from "./outcome.ts";
-import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
+import { bearingOnAny, documentsHad, eachHad, normShown } from "./reading.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { lackingOuts } from "./statement.ts";
-import { HAD } from "./tables.ts";
+import { CHANGED, HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { tiesUntold } from "./unread.ts";
 import { accept, orNullText, readAs, refuse } from "./values.ts";
@@ -203,6 +204,81 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     };
   };
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
+};
+
+/** Whether the norm reads undetermined now by a paper that was removed for good: something that the outcome waits for is
+ *  held by one. What else it waits for, an unread paper or a member's word, doesn't bring the outcome back while that is so.
+ *  Of a norm that has no list now no such thing is worked out, and the papers that it rested on are asked; but where its
+ *  words are held still and only can't be read, that alone keeps it from being known, and may come back. */
+// canon:tnxf4b — The removal of cited material is never silent
+function fellByGone(state: State, working: Working, { documents }: ReturnType<typeof eachHad>[number]): boolean {
+  const isAway = (one: string): boolean => isGone(state, one);
+  if ("none" in working)
+    return (working.none !== "words_unread" || isWordless(state, working.pair)) && documents.some(isAway);
+  const states = working.worked?.states;
+  const missing = states?.is === "undetermined" ? states.missing : [];
+  return missing
+    .flatMap(({ needs }) => (typeof needs === "object" && "question" in needs ? [needs.question] : [ACT_DAYS, RULE]))
+    .some((key) => {
+      const part = working.parts.get(key);
+      return part?.held === true && part.lost.some((one) => isOpen(one) && isAway(one.document));
+    });
+}
+/** Whether an outcome came to be another only by a paper that can't be read, or doesn't count for now: what made it another
+ *  still waits for one that is unread, or is held by one that went. Of a norm that has no list now no such thing is worked
+ *  out, and the papers that it rested on are asked. */
+function fellByPaper(state: State, working: Working, { had, documents }: ReturnType<typeof eachHad>[number]): boolean {
+  if ("none" in working) {
+    const { project } = working.pair;
+    // Words that the record holds no more, as of a provision that was withdrawn, don't come back by being read.
+    const isUnread = working.none === "words_unread" && !isWordless(state, working.pair);
+    return isUnread || documents.some((one) => !countsHere(state, null, project, one));
+  }
+  if (working.act.unread === true) return true;
+  return [...had.by.map(({ question }) => question), ACT_DAYS, RULE].some((key) => {
+    const part = working.parts.get(key);
+    return part !== undefined && (part.held || part.unread.length > 0);
+  });
+}
+type Had = ReturnType<typeof eachHad>[number];
+const lastOf = (all: readonly Had[]): Had | null =>
+  all.reduce<Had | null>((last, one) => (last === null || one.had.until > last.had.until ? one : last), null);
+/** Whether the norm reads one way or the other, of whichever part. */
+const isSettled = ({ outcome }: Read): boolean =>
+  outcome === BROKEN || outcome === "followed" || outcome === "asked_nothing";
+/** What was shown otherwise since is what stood last, and how that went is asked then: else a paper unread afterwards would
+ *  be told as what the earlier change did. That a rule was broken says so of the whole and of that part alone; and where
+ *  the norm reads one way or the other now, of another part, no paper that is away keeps it from being known. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const outcomeFell: typeof C.outcomeFell = (handle, of, stated, within) => {
+  const state = State.of(handle).during(within);
+  if (!isPairHeld(state, of)) return null;
+  const pair = pairFrom(state, of);
+  const isStated = (one: Read): boolean => one.outcome === stated.outcome && samePart(one.part, stated.part);
+  const isShown = ({ outcome, part }: Read): boolean =>
+    outcome === BROKEN
+      ? stated.part === null || samePart(part, stated.part)
+      : (outcome === "followed" || outcome === "asked_nothing") && coversPart(part, stated.part);
+  const working = workingOf(state, within, pair);
+  const now: Read = { outcome: outcomeOf(working), part: partOf(working) };
+  if (isStated(now)) return null;
+  if (eachNotedOf(state, pair).some((one) => isStated(one) || (isShown(one) && !isShown(now)))) return null;
+  const spelled = new Set(spellingsOf(state, pair));
+  const own = eachHad(state, pair).filter(({ pairs }) => pairs.every((one) => spelled.has(one)));
+  const stood = lastOf(own.filter(({ had }) => isStated(had)));
+  if (stood === null) return null;
+  const later = own.filter(({ had }) => had.from >= stood.had.until && isShown(had));
+  const fell = (isShown(now) ? null : lastOf(later)) ?? stood;
+  const since = fell.had.until;
+  // Asked first, since what was removed for good leaves it so whatever else is read, laid or agreed to since.
+  if (!isSettled(now) && fellByGone(state, working, fell)) return { since, by: "gone" };
+  const byMember = state.row(
+    sql`SELECT 1 AS one FROM ${CHANGED} WHERE pair = ${fell.pairs[0]} AND at = ${since} AND did = 'restated' AND had = ${fell.had.outcome} AND by_actor IS NOT NULL LIMIT 1`,
+  );
+  if (byMember !== null) return { since, by: "moved" };
+  if (!isSettled(now) && fellByPaper(state, working, fell)) return { since, by: "paper" };
+  return { since, by: fell.had.moved === "list" ? "list" : "moved" };
 };
 
 /** What of a norm that has a list nobody laid or left out, and what a removal holds. */

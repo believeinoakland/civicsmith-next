@@ -34,6 +34,7 @@
 // | what showed an outcome as it was carried | `showedBy` (`showed.ts`) |
 // | what an earlier edition read of a rule | `Editions` (`earlier.ts`) |
 // | which determinations and outcomes are the case's, for `read` and `offices` alike | `onFindings`, `carriedAs` (`for-cases.ts`) |
+// | does the team stand by what an edition says: of a rule; of what came of it | `rulesOver` (`rules-over.ts`); `outcomesOver` (`over.ts`) |
 // | whether any of that moved since | `movedSince` (`moved.ts`) |
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

@@ -22,6 +22,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { editionSays, statedBy } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import {
   basisOf,
@@ -83,13 +84,18 @@ const withdrawnBy = (names: Names, { withdrawn }: Pick<Line, "withdrawn">): View
 const roleSaid = (role: string): View =>
   said(wordFor("screen.person", `role-${role}`) ?? "screen.person.role-unworded");
 
-/** A line as a row, with what it rests on, how it is graded, and the act that withdraws it. */
+/** What a line has as a part of something, by which whoever's part it is comes under the rules of that; `null` of any
+ *  other line. */
+export const partIn = ({ kind, from, withdrawn }: Line): string | null =>
+  kind === "part_of" && withdrawn === null && "entity" in from ? from.entity : null;
+/** A line as a row, with what it rests on, how it is graded, and the act that withdraws it, after what `first` has to be
+ *  read before. */
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
-export const lineRow = (names: Names, line: Line, self: string, says: View = lineSaid(names, line, self)): View =>
+export const lineRow = (names: Names, line: Line, self: string, first: ViewPart = null): View =>
   row({
     key: line.id,
     mark: withIcon(ICONS[line.kind] ?? "group"),
-    words: says,
+    words: lineSaid(names, line, self),
     end: gradeOf(line.assertion),
     beneath: [
       period(line.valid),
@@ -101,6 +107,7 @@ export const lineRow = (names: Names, line: Line, self: string, says: View = lin
         ? null
         : together(said("screen.subject.ends-matched"), gapless, gradeOf(line.ends.weaker)),
       line.machineWritten ? origin({ by: "machine" }) : null,
+      first,
       line.withdrawn !== null
         ? withdrawnBy(names, line)
         : act(OPS.withdrawLine, {
@@ -162,7 +169,14 @@ export function linesOn({ entity, more, view }: Part, beneath: ViewPart): View {
             return together(
               standing.length === 0
                 ? note(whole ? none : "screen.person.none-on-page")
-                : layout("sheet", ...standing.map((line) => lineRow(names, line, entity.id))),
+                : layout(
+                    "sheet",
+                    ...standing.map((line) => {
+                      const part = partIn(line);
+                      const first = part === null ? null : editionSays(statedBy(more.stated, part), line.id);
+                      return lineRow(names, line, entity.id, first);
+                    }),
+                  ),
               gone.length === 0
                 ? null
                 : fold(

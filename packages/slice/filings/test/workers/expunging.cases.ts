@@ -335,7 +335,9 @@ export const Cases = casesObject({
       const start = "What you did: {{act}} For {{contact}}.";
       const contact = "our post box";
       const told = "What you did: No lease was published in May.";
-      const marks = [{ sentence: told, as: "opinion" as const, cites: [], resolved: { stands: words("We hold so.") } }];
+      const marks = [
+        { sentence: told, as: "own_doing" as const, cites: [], resolved: { stands: words("We hold so.") } },
+      ];
       const begun = (given = { fills: { contact }, marks }) => prepare(w, action, start, given);
       const actIn = ({ blanks }: OutgoingShown) => blanks.find((one) => one.name === "act");
 
@@ -398,7 +400,8 @@ export const Cases = casesObject({
       const items = await w.items("ann", FILINGS_PACKAGE);
       assert.deepEqual(
         new Set(items.map((item) => `${item.subject.id} ${item.summary.code}`)),
-        new Set([`${changed.text} approved_basis_moved`, `${held.text} approved_basis_moved`]),
+        new Set(),
+        "no approval counts of a letter that lost what it was approved with before it was sent",
       );
 
       w.here.hold = false;

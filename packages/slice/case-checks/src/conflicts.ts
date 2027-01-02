@@ -19,6 +19,7 @@ import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
 import type { EndApart, LawApart } from "./ended.ts";
+import { keyBefore } from "./event-keys.ts";
 import { type Making, thingKey } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
 import { asCarried } from "./quoted.ts";
@@ -116,22 +117,31 @@ export async function contradictionsStated(
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 function endApartStated(making: Making, pin: FindingPin, one: EndApart): CopyContradiction {
-  const { key, leg, duty } = one;
-  const how = making.state.how(making.project, "conflict", [pin.question, pin.version, leg, key]);
-  return lawApartStated(making, pin, one, { at: { to: "leg", finding: pin.key, leg }, says: duty }, how);
+  const { leg, duty } = one;
+  const howOf = (named: string) =>
+    making.state.how(making.project, "conflict", [pin.question, pin.version, leg, named]);
+  return lawApartStated(making, pin, one, { at: { to: "leg", finding: pin.key, leg }, says: duty }, howOf);
 }
-/** The same of anything that the case says of a law: by the side that says it, and nothing of what tells otherwise. */
+/** The same of anything that the case says of a law: by the side that says it, and nothing of what tells otherwise. `howOf`
+ *  tells how it stands by its name, which is a part of that. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export function lawApartStated(
   making: Making,
   pin: FindingPin,
   { key, unseen, end }: LawApart,
   side: CarriedSide,
-  how: How,
+  howOf: (key: string) => How,
 ): CopyContradiction {
   const stated = "record_not_shown";
   const finding = pin.question as C.CaseMoved["findings"][number];
-  const act = acknowledgedBy(making, key, pin.question, how);
+  const [how, before] = [howOf(key), keyBefore(key)];
+  const act = acknowledgedBy(
+    making,
+    key,
+    pin.question,
+    how,
+    before === null ? null : { key: before, how: howOf(before) },
+  );
   if (act === null)
     making.want({ want: "conflict_acknowledged", finding, conflict: key, end, stated, unseen, shown: how.shown });
   making.rests.conflicts.push({
@@ -146,10 +156,20 @@ export function lawApartStated(
     sides: [side],
   };
 }
-/** The act by which an owner acknowledged a conflict for a finding, as it stands (`how`); `null` for none. */
-function acknowledgedBy(making: Making, conflict: string, finding: string, how: How): AcknowledgedAct | null {
+/** The act by which an owner acknowledged a conflict for a finding, as it stands (`how`); `null` for none. Where none was
+ *  kept by its name, one kept by the name that it had `before` counts, as it stood by that. */
+function acknowledgedBy(
+  making: Making,
+  conflict: string,
+  finding: string,
+  how: How,
+  before: { readonly key: string; readonly how: How } | null = null,
+): AcknowledgedAct | null {
   const of = { kind: "conflict", thing: conflict, finding } as const;
-  const standing = standingOf(making.state, making.project, making.asked.draft.draft, of, how);
+  const standingAs = (thing: string, its: How) =>
+    standingOf(making.state, making.project, making.asked.draft.draft, { ...of, thing }, its);
+  const now = standingAs(conflict, how);
+  const standing = now.is === "none" && before !== null ? standingAs(before.key, before.how) : now;
   making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
   if (standing.is !== "stands") return null;
   making.rests.acknowledged.push(standing.of.act);

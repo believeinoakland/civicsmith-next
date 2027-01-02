@@ -336,53 +336,52 @@ export const Cases = casesObject({
   },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-  "what a text rests on is told to have moved, and of what a member may not see only that something is withheld":
-    async (state, env) => {
-      const w = world(state, env);
-      const theirs = await oneOfEach(w, { project: DUES });
-      const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
-      const { clock: date } = await dated(w, action, "An answer", "2027-01-15");
-      const of = upon(action);
-      let basis = basisNow(stateOf(w), of);
-      const told = async (who: Who) => {
-        const eyes = await eyesOf(w, action, who);
-        return [basisMoved(eyes, of, basis), eyes.withheld];
-      };
-      const seen = async (who: Who) => basisSeen(await eyesOf(w, action, who), of);
-      const [annSaw, deeSaw] = [await seen("ann"), await seen("dee")];
-      assert.deepEqual(
-        [await told("ann"), await told("dee")],
-        [
-          [false, false],
-          [false, false],
-        ],
-      );
-      // That a day passed moves nothing; that it is waived does.
-      w.clock.advance(60 * DAY);
-      assert.deepEqual(await told("dee"), [false, false]);
-      await settled(w, date, { waived: true });
-      assert.deepEqual(await told("dee"), [true, false]);
-      basis = basisNow(stateOf(w), of);
-      await changed(w, action, "laws", {
-        laws: [{ law: null, level: "local", citation: words("§ 4"), norm: null }] as never,
-      });
-      assert.deepEqual(await told("dee"), [true, false]);
-      await settled(w, date, { open: true });
-      await changed(w, action, "laws", { laws: [] });
-      assert.deepEqual([(await seen("ann")) === annSaw, (await seen("dee")) === deeSaw], [true, true]);
-      // The determination that the action rests on is of a project dee may not see.
-      basis = basisNow(stateOf(w), of);
-      await changed(w, action, "rests", { rests: [] });
-      assert.deepEqual(
-        [await told("ann"), await told("dee")],
-        [
-          [true, false],
-          [false, true],
-        ],
-      );
-      assert.deepEqual([(await seen("ann")) === annSaw, (await seen("dee")) === deeSaw], [false, true]);
-      assert.ok(!basis.includes("An answer"));
-    },
+  "what a text rests on is told to have moved, and of what a member may not see nothing": async (state, env) => {
+    const w = world(state, env);
+    const theirs = await oneOfEach(w, { project: DUES });
+    const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
+    const { clock: date } = await dated(w, action, "An answer", "2027-01-15");
+    const of = upon(action);
+    let basis = basisNow(stateOf(w), of);
+    const told = async (who: Who) => {
+      const eyes = await eyesOf(w, action, who);
+      return [basisMoved(eyes, of, basis), eyes.withheld];
+    };
+    const seen = async (who: Who) => basisSeen(await eyesOf(w, action, who), of);
+    const [annSaw, deeSaw] = [await seen("ann"), await seen("dee")];
+    assert.deepEqual(
+      [await told("ann"), await told("dee")],
+      [
+        [false, false],
+        [false, false],
+      ],
+    );
+    // That a day passed moves nothing; that it is waived does.
+    w.clock.advance(60 * DAY);
+    assert.deepEqual(await told("dee"), [false, false]);
+    await settled(w, date, { waived: true });
+    assert.deepEqual(await told("dee"), [true, false]);
+    basis = basisNow(stateOf(w), of);
+    await changed(w, action, "laws", {
+      laws: [{ law: null, level: "local", citation: words("§ 4"), norm: null }] as never,
+    });
+    assert.deepEqual(await told("dee"), [true, false]);
+    await settled(w, date, { open: true });
+    await changed(w, action, "laws", { laws: [] });
+    assert.deepEqual([(await seen("ann")) === annSaw, (await seen("dee")) === deeSaw], [true, true]);
+    // The determination that the action rests on is of a project dee may not see.
+    basis = basisNow(stateOf(w), of);
+    await changed(w, action, "rests", { rests: [] });
+    assert.deepEqual(
+      [await told("ann"), await told("dee")],
+      [
+        [true, false],
+        [false, false],
+      ],
+    );
+    assert.deepEqual([(await seen("ann")) === annSaw, (await seen("dee")) === deeSaw], [false, true]);
+    assert.ok(!basis.includes("An answer"));
+  },
 
   // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
   "a briefing reads its template with the blanks as each reader sees them, and says when it is offered no more": async (

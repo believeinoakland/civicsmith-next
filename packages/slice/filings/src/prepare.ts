@@ -15,8 +15,10 @@ import { bareWords, parted } from "./cutting.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { actOnAction, actOnText, type Eyes } from "./eyes.ts";
 import { blanksGiven, givenSeen, passagesGiven } from "./from-record.ts";
-import { documentsIn, fillsHeld, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
+import { documentsIn, fillsHeld, isShortQuoted, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
+import { withViews } from "./opinion.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
+import { quotedEarlier, withQuotations } from "./quoted.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -95,7 +97,8 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
       const from = changed.length > 0 ? { changed: documentsOf(changed) } : ("member" as const);
       // What a member changed goes whole with any document whose words it was made from.
       const of = [...new Set(changed.flatMap((one) => one.of))];
-      const whole = of.length === 0 ? [] : [{ of, bare: bareWords(value) }];
+      const isShort = changed.every((one) => one.isShort);
+      const whole = of.length === 0 ? [] : [{ of, bare: bareWords(value), isShort }];
       fills.push({ name, value, from, acts: [], through: [], passages: whole });
     }
   }
@@ -109,10 +112,15 @@ function partsOf({ value, passages }: ReturnType<typeof fillsHeld>[number]): rea
     value ?? "",
     passages.map(({ length }) => length),
   );
-  return passages.map(({ of }, at) => ({ of, bare: bareWords(words[at] ?? "") }));
+  return passages.map(({ of, isShort }, at) => ({ of, bare: bareWords(words[at] ?? ""), isShort }));
 }
-/** Documents that a blank names as what it was filled from, with those whose words these are. */
-type Changed = { readonly documents: readonly Id<string>[]; readonly of: readonly Id<string>[] };
+/** Documents that a blank names as what it was filled from, with those whose words these are; and whether those are a
+ *  short quotation in the member's own. */
+type Changed = {
+  readonly documents: readonly Id<string>[];
+  readonly of: readonly Id<string>[];
+  readonly isShort: boolean;
+};
 const documentsOf = (changed: readonly Changed[]) => [...new Set(changed.flatMap((one) => one.documents))];
 /** What a member changed in what they state: the passage that stood there in the version before, however little of it is
  *  left, and each of which it holds words that the record gives now. */
@@ -123,10 +131,14 @@ const changedIn = (
 ): readonly Changed[] => [
   ...(was === undefined || was.value === null || passagesIn(was).length === 0
     ? []
-    : [{ documents: documentsIn(was), of: was.passages.flatMap((one) => one.of) }]),
+    : [{ documents: documentsIn(was), of: was.passages.flatMap((one) => one.of), isShort: isShortQuoted(was) }]),
   ...given
     .filter(({ words }) => holdsPassage(value, words))
-    .map(({ document, passages }) => ({ documents: [document], of: passages.flatMap((one) => one.of) })),
+    .map(({ document, passages }) => ({
+      documents: [document],
+      of: passages.flatMap((one) => one.of),
+      isShort: false,
+    })),
 ];
 /** The date of the action by which an answer is asked for. */
 function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {
@@ -144,17 +156,17 @@ function statedNow(place: Place, asked: C.TextAsked, claims: ClaimsRead) {
   const known = blanksRefused(words);
   if (!known.ok) return known;
   if (!isLocale(asked.language)) return refuse("language_malformed");
-  const fills = fillsStated(place, asked, blanksIn(words), claims);
-  if (!fills.ok) return fills;
-  const whole = wordsOf(filled(words, new Map(fills.value.map((one) => [one.name, one.value]))), "words", WORDS);
+  const filling = fillsStated(place, asked, blanksIn(words), claims);
+  if (!filling.ok) return filling;
+  const { language, namesBallot, marks: said } = asked;
+  const views = withViews(place.eyes.state, { words, fills: filling.value, marks: said, language });
+  const { fills, marks } = views;
+  const whole = wordsOf(filled(views.words, new Map(fills.map((one) => [one.name, one.value]))), "words", WORDS);
   if (!whole.ok) return whole;
   const answerBy = answerStated(place, asked);
   if (!answerBy.ok) return answerBy;
-  const { language, namesBallot } = asked;
-  return accept({ ...from.value, language, namesBallot, answerBy: answerBy.value, fills: fills.value } satisfies Omit<
-    VersionKept,
-    "marks" | "basis"
-  >);
+  const kept = { ...from.value, words: { ...from.value.words, words: views.words }, language, namesBallot, fills };
+  return accept({ kept: { ...kept, answerBy: answerBy.value } satisfies Omit<VersionKept, "marks" | "basis">, marks });
 }
 
 /** Writes a version where `place` answers that it may be, which is asked again in the transaction. */
@@ -171,12 +183,22 @@ async function versionWritten<K extends string>(
     const claims = await claimsRead(eyes.sight);
     const stated = statedNow(may.value, asked, claims);
     if (!stated.ok) return stated;
-    const marks = await marksJudged(eyes, asked.marks, {
-      ...{ text: before?.text.text ?? null, stated: stated.value.words.words, language: asked.language },
-      fills: new Map(stated.value.fills.map((one) => [one.name, one.value] as const)),
+    const { kept: states, marks: said } = stated.value;
+    const marks = await marksJudged(eyes, said, {
+      ...{ text: before?.text.text ?? null, stated: states.words.words, language: asked.language },
+      fills: new Map(states.fills.map((one) => [one.name, one.value] as const)),
       ...{ before: before?.version ?? null, project: eyes.action?.project ?? null },
     });
-    if (!marks.ok) return marks;
+    if (!marks.ok) {
+      // Each sentence is named as the member gave it.
+      const given = new Map(said.map((one, at) => [one.sentence, asked.marks[at]?.sentence] as const));
+      const facts = marks.facts?.map((one) =>
+        one.name === "sentence" && typeof one.value === "string"
+          ? { name: one.name, value: given.get(one.value) ?? one.value }
+          : one,
+      );
+      return facts === undefined ? marks : { ...marks, facts };
+    }
     const kept = state.transact(ctx, (tx) => {
       const now = place();
       if (!now.ok) return now;
@@ -190,10 +212,16 @@ async function versionWritten<K extends string>(
       const text =
         now.value.before?.text.text ??
         makeText(state, tx, ctx, { action: action.action, project: action.project, purpose });
-      const { answerBy } = again.value;
+      const { answerBy, fills, language, words } = again.value.kept;
       const cites = marks.value.marks.flatMap((one) => one.cites);
       const basis = basisNow(state, { action: action.action, cites, answerBy });
-      const version = keepVersion(state, tx, ctx, text, { ...again.value, marks: marks.value.marks, basis });
+      const quoting = { words: words.words, fills, marks: marks.value.marks, language };
+      const quoted = withQuotations(now.value.eyes, { ...quoting, text: now.value.before?.text.text ?? null });
+      quotedEarlier(state, tx, text, quoted.fills);
+      const version = keepVersion(state, tx, ctx, text, {
+        ...{ ...again.value.kept, words: { ...words, words: quoted.words }, fills: quoted.fills },
+        ...{ marks: marks.value.marks, basis },
+      });
       return accept({ text, version });
     });
     if (kept.ok) return accept({ text: await nowShown(state, ctx, kept.value.text, kept.value.version) });

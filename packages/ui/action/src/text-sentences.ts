@@ -12,6 +12,7 @@ import {
   layout,
   machineWork,
   moment,
+  type Phrase,
   paragraph,
   press,
   row,
@@ -25,6 +26,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { entriesOf, entryInLine } from "./action-letters.ts";
 import { moreOf } from "./action-says.ts";
+import { editionMoved } from "./outgoing.ts";
 import { choicesOf, joined, note, small, space, subjectNamed, valueOf, wordsOf } from "./parts.ts";
 import { sentenceRead } from "./text-parts.ts";
 import {
@@ -114,7 +116,30 @@ export function marksFor(text: Text | null, memory: Pick<TextMemory, "marks" | "
 
 // ---- what a sentence cites ----
 
-/** Something a sentence cites, by what it is and what it says where that is known here. */
+/** The acts that the letter's action rests on, or that a text cites, each by its determination, which leads to its page. */
+export function actsUnder(view: Seen, text: Text | null = null): View {
+  const ids = [
+    ...(actionOf(view)?.rests ?? []).flatMap(({ on }) => ("determination" in on ? [String(on.determination)] : [])),
+    ...(text?.statements ?? []).map(({ determination }) => String(determination)),
+    ...(text?.sentences ?? []).flatMap(({ cites }) =>
+      cites.flatMap((one) => ("determination" in one ? [String(one.determination)] : [])),
+    ),
+  ];
+  return joined([...new Set(ids)].map((determination) => citeSaid(view, { determination } as Cite)));
+}
+/** That something a text rests on has changed since it was written; and, where that is so for the reader, that it was the
+ *  event of an act, as recorded by mistake, with the way to the acts beneath. */
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+export const movedSaid = (view: Seen, text: Text): View =>
+  layout(
+    "box",
+    paragraph(said("screen.send.moved")),
+    text.movedBy === null ? null : paragraph(said(codeWord("filings", text.movedBy)), space, actsUnder(view, text)),
+  );
+
+/** Something a sentence cites, by what it is and what it says where that is known here; and of a finding that was cited at
+ *  an older edition than the one it is kept at, which one that was. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
 function citeSaid(view: Seen, cite: Cite): View {
   if ("withheld" in cite) return gap("withheld");
   if ("entry" in cite) {
@@ -130,7 +155,7 @@ function citeSaid(view: Seen, cite: Cite): View {
       ? shown
       : together(shown, called(": "), subjectNamed(told.more.labels, String(told.given.determination.act.office)));
   }
-  const { finding } = cite;
+  const { finding, movedFrom } = cite;
   const claim = valueOf(beforeOf(view))?.given.points.find(
     ({ point, cites }) => point === "finding" && cites.some((one) => keyOf(one) === keyOf(cite)),
   );
@@ -146,7 +171,13 @@ function citeSaid(view: Seen, cite: Cite): View {
             key: "screen.send.finding-published",
             values: { case: String(finding.at.case), edition: finding.at.edition },
           });
-  return claim === undefined ? what : together(what, called(": "), written(claim.says));
+  return together(
+    what,
+    claim === undefined ? null : together(called(": "), written(claim.says)),
+    movedFrom === undefined || finding.from !== "published"
+      ? null
+      : together(space, said(editionMoved(movedFrom, finding.at.edition))),
+  );
 }
 /** What a sentence of this text may cite: what the record gives for the account, what its action rests on with the findings
  *  beneath, what this text cites already, and the letters of the action that stand. */
@@ -196,7 +227,22 @@ function pointed(view: Seen, sentence: string, one: PointedOut): View {
       ? shown
       : together(shown, small(pointedBy(view, one)));
 }
-/** What the check against the record finds in it. */
+/** Why an opinion or a question reads as a statement of fact, in the words of the check of a case's marking, but that no
+ *  name is looked for in a letter. */
+const SEEMS: Partial<Record<Sentence["seems"][number], Phrase>> = { states: "screen.send.seems-states" };
+/** That it does: it stops nothing, and the member states it as a fact or words it otherwise. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+const readsAsFact = ({ seems }: Sentence): View | null =>
+  seems.length === 0
+    ? null
+    : layout(
+        "box",
+        strong(said("screen.send.seems")),
+        ...seems.map((why) => paragraph(said(SEEMS[why] ?? codeWord("case-judging.seems", why)))),
+        paragraph(said("screen.send.seems-instead")),
+      );
+/** What the check against the record finds in it. Of one with no fault it says what was looked for, and never that it is
+ *  borne out. */
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 function faults({ faults: all, as }: Sentence): View | null {
   if (all === null) return small(said("screen.send.unchecked"), space, gap("withheld"));
@@ -212,7 +258,15 @@ function faults({ faults: all, as }: Sentence): View | null {
             : code === "sentence_fact_not_cited"
               ? said("screen.send.not-cited")
               : said(codeWord("filings", code)),
-        words === null ? null : together(space, called("“"), written(words), called("”")),
+        words === null
+          ? null
+          : together(
+              space,
+              code === "sentence_unsupported" ? together(said("screen.send.unsupported-holds"), space) : null,
+              called("“"),
+              written(words),
+              called("”"),
+            ),
       ),
     ),
   );
@@ -257,7 +311,7 @@ function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
     field({
       name: `as-${nth}`,
       label: "screen.send.stated-as",
-      help: "screen.send.stated-as-help",
+      help: ["screen.send.stated-as-help", "screen.send.stated-as-view"],
       takes: {
         one: STATED.filter((as) => as !== now.as).map((value) => ({ value, words: said(codeWord("filings", value)) })),
       },
@@ -345,6 +399,7 @@ export function sentencesShown(view: TextView, text: Text, may: boolean): View |
           says: layout(
             "stack",
             faults(one),
+            readsAsFact(one),
             accusing(one),
             ...one.pointed.map((why) => paragraph(pointed(view, one.words, why))),
             // Of a sentence that accuses nothing can be said that lets it stand, so nobody is waited for.
