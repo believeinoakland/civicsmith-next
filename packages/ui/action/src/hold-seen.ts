@@ -3,7 +3,7 @@
 
 import type { HoldOn, LitigationHold, PressureListed } from "@civicsmith/slice-litigation-holds";
 import { type Ask, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
-import type { Holding } from "./action-seen.ts";
+import type { Memory as ActionMemory, Holding } from "./action-seen.ts";
 import { askHeld, type Looking } from "./choosing.ts";
 import { askPersons, type Naming, type Persons } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -12,7 +12,7 @@ import { type Bundle, bundled, maybe, pageAt, type Turned, valueOf } from "./par
 export type Hold = LitigationHold;
 export type Pressure = PressureListed;
 
-/** What the address names, told by the form of its id: a hold, one taking out of its locked copies, an action, a case or a project;
+/** What the address names, told by the form of its id: a hold, one taking out of its locked copies (or a member's own file beside one), an action, a case or a project;
  *  or nothing, for all that the
  *  reader may see. */
 export type Which =
@@ -62,6 +62,8 @@ export type Reads = {
    *  reader has a part, on the page of every hold and on that of one such taking. */
   readonly takings?: Answer<"takingsOf">;
   readonly underWay?: Answer<"openTakings">;
+  /** The reader's own files for a lawyer, which nobody else is told of. */
+  readonly ownFiles?: Answer<"myLawyersFiles">;
   readonly held?: Answer<"search">;
   readonly persons?: Persons;
 };
@@ -77,9 +79,12 @@ export type Memory = {
   /** The hold of which it is shown what its dispute is about, and who was told. */
   readonly telling: string | null;
   /** The hold of which it is shown how its locked copies are taken out for a lawyer; and the passphrase that this browser
-   *  drew for one such taking, until its administrator agreed. */
+   *  drew for one such taking, or for a file of the reader's own, until that was agreed to or made. */
   readonly taking: string | null;
-  readonly passphrase: { readonly taking: string; readonly words: string } | null;
+  readonly passphrase: { readonly of: string; readonly words: string } | null;
+  /** The taking of which the reason is being removed, and on which ground. */
+  readonly reasonGoing: string | null;
+  readonly ground: ActionMemory["ground"];
   readonly open: string | null;
   readonly asked: { readonly question: string; readonly of: string } | null;
   readonly recorded: boolean;
@@ -107,6 +112,8 @@ export const EMPTY: Memory = {
     telling: null,
     taking: null,
     passphrase: null,
+    reasonGoing: null,
+    ground: null,
     open: null,
     asked: null,
   },
@@ -204,7 +211,10 @@ export function asks(
     }),
     ...(telling !== null && { dispute: refreshed(look(OPS.holdDispute, { hold: telling })) }),
     ...(taking !== null && { takings: refreshed(look(OPS.takingsOf, { hold: taking })) }),
-    ...((is === "all" || is === "taking") && { underWay: refreshed(look(OPS.openTakings, {})) }),
+    ...((is === "all" || is === "taking") && {
+      underWay: refreshed(look(OPS.openTakings, {})),
+      ownFiles: refreshed(look(OPS.myLawyersFiles, {})),
+    }),
     members: look(OPS.membersByHandle, { beginning: null, after: null, limit: MEMBERS }),
     ...(held !== null && { held }),
     ...askPersons(memory.naming, now),

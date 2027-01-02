@@ -28,7 +28,7 @@ export const LOCKED_COPIES_WARNED_ACTS = {
   ],
   make_my_lawyers_file: [
     "Make my own file for the lawyer",
-    "It has what you may see of the things that stayed out of the team's file, because they may tell who gave your team something. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that you choose, and reads all of it, so give it only to the lawyer in this dispute.",
+    "It has what you may see of the things that stayed out of the team's file, because they may tell who gave your team something. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that your browser made, and reads all of it, so give it only to the lawyer in this dispute.",
   ],
   expunge_from_taking: [
     "Remove this reason for good",

@@ -12,6 +12,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TAKING_SCREEN_WORDS = {
   "screen.hold.take": { en: "Locked copies for a lawyer" },
+  "screen.hold.take-a-download": { en: "A download" },
   "screen.hold.take-a-request": { en: "The request for locked copies" },
   "screen.hold.take-agree": { en: "Agree to this, as an administrator" },
   "screen.hold.take-agreed": { en: "Agreed to" },
@@ -57,6 +58,31 @@ export const TAKING_SCREEN_WORDS = {
     en: "Shows who asked for the locked copies of this hold and who agreed, and how to ask.",
   },
   "screen.hold.take-other": { en: "You asked for this, so another administrator has to agree." },
+  "screen.hold.take-own": { en: "Your own file for a lawyer" },
+  "screen.hold.take-own-alone": { en: "You alone see this here." },
+  "screen.hold.take-own-download": {
+    en: "Nobody can open the file without its passphrase. If it has more than one part, each is a file of its own, and the next is offered here once the one before it is down. If there is no next part, you are told so when you ask for it. Nobody else is told that you downloaded it.",
+    protected: true,
+  },
+  "screen.hold.take-own-hand": {
+    en: "Hand the file to the lawyer yourself, in person or on a USB drive, and tell them the passphrase then. That is the safest way. If you can't, send the file one way and tell the passphrase another. Have its fingerprint compared either way, since the file can have been changed on the device it was downloaded to.",
+    protected: true,
+  },
+  "screen.hold.take-own-keep": {
+    en: "Write this down now, and keep it until you have told it to the lawyer. Once you have made the file or left this page, it isn't shown again. If it is lost, nobody can open the file. Never put it in the message with the file.",
+    protected: true,
+  },
+  "screen.hold.take-own-made": { en: "You made it" },
+  "screen.hold.take-own-phone": {
+    en: "Read the fingerprint to the lawyer, by telephone if you aren't with them. Never put it in the message with the file, and call them at a number you already had.",
+    protected: true,
+  },
+  "screen.hold.take-own-says": {
+    en: "A file was made for a lawyer, and something that you may see stayed out of it, because it may tell who gave your team something. You can hand that to the lawyer yourself, in a locked file of your own. Whether you do is up to you. A lawyer who opens it may learn who that was.",
+    protected: true,
+  },
+  "screen.hold.take-own-told": { en: "You were told of this" },
+  "screen.hold.take-own-until": { en: "You can make it until" },
   "screen.hold.take-part": { en: "Part {part}" },
   "screen.hold.take-pass": { en: "The passphrase that opens the file" },
   "screen.hold.take-pass-draw": { en: "Make the passphrase" },
@@ -81,6 +107,9 @@ export const TAKING_SCREEN_WORDS = {
     protected: true,
   },
   "screen.hold.take-reason-gone": { en: "Why it was asked for was removed." },
+  "screen.hold.take-reason-remove": { en: "Remove why it was asked for" },
+  "screen.hold.take-reason-remove-means": { en: "Opens a form that asks on which ground. Nothing is removed yet." },
+  "screen.hold.take-reason-stays": { en: "Keep the reason" },
   "screen.hold.take-release": {
     en: "Nothing can be taken out for a lawyer for this hold afterwards, and what is under way for it ends.",
     protected: true,

@@ -112,6 +112,7 @@ const NOUNS: Readonly<Record<string, Phrase>> = {
   money_fact: "screen.explore.a-payment",
   norm: "screen.explore.a-rule",
   obligation: "screen.explore.a-duty",
+  own_lawyers_file: "screen.hold.take-own",
   plan: "screen.queue.a-plan",
   prepared_case: "screen.queue.a-prepared-case",
   project: "screen.held.a-project",

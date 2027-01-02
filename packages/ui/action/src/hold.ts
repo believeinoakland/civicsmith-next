@@ -19,6 +19,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { joining } from "./from-outside.ts";
+import { ownFiles } from "./hold-own-file.ts";
 import { placing, withHold } from "./hold-placing.ts";
 import { outside, threats } from "./hold-pressure.ts";
 import {
@@ -155,7 +156,7 @@ export const litigationHold: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.hold.title",
   place: "projects",
-  opens: ["litigation_hold", "locked_copies_taking"],
+  opens: ["litigation_hold", "locked_copies_taking", "own_lawyers_file"],
   path,
   memory: EMPTY,
   asks,
@@ -170,6 +171,14 @@ export const litigationHold: Screen<Reads, Memory> = {
         head,
         layout("box", said("screen.hold.join-first"), projectNamed(view.readings.own, invited), joining(invited)),
       );
-    return together(head, takingsUnderWay(view), holdsHere(view), threats(view), placing(view), outside(view));
+    return together(
+      head,
+      takingsUnderWay(view),
+      ownFiles(view),
+      holdsHere(view),
+      threats(view),
+      placing(view),
+      outside(view),
+    );
   },
 };

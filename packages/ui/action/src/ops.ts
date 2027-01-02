@@ -104,7 +104,15 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
   Pick<typeof guides, "procedureGuides"> &
   Pick<
     typeof heldCopies,
-    "agreeToLockedCopies" | "askForLockedCopies" | "openTakings" | "stopLockedCopies" | "takingsOf"
+    | "agreeToLockedCopies"
+    | "askForLockedCopies"
+    | "expungeFromTaking"
+    | "makeMyLawyersFile"
+    | "myLawyersFiles"
+    | "openTakings"
+    | "stopLockedCopies"
+    | "stopMyLawyersFile"
+    | "takingsOf"
   > &
   Pick<
     typeof holds,
@@ -194,6 +202,9 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   officesAsHeld: opRef("offices_as_held"),
   openActionProposals: opRef("open_action_proposals"),
   openFilingsProposals: opRef("open_filings_proposals"),
+  expungeFromTaking: opRef("expunge_from_taking"),
+  makeMyLawyersFile: opRef("make_my_lawyers_file"),
+  myLawyersFiles: opRef("my_lawyers_files"),
   openTakings: opRef("open_takings"),
   openTheories: opRef("open_theories"),
   ownProjects: opRef("own_projects"),
@@ -241,6 +252,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   stateClock: opRef("state_clock"),
   successRecords: opRef("success_records"),
   stopLockedCopies: opRef("stop_locked_copies"),
+  stopMyLawyersFile: opRef("stop_my_lawyers_file"),
   suggestOffices: opRef("suggest_offices"),
   takeBackApproval: opRef("take_back_approval"),
   takeBackEntry: opRef("take_back_entry"),

@@ -65,7 +65,7 @@ test("an administrator agrees once they have written down the passphrase, which 
   assert.ok(first.says("screen.hold.take-hidden") && first.says("screen.hold.take-pass-draw"));
   assert.deepEqual(offered(first), ["stop_locked_copies"]);
 
-  const page = onTaking({ may }, { passphrase: { taking: "LTAKE-1", words: passphrase } });
+  const page = onTaking({ may }, { passphrase: { of: "LTAKE-1", words: passphrase } });
   assert.deepEqual(offered(page), ["agree_to_locked_copies", "stop_locked_copies"]);
   const { sends } = pressed(page.view, "agree_to_locked_copies");
   const last = "take-last-LTAKE-1";

@@ -5,18 +5,12 @@
 // It says nowhere that anything stayed out, or how much there is: nobody is told that outside the sealed file.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { fingerprintGroups } from "@civicsmith/found-lawyer-file";
-import { lockFrom } from "@civicsmith/found-part-locks";
 import {
   act,
-  called,
-  field,
   fileAddress,
   form,
-  identifier,
   layout,
   link,
-  list,
   moment,
   paragraph,
   press,
@@ -29,18 +23,18 @@ import {
   subsection,
   tag,
   together,
-  toKeep,
   type View,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { ownFileAlone } from "./hold-own-file.ts";
 import type { HoldView } from "./hold-seen.ts";
+import { downloadsShown, partsToTake, stepsSaid, withPassphrase } from "./lawyers-file.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, byAndWhen, courtBefore, line, note, small, space, valueOf } from "./parts.ts";
-import { drawPassphrase, isItsEnd } from "./passphrase.ts";
+import { groundOf, grounds } from "./removing.ts";
 
 type Taking = Answer<"takingsOf">["takings"][number];
-type Download = Taking["downloads"][number];
 
 /** What whoever asks and whoever agrees read alike, before either does. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -72,127 +66,71 @@ function asking(view: HoldView, hold: string): View {
 
 // ---- agreeing ----
 
-/** Agreeing, as an administrator: first the passphrase, drawn here and shown until they agreed or left; then, once they
- *  typed the end of what they wrote down, the lock made of it, which alone is sent. */
+/** Agreeing, as an administrator, with the lock of a passphrase that this browser draws (`withPassphrase`). */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
-function agreeing({ memory, remember }: HoldView, { taking }: Taking): View {
+function agreeing(view: HoldView, { taking }: Taking): View {
   const id = String(taking);
-  const passphrase = memory.passphrase?.taking === id ? memory.passphrase.words : null;
-  const last = `take-last-${id}`;
   return subsection(
     "screen.hold.take-agree",
     beforeBoth(),
-    passphrase === null
-      ? together(
-          note(said("screen.hold.take-pass-first")),
-          press({
-            key: `passphrase-${id}`,
-            label: "screen.hold.take-pass-draw",
-            means: "screen.hold.take-pass-draw-means",
-            opens: [OPS.agreeToLockedCopies],
-            does: () => remember({ passphrase: { taking: id, words: drawPassphrase() } }),
-          }),
-        )
-      : form(
-          strong(said("screen.hold.take-pass")),
-          toKeep({ text: passphrase, once: true }),
-          note(said("screen.hold.take-pass-keep")),
-          field({
-            name: last,
-            label: "screen.hold.take-pass-last",
-            help: "screen.hold.take-pass-last-help",
-            takes: "line",
-            most: 20,
-            autocomplete: "off",
-          }),
-          act(OPS.agreeToLockedCopies, {
-            key: id,
-            // The lock is put in once the browser has made it.
-            args: ({ typed }) =>
-              isItsEnd(passphrase, typed(last))
-                ? { taking: id, lock: "" }
-                : { missing: "screen.hold.take-pass-last-needed" },
-            first: async (args) => {
-              const made = await lockFrom(passphrase, id, "lawyer");
-              return made.ok ? { ...args, lock: made.value } : { missing: codeWord("part-locks", made.code) };
-            },
-            then: () => remember({ passphrase: null }),
-          }),
-          small(said("screen.hold.take-pass-seconds")),
-        ),
+    withPassphrase(view, id, { op: OPS.agreeToLockedCopies, keep: "screen.hold.take-pass-keep" }, (lock) =>
+      act(OPS.agreeToLockedCopies, {
+        key: id,
+        args: (given) => lock.owed(given) ?? { taking: id, lock: "" },
+        first: lock.put,
+        then: lock.forget,
+      }),
+    ),
   );
 }
 
 // ---- the file, and its way to the lawyer ----
 
-/** A fingerprint as it is read aloud: four groups of four to a line, none broken. Its characters stand apart, so that
- *  whoever has the page read to them hears each by itself. */
-function fingerprintSaid(fingerprint: string): View {
-  const groups = fingerprintGroups(fingerprint).map((one) => identifier([...one].join("\u00a0")));
-  const lines = [0, 4, 8, 12].map((from) => groups.slice(from, from + 4));
-  return together(...lines.map((all) => paragraph(...all.flatMap((one, nth) => (nth === 0 ? [one] : [GAP, one])))));
-}
-const GAP = called("\u2003 ");
-/** One download: which part, who was given it and when, and the fingerprint by which the lawyer knows it for the same. */
-const downloadShown = (one: Download, nth: number): View =>
-  row({
-    key: `download-${nth}`,
-    words: strong(said({ key: "screen.hold.take-part", values: { part: one.part } })),
-    beneath: byAndWhen(one),
-    says:
-      one.fingerprint === null
-        ? small(said("screen.hold.take-unfinished"))
-        : layout("stack", small(said("screen.hold.take-fingerprint")), fingerprintSaid(one.fingerprint)),
-  });
-const downloadsShown = (downloads: readonly Download[]): View | null =>
-  downloads.length === 0
-    ? null
-    : together(strong(said("screen.hold.take-downloads")), layout("sheet", ...downloads.map(downloadShown)));
-
-/** The parts that may be asked for: each up to the one after the last that was given whole. How many there are nobody is
- *  told here, and of one that there isn't the program says so. */
-const partsOffered = ({ downloads }: Taking): readonly number[] => {
-  const whole = downloads.filter(({ fingerprint }) => fingerprint !== null).map(({ part }) => part);
-  return Array.from({ length: Math.max(0, ...whole) + 1 }, (_, nth) => nth + 1);
-};
 const downloading = (one: Taking): View =>
   layout(
     "stack",
     note(said("screen.hold.take-download-says")),
-    layout(
-      "acts",
-      ...partsOffered(one).map((part) =>
-        link(
-          fileAddress("lawyers_file", { taking: String(one.taking), part }),
-          said({ key: "screen.hold.take-download", values: { part } }),
-          { as: "button" },
-        ),
-      ),
-    ),
+    partsToTake(one.downloads, (part) => fileAddress("lawyers_file", { taking: String(one.taking), part })),
   );
 
 /** How the file is brought to the lawyer, for the two who have part in it: handed over first of all; each download's
  *  fingerprint; read by telephone, with the steps that the file's own page can't be trusted to tell; and the passphrase
  *  only after that. */
 const broughtOver = ({ downloads }: Taking): View =>
-  together(
-    note(said("screen.hold.take-hand")),
-    downloadsShown(downloads),
-    list(
-      [
-        said("screen.hold.take-phone"),
-        together(
-          said("screen.hold.take-how"),
-          list([said("screen.hold.take-windows"), said("screen.hold.take-mac")]),
-          small(said("screen.hold.take-letters")),
-        ),
-        said("screen.hold.take-tell-passphrase"),
-      ],
-      { numbered: true },
-    ),
-  );
+  together(note(said("screen.hold.take-hand")), downloadsShown(downloads), stepsSaid(said("screen.hold.take-phone")));
 
 // ---- a taking ----
+
+/** Removing for good why it was asked for, behind a press. The program judges who may, and says so. */
+// canon:2fvj3r — Expunging
+function reasonGoing(view: HoldView, id: string): View | null {
+  const { me, memory, remember } = view;
+  if (me?.active !== true) return null;
+  const isOpen = memory.reasonGoing === id;
+  const of = `take-reason-${id}`;
+  return together(
+    press({
+      key: of,
+      label: isOpen ? "screen.hold.take-reason-stays" : "screen.hold.take-reason-remove",
+      means: isOpen ? "screen.hold.take-close-means" : "screen.hold.take-reason-remove-means",
+      tone: "quiet",
+      does: () => remember({ reasonGoing: isOpen ? null : id, ground: null }),
+    }),
+    !isOpen
+      ? null
+      : form(
+          grounds(view, of),
+          act(OPS.expungeFromTaking, {
+            key: id,
+            args: (given) => {
+              const why = groundOf(view, of, given);
+              return "missing" in why ? why : { taking: id, ...why };
+            },
+            then: () => remember({ reasonGoing: null, ground: null }),
+          }),
+        ),
+  );
+}
 
 /** Until when it stands as it does, where that ends by itself. */
 function untilSaid({ stands, until }: Taking): View | null {
@@ -234,7 +172,7 @@ function takingShown(view: HoldView, one: Taking): View {
       small(line(said("screen.hold.take-asked"), byAndWhen(one.asked))),
       reason === null
         ? small(said("screen.hold.take-reason-gone"))
-        : paragraph(said("screen.hold.why"), space, written(reason)),
+        : together(paragraph(said("screen.hold.why"), space, written(reason)), reasonGoing(view, id)),
       one.agreed === null ? null : small(line(said("screen.hold.take-agreed"), byAndWhen(one.agreed))),
       one.stopped === null ? null : small(line(said("screen.hold.take-stopped"), byAndWhen(one.stopped))),
       isGoing ? small(said("screen.hold.take-told")) : null,
@@ -285,16 +223,23 @@ const GONE = (): View =>
     note(said("screen.hold.take-gone")),
     layout("links", link(screenAddress(AT.hold, {}), said("screen.hold.take-all"))),
   );
-/** One taking by itself, as an item about it leads here: whoever has a part in it reads it, though they may not see the
- *  hold. */
-export const oneTaking = (view: HoldView): View =>
-  section(
+/** One taking by itself, or the reader's own file, whose ids are of one kind, as an item about it leads here: whoever has
+ *  a part in it reads it, though they may not see the hold. */
+export function oneTaking(view: HoldView): View {
+  const { readings, address } = view;
+  const own = valueOf(readings.ownFiles)?.files.find(({ file }) => String(file) === address.subject);
+  if (own !== undefined) return section("screen.hold.take-own", ownFileAlone(view, own));
+  return section(
     "screen.hold.take",
-    state(asked(view.readings.underWay), ({ takings }) => {
-      const one = takings.find(({ taking }) => String(taking) === view.address.subject);
-      return one === undefined ? GONE() : layout("sheet", takingShown(view, one));
+    state(asked(readings.underWay), ({ takings }) => {
+      const one = takings.find(({ taking }) => String(taking) === address.subject);
+      return one !== undefined
+        ? layout("sheet", takingShown(view, one))
+        : // It may be a file of their own, while those aren't read.
+          state(asked(readings.ownFiles), GONE);
     }),
   );
+}
 
 /** Those under way in which the reader has a part, on the page of every hold; nothing where there is none. */
 export function takingsUnderWay(view: HoldView): View | null {
