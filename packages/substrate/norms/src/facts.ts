@@ -1,5 +1,5 @@
 // The facts a member records beside a norm, each a row of its own with an `NRF` id, and their withdrawal: portions,
-// forces per provision and known-through records.
+// forces per provision, known-through records and readings of a target's limit.
 // Each is the member's act, in one transaction; nothing is edited, a wrong fact is withdrawn with a reason.
 import { checkPortion, type Portion, type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
@@ -11,6 +11,7 @@ import { acted, holdUndetermined, marked, type Ready, undeterminedOf } from "./c
 import {
   FACT_ID,
   FORCES,
+  parseConfirmLimit,
   parseHoldPortion,
   parseRecordForce,
   parseRecordKnownThrough,
@@ -18,13 +19,24 @@ import {
 } from "./declare.ts";
 import { normRestriction, restrictionCovers } from "./declare-norm.ts";
 import { tell } from "./feed.ts";
-import { answered, eventsKnown, forceDetailSeen, holdNames, namedEvents, namedPassages, namesOf } from "./named.ts";
+import {
+  answered,
+  eventsKnown,
+  forceDetailSeen,
+  holdNames,
+  limitCited,
+  namedEvents,
+  namedPassages,
+  namesOf,
+  targetHeld,
+} from "./named.ts";
 import {
   factIndex,
   heldText,
   inText,
   isKept,
   kindOf,
+  limitFound,
   portionPassage,
   portionPassages,
   portionRow,
@@ -42,7 +54,7 @@ import { lastRetrievalDay } from "./retrieval.ts";
 import type { Sees } from "./seen-once.ts";
 import { calendarDate, canonical, json, memberReason, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
 import { isMember, type Layer, madeAt, type NormsState } from "./state.ts";
-import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
+import { FACT, FORCE, KNOWN, LIMIT_READ, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -413,10 +425,73 @@ function knownThroughJudged(
   });
 }
 
+// ---- a target's limit, read by a member ----
+
+/** A reading of a target's limit as held, with its withdrawal. */
+export const limitReadFrom = (state: NormsState, row: Row): C.LimitRead => ({
+  id: text(row.id) as C.FactId,
+  norm: text(row.norm) as C.NormId,
+  by: text(row.by) as C.LimitRead["by"],
+  at: text(row.at) as C.LimitRead["at"],
+  reason: text(row.reason),
+  withdrawn: withdrawalOf(state, text(row.id)),
+});
+
+/** Whether a reading of the limit of the norm's target stands. */
+const isLimitRead = (state: NormsState, norm: string): boolean =>
+  state.rows(
+    sql`SELECT r.id FROM ${LIMIT_READ} r WHERE r.norm = ${norm} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = r.id)`,
+  ).length > 0;
+
+type LimitJudgedCodes = C.ArgumentsMalformed | C.TextMalformed | C.NotAMember | C.NormUnknown | C.LimitNotOpen;
+
+/** Records that a member read the limit of a norm's target at the passage cited for it, where it can't be told whether
+ *  the words there have it. What those were found to have stays as it was. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
+export async function confirmLimitRun(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<C.LimitRead, LimitJudgedCodes | C.CitationRefused> {
+  return acted(state, ctx, null, () => limitJudged(state, ctx, given));
+}
+
+function limitJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Ready<C.LimitRead, LimitJudgedCodes, OffendingItems> {
+  const args = parseConfirmLimit(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberReason(args.value.reason);
+  if (reason === null) return textRefused("reason", args.value.reason, REASON_MAX);
+  const row = state.normRow(ctx, args.value.norm);
+  if (row === null) return refuse("norm_unknown");
+  const norm = text(row.id);
+  const target = targetHeld(namesOf(state, norm));
+  const cites = target === undefined ? null : limitCited(json(row.detail), target);
+  // Nothing is waited for between this, asked again after each wait (`acted`), and the write: one reading stands at most.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  if (cites === null || limitFound(state, ctx, row) !== null || isLimitRead(state, norm))
+    return refuse("limit_not_open");
+  return accept({
+    cites: [cites],
+    write: () =>
+      state.transact(ctx, (tx) => {
+        const at = state.readAt([cites.document], ctx, []);
+        const id = newFact(state, tx, "limit_read", [norm], at);
+        appendRow(tx, LIMIT_READ, { id, norm, cites: canonical(cites), by: ctx.caller, at, reason });
+        return accept({ id, norm: norm as C.NormId, by: ctx.caller, at, reason, withdrawn: null });
+      }),
+  });
+}
+
 // ---- withdrawal, and a fact's sight ----
 
 /** What a fact beside a norm is. */
-export type FactKind = "portion" | "force" | "relation" | "override" | "known_through";
+export type FactKind = "portion" | "force" | "relation" | "override" | "known_through" | "limit_read";
 
 /** The table that holds each kind of fact. */
 export const TABLE_OF: Readonly<Record<FactKind, Parameters<typeof append>[1]>> = {
@@ -425,6 +500,7 @@ export const TABLE_OF: Readonly<Record<FactKind, Parameters<typeof append>[1]>> 
   relation: RELATION,
   override: OVERRIDE,
   known_through: KNOWN,
+  limit_read: LIMIT_READ,
 };
 
 /** The norms a fact names, the one it is about first, and the passages and the events. */
@@ -462,6 +538,8 @@ export function namedBy(kind: FactKind, row: Row): Named {
       };
     case "known_through":
       return { norms: [text(row.norm)], passages: [p(row.source)], events: [] };
+    case "limit_read":
+      return { norms: [text(row.norm)], passages: [p(row.cites)], events: [] };
   }
 }
 
@@ -489,8 +567,9 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, each of its passages,
  *  a restriction of its document included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; a force
- *  withdrawn with its portion, only where that is seen too, as by `forceSeen`; `null` otherwise. `sees` tells how a passage and an event are seen:
+ *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text, and a
+ *  reading of a limit, which takes all that the target rests on too, since its reason may speak of that; a force withdrawn with
+ *  its portion, only where that is seen too, as by `forceSeen`; `null` otherwise. `sees` tells how a passage and an event are seen:
  *  as they stand, or as once (`seenOnce`), when what was read in a file that gave way could be. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
@@ -521,6 +600,13 @@ export function factSeen(
     if (norm === null) return null;
     const isOfText = index.kind !== "known_through" || inText(state, norm, row);
     if (isOfText && !textKnown(state, ctx, norm)) return null;
+  }
+  if (index.kind === "limit_read") {
+    const norm = state.normRow(ctx, row.norm);
+    const target = targetHeld(namesOf(state, text(row.norm)));
+    if (norm === null || target === undefined || !textKnown(state, ctx, norm)) return null;
+    if (!target.rests.every((one) => sees.passage(one, madeAt(norm)))) return null;
+    if (!(target.events ?? []).every((one) => sees.event(one, madeAt(norm)))) return null;
   }
   return { kind: index.kind, row };
 }

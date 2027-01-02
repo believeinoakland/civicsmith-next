@@ -32,7 +32,7 @@ import { periodSeen, textReadable, withdrawalOf } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
 import { madeAt, type NormsState, placeOf } from "./state.ts";
-import { DETAIL_NAMES, FACT, FORCE, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
+import { DETAIL_NAMES, FACT, FORCE, KNOWN, LIMIT_READ, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 export const FIND_SCAN_MAX = 1000 as const;
 
@@ -330,6 +330,7 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
     sql`SELECT id, from_norm AS norm, by, at, cites FROM ${RELATION} WHERE instr(cites, ${document}) > 0 OR id IN (SELECT value FROM json_each(${named}))`,
     sql`SELECT id, by_norm AS norm, author AS by, at, cites FROM ${OVERRIDE} WHERE instr(cites, ${document}) > 0`,
     sql`SELECT id, norm, by, at, source AS cites FROM ${KNOWN} WHERE instr(source, ${document}) > 0`,
+    sql`SELECT id, norm, by, at, cites FROM ${LIMIT_READ} WHERE instr(cites, ${document}) > 0`,
   ].flatMap((statement) => state.rows(statement));
   const byId = new Map(rows.map((row) => [text(row.id), row]));
   const ids = JSON.stringify([...byId.keys()]);

@@ -1,5 +1,5 @@
-// The kind-blind reads of norms: a norm, its portions, its provisions' forces and the days it was recorded as known in
-// force, whether it is a measure, and a page of norms, for the layers and the packages above; a page of norms by
+// The kind-blind reads of norms: a norm, its portions, its provisions' forces, the days it was recorded as known in
+// force and who read its target's limit, whether it is a measure, and a page of norms, for the layers and the packages above; a page of norms by
 // filters, in force on a date where asked; an instrument's versions; and what a norm's short name is made of. Each
 // answers only the norms the call may see, and counts no other, but `normHeld`, which no call asks.
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
@@ -11,13 +11,14 @@ import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { NAMES_MAX, parseNamesOfNorms, parseNormsIn, parseVersionsOf } from "./declare.ts";
 import { eventsNamed } from "./declare-norm.ts";
-import { forceFrom, knownFrom, namedBy, TABLE_OF } from "./facts.ts";
+import { forceFrom, knownFrom, limitReadFrom, namedBy, TABLE_OF } from "./facts.ts";
 import { endedBy, inForceOf, supersededBy, versionRows } from "./inforce.ts";
 import {
   forceSeen,
   heldText,
   kindOf,
   knownSeen,
+  limitFound,
   normFrom,
   portionFrom,
   portionPassages,
@@ -33,7 +34,7 @@ import { accept, refuse } from "./outcome.ts";
 import { WHOLE } from "./portions.ts";
 import { calendarDate, canonical, json, text } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState, placeOf } from "./state.ts";
-import { FORCE, KNOWN, NORM, PORTION } from "./tables.ts";
+import { FORCE, KNOWN, LIMIT_READ, NORM, PORTION } from "./tables.ts";
 import { othersOf } from "./taken-back.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -168,6 +169,18 @@ export const knownThroughOf = (
       .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${norm} ORDER BY through DESC, write_order DESC`)
       .filter((one) => knownSeen(state, ctx, held, one))
       .map((one) => knownFrom(state, ctx, one)),
+  );
+
+/** The readings of the limit of the norm's target, the latest first, withdrawn ones marked, for a call that is told
+ *  whether the limit was found. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const limitReadsOf: typeof C.limitReadsOf = (norms, ctx, norm) =>
+  ofNorm(norms, ctx, norm, (state, held) =>
+    limitFound(state, ctx, held) === undefined
+      ? []
+      : state
+          .rows(sql`SELECT * FROM ${LIMIT_READ} WHERE norm = ${norm} ORDER BY write_order DESC`)
+          .map((one) => limitReadFrom(state, one)),
   );
 
 export function portionOf(

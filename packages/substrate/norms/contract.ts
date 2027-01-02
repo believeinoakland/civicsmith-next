@@ -151,7 +151,7 @@ export type {
 export const NORM_ID: IdKind<"STD"> = core.NORM_ID;
 
 /** The id kind of a fact the core holds about norms as a row (a portion, a force, a relation, a known-through record,
- *  an override): prefix `NRF`, opaque. */
+ *  a reading of a target's limit, an override): prefix `NRF`, opaque. */
 export const FACT_ID: IdKind<"NRF"> = core.FACT_ID;
 
 // ---- binding ----
@@ -949,6 +949,47 @@ export const knownThroughOf: (
   norm: NormId,
 ) => Outcome<readonly KnownThrough[], NormUnknown> = reads.knownThroughOf;
 
+// ---- a target's limit, read by a member ----
+
+/** A member's word that they read the limit of a norm's target at the passage cited for it. It is told as theirs, by name,
+ *  and never as what the words there were found to have: `Norm.targetInText` stays `null`. It says nothing of what the
+ *  target measures, nor of its period. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+export type LimitRead = {
+  readonly id: FactId;
+  readonly norm: NormId;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+  readonly withdrawn: Withdrawal | null;
+};
+
+/** No limit there waits for a member's reading: the norm has no target, or none that the call is told; its limit was found
+ *  in the passage cited, or found not to be there, or that was never asked; or a reading stands. The refusal doesn't say
+ *  which. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type LimitNotOpen = "limit_not_open";
+
+/** Records, as the caller's act, that they read the limit of a norm's target at the passage cited for it, where
+ *  `Norm.targetInText` is `null`; whoever declared the norm may too. One reading stands at a time, until it is withdrawn
+ *  (`withdrawFact`). A norm that corrects this one takes none of it over. */
+// canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const confirmLimit: Op<
+  { readonly norm: string; readonly reason: string },
+  LimitRead,
+  ArgumentsMalformed | TextMalformed | NotAMember | NormUnknown | LimitNotOpen | CitationRefused,
+  "authored"
+> = core.confirmLimit;
+
+/** Answers the readings of the limit of a norm's target, the latest first, withdrawn ones included, of which one at most
+ *  stands; none to a call that isn't told the target (`Norm.targetInText`), nor once that went with a paper it rests on. */
+export const limitReadsOf: (
+  norms: Norms,
+  ctx: CallContext,
+  norm: NormId,
+) => Outcome<readonly LimitRead[], NormUnknown> = reads.limitReadsOf;
+
 /** What the in-force read is asked, `path` `null` for the whole: of an instrument with a key its versions are read.
  *  `asRule`: something is judged by the whole, so what was done to a part of it counts. `without`: an override by a norm
  *  of which it is true counts as none. `uncounted` counts for nothing: of what took a vote back, as `isTakenBack` says; a
@@ -1407,7 +1448,7 @@ export type NormChanged = {
       readonly norms: readonly NormId[];
       readonly did: "recorded" | "withdrawn";
     } & (
-      | { readonly is: "portion" | "force" | "known_through" }
+      | { readonly is: "portion" | "force" | "known_through" | "limit_read" }
       | { readonly is: "override"; readonly on: Relation["to"] }
       | {
           readonly is: "relation";
@@ -1435,7 +1476,7 @@ export const normsChangedAfter: (
 /** Who may be told of changes, each by its position (`ChangesSeen`): of a norm's, whoever sees the norm, with its
  *  successor where it was superseded, and, of one expunged, with all documents of a bound, copy's statement or basis it
  *  lost; of a fact's, whoever sees every norm, passage and event the fact names, and, of one that lies in a text kept
- *  inside the team, that text. */
+ *  inside the team, that text; of a reading of a target's limit, whoever is told the target. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = told.normChangesSeen;
