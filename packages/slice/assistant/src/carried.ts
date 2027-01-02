@@ -146,7 +146,7 @@ export const runReads: typeof C.runReads = (assistant) => {
     },
     overSeen: (ctx) => (by) => {
       const run = runNamed(state, by);
-      return run !== null && isKnown(state, run) && overSeen(state, ctx, run.over) === "seen";
+      return run !== null && overSeen(state, ctx, run.over) === "seen";
     },
   };
 };

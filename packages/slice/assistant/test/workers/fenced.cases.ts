@@ -122,7 +122,7 @@ export const Cases = casesObject({
     },
 
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  "what a run is over is asked by itself, whatever it had read, and of a run of which nothing is known nobody sees it":
+  "what a run is over is asked by itself, whatever it had read or whether that is known, and of a run that isn't there nobody sees it":
     async (state, env) => {
       const { w, own, begin, kept, reads, stands } = fenced(state, env);
       await w.ready();
@@ -157,9 +157,10 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await over(all), await over("run-of-nobody")],
         [
-          [false, false],
+          [true, true],
           [false, false],
         ],
       );
+      assert.deepEqual(await stands(all, ["ann", "bo"]), [false, false]);
     },
 });
