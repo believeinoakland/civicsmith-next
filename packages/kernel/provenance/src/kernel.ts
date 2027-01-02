@@ -1,7 +1,7 @@
 // Provenance's handle: its store handle, its hold on the record and the clock, made once at startup; and the reads
 // every item shares, each applying the caller's sight to the project a row names.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf, type Sight } from "@civicsmith/kernel-ops";
 import {
   bundleHistory,
   positionRead,
@@ -158,8 +158,8 @@ export const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<stri
   readBundle(kernel.hold, ctx, document).ok || bundleHistory(kernel.hold, ctx, document, 0, 1).ok;
 
 /** Whether the caller may see a row whose project its statement already applied sight to: a row about a team-wide
- *  document restricted to projects is seen when the caller sees every project or one of those that restrict it now, or
- *  that the row records where none does, or may see the document (its restriction released), which the
+ *  document restricted to projects is seen when the caller sees every project, or has joined one of those that restrict
+ *  it now, or that the row records where none does, or may see the document (its restriction released), which the
  *  record's history answers once the document is deleted, its versions expunged or not: a release outlives them. For a
  *  caller from whom some projects' material is kept away the document alone answers, since a row may name fewer
  *  projects than limit it; and, unless that document is open to the team, a receipt is seen by such a caller only with
@@ -170,6 +170,7 @@ export const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<stri
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean {
+  const joined = joinedOf(ctx.sight);
   const readable = new Map<string, boolean>();
   const limits = new Map<string, readonly string[] | null>();
   const standing = (document: unknown): readonly string[] | null => {
@@ -188,12 +189,11 @@ export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean 
     return seen;
   };
   return (row) => {
-    if (ctx.sight.projects === "all") return true;
+    if (joined === "all") return true;
     const restricted = standing(row.document) ?? restrictionOf(row);
     if (restricted === null) return true;
-    const sight = ctx.sight.projects;
     const keptAway = (ctx.sight.keptAway ?? []).length > 0;
-    if (!keptAway && restricted.some((project) => sight.includes(project as Id<string>))) return true;
+    if (!keptAway && restricted.some((project) => joined.includes(project as Id<string>))) return true;
     if (typeof row.document !== "string" || !sees(row.document)) return false;
     return !keptAway || openNow(kernel, ctx, row) || (sourcesOf(row)?.every(sees) ?? false);
   };
