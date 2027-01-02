@@ -1,5 +1,5 @@
 # Left of part 4 (slice/understanding)
-**To run, once, at the joint:** the suite of slice/understanding. (test/noticed-told.test.ts passed by `pnpm once`.) slice/projects: its types passed; its code is unchanged.
+**To run, once, at the joint:** the suites of slice/understanding and slice/aspirations (the reader changed src/pursuit.ts). (test/noticed-told.test.ts passed by `pnpm once`.) slice/projects: its types passed; its code is unchanged.
 **Runs:** one, green at first. None needless.
 **Old cases:** searched noticed, overdue, removal, brought-back (and projects, aspirations for "overdue"): none becomes untrue. Where a decision on something overdue is read there, its maker reads it.
 

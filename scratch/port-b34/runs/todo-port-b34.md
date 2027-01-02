@@ -9,3 +9,5 @@
 - S DRAWN (b34-s/paper.md 170 lines, for-arch.md 6 questions; S1 limits + S2 fence). Blind reader going; for-arch sent to Arch.
 - B2 part 4 BUILT 0051fbe4d8 (claude/sm-b34-noticed), reader going. Next slot: judge part 1 (after unit 1, same package).
 - 00:30 1418 reader: NOT SOUND (two weight 4: read-found.md A, B); lost-rests merged (31721af2bf). MENDER 3 going in the joint; THEN a narrow reader of its commits (new), then main+1399, due.mjs, types, line to Arch, list.
+- B2 part 4 READ (4e4be0fa97; reader's mend read by coordinator). plain.md's builder going: claude/sm-b34-cases on B3's head 15e3ba15f.
+- S READ: READY (paper-read.md governs); two branches, one landing. Waits for Arch's answers; Port to be asked for 6 arguments.
