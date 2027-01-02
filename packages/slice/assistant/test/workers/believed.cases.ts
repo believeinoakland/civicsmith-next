@@ -183,7 +183,7 @@ export const Cases = casesObject({
     const { document: secret } = await bring(w, "Told in confidence.");
     await limit(w, secret, [MINE]);
     const run = await begin();
-    w.here.seesRuns = (ctx) => runReads(w.assistant).seen(ctx)({ by: run, at: own.instant() });
+    w.here.seesRuns = (ctx) => runReads(w.assistant).seen(ctx)({ by: run, at: own.instant() }) === true;
     const { bearer } = held(run) as unknown as { readonly bearer: Who };
     const from = { instances: [document], why: "" };
     const raised = await w.done(bearer, surfaceQuestion, { question: "Who signed for it?", about: [], from });
