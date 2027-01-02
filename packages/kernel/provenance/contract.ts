@@ -687,7 +687,8 @@ export const isObservationSound: (observed: Observation, ctx: CallContext) => bo
  *  observation; assigns the content authority where it can be determined mechanically (the host the document's address
  *  names, when that host alone served and supplied a direct capture, or a page's part, from an address of its own) and
  *  otherwise records it undetermined with its dated basis, naming every other origin that served or supplied it, marked
- *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`);
+ *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`; of a
+ *  record that the member says they made or got in person too, for which the task inbox makes none);
  *  and records the receipt with the real instant, or, where the document has a receipt of that very millisecond, the next
  *  at which it has none, so that a document and an instant name one receipt; and returns it; or refuses. An unpacked
  *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction is
