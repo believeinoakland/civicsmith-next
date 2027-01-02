@@ -6,7 +6,13 @@ type Repair = OwnRead["repairs"][number];
 /** One thing that the question asks for, in the words that the AI gave for it, with the lines that answer it. `whole`: whether they give
  *  all of it, `null` where it doesn't say. */
 export type SaidPart = { readonly asked: string; readonly lines: readonly string[]; readonly whole: boolean | null };
-export type SaidWith = { readonly lines: readonly string[]; readonly needs: readonly string[] };
+/** Lines that answer, with those that they need beside them. `replaced`: those of `needs` that one of `lines` replaces wholly; missing
+ *  where the reply has no such field. */
+export type SaidWith = {
+  readonly lines: readonly string[];
+  readonly needs: readonly string[];
+  readonly replaced?: readonly string[];
+};
 export type Said = {
   readonly parts: readonly SaidPart[];
   readonly with: readonly SaidWith[];
@@ -57,13 +63,19 @@ function partsRead(given: JsonValue): OwnRead {
   });
   return read(given, value);
 }
-/** An entry that lacks one of its two lists says nothing. */
+/** An entry that names no line, or nothing beside one, says nothing. Of what it says is replaced only what looks like a line's number is
+ *  taken: a word, as "none" or "true", and a paper's own number say nothing, and send nothing back. */
 const withRead = (given: JsonValue): OwnRead =>
   read(
     given,
     listOf(given)
-      .map((one) => ({ lines: numbersIn(fieldOf(one, "lines")), needs: numbersIn(fieldOf(one, "needs")) }))
-      .filter(({ lines, needs }) => lines.length > 0 && needs.length > 0),
+      .map((one): SaidWith & Fields => ({
+        ...{ lines: numbersIn(fieldOf(one, "lines")), needs: numbersIn(fieldOf(one, "needs")) },
+        ...(isFields(one) && Object.hasOwn(one, "replaced")
+          ? { replaced: numbersIn(fieldOf(one, "replaced")).filter((at) => /^P\d+\.\d+$/.test(at)) }
+          : {}),
+      }))
+      .filter(({ lines, needs, replaced = [] }) => lines.length > 0 && needs.length + replaced.length > 0),
   );
 /** A list of numbers in place of a list of groups is one group. A line named twice in a group is in it once. */
 function differRead(given: JsonValue): OwnRead {
@@ -97,7 +109,8 @@ export const namedIn = ({ parts }: Said): readonly string[] => [...new Set(parts
 
 /** The same with each line where it belongs. The program shows each title beside its sentences, so that a paper's number is left out
  *  where a list has others; alone it names no sentence, and goes back. A line that only differs is one of its partners' part, since a
- *  clash is never dropped; and what only stands beside lines that answer nothing is left out. */
+ *  clash is never dropped; one that is only said to be replaced is needed too, or it would be lost; and what only stands beside lines
+ *  that answer nothing is left out. */
 // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
 export function putInPlace(said: Said, isPaper: (at: string) => boolean, isLine: (at: string) => boolean): Said {
   const withoutTitles = (some: readonly string[]): readonly string[] =>
@@ -118,9 +131,10 @@ export function putInPlace(said: Said, isPaper: (at: string) => boolean, isLine:
   const named = new Set(parts.flatMap(({ lines }) => lines));
   const needed = said.with
     // A title needn't be named, and one alone is no fault here.
-    .map(({ lines, needs }) => ({
+    .map(({ lines, needs, ...rest }) => ({
       lines: lines.filter((at) => named.has(at)),
-      needs: needs.filter((at) => !isPaper(at)),
+      needs: [...new Set([...needs.filter((at) => !isPaper(at)), ...(rest.replaced ?? [])])],
+      ...rest,
     }))
     .filter(({ lines, needs }) => lines.length > 0 && needs.length > 0);
   return { parts, with: needed, differ };

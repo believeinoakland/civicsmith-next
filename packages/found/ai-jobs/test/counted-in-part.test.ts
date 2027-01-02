@@ -29,7 +29,7 @@ const some = (
     answerFromRecord(HANDED, { question: QUESTION, papers, before }),
     inTurn(reply("some", sentences, differ, LEFT)),
   ).result;
-const COUNTED = { from: "2051-06-30", to: "2051-10-09", days: 101 };
+const COUNTED = { from: "2051-06-30", to: "2051-10-09", days: 101, at: [[0], [1]] };
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 test("with a part left open the days are counted all the same, and what is left open stays told", () => {
