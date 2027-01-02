@@ -1,6 +1,6 @@
 nbazc03t2,nms45spe3,n9b9ksb6t,nfwn6cmp2
 
-# The first line is for `canon notices-done`: the four of ids.txt, each open in the canon on 2 January 2027 and read there, held against 43f1b0c2e1. All four are truly met.
+# The first line is for `canon notices-done`: the four of ids.txt, each open in the canon on 2 January 2027 and read there, held against 43f1b0c2e1. All four are truly met, and nothing that they name changed up to b778199c2b.
 nbazc03t2, nms45spe3 (kernel/provenance, y0cd3w and q9dbj2): `undeterminedRaised` goes on keeping the row, and the inbox makes no task of it (ui/feed src/tasks.ts isOwnRecord, :360); contract.ts:690 says so now. Close them before fold-limited.json changes y0cd3w again, which asks nothing of this package.
 n9b9ksb6t (substrate/calendar): src/untold.ts:30-33 says that such a day goes at once, that a locked copy stays while a hold stands, and that it waits only where the holds can't be read.
 nfwn6cmp2 (slice/import-keeping): src/removing.ts:276-278 says "for good or into a locked copy, as the document went", and a day's wait only where the holds can't be asked.

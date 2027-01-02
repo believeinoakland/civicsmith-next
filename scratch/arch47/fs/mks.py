@@ -2,11 +2,17 @@
 # put `canon show <key> --full` into now/ first. None of these entries is changed by the drafts of P1, f1411, P2 or 1426.
 import json,os
 B=os.path.dirname(os.path.abspath(__file__))+'/'; NUMBER='1434'
-# By claude/sm-b35-s 43f1b0c2e1. ASIDE_BARS: whether open.md, 1 is mended (what was turned down isn't suggested again, also by a
+# By claude/sm-b35-s b778199c2b, where both are mended, and as if Arch #49's decision is built: a place passed over bars only a flag of
+# the same kind. None of the entries changed up to 2 January 2027, 14:40 UTC. ASIDE_BARS: whether open.md, 1 is mended (what was turned down isn't suggested again, also by a
 # run that isn't told of it). False writes it as not built and asks it of two packages. CLASS_APART: whether open.md, 2 is mended
 # (passing a place over ends only the flags of the kinds that the member was shown). Set each to what the landed head has.
-ASIDE_BARS=False
-CLASS_APART=False
+ASIDE_BARS=True
+CLASS_APART=True
+# Two points of r1434-2.md that Arch decides; False is the code of b778199c2b. LINE_NEXT: whoever passes over a kind that they were shown
+# is told next, once, the place alone of a flag of another kind that stood there already and is kept from them. OLD_RUNS: a flag of a run
+# whose reads aren't known, as in a team's old copy, is told by its place alone to whoever sees what the run was over.
+LINE_NEXT=False
+OLD_RUNS=False
 def body(k):
     return '\n'.join(l[4:] if l.startswith('  | ') else '' for l in open(B+'now/'+k+'.txt').read().split('\n') if l.startswith('  |')).strip()
 MAP='docs/harvest/HARVEST-MAP.md'
@@ -29,41 +35,40 @@ def fold(f,reason,tail,entries,owes={},new=()):
 # ---- what an AI makes
 fence="""An answer, a proposal, a draft, a notice or a count that an AI's work brings about is told to a member only where they may see everything that the AI had read by then. An answer is told without what they may not see, and says that something was left out.
 
-A proposal is kept back whole: that there is one, its kind and the papers that it cites are told to nobody from whom something that its run had read is kept. To them it is as one never made, in every list, count, page and search, and in every act: it doesn't stand in their way, and nothing says that it is there. Once a member takes it up it is theirs, and everybody who may see what it names is told of it, without what is still the AI's own words. Whoever set one aside goes on seeing it among those.
+A proposal is kept back whole: that there is one, its kind and the papers that it cites are told to nobody from whom something that its run had read is kept. To them it is as one never made, in every list, count, page and search, and in every act: it doesn't stand in their way, and nothing says that it is there. An AI is held to more: what a member set aside of the placements in a theme, the documents suggested for a question and the differences suggested between two sides, a run that isn't told of it may not propose again either, and it learns that a member turned it down. Once a member takes it up it is theirs, and everybody who may see what it names is told of it, without what is still the AI's own words. Whoever set one aside goes on seeing it among those.
 
 What is gone for everybody, as a document removed for good, takes the AI's words with it and hides no proposal from whoever could see it as it went. Where nothing tells any more who could, as after a purge, or of a row or a question that is gone, only the member whose run it was goes on being told of the proposal.
 
-Three things are told more widely:
+Four things are told more widely:
 
 - That an AI pointed out a sentence of a letter, or flagged one of a case's account, is told to whoever may see the text, with the sentence and, of a letter, what for. Why is left out, and nothing tells them that a reason is kept. An approval or a publication waits there for an answer, and silence would read as if nothing was found. Of a run over a hidden project nobody outside that project is told even this.
+- The place of a flag on a document to be covered is told to whoever may cover the document and sees what the run was over, without its kind or why, since a missed detail can hurt somebody.
 - A passage that an AI marked is everybody's once a member used it.
 - That two things of the record conflict rests on these two alone, so whoever sees both is told. Which difference an AI suggests between them is a proposal like any other.
 
 Not built yet: a member's own notes are no sort of what a run is known to have read, so no AI is given any; and a run doesn't say that only its member can see what it made."""
-three=rep(body('3b8zze'),"are seen only by those who see the project.","are seen only by those who see the project. So it is with what a run over anything else surfaces after it had read such a project's work, or material limited to some projects: only those who may see all of that see it.")
-EXC="But that an AI pointed out a sentence of a letter, or flagged one of a case's account, is told to whoever may see the text, with the sentence and, of a letter, what for, and without why, since an approval or a publication waits for it. Nothing tells them that a reason is kept."
+three=rep(body('3b8zze'),"are seen only by those who see the project.","are seen only by those who see the project. So it is with what a run over anything else surfaces after it had read such a project's work, or material limited to some projects: only those who may see all of that see it, but for the place alone of a flag on a document to be covered.")
+EXC="But that an AI pointed out a sentence of a letter, or flagged one of a case's account, is told to whoever may see the text, with the sentence and, of a letter, what for, and without why, since an approval or a publication waits for it. Nothing tells them that a reason is kept. And the place of a flag on a document to be covered is told as the rule on such flags says."
 g=rep(body('gkb9v6'),"is answered only to a viewer who may see every input it cites.","is answered only to a viewer who may see every input it cites. "+EXC)
-j=body('jxjkb9')+" Whoever may not see all that its run had read isn't told that it flagged a place."+(" A member who passes a place over ends each flag on it of the kinds that they were shown, and one of another kind stays for whoever is told of it. Covering the place ends them all." if CLASS_APART else " What a member does with a place, covering it or passing it over, ends every flag on it, one that they aren't told of too.")
+assert ASIDE_BARS and CLASS_APART,'the head has both: for an older one take mks.py of 63b13ea4e8'
+j=body('jxjkb9')+"""
+
+An AI's flag is told whole, with what kind of detail it is and why, to whoever may see all that its run had read. A member who may cover the document, and from whom something of that is kept, is told the place alone, in one line that is the same for every such place: neither the kind, nor why, nor by which run. They can tell from the missing kind that something is kept from them, and no more. """+("Where they don't see what the run was over they are told nothing. Where nothing tells what a run had read, but it is known what it was over, its flag is told by its place alone too." if OLD_RUNS else "Where they don't see what the run was over, or nothing is known of the run, they are told nothing.")+""" Where something of it is kept from a member who may not cover the document, they are told nothing either. Where something that the run had read is gone for everybody, the kind is told without why. Each place is told once, by a flag whose kind is told where there is one.
+
+Covering a place ends every flag on it, and no machine flags it again. Passing it over ends those of the kind that the member was shown, one of that kind that they aren't told of too; a flag of another kind stands for whoever may see it. A machine doesn't flag the place again as a kind that was passed over there. One that it flags later as another kind is told like any other, so a place may come back once for each kind. A member who passes over a place told alone ends nothing for others, and isn't told it again for what stood there then. """+("Where one that is kept from them stood there beside the kind that they passed over, its place alone is told them next." if LINE_NEXT else "If one that is kept from them stood there beside the kind that they passed over, they aren't told of it.")
 CL="but for a passage that an AI marked and no member has used yet: it is told, and counted, only to whoever may see all that its run had read"
 two=rep(body('2x4bv8'),"stays in the shared record and in every count of it.","stays in the shared record and in every count of it, "+CL+".")
 pas=rep(body('jgrw4q'),"Content is team-wide. A project","Content is team-wide, "+CL+". Where several runs marked it, all that one of them had read is enough. It is the team's for good once a member marks, cites or attests its place, and it stays labeled as the AI's. Whoever has its address can open it all along. One marked before it was kept which run did is told to everybody. A project")
 edits=[('3b8zze',three,"What a run over a question or the record raised after it read such work was held back by its words alone, which the entry didn't say.",[]),
  ('gkb9v6',g,"The text said more than is so: a check that waits for an answer is told without why to whoever may see the text.",[]),
- ('jxjkb9',j,"It said nothing of who is told of a flagged place.",[]),
+ ('jxjkb9',j,"It said nothing of who is told of a flagged place, nor of what covering it or passing it over does to the other flags there.",[]),
  ('2x4bv8',two,"A passage that an AI marked told everybody what it had looked at, though it may have read what they may not see.",[]),
  ('jgrw4q',pas,"The same, with what makes such a passage the team's.",[])]
 owes={"@fence":[{"package":"slice/run-kinds","asks":"Have a member's own notes be a sort of what a run is known to have read, before any AI is given one."},
  {"package":"slice/assistant","asks":"Say on a run that only its member can see what it made, where it rests on what others may not see, and say it again before they take a proposal up."}]}
-if not ASIDE_BARS:
-    s=rep(body('sywts2'),"is not suggested for the same question again unless something new connects them.","is not suggested for the same question again unless something new connects them. (Not built yet: a run that may not be told of the suggestion that was dismissed can make it again.)")
-    y=rep(body('y3drm9'),"A member may take it up, or make it, at any time.","A member may take it up, or make it, at any time. (Not built yet: a run that may not be told of the placement that was set aside can propose it again.)")
-    edits+=[('sywts2',s,"A suggestion is told by all that its run had read now, and a dismissal is remembered only where the next run is told of it.",[]),
-     ('y3drm9',y,"The same of a placement in a theme, against Bob's answer of item 1237.",[])]
-    owes['sywts2']=[{"package":"intake/review","asks":"Count a dismissed suggestion of the pair against a new one also where the run that suggests isn't told of it, as one of a project it sees was counted before."}]
-    owes['y3drm9']=[{"package":"substrate/ties","asks":"Refuse a placement that a member set aside also where the run that proposes isn't told of it, as one of its own project or of none was refused before."}]
 fold('fold-fence.json',"what an AI makes is told only to whoever may see all that it had read, that it was made at all included","Reading 5 of item 1423, a session's and for Bob to overturn. "+SESS,edits,owes,
  [('fence','12hc13',"What an AI makes is shown only to whoever may see all that it rests on",fence,"An AI that reads more must not tell a member what they may not see.","The rule stood only in parts, for an AI's words and for a run over a hidden project.",
-  [('gkb9v6',"It is the same rule for a check's result."),('5cnh6y',"It says what a hidden project's run keeps back."),('b386fv',"It says what taking up and setting aside do.")])])
+  [('gkb9v6',"It is the same rule for a check's result."),('5cnh6y',"It says what a hidden project's run keeps back."),('b386fv',"It says what taking up and setting aside do."),('jxjkb9',"It says who is told of a flagged place.")])])
 
 # ---- material limited to projects
 lim=rep(body('72kdx3'),"to the members of projects they name.","to the members of projects they name. Whoever limits it has joined each project that they name, but that what is taken from material limited to several may be limited to all of those. Administrators and the founder are not among the members of a project that they haven't joined, hidden or not, and there is no way round it: they see the material once they have joined, like anybody else. (Not built yet: a project's own work that quotes such material, or names it, is read by whoever reads that project's work.)")

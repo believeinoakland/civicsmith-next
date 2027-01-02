@@ -1,3 +1,5 @@
+*Superseded by scratch/arch49/r1434-2.md, which reads b778199c2b: points 1 to 3 below are mended there. Kept for what it read and for T.*
+
 # S at 43f1b0c2e1, held against its description, Bob's rulings and the canon, by reading alone
 claude/sm-b35-s 43f1b0c2e1; Port B's papers on claude/port-b35-scratch (landing.md). Arch #48, 2 January 2027. No test, suite or type check was run. Lines are of that head, under packages/. Weight: 1 the heaviest.
 
