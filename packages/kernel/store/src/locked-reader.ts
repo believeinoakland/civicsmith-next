@@ -1,15 +1,7 @@
 // The one reader of locked copies, for the package that takes them out for a lawyer (rule: locked copies, in the contract).
 // A package holds no database handle, so that only the composition root can name one, and nobody can make one up.
 import { type Id, type Instant, instantAt, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import type {
-  Actor,
-  LockedCopy,
-  LockedReader,
-  LockedReaderNamed,
-  LockedRemoval,
-  PackageName,
-  Store,
-} from "../contract.ts";
+import type { LockedCopy, LockedReader, LockedReaderNamed, LockedRemoval, PackageName, Store } from "../contract.ts";
 import { bytesOfAll, rowOf } from "./engine.ts";
 import { areMade, FILES, IDS, LOCKED, ROWS, VALUES } from "./locks.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -64,23 +56,22 @@ export function lockedRemovals(
   // Written as the copies' own instants are, so that the two compare as text. One of a commit still open has none yet.
   const since = instantAt(Date.parse(from), "millisecond");
   const rows = state.exec(
-    `SELECT *, (SELECT count(*) FROM ${ROWS} r WHERE r.removal = l.n) AS held FROM ${LOCKED} l WHERE n > ? AND at >= ? ORDER BY n LIMIT ?`,
+    `SELECT * FROM ${LOCKED} WHERE n > ? AND at >= ? ORDER BY n LIMIT ?`,
     fromOf(after),
     since,
     mostOf(limit),
   );
   const removals = rows.map(
-    ({ n, at, by_actor, project, ground, held }): LockedRemoval => ({
+    ({ n, at, project, told }): LockedRemoval => ({
       removal: Number(n),
       at: String(at) as Instant,
-      by: String(by_actor) as Actor,
       project: project as Id<string> | null,
-      ground: ground as LockedRemoval["ground"],
       ids: state.exec(`SELECT DISTINCT id FROM ${IDS} WHERE removal = ?`, Number(n)).map(({ id }) => String(id)),
       files: state
         .exec(`SELECT DISTINCT digest, whose FROM ${FILES} WHERE removal = ?`, Number(n))
         .map(({ digest, whose }) => ({ digest: String(digest) as Sha256Hex, of: String(whose) })),
-      rows: Number(held),
+      // Only a 0 is a "No". An empty one, or a table that has no such column, counts by itself.
+      told: told === 0 ? null : Number(told ?? n),
     }),
   );
   return { removals, next: removals.at(-1)?.removal ?? fromOf(after) };

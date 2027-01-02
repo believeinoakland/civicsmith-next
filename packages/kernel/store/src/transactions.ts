@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { engineValue, isStorable, withinValueLimit } from "./engine.ts";
 import { makeAgain } from "./fulltext.ts";
-import { Going, runGuarded, settleGoing } from "./locks.ts";
+import { Going, noteStood, runGuarded, settleGoing } from "./locks.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, commitsOf, Handle, RootTransaction, type StoreState, Tx, withPermit } from "./state.ts";
@@ -90,7 +90,7 @@ export function transact<T, C extends string>(
   state.open = root;
   let outcome: Outcome<T, C> | undefined;
   try {
-    return state.engine.transactionSync(() => {
+    const done = state.engine.transactionSync(() => {
       outcome = work(new Tx(root, handle) as unknown as Transaction);
       if (!outcome.ok) throw new WorkRefused();
       settleGoing(root);
@@ -100,6 +100,8 @@ export function transact<T, C extends string>(
       else if (root.minted) recordCommit(state, attribution, owner, "head", null);
       return outcome;
     });
+    if (root.going !== null) noteStood(state, root.going);
+    return done;
   } catch (error) {
     if (error instanceof WorkRefused && outcome !== undefined) return outcome;
     throw error;

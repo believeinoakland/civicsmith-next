@@ -15,6 +15,7 @@ import type {
   PackageStore,
   ProjectScopes,
   Randomness,
+  RemovalSaid,
   Scope,
   Store,
   StoreName,
@@ -51,6 +52,11 @@ export class StoreState {
   prepared = false;
   holdCheck: HoldCheck | null = null;
   lockJudge: LockJudge | null = null;
+  /** The reader of what a member answered of the removal in the call under way, or `null` while none is registered. */
+  removalSaid: (() => RemovalSaid | null) | null = null;
+  /** The number that each act's locked copies are held back by, by the one object that its answer is: that of the act's
+   *  first such commit that stood. */
+  readonly heldBackAs = new WeakMap<RemovalSaid, number>();
   /** What the asking whose work runs now said and was answered, where locks are registered; else `null`. */
   asked: Asked | null = null;
   /** Whether the tables of locked copies were found to be made. */

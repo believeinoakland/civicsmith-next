@@ -68,6 +68,7 @@ import {
   askHoldOf as askHoldOfImpl,
   registerHoldCheck as registerHoldCheckImpl,
   registerLocks as registerLocksImpl,
+  registerRemovalSaid as registerRemovalSaidImpl,
 } from "./src/holds.ts";
 import { allocateId as allocateIdImpl, recordId as recordIdImpl } from "./src/ids.ts";
 import { acquireLease as acquireLeaseImpl, releaseLease as releaseLeaseImpl } from "./src/leases.ts";
@@ -776,7 +777,6 @@ export type HoldAnswer = Branded<HoldFound, "HoldAnswer">;
  *  litigation hold's check answered of it, so that an expunging that went ahead under a hold says so; never the
  *  content. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type Tombstone = {
   readonly owner: PackageName;
   readonly table: TableName;
@@ -799,7 +799,6 @@ export type NothingToExpunge = "nothing_to_expunge";
  *  the work: where something was, the check is asked again, and answers `null` when that goes on. The work opens its
  *  transaction itself and does not wait: once it returns, the answer is spent, and using it is a defect and throws. A
  *  check that is not registered, that fails, or that cannot tell answers `null`. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const askHold: <T>(
   store: PackageStore,
   over: WholeStore | OneBundle,
@@ -820,7 +819,6 @@ export const askHold: <T>(
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const expunge: (
   tx: Transaction,
   table: TableDeclaration,
@@ -879,7 +877,6 @@ export type HoldAsking = {
 /** Asks as `askHold` does, saying more; given as a function, anew at each asking, since whose a thing is may change
  *  meanwhile. The work is told too whether a judge of locks was asked. One that `follows` a removal is never refused: it
  *  goes for good if that did, and else is locked. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const askHoldOf: <T>(
   store: PackageStore,
   asking: HoldAsking | (() => HoldAsking),
@@ -902,6 +899,14 @@ export type LockJudge = (asked: LockAsked) => Promise<LockJudged>;
 export type LocksRegistered = "locks_registered";
 /** Takes the database handle and the judge that every asking but a purge's goes to from now on, and registers it. */
 export const registerLocks: (store: Store, judge: LockJudge) => Outcome<true, LocksRegistered> = registerLocksImpl;
+
+/** What a member answered of an act that removes: whether what goes may tell who a source is, as it may where they didn't
+ *  say. One object for one act. */
+export type RemovalSaid = { readonly mayTell: boolean };
+/** Registers, once, the reader of what was answered in the call under way, `null` in none of a member's. Only what is
+ *  locked keeps it, until it goes. What follows a removal has that one's. Whatever nobody answered for may tell: what the
+ *  program removes, and what was locked where no reader is registered, or before answers were kept. */
+export const registerRemovalSaid: (store: Store, said: () => RemovalSaid | null) => void = registerRemovalSaidImpl;
 
 /** Says, in the commit that lets a file go, which it is, `of` what thing's id, and whether it is that thing's whole file
  *  or a part. A file destroyed whole takes every locked thing that has it, whole or as a part; one part takes none. */
@@ -962,16 +967,15 @@ export const nameLockedReader: (
 ) => Outcome<LockedReader, LockedReaderNamed, { readonly heldBy?: PackageName }> = nameLockedReaderImpl;
 
 /** A commit that locked something: by `ids` what its removal was of, none where asked over the whole store; the files it
- *  let go, `of` what each; how many `rows`. What a schedule cleared has no `ground`. */
+ *  let go, `of` what each; and `told`, one number for all of one act: `null` only where a member answered that it can't tell
+ *  who a source is. */
 export type LockedRemoval = {
   readonly removal: number;
   readonly at: Instant;
-  readonly by: Actor;
   readonly project: Id<string> | null;
-  readonly ground: "confidential" | null;
   readonly ids: readonly string[];
   readonly files: readonly { readonly digest: Sha256Hex; readonly of: string }[];
-  readonly rows: number;
+  readonly told: number | null;
 };
 /** Those made at an instant or later, after a number (0 for the start), paged as `tombstones`. */
 export const lockedRemovals: (
@@ -1361,7 +1365,6 @@ export const closeRestoration: (
  *  what the owner keeps in a table whose rows never leave and cannot do without, as the last number given of a count.
  *  Asked again from any position it returned, or from the start, it comes to the same. `inPart` names those of its
  *  tables whose rows never leave that the work gives a part of their rows again, from rows that did leave. */
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type OwnerRebuild = {
   readonly owner: PackageName;
   readonly tables: readonly string[];
@@ -1445,7 +1448,6 @@ export type MarkerAccounts = { readonly items: readonly string[]; readonly texts
  *  travel, by the table's name, one whose rows say nothing included; and a reader of what a tombstone in one of its
  *  tables accounts for. A table whose rows never leave, leave locked, or travel as its rule, has none. Pure, as
  *  every reader here. */
-// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type OwnerReadings = {
   readonly owner: PackageName;
   readonly tables: Readonly<Record<string, TableReading>>;

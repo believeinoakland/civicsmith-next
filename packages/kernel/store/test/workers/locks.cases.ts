@@ -379,10 +379,7 @@ export const Cases = casesObject({
     const { removals } = lockedRemovals(reader, start, 0, 10);
     const [one] = removals;
     assert.ok(one);
-    assert.deepEqual(
-      [removals.length, one.by, one.ground, one.ids, one.files, one.rows],
-      [1, ana, "confidential", ["B1"], [], 2],
-    );
+    assert.deepEqual([removals.length, one.ids, one.files, one.told], [1, ["B1"], [], one.removal]);
     assert.deepEqual(lockedRemovals(reader, "9999-01-01T00:00:00Z" as typeof start, 0, 10).removals, []);
     assert.deepEqual(
       lockedRows(reader, one.removal, 0, 10).rows.map(({ from, key, values }) => [

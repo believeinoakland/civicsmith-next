@@ -17,6 +17,7 @@ import type {
   LockJudged,
   OneBundle,
   PackageStore,
+  RemovalSaid,
   Row,
   Tombstone,
   Transaction,
@@ -28,7 +29,10 @@ import { onAnswer } from "./holds.ts";
 import { columnsOf, Handle, type RootTransaction, type StoreState, Tx, tableExists } from "./state.ts";
 import { type Kept, keptTables } from "./watch.ts";
 
-/** The commits in which something was locked. */
+/** The commits in which something was locked. `told` is 0 where a member answered that what went can't tell who a source
+ *  is; where one answered else, or nothing, the number of the act's first such commit; and empty where no member's call
+ *  removed it, as in a line of before answers were kept. So only a 0 lets a copy go to a lawyer, and what is missing holds
+ *  it back. */
 export const LOCKED = "store__locked";
 /** The ids a commit's removal was of as a whole: what it was asked over, a member's own thing, or what it follows. */
 export const IDS = "store__locked_ids";
@@ -45,7 +49,7 @@ const WENT = "store__locked_went";
 const TOLD = "store__locked_told";
 
 const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS ${LOCKED} (n INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, by_actor TEXT, at TEXT, ground TEXT)`,
+  `CREATE TABLE IF NOT EXISTS ${LOCKED} (n INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, by_actor TEXT, at TEXT, ground TEXT, told INTEGER)`,
   `CREATE TABLE IF NOT EXISTS ${IDS} (removal INTEGER NOT NULL, id TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS ${IDS}__by_id ON ${IDS} (id)`,
   `CREATE TABLE IF NOT EXISTS ${ROWS} (n INTEGER PRIMARY KEY AUTOINCREMENT, removal INTEGER, table_name TEXT)`,
@@ -87,6 +91,10 @@ export type Asked = {
   readonly ids: readonly string[];
   /** What is told of it: these and the bundles it was asked about. */
   readonly about: readonly string[];
+  /** The id of what its removal follows, or `null`. */
+  readonly follows: string | null;
+  /** What a member answered of the act, `null` in no member's call. */
+  readonly said: RemovalSaid | null;
 };
 
 /** What an asking is over: one of all that a project's store holds is of that project, whose hold it is then judged by. */
@@ -112,6 +120,7 @@ export function askedOf(
   { about = [], own, ground, follows }: HoldAsking,
   over: WholeStore | OneBundle,
   judged: LockJudged,
+  said: RemovalSaid | null,
 ): Asked {
   const bundle = over.form === "bundle" ? [over.bundle] : [];
   // A member's own thing may hang on a document that stays, which it then says nothing of.
@@ -128,6 +137,8 @@ export function askedOf(
     ground: ground ?? null,
     ids: [...ids],
     about: [...new Set([...ids, ...bundle, ...about])],
+    follows: follows ?? null,
+    said,
   };
 }
 // What follows a removal does as that did: the copy is looked for first, since an earlier part of the same thing may
@@ -150,6 +161,8 @@ export class Going {
   by: Actor | null = null;
   /** The commit's own number among those that locked something, once it has one. */
   removal: number | null = null;
+  /** Whether it is held back by the answer of its own act, under whose number it then counts. */
+  isHeldBack = false;
   /** The tables whose rows are copied, and every one that was looked at for it. */
   readonly guarded = new Set<string>();
   readonly looked = new Set<string>();
@@ -204,6 +217,9 @@ function guard(root: RootTransaction, { physical, table }: Kept): void {
 }
 function begin(state: StoreState): number {
   makeTables(state);
+  // Tables made before answers were kept have no such column. It is looked for each time, since a commit that added it
+  // may have been undone.
+  if (!columnsOf(state, LOCKED).includes("told")) state.exec(`ALTER TABLE ${LOCKED} ADD COLUMN told INTEGER`);
   return Number(state.exec(`INSERT INTO ${LOCKED} DEFAULT VALUES RETURNING n`)[0]?.n);
 }
 
@@ -296,20 +312,46 @@ export function settleGoing({ store: state, going, attribution, handle, wrote }:
     state.exec(`DELETE FROM ${LOCKED} WHERE n = ?`, removal);
     return;
   }
+  const told = toldOf(state, going, removal);
   // Written anew, since what was destroyed in the same commit may have taken the line, which had no copy yet.
   state.exec(
-    `INSERT OR REPLACE INTO ${LOCKED} (n, project, by_actor, at, ground) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO ${LOCKED} (n, project, by_actor, at, ground, told) VALUES (?, ?, ?, ?, ?, ?)`,
     removal,
     handle.project,
     by ?? attribution.actor,
     at,
     grounds.has("confidential") ? "confidential" : null,
+    told,
   );
   for (const id of asked.ids) state.exec(`INSERT INTO ${IDS} (removal, id) VALUES (?, ?)`, removal, id);
   for (const { digest, whose } of files)
     state.exec(`INSERT INTO ${FILES} (removal, digest, whose) VALUES (?, ?, ?)`, removal, digest, whose);
   // What is only cleared is told to nobody.
   if (by !== null) tell("confidential", true);
+}
+// What is noted of whether it may tell who a source is. The first of these: of what follows a removal that left a locked
+// copy, as that one's, and if any locked by its id is held back, by the number of the first that is; what the member of
+// the call answered; nothing.
+function toldOf(state: StoreState, going: Going, removal: number): number | null {
+  const { follows, said } = going.asked;
+  if (follows !== null) {
+    const before = state.exec(
+      `SELECT n, told FROM ${LOCKED} WHERE n IN (SELECT removal FROM ${IDS} WHERE id = ?) ORDER BY n`,
+      follows,
+    );
+    const heldBack = before.find(({ told }) => told !== 0);
+    if (heldBack !== undefined) return Number(heldBack.told ?? heldBack.n);
+    if (before.length > 0) return 0;
+  }
+  if (said === null) return null;
+  if (said.mayTell === false) return 0;
+  going.isHeldBack = true;
+  return state.heldBackAs.get(said) ?? removal;
+}
+/** Keeps the number that an act's locked copies count under, once a commit of it stands: one that is undone gives its
+ *  number back, and the next act would get the same. */
+export function noteStood({ heldBackAs }: StoreState, { asked: { said }, isHeldBack, removal }: Going): void {
+  if (isHeldBack && said !== null && removal !== null && !heldBackAs.has(said)) heldBackAs.set(said, removal);
 }
 const noteWent = (state: StoreState, id: string): void =>
   void state.exec(`INSERT INTO ${WENT} (id) VALUES (?) ON CONFLICT DO NOTHING`, id);

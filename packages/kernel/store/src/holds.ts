@@ -12,6 +12,7 @@ import type {
   LocksRegistered,
   OneBundle,
   PackageStore,
+  RemovalSaid,
   Store,
   WholeStore,
 } from "../contract.ts";
@@ -113,6 +114,8 @@ export async function askHoldOf<T>(
   work: (hold: HoldAnswer, isJudged: boolean) => T,
 ): Promise<T> {
   const { store: state, project } = Handle.of(store);
+  // Read before anything is waited for, and kept with this asking, so that another call's answer can't take its place.
+  const said = state.lockJudge === null ? null : (state.removalSaid?.() ?? null);
   const say = (): readonly [HoldAsking, WholeStore | OneBundle] => {
     const asking = typeof given === "function" ? given() : given;
     return [asking, targetOf(asking.over)];
@@ -138,7 +141,7 @@ export async function askHoldOf<T>(
     },
     "unknown",
     (answer) => {
-      const asked = askedOf(state, asking, overOf(target, project), answer);
+      const asked = askedOf(state, asking, overOf(target, project), answer, said);
       // What follows a removal waits for nothing: it goes, or is locked.
       if (asking.follows !== undefined) return answering(false, asked);
       return answering(answer === "unknown" ? null : answer === "covered", asked);
@@ -162,6 +165,12 @@ export function registerLocks(store: Store, judge: LockJudge): Outcome<true, Loc
   if (state.lockJudge !== null) return refuse("locks_registered");
   state.lockJudge = judge;
   return accept(true);
+}
+
+export function registerRemovalSaid(store: Store, said: () => RemovalSaid | null): void {
+  const state = StoreState.of(store);
+  if (state.removalSaid !== null) throw new Error("a reader of what was answered of a removal is already registered");
+  state.removalSaid = said;
 }
 
 /** What a purge or an expunging is over, by its own fields alone; any other value is a defect and throws. */
