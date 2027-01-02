@@ -21,7 +21,8 @@ import { breachEnded, consequencesOf, endCure, linkCure } from "../../contract.t
 import { begun, day, event, partOf, recorded, says, seenBy } from "./support.ts";
 import { breachEffectsOf, world } from "./world.ts";
 
-/** An act that papers alone attest: one in the words given, and what is laid before the rule's questions as it is judged. */
+/** An act that papers alone attest: one in the words given, and what is laid before the rule's questions as it is judged. The
+ *  words are of no kind that a question names ("signed" is), else the paper, laid nowhere, would leave it not known. */
 async function onPaper(w: World, words: string, on: string) {
   const { document } = await bring(w, `${words} on ${on}.`);
   const passage = { document, extent: paragraph(0) };
@@ -88,7 +89,7 @@ export const Cases = casesObject({
         );
 
         const again = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
-        const later = await onPaper(w, isHeld ? "The clerk signed" : "It was signed", "2026-09-10");
+        const later = await onPaper(w, isHeld ? "The clerk ordered the work" : "The work was ordered", "2026-09-10");
         const by = await judged(w, { ...of, event: later.act }, "compliant");
         const { cure } = await w.done("ann", linkCure, { ...norm, breach: again, cure: { by } });
         await goes(w, later, isHeld ? "2026-09-10" : null);
