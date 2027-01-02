@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { concernsWithdrawn } from "@civicsmith/substrate-money";
 import { type EventId, eventOf, eventWithdrawn, isDayUnfound } from "@civicsmith/substrate-time";
-import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
+import type { EvidenceAsk, InForceRead, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
@@ -19,10 +19,12 @@ import {
   dueOf,
   eventRests,
   eventTrigger,
+  evidenceFor,
   factDate,
   governingMatch,
   isByWithdrawn,
   matchDate,
+  ruleOf,
   setOffOn,
   timedFromTrigger,
 } from "./occurrences.ts";
@@ -198,6 +200,13 @@ export function standsOnRead(
       for (const { calculation, withdrawn = [] } of mayCount.filter(isByWithdrawn)) {
         take([calculation]);
         takeEvents(withdrawn);
+      }
+      // Of one that the occurrence doesn't tell, as it is withheld, the events alone.
+      if (isUntold) {
+        const its = { trigger, due: occurrence.due as unknown as EvidenceAsk["due"], rule: ruleOf(fields) };
+        const ask = { obligation, version: Number(held.row.version), occurrence: occurrence.key, ...its };
+        for (const { withheld, withdrawn = [] } of evidenceFor(state, ctx, ask).evidence)
+          if (withheld === true) takeEvents(withdrawn);
       }
     }
     // Of what was matched before an event had a paper, or was one with another, whoever sees that alone is told nothing.
