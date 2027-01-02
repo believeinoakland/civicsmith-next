@@ -108,6 +108,12 @@ function withdrawalOf(state: BindingState, fact: string): Withdrawal | null {
 const eventKnown = <One extends object>(state: BindingState, ctx: CallContext, one: One): One =>
   "event" in one ? { ...one, event: state.knownAs(ctx, String(one.event)) } : one;
 
+/** The same as it is held by a row, or that it is withdrawn, of an event that was lost to the call. */
+const eventHeld = <One extends object>(state: BindingState, ctx: CallContext, one: One, row: Row) =>
+  "event" in one && state.isLost(ctx, String(one.event), text(row.at) as Instant)
+    ? ({ withdrawn: true } as const)
+    : eventKnown(state, ctx, one);
+
 /** An adoption as held, with its withdrawal, and the proposal it takes up where the call may see it. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C.Adoption {
@@ -117,9 +123,9 @@ export function adoptionFrom(state: BindingState, ctx: CallContext, row: Row): C
     id: id as C.BindingFactId,
     norm: text(row.norm) as NormId,
     body: text(row.body) as C.Adoption["body"],
-    act: eventKnown(state, ctx, json<C.Adoption["act"]>(row.act)),
+    act: eventHeld(state, ctx, json<C.Adoption["act"]>(row.act), row),
     cites: json(row.cites),
-    from: eventKnown(state, ctx, json<C.Adoption["from"]>(row.start)),
+    from: eventHeld(state, ctx, json<C.Adoption["from"]>(row.start), row),
     takes: takesOf(row),
     detail: json(row.detail),
     proposal: proposal !== null && proposalRow(state, ctx, proposal) !== null ? (proposal as ProposalId) : null,
@@ -390,7 +396,9 @@ export function relianceFrom(state: BindingState, ctx: CallContext, row: Row): C
     id: id as C.BindingFactId,
     norm: text(row.norm) as NormId,
     body: text(row.body) as C.Reliance["body"],
-    decision: state.knownAs(ctx, text(row.decision)),
+    decision: state.isLost(ctx, text(row.decision), text(row.at) as Instant)
+      ? null
+      : state.knownAs(ctx, text(row.decision)),
     cites: json(row.cites),
     by: text(row.by) as C.Reliance["by"],
     at: text(row.at) as C.Reliance["at"],
@@ -699,7 +707,7 @@ export function rowSeen(
 ): boolean {
   const named = namedBy(kind, row);
   const { norms, passages, events } = named;
-  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one, at) => state.seesEvent(ctx, one, at) };
+  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one, at) => state.tellsBy(ctx, one, at) };
   const sees = once ?? now;
   return (
     norms.every((norm) => state.sees(ctx, norm)) &&

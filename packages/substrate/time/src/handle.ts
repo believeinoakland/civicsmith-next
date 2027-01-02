@@ -57,7 +57,7 @@ import {
   standing,
   withdrawnSeen,
 } from "./events.ts";
-import { idsSeenBy, type KnownThrough, knownThrough } from "./ids-seen.ts";
+import { idsSeenBy, type KnownThrough, knownThrough, lostOf } from "./ids-seen.ts";
 import { movesGone, movesOn } from "./moves-seen.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -194,6 +194,9 @@ export const knownByEach = (
   as: Id<string> = id,
 ): readonly KnownThrough[] => knownThrough(TimeState.of(time).serve(), ctx, id, at, as);
 
+export const eventLost = (time: Time, ctx: CallContext, id: Id<string>, at: Instant | null) =>
+  lostOf(TimeState.of(time).serve(), ctx, id, at);
+
 export const eventKnownAs = (time: Time, ctx: CallContext, id: Id<string>): EventId =>
   knownAs(TimeState.of(time).serve(), ctx, id);
 
@@ -238,8 +241,12 @@ export function statedOrder(time: Time, ctx: CallContext, documents: readonly Do
 export const ownDaysOf = (time: Time, ctx: CallContext, documents: readonly DocumentId[]): readonly (string | null)[] =>
   ownDaysRun(TimeState.of(time).serve(), ctx, documents);
 
-export const daysStated = (time: Time, ctx: CallContext, documents: readonly DocumentId[]) =>
-  daysStatedRun(TimeState.of(time).serve(), ctx, documents);
+export const daysStated = (
+  time: Time,
+  ctx: CallContext,
+  documents: readonly DocumentId[],
+  found?: Parameters<typeof daysStatedRun>[3],
+) => daysStatedRun(TimeState.of(time).serve(), ctx, documents, found);
 
 export function eventDocuments(
   time: Time,

@@ -9,7 +9,7 @@ import type { InForceRead, Occurrence, standsOn } from "../contract.ts";
 import { answerFrom, attestedIn, factIn, portionsIn, triggerFrom } from "./behind.ts";
 import { matchCame } from "./came.ts";
 import { liesOf } from "./condition-read.ts";
-import { readBy } from "./event-keys.ts";
+import { isLost, readBy } from "./event-keys.ts";
 import { type Days, forceBehind, forceReader, mayReadEnded } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { boundsKnown, documentsOfLine, linesFound, linesPassed } from "./lines.ts";
@@ -67,7 +67,7 @@ export function standsOnRead(
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   const takeEvents = (ids: readonly string[]): void => {
     take(ids);
-    for (const id of ids) take(eventWithdrawn(state.time, ctx, id).flatMap(({ documents }) => documents));
+    for (const id of ids) take(eventWithdrawn(state.time, ctx, id, true).flatMap(({ documents }) => documents));
   };
   const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
     if (source.kind !== "norm" && source.kind !== "court") return;
@@ -166,6 +166,9 @@ export function standsOnRead(
       if (event !== null) takeEvents([event]);
       takePayment(payment ?? []);
     }
+    // Of a match that the occurrence tells nothing of, since its event's id is another's now (`isLost`), its papers.
+    const untold = isUntold && match === null ? governingMatch(state, ctx, of, state.now()).match : null;
+    if (untold !== null && isLost(state, ctx, untold)) takeEvents([untold.event as EventId]);
     if (match !== null) {
       for (const one of matchDate(state, ctx, match).from) {
         takeDated(one);

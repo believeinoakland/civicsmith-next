@@ -2276,6 +2276,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1416** [Answering from the record, second trial, on real public papers: 43 of 60 answers without fault, 9 right but too long, 2 incomplete, 2 misleading](rulings/1416.md). 1 January 2027, a session, under Bob's delegation
 - **1417** [Both porting sessions open new items again and work through the notices, lowest layer first, before the quota resets](rulings/1417.md). 1 January 2027, Bob
 - **1419** [The session decides the order of the landings; the AI part of B3 goes before B2](rulings/1419.md). 1 January 2027, Bob
+- **1420** [Haiku is asked the next trial first, on the subscription; what it shows is mended, and only then is Opus asked](rulings/1420.md). 1 January 2027, Bob
+- **1421** [An AI may read whatever in the record isn't marked confidential, and a published case unless it is marked otherwise; the work done in a project kept from AI stays closed to it](rulings/1421.md). 1 January 2027, Bob
 
 ### Leaning, not yet firm
 

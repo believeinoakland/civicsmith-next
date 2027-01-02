@@ -202,7 +202,7 @@ const askTold = (norm: string) =>
             ...("event" in from ? [from.event] : []),
           ]),
           ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
-          ...reliances.map(({ decision }) => decision),
+          ...reliances.flatMap(({ decision }) => decision ?? []),
           ...overrides.flatMap(({ until }) => ("event" in until ? [until.event] : [])),
         ],
         documents: [
@@ -777,7 +777,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           called(" · "),
           "norm" in is.act
             ? inLine(normIn(cited, is.act.norm), sayingSo(is.act.path ?? null))
-            : eventNamed(names, is.act.event),
+            : "event" in is.act
+              ? eventNamed(names, is.act.event)
+              : null,
         ),
         inLine(
           more.edition === undefined
@@ -787,7 +789,9 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
           mode === null ? null : said(mode),
           "date" in is.from
             ? together(said("screen.standard.from"), gapless, dateShown(is.from.date))
-            : eventNamed(names, is.from.event),
+            : "event" in is.from
+              ? eventNamed(names, is.from.event)
+              : null,
           passageNamed(names, placed(is.cites, is.placeUndetermined)),
         ),
         is.by,
@@ -934,7 +938,10 @@ function whomItBinds(view: StandardView, { given: { norm, portions, whom, knownT
               ),
             ),
           )
-        : norm.held.state === "text" && norm.period.start.stated && !norm.period.end.stated
+        : norm.held.state === "text" &&
+            norm.period.start.stated &&
+            !norm.period.end.stated &&
+            !norm.period.end.withdrawn
           ? note("screen.standard.no-end-says")
           : null,
       // A form's fields begin anew once it was sent, and so does what holds it.

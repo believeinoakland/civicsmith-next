@@ -875,7 +875,7 @@ export const writeOverride: (
 
 /** A standing override of a portion, on a date: `own`, what bounds the overriding portion alone answers then; and
  *  `ends`, whether each thing that may end it has by then: its event, or each norm that may be a later revision of the
- *  overriding norm's key. It displaces the portion while `own` is in force and none has ended it. `own` is
+ *  overriding norm's key, or, of one `withdrawn`, the overriding norm, for which that can't be told. It displaces the portion while `own` is in force and none has ended it. `own` is
  *  `undetermined` at most where the override may not reach all that was asked of (`inForce`). */
 export type OverrideHeld = {
   readonly override: Override;

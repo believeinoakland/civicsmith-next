@@ -46,7 +46,7 @@ import {
   outsideHeldOf,
 } from "./removed.ts";
 import { calendarDate, json, text, textOrNull } from "./shapes.ts";
-import { adoptionEvents, adoptionStart, standing } from "./standing.ts";
+import { adoptionEvents, adoptionStart, madeAt, standing } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 import { factReaches, heldPerhaps, relationReaches } from "./taken.ts";
@@ -121,7 +121,8 @@ function* groundsOf(state: BindingState, ctx: CallContext, norm: Norm, ask: Ask)
   }
   for (const row of counted("reliance")) {
     // One put off or canceled since, whose date the call may not read or that counts for nothing, is not known to have been made.
-    const isDated = !without.has(text(row.decision)) && state.whenOf(ctx, row.decision) !== null;
+    const isKnown = !without.has(text(row.decision)) && state.seesEvent(ctx, text(row.decision), madeAt(row));
+    const isDated = isKnown && state.whenOf(ctx, row.decision) !== null;
     yield {
       basis: { reliance: text(row.id) as C.BindingFactId },
       holds: isDated,
@@ -504,7 +505,11 @@ export function bindingTurnsOn(
     ];
     // What took back a vote by which one of the adoptions, or the norm, a law or an act itself, was made or ended.
     const undone = [
-      ...takenBack(state.given.norms, ctx, adoptions.flatMap(adoptionEvents)),
+      ...takenBack(
+        state.given.norms,
+        ctx,
+        adoptions.flatMap((row) => adoptionEvents(state, ctx, row)),
+      ),
       ...[id, ...laws].flatMap((one) => takenBack(state.given.norms, ctx, one)),
     ];
     const reversals = [...new Map(undone.map((one) => [`${one.relation} ${one.next ?? ""}`, one])).values()];
@@ -535,11 +540,15 @@ export function bindingTurnsOn(
       provisions,
       events: [
         ...new Set([
-          ...known([...adoptions, ...others].flatMap(adoptionEvents)),
+          ...known([...adoptions, ...others].flatMap((row) => adoptionEvents(state, ctx, row))),
           ...undone.flatMap(({ event, next, until, link }) =>
             next === null || (until !== undefined && link === undefined) ? [event] : [],
           ),
-          ...known(reliances.map((row) => text(row.decision))),
+          ...known(
+            reliances
+              .filter((row) => !state.isLost(ctx, text(row.decision), madeAt(row)))
+              .map((row) => text(row.decision)),
+          ),
         ]),
       ],
       reversals: reversals.map(({ relation, event, documents, next }) => ({ relation, event, documents, next })),

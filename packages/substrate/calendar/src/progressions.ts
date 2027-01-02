@@ -64,7 +64,16 @@ import {
 import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isOpenPlacing, isWithdrawn, placedAs, placingSeen, seenAs, standsAs, writtenAs } from "./placed.ts";
+import {
+  isLostPlacing,
+  isOpenPlacing,
+  isWithdrawn,
+  placedAs,
+  placingSeen,
+  seenAs,
+  standsAs,
+  writtenAs,
+} from "./placed.ts";
 import { basisRemoved, itemRemoved, oneEach } from "./removed.ts";
 import {
   boundIn,
@@ -542,15 +551,21 @@ function readStages(
   for (const row of state.rows(
     sql`SELECT stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   )) {
-    // Of a placing that the call isn't told of nothing is said: neither that something stands there nor that it went.
+    const markWithdrawn = (): void => {
+      if (!withdrawn.has(text(row.stage))) withdrawn.set(text(row.stage), placed.get(text(row.stage))?.length ?? 0);
+    };
+    // Of a placing that the call isn't told of nothing is said: neither that something stands there nor that it went; but
+    // the stage is undetermined still by one that it lost as another event was joined into it.
     const { isTold, event } = placingSeen(state, ctx, row);
-    if (!isTold) continue;
+    if (!isTold) {
+      if (isLostPlacing(state, ctx, row)) markWithdrawn();
+      continue;
+    }
     const item = placedItem(state, ctx, text(row.item), event, grades);
     if (item === null) {
       const went = itemRemoved(state, ctx, row);
       if (went.length > 0) gone.set(text(row.stage), [...(gone.get(text(row.stage)) ?? []), ...went]);
-      if (!withdrawn.has(text(row.stage)) && isWithdrawn(state, ctx, text(row.item)))
-        withdrawn.set(text(row.stage), placed.get(text(row.stage))?.length ?? 0);
+      if (isWithdrawn(state, ctx, text(row.item))) markWithdrawn();
       continue;
     }
     const list = placed.get(text(row.stage)) ?? [];

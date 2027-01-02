@@ -1196,6 +1196,18 @@ export const knownByEach: (
   as?: Id<string>,
 ) => readonly { readonly documents: readonly Id<string>[]; readonly withdrawn: Instant | null }[] = reads.knownByEach;
 
+/** Takes an id that something was kept by, and when (`null`: before any joining). Where `knownBy` lists nothing since the
+ *  event was the one kept of two, and all that the call, which knew it then, saw of it was withdrawn or gone as the other,
+ *  which it reads, was joined into it, it answers which; else `null`. To the call the id names that other since: a
+ *  package says that what it goes by was withdrawn, never of which event. Internal. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const eventLost: (
+  time: Time,
+  ctx: CallContext,
+  id: Id<string>,
+  at: Instant | null,
+) => "withdrawn" | "gone" | null = reads.eventLost;
+
 /** The id by which the call knows an event, given any id of it: that one, where the call knew the event by it before any
  *  joining, or is told of that; else the nearest to it by which it did; else the one that
  *  it reads the event under. By it a package writes what a member keeps of an event, so that once two are parted again
@@ -1282,13 +1294,15 @@ export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly Docum
  *  dates of its making or giving out, without the day it was last edited, those not stale that their passage was found to give
  *  (`DatedFact.inText`). Where it states none of these, a meeting's day so found, which is no day of the document's own
  *  and is told only by its kind. `null` where they give two days, or one not known to the day, and where the call may not
- *  see the document. */
+ *  see the document. `found`: of each, in the same order, the day that a reader found in its text, held or not, `null` for
+ *  none. It counts as one more date that the text gives, where it is of one of these kinds, and is kept nowhere. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const daysStated: (
   time: Time,
   ctx: CallContext,
   documents: readonly DocumentId[],
+  found?: readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[],
 ) => readonly ({ readonly kind: DatedFactKind; readonly day: string } | null)[] = reads.daysStated;
 
 /** Takes an event's id from outside, and answers the documents its attestations

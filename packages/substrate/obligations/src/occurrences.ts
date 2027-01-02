@@ -60,7 +60,7 @@ import type {
 import { dueInTextOf } from "./behind.ts";
 import { type Came, evidenceAsOf, matchCame } from "./came.ts";
 import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
-import { allIdsOf, asStands, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
+import { allIdsOf, asStands, isLost, matchRows, type Occurring, rowsFor, wasSeen } from "./event-keys.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -594,19 +594,23 @@ type Named = Pick<Match, "event" | "payment"> & { readonly at?: string };
 export function matchDate(state: ObligationsState, ctx: CallContext, match: Named, by = ctx): DatedRead {
   if (match.event === null) return paymentDate(state, ctx, match.payment ?? [], by);
   const event = eventOf(state.time, ctx, match.event);
-  if (event.ok) return datedOn(state, ctx, event.value);
+  if (event.ok) {
+    const isJoined = event.value.aliases.some((one) => one.startsWith("EVT-"));
+    return isJoined && isLost(state, ctx, match) ? WITHDRAWN : datedOn(state, ctx, event.value);
+  }
   return isWithdrawn(state, ctx, match.event) ? WITHDRAWN : UNDATED;
 }
 
 /** Whether the call may see what a match names: its event, by a paper that it had when the match was made, or every money
- *  fact it pays with. An event of which what the call saw was withdrawn counts, so that the match stands until a member
- *  puts it right. */
+ *  fact it pays with. An event of which what the call saw was withdrawn counts, also once another was joined into it
+ *  (`isLost`), so that the match stands until a member puts it right. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function matchSeen(state: ObligationsState, ctx: CallContext, match: Named): boolean {
   if (match.event !== null)
     return (
-      (eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event)) &&
-      wasSeen(state, ctx, match.event, match.at ?? null)
+      ((eventOf(state.time, ctx, match.event).ok || isWithdrawn(state, ctx, match.event)) &&
+        wasSeen(state, ctx, match.event, match.at ?? null)) ||
+      isLost(state, ctx, match)
     );
   if (match.payment !== null) return match.payment.every((fact) => factOf(state.money, ctx, fact).ok);
   return true;
@@ -979,6 +983,7 @@ export function deriveOccurrence(
   const comesTo: OccurrenceState = none !== null || sourceEnded !== null ? "discharged" : stands;
   const { isMet } = dates;
   const { match, takenBack, read: matches } = dates.governing;
+  const back = takenBack === null ? null : asStands(state, ctx, takenBack.match);
   const dueAt = dueValue(due);
   const derivation: Derivation = {
     sourceInForce: inForce,
@@ -1005,7 +1010,7 @@ export function deriveOccurrence(
       reason: comesTo === "undetermined" ? reason : null,
       met: comesTo === "met" || comesTo === "met_late" ? dates.met : null,
       match: match === null ? null : asStands(state, ctx, match),
-      ...(takenBack === null ? {} : { matchTakenBack: { ...takenBack, match: asStands(state, ctx, takenBack.match) } }),
+      ...(takenBack === null || back === null ? {} : { matchTakenBack: { ...takenBack, match: back } }),
       // canon:m3nb22 — A count is a disclosure
       evidence: evidence.map(({ stalings: _, ...one }) => one),
       derivation,
