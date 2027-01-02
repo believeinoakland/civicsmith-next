@@ -1,0 +1,23 @@
+{
+  "name": "@civicsmith/found-lawyer-file",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  },
+  "devDependencies": {
+    "@civicsmith/found-part-locks": "workspace:*",
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

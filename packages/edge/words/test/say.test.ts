@@ -14,6 +14,7 @@ import {
   FEED_WORDS,
   findWord,
   foreignCodeWord,
+  LAWYERS_PAGE_WORDS,
   placeholdersOf,
   type Refused,
   refusalWords,
@@ -486,6 +487,24 @@ test("the programs' words are in the list, and each asks only for what its contr
   for (const name of asked(TEAM_COPY_WORDS))
     assert.ok(["what", "count", "code", "fingerprint", "ends", "at", "key", "password"].includes(name), name);
   for (const name of asked(BROWSER_TOOL_WORDS)) assert.ok(["team", "origin", "size"].includes(name), name);
+  const page: Readonly<Record<string, readonly string[]>> = {
+    "part.of": ["part", "parts"],
+    "part.making": ["making"],
+    "hold.by": ["by", "day"],
+    "hold.copies": ["from", "until"],
+    "hold.copies_later": ["from"],
+    "own.what": ["by", "day"],
+    days: ["zone"],
+    "counts.stayed_out": ["count"],
+    "counts.giver_unknown": ["count"],
+    "file.save": ["name"],
+    "file.gone": ["name"],
+    "file.too_large": ["name", "size"],
+    "file.part": ["name", "part"],
+    "file.fingerprint": ["digest"],
+  };
+  for (const [key, en] of Object.entries(LAWYERS_PAGE_WORDS))
+    assert.deepEqual(placeholdersOf(en), page[key] ?? [], key);
   const feed = ["team", "slug", "case"];
   const more: Readonly<Record<string, readonly string[]>> = {
     "feed.title": ["title"],
@@ -500,6 +519,7 @@ test("the programs' words are in the list, and each asks only for what its contr
     ["team-copy", TEAM_COPY_WORDS],
     ["feed", FEED_WORDS],
     ["browser-tool", BROWSER_TOOL_WORDS],
+    ["lawyers-page", LAWYERS_PAGE_WORDS],
   ] as const)
     for (const [key, en] of Object.entries(of)) assert.equal(english(`${program}.${key}`), en);
 });
