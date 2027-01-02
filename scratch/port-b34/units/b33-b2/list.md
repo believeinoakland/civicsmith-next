@@ -80,3 +80,5 @@ Lines with cases. "Files" are what no other unit has at that time.
 **Who may learn of what: second reading** 1, 7, 8, 9. **What is said of a government:** 2 (a duty met by a limit that wasn't found), 5 (`undone`), 8, 9.
 
 **For Bob: nothing.** Each open choice is technical. **For Arch:** the three in part 7 of the paper.
+
+**Added 2 January, 01:18 UTC (asked by Port #52, for ng6mjddhk):** `headingsOf(datasets, ctx, document)` in substrate/datasets: each column of every table declared from a document that the call sees, as `{ key, column, heading }`. Small; with judge part 3, which opens datasets. app/plane leaves the slot empty until then.

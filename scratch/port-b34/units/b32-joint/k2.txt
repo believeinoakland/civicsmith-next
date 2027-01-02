@@ -1,0 +1,5 @@
+packages/substrate/law
+packages/substrate/policies
+packages/substrate/standards
+packages/slice/inquiry
+packages/slice/content

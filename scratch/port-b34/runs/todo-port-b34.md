@@ -32,3 +32,11 @@
 - 01:07 1418 at a1602ab30e (main with 1399 in, clean). ARCH #47: four mends first (scratch/arch47/f1418/open.md on claude/arch47-scratch): tree /home/user/sm-b34-held, branch claude/sm-b34-held, FIRST FREE SLOT; then read once by somebody else, merged into the joint, due.mjs, head + Arch's half (F3, F4 + half of the rest). Name n631f75tw under "Not built"; don't raise knew-pair nor rule-since-joining (Arch's fold does). k1 (nine lowest, can't be touched by the mends) RUNS here in the joint tree: merge nothing there until it ends.
 - PORT #52 = session_01RAN5ejujdZNkv2b4WHZj8E: holds P1's and P2's packages, among them slice/UNDERSTANDING and slice/ASPIRATIONS (our claude/sm-b34-noticed changes both: ask), contradiction, contradiction-acts, steps, citing, looks, register-imports, litigation-holds, ui/document. Tell it 1418's merge, what changed in time since c07a8d5b03, and when a list of ours runs.
 - 01:10 S PARTS 1+2 READ, SOUND 4d69df1287 (read-1-2.md; note 6 for part 4: ui/feed route). 1418's MENDER 5 going (sm-b34-held). Going too: S3, S5, answers. Port #52: carry noticed ourselves in B2; br-p2-h touches understanding contract+removal, aspirations contract.
+- 01:16 Port #52 found metBy + due-met too (mender 5 has both); P1 = item 1428. At 1418's merge tell #52 metBy's new form.
+- 01:17 k1 (9) PASSED, first run. k2 (law, policies, standards, inquiry, content) running; the other 61 after the mends (all75.txt less k1, k2).
+- 01:18 Port #52 asks headingsOf in datasets (ng6mjddhk): put into B2 (list.md end).
+- 01:19 S PART 3 BUILT 06bc67b3b5 (to be read with 4). S PART 4 going: claude/sm-b34-screens (3 + 1+2 as read).
+- k2 (5) PASSED first run. 61 left after the mends; the joint tree is free to merge into.
+- 01:21 S PART 5 BUILT 8d0a1dccfc (open: ties keepMemberNote; thingsSeen gone by limits). S PART 6 going: claude/sm-b34-fence2. NEXT: reader of 1418's mender 5 (first), S part 7, reader of S5, reader of S3+4.
+- 01:23 1418's four mends built 1158d77255 (none added to the 75); READER going (read-5.md); then merge into the joint, main (docs), 61 suites split with Arch. AI words of kept_untold to Arch with the head.
+- FOR 1426 at its joining with 1418: occurrences_of told +190 characters (kept_untold): count LOOKS_OF of app/plane anew (ask, check stood at 73-74 of 75), with plain.md's too in B2.

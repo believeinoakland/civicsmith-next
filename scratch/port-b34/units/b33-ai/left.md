@@ -9,3 +9,4 @@
 Needless runs here: none (no test was run).
 
 **After mend.md (head 15e3ba15f, pushed):** all five done. Suites due besides g1.txt: slice/assistant (merge 5fc88ca08) and fleet/agent (bounds.ts); due.mjs makes the list anew after 1418. To be read by somebody else: 116820915..15e3ba15f. Types of it and what uses it: 233 passed (types2.txt).
+- occurrences_of +190 characters with 1418: count LOOKS_OF anew (ask, check near 75).
