@@ -833,8 +833,9 @@ function insteadShown({ others, askAgain, ownBrowser }: Searched, at: Speaking):
   );
 }
 
-/** What it searched for on the open web, and where it looked in what the team holds. The log has its looks for one person, body
- *  or place by name, and none by words: where it shows nothing, that is said, with what the work was over. */
+/** What it searched for on the open web, and where it looked in what the team holds. The log has its searches of
+ *  the web, without their words, and its looks for what documents say of one person, body or place, and none by words in what
+ *  the team holds: where it shows nothing, that is said, with what the work was over. */
 // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
 function lookedShown({ key, shown: { run, over, did, own }, came }: Turn, at: Speaking): View {
   const tried = own?.tried ?? [];
@@ -890,7 +891,7 @@ function lookedShown({ key, shown: { run, over, did, own }, came }: Turn, at: Sp
               empty: layout("small", said("screen.assistant.looks-by-words"), space, overNamed(over, at)),
             },
           )
-        : did.looks > 0
+        : did.looks > 0 || did.web > 0
           ? layout("acts", at.log.open(run))
           : null,
     ),

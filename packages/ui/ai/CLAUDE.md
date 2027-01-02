@@ -119,7 +119,7 @@ One table for `keeper.ts`, `conversation.ts` and `stopped.ts`; `test/keeper.test
 
 ## Tests
 
-`test/lasting.test.ts` draws where the team's own key to its Cloudflare account is asked for and set. `test/ai.test.ts` draws the screens and the panel in plain Node from given readings (`test/given.ts`), and checks the ops' names. `test/keeper.test.ts` lets the keeper take one turn with a program and a device that are given. `test/panel-says.test.ts` and `test/own-ai-says.test.ts` hold what the panel says of its work, and a page of one's own AI.
+`test/lasting.test.ts` draws where the team's own key to its Cloudflare account is asked for and set. `test/ai.test.ts` draws the screens and the panel in plain Node from given readings (`test/given.ts`), and checks the ops' names. `test/keeper.test.ts` lets the keeper take one turn with a program and a device that are given. `test/panel-says.test.ts` and `test/own-ai-says.test.ts` hold what the panel says of its work, and a page of one's own AI. `test/web-looked.test.ts` holds the way to the log for work that searched the web alone.
 
 ## Dependencies
 
