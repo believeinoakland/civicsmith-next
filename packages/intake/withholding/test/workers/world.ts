@@ -99,7 +99,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, type RunReads, registerRunReads } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { holding, takeCopy } from "@civicsmith/workers-test/copies";
@@ -380,9 +380,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
 
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  /** How what runs had read stands to a call: everything seen, until a case says otherwise. */
+  const reads: { seen: RunReads["seen"] } = { seen: () => () => true };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
   const gathering = value(
     startGathering({
       ...holds(GATHERING_PACKAGE),
+      work: value(bindWorkPackage(work, GATHERING_PACKAGE.name, [])),
       items: value(bindItemPackage(catalog, GATHERING_PACKAGE.name, GATHERING_ITEMS)),
       provenance,
       fetching,
@@ -513,6 +517,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
   return {
     withholding,
     work,
+    reads,
     letters,
     attesting,
     provenance,

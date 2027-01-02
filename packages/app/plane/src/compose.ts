@@ -1340,6 +1340,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...documents,
       record: recordOf(GATHERING_PACKAGE),
       items: itemsOf(GATHERING_PACKAGE, GATHERING_ITEMS),
+      work: workOf(GATHERING_PACKAGE, []),
       fetching,
       signIns,
       largeArchives:

@@ -431,9 +431,11 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
 
+  const work = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
   const gathering = value(
     startGathering({
       ...holds(GATHERING_PACKAGE),
+      work: value(bindWorkPackage(work, GATHERING_PACKAGE.name, [])),
       items: value(bindItemPackage(createItemCatalog(), GATHERING_PACKAGE.name, GATHERING_ITEMS)),
       provenance,
       fetching,
@@ -472,7 +474,6 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
 
   const linksTo = value(registerEdgeKind(readings.record, "links_to", "A page carries a link to this document."));
   const given = holds(REVIEW_PACKAGE);
-  const work = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
   /** Whether a call may see all that a run had read: any may, until a case says otherwise. */
   const reads: { seen: RunReads["seen"] } = { seen: () => () => true };
   value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
