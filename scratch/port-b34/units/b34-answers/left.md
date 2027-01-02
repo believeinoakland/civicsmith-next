@@ -4,4 +4,4 @@
 - To run (whole suites, by the reader): found/ai-jobs, slice/answer-check, slice/assistant, ui/ai, fleet/agent, edge/words.
 - Old cases changed: slice/assistant test/workers/on-record (its `names`, used by 15 files); of these exchange and second-look ran and passed.
 - Where a second reader should look: `takenAlong` and `resultOf` (found/ai-jobs/src/from-record.ts), `isSameInFigures` (amounts.ts), `placeOfLines` and `isParted` (slice/answer-check), `standing` (slice/assistant/src/papers-own.ts).
-- Head e5503f5a24, origin/main merged; types and biome green; 18 test files ran by pnpm once, all passed the first time.
+- Head 8a3e9115d6 after the first reader (read.md).

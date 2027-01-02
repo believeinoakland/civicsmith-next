@@ -45,3 +45,4 @@
 - 01:31 1418 head 7007eb29aa; 61 left: h1,h2,h3 here (26), arch.txt (35) Arch's. Then open33.sh b32-joint, bg.sh.
 - 01:34 S PART 7 going (claude/sm-b34-content). Going: 4, 6, 7, answers' reader; list h1-h3.
 - 01:35 Arch read 7007eb29aa: lands; description mended (blank struck), two notices raised (organisations readLine, ui/matter matter). AT MERGE to Arch: needless runs of 1418: 10 by #32, none since.
+- 01:38 ANSWERS READ, SOUND 8a3e9115d6 (read by me). Arch asked: prose before a capital; a clash after the second reply. To land with 1426: join claude/sm-b34-answers into sm-b33-ai after 1418's merge. READER of S5 going.

@@ -16,7 +16,7 @@ To the run itself: seen, or "gone" for whatever its AI may not have any more.
 - Made-up readers: who "may not see" finds nothing now; a case about words that went wants `"gone"`.
 
 **To know, and for whoever decides**
-- ties `keepMemberNote` (removed.ts): as a letter's file gives way, a hunch that a member rejected leaves the note "something placed of this letter went from this theme". The note is told to whoever could read the letter, and knows nothing of runs. So somebody who wasn't told of that hunch learns that one of a letter they see had been set aside there. Live rows are judged (`membersRemoved`). Not mended: the note's form is of kernel/passages, and to leave it out would tell nobody of what went (`tnxf4b`).
+- ties `keepMemberNote`: mended by the reader (read-5.md, finding 1).
 - project-stances `thingsSeen` answers "gone" of a question that is gone, to whoever its limits would let in, though it had stood in an AI's words that were kept from them (`goesWhole`). slice/assistant no longer goes by that; stances do (a hypothesis or a flag on such a question). It is outside this part; nobody is told the words.
 - `counted` leaves out a proposal that a member took up where its run had read what is kept from the call: it can't know of the taking up.
 
