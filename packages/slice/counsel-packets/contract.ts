@@ -67,6 +67,15 @@
 // public, or that can't be told (the rule of that name of `slice/filing-facts`). Nothing in a packet says which matter bears
 // a number out, so one that counts something else is refused there too. It is asked as a version is made and as its file is taken out, each time
 // of who does that. Not found: what such a one may not see beneath, a stake, and what was said as a statement challenged.
+//
+// So whoever doesn't see such a count makes a packet over it, and takes its file out, and nothing tells them of it. But each
+// owner of its project who may act there, reads its latest version whole and sees the count, by their own sight, has a To-do
+// (`COUNSEL_PACKETS_ITEMS`), as of a letter approved so. It says that there is such a number and where to look, and neither
+// the number nor the count; and who can take the file out, since that owner can't while it says so. It ends with the next
+// version, once the file of this one was taken out by anybody, with that owner's own "done", and where the words went or the
+// count is none for them any more. Nobody else is told that there is one, its maker included; and of a packet of no project,
+// which nobody owns, nobody is told. Nothing is kept of it, but of a version that its file was taken out once, never by whom
+// or when: that goes with the packet in a purge, and stays when words are expunged or a hold stands.
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 //
 // Rule: how a proposed theory stands.
@@ -109,6 +118,7 @@ import type {
   PositionCode,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
@@ -226,6 +236,7 @@ import {
   THEORY_FREE_WORDS as THEORY_FREE_WORDSImpl,
 } from "./src/declare.ts";
 import { PACKET_MAX as PACKET_MAXImpl } from "./src/judge.ts";
+import { COUNSEL_PACKETS_ITEMS as COUNSEL_PACKETS_ITEMSImpl } from "./src/owners-told.ts";
 import {
   actionOfPacket as actionOfPacketImpl,
   COUNSEL_PACKETS_READINGS as COUNSEL_PACKETS_READINGSImpl,
@@ -263,8 +274,8 @@ export const COUNSEL_PACKETS_TYPES: readonly BundleType[] = COUNSEL_PACKETS_TYPE
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type CounselPackets = Branded<object, "CounselPackets">;
 
-/** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, and work, bound
- *  with `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
+/** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound
+ *  with `THEORIES_WORK`, and items, bound with `COUNSEL_PACKETS_ITEMS`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
  *  and of which project is a counsel matter; the kinds of lawful demand; the context of the scheduler's own calls,
  *  which sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -274,6 +285,7 @@ export type CounselPacketsStart = {
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
+  readonly items: ItemHold;
   readonly facts: FilingFacts;
   readonly filings: Filings;
   readonly actions: Actions;
@@ -300,7 +312,7 @@ export type CounselPacketsStart = {
  *  of its focus; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
  *  startup, after `startFilings`. It registers one consumer with the scheduler, `counsel-packets-left`, which removes
  *  what an expunging left (`expungeFromPackets`) at once, or, where a hold that covers it or one that can't be read
- *  refused that, a day after, and wants no wake with nothing left; and raises no item.
+ *  refused that, a day after, and wants no wake with nothing left; and one producer of items.
  *
  *  A packet's bundle has an edge only to what is of its own project or open to the team, since the record would tell of
  *  any other to whoever sees the packet's project; the rest it pins by rows, of which `packetsResting` tells.
@@ -620,7 +632,7 @@ export type PacketWithheld = "packet_withheld";
  *  `FaceDisclosure` of `slice/filing-facts` does; and the stamp over its bytes (`stampFor` of `slice/filing-facts`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
  *  since it may be written anew, and so is what fills its briefing; and words that go while the file is made are in none.
- *  It keeps nothing of it. Admitted to a session alone, of a member who has joined the packet's project. */
+ *  Of it is kept alone that this version's was taken out, by which a To-do ends (rule: a small number of people). Admitted to a session alone, of a member who has joined the packet's project. */
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
@@ -638,6 +650,18 @@ export const exportPacket: Op<
   | CreditNotYours,
   "look"
 > = exportPacketImpl;
+
+// ---- what owners are told ----
+
+/** That a packet says a number under ten over a count of people by race or the like that the owner sees, and its maker may
+ *  not (rule: a small number of people). */
+export type PacketToldCode = "packet_small_count";
+/** The kind of item packets put before members, for the composition root to bind to the catalog: a To-do for one owner, each
+ *  their own, naming the packet and its project. It holds nothing up, since that would tell. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+export const COUNSEL_PACKETS_ITEMS: readonly [ItemKind<PacketToldCode>] = COUNSEL_PACKETS_ITEMSImpl;
 
 // ---- theories proposed ----
 

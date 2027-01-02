@@ -31,7 +31,16 @@ import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts
 import { actsIn, determinationsIn, PACKET_MAX, saidByBriefing } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { aboutIn, smallIn } from "./small.ts";
-import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
+import {
+  inSession,
+  orderAfter,
+  type PacketRow,
+  positionAt,
+  runIn,
+  SLOTS,
+  type State,
+  type VersionRow,
+} from "./state.ts";
 import { laidFor, statesOf } from "./stated.ts";
 import { PACKET, VERSION } from "./tables.ts";
 import { accept, keyOf, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
@@ -460,7 +469,7 @@ function isRewritten(before: Eyes, now: Eyes, known: Known, shown: C.PacketShown
 type Briefing = Awaited<ReturnType<Eyes["briefing"]>>;
 
 /** The file of one version: the canonical text of what it says outside, its marks within, and the stamp over its bytes. It
- *  is kept nowhere. */
+ *  is kept nowhere, but that it was taken out (`VERSION`). */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
 export async function exportRun(
@@ -509,5 +518,15 @@ export async function exportRun(
   if (accuses !== null) return accuses;
   const text = canonicalJson(outsideOf(shown, holds) as unknown as JsonValue);
   const stamp = stampFor(state.given.facts, ctx, known.packet.project, utf8(text), asked.credit);
-  return stamp.ok ? accept({ text, stamp: stamp.value }) : stamp;
+  if (!stamp.ok) return stamp;
+  // What an owner was told of the version ends with that, and who took it out is kept nowhere.
+  state.transact(null, (tx) =>
+    accept(
+      void runIn(
+        tx,
+        sql`UPDATE ${VERSION} SET taken_out = 1 WHERE packet = ${known.packet.packet} AND version = ${asked.version} AND taken_out IS NULL`,
+      ),
+    ),
+  );
+  return accept({ text, stamp: stamp.value });
 }
