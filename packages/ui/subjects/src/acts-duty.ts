@@ -63,33 +63,39 @@ export const askDutyActs = ({ key }: Table, frozen: OfDuty, turned: Turned) => (
   stands: askStands(key),
 });
 
-/** Whether it would read the same for its own minute, and making it again as of now, which is always offered: a duty that
- *  was not due yet may be by now, and that alone makes no difference for that minute. */
+/** Whether it would read the same for its own minute, and making it again as of now, which is offered either way: a duty that
+ *  was not due yet may be by now, and that alone makes no difference for that minute. Of a duty that no event sets off any
+ *  more none can be made, and the act would be refused. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 function againSaid(
   view: CalculationView,
   { focus }: Table,
   { obligation, from, to, classBy }: OfDuty,
   stands: Reading<ActsMore["stands"]> | undefined,
+  { trigger }: Obligation["fields"],
 ): View {
   const now =
     stands === undefined || stands.is === "waiting" ? null : stands.is === "read" ? stands.value.now : "untold";
   return together(
     now === "differ" ? note("screen.calculation.acts-duty-differ") : null,
     now === "untold" ? note("screen.calculation.acts-untold") : null,
-    isOut(view.readings.projects, focus) ? note("screen.calculation.acts-again-not-joined") : null,
-    layout(
-      "acts",
-      act(OPS.freezeOccurrences, {
-        key: "again",
-        label: "screen.calculation.acts-duty-again",
-        args: () => ({
-          ...{ obligation, asOf: thisMinute(view.now), from, to, classBy },
-          focus: focusSent(view.readings.projects, focus),
-        }),
-        then: ({ written: { table } }) => view.go(tableAt(table.key)),
-      }),
-    ),
+    ...(trigger.kind !== "event"
+      ? []
+      : [
+          isOut(view.readings.projects, focus) ? note("screen.calculation.acts-again-not-joined") : null,
+          layout(
+            "acts",
+            act(OPS.freezeOccurrences, {
+              key: "again",
+              label: "screen.calculation.acts-duty-again",
+              args: () => ({
+                ...{ obligation, asOf: thisMinute(view.now), from, to, classBy },
+                focus: focusSent(view.readings.projects, focus),
+              }),
+              then: ({ written: { table } }) => view.go(tableAt(table.key)),
+            }),
+          ),
+        ]),
   );
 }
 
@@ -179,7 +185,7 @@ export const dutyActsOn = (
           ...lacks,
           lacks.length > 0 || isWithdrawn ? null : note("screen.calculation.acts-duty-none-left-out"),
           note("screen.calculation.acts-duty-held-only"),
-          isWithdrawn ? null : againSaid(view, table, frozen, stands),
+          isWithdrawn ? null : againSaid(view, table, frozen, stands, given.fields),
         ),
       ),
       section(

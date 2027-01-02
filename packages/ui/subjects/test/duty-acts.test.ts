@@ -20,8 +20,10 @@ const FROZEN: OfDuty = {
   ...{ classBy: { by: "kind" }, outside: 3, canceled: 0, undated: 2 },
 };
 const ACT = "Answer the request";
-/** What a duty says: what it is, who owes it and what is owed. */
-const said = (modality = "duty", obligor = "ENT-2", act = ACT) => ({ modality, obligor, performance: { act } });
+/** What a duty says: what it is, who owes it, what is owed and what sets it off. */
+const said = (modality = "duty", obligor = "ENT-2", act = ACT, kind = "event") => ({
+  ...{ modality, obligor, performance: { act }, trigger: { kind } },
+});
 /** The duty as it is now, with its versions; the table goes by the second. */
 const DUTY = {
   ...{ id: "DUT-9", version: 2, fields: said(), withdrawn: null },
@@ -181,6 +183,9 @@ test("it can be made again as of now by the same asking, whether or not it would
   assert.deepEqual(again({ projects: joined, stands: yes({ now: "differ" }) }), [[1, 0, 0], asked]);
   assert.deepEqual(again({ projects: joined, stands: { is: "unreached" } }), [[0, 1, 0], asked]);
   assert.deepEqual(again({ projects: yes([]) }), [[0, 0, 1], { ...asked, focus: null }]);
+  // Of a duty that no event sets off any more the act would be refused, so it isn't offered.
+  const dated = { version: 3, fields: said("duty", "ENT-2", ACT, "date") };
+  assert.deepEqual(again({ projects: yes([]), duty: dated, stands: yes({ now: "untold" }) }), [[0, 1, 0], undefined]);
 });
 
 /** An ask as it stands: its request, and what is asked of its answer in turn. */
