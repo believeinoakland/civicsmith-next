@@ -24,6 +24,8 @@ Lines are guesses, tests included. Look at a notice again before you build it, i
 
 **The order of Port B's landings is B1, B3, B2** (item [1419](../../../../harvest/rulings/1419.md)): B3 mends what could touch the next trial of the AI. `ui/projects`, `ui/question` and `ui/find`, with their notices and what else B3 has of them, go to B2, whose contracts they use; B3 then shares no package with B2 but `app/plane`. The names stay, so that what points to them holds; P2 stands beside B3 and B2.
 
+**From 2 January 2027 (item [1429](../../../../harvest/rulings/1429.md)):** the notices and the flow of AI work go on side by side. Port clears P1, P2 and B2; Port B, after S, builds the flow together with T, and takes the notices of each package that it opens.
+
 **Two landings more, S and T,** for what an AI and every member may read (items 1422, 1423, 1425): [`ai-sight.md`](ai-sight.md). Port B's order is then B1, B3, S, B2, and T last. S takes over the kernel part of B2 (`kernel/record` and the comments in `kernel`), and the leak on `kernel/authority`.
 
 ## 1. How the order is made
@@ -109,7 +111,7 @@ Opens `kernel/store`, `members`, `record`, `provenance`; `substrate/judgments`, 
 |---|---|---|
 | `nj1rr41cy` | Who is told how a duty stood: one judge, with a fixed limit in place of a measurement. 1,700 lines. It was Port's, in landing X | `record`, `obligations`, `datasets`: yes |
 | `nkzcjq4c2` | A match by a hidden project's table is told to nobody else | `datasets`: yes |
-| `nn53yvfg3` `njtpakgw0` | The second half of item 1400: a table of acts, and the page that joins events (claude/sm-b28-join-screen). Only after P1 is on `main` | no |
+| `nn53yvfg3` `njtpakgw0` | An acknowledgment's key holds the event's id as a part of its own since 1399 (`event\|EVT-...`, `DUT-...\|EVT-...`), so the door of `app/plane` has to translate it. The second half of item 1400: a table of acts, and the page that joins events (claude/sm-b28-join-screen). Only after P1 is on `main` | no |
 | `nk11dd1v5` | A duty's acts set side by side ([`like-cases-duties.md`](like-cases-duties.md)) | no |
 | `n3x6ybnyc` | A spreadsheet that a member bound shows its result | `analysis`: yes |
 | `ngrrada4w` | A suit of a kind that the place's list lacks | `judgments`: yes |
