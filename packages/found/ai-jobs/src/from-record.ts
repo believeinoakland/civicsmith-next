@@ -219,8 +219,8 @@ function byWords({ sentences, parts, with: needed, differ }: AnswerFromRecord): 
     differ: differ.map(at),
   };
 }
-/** What a whole second answer takes along of the first, beside the lines that it names itself: two that differed, where it names them
- *  again; and the heading of a line that it names, on that line's page, unless it names one for it there itself. */
+/** What a whole second answer takes along of the first, beside the lines that it names itself: of a group that differed those that it
+ *  names again, where that is more than one; and the heading of a line that it names, on that line's page, unless it names one for it there itself. */
 function takenAlong(first: ByWords, second: ByWords, all: Sentences): ByWords {
   const answers = new Set(second.parts.flatMap(({ lines }) => lines));
   const isOnOnePage = (one: string, other: string): boolean => {
@@ -235,10 +235,14 @@ function takenAlong(first: ByWords, second: ByWords, all: Sentences): ByWords {
     const needs = headingsOf(line, second.with).length > 0 ? [] : headingsOf(line, first.with);
     return needs.length === 0 ? [] : [{ lines: [line], needs }];
   });
+  const differed = first.differ.flatMap((group) => {
+    const again = group.filter((line) => answers.has(line));
+    return again.length === group.length || again.length > 1 ? [again] : [];
+  });
   return {
     parts: second.parts,
     with: [...second.with, ...kept],
-    differ: [...first.differ.filter((group) => group.every((line) => answers.has(line))), ...second.differ],
+    differ: [...differed, ...second.differ],
   };
 }
 
@@ -349,7 +353,10 @@ export function answerFromRecord(
         };
       }),
       with: said.with.map((one) => ({ lines: wordsAt(one.lines), needs: wordsAt(one.needs) })),
-      differ: wrong.differ.length > 0 ? [] : said.differ.map(wordsAt),
+      // A group with a fault of its own takes none of the others with it.
+      differ: said.differ
+        .filter((group) => wrongIn({ ...said, differ: [group] }, lines).differ.length === 0)
+        .map(wordsAt),
     };
     const first = earlier === null ? null : byWords(earlier);
     const both: ByWords =
