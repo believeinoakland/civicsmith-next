@@ -718,20 +718,13 @@ async function nearestOf<Within>(
   const more = await searchedByAi(others, { sought, had: [] }, within, looks, titles, tally === null);
   const brought = new Set(more.lists.flatMap(({ hits }) => hits.map(keyOf)));
   const byBoth = inOrder([...lists, ...more.lists], titles, asAsked()).filter(({ hit }) => brought.has(keyOf(hit)));
-  const unread = byBoth.filter(({ hit }) => !message.has(hit));
-  const nearByBoth = new Set(unread.slice(0, WITH_NEIGHBOURS).map(({ hit }) => keyOf(hit)));
-  // A paper whose turn came by the member's words has it once more here, by the page that is its nearest with the AI's. The nearest page
-  // of all comes before that, whatever its paper has: eight others could fill what is left, and the answer often stands in the paper asked of.
-  const upTo = byBoth.findIndex(({ hit }) => !message.has(hit)) + 1;
-  const named = namedIn(byBoth, asAsked(), titles);
-  const inTurn = withTurns(byBoth, named, nearByBoth, upTo, message.given("as_put").papers);
-  const notIn = inTurn.filter((hit) => !message.has(hit));
-  await fills(message, notIn, titles, reader, { copies, near: nearByBoth });
+  const notIn = byBoth.flatMap(({ hit }) => (message.has(hit) ? [] : [hit]));
+  await fills(message, notIn, titles, reader, { copies });
   message.widens(room.documents + message.size - size);
   if (room.own !== undefined) await fills(message, own, titles, reader, { copies, near });
   // The places that the member's words leave free, where those find few papers, go to an AI's too.
   message.widens(room.documents + (room.more ?? 0));
-  await fills(message, notIn, titles, reader, { copies, near: nearByBoth });
+  await fills(message, notIn, titles, reader, { copies });
   const known = new Set(own.map(keyOf));
   const found = [...ordered, ...byBoth.filter(({ hit }) => !known.has(keyOf(hit)))];
   // A name tells the paper and not which of its pages, so that here only the other words count.
@@ -905,33 +898,25 @@ function namedIn(
 /** Pages in their order, but that no paper takes more than `IN_A_ROW` before the nearest page of others is in: else two long papers, or one
  *  with a number at the head of each page, leave no room for a third on the same matter. Where none takes so many nothing changes.
  *  Pages that are `near` count with both beside them. In the turn each comes alone, so that it takes little from the pages behind it,
- *  and those beside a near one come where it stands by its weight. The turn comes behind the first `ahead` pages in any case.
- *  What the message `has` of a paper already counts to what it takes. */
+ *  and those beside a near one come where it stands by its weight. The turn comes behind the first `ahead` pages in any case. */
 function withTurns(
   ordered: readonly Ordered[],
   named: readonly Ordered[],
   near: ReadonlySet<string>,
   ahead: number,
-  has: readonly PaperRead[] = [],
 ): readonly InTurn[] {
   const pagesOf = (some: readonly Ordered[]): readonly Hit[] => some.map(({ hit }) => hit);
-  const taken = new Map(
-    has.map(({ document, pages }) => [
-      document,
-      new Set<number | string>(pages.map(({ place }) => place.page ?? keyOf({ document, place }))),
-    ]),
-  );
+  const taken = new Map<string, Set<number | string>>();
   const at = ordered.findIndex(({ hit }, n) => {
     const { page } = hit.place;
     const pages = taken.get(hit.document) ?? new Set<number | string>();
     taken.set(hit.document, pages);
-    const { size } = pages;
     pages.add(page ?? keyOf(hit));
     if (page !== undefined && near.has(keyOf(hit))) for (const one of [Math.max(0, page - 1), page + 1]) pages.add(one);
-    return n >= ahead && pages.size > Math.max(size, IN_A_ROW);
+    return n >= ahead && pages.size > IN_A_ROW;
   });
   if (at < 0) return pagesOf(ordered);
-  const begun = new Set(ordered.slice(0, at + 1).map(({ hit }) => hit.document));
+  const begun = new Set(ordered.slice(0, at).map(({ hit }) => hit.document));
   const bearing = new Set(named.map(({ hit }) => hit.document));
   const others = nearestOfEach(ordered).filter(({ hit }) => !begun.has(hit.document));
   const turn = [

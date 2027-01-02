@@ -70,7 +70,7 @@ test("each paper that bears the question's name gets its nearest page before one
 });
 
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
-test("a paper's page by the member's words comes first, and then, behind the nearest page of all, its nearest by these and an AI's", async () => {
+test("a second look reads a paper about its nearest page by the member's words, or where that was read by these and an AI's together", async () => {
   const tiles = [...[12, 15, 18, 21].map((page) => at("plan", page)), at("note", 6), at("memo", 5), at("note", 9)];
   const found = {
     '"Bly"': [...tenOf("plan"), at("note", 0), at("memo", 0)],
@@ -80,12 +80,17 @@ test("a paper's page by the member's words comes first, and then, behind the nea
   const looks = record({ plan: 40, note: 12, memo: 12 }, found);
   // Nine of the thirteen pages are the member's: eight of the plan, and the first of the note, which has the name.
   const shared: Room = { ...room(13), own: 1_800 };
-  const others = { words: ["tiles"], mayLook: () => true };
-  const got = await searchedFor(QUESTION, "here", looks, shared, null, others);
+  const may = () => true;
+  const got = await searchedFor(QUESTION, "here", looks, shared, null, { words: ["tiles"], mayLook: may });
   assert.ok(got.ok);
-  assert.deepEqual(numbers(got.papers), { plan: [0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 13], note: [0, 6] });
+  assert.deepEqual(numbers(got.papers), { plan: [0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 15], note: [0] });
   // The memo's page with the name wasn't read yet, so that it isn't passed over for the one by the AI's word.
-  assert.deepEqual(got.named, [titled("plan", 15), titled("note", 9), titled("memo", 0)]);
+  const { named } = got;
+  assert.deepEqual(named, [titled("plan", 18), titled("note", 6), titled("memo", 0)]);
+
+  const read = got.papers.flatMap(({ document, pages }) => pages.map(({ place }) => keyOf({ document, place })));
+  const further = await searchedFurther(QUESTION, [], { unread: [], read, named }, "here", looks, room(12), may);
+  assert.deepEqual(numbers(further.papers), { note: [5, 6, 7], memo: [0, 1, 2] });
 });
 
 test("where the question has no name three other papers get a page before one takes more than eight", async () => {
