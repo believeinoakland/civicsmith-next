@@ -1,0 +1,14 @@
+docs/engineering/slices/SUMMARY.md, as on claude/br-p2-joint 354acd3c97, which changed lines 83, 85, 136 and 161 itself. Taking in main or P1's newest (7c401a856a) conflicts in this file alone: keep both sides. Find each line by its words. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1411's two changes of line 161 come before; their sentence on a letter and a packet and P2's say the same, so keep P2's.
+
+1. Line 85, "**What a litigation hold covers.**"
+   After:  "and a member who may see it can hand it over in a locked file of their own *(your ruling)*."
+   add:    " Of that file nobody else is told *(a session's decision)*. A message from the doorbell that was discarded was everybody's to see, so for one of these every member is told that a file was made. Members may know that there is a legal dispute, and nothing confidential of it *(your ruling)*."
+
+2. Line 86, "**How an escalation ends.**"
+   After:  "or the act undone; a promise doesn't."
+   add:    " Words of the office's paper that give a day alone, or name neither the office nor who held it then, don't show that the paper is the office's *(a session's decision)*."
+
+3. Line 136, its last sentence on lists as P2 has it ("The headings of tables aren't read yet ..."): true. After it add:
+   " Until then such a list goes along with no word of it."
+
+4. Line 83, 85 and 161 as P2 has them: true by the code. Nothing to change.

@@ -1,0 +1,20 @@
+zs1b3b  rule · settled   An office or a public body that gave a paper is named as its giver, and is no source
+  in: Common ground › The parties › People who are not members, and the inbox › A source's history
+  | Of a file that a member was handed or sent, or downloaded, they say who gave it: an office or a public body, by its name; a person; or nobody, since the member took it from a public place. Nothing is chosen for them. What else they wrote then can be read on the document's page by whoever may see the document.
+  | 
+  | An office that gave something is no source. It has no history and no page as a source, nobody's consent is asked, and it isn't tied to the offices that the record follows. Its name is what the member wrote. Nobody but that member checks that it names no person, and the office isn't asked to confirm it. A member's own handle is refused.
+  | 
+  | A case says that the office gave the document to the team, and who brought it in, as that member is credited; or that a member took it from a public place. Where it was fetched from a site as well, the case tells that instead. Nothing else that was written as it came in is told outside the team. Where a person who isn't named gave the same bytes too, the case tells neither that nor when.
+  | 
+  | In a team's copy put back, what was said only as a file came in counts for nothing until a member says again who gave it, or opens a part of the copy that says so.
+  | 
+  | The file of a letter and of a packet for the team's lawyer calls a document as a published case would: by its file's name, as it came in by a way that a case may tell of, or else by whatever way it came; where it has none, by its address, if no person gave it, and of a private link by the site alone. Where neither can be given, a letter says "a document" and a packet gives its id. A name or an address in which a street address or a telephone number stands isn't given there, unless it was itself public.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → 170x29 An upload requires the member's statement of where the file came from
+  see → 877fx6 Consent is obtained for any source identity a case would reveal
+  see → d5fzkw Source and disclosure
+  see → g7b99s That something wasn't done counts as shown only where the record for it is complete for those days
+  see → hpw9ba The capturing member is never recorded as the source
+  group 856vn7 A source's history: A source's identity is not a setting: it is a ladder read from who has learned what, and how. The person behind material given to the team, and the dated history of what is known about them.
+  last change: ca3gsye53 2027-01-01 (delegated) Harvest map §6 item 1394: a document's name or web address in which a street address or a telephone number stands isn't given outside the team. That a web address is cut, in a case and on a docket, is decided by a session while Bob is away, and is provisional until he answers the question qrw2wda6x, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

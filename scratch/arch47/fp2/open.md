@@ -1,0 +1,37 @@
+# P2 at 354acd3c97, held against its units' pages and the rulings, by reading alone
+Port's body.md, folds.md, closes.md and owed-p2.md weren't on claude/p52-scratch (d253b8eb7e), nor anywhere else, up to 2 January 2027, 02:10 UTC. So this was held against account-*, folds-*, left-*, read-* and design.md, and docs/engineering/slices/port/owed/p2-letters-holds.md. **The description itself has still to be held against 1430.md.** Read: src, contracts and words of slice/held-copies, found/lawyer-file (its form, its page, its words), app/plane's door, ui/action's screens of it, slice/filings, filing-facts and counsel-packets where they changed, slice/breach-effects, litigation-holds' judge, ui/matter and ui/document. The tests weren't read, and nothing was run. Lines are of 354acd3c97, under packages/.
+
+## Flaws, weight 5 the heaviest
+1. **slice/held-copies src/for-member.ts:122 `seesCleared`, and contract.ts and CLAUDE.md with it, weight 3: against item 1431.** A discarded knock that was cleared is for those alone who may see the hold. Every member who could see it has to be told, and have it in a file of their own. Port builds it on claude/br-p2-l1. What must stay as it does: the dispute's sentence only by sight of the hold (`seesHold` in giving.ts); the instant from which the hold stood; later downloads; the knock's own file; and `making`, which no longer has the number of a removal, since by that a member could try out how much is locked.
+2. **edge/words src/words/lawyer-page.ts `counts.unread`, weight 3: the lawyer is told a wrong reason.** "Some things that were removed could not be read as they are kept, and aren't in here." But slice/held-copies leaves rows out by choice too, and counts them as unread: who was credited for a document, which cover name is whose, and keys (src/reads.ts:4 to 10). A lawyer who tells a court that these are unreadable tells it something untrue. Mend, words alone: "Some records of removed things aren't in here: some can't be read as they are kept, and some Civicsmith never gives out, such as a key, or whose a cover name is. Ask the team's members about them." The fold is written as if this is built.
+3. **edge/words src/words/lawyer-page.ts `own.what` and locked-copies.ts `make_my_lawyers_file`, weight 2: a member's own file is said to have all that they may see.** "It has what they themselves may see of the things that stayed out". It hasn't what a project wrote of the source, though that member reads it. The team's file says so; whoever gets only the member's file, and the member, don't learn it. A sentence that is the same in every such file tells nothing of whether there is any: "What a project itself wrote about a source, in a note or a step for example, is never in such a file."
+4. **edge/words src/words/taking-screens.ts `screen.hold.take-own-suspended` and codes/slice-held-copies.ts `suspended`, weight 2: against reading 1 of item 1431.** A member who can't see the hold reads on their own file that "whoever asked for the team's file" or "whoever agreed to it" can't take part now. If an administrator has just stepped down, that tells who it was. Mend: for a member's own file a word and a sentence of their own, such as "This can't go on just now. If it can again before its time is up, it goes on.", and the taking's words for who has part in it.
+5. **Nothing tells an approver that lists aren't looked for, weight 3, until B2.** With `tableColumns` empty (app/plane src/compose.ts, startFilingFacts) a table of people by race goes out with a letter, and the page says only that addresses in documents aren't looked for (`screen.send.exhibits-unread`). Rule wg6dga stops such a list. Mend until B2, words alone: "Nor whether one lists people by race, sex, age or the like: don't send such a list unless it was public."
+6. edge/words refusals `exhibit_lists_people`, weight 4: names the heading of a column, which nothing reads yet. True once B2 is in; leave it.
+Port knows `nv5agv80e` (weight 4).
+
+## Asked above all, and what was found
+- **Can anybody learn of a source, a hold, a hidden project or a limited paper that they may not see?** By no answer, item, refusal, count, log or file name that was read. Whoever has no part reads `taking_unknown`, `own_file_unknown` and `hold_not_found` as for what never was. The own file is saved by the team's name; the door logs `/api/files` alone. What does show: a second part tells who may see the hold that over 200 MB is locked (said in the contract); the size of a file tells its downloader roughly how much; and 4 above. A letter's refusal for a list, a detail or a number goes by the approver's sight alone.
+- **Can a locked copy be lost?** P2 destroys none. What can go for good unasked: another thing of one's own project within a minute of saying "no" of that project (1430.md, 13). Only what nobody else ever saw.
+- **Can one person get it out?** Not without a day's wait and word to whoever placed the hold and every administrator. But in a team with one administrator who placed the hold themselves, and who invites a second account as an administrator, nobody else is told: the two told are the same person. Members who may see the hold can read it on its page, and get no item. That is within Bob's words of 1424 ("If nobody looks for a day, one stolen password is still enough"), and such an administrator mostly holds the hosting account, which reads the storage anyway. Worth telling him.
+- **Does the lawyer's file tell truly what it lacks?** The count, unknown givers, gone, damaged and too large files, another part, a copy put back, and a project's own work: yes. But see 2 and 3.
+- **Does a letter go out that the rules stop?** One with a list by race, until B2 (5). One with a detail or a small number that the approver sees: no.
+
+## Rests on Port's readers
+Not followed here step by step: the cryptography and its versions, the page in a browser, the digest of each part, the twenty askings of H one by one, `areFigures` by its tables, and the tests. Newest and read by nobody but their writer: 2e768e335a, 009508a905, f24aa15dfb, 0633d1f011, 0b91f8bee2.
+
+## Differences between Port's folds-*.md and the drafts here
+- `5qbxm3`: 1431 and later downloads are in; "the two are told only that the file may leave such things out" is narrowed to what they read before their acts, since each is told like any member of a source that they see themselves.
+- `5md28d` is new: it said that nobody reads a locked copy.
+- `91ph0h`, `yeq2a5`: changed; folds-l3.md has none for the second.
+- `6mfsp9`: unchanged. It is of published cases; what a letter may carry stands in `wg6dga`.
+- `xqks2a`: two points, though folds-a.md says none.
+- `vkn739`, `2scjq0`, `zs1b3b` stand on 1411's texts (with P1's), since that is the order; their "not built" on letters goes.
+
+## In doubt
+- `m99y27`'s title says "only in a complete copy", while its body holds the exception for a lawyer. A title is left as it is: a new one makes every citation stale.
+- `5qbxm3` is long (six paragraphs). What a member's own file may hold could go into an entry of its own; left together, since the notices and citations stand on this key.
+- 1411's folds leave "the member isn't told to look" and the like alone; nothing of P2 touches them.
+
+## Stays open
+`ng6mjddhk`, `nbdjf6v51`, `nv5agv80e`, `ncxmcpcwh`, `n5q042jw6`, `n5ck463gh` (in part each, close.txt), `ne7rw81b2`, `n03m4ys80`, `n8y9nwfe3`.

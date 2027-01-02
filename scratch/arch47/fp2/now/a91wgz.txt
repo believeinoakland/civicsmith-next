@@ -1,0 +1,52 @@
+a91wgz  screen · settled   Document
+  in: Experience › Screens › Working frame › Documents and the record's subjects
+  | One captured document: its copy and grade note, its words by page with citing, its versions set beside each other, the links it carries, the people and organizations it names, and what cites it.
+  | 
+  | **Acts:** Read the grade note; Vouch for this copy; Cite a passage; Retire; Attest; Say this is a person we follow; Watch for changes; Check for a new version now; Find in this; Have the assistant read pages; Type a page's words yourself; Move my citations to this copy; Keep citing the version I cited; Ask whether a newer copy exists; Compare two revisions; Copy a fingerprint; Open an outside link; Choose the mention that counts; Explore connections; Read this document again with OCR; Confirm that this typing matches the page; Check whether its route can be shown; Assert this connection; Report this match as wrong; Say where this document came from; Say who this name is; Say these two contradict; Place it in a theme; Propose it for a theme; Reject a hunch, with a reason; Read the steps it is threaded to; Thread it to a step; Follow this item into another dimension; Search the registers; Find the people and offices it names.
+  | 
+  | **It must show:**
+  | - The source material itself, never only an AI summary.
+  | - Capture grade earned (direct at most B, archive at most C, observation none) and what it rests on.
+  | - Machine-read text labeled as machine-read, never as publisher text.
+  | - Content-axis state: indexed full / partial / none, not extracted, undetermined.
+  | - Versions of the same address and whether monitoring watches it.
+  | - That asking a public archive to fetch an address publishes the team's interest, at the point of the act.
+  | - Who gave it (a source, an office or a public body, the unnamed knocker, or nobody) apart from the member who captured it, and what that member wrote of it as it came in.
+  | - Its grade on the one A-D scale with the capture icon, never read as whether it is true; whether it is co-attested.
+  | - For work from another team, the origin mark; a hover shows who produced it, which edition, who accepted it and why.
+  | - The attestation attempts made at capture, late attestations ("proves the bytes existed by <date>, not at capture"), and the capturing member's signed accounts, to those who may see the capture's record.
+  | - For a doorbell document: 'received, not fetched', the member's authored letter stated as authored, and the knock's receipt as its chain.
+  | - The links it carries grouped, each with a verdict word, and a warning that the member is about to leave the record before an outside link opens.
+  | 
+  | **It must never show or do:**
+  | - Never imply that a published hash certifies authenticity.
+  | - Never claim 'these bytes are new' on a question never asked.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → japjnn A capture's route is a chain of hops, and its grade tracks directness
+  meets → jnt858 A co-attested Grade B is sufficient to publish
+  meets → q3x3jw A grade says how easily someone else could check the thing, never whether it is true
+  meets → 78jct7 A new capture of the same address is a new document, and its passages are new content
+  meets → aws2cd A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+  meets → 5ybmez A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+  meets → hdyjxk A received capture's grade is the member's authored letter, bounded by the computed ceiling
+  meets → nb25g1 A self-recorded hash proves integrity since capture, not origin
+  meets → zaczyy A source may be named or unnamed; a capture's stated source never changes
+  meets → mwv4q5 A timestamp proves the capture existed at the claimed instant
+  meets → e7763z Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+  meets → n22xc8 Anything that becomes visible outside the team says so at the moment it is taken
+  meets → j5qd9c Each evidence scale has its own icon, and every grade badge has the same shape
+  meets → k96jgc Following watches and captures, and never says what a change means
+  meets → 0xnnfv Machine work is labeled as machine work wherever it is shown
+  meets → 52ezj9 Material also enters the record by received routes, which earn no fetched grade
+  meets → gz47p3 No surface displays the top capture grade for a direct capture
+  meets → yqe3tz The origin family: the team's own work carries no mark, and everything else says who made it
+  implements ← d0a7rw `ui/document`: the screens of a document, and of two in tension
+  part_of ← 50mefr Choose the passage that matters by marking its words
+  part_of ← 5x1dmc Monitoring notices a changed or removed source, or an amended law, and keeps both versions
+  part_of ← 3s3he4 Point at the words that make the claim
+  part_of ← x9fhdg The member vouches for the document (releases it), standing behind the capture
+  group vdqea7 Documents and the record's subjects:  One document and two in tension, and the screens of the record's subjects: people, events, money, calculations, proceedings, due dates and standards.
+  last change: c5dj4ag6r 2027-01-01 (delegated) Harvest map §6 item 1392, as built in the pull request of that item: cover names kept apart from handles and locked in a team's copy; a cover given to a member who has none; the look for addresses and telephone numbers on a docket; what an owner is told before a deletion; what goes with a paper while a hold stands; and the entries beside those on words that accuse. Technical readings of the session under Bob's delegation, but for the words that accuse, decided while he is away.

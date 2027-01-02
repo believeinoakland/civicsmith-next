@@ -1,0 +1,14 @@
+m99y27  rule · settled   A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  in: Common ground › The parties › People who are not members, and the inbox › Consent and the protection of a source
+  why: A copy that leaves the team is out of the reach of every rule that protects a source, so what is in it stays closed to whoever makes, signs, steals or receives it.
+  | A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked, but for what a member who may see it hands to a lawyer themselves, in a locked file, where a litigation hold kept it (not built yet). Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  implements ← 91ph0h `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+  implements ← 7y9861 `found/part-locks`: locks that a passphrase opens
+  implements ← p3j3mz `intake/source-parts`: the source part of a team's copy
+  implements ← r8305x `slice/export`: taking the whole record out
+  implements ← yeq2a5 `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
+  implements ← rv86d1 `slice/restore`: putting a team's copy back
+  group jgdprv Consent and the protection of a source: The team is never the first to make a detail about a source more public. What may be shown about a source, how a source consents or withdraws, how what is held of a source is locked in a team's copy, and what is never logged.
+  last change: cvehbz4rf 2027-01-01 (delegated) Harvest map §6 item 1366 (Bob, 1 January 2027, in chat, on q9gsnxsnk: "As a newsroom does").

@@ -1,0 +1,73 @@
+xqks2a  screen · settled   Start and send
+  in: Experience › Screens › Working frame › Deciding and acting
+  | The bound start-and-send flow: refusals first, reason in place, approve then record the send.
+  | 
+  | **Acts:** Join; See what starting does; Start the action; Prepare what is sent; Prepare the filing; Approve this text; I have sent it; Give the second approval; Keep as a template; Save this action's stake; Help me write this.
+  | 
+  | **It must show:**
+  | - [UNFILLED: name] markers and the list of what the record could not fill, with why.
+  | - Tier 2 advisory note first.
+  | - On a starter template no lawyer has reviewed, the label that it needs competent review before filing.
+  | - Who prepared the draft and whether it is machine work.
+  | - What the action will say before anything runs: kind, tier, addressee, dates with their bases, what it rests on with each matter's support, the plan and option, the team's contact, whether it carries Civicsmith's statement that a norm was not followed.
+  | - What it would refuse and why, before anything runs; for a breach resting on a matter not yet established, the ways forward: remove the matter, wait for its determination and for a case that states it, or send it without the statement, as facts and what is asked for.
+  | - Who prepared the draft and whether it is machine work; 'a proposal until a member approves it'.
+  | - Each exhibit's grade and whether co-attested; the venue's standard beside them where the profile states it, flagging a contestable grade; 'undetermined' where it states none.
+  | - On approval, the in-band stamp line.
+  | - That the team's Civicsmith sends nothing: the member sends by the venue's own means and records the sending.
+  | 
+  | **It must never show or do:**
+  | - Never a template, pre-filled filing or fileable document for Tier 3.
+  | - Never invent or default a value.
+  | - Never send by a system path.
+  | - Never refuse for evidence grade.
+  | - Never address a private individual.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → ej45e4 A member sends by the venue's own means, and records the sending with the bytes sent
+  meets → a99j6g A tier 2 filing carries its advisory note recommending legal review before filing
+  meets → mydh7q Action
+  meets → 01a54q An action is addressed to a role, never to a private individual
+  meets → jehzrp An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+  meets → wkn4yw An override missing its member or its date is refused
+  meets → s51j82 Anything leaving the copy addressed to someone carries the in-band stamp
+  meets → w37m75 At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
+  meets → g65vv8 Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
+  meets → 73kaj7 Counsel packet
+  meets → vfprv3 Each filing and communication is approved by the member who sends it, apart from recording the sending
+  meets → mnvwe4 Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+  meets → 33xz5s Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+  meets → bwetvc Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+  meets → 0xnnfv Machine work is labeled as machine work wherever it is shown
+  meets → ym3ysx Nothing leaves by a system path, and the instance transmits nothing
+  meets → 0c0fxw Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  meets → pkszen The assistant may draft the statement of what changed, labeled as machine work
+  meets → rdgm2h The machine may find, compare, compute, propose and draft, labeled, and never files or sends
+  meets → q23br9 The venue sets the standard of evidence, and no action is refused for its evidence grade
+  implements ← ntnpmt `ui/action`: the screens by which members act on what their work has shown
+  part_of ← ae4fjy Approve the text
+  part_of ← jn5xaz Approve the text
+  part_of ← vt70tt Approve the text
+  part_of ← cd2dxv Approve the text
+  part_of ← 2knfk9 Prepare what is sent: start from your team's template for this kind of action if it has one
+  part_of ← fvygmn Read any sentence pointed out as a policy position: take it out, or say why it stands
+  part_of ← 7c01j6 Rewrite any sentence pointed out as asking for something for your team
+  part_of ← w13n5m See what starting does, and anything that would stop it
+  part_of ← q6hvce See what starting does: the window the law gives the body to correct its act, if your places' rules give one
+  part_of ← 57e7jk Send it, then record that you sent it
+  part_of ← 6y940q Send it, then record that you sent it
+  part_of ← w0ac30 Send it, then record that you sent it
+  part_of ← rrq204 Start the action, addressed to the office by role
+  part_of ← 2xbee1 Start the comment, addressed to the body that holds the meeting
+  part_of ← 5mxc8j Start the demand, addressed to the body by role
+  part_of ← 20s0k8 Start the referral, addressed to the oversight body by role
+  part_of ← 51svxk Submit it, or read it at the meeting, then record that it was sent
+  part_of ← b3e7h4 The member prepares what is sent, and sends it
+  part_of ← f7sjb2 The member starts the option, addressed to the office by role
+  part_of ← py1sj3 Write what happened and ask the body to look into it
+  part_of ← 26zd6r Write what the body did, the rule it was under, and what correcting it would look like
+  part_of ← g2jwjn Write what the record shows and what you ask for
+  group natwjf Deciding and acting:  The plan page, starting and sending, actions and records requests, holds and their notices, briefing counsel, the matter page, and the team's own rules.
+  last change: c80t6n0wa 2026-12-28 (delegated) Harvest map §6 items 1100, 1103 and 1107 (Bob, 27 December 2026, in the canon viewer: "As recommended." on qr4zaw5t4 and qfa275cgc, "option 2" on qkq4hb6d3): what a letter says before a case states the breach, and that "followed" is no more a member's word than "broke".

@@ -1,0 +1,14 @@
+1x7a5m  package · settled   `slice/counsel-packets`: the packets that brief counsel
+  in: Architecture › Packages and their contracts › Slice packages › Packages of what a team does
+  why: A packet and a letter say the same things alike and are otherwise two capabilities; together they would pass the size a package is held to.
+  | What is prepared for a lawyer the team names, for a claim or for the team's defense: the matters as they stand, a chronology, exhibits, norms, candidate theories and deadlines; and the theories proposed. What a packet must disclose, its stamp, Civicsmith's own statement in it and whether a member's words accuse, it asks of `slice/filings`.
+  properties: tier=slices (from hdn4pz)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → 7616x2 A plan is never published, and a counsel packet is never published or fileable as it stands
+  implements → 07m27g Evidence grades and venues
+  implements → ngtezr The counsel packet
+  group kb1zwa Packages of what a team does:  What a team does with what it has learned, one capability to a member: determinations, with the answers of each act and norm beneath them, and what a breach did and the records of success above them; actions, in five packages (the action as it is held, what members do with it, the holds that keep it, the locked copies of a hold taken out for a lawyer, and its dates); filings, with their templates and what the record gives for them beneath, and counsel packets above them; escalation; and plans, with what is proposed for them above.
+  last change: cey2dvfs8 2026-12-29 (delegated) Harvest map §6 item 1165 (a session, under Bob's delegation, 29 December 2026; built in pull request 1194): a counsel packet takes Civicsmith's own statement, and the judging of a member's words, from the package that letters take them from.

@@ -1,0 +1,11 @@
+84qp3v  rule · settled   Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
+  in: The work › Intake and capture › Received material: uploads and the doorbell › The doorbell's limits
+  | Handled knocks stay visible, except one pulled into material limited to named projects, which only those who may see that material still see. Discarded knocks go to a discard archive, cleared automatically seven days after each was discarded, hold or none. While any litigation hold stands in the team, a locked copy of each, with its file, stays as the rule on holds says. When whether a hold is in place cannot be read, nothing is cleared.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 5qbxm3 A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  see ← rtryvj Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+  group md6c9b The doorbell's limits:  The bounds a team publishes on knocks, how a would-be knocker is told of them, and what is kept of what is turned away.
+  last change: ca3rn6afa 2027-01-01 (delegated) Harvest map §6 item 1349 (Bob, 31 December 2026, 22:42 UTC, in the viewer, on qwpb2eabb: "As recommended."): a litigation hold goes by the subject of its dispute, as now built, with what items 1363 and 1371 (Bob, 1 January 2027, "As recommended." on qdgzh260m and qjm6rwwz7) say of locked copies. How it is built is the sessions', under Bob's delegation of technical questions, items 208 and 243.

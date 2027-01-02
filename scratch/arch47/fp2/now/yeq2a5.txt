@@ -1,0 +1,17 @@
+yeq2a5  package · settled   `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
+  in: Architecture › Packages and their contracts › Slice packages › Packages of what a team does
+  why: Apart from `slice/litigation-holds`, so that the packages that ask there what a hold reaches don't rest on a contract that they don't use.
+  | Each time the locked copies of a hold are taken out for a lawyer: who asked, when and why, who agreed, each download, and who stopped it. It judges who may ask, agree, stop and download, and until when, and that a day passes between the agreement and the first download. It chooses, of the locked copies of the time of that hold, what goes into the file and what stays out because it came from a person or may tell who a source is. It has whoever placed the hold and every administrator told at each step. It has the members who may see such a source told that a file was made, and makes for each who asks a locked file of their own, of what they may see. It keeps no word, number or id of a copy, and shows none. Which holds stand, and what they reach, is `slice/litigation-holds`'s; the locked copies are `kernel/store`'s; the form of the file is `found/lawyer-file`'s.
+  properties: tier=slices (from hdn4pz)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → d9hd76 A consumer's work: its order, its cost and what it shows
+  implements → 5qbxm3 A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  implements → m99y27 A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  implements → y830vm An administrator's powers beyond membership, and nothing else
+  implements → 0ww3af Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+  implements → 5mwm51 Recovery from interruption, and overlapping runs
+  group kb1zwa Packages of what a team does:  What a team does with what it has learned, one capability to a member: determinations, with the answers of each act and norm beneath them, and what a breach did and the records of success above them; actions, in five packages (the action as it is held, what members do with it, the holds that keep it, the locked copies of a hold taken out for a lawyer, and its dates); filings, with their templates and what the record gives for them beneath, and counsel packets above them; escalation; and plans, with what is proposed for them above.
+  last change: c3ds6rc6s 2027-01-02 (delegated) Harvest map §6 items 1363, 1366 and 1371 (Bob, 1 January 2027: "As recommended.", "As a newsroom does", "As recommended.") and 1424 (Bob, 1 January 2027: "As recommended."): the entries of the two packages in which two members take a litigation hold's locked copies out for a lawyer, slice/held-copies and found/lawyer-file, before Port's landing P2 builds them. That they are two packages, and what each holds, is a session's, under Bob's delegation of technical questions, items 208 and 243; none of that his words.

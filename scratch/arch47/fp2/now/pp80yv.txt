@@ -1,0 +1,13 @@
+pp80yv  package · settled   `ui/matter`: the screen on one act of an office beside the rules it was under
+  in: Architecture › Packages and their contracts › Edge packages
+  | The screen by which a member sets one act of an office beside the rules it was under, on findings the team may rest on, and reads what the evidence shows of each rule. It draws Civicsmith's statement whole and as it is given, the same way whatever it says; what is missing; each question the rule turns on with what was brought to it; what the rule read before; and by which list. No act, field or choice in it takes an outcome, a yes or a no. Of a rule whose answers are withheld from its reader it tells that something is withheld, and no outcome, reading or history. It keeps nothing once its member has left it.
+  properties: tier=edges (from 5nqts2)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → mfsxfm Action plan
+  implements → d738cc An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  implements → cyhzyr Matter
+  group 5nqts2 Edge packages:  The words, the interface, the composition root, the browser tool's entry, the end-to-end walks and distribution. They import slices; nothing imports them.
+  last change: ch8rt4h1j 2026-12-30 (delegated) Harvest map §6 item 1262 (sessions, under Bob's delegation of technical questions, items 208 and 243, 30 December 2026; none of it his words), as built in pull request 1314: the screen of an action plan, in ui/matter.

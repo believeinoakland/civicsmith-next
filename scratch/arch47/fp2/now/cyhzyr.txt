@@ -1,0 +1,73 @@
+cyhzyr  screen · settled   Matter
+  in: Experience › Screens › Working frame › Deciding and acting
+  | One government act: determination, consequences, escalation, actions.
+  | 
+  | **Acts:** Open an escalation; Advance; Decline to escalate, with a reason; End, with a reason; Stop pursuing, with a reason; Reopen where it stopped; Record a determination; Say which passage answers a question; Report a fault in a standard's list (once that is built, just before the first general release); Record what the breach did; Revise a consequence, with a reason; Say whether a consequence was addressed; Record a success; Attach an action to this stage; Hold at this stage, with a reason; Pause, with a reason; Resume; Record the government's response; Help me write this.
+  | 
+  | **It must show:**
+  | - Each standard's own captured words and whether it was in force on a date (undetermined stated).
+  | - Outcomes per standard, each with the part of the standard it speaks of and what wasn't looked at, never one verdict; findings with their frozen pairs.
+  | - Consequence parts by state (computed, assessed, undetermined), causation established or unproven, totals only within a state.
+  | - Escalation stage, each proposed edge with its trigger and what is missing, declines and their age; exit conditions separately.
+  | - Of an ended escalation, which ending it was: compliance restored, by what; or no breach, with what the evidence now shows, by what and since when, and never as something put right.
+  | - A flag that a basis changed, naming its causes.
+  | - Why the team is pursuing a breach (the opening reason), or why it declined to (a reasoned "decline to escalate"), in the member's own words; whether each determination was escalated, declined or neither.
+  | - For a finding of an act against an obligation: Criteria, Condition, Cause (only when evidenced, else "cause not established"), Effect, Recommendation (a proposed action).
+  | - A comparison started from a contradiction inquiry: the member names which side states the standard (never defaulted); each side with its source, date and text, labeled the record's; that outcomes differ, stated quietly, when the outcomes per standard differ.
+  | - Per standard: what it requires, what the act did, each question with its answer and the passage that gives it, what is missing, and the outcome as what the evidence shows; that it was followed with the same care.
+  | - "No significance or priority is recorded here; that judgment lives in the team's acts and reasons."
+  | - Consequences by class, or a harmed person a document names where the rules on naming people allow; undetermined never read as zero.
+  | - The proposed stage with its trigger's age; advance, or decline with a reason; exit conditions each shown.
+  | - Available actions at legal tools from the profile, as facts: 'Nothing here is a recommendation.'
+  | - What tells the office whose act it was from another of its name, as it is chosen and once it is; or that this is still being read.
+  | - Of a finding that the outcome rests on, whether a newer edition of the case has it as before, otherwise, or not at all.
+  | - Where it shows what a case would publish against the office: what put the breach right, by which document and of which day; and, once that was carried to a case, why no case could state it, where the record tells so already.
+  | - Beside a rule, what had reversed or amended something that the rule goes by, and was withdrawn as recorded by mistake, with who withdrew it and when, and the way to it. It is shown to whoever could see it and sees nothing else of it.
+  | - To whoever sees no more of the act than what was withdrawn as recorded by mistake: that they can't look at the outcome again or set the act out anew, and where to bring the event back.
+  | 
+  | **It must never show or do:**
+  | - Never a significance, severity, priority or urgency recorded as a fact, and never a score standing for a judgment. A ranking by a stated, measured quantity is analysis; a machine's judgment signal (a hint) shows only in the hypothesis layer with its method and false-alarm rate, never here as a fact.
+  | - In Civicsmith's own words and on published surfaces, name a person only as the rules on naming people allow; members' screens show people as the record holds them.
+  | - Never advance a stage by machine; a proposal is never an advance.
+  | - Never default a tier to 1.
+  | - A significance, severity, priority or score recorded as a fact (a machine's hint appears only in the hypothesis layer).
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → jvqnp3 "Never name an individual except in official role" binds only Civicsmith's own voice and published surfaces
+  meets → 7fzqj5 A cited or not-found entry is never a measure, and its in-force answer is undetermined
+  meets → 7kx8wp A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+  meets → 5f7ksw A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
+  meets → e2accy A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  meets → k1g17w A determination reads each norm it names as in force at the date of the act
+  meets → 9rb3br A fault in what Civicsmith ships is reported by a short standard description that a member sends, from just before the first general release on
+  meets → 1rd2xv A harmed party may be a person, the record names a harmed person a document names, and a source or whistleblower stays protected
+  meets → bdt86h A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
+  meets → 299cvm A member may record why the team is not pursuing a live noncompliant determination now
+  meets → nrznn4 A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
+  meets → 681wem A ranking by a stated, measured quantity is analysis, and is allowed
+  meets → 93ykcq A score standing for a judgment is a signal, never a fact
+  meets → 6ema10 A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+  meets → 4xfetv A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
+  meets → f75204 Accountability to completion
+  meets → dwfzth An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+  meets → pra5kr An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all
+  meets → d738cc An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  meets → 1kkavw Each stage has defined entry conditions, actions, timelines and trigger conditions for the next
+  meets → g620gz Legal facts are shown with their citations at the moment they matter
+  meets → maxbp9 Nothing the machine writes moves an escalation, and every escalation act is kept with who, when and why, never edited
+  meets → wd1f1s Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
+  meets → yvg4gd Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
+  meets → n6hchy Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+  meets → a7tmjt The flag is cleared only by a recorded re-evaluation
+  meets → nh6ewp The published form of an obligation-against-act finding
+  meets → q91sqq The seven stages, and what the protocol shows at any stage
+  meets → 71w4ha Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
+  implements ← pp80yv `ui/matter`: the screen on one act of an office beside the rules it was under
+  part_of ← 7kmrd0 Advance to the next stage, or decline to escalate with your reason
+  part_of ← dc8qsb If your team is stopping, stop pursuing it, with your reason
+  part_of ← tc54ty Read where the escalation stands
+  part_of ← c05ghh The member advances, or declines saying why not now
+  group natwjf Deciding and acting:  The plan page, starting and sending, actions and records requests, holds and their notices, briefing counsel, the matter page, and the team's own rules.
+  last change: c9x8m3a8s 2027-01-01 (delegated) Harvest map §6 items 1396 and 1397: which office an act was of, in which document a published number of it was read, how a newer edition has a finding, why a prepared case is void, and a small number that only a figure not found would show, as built in the pull request of those items. Technical readings of sessions under Bob's delegation; none of it his words.

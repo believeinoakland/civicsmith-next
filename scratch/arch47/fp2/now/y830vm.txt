@@ -1,0 +1,34 @@
+y830vm  rule · settled   An administrator's powers beyond membership, and nothing else
+  in: Common ground › The parties › Members and their roles › What an administrator may do
+  why: Later entries gave administrators acts beyond membership; the list stays closed.
+  | Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; agree that the copies a litigation hold keeps locked are taken out for a lawyer, when whoever placed the hold asks, seeing none of them (not built yet); correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key; say whether scanned pages that seem to hold a table are read by the team's AIs too. Nothing else is an administrator's.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → xs06z7 A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
+  see → a6fgd0 A scanned page that seems to hold a table is read by the team's AIs too, unless an administrator turns that off
+  see → 0qst79 A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  see → pzvntd Declare the evidence bar for a project; set the team's default
+  see → a1yezp Name the team and choose its jurisdiction profiles
+  see → km2fmf The team's slug is public, written once, and its identity in everything signed
+  see → 2vvmf0 Wherever the source permits, the system requests two co-attestations at capture
+  see → testvy Who your team is
+  see → 2qtvrv Your team
+  because ← tjpk6c A lock is set by the team's adoption of the statement that carries it, so administrators set locks
+  implements ← yeq2a5 `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
+  see ← 66qhcg A team appears in civicsmith.org's list only by its own administrators' outward act
+  see ← 76zm73 A team may add a language or improve a translation; an administrator grants translation per language
+  see ← v5ew0a An administrator records a pattern's false-alarm rate
+  see ← f1x1mf Building a script by hand is an advanced editor an administrator grants
+  see ← 6skcb0 Each team's administrator chooses whether members are told that a court order can still require material to be shown
+  see ← 4w69tv Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
+  see ← v5vcb4 Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+  see ← e59nnh Only the member who made a connection, attached a source or placed material in a theme withdraws it
+  see ← a7dtpp The founder sets the team's time zone at setup, and afterward only an administrator corrects it
+  see ← nb52nx The team's public identity
+  see ← 2vvmf0 Wherever the source permits, the system requests two co-attestations at capture
+  see ← ezwtwp Whether an administrator may grant the hand-built script editor, and whether that grant gates who takes part
+  see ← 7e02jj Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+  see ← 3b7er9 Who may declare, revise or retire an aspiration, and a machine never
+  see ← bczhmt Whoever may adopt a set for the team or a project changes its adopted words, retires it, or takes its adoption back, with a reason
+  group 98z183 What an administrator may do: Sight and authority are separate: the custodial role may audit what it is allowed to see and direct nothing. The closed list of an administrator's powers, and what stays outside them.
+  last change: c5a9n2ya3 2027-01-01 (delegated) Harvest map §6 item 1363 (Bob, 1 January 2027, 00:26:12 UTC, in the viewer, on qdgzh260m: "As recommended."): two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed.

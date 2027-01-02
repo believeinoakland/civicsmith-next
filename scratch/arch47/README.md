@@ -1,5 +1,6 @@
 # Arch #47's drafts (2 January 2027)
 Older ones: scratch/arch46/README.md on this same branch.
+- fp2/: folds, ruling, index, summary, close, open of P2 (item 1430), by claude/br-p2-joint 354acd3c97, with item 1431 folded as it will be built; at-landing.md first. Stands on the texts after 1418's, P1's and f1411's folds. Port's description wasn't there yet: hold it against 1430.md.
 - fp1/: folds, ruling, index, summary, close, open of P1 with 1409's email half (item 1428), by 8fb5a4af8f; at-landing.md first. Order: f1418's folds, P1's merge and folds, then f1411's 1 to 5, whose drafts take into-1411.json first. One thing goes back to Port: open.md, 8.
 - f1418/: folds, ruling, index, summary, close, open of item 1418 by f7d9384b97; the flaws of open.md were given to Port B to mend before the suites, so adjust to the head that lands. Fold after 1399's.
 - THIRD TRIAL. Haiku's answers are read: 8a75de4ec584d1c49717e473ca316b1d8f0321d562e8e14155865296995c49e0 in the store (reading, totals, for-builder). By the reader 66 of 80 right for a member, 7 misleading. What is mended, and the next words: docs/engineering/slices/port/owed/ai-answering-third.md; Port B builds it on claude/sm-b34-answers.

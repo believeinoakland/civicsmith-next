@@ -1,0 +1,15 @@
+v0sc9r  rule · settled   The member resolves each sentence pointed out; one that says whether a rule was followed, accuses a person or an office, or gives itself out as Civicsmith's is refused until it is rewritten
+  in: The work › Action › The gate at the outward act › Asking and asserting
+  | The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke or followed a rule, or that calls a person or an office corrupt, a liar or the like, is refused until it is rewritten. So is one that gives itself out as Civicsmith's own statement. Nothing else is refused for wording alone.
+  | 
+  | Whoever approves an English letter is asked about each statement of fact with a figure, a day, a name or a quotation that is in nothing it cites. They change it, or say in their own words why it stays. Any words do, and nothing judges them. They are kept with the approval, for whoever reads the letter's page, and aren't in the file. Of several things missing in one sentence the first is named. A member isn't asked twice of what didn't change; another who approves is asked for their own. Nobody is asked of what the record, the profile or the team filled in and no member changed, of a name that is all of the last line, or of whom the letter is to. What a member typed into the action is asked about like the writer's own, but for a date's day and a rule's citation from the record.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → c02xkd A member's own words never say whether an office or an official followed a rule
+  implements ← g137f4 `slice/filings`: filings and communications
+  see ← 2acn4m A member's own words never call a person or an office corrupt, a liar or the like, in a conclusion or in what leaves the team
+  see ← 33kt9c Every filing and communication gets the sentence-by-sentence check a case's account gets
+  group trykz1 Asking and asserting:  What an action rests on, how an outward act is classed by what its text does, and how a sentence that reads as an assertion is resolved.
+  last change: c16pcpvte 2027-01-02 (delegated) Harvest map §6 item 1399: what a member is asked and told before a letter goes out and when something beneath it changes, what goes from it with a document, and that an opinion goes out as one, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

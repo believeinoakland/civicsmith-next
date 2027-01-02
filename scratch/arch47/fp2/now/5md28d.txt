@@ -1,0 +1,14 @@
+5md28d  rule · settled   A locked copy keeps what went out of sight under a litigation hold, and nobody can open it on a screen
+  in: Common ground › The record › Expunging
+  why: Evidence has to last as long as the dispute does, and what somebody removed in confidence has to be out of everybody's sight meanwhile.
+  | A locked copy is what stays of something that was removed as confidential, or cleared on its day, while a litigation hold stood and didn't refuse it. It keeps each thing as it was, and the files that it names. No screen, search, count or AI shows it, and no copy of the team carries it. It isn't encrypted: whoever holds the team's hosting account can read the storage.
+  | 
+  | All locked copies go for good a day after the last hold in the team has ended. A hold placed within that day keeps them. Nothing tells that they went.
+  | 
+  | What goes because it is unlawful to hold, or under a recorded court order or a listed lawful demand, leaves no locked copy, and takes along the locked copy of an archive that holds the same file. The locked text of a prepared case goes for good too, once anything that it quotes is destroyed, and so does the locked evidence of a draft's copy for reviewers; each is looked at once a day for it. Where nothing tells which thing it quotes went, or on what ground, it stays until the last hold has ended. (Not built yet: where a document was locked already and only then goes under a court order or a lawful demand, such a text keeps its words until the hold has ended. Nobody can read it there, and it can be destroyed by the prepared case's own id.) Where something is out of sight already and only then proves to be one of these, a member destroys what may be locked of that one document or thing, by its id, with the ground, a reason and their password. The answer is the same whether or not there was a copy. The id of a project, an action, a case or a question is refused, as too much for one word. (No screen offers this act yet.)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → 5qbxm3 A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  see → 9vk4q9 Expunging is a named member's act on one of four grounds
+  group hh252g Expunging:  How a record is removed, and what remains of it.
+  last change: ca0pm08tw 2027-01-01 (delegated) Harvest map §6 item 1394: what is removed because a document was goes the way that the document went, for a text that quotes several things too, and a case's owners hear of no movement that only another project's paper made, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

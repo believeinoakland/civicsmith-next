@@ -1,0 +1,25 @@
+0ww3af  rule · settled   Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+  in: Common ground › The parties › Members and their roles › How many administrators, and adding one
+  why: Neither a change of who administers the team, nor lasting access, nor a loss for good should rest on a session left open. A password does not stop a hostile browser add-on, which may have read it; the notice lets somebody see what happened.
+  | These acts always ask for the member's password again:
+  | 
+  | - changing the team's administrators;
+  | - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+  | - removing something for ever, as every expunging does;
+  | - releasing a litigation hold, since what it alone kept may go at once;
+  | - agreeing, as an administrator, that the copies a litigation hold keeps locked are taken out for a lawyer (not built yet);
+  | - releasing a policy;
+  | - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.
+  | 
+  | Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+  | 
+  | An act that gives someone access also tells all the team's administrators, by a Noticed item.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  see → jzwjqt An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+  see → 2dn2ej An administrator's powers over membership
+  see → t6q5xx Friction is as low as it can be, and rises with the rung
+  implements ← yeq2a5 `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
+  see ← 2xsdej Getting new recovery codes, or making a reset link, asks for the present password
+  group 39gqg7 How many administrators, and adding one: A team under pressure is protected from capture by one person here; adding an administrator is where a captured one would recruit. One administrator is enough; the setup's one recommendation of a second; and how a later administrator is added.
+  last change: c5a9n2ya3 2027-01-01 (delegated) Harvest map §6 item 1363 (Bob, 1 January 2027, 00:26:12 UTC, in the viewer, on qdgzh260m: "As recommended."): two members together take the locked copies of a litigation hold out for a lawyer, and a complete copy of the team carries them sealed.

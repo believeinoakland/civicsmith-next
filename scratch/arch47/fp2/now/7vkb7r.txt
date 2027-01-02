@@ -1,0 +1,14 @@
+7vkb7r  screen · settled   Litigation hold
+  in: Experience › Screens › Working frame › Deciding and acting
+  | A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later. No copy of the team carries the copies that a hold keeps locked, so the screen says: "Keep this Civicsmith until the hold ends." It says too that a locked copy isn't encrypted, and that whoever holds the hosting account can read the storage. Where a hold is placed, it says when a document that the whole team sees is covered, and that one which isn't can still be removed. Of a hold that was released it still shows what the dispute was about and who was told. Once a form was sent, it begins empty again, and no form stands where the address names nothing that the reader can see.
+  | 
+  | **Acts:** Place the hold, with a reason, what the dispute is about in one sentence, and who is told of it; Word that sentence anew, or tell more members; Say that no hold is needed, with a reason; Release the hold, with a reason; Ask that the locked copies be taken out for a lawyer, with a reason (not built yet); Agree to that, as an administrator, with a password (not built yet); Record pressure from elsewhere; Help me write this.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  meets → zvg7vw Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  implements ← ntnpmt `ui/action`: the screens by which members act on what their work has shown
+  see ← n3g4g5 The member-facing parts of retention clocks are missing
+  group natwjf Deciding and acting:  The plan page, starting and sending, actions and records requests, holds and their notices, briefing counsel, the matter page, and the team's own rules.
+  last change: cn5ta2qj3 2027-01-01 (delegated) Harvest map §6 item 1396: which earlier cause locks nothing once it goes, and what a hold's page says of a document that the whole team sees, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

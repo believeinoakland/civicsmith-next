@@ -1,0 +1,14 @@
+wh5t51  rule · settled   A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+  in: The work › Action › The gate at the outward act › The check against the record
+  | A sentence the record does not support is pointed out. A statement of fact the record contradicts is not sent: the evidence check is final for statements of fact in any medium, and no member's act sends it anyway. A member's own words offered as opinion or as a question are never flagged, unless they say that an office or an official broke a rule.
+  | 
+  | In an English letter an opinion goes out as one: where it doesn't say so itself, it begins "In our view: ", and the member reads that before they approve. Words that the record filled in are left as they are, and in another language the sentence has to say it itself. Nobody is asked what shows an opinion or a question. Where one reads as a statement of fact, by the lists that check the marking of a case, the page says so, and it stops nothing. What the record contradicts is refused however it is marked.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → x4f8n3 A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+  see → 1ps0f1 Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+  see ← 33kt9c Every filing and communication gets the sentence-by-sentence check a case's account gets
+  group hpvkta The check against the record:  Every filing and communication gets the sentence-by-sentence check a case's account gets, and says what findings it rests on.
+  last change: c16pcpvte 2027-01-02 (delegated) Harvest map §6 item 1399: what a member is asked and told before a letter goes out and when something beneath it changes, what goes from it with a document, and that an opinion goes out as one, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

@@ -1,0 +1,130 @@
+{
+ "reason": "Harvest map §6 item 1430: what whoever approves a letter is shown of addresses, phone numbers and email addresses in it and of an exhibit that lists people, and what a packet's own words may say, as built in the pull request of that item. That a letter and a packet aren't published is Bob's, item 1405. Technical readings of sessions under Bob's delegation; nothing else of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1430",
+ "owes": {
+  "vkn739": [],
+  "2scjq0": [],
+  "zs1b3b": [],
+  "wg6dga": [],
+  "rh116q": [],
+  "wh5t51": [],
+  "v0sc9r": [],
+  "xqks2a": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "vkn739",
+   "body": "A person's home address, phone number and email address are kept in the record as their source states them, house number and street too, each cited, and seen by whoever may see that source. So it is in a register's rows, in a table's cells, among the facts about a person, in what is drawn from a document and in what a member enters. The town, the ZIP code and the neighborhood are worked out beside an address. Often a document doesn't say whether a street is a matter's place or somebody's home; then nothing marks it as a home. So it is with the place of an event at someone's home, such as an arrest or a search.\n\nIn a published case and on its docket such a detail is given only where both hold: it was public already, and whoever prepares the case or the entry says that it is material to the case, with the reason. It was public where a document that was public prints it. Until they say so, it counts as not material. Where both hold, the case's own words may give it.\n\nAnywhere else in them it isn't given. In a document that the case or its docket carries it is covered in the copy that is published. In the case's own words, and in those that the team writes for a docket entry, it holds the case or the entry back, until it is taken out, or a member says that it is an office's, an organization's or a place's, or no such thing at all. It is the same with one in a member's observation or signed account that the case carries: it isn't covered there, and the member writes another. In what a reader outside the team sees of a draft it is covered, unless it may be given by this rule or a member has said that it is an office's, an organization's or a place's.\n\nOn a docket one stays in sight only where Civicsmith itself finds that the document was public, and not on a member's word alone. A document filed for a docket, or brought by an owner for an entry, is looked through by machine, and each detail found holds the entry until it is covered in a copy, or a member says why it is no person's or why it is material. A document that no machine can read, or a part of one, is told as that, for a member to look through, and to the owner before they sign, and holds nothing; one that can't be read just then holds the entry until it can. A reaction and a photo that the team adds aren't looked through. In an answer that somebody sends to a published case the team covers each of them, and nothing else.\n\nA letter, a request or a complaint to an office, and a packet for the team's lawyer, don't count as published, and may give such a detail. Whoever approves a letter is shown, each time, each one that was found in its words, in a stake printed with it, and in the name or web address by which its file calls a document, as far as they may see it. Nothing is chosen for them: they leave it in, or take it out, out of the words by changing the letter; a document whose name they take out is called \"a document\". It is asked of an office's street address and phone number too. What a document sent along says itself isn't looked through, and the page says so. A packet goes whole. Where a letter later goes on a published case's docket, the rule for a docket holds there.\n\nThe phone number, the address and the email address of an office or an organization, an email address that somebody has by their post there, and the address of a place that is nobody's home are not personal, and may be published. An email address at the web domain of an office or an organization that the profile of the team's place names counts as its own; of any other a member says so. A town, a ZIP code or a neighborhood is not an address in this sense, nor is a sum in a budget a phone number because it has ten digits. A detail written in a form that Civicsmith doesn't know isn't found, and the machine can miss one. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.\n\n(Not built yet. As it stands, a person's phone number is left out of a register's rows, of a table's or a workbook's cells and of what is drawn from a document, and so is a home address but for the town, the ZIP code and the neighborhood. Only the lists of what an agenda, minutes or a staff report names, and the place of an event, keep a street. In the copy of a document that was public, and in a register's row, what is kept stays in sight, and nobody can say that a detail is material. The case's own words never give a home address, a phone number or an email address. In the team's own words for a docket entry one is shown to the owner who signs, and holds nothing back. An email address printed in a document isn't looked for, and stays in sight in the copy that is published until a member covers it, also where the document wasn't public; the page on which a member looks through it says that it isn't looked for. One written with signs that show nothing, such as a soft hyphen, or as a web address writes it, is found in what goes out, in a document too. As a source is taken in it isn't found, and may so stand in the record.)",
+   "note": "A letter's approver wasn't shown such a detail, and a document's name that held one was left out unasked. Written on the text of items 1402, 1405 and 1411. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "vkn739",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "2scjq0",
+   "body": "A file can be called \"Complaint 412 Elm Street.pdf\", and a web address can hold the same. In a case and a docket entry, a file's name or a document's web address in which a person's home address, phone number or email address stands isn't given, unless that name or address was itself public and the detail is said to be material to the case. That the document was public says nothing of a name that somebody gave its file.\n\nOf such a web address, a case and a docket entry give the site alone, and say that the rest isn't given, and why. So it is of the address of its copy in a public archive, which holds the same. An address that the draft names as an office's stands. Where somebody typed in their own words where a docket's document came from, that isn't cut but holds the entry back, as any words of the team's there do.\n\nA letter and a packet for the team's lawyer aren't published, and call a document by its name or its web address whatever stands in it. Whoever approves a letter is shown each home address, phone number and email address found in it, in such a name too, and leaves it in or takes it out. One whose name they took out, or weren't asked about as it is called now, the file calls \"a document\", and the page says which. A packet goes whole.\n\nA program looks for these, however the words are parted or run together. A street with no street word, as in \"1423 Broadway\", is found only where Civicsmith holds the list of that town's addresses. It can miss one, and can take a harmless one for one.\n\n(Not built yet: a case and a docket entry give it where it was public, or where a member says that anybody can get the document there, though nobody said that it is material. What somebody typed on where a docket's document came from stays, and the owner who signs is told what was found in it.)",
+   "note": "The file of a letter or a packet left such a name out, whoever it was of. Written on the text of item 1411. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "2scjq0",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "zs1b3b",
+   "body": "Of a file that a member was handed or sent, or downloaded, they say who gave it: an office or a public body, by its name; a person; or nobody, since the member took it from a public place. Nothing is chosen for them. What else they wrote then can be read on the document's page by whoever may see the document.\n\nAn office that gave something is no source. It has no history and no page as a source, nobody's consent is asked, and it isn't tied to the offices that the record follows. Its name is what the member wrote. Nobody but that member checks that it names no person, and the office isn't asked to confirm it. A member's own handle is refused.\n\nA case says that the office gave the document to the team, and who brought it in, as that member is credited; or that a member took it from a public place. Where it was fetched from a site as well, the case tells that instead. Nothing else that was written as it came in is told outside the team. Where a person who isn't named gave the same bytes too, the case tells neither that nor when.\n\nIn a team's copy put back, what was said only as a file came in counts for nothing until a member says again who gave it, or opens a part of the copy that says so.\n\nThe file of a letter and of a packet for the team's lawyer calls a document as a published case would: by its file's name, as it came in by a way that a case may tell of, or else by whatever way it came; where it has none, by its address, if no person gave it, and of a private link by the site alone. Where neither can be given, a letter says \"a document\" and a packet gives its id. It is given also where a person's home address, phone number or email address stands in it, since neither is published; whoever approves a letter is shown that, and may take it out.",
+   "note": "As of a document's name with an address in it. Written on the text of item 1411. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "zs1b3b",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "wg6dga",
+   "body": "Where people are compared by race, ethnicity, sex, age or the like, whatever goes outside the team gives those facts only anonymized, aggregated as figures, or both. That holds for a published case, a review copy, a filing and an export shared with others. Anonymized means that nothing beside the fact lets a reader recognize the person. One person's case may be told so too. The one exception is a private person whom a published case names beside such a fact, where it is material to the case and the case's owners say why.\n\nA document that was public, and that the comparison rests on, isn't covered for this: a published case carries it as it is.\n\nA document that lists private persons with such a fact, and isn't known to have been public, is no exhibit of a letter or a filing, and the letter isn't approved while it is one. It is known by the heading of a table that the approver sees declared from the document, or by what a member said of a photo. A heading is a guess. So where it alone tells of such a list, and no value beneath it names a race, a sex or the like, whoever approves may say that the document lists nobody. Where values do, and the whole table surely holds figures by groups, they may say that these are figures, and no list of people. Each is asked at each approval, with why, and kept with their name. Any other counts as a list, and its figures go in the letter's own words. Each owner of the project who sees what tells of such a list has a To-do on an approved letter that carries one, unless an approver said so of all that this owner sees there. A list whose values are codes or ages may so go out on a named member's word. Nothing tells of a table that the approver may not see. A packet for the team's lawyer carries its documents whole. (Not built yet: the headings of tables aren't read for this, so only a photo that a member marked is known, and any other such list goes out with no word of it.)",
+   "note": "A list of people by race that nobody knew to have been public could go out whole with a letter. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "wg6dga",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "link",
+   "src": "wg6dga",
+   "rel": "see",
+   "dst": "6mfsp9"
+  },
+  {
+   "op": "edit",
+   "key": "rh116q",
+   "body": "In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as \"fewer than ten\". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.\n\nPeople alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.\n\nWhere this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.\n\nA letter or a filing isn't approved while a sentence, however it is marked, says a number from one to nine and cites something that rests, or ever rested, on a count by such a column over a list that Civicsmith doesn't know to have been public, or of which that can't be told, as of a workbook. So a small number of something else is refused over such a cite too. No reason lets it stand. The member writes \"fewer than ten\", gives a wider group, has the count made from a list that was public, or cites for another number only what shows that. Where the list was public, such a number may stand. What the approver can't see beneath a cite is told only as something withheld, and the letter can't be approved by them; but where no page tells them even that, such a number passes and they are told nothing. Each owner of the project who sees the count then has a To-do on the approved letter until it goes out or is written anew. It holds nothing back, and where no owner sees the count nobody is told.\n\nIt is the same with what the team says itself in a packet for its lawyer: why it was made, a theory and its remedy, and a briefing. Nothing there says what a number counts, so each from one to nine is held to everything that the packet is about, and one that counts something else is refused too. It is asked of whoever makes the packet, and again of whoever takes its file out, by what each of them sees. One who doesn't see the count makes it or takes it out, and is told nothing. Each owner of the project who does see it has a To-do, until the next version, until somebody has taken the file out, or until they say that it is done; they can't take that file out themselves. The packet's documents go whole.\n\nNot found are: a number in a sentence that cites nothing; one that follows from two larger ones, as from \"12 of 14\"; one in quotation marks, or written out in another language than English; what a published case, or another team's that was accepted, already states; and a column whose heading doesn't say that it is about people. So is a number in a document that is sent along.\n\nHow often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.",
+   "note": "A packet's own words could say a small number that a letter may not. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "rh116q",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "wh5t51",
+   "body": "A sentence the record does not support is pointed out. A statement of fact the record contradicts is not sent: the evidence check is final for statements of fact in any medium, and no member's act sends it anyway. A member's own words offered as opinion or as a question are never flagged, unless they say that an office or an official broke a rule. In an English letter a sentence that only asks somebody for something, as \"We ask ...\" or \"Please ...\", is no statement of fact either, and nothing has to bear it out.\n\nIn an English letter an opinion goes out as one: where it doesn't say so itself, it begins \"In our view: \", and the member reads that before they approve. Words that the record filled in are left as they are, and in another language the sentence has to say it itself. Nobody is asked what shows an opinion or a question. Where one reads as a statement of fact, by the lists that check the marking of a case, the page says so, and it stops nothing. What the record contradicts is refused however it is marked.",
+   "note": "\"We ask that ...\" was told as a fact that nothing bears out. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "wh5t51",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "v0sc9r",
+   "body": "The member resolves each sentence pointed out: they rewrite it, or confirm in their own recorded words that the act only asks. A sentence that says in a member's own words that an office or an official broke or followed a rule, or that calls a person or an office corrupt, a liar or the like, is refused until it is rewritten. So is one that gives itself out as Civicsmith's own statement. Nothing else is refused for wording alone.\n\nWhoever approves an English letter is asked about each statement of fact, and each sentence that only asks for something, with a figure, a day, a name or a quotation that is in nothing it cites. They change it, or say in their own words why it stays. Any words do, and nothing judges them. They are kept with the approval, for whoever reads the letter's page, and aren't in the file. Of several things missing in one sentence the first is named. A member isn't asked twice of what didn't change; another who approves is asked for their own. Nobody is asked of what the record, the profile or the team filled in and no member changed, of a name that is all of the last line, or of whom the letter is to. What a member typed into the action is asked about like the writer's own, but for a date's day and a rule's citation from the record.",
+   "note": "A figure in such a sentence is asked about all the same. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "v0sc9r",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "xqks2a",
+   "body": "The bound start-and-send flow: refusals first, reason in place, approve then record the send.\n\n**Acts:** Join; See what starting does; Start the action; Prepare what is sent; Prepare the filing; Approve this text; I have sent it; Give the second approval; Keep as a template; Save this action's stake; Help me write this.\n\n**It must show:**\n- [UNFILLED: name] markers and the list of what the record could not fill, with why.\n- Tier 2 advisory note first.\n- On a starter template no lawyer has reviewed, the label that it needs competent review before filing.\n- Who prepared the draft and whether it is machine work.\n- What the action will say before anything runs: kind, tier, addressee, dates with their bases, what it rests on with each matter's support, the plan and option, the team's contact, whether it carries Civicsmith's statement that a norm was not followed.\n- What it would refuse and why, before anything runs; for a breach resting on a matter not yet established, the ways forward: remove the matter, wait for its determination and for a case that states it, or send it without the statement, as facts and what is asked for.\n- Who prepared the draft and whether it is machine work; 'a proposal until a member approves it'.\n- Each exhibit's grade and whether co-attested; the venue's standard beside them where the profile states it, flagging a contestable grade; 'undetermined' where it states none.\n- With the letter, before it is approved: what stands in the way; each address, phone number and email address that was found in it, and whether it stays; and each exhibit that reads as a list of people, by what, and whether it is none, with why. Nothing is chosen for the member.\n- Beside an approval: which documents the file calls only \"a document\", and which exhibits were said to be no lists of people, by whom and why.\n- On approval, the in-band stamp line.\n- That the team's Civicsmith sends nothing: the member sends by the venue's own means and records the sending.\n\n**It must never show or do:**\n- Never a template, pre-filled filing or fileable document for Tier 3.\n- Never invent or default a value.\n- Never send by a system path.\n- Never refuse for evidence grade.\n- Never address a private individual.",
+   "note": "The entry said nothing of what the page asks before an approval. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "xqks2a",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "link",
+   "src": "xqks2a",
+   "rel": "see",
+   "dst": "vkn739"
+  },
+  {
+   "op": "link",
+   "src": "xqks2a",
+   "rel": "see",
+   "dst": "wg6dga"
+  }
+ ]
+}

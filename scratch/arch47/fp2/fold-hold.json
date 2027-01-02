@@ -1,0 +1,130 @@
+{
+ "reason": "Harvest map §6 item 1430: how two members take a litigation hold's locked copies out for a lawyer, and how a member who may see a source hands their part over, as built in the pull request of that item. What was ruled is Bob's: items 1363, 1366 and 1424 (\"As recommended.\", \"As a newsroom does\", \"As recommended.\") and 1431 (\"Team members can know if there's a legal dispute, so long as no confidential information is exposed.\"). How it is built is the sessions', under Bob's delegation of technical questions, items 208 and 243.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1430",
+ "owes": {
+  "5qbxm3": [],
+  "7vkb7r": [],
+  "y830vm": [],
+  "0ww3af": [],
+  "m99y27": [],
+  "5md28d": [],
+  "yeq2a5": [],
+  "91ph0h": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "5qbxm3",
+   "body": "While a litigation hold covers the material, and everybody who sees the material may see what the hold is on, an expunging on the ground that it is confidential is refused until the hold is released. It is refused too where the holds can't be read. An expunging because the material is unlawful to hold, or under a recorded court order or a listed lawful demand, proceeds without the hold's release, and the act records the hold where everybody who sees the material may see it. When the ground is that the material is unlawful to hold, which is a member's own judgment, whoever placed the hold and the administrators are told. What only its owner ever saw is theirs to remove for good, unless they were told of a hold and say that the thing bears on it. Then it goes out of sight, and a locked copy stays. What they answer of a thing is heard for ten minutes, and what they answer of a whole project for one, for everything in it. Whoever placed a hold counts as told of it. Anything else that is expunged as confidential goes out of sight at once, for everybody, while any hold stands in the team, and a locked copy stays until a day after the last hold has ended. So nobody learns by a refusal of a hold that they may not see. Whoever placed a hold is told, as a rule, when something that it covers went out of sight so. What is removed because a document was goes the way that the document went, whatever hold covers the text that it stands in. So do an AI's words made from it, members' notes on a re-evaluation, and a passage of it in a letter, sent or not. A letter, a prepared case, or the evidence drawn into a draft's copy for reviewers may quote several things that went. It is destroyed where any of them is known to have been, and else locked as one that was locked. Where it can't be told how they went, nothing is destroyed for it while a hold stands, and a locked copy stays. A document that only stands behind what is quoted, as the original of a redacted copy, destroys no such text. Of why an act fell short only the cause that the case states counts: that an earlier one went for good neither voids a prepared case nor locks its text. Where a cause was said while the case was being composed, nobody can tell which one it gives, and its going locks the text while a hold stands. One constant sentence, the same whether or not a hold stands, says that a locked copy may stay, and that a lawyer may read it. An AI's own words, and a member's reason for setting its proposal aside, go with the rest and are locked with it.\n\nFor a court or a lawyer, two members together take such locked copies out. Whoever placed the hold asks, with a reason. Where they are no active member any more, can't see the hold, or are the only administrator, a member who was told of its dispute asks, and else any member who may act on what the hold is on. Another member, an administrator, agrees, with their password. An asking that nobody agreed to ends after 14 days. Once a day has passed since the agreement, whoever asked, and nobody else, can download a locked file for the lawyer, for seven days. It has every locked copy made from the day on which the hold was placed until the agreement, for whichever hold it was kept. The passphrase that opens it is made in the browser of whoever agreed and shown there once, and Civicsmith never gets it. Whoever asked, whoever placed the hold and every administrator are told at the asking, the agreement, each download and a stop, and each of them can stop it. An administrator who may not see the hold reads who asked and why, and that it is for a legal dispute, and not which. It goes on only while whoever asked is an active member who sees the hold, and whoever agreed an administrator; the hold's release ends it. In a copy of the team that was put back since, only copies made from then on are there, and the file says so.\n\nWhat came from a person, or may tell who a source is, stays out of the file, and stays kept, locked. Of a document for which nothing kept shows that no person gave it, what tells how it came stays out too. Inside the file the lawyer finds how many things stayed out, and nothing of what they are; of how many documents in it nobody recorded who gave them; that some things aren't in it that Civicsmith doesn't give out or can't read as they are kept; that what a project itself wrote of a source can be handed over by no member, so that a court may have to be told; and which files are gone, too large or in another part. Outside the file nobody is told how much there is, or whether anything stayed out: whoever asks and whoever agrees read only that the file may leave such things out. Who may see the hold can gather from a second part that there is much. Neither of the two sees on a screen what is in the file. The record keeps who asked, when and why, who agreed, who stopped it, and of each download the fingerprint of the file, which a member reads to the lawyer before telling the passphrase, since a file can be changed on its way. Why it was asked for can be removed for good.\n\nWith each download of that file, every member who may see something of a source that stayed out, and wasn't told before, is told that a file was made for a lawyer, whoever asked and whoever agreed like any other. Each may hand what they may see of it to the lawyer themselves, in a locked file of their own, which they make with their password while the other can be downloaded, and can download from a day later on, for seven days. Nobody but that member is told that they were told, or made one, and they alone can stop it, but that stopping the other file, or releasing the hold, ends it. It has what they see as they download it; what no longer shows who could see it is in nobody's.\n\nA discarded message from the doorbell that was cleared while the hold stood was every member's to see, so every member is told because of one, and may hand it over. A member may know that there is a legal dispute. Whoever may not see the hold isn't told which dispute it is, what it is about, who placed the hold and why, or how much is locked, nor, but for an administrator, who asked for the file or agreed to it.\n\nNobody opens a locked copy in Civicsmith in any other way.",
+   "note": "Two members can take the copies out now; before, nobody could through Civicsmith. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "5qbxm3",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "link",
+   "src": "5qbxm3",
+   "rel": "see",
+   "dst": "m99y27"
+  },
+  {
+   "op": "link",
+   "src": "5qbxm3",
+   "rel": "see",
+   "dst": "84qp3v"
+  },
+  {
+   "op": "link",
+   "src": "5qbxm3",
+   "rel": "see",
+   "dst": "0ww3af"
+  },
+  {
+   "op": "edit",
+   "key": "7vkb7r",
+   "body": "A litigation hold: any member who can see the action or the case places one, with a reason, from a reply marked as a legal threat, a docket mark, pressure recorded outside any action or a counsel matter; the team keeps what the matter may reach. Where a legal threat needs none, a member says so with a reason, and nobody is asked again; a hold can still be placed later. No copy of the team carries the copies that a hold keeps locked, so the screen says: \"Keep this Civicsmith until the hold ends.\" It says too that a locked copy isn't encrypted, and that whoever holds the hosting account can read the storage. Where a hold is placed, it says when a document that the whole team sees is covered, and that one which isn't can still be removed. Where its locked copies were asked for, it shows who asked, when and why, who agreed, who stopped it, and each download with the fingerprint of its file, and until when it stands so. Before either of the two acts it says that the file can be downloaded only a day after the agreement, that it may leave out what tells who a source is, and that a document which a person gave goes in where nobody recorded that; and never how much there is, or that there is nothing. It tells how the file, its fingerprint and the passphrase are brought to the lawyer, in the order that is safe. An administrator who may not see the hold reads the request by itself, and that they can't see which hold it is for. On the page of every hold each member finds their own files for a lawyer, which nobody else is shown or told of. Of a hold that was released it still shows what the dispute was about and who was told. Once a form was sent, it begins empty again, and no form stands where the address names nothing that the reader can see.\n\n**Acts:** Place the hold, with a reason, what the dispute is about in one sentence, and who is told of it; Word that sentence anew, or tell more members; Say that no hold is needed, with a reason; Release the hold, with a reason; Ask that the locked copies be taken out for a lawyer, with a reason; Agree to that, as an administrator who didn't ask, with a password; Stop that, as an administrator, or as whoever asked or placed the hold; Download the file, as whoever asked, from a day after the agreement; Remove for good why it was asked for; Make a file of one's own for the lawyer, with a password, download it from a day later, and stop it; Record pressure from elsewhere; Help me write this.",
+   "note": "The two acts weren't built, and the page said nothing of a stop, a download or a member's own file. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "7vkb7r",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "y830vm",
+   "body": "Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; agree that the copies a litigation hold keeps locked are taken out for a lawyer, when whoever placed the hold, or another member in their stead, asks, seeing none of them, or stop that; correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key; say whether scanned pages that seem to hold a table are read by the team's AIs too. Nothing else is an administrator's.",
+   "note": "By item 1424 an administrator can stop it too. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "y830vm",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "0ww3af",
+   "body": "These acts always ask for the member's password again:\n\n- changing the team's administrators;\n- giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;\n- removing something for ever, as every expunging does;\n- releasing a litigation hold, since what it alone kept may go at once;\n- agreeing, as an administrator, that the copies a litigation hold keeps locked are taken out for a lawyer;\n- making a locked file of one's own for that lawyer, of what one may see of a source;\n- releasing a policy;\n- publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.\n\nAny other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.\n\nAn act that gives someone access also tells all the team's administrators, by a Noticed item.",
+   "note": "Two acts that ask for the password are built. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "0ww3af",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "m99y27",
+   "body": "A source's disclosures, stored details, consents, withdrawals and read log, and the link from a source to a person, leave the team only in a complete copy, and there only locked, but for what a member who may see it hands to a lawyer themselves, in a locked file of their own, where a litigation hold kept it after it was removed. Each member who may see any of it chooses a passphrase for the copy, in their own session, and it opens what that member may see and nothing more, but for the key by which the secrets of those same sources are known. Words that may name whoever gave the team something leave in the same way, under the passphrases of the members who may read them. Neither whoever makes the copy nor the administrator who signs it holds one. What nobody who may see it has locked by the day the administrator named stays out: its members are told so themselves, and everybody else only that this can happen. A lost passphrase can't be replaced. For each thing given by a source that was removed for good, every member's part has a mark, so that no part of an older copy brings it back; the mark says neither what it was, nor whose, nor who removed it. What is removed while a copy is being taken isn't in the finished one, and whoever takes the copy isn't let see that something was removed. The marks of a paid service travel in every copy.",
+   "note": "A member's own file for a lawyer is built. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "m99y27",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "5md28d",
+   "body": "A locked copy is what stays of something that was removed as confidential, or cleared on its day, while a litigation hold stood and didn't refuse it. It keeps each thing as it was, and the files that it names. No screen, search, count or AI shows it, and no copy of the team carries it. A lawyer may be given it to read, in the file that two members take out together, or in that of a member who may see the source it came from. It isn't encrypted: whoever holds the team's hosting account can read the storage.\n\nAll locked copies go for good a day after the last hold in the team has ended. A hold placed within that day keeps them. Nothing tells that they went.\n\nWhat goes because it is unlawful to hold, or under a recorded court order or a listed lawful demand, leaves no locked copy, and takes along the locked copy of an archive that holds the same file. The locked text of a prepared case goes for good too, once anything that it quotes is destroyed, and so does the locked evidence of a draft's copy for reviewers; each is looked at once a day for it. Where nothing tells which thing it quotes went, or on what ground, it stays until the last hold has ended. (Not built yet: where a document was locked already and only then goes under a court order or a lawful demand, such a text keeps its words until the hold has ended. Nobody can read it there, and it can be destroyed by the prepared case's own id.) Where something is out of sight already and only then proves to be one of these, a member destroys what may be locked of that one document or thing, by its id, with the ground, a reason and their password. The answer is the same whether or not there was a copy. The id of a project, an action, a case or a question is refused, as too much for one word. (No screen offers this act yet.)",
+   "note": "Nobody read such a copy before; a lawyer may now. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "5md28d",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "yeq2a5",
+   "body": "Each time the locked copies of a hold are taken out for a lawyer: who asked, when and why, who agreed, each download with the fingerprint of the file, and who stopped it. It judges who may ask, agree, stop and download, and until when, and that a day passes between the agreement and the first download. It chooses, of the locked copies of the time of that hold, what goes into the file and what stays out because it came from a person or may tell who a source is. It has whoever placed the hold and every administrator told at each step. It has the members who may see such a source told that a file was made, and makes for each who asks a locked file of their own, of what they may see; of that it keeps, for that member alone, what they did. It keeps no word, number or id of a copy, and shows none. Which holds stand, and what they reach, is `slice/litigation-holds`'s; the locked copies are `kernel/store`'s; the form of the file is `found/lawyer-file`'s.",
+   "note": "The fingerprint of each download, and what is kept of a member's own file, are new. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "yeq2a5",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  },
+  {
+   "op": "edit",
+   "key": "91ph0h",
+   "body": "One form, a web page that holds sealed pages, in two halves. The program's half writes it under a lock that seals and doesn't open. The page's half asks for the passphrase in the lawyer's browser, opens the sealed pages there, and shows the hold, who asked and who agreed, each copy by its day with its files, and how many things stayed out. Before it asks, it says what it can't protect against, first that whoever had the file before the lawyer could have changed the page itself, and how the lawyer compares the file's fingerprint, worked out by their own device, with the one that a member reads to them from Civicsmith. Of a file that isn't whole it shows nothing; of a file in it that was damaged in storage it says so, and shows the rest. What a copy holds is shown as text and never run, and the page sends nothing. It keeps nothing, and decides neither what goes in nor who may have it: that is `slice/held-copies`'s.",
+   "note": "What the page says before it asks for the passphrase is new. (item 1430)"
+  },
+  {
+   "op": "source",
+   "key": "91ph0h",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1430"
+  }
+ ]
+}

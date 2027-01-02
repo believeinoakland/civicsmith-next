@@ -1,0 +1,26 @@
+rh116q  rule · settled   Outside the team, a group of fewer than ten people is given as "fewer than ten"
+  in: The dimensions › Organizations and people › Naming people in a published case › What a published case carries about people
+  | In a comparison of people by race, ethnicity, sex, age or the like, a group of fewer than ten is given outside the team only as "fewer than ten". Nothing beside it lets that number be worked out, nor any other number of one to nine people, nor to which group somebody belongs. The ten is of different people, also where the numbers told are of acts. Each number told of a group goes by the same rule, such as how many of its people were refused. Groups told together for that are named as such, and none is called fewer than ten that isn't.
+  | 
+  | People alike in all their acts cover one another: of each group they are none, or ten or more, and they are of two groups at least. Where somebody has several acts and few others are like them, such as a vendor with three contracts, numbers are given only where all the acts of such people together would fit into either of two groups with ten to spare.
+  | 
+  | Where this can't be kept, no numbers by that column are given. If none are public before, the edition doesn't mention it, and only the team sees that they were kept back.
+  | 
+  | A letter or a filing isn't approved while a sentence, however it is marked, says a number from one to nine and cites something that rests, or ever rested, on a count by such a column over a list that Civicsmith doesn't know to have been public, or of which that can't be told, as of a workbook. So a small number of something else is refused over such a cite too. No reason lets it stand. The member writes "fewer than ten", gives a wider group, has the count made from a list that was public, or cites for another number only what shows that. Where the list was public, such a number may stand. What the approver can't see beneath a cite is told only as something withheld, and the letter can't be approved by them; but where no page tells them even that, such a number passes and they are told nothing. Each owner of the project who sees the count then has a To-do on the approved letter until it goes out or is written anew. It holds nothing back, and where no owner sees the count nobody is told.
+  | 
+  | Not found are: a number in a sentence that cites nothing; one that follows from two larger ones, as from "12 of 14"; one in quotation marks, or written out in another language than English; what a published case, or another team's that was accepted, already states; and a column whose heading doesn't say that it is about people. (Not built yet: a list sent whole as an exhibit of a letter, and a packet's own words, aren't looked at.)
+  | 
+  | How often like cases ended alike isn't given outside the team at all where such a column is among what makes them alike, nor by a column that sorts people, nor of one group alone: a case names the acts and how each ended, so that one number could tell somebody's group. How often reasons are repeated is told outside the team only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one. Not built yet: no case, review copy or letter gives a measure of like cases or of repeated reasons.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 6mfsp9 A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  see → wg6dga Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+  implements ← 9qrh54 `slice/use-counts`: the count of a policy's use, its steps and its words
+  implements ← s94rp3 `substrate/like-cases`: the measures over what offices did, as recipes
+  see ← 8g2s0y Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+  see ← 7xt021 People of whom no group is stated are counted, as "not stated"
+  group vsa5rk What a published case carries about people: A case names people by what the evidence shows, and the documents it rests on stand as they are; the filter is on Civicsmith's own voice, not on the record. The documents a case relies on, overlaps and harmed persons in a published case, whose voice the rule on naming individuals binds, and third parties' names and words.
+  last change: cbz8jc4t2 2027-01-02 (delegated) Harvest map §6 item 1399: a small number of people by race, ethnicity, sex, age or the like in a letter or a case, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

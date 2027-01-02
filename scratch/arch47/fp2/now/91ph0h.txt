@@ -1,0 +1,13 @@
+91ph0h  package · settled   `found/lawyer-file`: the sealed file for a lawyer, and the page that opens it
+  in: Architecture › Packages and their contracts › Foundation packages › Engines, profiles and signatures
+  why: What writes a form and what reads it belong together, and the program must not carry the cryptography of the page.
+  | One form, a web page that holds sealed pages, in two halves. The program's half writes it under a lock that seals and doesn't open. The page's half asks for the passphrase in the lawyer's browser, opens the sealed pages there, and shows the hold, who asked and who agreed, each copy by its day with its files, and how many things stayed out. Of a file that isn't whole it shows nothing. What a copy holds is shown as text and never run, and the page sends nothing. It keeps nothing, and decides neither what goes in nor who may have it: that is `slice/held-copies`'s.
+  properties: tier=foundations (from kr4e3c)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements → 5qbxm3 A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  implements → m99y27 A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
+  group jydw22 Engines, profiles and signatures:  Pure engines and data the tiers above compute with: civil time, calculation, jurisdiction profiles, signatures, runtime accounting, court citations, shared identifiers, the text chain, and the shapes of passages and instruments.
+  last change: c3ds6rc6s 2027-01-02 (delegated) Harvest map §6 items 1363, 1366 and 1371 (Bob, 1 January 2027: "As recommended.", "As a newsroom does", "As recommended.") and 1424 (Bob, 1 January 2027: "As recommended."): the entries of the two packages in which two members take a litigation hold's locked copies out for a lawyer, slice/held-copies and found/lawyer-file, before Port's landing P2 builds them. That they are two packages, and what each holds, is a session's, under Bob's delegation of technical questions, items 208 and 243; none of that his words.
