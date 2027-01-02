@@ -33,6 +33,10 @@ const whyNotSo = ({ why, day }: NonNullable<NonNullable<Laid["handed"]>["cannotB
     changed(why === "before_its_day" ? "screen.matter.handed-before" : "screen.matter.handed-after"),
     day === null ? null : small(naming("screen.matter.handed-own-day", dateShown(day))),
   );
+/** Whether this reader may agree to what another member said of who gave a paper. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export const mayAgreeTo = (of: Of, { documents, handed }: Pick<Laid, "documents" | "handed">): boolean =>
+  handed !== null && handed.said !== null && handed.mayAgree && documents[0]?.document != null && mayLay(of) !== null;
 /** What two members say of it, or what is wanted still, with what this reader may do; nothing of a paper that Civicsmith
  *  fetched or of which nobody's word is asked. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -44,7 +48,7 @@ export function handedShown(of: Of, laid: Laid): View | null {
   const { said: word, agreed, closed } = handed;
   const pair = mayLay(of);
   const at = pair === null ? null : { ...pair, document: String(document) };
-  const canAgree = at !== null && word !== null && handed.mayAgree;
+  const canAgree = mayAgreeTo(of, laid);
   const mayTakeBack = at !== null && handed.mayTakeBack.length > 0;
   const takeBack = (key: string, one: string): View | null =>
     at === null || !handed.mayTakeBack.some((its) => String(its) === one) || isBeingRead(view, rule)

@@ -2845,7 +2845,13 @@ const INSIDE_SCREEN_WORDS = {
     en: "Give the edges of the area in pixels, counted from the top left corner of the photo.",
   },
   "screen.document.area-shows": { en: "What the area shows" },
+  "screen.document.area-size": {
+    en: "The photo is {width} pixels wide and {height} pixels high. This page may show it smaller than that.",
+  },
   "screen.document.area-top": { en: "Top edge" },
+  "screen.document.area-unsized": {
+    en: "This page may show the photo smaller than it is. Read the edges off it in a program that shows it at its full size.",
+  },
   "screen.document.area-why": { en: "Why it is covered" },
   "screen.document.area-why-help": { en: "Needed for staff at work. Leave it empty for anybody else." },
   "screen.document.as-of": { en: "as of" },
@@ -2935,7 +2941,9 @@ const INSIDE_SCREEN_WORDS = {
     en: "The questions that rest on this document, so that you know what a change to it would touch.",
   },
   "screen.document.cited-by-none": { en: "No question that you can see rests on it." },
-  "screen.document.cited-by-says": { en: "Only what you can see is listed." },
+  "screen.document.cited-by-says": {
+    en: "Only questions that you can see are listed. An act set beside a rule in Matter, a case or a letter may rest on it too.",
+  },
   "screen.document.collected": { en: "Held until a member vouches for it." },
   "screen.document.collected-says": {
     en: "Read it below. Once a member has checked that it is what it claims to be, your team can rely on it.",
@@ -3161,6 +3169,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.held-copy": { en: "The copy your team holds" },
   "screen.document.held-unworded": { en: "because the reason has no words here yet" },
   "screen.document.hidden": { en: "Hidden in the file" },
+  "screen.document.hold-by": { en: "Hold placed by {member} on" },
   "screen.document.hold-released": {
     en: "This file was held back once, for what a scanner found, and was released on",
   },
@@ -3168,6 +3177,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.holds-envelope": { en: "Comments, changes and hidden parts" },
   "screen.document.holds-links": { en: "Links" },
   "screen.document.holds-names": { en: "Named parts of a spreadsheet" },
+  "screen.document.holds-on": {
+    en: "Litigation holds that you can see on a project this document is limited to:",
+  },
   "screen.document.holds-pictures": { en: "Pictures" },
   "screen.document.holds-tables": { en: "Tables" },
   "screen.document.how-many": { en: "{count}" },
@@ -13843,6 +13855,12 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.cure-undone-help": {
     en: "Choose the words of the office's own document that show the act canceled, withdrawn or reversed. It has to be dated after the act.",
   },
+  "screen.matter.cure-record-from": {
+    en: "On this office's timeline, record the event from this document, and then who wrote, sent or signed it:",
+  },
+  "screen.matter.cure-record-order": {
+    en: "If the dates don't say which of the two acts came first, say so on this office's timeline.",
+  },
   "screen.matter.look-undone": { en: "Look for the office's document" },
   "screen.matter.cures-earlier": {
     en: "This act was linked as what put an earlier one right, since the rule was followed by it.",
@@ -13856,6 +13874,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.escalation-ended": { en: "This escalation has ended." },
   "screen.matter.escalation-withheld": {
     en: "Something this rests on is withheld from you, so you can't open, decline or end an escalation here.",
+  },
+  "screen.matter.escalation-withdrawn": {
+    en: "Since the event was withdrawn, you can't open, decline or end an escalation here.",
   },
   "screen.matter.stage-since": { en: "At this stage since" },
   "screen.matter.opened-by": { en: "Escalated by" },
@@ -14025,6 +14046,8 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.says-unread": {
     en: "What Civicsmith states of this rule couldn't be read. Open this page again to read it.",
   },
+  "screen.matter.since-withdrawn": { en: "Not told here, since the event was withdrawn" },
+  "screen.matter.open-event": { en: "Open the event's page" },
   "screen.matter.since-fell": { en: "because a finding this rests on no longer holds as it did, or can't be read now" },
   "screen.matter.because-missing": { en: "because something it turns on isn't known" },
   "screen.matter.because-missing-then": { en: "because something it turned on wasn't known" },
@@ -14044,6 +14067,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.questions": { en: "What the rule turns on" },
   "screen.matter.question": { en: "{asks}" },
   "screen.matter.question-reads": { en: "{asks} {reads}" },
+  "screen.matter.question-waits": { en: "{question} · {wanted}" },
   "screen.matter.an-exception": { en: "An exception" },
   "screen.matter.covers": { en: "Whether the rule covers this act" },
   "screen.matter.reads-yes": { en: "Yes" },
@@ -14200,6 +14224,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.handed-said": { en: "Said by" },
   "screen.matter.handed-agreed": { en: "Looked at the paper, and agrees:" },
   "screen.matter.handed-wanted": { en: "Another member's look is wanted here." },
+  "screen.matter.because-handing-unsaid": { en: "because nobody has said yet who gave it, and when" },
   "screen.matter.handed-look": {
     en: "Open the paper first. Its own page shows how it came in, and what was written of it then.",
   },

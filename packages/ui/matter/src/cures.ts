@@ -148,6 +148,7 @@ export function cureForm(view: MatterView, known: Known, one: Rule, may: boolean
           by: null,
           later: null,
           passage: null,
+          isNoCure: false,
         }),
     }),
   );
@@ -169,7 +170,7 @@ function linking(view: MatterView, made: CureMade, known: Known, one: Rule): Vie
           { value: "undone", words: said("screen.matter.cure-undone") },
         ],
         stands: made.by,
-        choose: (value) => remake({ by: value === "undone" ? "undone" : "followed", looking: null }),
+        choose: (value) => remake({ by: value === "undone" ? "undone" : "followed", looking: null, isNoCure: false }),
       }),
       made.by === "followed" ? laterToChoose(view, made, known, one) : null,
       made.by === "undone" ? undoneToChoose(view, made) : null,
@@ -195,9 +196,13 @@ function linking(view: MatterView, made: CureMade, known: Known, one: Rule): Vie
             return { ...to, cure: { undone: { document, address } } };
           },
           then: () => view.remember({ open: null }),
+          refused: ({ code }) => {
+            if (code === "not_a_cure") remake({ isNoCure: true });
+          },
         }),
         leavingForm(view),
       ),
+      made.isNoCure ? wantedThere(made) : null,
     ),
   );
 }
@@ -259,6 +264,26 @@ function laterToChoose(view: MatterView, made: CureMade, known: Known, rule: Rul
     }),
   );
 }
+/** The way to the timeline of the act's office: who wrote, sent or signed a document is recorded there, and which of two acts
+ *  came first. */
+const toTimeline = (made: CureMade): View =>
+  layout(
+    "links",
+    linkBeside(
+      screenAddress(AT.timeline, { subject: made.office }),
+      withIcon("timeline", said("screen.matter.cure-to-timeline")),
+    ),
+  );
+/** Beneath a link that was refused, since what was chosen doesn't show that it was put right: what may be recorded first,
+ *  and where; of the office's own document, from which. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+const wantedThere = (made: CureMade): View =>
+  layout(
+    "stack",
+    small(said(made.by === "undone" ? "screen.matter.cure-record-from" : "screen.matter.cure-record-order")),
+    made.by === "undone" && made.passage !== null ? made.passage.shown : null,
+    toTimeline(made),
+  );
 /** Choosing what shows the act undone; and, since it counts only once the record tells whose the document is and its day,
  *  the way to where that is recorded. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
@@ -267,13 +292,7 @@ const undoneToChoose = (view: MatterView, made: CureMade): View =>
     "stack",
     small(said("screen.matter.cure-undone-help")),
     small(said("screen.matter.cure-who-signed")),
-    layout(
-      "links",
-      linkBeside(
-        screenAddress(AT.timeline, { subject: made.office }),
-        withIcon("timeline", said("screen.matter.cure-to-timeline")),
-      ),
-    ),
+    toTimeline(made),
     made.passage !== null
       ? chosenRow("undone", made.passage.shown, () => remakeOf(view, made)({ passage: null }))
       : choosingPiece(view, made, remakeOf(view, made), {

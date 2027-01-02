@@ -310,6 +310,14 @@ function changing(view: MatterView, one: Escalation): View | null {
   );
 }
 
+/** Why nothing can be done here to whoever isn't told how each rule reads: since the act's event was withdrawn for them, or
+ *  since something is withheld, whatever it reads. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const cantPursue = ({ judged: { act } }: Known): View =>
+  layout(
+    "note",
+    said(act.withdrawn === true ? "screen.matter.escalation-withdrawn" : "screen.matter.escalation-withheld"),
+  );
 function escalationShown(view: MatterView, known: Known, escalation: Escalation, takesPart: boolean): View {
   const { state: stands, stageSince, breach, edges, by, at, why, with: whose, removed, withheld } = escalation;
   const [isOpen, isEnded] = [stands === "open", stands === "ended"];
@@ -322,7 +330,7 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
       strong(said(`screen.matter.escalation-${stands}`)),
       isEnded ? null : together(said("screen.matter.stage-since"), space, moment(stageSince)),
     ),
-    isEnded ? endedShown(escalation) : null,
+    isEnded ? endedShown(known, escalation) : null,
     small(together(said("screen.matter.opened-by"), space, byWhom(String(by), at)), wordsOf(why)),
     !isOn
       ? null
@@ -331,8 +339,8 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
             ? said("screen.matter.with-nobody")
             : together(said("screen.matter.with"), space, member(String(whose))),
         ),
-    withheld ? small(said("screen.projects.some-withheld")) : null,
-    breach === null && !isEnded ? layout("note", said("screen.matter.escalation-withheld")) : null,
+    withheld && known.judged.act.withdrawn !== true ? small(said("screen.projects.some-withheld")) : null,
+    breach === null && !isEnded ? cantPursue(known) : null,
     wentFrom(view, removed),
     escalation.exit.norms.length === 0
       ? null
@@ -386,7 +394,7 @@ function openingShown(view: MatterView, known: Known): View | null {
   const reading = asked(view.readings.before);
   if (reading.is !== "read") return small(untold(reading));
   const refused = reading.value.refusedFor.map(String);
-  if (refused.includes("breach_withheld")) return layout("note", said("screen.matter.escalation-withheld"));
+  if (refused.includes("breach_withheld")) return cantPursue(known);
   if (refused.length > 0) return null;
   const { determination } = known.judged;
   const [court, declining] = [

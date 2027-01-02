@@ -74,15 +74,35 @@ export function readingOf(read: Read | null): View | null {
   const days = [...new Set(given.filter((one) => one !== null))];
   return read.reads === "day_only" && days.length > 0 ? daysSaid(days) : said(`screen.matter.reads-${read.reads}`);
 }
-/** Why it isn't known, each reason in its words. */
-export const whyCodes = ({ why }: Pick<Read, "why">): readonly View[] =>
+/** Why a paper, or a question, gives no answer. That your team has no word that counts on who gave a paper says by its code
+ *  both that nobody said anything and that a day said can't be. Where each paper it is said of is one of which nobody has
+ *  said anything yet, and somebody could, only the first is said. Of a paper that an office is said to have given already,
+ *  or of which nobody may say it, the code's own words stand. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export function whyWord(code: Read["why"][number], question: Pick<Question, "laid" | "reads"> | null): Phrase {
+  const papers = (question?.reads?.gave ?? [])
+    .filter(({ why }) => why === "handing_unsaid")
+    .map(({ by }) => question?.laid.find(({ laid }) => String(laid) === by)?.handed ?? null);
+  const isUnsaid =
+    papers.length > 0 &&
+    papers.every((one) => one !== null && one.said === null && one.known === null && one.closed === null);
+  return code === "handing_unsaid" && isUnsaid
+    ? "screen.matter.because-handing-unsaid"
+    : codeWord("rule-questions", code);
+}
+/** Why it isn't known, each reason in its words; `question`, the one it is of, `null` for how one would read that isn't
+ *  brought yet. */
+export const whyCodes = (
+  { why }: Pick<Read, "why">,
+  question: Pick<Question, "laid" | "reads"> | null,
+): readonly View[] =>
   why.map((code) =>
     said(
       code === "shown_both_ways"
         ? "screen.matter.both-ways"
         : code === "evidence_removed"
           ? "screen.matter.held-by-removal"
-          : codeWord("rule-questions", code),
+          : whyWord(code, question),
     ),
   );
 

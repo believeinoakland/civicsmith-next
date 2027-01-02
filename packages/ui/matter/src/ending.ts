@@ -5,7 +5,6 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
-  gap,
   layout,
   link,
   list,
@@ -23,7 +22,7 @@ import { OPS } from "./ops.ts";
 import { asText, byWhom, courtBefore, line, matterAt, small, space, wordsOf } from "./parts.ts";
 import { type Escalation, isLeftOut, namedBefore } from "./pursued-seen.ts";
 import { type Rule, ruleKey } from "./rule-seen.ts";
-import { outcomeWord, ruleOf } from "./standing.ts";
+import { outcomeWord, ruleOf, untoldOf } from "./standing.ts";
 import { documentNamed, type Things } from "./things.ts";
 
 type Pursued = Escalation["exit"]["norms"][number];
@@ -123,11 +122,11 @@ export function pursuedShown(view: MatterView, { judged }: Known, { exit, state,
 /** Which ending it was, by whom and why. Whoever isn't told how each rule reads is told that it ended, and that something
  *  is withheld. */
 // canon:pra5kr — An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all
-export const endedShown = ({ ended, endedBy }: Escalation): View =>
+export const endedShown = ({ judged: { act } }: Known, { ended, endedBy }: Escalation): View =>
   layout(
     "note",
     ended === null
-      ? together(said("screen.matter.ended-somehow"), space, gap("withheld"))
+      ? together(said("screen.matter.ended-somehow"), space, untoldOf(act))
       : said(`screen.matter.ended-${ended}`),
     endedBy === null
       ? null
