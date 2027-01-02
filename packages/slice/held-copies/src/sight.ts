@@ -38,26 +38,29 @@ export const factsIn = (hold: LitigationHold | null): Facts => ({
 });
 /** What of a taking lies outside its rows, asked only where it decides. */
 export async function factsOf(state: State, held: Held): Promise<Facts> {
-  const { asked, stopped, isNewest } = held;
-  if (stopped !== null || !isNewest || !state.given.activeMember(asked.by))
-    return { askerSeesIt: false, isReleased: false };
-  return factsIn(await state.given.holdFor(asked.by, held.hold));
+  const { stopped, isNewest } = held;
+  return stopped !== null || !isNewest ? { askerSeesIt: false, isReleased: false } : factsAnew(state, held);
 }
+/** The same of one that is over too, beside which a member's own file may go on. */
+export const factsAnew = async (state: State, { asked, hold }: Held): Promise<Facts> =>
+  factsIn(state.given.activeMember(asked.by) ? await state.given.holdFor(asked.by, hold) : null);
 
 /** A taking as the call reads it. */
 export function shown(state: State, ctx: CallContext, held: Held, facts: Facts): C.Taking {
   const { stands, until } = standsNow(state, held, facts);
   const { taking, hold, asked, reason, agreed, downloads, stopped } = held;
   const isAsker = ctx.caller === asked.by;
+  const isHoldSeen = holdSeen(state, ctx, hold) !== null;
   const administers = ctx.class === "interface" && ctx.sight.administers;
   return {
     taking,
-    hold: holdSeen(state, ctx, hold) === null ? null : hold,
+    hold: isHoldSeen ? hold : null,
     asked: { ...asked, reason },
     agreed: agreed === null ? null : { by: agreed.by, at: agreed.at },
     stands,
     until,
-    downloads,
+    // A part after the first tells how much is locked: that is for those alone who may know what the hold is.
+    downloads: isHoldSeen ? downloads : downloads.map((one) => ({ ...one, part: null })),
     stopped,
     may: {
       agree: stands === "asked" && administers && !isAsker,

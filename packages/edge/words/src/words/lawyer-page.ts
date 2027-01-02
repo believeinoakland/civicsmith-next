@@ -63,7 +63,7 @@ export const LAWYERS_PAGE = {
     "{by} made this file on {day}. It has what they themselves may see of the things that stayed out of the team's file for a lawyer.",
   days: "The days in here are by the clock of {zone}.",
   "counts.stayed_out":
-    "Things that stayed out because they came from a person, or may tell who a source of the team is, or how something came to the team: {count}. Ask the team's members about them.",
+    "Things that stayed out because they came from a person, or may tell who a source of the team is, or how something came to the team: {count}. Ask the team's members about them: one who may see such a thing may be able to hand it to you in a locked file of their own. But what a project itself wrote about a source, in a note or a step for example, no member can hand over that way. So more may exist than you are given, and a court may have to be told so.",
   "counts.giver_unknown":
     "Documents in here of which nobody had recorded who gave them to the team: {count}. A person may have given such a document.",
   "counts.unread": "Some things that were removed could not be read as they are kept, and aren't in here.",

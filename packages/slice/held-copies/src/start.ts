@@ -6,7 +6,9 @@ import { registerRowKind } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { agreeRun, askRun, openRun, stopRun, takingsRun } from "./acts.ts";
 import * as D from "./declare.ts";
+import { expungeRun } from "./expunging.ts";
 import { producers } from "./items.ts";
+import { makeRun, myFilesRun, ownFor, stopOwnRun } from "./own.ts";
 import { takingFor } from "./sight.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -18,7 +20,12 @@ export const startHeldCopies: typeof C.startHeldCopies = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     [
       "kernel/record",
-      () => registerRowKind(start.record, D.TAKING_ID, (id, ctx) => takingFor(state, ctx, id) !== null),
+      () =>
+        registerRowKind(
+          start.record,
+          D.TAKING_ID,
+          (id, ctx) => takingFor(state, ctx, id) !== null || ownFor(state, ctx, id) !== null,
+        ),
     ],
     ...producers(state).map((one) => ["kernel/notice", () => registerItemProducer(start.items, one)] as const),
   ];
@@ -49,6 +56,10 @@ export const startHeldCopies: typeof C.startHeldCopies = (start) => {
     provide(D.stopLockedCopies, PARSE.stop, stopRun),
     provide(D.takingsOf, PARSE.takings, takingsRun),
     provide(D.openTakings, PARSE.open, openRun),
+    provide(D.makeMyLawyersFile, PARSE.make, makeRun),
+    provide(D.stopMyLawyersFile, PARSE.stopOwn, stopOwnRun),
+    provide(D.myLawyersFiles, PARSE.open, myFilesRun),
+    provide(D.expungeFromTaking, PARSE.expunge, expungeRun),
   ];
   for (const one of provided) {
     if (one.ok) continue;
