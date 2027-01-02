@@ -11,9 +11,9 @@ import { PARSE } from "./declare.ts";
 import { goesToMember, Sight } from "./for-member.ts";
 import { type Copied, countsOf, FILES_ALONE, goesIn, newTally } from "./goes-in.ts";
 import { ownDeed, ownFor, ownOf, ownStands, tellThem, whoIsTold } from "./own.ts";
-import { factsAnew, factsIn, factsOf, holdSeen, takingFor } from "./sight.ts";
+import { factsIn, factsOf, holdSeen, type OwnFacts, ownFacts, takingFor } from "./sight.ts";
 import { add, deed, runIn, State, sessionRefused } from "./state.ts";
-import { areBothThere, type Facts, type Held, standsNow, takingsHeld } from "./states.ts";
+import { areBothThere, type Held, standsNow, takingsHeld } from "./states.ts";
 import { DEED, FINGERPRINT, OWN, OWN_DEED } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -151,7 +151,7 @@ async function* entriesOf(
     }
     const { at, table, row, files } = one.copy;
     for (const { digest } of files) named.add(digest);
-    yield { is: "copy", day: dayOf(state, at), table, row, files };
+    yield { is: "copy", day: at === null ? null : dayOf(state, at), table, row, files };
   }
   await checkAnew();
   check();
@@ -202,7 +202,7 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
   const now = await factsOf(state, held);
   if (!now.askerSeesIt || now.isReleased) return refuse("taking_over");
   const dispute = await call(state.given.ops, ctx, holdDispute, { hold: held.hold });
-  const window = { from: agreed.from, until: agreed.at };
+  const window = { from: agreed.from, until: agreed.at, placedAt: held.placedAt };
   const sizes = sizesOf(state);
   const plan = await planned(held.taking, goesIn(state, window.from, window.until, newTally()), sizes);
   if (args.value.part > plan.parts) return refuse("file_part_unknown");
@@ -263,7 +263,7 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
   const args = PARSE.ownPart(asked);
   if (!args.ok) return args;
   const { file, part } = args.value;
-  const open = (facts: Facts) => {
+  const open = (facts: OwnFacts) => {
     const none = sessionRefused(ctx);
     if (none !== null) return refuse(none);
     const own = ownFor(state, ctx, file);
@@ -273,13 +273,14 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
     const { made, held } = own;
     const lock = partLocks(state.given.randomness).lockOf(own.lock);
     if (stands !== "ready" || made === null || held.agreed === null || lock === null) return refuse("own_file_over");
-    return accept({ own, made, held, lock, window: { from: held.agreed.from, until: held.agreed.at } });
+    const window = { from: held.agreed.from, until: held.agreed.at, placedAt: held.placedAt };
+    return accept({ own, made, held, lock, window });
   };
   const none = sessionRefused(ctx);
   if (none !== null) return refuse(none);
   const mine = ownFor(state, ctx, file);
   if (mine === null) return refuse("own_file_unknown");
-  const facts = await factsAnew(state, mine.held);
+  const facts = await ownFacts(state, ctx, mine.held);
   const first = open(facts);
   if (!first.ok) return first;
   const { own, made, held, window } = first.value;
@@ -288,7 +289,7 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
     const away = await state.given.asMember(ctx.caller);
     if (away === null) throw new Error(ENDED);
     const sight = new Sight(state, away, held);
-    return { seesHold: sight.seesHold, copies: () => goesToMember(state, sight, window.from, window.until) };
+    return { away, seesHold: sight.seesHold, copies: () => goesToMember(state, sight, window) };
   };
   const { copies, seesHold } = await copiesNow();
   const sizes = sizesOf(state);
@@ -308,7 +309,7 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
       now?.made?.act === made.act &&
       now.held.stopped === null &&
       state.given.activeMember(own.member) &&
-      areBothThere(state, now.held);
+      (!seesHold || areBothThere(state, now.held));
     if (!isOn) throw new Error(ENDED);
   };
   return accept({
@@ -325,11 +326,11 @@ export const myLawyersFile: typeof C.myLawyersFile = async (handle, ctx, asked) 
       ...{ file: own.file, part, plan, sizes, copies, check },
       // What they may see is asked anew: a file is ended only as the same is theirs still.
       checkAnew: async () => {
-        const { askerSeesIt, isReleased } = await factsAnew(state, held);
-        if (!askerSeesIt || isReleased) throw new Error(ENDED);
         const now = await copiesNow();
+        const { isOver, isLacking } = await ownFacts(state, now.away, held);
+        if (isOver || isLacking) throw new Error(ENDED);
         const still = await planned(own.file, now.copies(), sizes);
-        // The hold by itself too: else a file that breaks off would say that something in it hung on that.
+        // The hold by itself too: by its sight the dispute's words and the days are told.
         if (now.seesHold !== seesHold || still.making !== plan.making)
           throw new Error("held-copies: what the member may see changed");
       },

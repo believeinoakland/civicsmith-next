@@ -112,7 +112,7 @@ export const LOCKED_COPIES_ITEMS = {
     name: "Your own file for a lawyer",
     says: {
       own_file_offered:
-        "A file was made for a lawyer, for a legal dispute. Something that you may see stayed out of it, because it may tell who gave your team something. If you want the lawyer to have it, you can make a file of your own. Only you are told this.",
+        "A file was made for a lawyer, for a legal dispute. Something that you may see stayed out of it, because it may tell who gave your team something. If you want the lawyer to have it, you can make a file of your own. Nobody else is told that you were asked.",
       own_file_made:
         "You made a file of your own for a lawyer. It can be downloaded 24 hours after that. If it wasn't you, stop it before then, and change your password.",
       own_file_downloaded:

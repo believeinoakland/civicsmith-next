@@ -254,7 +254,7 @@ test("a file damaged before it was sealed is told of by itself, and a page chang
     yield { is: "file", digest: digestOf(kept), bytes: inOne(altered) };
     yield {
       is: "copy",
-      day: "2026-12-31",
+      day: null,
       table: "files",
       row: {},
       files: [{ digest: digestOf(good), name: "good.pdf" }],
@@ -278,6 +278,8 @@ test("a file damaged before it was sealed is told of by itself, and a page chang
   // The word stands with the damaged file, before the other, which no row names.
   assert.ok(at("altered.pdf") < at("file.damaged") && at("file.damaged") < at("files_alone"));
   assert.ok(at("files_alone") < at("good.pdf"));
+  // What is of no day that is told stands last, and says so.
+  assert.ok(at("file.damaged") < at("copies.day_unsaid") && at("copies.day_unsaid") < at("files_alone"));
   // What the file is: a reason not told, a day later than the hold's, and the mark that its parts share.
   for (const text of ["hold.unsaid", "hold.copies_later ", "00112233aabbccdd"]) at(text);
 

@@ -89,17 +89,13 @@ export function takingsHeld(state: State, { taking, hold }: { taking?: string; h
 export type Facts = { readonly askerSeesIt: boolean; readonly isReleased: boolean };
 
 const later = (at: Instant, by: number): number => Date.parse(at) + by;
-/** How a taking stands now, and when that ends by itself, `null` for what has ended. */
-export function standsNow(
-  state: State,
-  held: Held,
-  { askerSeesIt, isReleased }: Facts,
-): { readonly stands: C.TakingStands; readonly until: Instant | null } {
+type Standing = { readonly stands: C.TakingStands; readonly until: Instant | null };
+/** How a taking stands by its rows and the clock alone. */
+export function standsByTime({ given }: State, held: Held): Standing {
   const { asked, agreed, stopped } = held;
-  const { given } = state;
   const OVER = { stands: "over", until: null } as const;
   if (stopped !== null) return { stands: "stopped", until: null };
-  if (!held.isNewest || isReleased || (agreed !== null && held.lock === null)) return OVER;
+  if (!held.isNewest || (agreed !== null && held.lock === null)) return OVER;
   const now = given.clock.now();
   const while_ = (stands: C.TakingStands, until: number) =>
     now < until ? { stands, until: instantAt(until, "millisecond") } : null;
@@ -108,7 +104,13 @@ export function standsNow(
     opens === null
       ? while_("asked", later(asked.at, ASKED_FOR))
       : (while_("agreed", opens) ?? while_("open", opens + OPEN_FOR));
-  if (on === null) return OVER;
+  return on ?? OVER;
+}
+/** How a taking stands now, and when that ends by itself, `null` for what has ended. */
+export function standsNow(state: State, held: Held, { askerSeesIt, isReleased }: Facts): Standing {
+  const on = standsByTime(state, held);
+  if (!goesOn(on.stands)) return on;
+  if (isReleased) return { stands: "over", until: null };
   return askerSeesIt && areBothThere(state, held) ? on : { stands: "suspended", until: null };
 }
 /** Whether who asked is an active member still, and who agreed an administrator. */

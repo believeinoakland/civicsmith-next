@@ -50,6 +50,7 @@ export const WORDS: LawyersPageWords = {
   open_now: "open_now",
   copies: "copies",
   "copies.names": "copies.names",
+  "copies.day_unsaid": "copies.day_unsaid",
   "copies.none": "copies.none",
   files_alone: "files_alone",
   "files_alone.why": "files_alone.why",

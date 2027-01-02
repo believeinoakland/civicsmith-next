@@ -96,7 +96,8 @@ export type Copied = {
   readonly is: "copy";
   /** What tells it apart from any other, for the walk alone: no more of it goes into a file than `making` is made of. */
   readonly key: string;
-  readonly at: Instant;
+  /** When it was made; `null` where the file isn't to tell that. */
+  readonly at: Instant | null;
   readonly table: string;
   readonly row: NonNullable<LockedCopy["values"]>;
   readonly files: readonly { readonly digest: Sha256Hex; readonly name: string }[];

@@ -77,7 +77,7 @@ function aboutOf(value: unknown): LawyersAbout {
 function copyOf(value: unknown): CopyLine {
   const read = fields(value);
   return {
-    day: day(read.day),
+    day: orNull(read.day, day),
     table: text(read.table),
     row: list(read.row, (one) => {
       const [column, held] = list(one, (part) => part);

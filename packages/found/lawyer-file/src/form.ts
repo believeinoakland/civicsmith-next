@@ -30,7 +30,7 @@ export const FILES_ALONE = "files";
 
 /** A copy as its line has it: its columns in their order, each value as the lawyer reads it. */
 export type CopyLine = {
-  readonly day: string;
+  readonly day: string | null;
   readonly table: string;
   readonly row: readonly (readonly [column: string, value: string | null])[];
   readonly files: readonly { readonly digest: string; readonly name: string }[];

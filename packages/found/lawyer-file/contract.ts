@@ -114,13 +114,13 @@ export type LawyersAbout = {
 /** A value of a copied row. The page shows a number by its digits and bytes in hexadecimal. */
 export type LawyersValue = string | number | bigint | Uint8Array | null;
 
-/** One locked copy: the day it was made, the name of the table it was in, the row as it was, and the files it names, each
+/** One locked copy: the day it was made, `null` where the file isn't to tell that, the name of the table it was in, the row as it was, and the files it names, each
  *  by the SHA-256 digest of its bytes, in lower-case hexadecimal, and a name to save it by. Files that stand apart
  *  from any copy of this part are in one whose table is `files` and whose row is empty, since the page shows a file by what
  *  names it. */
 export type LawyersCopy = {
   readonly is: "copy";
-  readonly day: LawyersDay;
+  readonly day: LawyersDay | null;
   readonly table: string;
   readonly row: { readonly [column: string]: LawyersValue };
   readonly files: readonly { readonly digest: string; readonly name: string }[];
@@ -236,6 +236,7 @@ export type LawyersPageWordKey =
   | "open_now"
   | "copies"
   | "copies.names"
+  | "copies.day_unsaid"
   | "copies.none"
   | "files_alone"
   | "files_alone.why"
