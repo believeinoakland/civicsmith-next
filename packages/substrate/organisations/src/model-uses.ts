@@ -32,12 +32,13 @@ export type Lists = {
 /** What each op tells a model, by the op's name, given organisations' closed lists. */
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_line: {
-    purpose: "Read one line between people and organizations, such as who holds an office, with its basis.",
+    purpose:
+      "Read one line between people and organizations, such as who holds an office, with its basis. A null `at` in its `valid` is told as in `lines_of_entity`.",
     args: record("The line.", { line: text("The line's id.") }),
   },
   lines_of_entity: {
     purpose:
-      "List the lines of an entity: its posts, parts, funders, relations and the like. `removed` names a document from which a line read there was removed, and the day, here and in the reads below: say so.",
+      "List the lines of an entity: its posts, parts, funders, relations and the like. Where `from` or `to` in a line's `valid` has an `event` and its `at` is null, that start or end is set by an event whose day isn't known: say so, never that none is stated; whether the line held can't be told where it turns on that. Where that `event` is empty, nothing more can be told of the event. `removed` names a document from which a line read there was removed, and the day, here and in the reads below: say so.",
     args: record("Whose lines.", {
       entity,
       kinds: orNull(list("The kinds; null for all.", word("A kind.", lists.lineKinds))),
@@ -48,7 +49,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   structure_at: {
-    purpose: "Read an organization's structure on a date: what it is part of, reports to, oversees and the like.",
+    purpose:
+      "Read an organization's structure on a date: what it is part of, reports to, oversees and the like. A null `at` in a line's `valid` is told as in `lines_of_entity`.",
     args: record("The entity and the date.", {
       entity,
       at,
@@ -60,22 +62,25 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("The office and the date.", { office: text("The office's entity id."), at }),
   },
   staffing_at: {
-    purpose: "Read who held the posts of an organization and its parts on a date.",
+    purpose:
+      "Read who held the posts of an organization and its parts on a date. A null `at` in a line's `valid` is told as in `lines_of_entity`.",
     args: record("The organization and the date.", { organisation: text("The organization's entity id."), at }),
   },
   career_of: {
-    purpose: "Read a person's posts, memberships, education and credentials, in order.",
+    purpose:
+      "Read a person's posts, memberships, education and credentials, in order. Where `from` or `to` in a line's `valid` has an `event` and its `at` is null, that start or end is set by an event whose day isn't known: say so, never that none is stated; whether the line held can't be told where it turns on that. Where that `event` is empty, nothing more can be told of the event.",
     args: record("The person.", { person, after, limit: limit(500) }),
   },
   parties_of: {
-    purpose: "Read the parties to a legal proceeding.",
+    purpose: "Read the parties to a legal proceeding. A null `at` in a line's `valid` is told as in `lines_of_entity`.",
     args: record("The proceeding and the date.", {
       proceeding: text("The proceeding's entity id."),
       at: orNull(at),
     }),
   },
   proceeding_links: {
-    purpose: "Read how a legal proceeding is linked to others, such as an appeal.",
+    purpose:
+      "Read how a legal proceeding is linked to others, such as an appeal. A null `at` in a line's `valid` is told as in `lines_of_entity`.",
     args: record("The proceeding.", { proceeding: text("The proceeding's entity id.") }),
   },
   sectors_of: {

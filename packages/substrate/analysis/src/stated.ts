@@ -4,8 +4,16 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
-import { type BindingBasis, whomItBinds } from "@civicsmith/substrate-norm-binding";
-import { isTakenBack, type NormId, normOf, relationsAt, takenBack, versionInForce } from "@civicsmith/substrate-norms";
+import { type BindingBasis, factEvents, whomItBinds } from "@civicsmith/substrate-norm-binding";
+import {
+  isTakenBack,
+  type NormId,
+  normEvents,
+  normOf,
+  relationsAt,
+  takenBack,
+  versionInForce,
+} from "@civicsmith/substrate-norms";
 import {
   type Attestation,
   type AttestationId,
@@ -70,6 +78,9 @@ const EVENTS_PAGE = 1_000;
 
 const NOTHING: ReadonlySet<string> = new Set();
 
+/** The events that something names by the ids that it was recorded by (`normEvents`, `factEvents`). */
+type Kept = readonly { readonly event: string }[];
+
 /** Gathers what the values told rest on, each once. */
 class Stated {
   readonly #state: AnalysisState;
@@ -106,25 +117,28 @@ class Stated {
   }
 
   /** A value told of an event: that it is held, what states its day, and what states that it stands; and, of one behind
-   *  something that was recorded at the time given (`null` where that isn't kept), by what the call knew it then. */
-  happened(id: string, at?: Instant | null): void {
+   *  something that was recorded at the time given (`null` where that isn't kept), by what the call knew it then (`known`). */
+  happened(id: string, at?: Instant | null, kept?: Kept): void {
     this.by(id);
     const event = eventOf(this.#state.time, this.#ctx, id);
     if (event.ok) this.dated(event.value);
-    if (at !== undefined) this.known(id, at);
+    if (at !== undefined) this.known(id, at, kept);
   }
 
   /** Where others were joined into an event, any one of the ways by which the call knew it as something was recorded by
    *  that id of it: whoever sees those others alone isn't told of that, and reads otherwise. Who knew none of the ids that
    *  something was recorded by is answered another that they knew (`eventKnownAs`), so it is asked too of each id that is
-   *  answered as this one. By an id with no way nothing was told to the call, and none is held. */
+   *  answered as this one; where the ids that it was recorded by are given (`kept`), of those alone. By an id with no way
+   *  nothing was told to the call, and none is held. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  known(event: string, at: Instant | null): void {
+  known(event: string, at: Instant | null, kept: Kept = []): void {
     const { time } = this.#state;
     const ids = eventIdsSeen(time, this.#ctx, event as Id<string>);
     if (!ids.some(({ joined }) => Object.keys(joined).length > 0)) return;
-    const others = ids.filter(({ id }) => id !== event && eventKnownAs(time, this.#ctx, id) === event);
-    for (const id of [event as Id<string>, ...others.map((one) => one.id)]) {
+    const isIt = (id: Id<string>): boolean => eventKnownAs(time, this.#ctx, id) === event;
+    const own = [...new Set(kept.map((one) => one.event as Id<string>))].filter(isIt);
+    const others = ids.flatMap(({ id }) => (id !== event && isIt(id) ? [id] : []));
+    for (const id of own.length > 0 ? own : [event as Id<string>, ...others]) {
       const ways = knownBy(time, this.#ctx, id, at);
       if (ways.length > 0) this.#hold(ways);
     }
@@ -136,8 +150,10 @@ class Stated {
     const norm = normOf(this.#state.norms, this.#ctx, id);
     if (!norm.ok) return;
     const { period, basis, at } = norm.value;
-    if (period.start.stated && "event" in period.start) this.known(period.start.event, at);
-    if (basis !== null && "enactment" in basis && "event" in basis.enactment) this.known(basis.enactment.event, at);
+    const kept = normEvents(this.#state.norms, [id]);
+    if (period.start.stated && "event" in period.start) this.known(period.start.event, at, kept);
+    if (basis !== null && "enactment" in basis && "event" in basis.enactment)
+      this.known(basis.enactment.event, at, kept);
   }
 
   /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the
@@ -157,7 +173,7 @@ class Stated {
     this.by(id);
     const norm = must(normOf(this.#state.norms, this.#ctx, id), "a norm a binding rests on");
     for (const bound of [norm.period.start, norm.period.end]) {
-      if ("event" in bound) this.happened(bound.event, norm.at);
+      if ("event" in bound) this.happened(bound.event, norm.at, normEvents(this.#state.norms, [id]));
       else if (bound.stated) this.by(bound.cites.document);
     }
     const all = must(relationsAt(this.#state.norms, this.#ctx, id, "temporal"), "a norm's amendments");
@@ -166,7 +182,8 @@ class Stated {
       if (one.to.path !== null && !bySection) continue;
       this.by(one.from.norm);
       this.by(one.cites.document);
-      if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event, one.at);
+      if (one.effective !== null && "event" in one.effective)
+        this.happened(one.effective.event, one.at, normEvents(this.#state.norms, [one.id]));
     }
     for (const one of takenBack(this.#state.norms, this.#ctx, id)) {
       // One that was canceled took nothing back, which whoever doesn't see what says so reads otherwise.
@@ -175,8 +192,9 @@ class Stated {
       for (const document of one.documents) this.by(document);
       this.happened(one.event);
       this.madeBy(id);
-      for (const { from, effective, at } of acts) {
-        if (effective !== null && "event" in effective) this.known(effective.event, at);
+      for (const { id: act, from, effective, at } of acts) {
+        if (effective !== null && "event" in effective)
+          this.known(effective.event, at, normEvents(this.#state.norms, [act]));
         this.madeBy(from.norm);
       }
       for (const version of [one.next, one.link])
@@ -187,7 +205,7 @@ class Stated {
       if (one.next === null || one.until === undefined || one.link !== undefined) continue;
       const next = must(normOf(this.#state.norms, this.#ctx, one.next), "a version that tells of a norm");
       const { start } = next.period;
-      if ("event" in start) this.happened(start.event, next.at);
+      if ("event" in start) this.happened(start.event, next.at, normEvents(this.#state.norms, [next.id]));
       else if (start.stated) this.by(start.cites.document);
     }
     if (norm.basis !== null && "captures" in norm.basis) for (const one of norm.basis.captures) this.by(one.document);
@@ -310,7 +328,7 @@ export async function bindingRests(
     const seenBy = state.lineSeenBy(line as Id<string>);
     if (seenBy === null) throw new TypeError("analysis: a binding rests on a line that nothing tells of");
     for (const document of seenBy.documents) stated.by(document);
-    for (const event of seenBy.events) stated.happened(event, seenBy.at);
+    for (const event of seenBy.events) stated.happened(event, seenBy.at, [{ event }]);
   }
   if (facts.size === 0) return stated.all();
   for (const one of norms) {
@@ -318,9 +336,10 @@ export async function bindingRests(
     for (const { id, act, cites, from, at } of whom.adoptions) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
+      const kept = factEvents(state.bindings, [{ fact: id, is: "adoption" }]);
       if ("norm" in act) stated.by(act.norm);
-      else if ("event" in act) stated.happened(act.event, at);
-      if ("event" in from) stated.happened(from.event, at);
+      else if ("event" in act) stated.happened(act.event, at, kept);
+      if ("event" in from) stated.happened(from.event, at, kept);
     }
     for (const { id, by, cites } of whom.impositions) {
       if (!facts.delete(id)) continue;
@@ -330,7 +349,7 @@ export async function bindingRests(
     for (const { id, decision, cites, at } of whom.reliances) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
-      if (decision !== null) stated.happened(decision, at);
+      if (decision !== null) stated.happened(decision, at, factEvents(state.bindings, [{ fact: id, is: "reliance" }]));
     }
     for (const { id, cites } of whom.outside) if (facts.delete(id)) stated.by(cites.document);
   }
