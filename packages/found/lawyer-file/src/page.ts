@@ -25,15 +25,14 @@ function placed(piece: Piece): Node {
   return made;
 }
 
-/** Saves bytes as a file that no browser opens by itself. A name loses what a system reads as a path, and what isn't seen
- *  and could hide how it ends. */
+/** Saves bytes as a file that no browser opens by itself. A name loses what a system reads as a path. */
 function save(name: string, pieces: readonly Uint8Array[]): void {
   const address = URL.createObjectURL(
     new Blob(pieces as Uint8Array<ArrayBuffer>[], { type: "application/octet-stream" }),
   );
   const link = document.createElement("a");
   link.href = address;
-  link.download = name.replace(/[\p{C}\p{Z}]+/gu, " ").replace(/[/\\:*?"<>|]/g, "_");
+  link.download = name.replace(/[/\\:*?"<>|]/g, "_");
   link.click();
   // The browser has taken hold of it long before.
   setTimeout(() => URL.revokeObjectURL(address), 60_000);
