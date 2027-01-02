@@ -200,7 +200,7 @@ export function shownFile(words: LawyersPageWords, file: Opened, save: Save): re
   const say = sayer(words);
   const { about, part, copies, end } = file;
   const { counts } = end;
-  const days = new Map<string, CopyLine[]>();
+  const days = new Map<string | null, CopyLine[]>();
   for (const one of copies) {
     const of = days.get(one.day);
     if (of === undefined) days.set(one.day, [one]);
@@ -222,7 +222,13 @@ export function shownFile(words: LawyersPageWords, file: Opened, save: Save): re
     el("h2", say("copies")),
     el("p", say(copies.length === 0 ? "copies.none" : "copies.names")),
     ...[...days]
-      .sort(([one], [other]) => (one < other ? -1 : 1))
-      .map(([day, of]) => el("section", [el("h3", [dayOf(day)]), ...of.map((one) => copyOf(say, file, save, one))])),
+      // What is of no day comes last.
+      .sort(([one], [other]) => (one !== null && (other === null || one < other) ? -1 : 1))
+      .map(([day, of]) =>
+        el("section", [
+          el("h3", day === null ? say("copies.day_unsaid") : [dayOf(day)]),
+          ...of.map((one) => copyOf(say, file, save, one)),
+        ]),
+      ),
   ].filter((one) => one !== null);
 }

@@ -73,6 +73,8 @@ export const LAWYERS_PAGE = {
   open_now: "While this page is open, nothing in it is locked. Close it when you are done.",
   copies: "The copies, by the day each was removed",
   "copies.names": "Each stands under the names by which Civicsmith itself keeps it.",
+  "copies.day_unsaid":
+    "Removed on a day that isn't told here, because that could show since when things are kept for the dispute",
   "copies.none": "This part has no copies.",
   files_alone: "Files by themselves",
   "files_alone.why":

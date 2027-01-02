@@ -6,8 +6,8 @@
 // | `offered` | told, and none made, or the last one stopped; the taking beside it is `open` | the member makes one; the taking ends |
 // | `waiting` | made, under 24 hours since | time; a stop |
 // | `ready` | made, from 24 hours on, for 7 days | time; a stop |
-// | `suspended` | as one of the three above, while the taking beside it lacks who asked for it or who agreed to it | that is so no more; time |
-// | `over` | the taking was stopped, or its hold released; the time ran out; or the taking is open no more and none was made | nothing |
+// | `suspended` | as one of the three above, while the taking beside it lacks who asked for it or who agreed to it, and the member may see the hold | that is so no more; time |
+// | `over` | the taking was stopped, or its hold released; they can't see the hold, and nobody can any more; the time ran out; or the taking is open no more and none was made | nothing |
 //
 // One that was made has a time of its own, and outlives the taking's, and another asking of the same hold.
 import { partLocks } from "@civicsmith/found-part-locks";
@@ -16,10 +16,10 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArgsOf, TAKING_ID } from "./declare.ts";
-import { Sight, whoMayHave } from "./for-member.ts";
-import { factsAnew, holdSeen } from "./sight.ts";
+import { Sight, type Stretch, whoMayHave } from "./for-member.ts";
+import { holdSeen, type OwnFacts, ownFacts } from "./sight.ts";
 import { drawnAct, runIn, type State, sessionRefused } from "./state.ts";
-import { areBothThere, type Facts, type Held, OPEN_FOR, standsNow, takingsHeld, WAITS } from "./states.ts";
+import { type Held, OPEN_FOR, standsByTime, takingsHeld, WAITS } from "./states.ts";
 import { OWN, OWN_DEED } from "./tables.ts";
 import { accept, must, refuse, textOf } from "./values.ts";
 
@@ -79,24 +79,24 @@ export function ownFor(state: State, ctx: CallContext, file: string): Own | null
   return sessionRefused(ctx) === null ? (ownOf(state, ctx.caller, file)[0] ?? null) : null;
 }
 
-/** How it stands now, and when that ends by itself. `facts` are those of the taking beside it, asked anew. */
+/** How it stands now, and when that ends by itself. `facts` are asked anew, for its member. */
 export function ownStands(
   state: State,
   { made, lock, held }: Own,
-  facts: Facts,
+  { isOver, isLacking }: OwnFacts,
 ): { readonly stands: C.OwnFileStands; readonly until: Instant | null } {
   const OVER = { stands: "over", until: null } as const;
   const SUSPENDED = { stands: "suspended", until: null } as const;
-  if (held.stopped !== null || facts.isReleased) return OVER;
+  if (held.stopped !== null || isOver) return OVER;
   if (made === null) {
-    const beside = standsNow(state, held, facts);
-    if (beside.stands === "suspended") return SUSPENDED;
-    return beside.stands === "open" ? { stands: "offered", until: beside.until } : OVER;
+    const beside = standsByTime(state, held);
+    if (beside.stands !== "open") return OVER;
+    return isLacking ? SUSPENDED : { stands: "offered", until: beside.until };
   }
   const now = state.given.clock.now();
   const ready = Date.parse(made.at) + WAITS;
   if (lock === null || now >= ready + OPEN_FOR) return OVER;
-  if (!facts.askerSeesIt || !areBothThere(state, held)) return SUSPENDED;
+  if (isLacking) return SUSPENDED;
   return now < ready
     ? { stands: "waiting", until: instantAt(ready, "millisecond") }
     : { stands: "ready", until: instantAt(ready + OPEN_FOR, "millisecond") };
@@ -109,11 +109,7 @@ export const mayStopOwn = ({ made }: Own, stands: C.OwnFileStands): boolean => m
 /** The members active now who may see something of what stays out of a taking's file, each asked of as if in a session of
  *  theirs: those told already too, so that a download takes as long whether or not anybody was. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export async function whoIsTold(
-  state: State,
-  held: Held,
-  { from, until }: { readonly from: Instant; readonly until: Instant },
-): Promise<readonly Actor[]> {
+export async function whoIsTold(state: State, held: Held, stretch: Stretch): Promise<readonly Actor[]> {
   const members = state.given.activeMembers();
   const all = await Promise.all(members.map((member) => state.given.asMember(member)));
   const asked = members.flatMap((member, at) => {
@@ -123,8 +119,7 @@ export async function whoIsTold(
   const found = whoMayHave(
     state,
     asked.map(({ sight }) => sight),
-    from,
-    until,
+    stretch,
   );
   return asked.filter((_, at) => found.has(at)).map(({ member }) => member);
 }
@@ -162,7 +157,7 @@ export function ownDeed(
   return act;
 }
 
-function ownShown(state: State, ctx: CallContext, own: Own, facts: Facts): C.OwnFile {
+function ownShown(state: State, ctx: CallContext, own: Own, facts: OwnFacts): C.OwnFile {
   const { stands, until } = ownStands(state, own, facts);
   const { file, toldAt, made, downloads, held } = own;
   return {
@@ -189,7 +184,7 @@ export async function makeRun(state: State, ctx: CallContext, args: ArgsOf<typeo
   };
   const first = judge();
   if (!first.ok) return first;
-  const facts = await factsAnew(state, first.value.held);
+  const facts = await ownFacts(state, ctx, first.value.held);
   return state.transact(ctx, (tx) => {
     const one = judge();
     if (!one.ok) return one;
@@ -211,11 +206,11 @@ export async function stopOwnRun(state: State, ctx: CallContext, args: ArgsOf<ty
   if (none !== null) return refuse(none);
   const first = ownFor(state, ctx, args.file);
   if (first === null) return refuse("own_file_unknown");
-  const facts = await factsAnew(state, first.held);
+  const facts = await ownFacts(state, ctx, first.held);
   return state.transact(ctx, (tx) => {
     const own = ownFor(state, ctx, args.file);
     if (own === null) return refuse("own_file_unknown");
-    if (!mayStopOwn(own, ownStands(state, own, { askerSeesIt: false, isReleased: false }).stands))
+    if (!mayStopOwn(own, ownStands(state, own, { isOver: false, isLacking: false }).stands))
       return refuse("own_file_over");
     ownDeed(state, tx, own, "stopped");
     return accept({ file: ownShown(state, ctx, again(state, ctx, own), facts) });
@@ -226,7 +221,7 @@ export async function myFilesRun(state: State, ctx: CallContext) {
   const none = sessionRefused(ctx);
   if (none !== null) return refuse(none);
   const files = await Promise.all(
-    ownOf(state, ctx.caller).map(async (own) => ownShown(state, ctx, own, await factsAnew(state, own.held))),
+    ownOf(state, ctx.caller).map(async (own) => ownShown(state, ctx, own, await ownFacts(state, ctx, own.held))),
   );
   return accept({ files });
 }

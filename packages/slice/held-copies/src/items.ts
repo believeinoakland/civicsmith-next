@@ -15,7 +15,7 @@ import {
   stopMyLawyersFile,
 } from "./declare.ts";
 import { mayStopOwn, type OwnDid, ownOf, ownStands } from "./own.ts";
-import { factsAnew, factsOf, hasPart, holdSeen, projectOf } from "./sight.ts";
+import { factsOf, hasPart, holdSeen, ownFacts, projectOf } from "./sight.ts";
 import type { State } from "./state.ts";
 import { type Did, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 import { accept, must } from "./values.ts";
@@ -159,7 +159,10 @@ async function toldOwn(state: State, ctx: CallContext): Promise<readonly Raised[
   if (ctx.class !== "interface") return [];
   const look = { op: myLawyersFiles, on: null } as const;
   const all = await Promise.all(
-    ownOf(state, ctx.caller).map(async (own) => ({ own, ...ownStands(state, own, await factsAnew(state, own.held)) })),
+    ownOf(state, ctx.caller).map(async (own) => ({
+      own,
+      ...ownStands(state, own, await ownFacts(state, ctx, own.held)),
+    })),
   );
   return all.flatMap(({ own, stands }) => {
     const { file, held, member, toldAt, deeds } = own;

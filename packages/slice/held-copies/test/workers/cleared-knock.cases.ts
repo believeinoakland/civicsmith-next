@@ -1,21 +1,27 @@
-// A discarded knock that was cleared under a hold: it is for those alone who may see that hold, and nobody else can notice
-// that one was, nor that there is a hold.
+// A discarded knock that was cleared under a hold, or that a member removed: every member is told that a file was made for a
+// lawyer, and can hand the knock over. Whoever can't see the hold learns by it that there is a legal dispute, and no more.
 import assert from "node:assert/strict";
-import { discardItems, inboxItem } from "@civicsmith/intake-inbox";
+import { discardItems, expungeItem, inboxItem } from "@civicsmith/intake-inbox";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, DAY, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bytesOf, DAY, MINE, member, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { knocks } from "@civicsmith/world/intake-sources";
-import { makeMyLawyersFile } from "../../contract.ts";
-import { downloaded, expunged, given, heldByAnn, offeredTo, ownOf, toldOwn } from "./own.ts";
-import { lockOf, ownPartFor, partFor, read, world } from "./world.ts";
+import { HELD_COPIES_PACKAGE, makeMyLawyersFile } from "../../contract.ts";
+import { downloaded, expunged, given, heldByAnn, offeredTo, toldOwn } from "./own.ts";
+import { lockOf, ownPartFor, read, release, world } from "./world.ts";
 
 const WORDS = "The harbor master is paid in cash.\n";
-/** Has a stranger knock and dee discard it, and lets the days pass after which it is cleared. */
-async function cleared(w: World): Promise<string> {
+const ALL = ["ann", "bo", "cy", "dee", "eve"] as const;
+/** Has a stranger knock, and dee discard it. */
+async function discarded(w: World): Promise<string> {
   const { receipt } = await knocks(w, WORDS);
   const [done] = await w.done("dee", discardItems, { items: [receipt], reason: "There is nothing in it." });
   assert.ok(done?.outcome.ok);
+  return receipt;
+}
+/** The same, once the days have passed after which it is cleared. */
+async function cleared(w: World): Promise<string> {
+  const receipt = await discarded(w);
   await w.pass(7 * DAY);
   await w.settle();
   assert.equal(await w.refused("dee", inboxItem, { item: receipt }), "item_unknown");
@@ -29,76 +35,116 @@ async function made(w: World, who: Who) {
   w.clock.advance(DAY);
   return file;
 }
+/** A member's own file read whole, with what it says of itself. */
+async function had(w: World, who: Who, file: string) {
+  const part = value(await ownPartFor(w, who, file));
+  return { about: part.about, ...(await read(part.entries)) };
+}
+const KNOCK = ["intake-inbox/content", "intake-inbox/item"];
 
 export const Cases = casesObject({
   // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "a cleared knock is told and given, with its file, to who may see the hold alone, and is counted in the team's file":
+  "a cleared knock is told and given to every member, with its file, and tells nothing else of the dispute to who can't see the hold":
     async (state, env) => {
       const w = world(state, env);
       const hold = await heldByAnn(w);
       const receipt = await cleared(w);
-      const { part } = await downloaded(w, hold);
+      const { taking, part } = await downloaded(w, hold);
       const team = await read(part.entries);
       for (const secret of [receipt, WORDS.trim(), sha256(WORDS)])
         assert.ok(!team.all.includes(secret), `the team's file tells ${secret}`);
       assert.ok((team.left[0]?.counts?.stayedOut ?? 0) > 0);
 
-      assert.deepEqual(await toldOwn(w, "ann"), ["own_file_offered"]);
-      // Dee discarded it, and eve agreed to the file.
-      for (const who of ["bo", "cy", "dee", "eve"] as const)
-        assert.deepEqual([await ownOf(w, who), await toldOwn(w, who)], [[], []]);
+      for (const who of ALL) assert.deepEqual(await toldOwn(w, who), ["own_file_offered"]);
+      for (const who of ["bo", "cy", "dee"] as const) {
+        const items = JSON.stringify(await w.items(who, HELD_COPIES_PACKAGE));
+        for (const secret of [hold, taking, receipt, MINE, JSON.stringify("ann"), JSON.stringify("eve")])
+          assert.ok(!items.includes(secret), `an item tells ${secret}`);
+        assert.equal((await offeredTo(w, who)).hold, null);
+      }
 
-      const own = await read(value(await ownPartFor(w, "ann", await made(w, "ann"))).entries);
-      assert.deepEqual(own.copies.map(({ table, row }) => [table, row.item]).sort(), [
-        ["intake-inbox/content", receipt],
-        ["intake-inbox/item", receipt],
-      ]);
-      assert.deepEqual([...own.files], [[sha256(bytesOf(WORDS)), WORDS]]);
+      const hers = await had(w, "ann", await made(w, "ann"));
+      const theirs = await had(w, "bo", await made(w, "bo"));
+      for (const { copies, files } of [hers, theirs]) {
+        assert.deepEqual(copies.map(({ table }) => table).sort(), KNOCK);
+        assert.ok(copies.every(({ row }) => row.item === receipt));
+        assert.deepEqual([...files], [[sha256(bytesOf(WORDS)), WORDS]]);
+      }
+      // That the hold stood on the day it was cleared is for ann alone.
+      assert.ok(hers.copies.every(({ day }) => day !== null));
+      assert.ok(theirs.copies.every(({ day }) => day === null));
+      assert.deepEqual([theirs.about.dispute, theirs.left], [null, [{ is: "left", files: [], counts: null }]]);
     },
 
+  // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, and while a litigation hold stands a locked copy of them stays
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
-  "a member's file has a cleared knock only while they may see the hold, and what they were told stays as it was":
+  "one that a member removed goes the same way, its day last and untold until they may see the hold": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const tip = await given(w, "They keep two sets of books.\n", [TIPS]);
+    const hold = await heldByAnn(w);
+    const receipt = await discarded(w);
+    await w.done("dee", expungeItem, {
+      item: receipt,
+      ground: { ground: "confidential" },
+      reason: "It was given in confidence.",
+    });
+    await w.settle();
+    assert.equal((await w.done("cy", inboxItem, { item: receipt })).status, "expunged");
+    await expunged(w, [tip]);
+    await downloaded(w, hold);
+    for (const who of ALL) assert.deepEqual(await toldOwn(w, who), ["own_file_offered"]);
+
+    // Bo sees the tip too, which went after the knock. Cy doesn't, and their file says nothing of it.
+    const file = await made(w, "bo");
+    const days = async () => {
+      const { copies } = await had(w, "bo", file);
+      const knock = copies.map(({ table }) => KNOCK.includes(table));
+      assert.ok(knock.includes(false));
+      return { ofKnock: copies.filter((_, at) => knock[at]).map(({ day }) => day !== null), isLast: knock.at(-1) };
+    };
+    assert.deepEqual(await days(), { ofKnock: [false, false], isLast: true });
+    const under = value(await ownPartFor(w, "bo", file));
+    mine(w).add("bo");
+    await assert.rejects(read(under.entries), /what the member may see changed/);
+    assert.deepEqual(await days(), { ofKnock: [true, true], isLast: false });
+
+    const { copies, all } = await had(w, "cy", await made(w, "cy"));
+    assert.deepEqual(copies.map(({ table }) => table).sort(), KNOCK);
+    for (const secret of [tip.document, tip.source, tip.text.trim()])
+      assert.ok(!all.includes(secret), `cy's file tells ${secret}`);
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "who can't see the hold isn't told that whoever asked or agreed is gone, and its release still ends their file":
     async (state, env) => {
       const w = world(state, env);
-      const tip = await given(w, "They keep two sets of books.\n", [TIPS]);
+      const on = (name: string, over: Parameters<typeof member>[0]) => w.here.members.set(name, member(over));
+      const stands = async (who: Who) => (await offeredTo(w, who)).stands;
       const hold = await heldByAnn(w);
-      const receipt = await cleared(w);
-      await expunged(w, [tip]);
-      const { taking } = await downloaded(w, hold);
-
-      // Bo was told for the tip, and can't see the hold.
-      assert.equal((await offeredTo(w, "bo")).hold, null);
-      const file = await made(w, "bo");
-      const has = async () => {
-        const { all, left } = await read(value(await ownPartFor(w, "bo", file)).entries);
-        assert.equal(left[0]?.counts, null);
-        return [all.includes(tip.document), all.includes(receipt)];
-      };
-      assert.deepEqual(await has(), [true, false]);
-      mine(w).add("bo");
-      assert.deepEqual(await has(), [true, true]);
-      const under = value(await ownPartFor(w, "bo", file));
-      mine(w).delete("bo");
-      await assert.rejects(read(under.entries), /what the member may see changed/);
-      assert.deepEqual(await has(), [true, false]);
-
-      // Cy is told for the knock alone, by the download at which they may see the hold, and then may see it no more.
+      await cleared(w);
+      await downloaded(w, hold);
       mine(w).add("cy");
-      assert.deepEqual(await ownOf(w, "cy"), []);
-      value(await partFor(w, "ann", taking));
-      const offered = await offeredTo(w, "cy");
-      assert.equal(offered.hold, hold);
+
+      // Eve, who agreed, administers no more.
+      on("eve", {});
+      assert.deepEqual([await stands("cy"), await stands("dee")], ["suspended", "offered"]);
+      const file = await made(w, "dee");
+      // Ann, who asked, has left. Cy still sees the hold.
+      on("ann", { active: false });
+      assert.equal(await stands("dee"), "ready");
+      assert.equal((await had(w, "dee", file)).copies.length, 2);
+      // Where nobody can tell of its release, a file is over.
       mine(w).delete("cy");
-      assert.deepEqual(await offeredTo(w, "cy"), { ...offered, hold: null });
-      assert.deepEqual(await toldOwn(w, "cy"), ["own_file_offered"]);
-      const empty = await read(value(await ownPartFor(w, "cy", await made(w, "cy"))).entries);
-      assert.deepEqual(
-        [empty.copies, empty.files.size, empty.left],
-        [[], 0, [{ is: "left", files: [], counts: null }]],
-      );
-      for (const who of ["dee", "eve"] as const)
-        assert.deepEqual([await ownOf(w, who), await toldOwn(w, who)], [[], []]);
+      assert.equal(await stands("dee"), "over");
+      mine(w).add("cy");
+      const under = value(await ownPartFor(w, "dee", file));
+      await release(w, hold, "cy");
+      await assert.rejects(read(under.entries), /is over/);
+      assert.deepEqual([await stands("cy"), await stands("dee")], ["over", "over"]);
     },
 });

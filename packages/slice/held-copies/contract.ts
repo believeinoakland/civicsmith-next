@@ -24,7 +24,7 @@
 // | every administrator, seeing the hold or not | yes, and a To-do to agree, unless they asked | yes | yes |
 // | whoever asked | yes | yes | yes |
 // | any other member who may see the hold | no | yes | no |
-// | any other member | no | no, nor that there is a hold | no |
+// | any other member | no | no, nor that there is a hold, but for what the rule on a member's own file tells them | no |
 //
 // None of them is told, by any answer, how much there is, of what, whose or by whom it was removed, or whether anything
 // stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told. One
@@ -81,7 +81,7 @@
 // as if in a session of theirs: whether they may see something of what stayed out of the file because it tells of a source.
 // Each who may, and wasn't told with an earlier one, is told that a file was made and that they can hand it to the lawyer
 // themselves, and for which hold only where they may see that. Nobody is told twice, and nothing is looked at between two
-// downloads. Whoever can't is told nothing, and no answer, item, refusal or record tells anybody else
+// downloads. Whoever may see nothing of it is told nothing, and no answer, item, refusal or record tells anybody else
 // that they weren't, that somebody was, or that anything of a source was there. That a member was told, and what they did,
 // is kept for them alone, in a table that leaves the team in no copy.
 //
@@ -90,8 +90,8 @@
 // | `offered` | the download of the taking with which they were told | the member makes one; else `over`, once the taking isn't `open` any more |
 // | `waiting` | `makeMyLawyersFile`, with their password | 24 hours after that, when it is `ready` |
 // | `ready` | by itself | `over`, 7 days later. Meanwhile they can download it |
-// | `suspended` | any of the three above, while the taking lacks who asked for it or who agreed to it, as its own rule has it | that is so no more; else `over`, as the time runs on |
-// | `over` | the times above; the taking was stopped; its hold was released; a copy was put back | for good |
+// | `suspended` | any of the three above, for a member who may see the hold, while the taking lacks who asked for it or who agreed to it, as its own rule has it | that is so no more; else `over`, as the time runs on |
+// | `over` | the times above; the taking was stopped; its hold was released; a copy was put back; or the member can't see the hold, and no active member can any more | for good, but for the last |
 //
 // Of each step the member is told, as one may have been made in their name, and they can stop it (`stopMyLawyersFile`):
 // then it is `offered` again while the taking is `open`. Whoever placed the hold and the administrators aren't told of it,
@@ -105,8 +105,8 @@
 // | a document that a person gave, or that was made from one: the document with its file, its text and how it arrived | who could see the document last, and sees by a statement or an item that is kept who gave it or what it was made from | an arrival whose receipt is of a project that they don't see |
 // | what a stranger or the giver wrote with a document, and what shows it genuine | who could see the document last, and what it was made from | the same |
 // | a detail of a source, or the evidence of a consent | the members named to read it | of its evidence, what it cites that they may not see |
-// | an item of the inbox and what its sender gave, with the file | who sees the item | |
-// | a discarded knock that was cleared while the hold stood, with its file | who may see the hold | |
+// | an item of the inbox and what its sender gave, with the file | who sees the item | the next row |
+// | a discarded knock that was cleared, or that a member removed, while the hold stood, with its file | every member, as each could see it | one that went earlier on the day the hold was placed, which stayed under another hold |
 // | the link from a source to a person | the members named to read it | |
 // | anything else | nobody | |
 //
@@ -114,15 +114,25 @@
 // went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such a one, nor
 // how much: its last entry has no counts.
 //
-// A copy of a cleared knock stays only while a hold stands, so that to have one tells of the hold. Whoever may not see that
-// isn't told for such a one, and if they were told for something else, their file has nothing of it and nothing says so. In
-// the team's file it is counted among what stayed out.
+// Every member may so know that there is a legal dispute, for which a file was made, and nothing confidential of it. To one
+// who can't see the hold nothing here tells which dispute it is or what it is about; who placed the hold, when or why; who
+// asked for the file, why, and who agreed; how much is locked; or that anything stayed out which they may not see:
+//
+// | They read | Who may see the hold | Who can't |
+// |---|---|---|
+// | the item, and the file as it stands | which hold, and under its project | that it is for a legal dispute |
+// | `suspended` | while one of the two is lacking | never, as it would tell who the two were once somebody leaves: their file goes on, and a release of which any active member can tell ends it |
+// | what the dispute is about, in the file | where they may read it | `null` |
+// | the day a discarded knock went | yes | `null`, and such copies come last: that a copy was made tells that the hold stood then |
+//
+// What can't be kept from them: whoever remembers when a thing of theirs to see went can tell that a hold stood then, as
+// there is a copy of it. One who administers reads of the taking itself what its first rule gives them.
 //
 // What a member may see, of a source or of the hold, is asked anew each time. By a download of the taking it is settled who
 // is told; by each download of their own file, what is in that. One who was told and sees it no more keeps what they were
 // told, with the same acts and the same answers, and their file has what they see by then, which may be nothing. One who
 // comes to see more has that in their file, and if they weren't told yet they are with the next download of the taking.
-// Where it changes while their file is given, that breaks off.
+// Where it changes while their file is given, or whether they may see the hold, that breaks off.
 //
 // No column names who brought a thing in, and none holds a secret or its digest.
 
@@ -508,13 +518,13 @@ export type HeldAbout = {
     }
   | { readonly of: "member"; readonly made: { readonly by: string; readonly on: HeldDay } }
 );
-/** One locked copy: the day it was made; the table it was in, as `<owner>/<table>`; the row as it was; and the files
+/** One locked copy: the day it was made, `null` in the file of a member who isn't to know it (rule: a member's own file); the table it was in, as `<owner>/<table>`; the row as it was; and the files
  *  that went with it, each by its digest and a name to save it by. Under the name `files`, with an empty row, stand files
  *  that no row names which goes in, and a file whose row stands in the part before: so each file of a part is named by a
  *  copy of that part. */
 export type HeldCopy = {
   readonly is: "copy";
-  readonly day: HeldDay;
+  readonly day: HeldDay | null;
   readonly table: string;
   readonly row: { readonly [column: string]: string | number | bigint | Uint8Array | null };
   readonly files: readonly { readonly digest: string; readonly name: string }[];

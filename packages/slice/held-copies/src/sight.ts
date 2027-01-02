@@ -7,7 +7,7 @@ import { type LitigationHold, litigationHoldOf } from "@civicsmith/slice-litigat
 import type * as C from "../contract.ts";
 import { TAKING_ID } from "./declare.ts";
 import type { State } from "./state.ts";
-import { type Facts, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
+import { areBothThere, type Facts, type Held, mayStop, standsNow, takingsHeld } from "./states.ts";
 
 /** A hold as the call may see it, or `null`. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -41,9 +41,29 @@ export async function factsOf(state: State, held: Held): Promise<Facts> {
   const { stopped, isNewest } = held;
   return stopped !== null || !isNewest ? { askerSeesIt: false, isReleased: false } : factsAnew(state, held);
 }
-/** The same of one that is over too, beside which a member's own file may go on. */
+/** The same of one that is over too. */
 export const factsAnew = async (state: State, { asked, hold }: Held): Promise<Facts> =>
   factsIn(state.given.activeMember(asked.by) ? await state.given.holdFor(asked.by, hold) : null);
+
+/** What ends a member's own file, or holds it up, as its member may know it: whether the hold beside it was released, and
+ *  whether the taking lacks who asked for it or who agreed to it. */
+export type OwnFacts = { readonly isOver: boolean; readonly isLacking: boolean };
+/** The same as it is now. To a member who can't see the hold, that one of the two is lacking would tell who they were, as
+ *  somebody leaves: so nothing says it, and their file goes on. Of the release anybody who sees the hold then tells. Where
+ *  nobody does, nobody could say that it ended, and their file is over, as by a stop. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export async function ownFacts(state: State, ctx: CallContext, held: Held): Promise<OwnFacts> {
+  const facts = await factsAnew(state, held);
+  const seen = holdSeen(state, ctx, held.hold);
+  if (seen !== null)
+    return { isOver: seen.released !== null, isLacking: !facts.askerSeesIt || !areBothThere(state, held) };
+  if (facts.askerSeesIt) return { isOver: facts.isReleased, isLacking: false };
+  for (const member of state.given.activeMembers()) {
+    const hold = await state.given.holdFor(member, held.hold);
+    if (hold !== null) return { isOver: hold.released !== null, isLacking: false };
+  }
+  return { isOver: true, isLacking: false };
+}
 
 /** A taking as the call reads it. */
 export function shown(state: State, ctx: CallContext, held: Held, facts: Facts): C.Taking {
