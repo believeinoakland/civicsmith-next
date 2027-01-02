@@ -129,6 +129,16 @@ function noteHold(state: State, tx: Transaction, { ground }: ExpungeGround, by: 
   );
 }
 
+/** That no hold could be told, with the project that it was asked over, where the call may name that: a member's answer
+ *  whether it bears on a dispute goes by it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const unknown = ({ sight: { projects } }: CallContext, project: string | null) =>
+  refuse(
+    "hold_unknown",
+    project !== null && (projects === "all" || (projects as readonly string[]).includes(project))
+      ? { items: [project as Id<string>] }
+      : {},
+  );
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.expungeScriptWords>) {
@@ -149,7 +159,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
   const { project } = first.value;
   const over =
     project === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: project as Id<string> } as const);
-  return askHoldOf(state.given.store, { over, ground: ground.ground }, (hold) =>
+  const done = await askHoldOf(state.given.store, { over, ground: ground.ground }, (hold) =>
     state.transact(ctx, (tx) => {
       const named = judge();
       if (!named.ok) return named;
@@ -172,6 +182,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
       });
     }),
   );
+  return done.ok || done.code !== "hold_unknown" ? done : unknown(ctx, project);
 }
 
 /** Removes for good what an AI proposed from an instant on, since something that its run had read is expunged, with why

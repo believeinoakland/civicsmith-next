@@ -62,8 +62,13 @@ function isMadeIn(state: State, thing: string, { projects, every }: Place, proje
 }
 
 /** Whose alone something is, and the ids by which they may have said whether it bears on a dispute. `isNamed` is that
- *  one of these surely stands in the act by which they remove it. */
-type Own = { readonly member: Actor; readonly things: readonly string[]; readonly isNamed: boolean };
+ *  one of these surely stands in the act by which they remove it; `project`, the one of these that holds much else. */
+type Own = {
+  readonly member: Actor;
+  readonly things: readonly string[];
+  readonly isNamed: boolean;
+  readonly project: string | null;
+};
 /** Whose alone things are by the place where they were made: a matter that was its creator's alone ever since. */
 // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
 function ownByPlace(state: State, things: readonly string[], places: readonly Place[]): Own | null {
@@ -72,7 +77,7 @@ function ownByPlace(state: State, things: readonly string[], places: readonly Pl
   const member = state.given.aloneIn(project as Id<string>, things as readonly Id<string>[]);
   const isOwn =
     member !== null && things.every((thing, n) => isMadeIn(state, thing, places[n] as Place, project as Id<string>));
-  return isOwn ? { member, things: [...things, project], isNamed: false } : null;
+  return isOwn ? { member, things: [...things, project], isNamed: false, project } : null;
 }
 
 /** For how long what a member said is heard; and for how long where it names nothing of the thing, when it is of the act
@@ -81,7 +86,7 @@ const HEARD = 10 * 60_000;
 const HEARD_UNNAMED = 60_000;
 /** What becomes of a member's own thing, by what they were told and what they said of it. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function heard(state: State, { member, things, isNamed }: Own, isScheduled: boolean): LockJudged {
+function heard(state: State, { member, things, isNamed, project }: Own, isScheduled: boolean): LockJudged {
   const told = toldOf(state, member);
   if (told.length === 0) return "free";
   // Of one whose sentence is gone they can't be asked.
@@ -92,7 +97,11 @@ function heard(state: State, { member, things, isNamed }: Own, isScheduled: bool
     .rows(sql`SELECT thing, hold, bears, at FROM ${BEARS} WHERE member = ${member}`)
     .filter(within(HEARD))
     .filter(({ hold }) => told.some((one) => one.hold === hold));
-  const ofIt = said.filter(({ thing }) => things.includes(String(thing)));
+  // A project holds much else, so what was answered of it is of the act sent again right after, and of no later one.
+  const isSoon = within(HEARD_UNNAMED);
+  const ofIt = said.filter(
+    (one) => things.includes(String(one.thing)) && (String(one.thing) !== project || isSoon(one)),
+  );
   if (ofIt.some(({ bears }) => Number(bears) === 1)) return "locked";
   const isWhole = (some: typeof said) => told.every((one) => some.some(({ hold }) => hold === one.hold));
   if (isWhole(ofIt)) return "free";
@@ -112,7 +121,8 @@ export function judged(state: State, { over, about, own, ground }: LockAsked): L
     return tiedTo(state, holds, place).some(({ hold }) => isOpenTo(state, thing, place, hold));
   });
   if (isCovered) return "covered";
-  const whose = own === null ? ownByPlace(state, things, places) : { ...own, things: [own.thing], isNamed: true };
+  const whose =
+    own === null ? ownByPlace(state, things, places) : { ...own, things: [own.thing], isNamed: true, project: null };
   return whose === null ? "locked" : heard(state, whose, ground === null);
 }
 

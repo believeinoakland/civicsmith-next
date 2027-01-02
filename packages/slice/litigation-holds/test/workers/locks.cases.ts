@@ -137,6 +137,11 @@ export const Cases = casesObject({
     assert.equal(await judge(MINE), "locked");
     w.clock.advance(2 * MINUTES);
     assert.deepEqual([await of("note"), await judge(MINE)], ["free", "unknown"]);
+    // What they said of the project is of the act sent again at once, and not of the next thing in it.
+    await saysOf(w, "cy", [MINE], no);
+    assert.equal(await judge(MINE), "free");
+    w.clock.advance(2 * MINUTES);
+    assert.deepEqual([await of("note"), await judge(MINE)], ["free", "unknown"]);
     w.clock.advance(9 * MINUTES);
     assert.deepEqual(
       [await of("note"), await judge(MINE), await judge(MINE, { ground: null })],

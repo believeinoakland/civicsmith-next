@@ -1,7 +1,7 @@
 // Expunging what a guide says, a review of one, the reason for an act on one, or a proposal. The rows that say who
 // wrote, reviewed, acted or proposed, and when, stay.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, WouldRefuse } from "@civicsmith/kernel-ops";
+import type { CallContext, OffendingItems, WouldRefuse } from "@civicsmith/kernel-ops";
 import {
   type Actor,
   askHoldOf,
@@ -243,12 +243,12 @@ function noteHold(
  *  retired in the same commit, and what its kind was called goes with it. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export const expungeGuideWordsRun = (
+export async function expungeGuideWordsRun(
   state: GuidesState,
   ctx: CallContext,
   args: Args,
-): Promise<Outcome<WordsExpunged, Code>> =>
-  asked(state, ctx, args, (hold, going) =>
+): Promise<Outcome<WordsExpunged, Code, OffendingItems>> {
+  const done = await asked(state, ctx, args, (hold, going) =>
     state.act<WordsExpunged, Code>(ctx.caller, (tx) => {
       const refused = first(refusals(state, ctx, args, hold));
       if (refused !== null) return refuse(refused);
@@ -268,6 +268,18 @@ export const expungeGuideWordsRun = (
       }
       return accept({ expunged: true as const, remains: remaining(state, ctx, args.item) });
     }),
+  );
+  return done.ok || done.code !== "hold_unknown" ? done : unknown(ctx, projectOf(state, ctx, args.item));
+}
+/** That no hold could be told, with the project that it was asked over, where the call may name that: a member's answer
+ *  whether it bears on a dispute goes by it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const unknown = ({ sight: { projects } }: CallContext, project: string | null) =>
+  refuse(
+    "hold_unknown",
+    project !== null && (projects === "all" || (projects as readonly string[]).includes(project))
+      ? { items: [project as Id<string>] }
+      : {},
   );
 
 /** Removes for good what an AI proposed in one run from an instant on, and why each was set aside, but for what a member

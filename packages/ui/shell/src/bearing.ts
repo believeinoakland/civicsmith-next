@@ -38,11 +38,12 @@ export function idsIn(args: unknown): readonly string[] {
 }
 
 export const isAnswered = (bearing: Bearing): boolean => bearing.every(({ bears }) => bears !== null);
-/** Sends what the member answered of everything that the act names. */
-export const sayBearing = (program: Program, bearing: Bearing, args: unknown): Promise<Came> =>
+/** Sends what the member answered of everything in `named`: what the act names, and what its refusal said that a hold was
+ *  asked over, which an act on a part of something doesn't name. */
+export const sayBearing = (program: Program, bearing: Bearing, named: unknown): Promise<Came> =>
   program.send(
     SAYS,
-    { of: idsIn(args), holds: bearing.map(({ hold, bears }) => ({ hold, bears: bears === true })) },
+    { of: idsIn(named), holds: bearing.map(({ hold, bears }) => ({ hold, bears: bears === true })) },
     null,
   );
 

@@ -3,7 +3,11 @@ import type { Accepted, Refused } from "@civicsmith/kernel-grammar";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 
-export const refuse = <C extends string>(code: C): Refused<C> => ({ ok: false, code }) as Refused<C>;
+/** A refusal, with what its case can say beside the code. */
+export const refuse = <C extends string, D extends object = Record<never, never>>(
+  code: C,
+  detail: D = {} as D,
+): Refused<C, D> => ({ ok: false, code, ...detail }) as Refused<C, D>;
 
 /** Returns an outcome's value; a refusal where none can arise is a defect and throws. */
 export function must<T>(

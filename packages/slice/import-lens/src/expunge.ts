@@ -127,7 +127,7 @@ export async function expungeRun(
   const project = textOrNull<Id<string>>(first.value.row.project);
   // A project's own words are covered by a hold on that project, or on the whole team.
   const over = project === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle: project } as const);
-  return askHoldOf(state.given.store, { over, ground: args.ground.ground }, (hold) =>
+  const done = await askHoldOf(state.given.store, { over, ground: args.ground.ground }, (hold) =>
     state.transact(ctx, (tx): Done => {
       const again = judge();
       if (!again.ok) return again;
@@ -153,4 +153,15 @@ export async function expungeRun(
       return accept({ application });
     }),
   );
+  return done.ok || done.code !== "hold_unknown" ? done : unknown(ctx, project);
 }
+/** That no hold could be told, with the project that it was asked over, where the call may name that: a member's answer
+ *  whether it bears on a dispute goes by it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const unknown = ({ sight: { projects } }: CallContext, project: string | null) =>
+  refuse(
+    "hold_unknown",
+    project !== null && (projects === "all" || (projects as readonly string[]).includes(project))
+      ? { items: [project as Id<string>] }
+      : {},
+  );

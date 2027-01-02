@@ -12,6 +12,7 @@ import type { ScreenWord } from "./outside/screens.ts";
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const TAKING_SCREEN_WORDS = {
   "screen.hold.take": { en: "Locked copies for a lawyer" },
+  "screen.hold.take-a-request": { en: "The request for locked copies" },
   "screen.hold.take-agree": { en: "Agree to this, as an administrator" },
   "screen.hold.take-agreed": { en: "Agreed to" },
   "screen.hold.take-asked": { en: "Asked for" },
