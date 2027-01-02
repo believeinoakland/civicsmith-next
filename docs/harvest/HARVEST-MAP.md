@@ -2290,6 +2290,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1431** [Members of the team may know that there is a legal dispute, as long as nothing confidential shows](rulings/1431.md). 2 January 2027, Bob
 - **1432** [The stronger model answered 77 of 78 questions rightly; it is given one small question, and the search is mended](rulings/1432.md). 2 January 2027, a session (Arch #48)
 - **1433** [Where a part of a question stays open though the program has read on, the whole question goes to the stronger AI too](rulings/1433.md). 2 January 2027, Bob
+- **1435** [A PDF page with words laid over it says that it wasn't read whole, and the PDF worker is asked for every page that it could better](rulings/1435.md). 2 January 2027, a session, under Bob's delegation
 - **1437** [A stronger AI looks once more at what came from an AI's answer when a member takes it into a case or a letter](rulings/1437.md). 2 January 2027, Bob
 - **1438** [The search is counted once after its mend, question by question and without any AI](rulings/1438.md). 2 January 2027, Bob
 - **1439** [That a source named only in somebody's own words can still reach the lawyer's file is said beforehand, and whoever removes a text is asked each time whether it tells who a source is](rulings/1439.md). 2 January 2027, Bob
