@@ -913,18 +913,26 @@ export type CopyRefused = {
   readonly stands: readonly StillStands[];
 };
 
+/** A place flagged to be covered, as it is told: with its class and why; or its place alone, `class` `null` and no reason.
+ *  That says to look at it again before the document goes out: the assistant flagged it after it had read something kept
+ *  from the caller, and of what kind it is isn't told, since that alone could tell who somebody is. */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export type FlaggedPlace = Removal | (Pick<Removal, "place"> & { readonly class: null; readonly reason: "" });
+
 /** Takes a document, and answers the places flagged on it that no member has taken up or passed over, whether each was
  *  flagged by the assistant; its redactions, newest first; and why the redactor refused the caller's own last try to
- *  have a copy made here, `null` where it did not, whatever else that try ended in. A place that the assistant flagged
- *  is left out where something is kept from the caller that its run had read; its reason is empty where it gave none,
- *  and once something it had read is gone, and which of the two isn't told. Each place is told once, whoever flagged it
- *  too. Admitted to a member's session. */
+ *  have a copy made here, `null` where it did not, whatever else that try ended in. Of a place that the assistant flagged
+ *  a caller who holds contribute is told the place alone where something is kept from them that its run had read, until
+ *  they pass it over, and nobody else anything; nor is anybody of one of a run over what they don't see. Its reason is
+ *  empty where it gave none, and once something it had read is gone, and which of the two isn't told. Each place is told
+ *  once, whoever flagged it too, by a flag whose class is told where there is one. Admitted to a member's session. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const redactionsOf: Op<
   { readonly document: string },
   {
-    readonly candidates: readonly (Removal & { readonly candidate: number; readonly byAssistant: boolean })[];
+    readonly candidates: readonly (FlaggedPlace & { readonly candidate: number; readonly byAssistant: boolean })[];
     readonly redactions: readonly Redaction[];
     readonly refused: CopyRefused | null;
   },
@@ -933,7 +941,8 @@ export const redactionsOf: Op<
 > = redactionsOfImpl;
 
 /** Takes a flagged document and candidates a member looked at and will not redact, 1 to 1,000, and passes them over,
- *  whoever flagged the same places too; `passed` counts those that the member is told of. Admitted to a session of a
+ *  whoever flagged the same places too for the same class; a flag there of a class that the member wasn't shown stands for
+ *  whoever is told of it, and its place isn't told to this member again. `passed` counts those that the member is told of. Admitted to a session of a
  *  member who holds contribute. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 export const passOverCandidates: Op<

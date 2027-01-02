@@ -380,9 +380,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
 
   const catalog = createItemCatalog();
   const work = createWork(randomness);
-  /** How what runs had read stands to a call: everything seen, until a case says otherwise. */
-  const reads: { seen: RunReads["seen"] } = { seen: () => () => true };
-  value(registerRunReads(work, { seen: (of) => reads.seen(of) }));
+  /** How what runs had read stands to a call: everything seen, and what they are over by nobody,
+   *  until a case says otherwise. */
+  const reads: { seen: RunReads["seen"]; overSeen: NonNullable<RunReads["overSeen"]> } = {
+    seen: () => () => true,
+    overSeen: () => () => false,
+  };
+  value(registerRunReads(work, { seen: (of) => reads.seen(of), overSeen: (of) => reads.overSeen(of) }));
   const gathering = value(
     startGathering({
       ...holds(GATHERING_PACKAGE),

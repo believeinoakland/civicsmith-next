@@ -1,16 +1,21 @@
-// That the assistant flagged a place at all: told to whoever may see all that its run had read. To anybody else the place is
-// as one that nobody flagged, until a member deals with it. What runs had read is a stand-in's to say here.
+// That the assistant flagged a place at all: told to whoever may see all that its run had read. To anybody else who covers
+// the document and sees what the run was over, the place alone. To the rest it is as one that nobody flagged, until a
+// member deals with it. What runs had read, and were over, is a stand-in's to say here.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { flagForRedaction, limitedDocuments, passOverCandidates, type Removal, redactionsOf } from "../../contract.ts";
 import { actor, TIPS, type Who, world } from "./world.ts";
 
-const on = (page: number, reason: string): Removal => ({ place: { at: "page", page }, class: "other", reason });
+const on = (page: number, reason: string, kind: Removal["class"] = "other"): Removal => ({
+  place: { at: "page", page },
+  class: kind,
+  reason,
+});
 
 export const Cases = casesObject({
   // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
   // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
-  "a place the assistant flagged is as one never flagged to whoever something is kept from that its run had read":
+  "a place the assistant flagged is as one never flagged to whoever its run's reads are kept from, and what it was over":
     async (state, env) => {
       const w = await world(state, env);
       const document = await w.bring("ann", "The plan.", { limitedTo: [TIPS] });
@@ -57,4 +62,69 @@ export const Cases = casesObject({
       assert.deepEqual([await told("ann"), await told("bo")], [both.slice(1), [[4, "A name."]]]);
       assert.equal(await flag("assistant", on(0, "")), 0);
     },
+
+  // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "whoever covers a document is told the place alone of a flag kept from them, until they pass it over, and it stands for the rest":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.bring("ann", "The plan.");
+      w.reads.seen =
+        ({ caller }) =>
+        ({ by }) =>
+          caller === actor("ann") || by !== actor("assistant");
+      w.reads.overSeen = () => () => true;
+      const flag = async (who: Who, ...removals: readonly Removal[]) =>
+        (await w.done(who, flagForRedaction, { document, removals })).flagged;
+      const told = async (who: Who) =>
+        (await w.done(who, redactionsOf, { document })).candidates.map(
+          ({ candidate, class: kind, reason, byAssistant }) => [candidate, kind, reason, byAssistant],
+        );
+      const passOver = async (...candidates: readonly number[]) =>
+        (await w.done("bo", passOverCandidates, { document, candidates })).passed;
+
+      assert.equal(await flag("assistant", on(0, "She told it.", "confidential_source"), on(1, "Hers.", "contact")), 2);
+      const hers = [
+        [1, "confidential_source", "She told it.", true],
+        [2, "contact", "Hers.", true],
+      ];
+      const [first, second] = [1, 2].map((candidate) => [candidate, null, "", true]);
+      // Dee, who may cover nothing, is told of neither.
+      assert.deepEqual([await told("ann"), await told("bo"), await told("dee")], [hers, [first, second], []]);
+      w.reads.overSeen = () => () => false;
+      assert.deepEqual(await told("bo"), []);
+      w.reads.overSeen = () => () => true;
+
+      // Passed over, it is told him no more, and stops no run.
+      assert.equal(await passOver(1), 1);
+      assert.deepEqual([await told("ann"), await told("bo"), await passOver(1)], [hers, [second], 0]);
+      assert.equal(await flag("another_run", on(0, "A name.", "identity"), on(1, "A name.", "identity")), 2);
+      const others = [
+        [4, "identity", "A name.", true],
+        [5, "identity", "A name.", true],
+      ];
+      assert.deepEqual([await told("ann"), await told("bo")], [hers, others]);
+      // What he was shown there ends. What he wasn't stands for ann, and doesn't come up for him in its stead.
+      assert.equal(await passOver(4, 5), 2);
+      assert.deepEqual([await told("ann"), await told("bo")], [hers, []]);
+      assert.equal(w.keeps("candidate"), 6);
+    },
+
+  "that a member looked at a place alone is no reason that opening the document would tell": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "The plan.", { limitedTo: [TIPS] });
+    w.reads.seen =
+      ({ caller }) =>
+      () =>
+        caller === actor("ann");
+    w.reads.overSeen = () => () => true;
+    await w.done("assistant", flagForRedaction, { document, removals: [on(0, "She told it.")] });
+    const opens = async (who: Who) => {
+      const { items } = await w.done(who, limitedDocuments, { document, mine: false, after: null, limit: 9 });
+      return items.map(({ tells }) => tells.includes("reasons"));
+    };
+    assert.deepEqual([await opens("ann"), await opens("bo")], [[true], [false]]);
+    assert.equal((await w.done("bo", passOverCandidates, { document, candidates: [1] })).passed, 1);
+    assert.deepEqual([await opens("ann"), await opens("bo")], [[true], [false]]);
+  },
 });

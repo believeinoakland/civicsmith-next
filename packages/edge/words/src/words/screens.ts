@@ -3149,6 +3149,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.flag-needs-why": {
     en: "No explanation is shown for this place. Type why it is covered first, below, and press again.",
   },
+  "screen.document.flagged-again": { en: "Look at this place again before it goes out." },
   "screen.document.from-machine": { en: "first proposed by the assistant" },
   "screen.document.genuine-again": {
     en: "It is said again on the page of whoever gave the document. Where nobody has said yet who gave it, that comes first.",

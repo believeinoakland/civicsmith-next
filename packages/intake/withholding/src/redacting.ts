@@ -14,7 +14,13 @@ import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } 
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type Actor, askHoldOf, expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { askedToForget, type FreeWords, proposalsTold, type WordsForgetter } from "@civicsmith/kernel-work";
+import {
+  askedToForget,
+  type FreeWords,
+  keptByReads,
+  proposalsTold,
+  type WordsForgetter,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { mayOpen } from "./confiding.ts";
 import { removals as fits } from "./declare.ts";
@@ -39,7 +45,7 @@ const areReasons = (state: State, ctx: CallContext, document: string, removals: 
 /** A machine's flags alone may have no reason. */
 const isReasoned = ({ reason }: C.Removal): boolean => reason !== "";
 /** A place as it is compared with another: a passage by its canonical form, whatever name it is told by. */
-const placeOf = ({ place }: C.Removal): string =>
+const placeOf = ({ place }: Pick<C.Removal, "place">): string =>
   canonicalJson(
     (place.at === "extent"
       ? { ...place, extent: canonicalExtent(place.extent as unknown as Extent) }
@@ -105,7 +111,7 @@ export async function flagRun(
       return refuse("words_malformed");
     const held = candidatesOf(state, document);
     const isStanding = ({ state: stands, row }: Candidate): boolean =>
-      stands === "open" ? row.by_assistant === 0 || row.by_actor === ctx.caller : isMachine;
+      stands === "open" ? row.by_assistant === 0 || row.by_actor === ctx.caller : isMachine && stands !== LOOKED_AT;
     const stands = new Set(held.filter(isStanding).map((one) => placeOf(one.removal)));
     const last = held.at(-1)?.candidate ?? 0;
     const added = removals.filter((one) => {
@@ -128,19 +134,17 @@ const notInUse = (seen: Seen) =>
     ...(seen.heldFrom === null ? {} : { heldFor: seen.heldFrom }),
   });
 
-/** Ends all that stands flagged at some places of a document: what a member did with a place they did with each flag on
- *  it, one that they aren't told of too. */
-function endAt(
+/** Ends what stands flagged in a document and is meant, one that the member isn't told of too. */
+function end(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   document: string,
-  removals: readonly C.Removal[],
+  isMeant: (removal: C.Removal) => boolean,
   as: "passed" | "taken",
 ): void {
-  const places = new Set(removals.map(placeOf));
   for (const { candidate, removal } of candidatesOf(state, document))
-    if (places.has(placeOf(removal)))
+    if (isMeant(removal))
       runIn(
         tx,
         sql`UPDATE ${CANDIDATE} SET state = ${as}, ended_by = ${ctx.caller}, ended_at = ${state.instant()} WHERE document = ${document} AND candidate = ${candidate} AND state = 'open'`,
@@ -158,14 +162,11 @@ export async function passOverRun(
     if (refused !== null) return refuse(refused);
     if (!isSeen(state, ctx, document)) return refuse("document_unknown");
     const passed = flaggedTold(state, ctx, document).filter((one) => candidates.includes(one.candidate));
-    endAt(
-      state,
-      tx,
-      ctx,
-      document,
-      passed.map(({ removal }) => removal),
-      "passed",
-    );
+    // A flag there of a kind that the member wasn't shown may be for what they can't know of: it stands for who can.
+    const ofKind = (one: C.FlaggedPlace): string => JSON.stringify([one.class, placeOf(one)]);
+    const shown = new Set(passed.map(({ removal }) => ofKind(removal)));
+    end(state, tx, ctx, document, (removal) => shown.has(ofKind(removal)), "passed");
+    lookedAt(state, tx, ctx, document, new Set(passed.map(({ removal }) => placeOf(removal))));
     return accept({ passed: passed.length });
   });
 }
@@ -173,21 +174,70 @@ export async function passOverRun(
 // ---- a machine's own words for a flagged place ----
 
 export const FLAG_FREE_WORDS: FreeWords = Object.freeze({ whole: [], beside: ["reason"] });
-type Flagged = { readonly candidate: number; readonly byAssistant: boolean; readonly removal: C.Removal };
+/** The state of a row that says no more than that its member looked at a place where a flag is kept from them. */
+const LOOKED_AT = "looked_at";
+type Flagged = { readonly candidate: number; readonly byAssistant: boolean; readonly removal: C.FlaggedPlace };
+/** The place of a flag, and nothing of what it is flagged for. */
+const placeAlone = ({ place }: C.Removal): C.FlaggedPlace => ({ place, class: null, reason: "" });
+/** What makes of an open flag that the call isn't told of the place alone: for whoever may cover the document and sees what
+ *  the run was over, so that no detail is missed for what they may not see. `null` for any other. */
+// canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function placesAlone(state: State, ctx: CallContext): (one: Candidate) => Flagged | null {
+  const isKept = actRefused(state, ctx) === null ? keptByReads(state.given.work, ctx) : () => false;
+  return ({ state: stands, removal, candidate, row }) =>
+    stands === "open" && isKept(madeBy(row)) ? { candidate, byAssistant: true, removal: placeAlone(removal) } : null;
+}
+const madeBy = (row: Row) => ({
+  by: String(row.by_actor),
+  machine: row.by_assistant === 1,
+  at: String(row.at) as Instant,
+});
 /** The places that stand flagged, as the call is told of them: each once, by the first flag on it that is there for the
- *  call. */
+ *  call, or, where none is, by its place alone, until the member has looked at it. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function flaggedTold(state: State, ctx: CallContext, document: string): readonly Flagged[] {
   const told = proposalsTold(state.given.work, ctx, FLAG_FREE_WORDS);
-  const places = new Set<string>();
-  return candidatesOf(state, document).flatMap(({ state: stands, removal, candidate, row }) => {
-    if (stands !== "open") return [];
-    const byAssistant = row.by_assistant === 1;
-    const made = { by: String(row.by_actor), machine: byAssistant, at: String(row.at) as Instant };
-    const one = told(made, { proposal: removal as unknown as JsonValue });
-    if (one === null || places.has(placeOf(removal))) return [];
-    places.add(placeOf(removal));
-    return [{ candidate, byAssistant, removal: one.proposal as unknown as C.Removal }];
+  const alone = placesAlone(state, ctx);
+  const held = candidatesOf(state, document);
+  const whole = held.flatMap(({ state: stands, removal, candidate, row }): Flagged[] => {
+    const one = stands === "open" ? told(madeBy(row), { proposal: removal as unknown as JsonValue }) : null;
+    return one === null
+      ? []
+      : [{ candidate, byAssistant: row.by_assistant === 1, removal: one.proposal as unknown as C.Removal }];
+  });
+  const looked = lookedBy(ctx, held);
+  const kept = held.flatMap((one) => (looked.has(placeOf(one.removal)) ? [] : (alone(one) ?? [])));
+  const places = new Map<string, Flagged>();
+  for (const one of [...whole, ...kept]) if (!places.has(placeOf(one.removal))) places.set(placeOf(one.removal), one);
+  return [...places.values()].sort((a, b) => a.candidate - b.candidate);
+}
+/** The places at which the caller looked so. */
+const lookedBy = (ctx: CallContext, held: readonly Candidate[]): ReadonlySet<string> =>
+  new Set(
+    held.flatMap(({ state: stands, removal, row }) =>
+      stands === LOOKED_AT && row.by_actor === ctx.caller ? [placeOf(removal)] : [],
+    ),
+  );
+/** Keeps that the member looked at places where a flag still stands that is kept from them, for them alone: it ends
+ *  nothing, and stops no machine. */
+function lookedAt(state: State, tx: Transaction, ctx: CallContext, document: string, at: ReadonlySet<string>): void {
+  const alone = placesAlone(state, ctx);
+  const held = candidatesOf(state, document);
+  const before = lookedBy(ctx, held);
+  const left = new Map(
+    held.flatMap((one) => {
+      const [place, kept] = [placeOf(one.removal), alone(one)?.removal];
+      return kept !== undefined && at.has(place) && !before.has(place) ? [[place, kept] as const] : [];
+    }),
+  );
+  const last = held.at(-1)?.candidate ?? 0;
+  [...left.values()].forEach((place, n) => {
+    const now = state.instant();
+    runIn(
+      tx,
+      sql`INSERT INTO ${CANDIDATE} (document, candidate, removal, by_actor, by_assistant, at, state, ended_by, ended_at) VALUES (${document}, ${last + 1 + n}, ${JSON.stringify(place)}, ${ctx.caller}, 0, ${now}, ${LOOKED_AT}, ${ctx.caller}, ${now})`,
+    );
   });
 }
 
@@ -381,7 +431,9 @@ export async function redactRun(state: State, ctx: CallContext, sent: Redacting)
       tx,
       sql`INSERT INTO ${REDACTION} (redaction, n, document, state, removals, made, told, copy, bytes, media_type, by_actor, at) VALUES (${redaction}, ${nextNumber(tx, REDACTION.name)}, ${seen.document}, 'waiting', ${JSON.stringify(args.removals)}, ${copy.made}, ${told === null ? null : JSON.stringify(told)}, ${file.capture}, ${file.bytes}, ${mediaType}, ${ctx.caller}, ${state.instant()})`,
     );
-    endAt(state, tx, ctx, args.document, args.removals, "taken");
+    // What a member covers is covered whatever it was flagged for.
+    const places = new Set(args.removals.map(placeOf));
+    end(state, tx, ctx, args.document, (removal) => places.has(placeOf(removal)), "taken");
     return accept(redactionHeld(state, ctx, redaction));
   });
   if (done.ok) await armCapture(given.capturing);

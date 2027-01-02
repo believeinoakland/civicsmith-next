@@ -381,13 +381,13 @@ const sourcesOf = (state: State, document: Document): readonly Document[] =>
     came === "unpacked" && from !== null ? [from] : [],
   );
 /** Whether a reason stands with a place flagged on a document or with a redaction of it. One that an AI flagged and no
- *  member dealt with is none to a call that isn't told of it (`redactionsOf`). */
+ *  member dealt with is none to a call that isn't told of it, or of its place alone (`redactionsOf`). */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 function isMarked(state: State, ctx: CallContext, document: Document): boolean {
   const told = proposalsTold(state.given.work, ctx, { whole: [], beside: [] });
   const isTold = ({ by_actor, by_assistant, at, state: stands }: Row): boolean => {
     const made = { by: String(by_actor), machine: by_assistant === 1, at: String(at) as Instant };
-    return stands !== "open" || told(made, { proposal: null }) !== null;
+    return stands === "open" ? told(made, { proposal: null }) !== null : stands !== "looked_at";
   };
   return (
     state.rows(sql`SELECT * FROM ${CANDIDATE} WHERE document = ${document}`).some(isTold) ||

@@ -33,7 +33,9 @@
 //      none               -> open       `flagForRedaction`: none at a place that stands open by a member or this caller,
 //                                       nor, by a machine, at one that a member took or passed over
 //      open               -> taken      `redactDocument` removes that very place
-//      open               -> passed     `passOverCandidates`
+//      open               -> passed     `passOverCandidates`, of each kind that the member was shown at that place
+//      none               -> looked_at  the same, where a flag is left there whose kind is kept from the member: it says that
+//                                       they looked, to them alone, and stops nobody
 //      any                -> the same   a machine's reason goes (`forgetFlagWords`), and the place stays
 //      any                -> none       the document is expunged, or a passage goes from it
 //

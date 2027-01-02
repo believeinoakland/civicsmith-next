@@ -634,7 +634,8 @@ const CLASSES = [
   "other",
 ] as const;
 type Removal = Reads["redactions"]["candidates"][number];
-const isClass = (value: string): value is Removal["class"] => CLASSES.some((one) => one === value);
+type Kind = NonNullable<Removal["class"]>;
+const isClass = (value: string): value is Kind => CLASSES.some((one) => one === value);
 
 const coverPlace = ({ place }: Pick<Removal, "place"> | Cover): View => {
   switch (place.at) {
@@ -654,7 +655,8 @@ const coverRow = (
   key,
   mark: withIcon("withheld"),
   words: coverPlace({ place }),
-  beneath: said(codeWord("capture", kind)),
+  // Of one whose kind is kept from the reader it is said that it is to be looked at again, and nothing else.
+  beneath: said(kind === null ? "screen.document.flagged-again" : codeWord("capture", kind)),
   says: explained(reason),
 });
 
@@ -753,16 +755,15 @@ function covering(view: DocumentView): View {
 }
 
 /** Places somebody flagged, which a member takes into the copy or passes over. One of which no reason is shown they take
- *  for the reason they type themselves, since readers of the copy are told it. */
+ *  for the reason they type themselves, since readers of the copy are told it; and one whose kind isn't told them, as the
+ *  kind they choose too. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
-function flagged(
-  { memory, remember }: DocumentView,
-  document: string,
-  all: Reads["redactions"]["candidates"],
-): View | null {
+function flagged(view: DocumentView, document: string, all: Reads["redactions"]["candidates"]): View | null {
+  const { memory, remember } = view;
   if (all.length === 0) return null;
-  const takes = ({ place, class: kind, reason }: (typeof all)[number], { typed }: Given): void => {
-    const own = reason === "" ? typed(coverFields(memory).why).trim() : null;
+  const takes = ({ place, class: kind, reason }: (typeof all)[number], given: Given): void => {
+    if (kind === null) return takeCover(view, place as Cover["place"], given);
+    const own = reason === "" ? given.typed(coverFields(memory).why).trim() : null;
     if (own === "") return remember({ coverMissing: "screen.document.flag-needs-why" });
     remember({
       covers: [...memory.covers, { place: place as Cover["place"], class: kind, reason: own ?? reason }],
@@ -929,7 +930,7 @@ function covered(view: DocumentView, { document, capture, limitedTo }: HeldDocum
                 ? { missing: "screen.document.covers-needed" }
                 : {
                     document,
-                    removals: covers as readonly Pick<Removal, "place" | "class" | "reason">[],
+                    removals: covers as readonly (Pick<Removal, "place" | "reason"> & { readonly class: Kind })[],
                     copy: { made: "here" as const, stays: stays.map(({ key }) => key) },
                   },
             then: () => remember({ covers: [], stays: [] }),
