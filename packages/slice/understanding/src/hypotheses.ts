@@ -145,7 +145,9 @@ export function shown(look: Look, held: Held): C.Hypothesis {
     changedAt: (held.acts.at(-1) as ActHeld).at,
     fromSystem: taken?.isMachine === true ? { proposal: taken.proposal, taken: taken.uptake } : null,
     fromFinding:
-      held.finding !== null && findingSeen(look, held.finding, held.from) ? (held.finding as C.NoticedKey) : null,
+      held.finding !== null && findingSeen(look, held.finding, held.from, holderOf(held))
+        ? (held.finding as C.NoticedKey)
+        : null,
     keptTo: keptTo(state, held.project),
   };
 }

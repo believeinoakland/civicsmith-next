@@ -95,28 +95,12 @@ const LEFT_ON_GOALS: readonly Act["did"][] = ["goal_declared", "goal_closed", "l
 
 /** Reads on, newest first, before an instant, until there is as much as was asked or nothing more. No reader parts
  *  what is of one instant, so nothing lies between two of its answers. */
-function readOn<T extends { readonly at: Instant }>(
+async function readOn<T extends { readonly at: Instant }>(
   before: Instant | null,
   needed: number,
-  ask: (before: Instant | null, limit: number) => readonly T[],
-): readonly T[] {
+  ask: (before: Instant | null, limit: number) => Promise<readonly T[] | null>,
+): Promise<readonly T[] | null> {
   const found: T[] = [];
-  let from = before;
-  while (found.length < needed) {
-    const some = ask(from, Math.min(needed - found.length, UNDERSTANDING_PAGE_MAX));
-    const last = some.at(-1);
-    if (last === undefined) break;
-    found.push(...some);
-    from = last.at;
-  }
-  return found;
-}
-async function sourceOn(
-  before: Instant | null,
-  needed: number,
-  ask: (before: Instant | null, limit: number) => ReturnType<C.PursuitSource>,
-): Promise<readonly C.PursuitEntry[] | null> {
-  const found: C.PursuitEntry[] = [];
   let from = before;
   while (found.length < needed) {
     const some = await ask(from, Math.min(needed - found.length, UNDERSTANDING_PAGE_MAX));
@@ -178,14 +162,17 @@ export async function pursuitRun(state: State, ctx: CallContext, args: ArgsOf<"p
   ]
     .filter((act) => (before === null || compareInstants(act.at, before) < 0) && seesAct(state, ctx, act))
     .sort((a, b) => b.n - a.n);
-  const decided = readOn(before, needed, (from, most) =>
+  const decisions = await readOn(before, needed, (from, most) =>
     decisionsBy(state.given.understanding, ctx, projects, from, most),
-  ).map(({ at, by, project, did, finding }) => left({ at, by, project, what: FOUND[did], finding }, finding, by));
+  );
+  const decided = (decisions ?? []).map(({ at, by, project, did, finding }) =>
+    left({ at, by, project, what: FOUND[did], finding }, finding, by),
+  );
 
   const unread: string[] = [];
   const told: Left[] = [];
   for (const [name, source] of state.sources) {
-    const some = await sourceOn(before, needed, (from, most) =>
+    const some = await readOn<C.PursuitEntry>(before, needed, (from, most) =>
       source(ctx, { aspiration, projects, before: from, limit: most }),
     );
     if (some === null) unread.push(name);

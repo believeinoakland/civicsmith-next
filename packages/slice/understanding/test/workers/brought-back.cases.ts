@@ -93,7 +93,7 @@ export const Cases = casesObject({
         [null],
       );
       // canon:z0917b — Pursuit record
-      const pursued = decisionsBy(understandingOf(w), await w.as("bo"), [idOf(TIPS)], null, 50);
+      const pursued = await decisionsBy(understandingOf(w), await w.as("bo"), [idOf(TIPS)], null, 50);
       assert.deepEqual(
         pursued.map(({ did }) => did),
         ["deferred", "adopted"],

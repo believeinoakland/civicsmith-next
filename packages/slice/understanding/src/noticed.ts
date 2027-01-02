@@ -13,6 +13,7 @@ import {
   type Dated,
   type Found,
   type Instance,
+  type Late,
   lateAs,
   newestFirst,
   type Only,
@@ -58,7 +59,8 @@ export const joinedBy = (state: State, ctx: CallContext): readonly Id<string>[] 
   state.given.everyProject().filter((project) => positionRefused(state, ctx, project) === null);
 
 /** Whether something is noticed now, for this call. It is the only way to a finding by its key, and waits for its
- *  source: one noticed for a project is answered only to who takes part in it. */
+ *  source: one noticed for a project is answered only to who takes part in it. Why it isn't answered is told alike
+ *  whether or not its key is held, or whoever works a key out would learn that somebody did something with it. */
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export async function noticedNow(
   state: State,
@@ -66,11 +68,10 @@ export async function noticedNow(
   key: string,
 ): Promise<Outcome<Found, C.NoticedUnknown | C.NoticedUnread>> {
   const held = findingHeld(state, key);
-  if (held !== null) {
-    if (positionRefused(state, ctx, held.project) !== null) return refuse("noticed_unknown");
+  if (held !== null && positionRefused(state, ctx, held.project) === null) {
     const stands = await nowOf(state, ctx, held);
     if (stands.now === "noticed") return accept(stands.found);
-    return refuse(stands.now === "unread" ? "noticed_unread" : "noticed_unknown");
+    if (stands.now === "unread") return refuse("noticed_unread");
   }
   let isUnread = false;
   for (const project of [null, ...joinedBy(state, ctx)]) {
@@ -137,12 +138,15 @@ export function writeFinding(tx: Transaction, { key, source, check, version, pro
 }
 
 /** Whether the call may be told that something was held from a finding: one noticed for a project, only by who takes
- *  part in it; and only while it sees all of one of the instances that were there. */
+ *  part in it; of something overdue, only whoever held it, since its key can be worked out from the duty's id; and only
+ *  while it sees all of one of the instances that were there. */
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
-export function findingSeen(look: Look, key: string, rests: readonly NamedAs[]): boolean {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function findingSeen(look: Look, key: string, rests: readonly NamedAs[], by: Actor): boolean {
   const { ctx, state } = look;
   const held = findingHeld(state, key);
   if (held === null || positionRefused(state, ctx, held.project) !== null) return false;
+  if (held.source === "overdue_obligation" && by !== ctx.caller) return false;
   const instances = new Set(rests.map(({ role }) => role));
   return [...instances].some((one) => rests.every((rest) => rest.role !== one || look.sees(rest)));
 }
@@ -157,6 +161,11 @@ type Decided = {
   readonly did: C.NoticedDecision["did"];
   readonly question: string | null;
 };
+/** What a finding said as a decision was made, as it was kept; `null` once it is gone. */
+function keptOf(state: State, act: string): C.NoticedDecided["said"] {
+  const [row] = state.rows(sql`SELECT said FROM ${SAID} WHERE act = ${act}`);
+  return row === undefined ? null : (JSON.parse(String(row.said)) as C.NoticedDecided["said"]);
+}
 const decidedIn = (row: Row): Decided => ({
   act: actIn({ ...row, did: "decided" }),
   finding: String(row.finding),
@@ -191,7 +200,7 @@ class Decisions {
   readonly #ctx: CallContext;
   readonly #named = new Map<string, Named | null>();
   readonly #nows = new Map<string, Now>();
-  readonly #recorded = new Map<string, ReadonlySet<string>>();
+  readonly #recorded = new Map<string, readonly Late[]>();
   constructor(state: State, ctx: CallContext) {
     this.#state = state;
     this.#ctx = ctx;
@@ -211,20 +220,24 @@ class Decisions {
     return now;
   }
   /** What was recorded as overdue of a duty and told to the call then. */
-  async #told({ check, key }: Named): Promise<ReadonlySet<string>> {
+  async #told({ check, key }: Named): Promise<readonly Late[]> {
     const known = this.#recorded.get(key);
     if (known !== undefined) return known;
     const told = await toldOverdue(this.#state, this.#ctx, check);
     this.#recorded.set(key, told);
     return told;
   }
-  /** Whether the call may hear of a decision at all: of something overdue only whoever made it, was told of it as it came
-   *  overdue, or reads it as overdue now. Asked before a page is cut, or its length would tell of what was left out. */
+  /** Whether the call may hear of a decision at all: of something overdue only whoever made it, was told of one of the
+   *  occurrences decided on as it came overdue, or reads the duty as overdue now. Of one whose words are gone, no
+   *  occurrence is known, and any does. Asked before a page is cut, or its length would tell of what was left out. */
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   async tells({ act, finding }: Decided): Promise<boolean> {
     const named = this.named(finding);
     if (act.by === this.#ctx.caller || named?.source !== "overdue_obligation") return true;
-    return (await this.#told(named)).size > 0 || (await this.now(named)).now === "noticed";
+    const told = await this.#told(named);
+    const said = told.length === 0 ? null : keptOf(this.#state, act.act);
+    const isTold = told.some((one) => said === null || said.instances.some(({ subject }) => subject === one.subject));
+    return isTold || (await this.now(named)).now === "noticed";
   }
   /** Whether it is the last that the call may hear of from its side on that finding: one made after it, and kept from the
    *  call, isn't told by this either. */
@@ -239,7 +252,7 @@ class Decisions {
     if (act.by === this.#ctx.caller || named.source !== "overdue_obligation") return null;
     const now = await this.now(named);
     const instances = now.now === "noticed" ? now.found.instances : [];
-    return new Set([...(await this.#told(named)), ...instances.map(lateAs)]);
+    return new Set([...(await this.#told(named)), ...instances].map(lateAs));
   }
 }
 /** Whether the check has now an instance that it didn't have for the member who decided, or one that its source found
@@ -412,11 +425,10 @@ export async function readNoticedRun(state: State, ctx: CallContext, args: ArgsO
 // canon:m3nb22 — A count is a disclosure
 function saidOf(look: Look, { act }: Decided, now: Now, late: ReadonlySet<string> | null): C.NoticedDecided["said"] {
   const { state } = look;
-  const [row] = state.rows(sql`SELECT said FROM ${SAID} WHERE act = ${act.act}`);
-  if (row === undefined) return null;
+  const said = keptOf(state, act.act);
+  if (said === null) return null;
   const rests = namedBy(state, NAMED, act.act);
   if (look.withholdsNoticed(act.at, rests) || !rests.every((one) => look.sees(one))) return null;
-  const said = JSON.parse(String(row.said)) as NonNullable<C.NoticedDecided["said"]>;
   if (late !== null && !said.instances.every((one) => late.has(lateAs(one)))) return null;
   const isKept = now.now === "unread" || (now.now === "no_longer" && now.isClosed);
   return said.falseAlarms !== null && isKept ? null : said;
@@ -495,24 +507,26 @@ export const adoptedInto: typeof C.adoptedInto = async (handle, ctx, asked, afte
 /** What projects decided of what was noticed, for the record of a pursuit. */
 // canon:z0917b — Pursuit record
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export const decisionsBy: typeof C.decisionsBy = (handle, ctx, projects, before, limit) => {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const decisionsBy: typeof C.decisionsBy = async (handle, ctx, projects, before, limit) => {
   const state = State.of(handle);
+  const decisions = new Decisions(state, ctx);
   const { projects: sight } = ctx.sight;
   const read = [...new Set(projects)].filter((one) => sight === "all" || sight.includes(one));
   const until = before === null ? null : instantAt(Date.parse(before), "millisecond");
   const most = limitOf(limit, UNDERSTANDING_PAGE_MAX);
-  const all = read
-    .flatMap((project) => {
-      const own: Decided[] = [];
-      for (const one of decisionsOf(state, project, null)) {
-        if (one.did === "asked" || one.did === "reopened" || (until !== null && one.act.at >= until)) continue;
-        // Those of the instant the page ends with come too, so that none of them is parted from the rest.
-        if (own.length >= most && own.at(-1)?.act.at !== one.act.at) break;
-        own.push(one);
-      }
-      return own;
-    })
-    .sort((a, b) => (a.act.at === b.act.at ? b.act.n - a.act.n : a.act.at > b.act.at ? -1 : 1));
+  const all: Decided[] = [];
+  for (const project of read) {
+    const own: Decided[] = [];
+    for (const one of decisionsOf(state, project, null)) {
+      if (one.did === "asked" || one.did === "reopened" || (until !== null && one.act.at >= until)) continue;
+      // Those of the instant the page ends with come too, so that none of them is parted from the rest.
+      if (own.length >= most && own.at(-1)?.act.at !== one.act.at) break;
+      if (await decisions.tells(one)) own.push(one);
+    }
+    all.push(...own);
+  }
+  all.sort((a, b) => (a.act.at === b.act.at ? b.act.n - a.act.n : a.act.at > b.act.at ? -1 : 1));
   const end = all[most - 1]?.act.at;
   return all
     .filter(({ act }, i) => i < most || act.at === end)

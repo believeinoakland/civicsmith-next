@@ -4,13 +4,22 @@ import assert from "node:assert/strict";
 import { declareObligation, matchOccurrence, obligationOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, HOUR, START, type Who, type World } from "@civicsmith/world";
+import { at, DUES, HOUR, START, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
-import { decideNoticed, noticedDecisions, noticedFindings } from "../../contract.ts";
-import { instance, noticing, row, said, world } from "./world.ts";
+import {
+  decideNoticed,
+  decisionsBy,
+  holdHypothesis,
+  noticedDecisions,
+  noticedFindings,
+  readHypothesis,
+  readNoticed,
+} from "../../contract.ts";
+import { idOf, instance, noticing, row, said, stated, understandingOf, world } from "./world.ts";
 
 const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
 const clerkOf = (w: World) => entity(w, "office", "Office of the Port Clerk");
@@ -142,4 +151,33 @@ export const Cases = casesObject({
     // The first instant after the fifth, in Los Angeles.
     assert.deepEqual(await told("cy"), [["noticed", "2026-01-06T08:00:00Z"]]);
   },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "neither a pursuit, a hypothesis nor a refusal tells by a finding's key, which can be worked out, that a duty was overdue":
+    async (state, env) => {
+      const w = world(state, env);
+      const source = noticing(w);
+      const duty = await owed(w, await clerkOf(w));
+      const { finding } = await found(w, "ann", duty);
+      const reason = said("After the audit.");
+      await w.done("ann", decideNoticed, { finding, project: TIPS, decide: "deferred", reason });
+      const question = await opened(w, "Who keeps the ledger?");
+      const from = { question, project: null, fromFinding: finding };
+      const { hypothesis } = (await w.done("ann", holdHypothesis, { ...stated(), ...from })).hypothesis;
+      // Before any change is recorded, so that nobody but Ann ever read it overdue.
+      const changes = { due: { basis: "window", date: day("2027-06-01") } };
+      await w.done("ann", reviseObligation, { obligation: duty, changes, reason: "It was read again." });
+
+      const pursued = async (who: Who) =>
+        (await decisionsBy(understandingOf(w), await w.as(who), [idOf(TIPS)], null, 50)).map(({ did }) => did);
+      assert.deepEqual([await pursued("ann"), await pursued("bo")], [["deferred"], []]);
+      const fromFor = async (who: Who) =>
+        (await w.done(who, readHypothesis, { hypothesis, after: null, limit: 50 })).hypothesis.fromFinding;
+      assert.deepEqual([await fromFor("ann"), await fromFor("bo")], [finding, null]);
+      // With another source silent, a key that is held is refused as one that isn't.
+      source.silent = true;
+      const refused = (key: string) =>
+        w.refused("bo", readNoticed, { finding: key, project: null, after: null, limit: 50 });
+      assert.deepEqual([await refused(finding), await refused("none")], ["noticed_unread", "noticed_unread"]);
+    },
 });
