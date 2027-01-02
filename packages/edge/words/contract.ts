@@ -39,6 +39,7 @@ import {
   withWords as withWordsImpl,
 } from "./src/list.ts";
 import { recipeWords as recipeWordsImpl } from "./src/recipe-words.ts";
+import { removesForGood as removesForGoodImpl } from "./src/removes.ts";
 import { findWord as findWordImpl, say as sayImpl, words as wordsImpl } from "./src/say.ts";
 import type { VOCABULARIES } from "./src/words/codes/index.ts";
 import type { MARKS } from "./src/words/marks.ts";
@@ -197,6 +198,11 @@ export type ActWords = { readonly label: WordKey; readonly does: WordKey };
  *  (rule: what a page is sent). */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const actWords: (op: Pick<OpDescription, "name">) => ActWords | null = actWordsImpl;
+
+/** Takes an op's description, and returns whether it removes something for good, and may leave a locked copy of it: then a
+ *  screen asks whoever takes it whether that tells who a source is, whether or not a litigation hold stands. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const removesForGood: (op: Pick<OpDescription, "name">) => boolean = removesForGoodImpl;
 
 /** A kind of item's words: the kind's name, and the key of each code its items say, `null` for one with no words. The
  *  values an item gives with a code fill the sentence (`say`). */

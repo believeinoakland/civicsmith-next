@@ -1166,7 +1166,7 @@ export const ACTS = {
   record_step_look: ["Record that you looked", "It is recorded as your own search for this step."],
   refer_step: ["Use this step for another question", "What it finds counts there too."],
   remind_me_of_step: ["Remind me", "Only you are told."],
-  remove_step_cost: ["Take off this cost", "It stays in the step's history."],
+  remove_step_cost: ["Take off this cost", "Its amount stays in the step's history, and what it was for is removed."],
   reword_step: ["Reword", "The earlier words stay in its history."],
   set_step_aside: ["Set this step aside", "It is not done. What it found stays."],
   set_step_day: ["Set its day", "Only the member doing it is told when it is past."],
@@ -2066,7 +2066,7 @@ export const WARNED_ACTS = {
   ],
   delete_step: [
     "Delete this step here",
-    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it. If a team has to keep things for a legal dispute, a locked copy may stay until that is over. Nobody can open it in Civicsmith, but a lawyer may be given it to read. This is said at every such deletion, whether or not there is such a dispute.",
+    "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
   ],
   expunge_from_step: ["Remove these words for good", "They are removed wherever they stand. This can never be undone."],
   expunge_step_proposal: [

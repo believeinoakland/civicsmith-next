@@ -50,7 +50,7 @@ export const TAKING_SCREEN_WORDS = {
   },
   "screen.hold.take-mac": { en: FINGERPRINT_ON_MAC },
   "screen.hold.take-may-leave": {
-    en: "The file may leave out a source's own records, and things that a person gave your team. But a source whom somebody only named in their own words, as in a note, isn't found, and may be named in the file. Nobody is told of that. A member who may see something that stayed out can be told that a file was made for a legal dispute, and not which dispute unless they can see the hold. Nobody chooses what goes in, and nobody here is shown it.",
+    en: "The file may leave out a source's own records, and things that a person gave your team. A thing goes in only if whoever removed it said that it doesn't tell who a source is. They may have been wrong, so a source may still be named in the file. What nobody answered for stays out, as what Civicsmith cleared by itself, and so does what may have been made from something that stayed out. The file says how many things stayed out. Some of those nobody can look at any more, and no member can hand them over. A member who may see something that stayed out can be told that a file was made for a legal dispute, and not which dispute unless they can see the hold. Nobody chooses among them for this file, and nobody here is shown it.",
     protected: true,
   },
   "screen.hold.take-none": { en: "Nobody has asked for the locked copies of this hold." },

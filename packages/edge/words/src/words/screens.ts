@@ -9920,9 +9920,19 @@ const INSIDE_SCREEN_WORDS = {
   "screen.shell.bears-needed": { en: "Answer yes or no to each of these first." },
   "screen.shell.bears-no": { en: "No" },
   "screen.shell.bears-yes": { en: "Yes" },
+  "screen.shell.call-sources": { en: "Call them by another name in your notes." },
   "screen.shell.no-explanation": { en: "No explanation is shown." },
   "screen.shell.open-assistant": { en: "Open the assistant" },
   "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
+  "screen.shell.tells": { en: "Does this tell who a source is?", protected: true },
+  "screen.shell.tells-needed": { en: "Say first whether this tells who a source is." },
+  "screen.shell.tells-no": { en: "No" },
+  "screen.shell.tells-unknown": { en: "I don't know" },
+  "screen.shell.tells-why": {
+    en: "If you remove several things, answer for all of them together. You are asked this at every removal, whether or not your team has to keep things for a legal dispute. If a locked copy stays, your team's file for a lawyer can have it only if you say “No”. Otherwise that file says only how many things were held back, and it may be that nobody can look at this one any more. No screen shows your answer.",
+    protected: true,
+  },
+  "screen.shell.tells-yes": { en: "Yes" },
   "screen.queue.a-calculation": { en: "a calculation" },
   "screen.queue.a-case": { en: "a case" },
   "screen.queue.a-contradiction": { en: "a contradiction" },
@@ -12686,7 +12696,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.delete-host": { en: "The hosting provider may be able to restore the files for a time." },
   "screen.docket.delete-locked": {
-    en: "If a team has to keep things for a legal dispute, a locked copy may stay until that is over. Nobody can open it in Civicsmith, but a lawyer may be given it to read. This is said at every such deletion, whether or not there is such a dispute.",
+    en: "If a team has to keep things for a legal dispute, a locked copy of what is removed on the document's own page may stay until that is over. Nobody can open it in Civicsmith, but a lawyer may be given it to read. This is said at every such deletion, whether or not there is such a dispute.",
   },
   "screen.docket.delete-means": {
     en: "Takes one document out of a published edition for good, with a public note of what was done and why.",
