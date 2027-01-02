@@ -56,18 +56,15 @@ function valueOf(words: string): number {
   }
   return all + part;
 }
+type Found = { readonly [name: string]: string | undefined };
+/** What a pattern found of an amount, in hundredths, so that no fraction makes two of one amount. */
+function hundredthsOf({ figure, words, scale, part = "0", cents = "0" }: Found): number {
+  const whole = valueOf(figure ?? words ?? "0") * (scale === undefined ? 1 : valueOf(scale));
+  return Math.round(whole * 100) + (part === "no" ? 0 : Number(part)) + valueOf(cents);
+}
 /** The different amounts that some patterns find in a line. */
 const amountsBy = (patterns: readonly RegExp[], line: string): ReadonlySet<number> =>
-  new Set(
-    patterns.flatMap((pattern) =>
-      [...line.matchAll(pattern)].map(({ groups = {} }) => {
-        const { figure, words, scale, part = "0", cents = "0" } = groups;
-        const whole = valueOf(figure ?? words ?? "0") * (scale === undefined ? 1 : valueOf(scale));
-        // In hundredths, so that no fraction makes two of one amount.
-        return Math.round(whole * 100) + (part === "no" ? 0 : Number(part)) + valueOf(cents);
-      }),
-    ),
-  );
+  new Set(patterns.flatMap((pattern) => [...line.matchAll(pattern)].map(({ groups = {} }) => hundredthsOf(groups))));
 
 /** The different amounts that a line says are money, each by its value in hundredths, however it is written. */
 export const moneyIn = (line: string): ReadonlySet<number> => amountsBy(SAID_AS_MONEY, line);
@@ -79,20 +76,35 @@ export const hasTwo = (line: string): boolean =>
   [MONEY, PERCENT].some((patterns) => amountsBy(patterns, line).size > 1) ||
   [...line.matchAll(TWICE)].some(({ groups: { words = "", figure = "" } = {} }) => valueOf(words) !== valueOf(figure));
 
-const IN_FIGURES_OR_WORDS = new RegExp(`\\d[\\d,]*(?:\\.\\d+)?|${WORD}`, "gi");
-const DENIES = /\b(?:not|no|never|nor|neither|without|denied|rejected|refused|failed|\w+n['’]t)\b/i;
-/** What a line gives in figures and days, whatever way it is written, or `null` where it has no amount and no day, or a day that isn't
- *  read. Every other number counts as it stands, and so does whether the line denies something. */
+/** A mark that stands for a day or an amount already, or a number. */
+const MARKED = new RegExp(`<[^<>]*>|(?<figure>${FIGURE})|(?<words>${WORDS})`, "gi");
+/** A line with each day and each number that it gives in one way of writing, and all else as it stands; `null` where it gives none, or
+ *  has a day that isn't read. */
 function givenIn(line: string): string | null {
-  const days = daysIn(line);
-  const amounts = [MONEY, PERCENT].map((patterns) => [...amountsBy(patterns, line)].sort((a, b) => a - b));
-  if (hasUnreadDay(line) || days.length + amounts.flat().length === 0) return null;
-  const undated = days.reduceRight((left, { from, to }) => `${left.slice(0, from)}|${left.slice(to)}`, line);
-  const rest = [...MONEY, ...PERCENT].reduce((left, pattern) => left.replace(pattern, "|"), undated);
-  const others = rest.match(IN_FIGURES_OR_WORDS)?.map((one) => one.toLowerCase()) ?? [];
-  return JSON.stringify([[...new Set(days.map(({ day }) => day))].sort(), amounts, others.sort(), DENIES.test(line)]);
+  if (hasUnreadDay(line) || /[<>]/.test(line)) return null;
+  const dated = daysIn(line).reduceRight(
+    (left, { day, from, to }) => `${left.slice(0, from)}<${day}>${left.slice(to)}`,
+    line,
+  );
+  const marks = (patterns: readonly RegExp[], unit: string, text: string): string =>
+    patterns.reduce((left, one) => left.replace(one, (...found) => `<${unit}${hundredthsOf(found.at(-1))}>`), text);
+  const counted = marks(PERCENT, "%", marks(SAID_AS_MONEY, "$", dated)).replace(MARKED, (own: string, ...found) => {
+    const { figure, words } = found.at(-1) as Found;
+    if (figure === undefined && words === undefined) return own;
+    // A comma between two numbers of a list makes no one number of them.
+    return figure?.includes(",") && !/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(figure) ? own : `<${valueOf(words ?? own)}>`;
+  });
+  if (!/<[^<>]*>/.test(counted)) return null;
+  // One number in words, and in figures behind them.
+  const once = counted.replace(/(<[^<>]*>) ?\(\1\)/g, "$1");
+  return once
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;:]$/, "")
+    .toLowerCase();
 }
-/** Whether two lines are proved to give the same amounts and days, so that they can't differ by them. */
+/** Whether two lines are proved to give the same: they have the same days and numbers in the same places, however these are written,
+ *  and the same words around them. Any other word may be what they differ by, as another unit, another person or "not". */
 // canon:kpwtmx — The program does all that code can do, and an AI is asked only to read, judge and word
 export const isSameInFigures = (one: string, other: string): boolean =>
   givenIn(one) !== null && givenIn(one) === givenIn(other);

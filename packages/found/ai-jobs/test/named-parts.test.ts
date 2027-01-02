@@ -51,7 +51,11 @@ test("the program works out how far an answer goes, by its parts, and a heading 
 
 // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
 test("a line that only differs is never dropped, and two that give the same figures don't differ by them", () => {
-  const [low, same, high] = ["The fence cost $900.", "For the fence $900 was paid.", "The fence cost $950."];
+  const [low, same, high] = [
+    "The fence cost $900.",
+    "The fence cost nine hundred dollars ($900).",
+    "The fence cost $950.",
+  ];
   const differing = (lines: readonly string[], differ: unknown) => {
     const papers = lines.map((line, n) => paper(String(n), line));
     const { sent, result } = came(papers, { ...reply("all", ["P1.1"]), differ });
@@ -61,7 +65,16 @@ test("a line that only differs is never dropped, and two that give the same figu
   assert.deepEqual(differing([low, high], [["P1.1", "P2.1"]]), both);
   assert.deepEqual(differing([low, high], ["P1.1", "P2.1"]), both);
   assert.deepEqual(differing([low, same], [["P1.1", "P2.1"]]), [1, [0, 1], []]);
-  assert.deepEqual(differing([low, "A bill of $900 was rejected."], [["P1.1", "P2.1"]]), both);
+  // What two lines with the same figures may clash by: a unit, a scale, a person, "not", and which figure stands where.
+  for (const [one, other] of [
+    ["The fee is $900 a month.", "The fee is $900 a year."],
+    ["Bly holds 4.5 million gallons.", "Bly holds 4.5 thousand gallons."],
+    ["Bly pays $900.", "Osk pays $900."],
+    ["Bly owes $900.", "Bly doesn't owe $900."],
+    ["Bly owes $900.", "Bly owes -$900."],
+    ["Bly pays $900 and Osk $950.", "Bly pays $950 and Osk $900."],
+  ] as const)
+    assert.deepEqual(differing([one, other], [["P1.1", "P2.1"]]), both, other);
   assert.deepEqual(differing([low, same, high], [["P1.1", "P2.1", "P3.1"]]), [
     1,
     [0, 1, 2],
