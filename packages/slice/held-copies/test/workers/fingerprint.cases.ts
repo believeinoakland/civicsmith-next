@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINE, value } from "@civicsmith/world";
-import { agreeToLockedCopies, askForLockedCopies, gaveWhole, openTakings } from "../../contract.ts";
+import { agreeToLockedCopies, askForLockedCopies, gaveWhole, openTakings, stopLockedCopies } from "../../contract.ts";
 import { heldCopiesOf, lockOf, partFor, placed, world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -30,15 +30,23 @@ export const Cases = casesObject({
         ["fingerprint_malformed", "download_unknown"],
       );
       assert.deepEqual([keep(second.download, one), keep(second.download, other)], ["kept", "fingerprint_kept"]);
-      for (const who of ["ann", "eve"] as const) {
+      // Eve can't see the hold, and isn't told which part it was: by that she could tell how much is locked.
+      for (const [who, part] of [
+        ["ann", 1],
+        ["eve", null],
+      ] as const) {
         const [seen] = (await w.done(who, openTakings, {})).takings;
         assert.deepEqual(
-          seen?.downloads.map(({ by, part, fingerprint }) => [by, part, fingerprint]),
+          seen?.downloads.map((each) => [each.by, each.part, each.fingerprint]),
           [
-            ["ann", 1, null],
-            ["ann", 1, one],
+            ["ann", part, null],
+            ["ann", part, one],
           ],
         );
       }
+
+      // Stopped once the last page was made and before its bytes went: the file has no fingerprint, and isn't ended.
+      await w.done("eve", stopLockedCopies, { taking });
+      assert.equal(keep(first.download, other), "taking_over");
     },
 });

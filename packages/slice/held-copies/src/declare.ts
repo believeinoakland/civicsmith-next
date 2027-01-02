@@ -5,7 +5,7 @@ import { type AuthoredNature, declareOp, type LookNature, type Op, type Rung } f
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { must, parser, text } from "./values.ts";
+import { ground, must, parser, text } from "./values.ts";
 
 export const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-held-copies");
@@ -38,13 +38,14 @@ const act = <A, T extends JsonValue, K extends string>(
   parse: Parser<A>,
   rung: Rung,
   asksPassword?: true,
+  neverUndone = false,
 ): Op<A, T, K, AuthoredNature> =>
   must(
     declareOp<A, "one", T, K, AuthoredNature>({
       ...base,
       name,
       nature: "authored",
-      weight: { rung, neverUndone: false, effectOutside: false },
+      weight: { rung, neverUndone, effectOutside: false },
       asksPassword,
       parse: parse as unknown as (input: unknown) => Outcome<A, K>,
     }),
@@ -61,6 +62,7 @@ const look = <A, T extends JsonValue, K extends string>(name: string, parse: Par
     `the op ${name}`,
   );
 
+const aPart = (value: unknown): boolean => Number.isSafeInteger(value) && Number(value) >= 1;
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   ask: parser<ArgsOf<typeof C.askForLockedCopies>>({ hold: text, reason: text }),
@@ -70,8 +72,12 @@ export const PARSE = {
   open: parser<ArgsOf<typeof C.openTakings>>({}),
   file: parser<{ readonly taking: string; readonly part: number }>({
     taking: text,
-    part: (value) => Number.isSafeInteger(value) && Number(value) >= 1,
+    part: aPart,
   }),
+  make: parser<ArgsOf<typeof C.makeMyLawyersFile>>({ file: text, lock: text }),
+  stopOwn: parser<ArgsOf<typeof C.stopMyLawyersFile>>({ file: text }),
+  ownPart: parser<{ readonly file: string; readonly part: number }>({ file: text, part: aPart }),
+  expunge: parser<ArgsOf<typeof C.expungeFromTaking>>({ taking: text, ground }),
 };
 
 export const askForLockedCopies: typeof C.askForLockedCopies = act("ask_for_locked_copies", PARSE.ask, "reasoned");
@@ -85,3 +91,14 @@ export const agreeToLockedCopies: typeof C.agreeToLockedCopies = act(
 export const stopLockedCopies: typeof C.stopLockedCopies = act("stop_locked_copies", PARSE.stop, "reversible");
 export const takingsOf: typeof C.takingsOf = look("locked_copies_taken", PARSE.takings);
 export const openTakings: typeof C.openTakings = look("locked_copies_under_way", PARSE.open);
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const makeMyLawyersFile: typeof C.makeMyLawyersFile = act("make_my_lawyers_file", PARSE.make, "terminal", true);
+export const stopMyLawyersFile: typeof C.stopMyLawyersFile = act("stop_my_lawyers_file", PARSE.stopOwn, "reversible");
+export const myLawyersFiles: typeof C.myLawyersFiles = look("my_lawyers_files", PARSE.open);
+export const expungeFromTaking: typeof C.expungeFromTaking = act(
+  "expunge_from_taking",
+  PARSE.expunge,
+  "terminal",
+  true,
+  true,
+);

@@ -23,8 +23,8 @@ const DAY = 24 * HOUR;
 const ASKED_FOR = 14 * DAY;
 /** How long lies between the agreement and the first download, for whoever is told to look and to stop it. */
 // canon:yeq2a5 — `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
-const WAITS = 24 * HOUR;
-const OPEN_FOR = 7 * DAY;
+export const WAITS = 24 * HOUR;
+export const OPEN_FOR = 7 * DAY;
 
 /** What a member did with a taking. */
 export type Did = "asked" | "agreed" | "downloaded" | "stopped";
@@ -109,13 +109,12 @@ export function standsNow(
       ? while_("asked", later(asked.at, ASKED_FOR))
       : (while_("agreed", opens) ?? while_("open", opens + OPEN_FOR));
   if (on === null) return OVER;
-  // canon:y830vm — An administrator's powers beyond membership, and nothing else
-  const areBoth =
-    askerSeesIt &&
-    given.activeMember(asked.by) &&
-    (agreed === null || given.custody().administrators.includes(agreed.by));
-  return areBoth ? on : { stands: "suspended", until: null };
+  return askerSeesIt && areBothThere(state, held) ? on : { stands: "suspended", until: null };
 }
+/** Whether who asked is an active member still, and who agreed an administrator. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const areBothThere = ({ given }: State, { asked, agreed }: Held): boolean =>
+  given.activeMember(asked.by) && (agreed === null || given.custody().administrators.includes(agreed.by));
 /** Whether a taking goes on now. */
 export const goesOn = (stands: C.TakingStands): boolean =>
   stands === "asked" || stands === "agreed" || stands === "open";

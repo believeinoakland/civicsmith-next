@@ -1,7 +1,7 @@
 // What a litigation hold's locked copies are taken out for a lawyer by: the words of its acts, of what they are refused by,
 // and of what members are told. None says how much there is, or that anything stayed out: nobody is told that outside the
-// sealed file. An item says that it is for a legal dispute, and not which, since an administrator who can't see the hold
-// reads it too.
+// sealed file, but a member who may see a source, of what they may see themselves. An item says that it is for a legal
+// dispute, and not which, since an administrator who can't see the hold reads it too.
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 
 import type { ActPair, ItemKindWords, RefusalPair } from "../bind.ts";
@@ -15,12 +15,24 @@ export const LOCKED_COPIES_ACTS = {
     "Stop it",
     "The locked copies can't be downloaded any more. What was downloaded already isn't called back. Every administrator, whoever placed the hold and whoever asked are told that you stopped it. Another file can be asked for.",
   ],
+  stop_my_lawyers_file: [
+    "Stop my file",
+    "Your file can't be downloaded any more. What was downloaded already isn't called back. Nobody else is told. You can make another for as long as the team's file can be downloaded.",
+  ],
 } as const satisfies Readonly<Record<string, ActPair>>;
 
 export const LOCKED_COPIES_WARNED_ACTS = {
   agree_to_locked_copies: [
     "Agree that they are taken out",
     "Every locked copy made since the day the hold was placed goes into one locked file for a lawyer. Nobody chooses among them, and some may have nothing to do with the dispute. The file may leave out what tells who a source is. Whoever asked can download it 24 hours from now, for 7 days. Until they have, it can still be stopped. Every administrator and whoever placed the hold are told.",
+  ],
+  make_my_lawyers_file: [
+    "Make my own file for the lawyer",
+    "It has what you may see of the things that stayed out of the team's file, because they may tell who gave your team something. You alone can download it, 24 hours from now, for 7 days. Nobody else is told. A lawyer can open it only with the passphrase that you choose, and reads all of it, so give it only to the lawyer in this dispute.",
+  ],
+  expunge_from_taking: [
+    "Remove this reason for good",
+    "The reason is removed wherever it shows. That the copies were asked for, by whom and when, stays. This can never be undone.",
   ],
 } as const satisfies Readonly<Record<string, ActPair>>;
 
@@ -56,6 +68,20 @@ export const LOCKED_COPIES_REFUSALS = {
     "This file can't be downloaded yet. It is ready 24 hours after an administrator agreed.",
     "Come back then. Meanwhile it can still be stopped.",
   ],
+  not_yours_to_remove: [
+    "Only somebody with a part in this, or who can work on what the hold is on, can remove the reason.",
+    "Ask whoever asked for the copies, or an administrator.",
+  ],
+  own_file_unknown: ["You have no such file.", "Go back to the list of your own files."],
+  own_file_over: [
+    "Your file can't go on: its time ran out, or the team's file was stopped, or something that one needs isn't so now.",
+    "If the team's file is made again, you are told again if there is something for you to hand over.",
+  ],
+  own_file_made: ["You have made this file already.", "Download it 24 hours after you made it, or stop it first."],
+  own_file_not_ready: [
+    "You can't download this yet. It is ready 24 hours after you make it.",
+    "Make it if you haven't, or come back then.",
+  ],
   file_part_unknown: ["The file has no such part.", "Each part says how many there are. Choose one of those."],
 } as const satisfies Readonly<Record<string, RefusalPair>>;
 
@@ -77,6 +103,18 @@ export const LOCKED_COPIES_ITEMS = {
       copies_downloaded:
         "{by} downloaded locked copies of a litigation hold, for a lawyer. If that isn't right, you can stop any further download, but not call back this one.",
       copies_stopped: "{by} stopped the taking out of a litigation hold's locked copies for a lawyer.",
+    },
+  },
+  own_lawyers_file: {
+    name: "Your own file for a lawyer",
+    says: {
+      own_file_offered:
+        "A file was made for a lawyer, for a legal dispute. Something that you may see stayed out of it, because it may tell who gave your team something. If you want the lawyer to have it, you can make a file of your own. Only you are told this.",
+      own_file_made:
+        "You made a file of your own for a lawyer. It can be downloaded 24 hours after that. If it wasn't you, stop it before then, and change your password.",
+      own_file_downloaded:
+        "You downloaded your own file for a lawyer. If it wasn't you, stop any further download, and change your password.",
+      own_file_stopped: "You stopped your own file for a lawyer.",
     },
   },
 } as const satisfies Readonly<Record<string, ItemKindWords>>;

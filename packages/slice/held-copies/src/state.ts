@@ -58,6 +58,12 @@ export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => 
 export const add = (tx: Transaction, table: TableDeclaration, row: Row): void =>
   void must(append(tx, table, row), "a row");
 
+/** An act's id, which tells nothing. */
+export function drawnAct(state: State): string {
+  const bytes = new Uint8Array(16);
+  state.given.randomness.fill(bytes);
+  return `held-copies.${[...bytes].map((one) => one.toString(16).padStart(2, "0")).join("")}`;
+}
 /** Writes one act on a taking, and answers its id: from when on copies are taken stands with an agreement, which part it
  *  was with a download. */
 export function deed(
@@ -68,10 +74,7 @@ export function deed(
   did: Did,
   { from = null, part = null }: { readonly from?: Instant | null; readonly part?: number | null } = {},
 ): string {
-  const bytes = new Uint8Array(16);
-  state.given.randomness.fill(bytes);
-  const drawn = [...bytes].map((one) => one.toString(16).padStart(2, "0")).join("");
-  const act = `held-copies.${drawn}`;
+  const act = drawnAct(state);
   const { taking, hold } = of;
   add(tx, DEED, {
     ...{ act, taking, hold, did },

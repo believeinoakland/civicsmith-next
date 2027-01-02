@@ -9,22 +9,35 @@ import type { State } from "./state.ts";
 
 // ---- the ids that stand in a row ----
 
-/** The ids of one kind that stand anywhere in a text, by the kind's own reader. One of an earlier form may end in a slug,
- *  so each reading of what follows its year counts: what may be one is taken for one. */
-function idsIn<P extends string>(kind: IdKind<P>, prefix: P, text: string): readonly Id<P>[] {
-  const found = new Set<Id<P>>();
+/** Where ids of one kind stand in a text, each as all that it may be read as, by the kind's own reader: one of an earlier
+ *  form may end in a slug, so each reading of what follows its year counts. */
+function readingsIn<P extends string>(kind: IdKind<P>, prefix: P, text: string): readonly (readonly Id<P>[])[] {
+  const all: (readonly Id<P>[])[] = [];
   for (const [whole, core = ""] of text.matchAll(new RegExp(`${prefix}-\\d{4}-([a-z0-9]+)(?:-[a-z0-9]+)*`, "g"))) {
     const head = whole.slice(0, prefix.length + "-0000-".length);
     const parts = whole.split("-");
     // An opaque core is of sixteen characters, whatever stands after it unparted.
     const forms = [`${head}${core.slice(0, 16)}`, ...parts.map((_, at) => parts.slice(0, at + 1).join("-"))];
+    const found = new Set<Id<P>>();
     for (const form of forms) {
       const read = parseId(kind, form);
       if (read.ok) found.add(read.value);
     }
+    if (found.size > 0) all.push([...found]);
   }
-  return [...found];
+  return all;
 }
+/** The ids themselves: what may be one is taken for one. */
+const idsIn = <P extends string>(kind: IdKind<P>, prefix: P, text: string): readonly Id<P>[] => [
+  ...new Set(readingsIn(kind, prefix, text).flat()),
+];
+/** Whether each place in a text at which an id of a source, an item or a document stands names one that `isSeen` knows. */
+export const areAllSeen = (text: string, isSeen: (id: string) => boolean): boolean =>
+  [
+    ...readingsIn(SOURCE_ID, "SRC", text),
+    ...readingsIn(INBOX_ID, "INBX", text),
+    ...readingsIn(INFORMATION_ID, "INFO", text),
+  ].every((readings) => readings.some(isSeen));
 export type Named = { readonly sources: readonly string[]; readonly documents: readonly Id<string>[] };
 /** What a text names of sources, of items of the inbox, and of documents. */
 export const namedIn = (text: string): Named => ({
@@ -43,16 +56,16 @@ function textOfBytes(bytes: Uint8Array): string | null {
   return text;
 }
 /** All that a row holds as one text; `null` where some of it can't be read. */
-function textOfRow(values: NonNullable<LockedCopy["values"]>): string | null {
+export function textOfRow(values: NonNullable<LockedCopy["values"]>): string | null {
   const all = Object.values(values).map((one) => (one instanceof Uint8Array ? textOfBytes(one) : String(one)));
   return all.includes(null) ? null : all.join("\n");
 }
 
 // ---- how a document came ----
 
-const CAPTURE = nameOf("intake-capture");
-const FILES = nameOf("intake-captured-files");
-const PROVENANCE = nameOf("kernel-provenance");
+export const CAPTURE = nameOf("intake-capture");
+export const FILES = nameOf("intake-captured-files");
+export const PROVENANCE = nameOf("kernel-provenance");
 /** The tables that tell how a document came to the team, by whom, or why somebody brought it. */
 const ARRIVALS: readonly (readonly [owner: string, table: string])[] = [
   [CAPTURE, "arrival"],
@@ -68,6 +81,10 @@ const ARRIVALS: readonly (readonly [owner: string, table: string])[] = [
 const BROUGHT_BY = "brought_by";
 const isOf = ({ from }: LockedCopy, owner: string, table: string): boolean =>
   from?.owner === owner && from.table === table;
+
+/** A table's name as a file has it: `<owner>/<table>`. */
+export const nameOfTable = ({ owner, table }: NonNullable<LockedCopy["from"]>): string =>
+  `${owner.replace("@civicsmith/", "")}/${table}`;
 
 // ---- the walk ----
 
@@ -103,7 +120,7 @@ export const countsOf = ({ things, unknown, ways, unread }: Tally) => ({
 /** As many of a removal's rows, and of the removals, as are read at once. */
 const ROWS = 100;
 const REMOVALS = 50;
-function* rowsOf(state: State, removal: number): Generator<LockedCopy> {
+export function* rowsOf(state: State, removal: number): Generator<LockedCopy> {
   for (let after = 0; ; ) {
     const { rows, next } = lockedRows(state.given.copies, removal, after, ROWS);
     yield* rows;
@@ -113,7 +130,7 @@ function* rowsOf(state: State, removal: number): Generator<LockedCopy> {
 }
 
 /** Every removal made from an instant on to another, in order. */
-function* removalsIn(state: State, from: Instant, until: Instant): Generator<LockedRemoval> {
+export function* removalsIn(state: State, from: Instant, until: Instant): Generator<LockedRemoval> {
   for (let after = 0; ; ) {
     const { removals, next } = lockedRemovals(state.given.copies, from, after, REMOVALS);
     for (const one of removals) if (Date.parse(one.at) <= Date.parse(until)) yield one;
@@ -127,7 +144,7 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
   const { givers } = state.given;
   const asked = new Map<string, boolean>();
   const isGiven = (document: Id<string>): boolean => {
-    const known = asked.get(document) ?? givers.some((gave) => gave(document));
+    const known = asked.get(document) ?? givers.some(({ givenBy }) => givenBy(document));
     asked.set(document, known);
     return known;
   };
@@ -200,7 +217,7 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
       is: "copy",
       key,
       at: removal.at,
-      table: `${from.owner.replace("@civicsmith/", "")}/${from.table}`,
+      table: nameOfTable(from),
       row: isToldWho ? values : rest,
       files: filesIn(text),
     };
