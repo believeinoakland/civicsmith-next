@@ -30,7 +30,7 @@ import {
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
 import { producer } from "./items.ts";
-import { compareCopyRun, readOutgoingRun, textsRun } from "./outgoing.ts";
+import { compareCopyRun, lettersQuotingRun, readOutgoingRun, textsRun } from "./outgoing.ts";
 import { calledOutsideRun } from "./outside.ts";
 import { checkOwnWordsRun } from "./own-words.ts";
 import { ownersProducer } from "./owners-told.ts";
@@ -97,6 +97,7 @@ export const startFilings: typeof C.startFilings = (start) => {
     provide(D.approveText, PARSE.approveText, approveTextRun),
     provide(D.takeBackApproval, PARSE.takeBackApproval, takeBackApprovalRun),
     provide(D.recordTextSent, PARSE.recordTextSent, recordTextSentRun),
+    provide(D.lettersQuoting, PARSE.lettersQuoting, lettersQuotingRun),
     provide(D.compareCopy, PARSE.compareCopy, compareCopyRun),
     provide(D.calledOutside, PARSE.calledOutside, calledOutsideRun),
     provide(D.recordSignatory, PARSE.recordSignatory, recordSignatoryRun),

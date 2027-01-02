@@ -586,8 +586,8 @@ export type AnswerFromRecord = Part & {
    *  of `needs` may answer itself, and is then in `parts` too. An entry of a first answer stands as long as its line answers. */
   readonly with: readonly { readonly lines: readonly number[]; readonly needs: readonly number[] }[];
   /** Groups of sentences in `parts` that give one thing differently: of those in one at least two can't both be right, and not each
-   *  need differ from each other. One alone in its group gives a thing in two ways itself. None holds two that the program proved the
-   *  same in their figures and days, but where a third differs from both. */
+   *  need differ from each other. One alone in its group gives a thing in two ways itself. None holds two that the program proved to
+   *  say the same, in whatever way their figures and days are written: then the others stand by twos. */
   readonly differ: readonly (readonly number[])[];
   /** Sentences of the answer `before` that a whole second reply doesn't name again, and so are no part of the answer: the AI named them
    *  before it had seen the other pages. They are in none of the lists above. */

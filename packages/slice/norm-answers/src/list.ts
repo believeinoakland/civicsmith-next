@@ -98,6 +98,14 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
   };
 }
 
+/** Whether the whole record holds no passage of a norm's words any more, or of its portion's, and not only none that can
+ *  be read now, or that counts in the project; of one that is kept from it nothing is said. */
+export function isWordless(state: State, { project, norm, portion }: Rule): boolean {
+  const held = normHeld(state, norm);
+  if (!held.ok || isKeptFrom(state, project, norm)) return false;
+  return portion === null ? held.value.passages.length === 0 : !portionHeld(state, norm, portion as PortionPath).ok;
+}
+
 type Body = Parameters<typeof ruleListFor>[1]["bodies"][number];
 /** The documents that a line rests on, those of its events among them; `null` for one not held. */
 function lineDocuments(state: State, line: LineId): readonly string[] | null {

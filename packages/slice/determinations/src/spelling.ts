@@ -70,6 +70,14 @@ export const knewEvent = (
   event: string,
   at: Instant | null,
 ): boolean => knownBy(state.given.time, ctx, event as Id<string>, at).length > 0;
+/** Whether anything of an event that a call is found to see is still held for it, or was withdrawn as that one's own: what was
+ *  withdrawn of another, which this one was joined to since, is nothing of it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isOfCall({ state, ctx }: { readonly state: State; readonly ctx: CallContext }, event: string): boolean {
+  const { time } = state.given;
+  const read = eventOf(time, ctx, event);
+  return read.ok || read.code !== "event_unknown" || eventWithdrawn(time, ctx, event).length > 0;
+}
 /** Whether the event of an act was withdrawn for a call, as recorded by mistake, which sees nothing else of it. How the
  *  act's norms read is withheld from that call then, the same whether or not a paper that it may not see still holds the
  *  event. The whole record's own context is kept from nothing. */

@@ -84,7 +84,8 @@ One function each, too: whether a kind has a venue (tier 2's advice hangs on it)
 | clean | a pointing, a list or a name found later: pointed out |
 | pointed out | the member's words that it stands; that it claims a breach; a rewriting |
 | resolved | a reason that came after the resolution: pointed out again (C7) |
-| not borne out | a cite; or nothing: it stops no approval |
+| not borne out | a cite; a rewriting; stated as other than fact; or why it stays, in the words of whoever approves, who is asked where a figure, a day, a name or a quotation in it is in nothing it cites |
+| says a number from one to nine, over a cite that isn't known to hold no count by race, sex, age or the like from a list not known to have been public | only a rewriting, or another cite; no reason |
 | contradicted | only a rewriting, or a cite taken away; no state, statement or resolution |
 
 A mark goes with its sentence's words, letter for letter, into the next version only as the member gives it back. Two equal sentences are one, with one mark.

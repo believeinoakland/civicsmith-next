@@ -86,7 +86,7 @@ import {
   TURNED,
 } from "./text-seen.ts";
 import { comparing, recordingSent, wasSent } from "./text-sent.ts";
-import { sentencesShown } from "./text-sentences.ts";
+import { movedSaid, sentencesShown } from "./text-sentences.ts";
 
 type Reads = { readonly [K in keyof TextReads]?: TextReads[K] } & { readonly option?: OptionRead };
 type Memory = TextMemory & OptionMemory;
@@ -238,7 +238,7 @@ export function oneText(view: TextView, action: Action, text: Text, own: OwnLett
       layout(
         "stack",
         versions(view, text),
-        !text.basisMoved || text.sent !== null ? null : layout("box", said("screen.send.moved")),
+        !text.basisMoved || text.sent !== null ? null : movedSaid(view, text),
         linesShown(view, text.lines),
         writtenBy(text),
         template === null || template.since === "current" ? null : small(said(codeWord("filings", template.since))),

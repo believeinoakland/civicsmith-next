@@ -19,6 +19,7 @@ import type { ChainMade } from "./chain.ts";
 import { lawApartStated } from "./conflicts.ts";
 import type { LawApart } from "./ended.ts";
 import { isActApart, isEventApart } from "./event-apart.ts";
+import { eventKey } from "./event-keys.ts";
 import type { At } from "./legs.ts";
 import { citeKey, type Making } from "./making.ts";
 import type { FindingPin, Pins } from "./pins.ts";
@@ -82,8 +83,6 @@ const ruleKey = ({ norm, path, body }: Rule, at: RuleAt): RuleUnshown =>
   [norm, body, "leg" in at ? "leg" : at.determination, ...(path === null ? [] : [path])].join(" ") as RuleUnshown;
 /** One name for the act of a determination itself, which reads as that of no rule. */
 const actKey = (determination: string): RuleUnshown => `act ${determination}` as RuleUnshown;
-/** One for an event of the timeline. */
-const eventKey = (event: string): RuleUnshown => `event ${event}` as RuleUnshown;
 /** The rule that such a name is of, `null` for that of an act, of an event, of a conflict or of a duty. */
 export function ruleOfKey(key: string): Rule | null {
   const [norm = "", body = "", , ...path] = key.split(" ");
@@ -145,8 +144,8 @@ export function rulesApartStated(
     if (!isApart(whole)) return false;
     const one = { question: pin.question as Id<"INQ">, key, unseen: !isApart(ctx), end };
     making.rulesApart.push(one);
-    const how = state.how(project, "conflict", [pin.question, pin.version, key]);
-    stated.push(lawApartStated(making, pin, one, side, how));
+    const howOf = (named: string) => state.how(project, "conflict", [pin.question, pin.version, named]);
+    stated.push(lawApartStated(making, pin, one, side, howOf));
     return true;
   };
   /** The same of a rule on some days; and what of it is kept, by which it is asked again. Where an event isn't known, that

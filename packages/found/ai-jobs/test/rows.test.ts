@@ -7,6 +7,7 @@ import { answerFromRecord } from "../contract.ts";
 import { isHeading, sentencesIn } from "../src/sentences.ts";
 import { drive, inTurn } from "./driven.ts";
 import { HANDED } from "./pin.ts";
+import { reply } from "./replies.ts";
 
 const cutOf = (text: string): readonly string[] => sentencesIn(text).map(({ from, to }) => text.slice(from, to));
 const ELM = "Elm Paving 12 March 2051 $4,100.00";
@@ -76,9 +77,8 @@ test("a very long line is gone through once", () => {
 test("a question about one row is answered by that row alone", () => {
   const page = { address: "pay/1", page: null, text: [ELM, FIR, OAK].join("\n") };
   const papers = [{ id: "pay", title: "Payments of spring 2051", day: null, pages: [page] }];
-  const reply = { answers: "all", sentences: ["P1.2"], differ: [], replaced_or_same: [], not_answered: "" };
   const made = answerFromRecord(HANDED, { question: "What was Fir Roofing paid?", papers, before: null });
-  const { sent, result } = drive(made, inTurn(reply));
+  const { sent, result } = drive(made, inTurn(reply("all", ["P1.2"])));
   assert.equal(sent.length, 1);
   assert.deepEqual([result.answers, result.sentences.map(({ text }) => text)], ["all", [FIR]]);
 });

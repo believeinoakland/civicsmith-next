@@ -8,7 +8,7 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { CaseWant, RestsOnLeft, Wanted } from "@civicsmith/slice-case-check-forms";
 import type { Cite, MachineDraft } from "@civicsmith/slice-case-document";
-import type { DraftCite } from "@civicsmith/slice-case-drafts";
+import type { DraftCite, Unseen } from "@civicsmith/slice-case-drafts";
 import {
   type CaseReach,
   type ContributionIn,
@@ -375,6 +375,13 @@ export class Making {
     }));
   }
 
+  /** The places in the case of all that a text of the draft cites, without one that resolves to nothing. Two events that
+   *  were joined since are one place, named once. */
+  placesOf(cites: readonly (DraftCite | Unseen)[]): readonly Cite[] {
+    const all = cites.flatMap((cite) => ("to" in cite ? (this.cite(cite) ?? []) : []));
+    const events = all.map((one) => (one.to === "timeline" ? `${one.lane} ${one.item}` : null));
+    return all.filter((_, at) => events[at] === null || events.indexOf(events[at] ?? null) === at);
+  }
   cite(cite: DraftCite): Cite | null {
     switch (cite.to) {
       case "level":

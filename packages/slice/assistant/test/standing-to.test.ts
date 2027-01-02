@@ -1,4 +1,4 @@
-// The sentences of an answer that an AI set apart, as they are shown.
+// How the sentences of an answer stand to each other as they are shown: which are to be read with which, and which were named at first alone.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { AnswerSentence as Named } from "@civicsmith/found-ai-jobs";
@@ -20,12 +20,23 @@ const judges: Judges = (sentences) =>
     words === SOLD && rest?.on === "words" && rest.document === "a" ? "rests_on_nothing" : null,
   );
 
+/** One thing asked, answered by these. */
+const answeredBy = (...lines: readonly number[]) => [{ asked: null, lines, isWhole: true }];
+
 // canon:ej0xnp — The assistant answers only from what the team holds
-test("one that may change what another says is never set apart, and one that stands twice is with both", () => {
-  const { notes, apartOf } = asShown([at("a", SOLD), at("c", LEASED), at("a", BACK)], PAPERS, judges);
+test("one named at first that may change what another says is read with that one, and one that stands twice has its heading twice", () => {
+  const { notes, standing } = asShown([at("a", SOLD), at("c", LEASED), at("a", BACK)], PAPERS, judges);
   assert.deepEqual(notes, [{ at: 0, why: "next_shown", next: 2 }]);
-  assert.deepEqual([apartOf([0, 1]), apartOf([0, 2])], [[0, 1], [0]]);
+  const beneath = [{ lines: [0], needs: [1] }];
+  assert.deepEqual(standing({ parts: answeredBy(0), with: beneath, namedAtFirst: [2] }), {
+    ...{ with: [{ at: 0, needs: [1, 2] }], first: [] },
+  });
+  // One that answers itself has its own place.
+  assert.deepEqual(standing({ parts: answeredBy(0, 1, 2), with: beneath, namedAtFirst: [] }), { with: [], first: [] });
   // With its next line in the one paper, and alone in the other.
   const twice = asShown([at("a", SOLD, "b"), at("c", LEASED)], PAPERS, judges);
-  assert.deepEqual([twice.sentences.length, twice.apartOf([0])], [3, [0, 1]]);
+  assert.deepEqual(twice.standing({ parts: answeredBy(0), with: beneath, namedAtFirst: [] }).with, [
+    { at: 0, needs: [2] },
+    { at: 1, needs: [2] },
+  ]);
 });

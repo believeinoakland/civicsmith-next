@@ -257,7 +257,7 @@ export function asks(
   const project = address.subject ?? memory.project;
   const states = statesOf({ address, memory }, undefined, whom);
   const subjects = askSubjects(memory.looking, "whom", now);
-  const held = askHeld(memory.looking, "rests", ["team", "documents"]);
+  const held = askHeld(memory.looking, "rests", ["question_reading", "documents"]);
   const office = memory.whom === "office" ? memory.to : null;
   const speaksTo = office?.id ?? (whom?.is === "office" ? whom.office : null);
   return {

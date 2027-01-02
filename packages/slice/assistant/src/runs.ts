@@ -99,6 +99,8 @@ export type Asks = {
   readonly named: AiId;
   readonly searches: "own" | "system" | "none";
   readonly room: Chosen["room"];
+  /** The most tokens that one call may write, where that isn't as many as usual. */
+  readonly writes?: number;
   /** The account it was chosen on, and whose that is. */
   readonly on: Pick<Chosen, "account" | "payer">;
 };

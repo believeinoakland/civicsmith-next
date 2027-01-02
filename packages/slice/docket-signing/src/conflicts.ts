@@ -425,32 +425,49 @@ function disclosedByEdition(
  *  that one was told of those before it. One that answered several, whose other side its signer couldn't see, shows
  *  nothing: they were told of all together (`Owed`). */
 type Answered = { readonly until: Instant | null; readonly after: number };
-/** What is known of the entries that answered something, or `answered` while one stands. */
+/** What is known of the entries that answered something, or `answered` while one stands; of a late disclosure that is one way
+ *  in which a thing is told (`of`), only while the last that stands of all on that thing answers this way. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export function answeredOn(
   state: State,
   of: Id<"CASE">,
-  what: { readonly late: string } | { readonly finding: string; readonly candidate: string },
+  what:
+    | { readonly late: string; readonly of?: string | undefined }
+    | { readonly finding: string; readonly candidate: string },
 ): Answered | "answered" {
+  const thing = "late" in what ? (what.of ?? null) : null;
   const rows =
     "late" in what
-      ? state.rows(sql`SELECT entry, 1 AS answers FROM ${ANSWERED} WHERE case_id = ${of} AND late = ${what.late}`)
+      ? state
+          .rows(
+            sql`SELECT entry, 1 AS answers, late FROM ${ANSWERED} WHERE case_id = ${of} AND late IS NOT NULL ORDER BY entry`,
+          )
+          .filter(({ late }) => late === what.late || (thing !== null && `${late} `.startsWith(`${thing} `)))
       : state.rows(
           sql`SELECT entry, (SELECT count(*) FROM ${ANSWERED} b WHERE b.placing = a.placing) AS answers FROM ${ANSWERED} a WHERE case_id = ${of} AND finding = ${what.finding} AND candidate = ${what.candidate}`,
         );
   let until: Instant | null = null;
   let after = 0;
+  let isLast = false;
   for (const row of rows) {
     const number = Number(row.entry);
+    const isIt = !("late" in what) || row.late === what.late;
     // A copy put back may lack an entry that it says was placed: it was public, and one held here may take it back.
     // Whether one that the copy lacks does is told by itself (`takingBack` of `Unsure`).
     const back = takenBackBy(state.given.publicDocket, { case: of, entry: number });
-    if (back === null) return "answered";
+    if (back === null) {
+      if (thing === null) return "answered";
+      isLast = isIt;
+      // Whatever an entry before this one said of the thing, this one says it otherwise.
+      if (!isIt) after = Math.max(after, number);
+      continue;
+    }
+    if (!isIt) continue;
     const { publishedAt } = must(docketEntryAt(state.given.publicDocket, of, back.by), "a taking back");
     until = later(until, publishedAt);
     if (Number(row.answers) === 1) after = Math.max(after, number);
   }
-  return { until, after };
+  return isLast ? "answered" : { until, after };
 }
 /** The later of two instants, of which some may be none. */
 export function later<T extends Instant | null>(a: Instant | null, b: T): T | Instant {

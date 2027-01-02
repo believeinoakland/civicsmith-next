@@ -181,8 +181,8 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    what comes next may turn it, and is one of these sentences itself, at the place `next`, which may be any but its own. Whoever
  *    shows it says so beneath it, with that place.
  *  - `with`: of a sentence that answers, at `at`, the places of those without which it would be taken for something else, as the heading
- *    of its table or a line that it changed. Whoever shows them shows one that answers nothing itself beneath the first sentence that
- *    needs it, and says beneath the others where it stands. The sentences that answer come first, and of more than eight the rest is
+ *    of its table or a line that it changed. One that answers itself isn't among them, and has its own place. Whoever shows them
+ *    shows each beneath the first sentence that needs it, and says beneath the others where it stands. The sentences that answer come first, and of more than eight the rest is
  *    folded, with their number told. `first`: the places of sentences that an AI named before it had seen all the
  *    pages, and not again after it: they are no part of the answer, stand in `differ` and `with` nowhere, and are shown last, folded.
  *    An answer that an older release kept has neither.
@@ -328,7 +328,10 @@ export type AccusingFinder = (words: string) => readonly Accusing[] | null;
 /** What the check is made against: what the run, or that reading for a standing question, read; what the member asked
  *  or typed, in their own words; the acts that may be offered; what tells of an address why it is only suggested,
  *  `null` for one that is not to be; what finds a telephone number or a street; what finds words that say whether a
- *  rule was followed, or accuse somebody; and what draws the id of a draft. */
+ *  rule was followed, or accuse somebody; and what draws the id of a draft. `isCutByProgram`: every quote is a whole sentence,
+ *  heading or row that the program itself cut out of its page, and none of an AI's choosing. One whose figure ends its line, before a
+ *  line that could be read on as its scale or unit, is then no part of a figure: it is `rests_on_nothing`, as what stands around it may
+ *  change it, and not `quote_not_read`. */
 export type CheckedAgainst = {
   readonly read: readonly ReadInRun[];
   readonly asked: readonly string[];
@@ -337,6 +340,7 @@ export type CheckedAgainst = {
   readonly contacts: ContactFinder;
   readonly accuses: AccusingFinder;
   readonly draft: () => DraftId;
+  readonly isCutByProgram?: boolean;
 };
 /** The answer has not the form it was asked for (`answerForm`), so nothing of it is taken. */
 export type AnswerUnreadable = "answer_unreadable";

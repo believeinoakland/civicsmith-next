@@ -72,6 +72,8 @@ export type Exchange = {
   readonly left: Left | null;
   readonly words: readonly string[];
   readonly first: { readonly came: AnswerFromRecord; readonly papers: readonly RecordPaper[] } | null;
+  /** How many replies to this message, one after another, were cut before their end. None where it isn't there. */
+  readonly cuts?: number;
 };
 
 // ---- the message ----
@@ -113,12 +115,21 @@ const questionOf = (state: State, run: AtWork): string => {
 const formerOf = (state: State, run: AtWork): Former | null =>
   formerIn(askedOf(state, run, run.work.answer)?.asked ?? null);
 const handed = () => ({ rules: { work: exchangeTold() }, digest: sha256 });
+/** An answer that an older release kept tells nothing of its parts: all its sentences then answer one. */
+const ofNow = (came: AnswerFromRecord): AnswerFromRecord =>
+  (came.parts as unknown) === undefined
+    ? {
+        ...came,
+        parts: [{ asked: null, lines: [...came.sentences.keys()], isWhole: came.answers === "all" }],
+        ...{ with: [], namedAtFirst: [], isOpenUntold: false },
+      }
+    : came;
 /** The question to the papers of a run, made anew from what it keeps, which is the same each time. */
 function answerOf(state: State, run: AtWork, { papers, first }: Pick<Exchange, "papers" | "first">) {
   const before = formerOf(state, run);
   const quotes = (before?.quotes ?? []).map(({ document, quote }) => ({ paper: document, text: quote }));
   const made = answerFromRecord(handed(), {
-    ...{ question: questionOf(state, run), papers, before: first?.came ?? null },
+    ...{ question: questionOf(state, run), papers, before: first === null ? null : ofNow(first.came) },
     former: before === null ? null : { question: before.question, quotes },
   });
   if (!made.ok) throw new TypeError("assistant: a message that was filled to its size is too large");
@@ -163,6 +174,10 @@ export function asksAhead(state: State, run: AtWork): boolean {
   const kept = run.work.job === null ? null : wordsOf(state, run, run.work.answer, "exchange");
   return kept?.stage === "words" && kept.first === null;
 }
+
+/** How often in a row the reply to the message that waits was cut off, so that it isn't asked for again in the same way. */
+export const cutsBefore = (state: State, run: AtWork): number =>
+  (run.work.job === null ? null : wordsOf(state, run, run.work.answer, "exchange"))?.cuts ?? 0;
 
 /** Keeps which message a step is given out with, and answers by which versions that is made. It stands with the papers, since its id
  *  is made of their words, and goes with them. */
@@ -419,8 +434,8 @@ export async function prepares(
 
 // ---- a reply, and the answer ----
 
-/** What a reply to the message makes of its run. */
-export function exchanged(state: State, ctx: CallContext, run: AtWork, given: JsonValue | null): Came {
+/** What a reply to the message makes of its run; `isCut`: it was cut off before its end, as in the AI's thinking. */
+export function exchanged(state: State, ctx: CallContext, run: AtWork, given: JsonValue | null, isCut: boolean): Came {
   const { answer } = run.work;
   const kept = wordsOf(state, run, answer, "exchange");
   const now = kept === null ? null : standsNow(state, run, kept);
@@ -441,6 +456,7 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
       stage: "search",
       state: null,
       sent: null,
+      cuts: 0,
       words: words.filter((one) => isShown(state, run, one)),
     };
     return { came: "sent_back", writes: (tx) => putWords(tx, run, answer, "exchange", on) };
@@ -462,8 +478,8 @@ export function exchanged(state: State, ctx: CallContext, run: AtWork, given: Js
     came: isOver && !looksOn ? "done" : "sent_back",
     writes: (tx) => {
       const on: Exchange = looksOn
-        ? { ...kept, stage: "words", state: null, sent: null, first: { came, papers: kept.papers } }
-        : { ...kept, state: after };
+        ? { ...kept, stage: "words", state: null, sent: null, cuts: 0, first: { came, papers: kept.papers } }
+        : { ...kept, state: after, cuts: isCut ? (kept.cuts ?? 0) + 1 : 0 };
       putWords(tx, run, answer, "exchange", on);
       // Until the second answer is whole the first one stands, whatever stops the run.
       if (kept.stage === "first" || (isOver && (!isIdle || isStill))) putWords(tx, run, answer, "result", result);
@@ -490,7 +506,8 @@ function cameOf(state: State, run: AtWork, kept: Exchange, stands: Stands | null
 
 /** The answer as it stands, with what was looked through for it. */
 // canon:ej0xnp — The assistant answers only from what the team holds
-function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, came: AnswerFromRecord): RunResult {
+function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, before: AnswerFromRecord): RunResult {
+  const came = ofNow(before);
   const { given } = state;
   const { answer } = run.work;
   const rests = restsOf(state, run, answer, "read");
@@ -505,6 +522,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
     suggests: () => null,
     contacts: given.contacts,
     accuses: given.accuses,
+    isCutByProgram: true,
     draft: () => {
       throw new TypeError("assistant: an answer drafts nothing");
     },
@@ -517,9 +535,11 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, placesOf, apartOf, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, placesOf, standing, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
-  const named = came.sentences.flatMap(({ copies, ...one }) => [one, ...copies]);
+  // What was named at first alone tells nothing of the contract that the answer is on.
+  const answering = came.sentences.filter((_, at) => !came.namedAtFirst.includes(at));
+  const named = answering.flatMap(({ copies, ...one }) => [one, ...copies]);
   const beside = { named, shown: sentences.map(({ words }) => words) };
   const also = alsoShown(isAnswered ? alsoBeside(questionOf(state, run), beside, papers) : [], judges);
   const all = [...sentences, ...also.flatMap((one) => one.sentences)];
@@ -535,11 +555,11 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, c
     searched: {
       // Without one of its sentences nobody can tell how far the others answer, nor what days lie between them.
       answers: isAll ? came.answers : null,
-      notAnswered: isAll ? came.notAnswered : [],
+      notAnswered: came.notAnswered,
+      isOpenUntold: came.isOpenUntold,
       // One that is left of two that differ would tell of the other.
       differ: isAll ? came.differ.map((set) => set.flatMap(placesOf)) : [],
-      // One set apart with none above that replaces it would tell of the other too.
-      apart: isAll ? apartOf(came.apart ?? []) : [],
+      ...standing(came),
       notes,
       counted: isAll ? came.counted : null,
       mayBeMore: came.mayBeMore,

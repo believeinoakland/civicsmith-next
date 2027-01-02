@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlin
 import { tmpdir } from "node:os";
 import { basename, join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
-import { beneathOf } from "./beneath.ts";
+import { beneathOf, listsCounted } from "./beneath.ts";
 import { Lockfile } from "./lockfile.ts";
 import { readIn, settingsOf } from "./machine.ts";
 import { digest, FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
@@ -107,7 +107,7 @@ export async function hashesIn(
     const then = (await import(
       pathToFileURL(join(code, "build-cache/src/beneath.ts")).href
     )) as typeof import("./beneath.ts");
-    const places = [...new Set((only ?? []).map(({ directory }) => directory))];
+    const places = listsCounted(folder, [...new Set((only ?? []).map(({ directory }) => directory))]);
     // One package's list takes a fraction of the time that all of them do.
     if (places.length === 0 || places.length > 12) then.writeBeneath(folder, then.beneathOf(folder));
     else for (const place of places) then.writeBeneath(folder, then.beneathOf(folder, false, place));

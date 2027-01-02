@@ -67,6 +67,27 @@
 // the team says that it did, no more than that the team asked it; an opinion and a question may say it freely. No point of an account gives a harm's amount that
 // wasn't found in the words cited for it, or rests on such a one.
 //
+// Rule: a small number of people. A calculation that goes by a column of people's race, ethnicity, sex, age or the like
+// (`ToldBy` of `substrate/like-cases`; of a declared table, by `personHeading` of `found/jurisdictions`), over anything
+// not known to have been public (`wasPublic` of `slice/renditions`), tells numbers that may leave the team from ten up
+// alone. So a sentence that says a number from one to nine, of whatever it says it, goes out only where all that it cites
+// is known to hold no such calculation; which numbers the calculation gives isn't asked. What can't be told is not known:
+// a workbook, unless all that it was made of was public, a calculation that can't be read back, and what is held no more.
+// It is asked of everything on which a finding of the team's own rests, or ever rested, in whatever account; of every
+// calculation and question that a determination, or one whose place it took, ever named, or a harm of either; of what
+// measures a duty; and through every question beneath, whether or not what is cited still stands. Of what a published or
+// an accepted case states, nothing. Where the call sees the calculation the number is told (`smallCount`); of what it
+// doesn't see, or that is gone, no more than that something is withheld (`whole`); and not even that where no page tells
+// it so: of a calculation that measures a duty that it sees, since the duty answers as if there were none, of evidence
+// that was taken out again or is in no accepted account, of what a determination names no more, and of one whose act's
+// event was withdrawn for it. Such a number goes out, and once the text is approved the owners of its project who see the
+// calculation are told (`FILINGS_ITEMS` of `slice/filings`).
+//
+// Not found: a number said by no number, as by "both", or got by taking one from another, as from "12 of 14"; one that a
+// sentence quotes, or writes out in another language than English; one in a sentence that cites nothing; what an exhibit
+// shows; and a column whose heading doesn't say that it is about people, as "R" over B and W: it isn't seen.
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+//
 // Rule: how a blank is filled. From the record, the profile or the team. The venue is that of whom the action speaks to (`kindForOffice` of
 // `slice/action`); one that the profile can't know, or that can't be told to be the one, is `undetermined`. The record fills one by itself
 // only from what whoever sees the action may see: what its action says itself, a determination of that action's project, and what
@@ -111,6 +132,7 @@ import type {
   DeterminationId,
   Determinations,
   DeterminationUnknown,
+  FindingAsked,
   FindingPin,
   NormShown,
   NoStatement,
@@ -128,6 +150,7 @@ import type { StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { BasisHeld, QuestionReading } from "@civicsmith/slice-question-reading";
+import type { Renditions } from "@civicsmith/slice-renditions";
 import type { CoverReader, CreditNotYours } from "@civicsmith/slice-review-copies";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
@@ -167,6 +190,7 @@ import {
   accountOf as accountOfImpl,
   actionOver as actionOverImpl,
   actionWhole as actionWholeImpl,
+  citedNow as citedNowImpl,
   citeSeen as citeSeenImpl,
   determinationFor as determinationForImpl,
   determinationRead as determinationReadImpl,
@@ -211,7 +235,8 @@ export const FILING_FACTS_PACKAGE: PackageDeclaration<MeaningScope> = FILING_FAC
 export type FilingFacts = Branded<object, "FilingFacts">;
 
 /** What it is given at startup: its holds on ops and the record; the handles it reads by, that on sources telling whether a
- *  giver may be named outside (`source_unnamed`), of whom nothing is told without it; the active profiles read as one;
+ *  giver may be named outside (`source_unnamed`), of whom nothing is told without it, and that on renditions which documents
+ *  were public, none without it; the active profiles read as one;
  *  authority's readers; the reader of a member's cover; the team's jurisdiction, in whose zone a day is read; the context
  *  of the scheduler's own calls, which sees every project and is shown to nobody; and the clock. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -237,6 +262,7 @@ export type FilingFactsStart = {
   readonly time: Time;
   readonly analysis: Analysis;
   readonly likeCases: LikeCases;
+  readonly renditions?: Renditions;
   readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
@@ -342,6 +368,14 @@ export const versionPublished: (
   facts: FilingFacts,
   rests: Extract<RestsOnHeld, { readonly from: "published" }>,
 ) => string | null = versionPublishedImpl;
+/** Takes a finding as somebody would cite it, and returns it at the newest edition of its case that stands, where the
+ *  finding claims the same there, and else as it was given, with how that edition has it (`newer`): `otherwise`, or
+ *  `without` it. What isn't published, or of which no edition stands, is returned as it was given. At once; no sight. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const citedNow: (
+  facts: FilingFacts,
+  asked: FindingAsked,
+) => { readonly asked: FindingAsked; readonly newer: "otherwise" | "without" | null } = citedNowImpl;
 
 /** What a sentence cites, by its id: a finding by its pin, from which alone what it is now is told. */
 export type CiteHeld =
@@ -562,12 +596,15 @@ export const wordsOf: (
 
 // ---- a sentence, and what it cites ----
 
-/** What a sentence rests on, as it is read (`TextCiteAsked` of `slice/filings`). `withheld` stands once for all that a sentence cites and the call may not see, however many:
+/** What a sentence rests on, as it is read (`TextCiteAsked` of `slice/filings`). `movedFrom` is there where a member cited a
+ *  published finding at an edition that isn't the newest, and it was kept at the newest that claims the same (`citedNow`):
+ *  the edition that they gave, which the page names, since no citation goes to another edition unsaid. `withheld` stands once for all that a sentence cites and the call may not see, however many:
  *  the place of that sentence, from zero, in the version read. Given back with a sentence of the next version it keeps
  *  them there as they were, unseen; not given back, they are dropped. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
 export type TextCite =
-  | { readonly finding: RestsOn }
+  | { readonly finding: RestsOn; readonly movedFrom?: number }
   | { readonly determination: DeterminationId }
   | { readonly entry: EntryId }
   | { readonly withheld: number };
@@ -576,20 +613,33 @@ export type TextCite =
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
-/** What the check finds in a sentence, and of which words. */
+/** What the check finds in a sentence, and of which words: of one of fact that is borne out by nothing it cites, or cites
+ *  nothing (`sentence_unsupported`), the first figure, day, name or quotation in it that something would have to hold
+ *  (`lacks` of `SentenceChecked`), `null` for none. */
 export type FaultShown = {
   readonly code: SentenceFault["code"] | "language_unread" | "document_unread";
   readonly said: string | null;
 };
-/** A sentence to check: its words with the blanks filled, how it is stated, and what it cites. */
+/** A sentence to check: its words with the blanks filled, how it is stated, and what it cites; and words that whoever asks
+ *  takes as shown (`shown`), by which nothing is borne out, and which `lacks` passes over. */
 export type SentenceAsked = {
   readonly words: string;
   readonly as: StatedAs;
   readonly cites: readonly Cited[];
+  readonly shown?: readonly string[];
 };
-/** What the check finds of a sentence, as far as the call may see what it cites; `whole`, whether that is all of it, and
- *  else the check can't be made for this call. */
-export type SentenceChecked = { readonly faults: readonly FaultShown[]; readonly whole: boolean };
+/** What the check finds of a sentence, as far as the call may see what it cites; `lacks`, of one of fact, the first figure,
+ *  day, name or quotation in it that is neither in what it cites nor in what is taken as shown, `null` for none and of any
+ *  other; `smallCount`, however it is stated, the first number from one to nine in it, as it says it, where no text may say
+ *  one on what it cites, `null` for none (rule: a small number of people); `whole`, whether the call may see all that it
+ *  cites, and of a sentence with such a number all that stands beneath that too,
+ *  and else the check can't be made for this call. */
+export type SentenceChecked = {
+  readonly faults: readonly FaultShown[];
+  readonly lacks: string | null;
+  readonly smallCount: string | null;
+  readonly whole: boolean;
+};
 /** The one check of sentences against what they cite, by which a case's account is held to its evidence (`checkSentences` of
  *  `slice/case-judging`): a text's and a member's own words go through it alike (rule: what a member asked). It waits, so
  *  whoever writes on it asks in the transaction whether what is cited stands. It reads English alone: `unreadIn` says of
@@ -611,7 +661,8 @@ export const primaryOf: (language: string) => string = primaryOfImpl;
 /** One point of an account, put together from the record without any AI: what was done, by which office; what the norm
  *  requires; what Civicsmith states of the two (`statement`), where it can be given; how they sit; what the breach did; or
  *  what is still uncertain. Each is quoted from the record, with what would be cited for it and its
- *  grade, where it has one. */
+ *  grade, where it has one. A published finding is cited at the edition that may be cited now (`citedNow`), and not at
+ *  all where that has it `otherwise` or is `without` it (`newer`). */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
 export type AccountPoint = {
@@ -619,6 +670,7 @@ export type AccountPoint = {
   readonly says: string;
   readonly cites: readonly TextCite[];
   readonly grade: Grade | null;
+  readonly newer?: "otherwise" | "without";
 };
 /** Something shown once as a text is prepared, never on its face and never a refusal: a legal fact that bears on the
  *  kind, or, once the member says that the text names a pending measure or a candidate, the rule on campaign spending,

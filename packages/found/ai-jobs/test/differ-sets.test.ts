@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { type AnswerFromRecord, answerFromRecord, type RecordPaper } from "../contract.ts";
 import { drive, inTurn } from "./driven.ts";
 import { HANDED } from "./pin.ts";
+import { reply } from "./replies.ts";
 
 const paper = (id: string, ...lines: readonly string[]): RecordPaper => ({
   ...{ id, title: `Paper ${id}`, day: null },
@@ -15,15 +16,9 @@ const asked = (papers: readonly RecordPaper[], differ: readonly string[], before
   const sentences = papers.flatMap(({ pages }, p) =>
     pages.flatMap(({ text }) => text.split("\n\n").map((_, n) => `P${p + 1}.${n + 1}`)),
   );
-  // A line that differs is named too.
-  const reply = {
-    answers: "all",
-    sentences: [...new Set([...sentences, ...differ])],
-    differ,
-    replaced_or_same: [],
-    not_answered: "",
-  };
-  return drive(answerFromRecord(HANDED, { question, papers, before }), inTurn(reply)).result;
+  // The two named before are named again.
+  const lines = [...(before === null ? [] : ["P1.1", "P2.1"]), ...sentences];
+  return drive(answerFromRecord(HANDED, { question, papers, before }), inTurn(reply("all", lines, differ))).result;
 };
 
 test("what two replies say differs isn't made one, unless the second says so", () => {

@@ -64,7 +64,9 @@ export async function pagesBeside(
     const own = wordsOf(await pageOf(document, place.page, place.page));
     const at = own.indexOf(text);
     if (at < 0) continue;
-    const begun = new Set(itemsIn(own.slice(0, at + text.length)));
+    // An item that goes on from the page before is no other one where the next page names it again.
+    const before = place.page === 0 ? [] : await pageOf(document, place.page - 1, place.page);
+    const begun = new Set(itemsIn(`${wordsOf(before)}\n${own.slice(0, at + text.length)}`));
     const isOver = (words: string): boolean => VOTE.test(words) || itemsIn(words).some((item) => !begun.has(item));
     if (isOver(own.slice(at))) continue;
     for (let n = 1; n <= ALONG; n++) {

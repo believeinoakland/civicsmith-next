@@ -26,7 +26,7 @@ const SEEN = {
   ...{ key: "k", item: "OBS-1", type: "observation", title: null, state: "recorded", project: null, changed: AT },
   ...{ excerpt: null, undetermined: [] },
 };
-const TEAM = { ...LANE, of: "team", hits: [SEEN, { ...SEEN, key: "q", item: "INQ-1", type: "inquiry" }] };
+const TEAM = { ...LANE, of: "team", hits: [SEEN, { ...SEEN, key: "q", item: "PLAN-1", type: "plan" }] };
 const PIECE = {
   ...{ document: "OBS-1", place: { kind: "whole", ref: "all of it" }, readInPart: false, wordsWider: false },
   ...{ useLimit: null, hidden: false, machineRead: false },

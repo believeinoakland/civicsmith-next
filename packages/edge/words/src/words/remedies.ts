@@ -78,6 +78,9 @@ export const REMEDIES = {
   move_version: {
     hunch_uncleared: "Write another version from this one, in which that stays a hunch, and accept that.",
   },
+  prepare_text: {
+    edition_not_standing: "Open the act and look at it again. Then begin the letter from its outcome as it stands now.",
+  },
   propose_reading: {
     cleaned_malformed: "Propose it again without the cleaned text.",
     data_malformed: "Propose it again without what it says of the figures.",
@@ -92,6 +95,9 @@ export const REMEDIES = {
   retire_guide: {
     guide_is_teams: "Take it back from the team first, then retire it.",
     guide_retired: "There is nothing more to do.",
+  },
+  revise_text: {
+    edition_not_standing: "Open the act and look at it again. Then begin the letter from its outcome as it stands now.",
   },
   set_case_draft_aside: {
     draft_aside: "There is nothing more to do.",

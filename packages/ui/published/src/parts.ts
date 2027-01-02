@@ -132,15 +132,18 @@ export const newerShown = (id: string, newer: readonly EditionListed[]): View | 
 export const lacksDocument = ({ stamps }: EditionStanding): boolean =>
   stamps.some(({ is }) => is === "document_deleted");
 
-/** What has become of an edition named elsewhere than on its own page, in a word for each, or nothing where it stands. */
+/** What has become of an edition named elsewhere than on its own page, in a word for each, or nothing where it stands:
+ *  `stoodAs` marks each as a change, and `becameOf` says them in plain words, where a mark could be read of another. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-export const stoodAs = (standing: EditionStanding): ViewPart => {
-  const marks = [
-    standing.withdrawn ? changed(codeWord("public-docket", "withdrawn")) : null,
-    lacksDocument(standing) ? changed(codeWord("public-docket", "document_deleted")) : null,
+const became = (standing: EditionStanding, as: (word: Phrase) => View): ViewPart => {
+  const all = [
+    standing.withdrawn ? as(codeWord("public-docket", "withdrawn")) : null,
+    lacksDocument(standing) ? as(codeWord("public-docket", "document_deleted")) : null,
   ].filter((one) => one !== null);
-  return marks.length === 0 ? null : line(...marks);
+  return all.length === 0 ? null : line(...all);
 };
+const stoodAs = (standing: EditionStanding): ViewPart => became(standing, changed);
+export const becameOf = (standing: EditionStanding): ViewPart => became(standing, said);
 /** The same, and the newer edition where there is one. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 export const standsAs = (

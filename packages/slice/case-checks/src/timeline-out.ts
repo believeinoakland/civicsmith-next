@@ -50,13 +50,16 @@ export function eventsLeftOut(
   const keyOf = (item: object): string => canonicalJson(asJson(item));
   const staying = new Set(making.events.flatMap(({ isOut, item }) => (isOut ? [] : [keyOf(item)])));
   const named = new Map<string, Named>();
-  // One left out goes by the id under which the draft holds it, by which it is put back, though it was merged since;
-  // any other by the id that whoever composes the case knows it by.
-  const heldAs = new Map(eventsOut(making.asked).map((id): [string, Id<string>] => [making.eventNow(id), id]));
+  const knownAs = (id: Id<string>): Id<string> => eventKnownAs(making.state.given.time, making.ctx, id);
+  // One left out goes by the id under which the draft holds it, by which it is put back, though it was merged since, and
+  // by each where two were merged that are both left out; any other, and one held by an id that whoever composes the case
+  // never knew, by the id that they know it by.
+  const held = eventsOut(making.asked).filter((out) => knownAs(out) === out);
   const told = making.events.map((one): EventsTold[number] => {
     const { id, item, plain, isOut } = one;
-    const event = isOut ? (heldAs.get(id) ?? id) : eventKnownAs(making.state.given.time, making.ctx, id);
-    const its = { event, item: asJson(item) as unknown as EventsTold[number]["item"], bears: isUntold || isKnown(one) };
+    const [event = knownAs(id), ...also] = held.filter((out) => making.eventNow(out) === id);
+    const by = { event, ...(also.length > 0 && { also }) };
+    const its = { ...by, item: asJson(item) as unknown as EventsTold[number]["item"], bears: isUntold || isKnown(one) };
     if (!isOut) return { ...its, stands: "in" };
     if (!its.bears) return { ...its, stands: "out" };
     // Of a name that is kept inside no word is given, and its kind has none.

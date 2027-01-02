@@ -133,6 +133,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "outcomesCarried"
     | "readSuccess"
     | "recordSuccess"
+    | "rulesPublished"
     | "successRecords"
     | "withdrawCarried"
   > &
@@ -239,6 +240,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   reevaluate: opRef("reevaluate_determination"),
   remindMeOfOption: opRef("remind_me_of_option"),
   reviseConsequence: opRef("revise_consequence"),
+  rulesPublished: opRef("rules_published"),
   saveReport: opRef("save_report"),
   sayHanded: opRef("say_handed"),
   sayOfSums: opRef("say_of_sums"),

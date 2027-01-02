@@ -1190,19 +1190,33 @@ export type DeterminationsForCases = {
   ) => SlotMoved;
 };
 /** An outcome that a published edition states and that the team stands by no longer, or an act that it sets beside a rule
- *  (`act`) and whose event was withdrawn since, as recorded by mistake: by the act that carried it, or the determination that
- *  the edition states; which it is; the words in which the edition states an outcome, `null` where the record holds them no more and of an act; the determination where it is
- *  read, `null` for a success; why; and since when, as of the edition's publication where nothing tells. Why is one of these: a member ended the link (`link_ended`); a later record takes its place
- *  (`replaced`); a member says since that the harm isn't put right (`said_otherwise`); the evidence shows no breach any
- *  more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
- *  more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
- *  (`order_untold`); the event of the act, or the one that told whose the document is, was withdrawn (`event_withdrawn`),
- *  as all its project could see, or else this call, and whether or not a paper that not every owner sees still holds it; nothing but the team's own acts shows it (`own_acts_alone`); or it is withheld from the call
- *  (`not_told`). `null` stands for one of which the call can't be told whether it is over. */
+ *  (`act`) and whose event was withdrawn since, as recorded by mistake. `carried` is the act that carried it, the
+ *  determination that the edition states, or, of how an act stood to a rule, what names that outcome of that edition;
+ *  `is`, which it is: what came of an act (`success`, `addressed`, `cure`, `undone`), or that a rule wasn't followed
+ *  (`breach`), was `followed` or `asked_nothing`; `says`, the words in which the edition states it, `null` where the record
+ *  holds them no more and of an act; `determination`, where it is read, `null` for a success; `since`, as of the
+ *  edition's publication where nothing tells. Why is one of these:
+ *  - of what came of an act: a member ended the link (`link_ended`); a later record takes its place
+ *    (`replaced`); a member says since that the harm isn't put right (`said_otherwise`); the evidence shows no breach any
+ *    more (`no_breach`), or not that the later act followed the rule (`later_act_otherwise`); the record doesn't tell any
+ *    more that the document is the office's own (`not_the_office`), or that what undid or cured it came after
+ *    (`order_untold`); nothing but the team's own acts shows it (`own_acts_alone`);
+ *  - of how an act stood to a rule, by one rule, whichever way the edition has it: the evidence shows now that it was
+ *    followed or asked nothing (`no_breach`), that it was broken (`breach_shown`), that it asked nothing where it was
+ *    stated as followed, or the other way round (`reads_otherwise`);
+ *  - of a rule, and of what came of an act where nothing shows any more that it holds or doesn't: a document that bears on it
+ *    was removed for good (`document_removed`), told to whoever could see that one; or the record leaves it `undetermined`, by
+ *    what counts no more or a list that was corrected, or by a removal of which the call can't be told. Never only by what
+ *    may come back by itself, as a paper that can't be read, or is limited or out of use;
+ *  - of any: the event of the act, or the one that told whose the document is, was withdrawn (`event_withdrawn`),
+ *    as all its project could see, or else this call, and whether or not a paper that not every owner sees still holds it;
+ *    or it is withheld from the call (`not_told`).
+ *  `null` stands for one of which the call can't be told whether it is over. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type OutcomeOver = {
   readonly carried: string;
-  readonly is: "success" | "addressed" | "cure" | "undone" | "act";
+  readonly is: "success" | "addressed" | "cure" | "undone" | "act" | "breach" | "followed" | "asked_nothing";
   readonly says: string | null;
   readonly determination: Id<string> | null;
   readonly why:
@@ -1210,6 +1224,10 @@ export type OutcomeOver = {
     | "replaced"
     | "said_otherwise"
     | "no_breach"
+    | "breach_shown"
+    | "reads_otherwise"
+    | "undetermined"
+    | "document_removed"
     | "later_act_otherwise"
     | "not_the_office"
     | "order_untold"

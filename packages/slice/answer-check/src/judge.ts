@@ -37,6 +37,7 @@ const NOTHING: Rested = {
   sources: [],
   drawn: false,
   looks: [],
+  isParted: false,
 };
 
 /** Which code a rest that nothing read bears out is told by. */
@@ -609,6 +610,8 @@ export function judge(
   if (!found.ok) return fails(missing(as, found.missing));
   if (rests.length === 0 && (as === "quote" || as === "figure" || as === "rule")) return fails("rests_on_nothing");
   if (as === "quote" && found.rested.quotes.length === 0) return fails("quote_not_read");
+  // Read with the next line it says another figure, so it stands only with what comes next, or with a word to read around it.
+  if (as === "quote" && found.rested.isParted) return fails("rests_on_nothing");
   if (as === "rule" && found.rested.quotes.length === 0 && found.rested.held.length === 0)
     return fails("rule_not_read");
 

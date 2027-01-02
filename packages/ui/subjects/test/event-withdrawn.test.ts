@@ -64,7 +64,13 @@ const page = (
   shown(
     timeline,
     own.id,
-    { own: named(own), right, goes, [`about-${own.id}`]: named({ items: [own], more: false, next: null }) },
+    {
+      own: named(own),
+      right,
+      goes,
+      stated: { is: "read", value: [] },
+      [`about-${own.id}`]: named({ items: [own], more: false, next: null }),
+    },
     memory,
   );
 const gone = (right: Reading<unknown>, memory: Partial<Memory> = {}) =>

@@ -43,6 +43,11 @@ const matterOf = (handed: object, memory: object = {}) =>
         namedByJudged([]),
       ),
       harm: yes({ given: NO_HARM, each: [] }),
+      // No published edition states anything of it.
+      stated: yes({
+        given: { determination: determination() },
+        each: [yes({ of: "stated", is: { stated: [] } })],
+      }),
     },
   });
 type Act = { readonly args: (given: object) => object };

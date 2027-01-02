@@ -4,6 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { TextsReader } from "@civicsmith/slice-filing-templates";
 import { textSeen } from "./eyes.ts";
 import { approvalsHeld, said, versionsHeld } from "./held.ts";
+import { isApprovalGood } from "./standing.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -18,9 +19,9 @@ export const textsReader = (state: State): TextsReader => ({
     const approvals = approvalsHeld(state, text);
     const versions = versionsHeld(state, text);
     const approved = versions.findLast(
-      ({ act, version }) =>
-        approvals.some((one) => one.version === version && one.state === "standing") &&
-        (said(state, act, "words")?.words ?? null) !== null,
+      (of) =>
+        approvals.some((one) => isApprovalGood(state, one, of)) &&
+        (said(state, of.act, "words")?.words ?? null) !== null,
     );
     if (approved === undefined) return refuse("not_approved", { items: [text] });
     const { version } = approved;

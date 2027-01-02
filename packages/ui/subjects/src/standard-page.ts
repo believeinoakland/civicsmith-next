@@ -23,6 +23,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Law, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
+import type { Stated } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import {
   type Bundle,
@@ -187,6 +188,8 @@ export type Reads = {
   /** What happened that an office took part in, among which is its decision that relied on the rule. */
   readonly decisions?: EventsRead;
   readonly acts?: ActsRead;
+  /** What published editions state of an act by this rule. */
+  readonly stated?: Stated;
   readonly zone?: string | null;
   readonly list?: Named<Page<Norm>>;
   /** What was proposed, with what each proposal names; the same of what members set aside; and the projects of the
