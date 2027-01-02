@@ -1,7 +1,7 @@
 // Asking for work in analysis: what a member chose for it, judged as they see it and as a run that does it would, and
 // handed to the member's route. Nothing is written here, and nothing is looked for that the member didn't choose.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import { type CallContext, type ForeignCode, type OffendingItems, sightWithin } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { askForWork } from "@civicsmith/kernel-work";
 import { gradeFactsOf, sheetHeldAs } from "@civicsmith/substrate-analysis";
@@ -83,9 +83,7 @@ async function workOf(state: ProposalsState, ctx: CallContext, ask: C.AnalysisAs
 /** The call with the sight of a run over that project, or over the team's record alone, and never more than its own. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 const asRun = (ctx: CallContext, project: string | null): CallContext => {
-  const { keptAway } = ctx.sight;
-  const projects = project !== null && seesProject(ctx, project) ? [project] : [];
-  const sight = { projects, skeleton: [], administers: false, ...(keptAway !== undefined && { keptAway }) };
+  const sight = sightWithin(ctx.sight, project === null ? [] : [project as Id<string>]);
   return { ...ctx, sight } as unknown as CallContext;
 };
 const seesProject = ({ sight }: CallContext, project: string): boolean =>

@@ -3,7 +3,7 @@
 import { documentsSeen, type HolderTold, holdersOf } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Addressed, declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CallContext, joinedOf } from "@civicsmith/kernel-ops";
 import { removedElsewhere } from "@civicsmith/kernel-provenance";
 import { type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -52,11 +52,13 @@ function toldOf(state: State, ctx: CallContext, document: Document): readonly To
     on,
   }));
 }
-/** Whether a call could see a document that was removed, by the projects it was limited to. */
+/** Whether a call could see a document that was removed, by the projects it was limited to: one that the caller only
+ *  reads opens nothing. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function sawRemoved({ sight }: CallContext, limitedTo: readonly Document[] | null): boolean {
-  if (limitedTo === null || sight.projects === "all") return true;
-  const { projects, keptAway = [] } = sight;
-  return keptAway.length === 0 && limitedTo.some((one) => projects.includes(one));
+  const joined = joinedOf(sight);
+  if (limitedTo === null || joined === "all") return true;
+  return (sight.keptAway ?? []).length === 0 && limitedTo.some((one) => joined.includes(one));
 }
 
 function addressed(tell: HolderTold, limitedTo: readonly Document[] | null): Addressed {
