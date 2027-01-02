@@ -17,6 +17,7 @@ Landing B2 (item 1429).
 - `substrate/money` `isSetTold` -> none: new. `substrate/money-sums` asks it, here.
 - `substrate/money` `MoneySet`, `readSet`, `createSet`, `actInSet`, `acceptMoneyProposal`, `setAsideMoneyProposal`, `SetUnknown` -> none: a trail of a hidden project is an id that names nothing to whoever isn't in it, and only who has joined a project acts in its trails. `ui/subjects` offers no act in one that the member hasn't joined, here.
 - `substrate/money` * -> none: the other items' comments alone.
+- `substrate/people` `expungeOfPerson` and `substrate/organisations` `expunge` -> none: their comments alone. The copy that a litigation hold keeps can be opened by a lawyer, by `slice/held-copies` (`n8y9nwfe3`, `n2fzp5khc`).
 - `substrate/obligation-forms` `Match` -> none: its comment alone. `substrate/obligations` does what it says, here.
 - `substrate/obligations` `standsOn`, `SeenWith`, `keySeen` -> none: `beside` and the keys are new; `substrate/datasets` alone asks `standsOn`, and takes both here. `keySeen` takes besides what says of an id whether the call could see it, for what went; `substrate/datasets` gives it.
 - `substrate/obligations` `EvidenceAsk` -> none: `only` is new and may be left out: that calculation alone, and nothing of what went. `substrate/analysis`, the one source of evidence, takes it here.
