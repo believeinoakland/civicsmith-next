@@ -33,7 +33,7 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
-import { inForce, isMeasure, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { inForce, isMeasure, limitReadsOf, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type PassageUndetermined, ruleStands } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
@@ -648,7 +648,8 @@ function targetReading(
 }
 
 /** Whether the words cited for a norm's limit have it, where they don't or that can't be told: then whether the target was
- *  met isn't known, since nothing shows that the limit is the norm's. Nothing where no norm is the threshold, or the norm
+ *  met isn't known (`isLimitOpen`), since nothing shows that the limit is the norm's; but where it can't be told and a
+ *  member says that they read it there, it counts as what they read. Nothing where no norm is the threshold, or the norm
  *  says nothing of it. */
 // canon:s9p9w3 — Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -660,8 +661,16 @@ export function targetInText(
   if (threshold === null || !("norm" in threshold)) return {};
   const norm = normOf(state.norms, ctx, threshold.norm);
   const found = norm.ok ? norm.value.targetInText : undefined;
-  return found === false || found === null ? { targetInText: found } : {};
+  if (found === false) return { targetInText: found };
+  if (found !== null) return {};
+  const reads = limitReadsOf(state.norms, ctx, threshold.norm);
+  const isRead = reads.ok && reads.value.some(({ withdrawn }) => withdrawn === null);
+  return { targetInText: isRead ? "member" : null };
 }
+
+/** Whether nothing shows that a norm's limit is its own, so that it isn't known whether its target was met. */
+export const isLimitOpen = ({ targetInText: found }: Pick<Calculation, "targetInText">): boolean =>
+  found === false || found === null;
 
 /** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
  *  body it was read for, or bore on whether another rule displaced it, as each is answered now: a result and a reading

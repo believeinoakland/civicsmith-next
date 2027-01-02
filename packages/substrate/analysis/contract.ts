@@ -661,7 +661,7 @@ export type TypedInText = { readonly amount: boolean | null; readonly period?: b
  *  itself or by one beneath it, a money fact's or a norm's limit too, wasn't found as entered: the result is then no fact that the record shows.
  *
  *  `targetInText`, of a norm's limit, is `Norm`'s where not `true`: whether the target was met isn't known then, whatever
- *  `target` says.
+ *  `target` says. `member`: a member read the limit there.
  *
  *  Beside these, as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds or was displaced (`targetRemoved`; absent where no norm is the threshold); and of the standing
@@ -691,7 +691,7 @@ export type Calculation = {
   readonly results: Results;
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
-  readonly targetInText?: false | null;
+  readonly targetInText?: false | null | "member";
   readonly targetRemoved?: readonly RemovedNote[];
   readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
@@ -830,7 +830,7 @@ export const createCalculation: Op<
 export type Trial = {
   readonly results: Results;
   readonly target: TargetReading | null;
-  readonly targetInText?: false | null;
+  readonly targetInText?: false | null | "member";
   readonly targetRemoved?: readonly RemovedNote[];
   readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
