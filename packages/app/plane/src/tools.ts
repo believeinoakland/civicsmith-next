@@ -331,7 +331,7 @@ const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
 /** The words of a published case, each part by the heading it stands under, and named by the case with its edition. Parts
- *  under one heading stay apart, so that each counts as a page. One that is withdrawn has none of its own, so that nothing
+ *  under one heading stay apart, since no more pages are counted than there are places (`slice/assistant`). One that is withdrawn has none of its own, so that nothing
  *  it says is quoted as so; and it is known for withdrawn by the answer itself. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 function wordsOfCase(answer: Json): ReturnType<ReadsOf>["own"] {

@@ -1137,16 +1137,16 @@ export const readCase: Op<
  *  section, and the page's own lines there. */
 export type CaseWords = { readonly heading: string; readonly words: string };
 /** An edition by its words, a few parts at a time: `id`, by which a source names the case with the edition, and never the
- *  one without the other; its title, its address and when it was published; how it stands, what was taken from it and
- *  whether something later may be missing, each as `CasePage` has it; the parts, in the page's order; and the position
- *  of the next, `null` after the last. Of the facts that the page holds again as data nothing is here, nor of its
- *  signatures and its files. */
+ *  one without the other, so the case's own id stands in no field; its title, its address and when it was published; how it
+ *  stands, what was taken from it, whether something later may be missing and which lists of questions were corrected since,
+ *  each as `CasePage` has it; the parts, in the page's order; and the position of the next, `null` after the last. Of the
+ *  facts that the page holds again as data nothing is here, nor of its signatures and its files. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
 export type CaseWordsPage = {
   readonly id: string;
-  readonly case: Id<"CASE">;
   readonly edition: number;
   readonly title: string;
   readonly address: string | null;
@@ -1154,6 +1154,7 @@ export type CaseWordsPage = {
   readonly standing: EditionStanding;
   readonly removed: RemovedFrom | null;
   readonly laterMissing: LaterMissing | null;
+  readonly listsCorrected: readonly ListCorrected[];
   readonly parts: readonly CaseWords[];
   readonly next: string | null;
 };

@@ -283,7 +283,6 @@ export function caseWords(
   const { parts, next } = partsFrom(all, at);
   return accept({
     id: `${of}/editions/${edition}`,
-    case: of,
     edition,
     title: document.document.title,
     address: addressOf(kernel, { at: "case", case: of, edition }),
@@ -291,6 +290,7 @@ export function caseWords(
     standing,
     removed: removedOf(kernel, found.value),
     laterMissing: laterMissing(kernel, of),
+    listsCorrected: listsCorrected(document.document),
     parts,
     next: next === null ? null : `${edition}.${next}`,
   });

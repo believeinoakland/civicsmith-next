@@ -41,7 +41,7 @@ For the packages above: `teamIdentityOf`, `displayNameOf`, `claimedHost`, `publi
 
 - `src/pages.ts`: every page, made once for the ops and the door; `files.ts` every file; `door.ts` the two together. `paths.ts` holds the addresses.
 - `src/shown.ts`: what a page shows of an edition, read from its signed text: how its findings open, and which documents were deleted from it.
-- `src/told.ts`: an edition's words in parts, as an AI reads them (`readCaseWords`).
+- `src/told.ts`: an edition's words in parts, as an AI reads them (`readCaseWords`). Whatever the page says of an edition beside its text (`CasePage`), such as that it was withdrawn or that a list was corrected, `CaseWordsPage` says too, or an AI tells of it what is so no more.
 - `src/later.ts`: of which cases something later may be missing. It is asked of a published case alone, since the docket's answer on any other id would tell whether it was drawn.
 - `src/face.ts`: the settings and what the public sees of them. Who set what leaves only through `historyOf`, for `identitySettings`.
 - `src/domain.ts`, `keys.ts` and `seals.ts`: the consumers `public-domain`, `public-keys` and `public-seals`, each with what it keeps. `items.ts`: the item on a domain no longer shown.
