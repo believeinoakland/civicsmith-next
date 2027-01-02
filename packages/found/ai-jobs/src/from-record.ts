@@ -1,7 +1,7 @@
 // A member's question, answered by the papers' own sentences. The AI names the lines that answer and says how far they do; the
 // program sets their words, counts the days between two days, and says of what it can't vouch for nothing at all. The words are
-// those of the page "Answering from the record: what the third trial mends, and the next words", §2 (item 1420), to the letter: a
-// change of one is a change of `VERSION`.
+// those of the page "Answering from the record: what the third trial mends, and the next words", §2 (item 1420), to the letter, and
+// "replaced" is asked for as the page of the AI flow has it (item 1433): a change of one is a change of `VERSION`.
 
 import { type Element, type Finding, inLine, isFlaw, type Job, standsIn } from "@civicsmith/found-ai-exchange";
 import type { AnswerFromRecord, AnswerSentence, Came, FormerQuestion, Handed, Made, RecordPaper } from "../contract.ts";
@@ -18,7 +18,7 @@ import { type Beside, mayReplace } from "./replaced.ts";
 /** Another with any change of these words or of a check. Of the rules that it is asked under too, where their holder changes which
  *  ones those are. */
 // It is made another too whenever a rule of `exchangeTold` of `fleet/agent` changes: that is in no other version.
-const VERSION = "6";
+const VERSION = "7";
 
 const askedOf = (question: string, former: string): string => `A member asks of the team's papers:
 ${question}
@@ -53,7 +53,7 @@ ${shown.length === 0 ? "" : `The lines shown for it: ${shown.join(", ")}.\n`}Whe
 /** The fields of an answer. */
 const FIELDS: readonly string[] = [
   `"parts": a list with one entry for each thing that the question asks for; most questions ask for one. Each entry is {"asked": the words of the member's question that ask for it, copied, with " ... " between two places; "lines": a list of the numbers of the lines that answer it, each in quotation marks and as it stands before its line, [] if none does; a line may stand in several parts; "whole": true if these lines give all of it, also where they differ, where the answer lies in comparing two days or in the time between them, or where a line shows that what the question takes for granted isn't so; false if something of it is missing, if a sum or a count of things would still have to be made, or if no line answers it}. Go by the pages that are shown.`,
-  `"with": a list of entries {"lines": a list of the numbers of lines in "parts"; "needs": a list of the numbers of the lines without which these would be taken for something else}; [] if there are none`,
+  `"with": a list of entries {"lines": a list of the numbers of lines in "parts"; "needs": a list of the numbers of the lines without which these would be taken for something else; "replaced": a list of those numbers in "needs" whose line another line in "lines" says that it changes or corrects, and gives itself, or with the line after it, what holds in place of all of it, [] if there are none. In doubt, leave the number out of "replaced"}; [] if there are none`,
   `"differ": a list of groups, each a list of the numbers of all the lines in "parts" that give one thing differently, so that they can't all be right: a single group still stands in two pairs of brackets, [["...", "..."]]. Where both stand in one line, that line's number twice. [] if there are none. These don't differ: an earlier decision and a later one that says itself that it changes it or takes it back; a term, such as 30 days, and the day that it does come to; two rules for two cases; one number in words and in figures; lines on two different contracts, persons or things.`,
 ];
 const FORM = `Answer with one JSON object and nothing else, with exactly these fields:\n${FIELDS.map((one) => `- ${one}`).join("\n")}`;
