@@ -6,7 +6,7 @@ import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { isSeen, toldOf } from "./counts.ts";
 import { handedKept } from "./handed.ts";
-import { knewAct, knewPair, knowsAll } from "./known.ts";
+import { isEventLost, knewAct, knewPair, knowsAll } from "./known.ts";
 import { pairFrom } from "./named.ts";
 import { eachHad, tellsAll } from "./reading.ts";
 import { spellingsOf } from "./spelling.ts";
@@ -26,8 +26,9 @@ export const wasTold: typeof C.wasTold = (handle, ctx, of, that, before) => {
   // Each of two events that were joined since the call had nothing left of this one goes by what was held of it alone: only
   // who sees a paper that the call doesn't see can have joined them. Of one joined to it before that the call was told
   // what was done since it knew that one, and the norm was withheld where something was done sooner.
-  const spelled = spellingsOf(state, pair).filter((one) => knewPair(state, ctx, of.event, one, before));
-  if (!knowsAll(state, ctx, of.event, spelled, before)) return false;
+  const isLost = isEventLost(state, ctx, of.event, before);
+  const spelled = spellingsOf(state, pair).filter((one) => knewPair(state, ctx, of.event, one, before, isLost));
+  if (!knowsAll(state, ctx, of.event, spelled, before, isLost)) return false;
   const isTold = (documents: readonly string[]) => tellsAll(toldOf(state, eyes, documents), documents);
   const stood = spelled
     .flatMap((one) =>
@@ -38,7 +39,7 @@ export const wasTold: typeof C.wasTold = (handle, ctx, of, that, before) => {
     .sort((one, other) => Number(other.n) - Number(one.n));
   const turned = stood.flatMap(({ documents }) => readAs<readonly string[]>(documents));
   const rows = rowsOf(state, pair);
-  const handed = rows.handed.filter(({ act }) => knewAct(state, ctx, of.event, act));
+  const handed = rows.handed.filter(({ act }) => knewAct(state, ctx, of.event, act, isLost));
   const kept = handedKept(state, eyes, { ...rows, handed });
   if (stood.length === 0 || !isTold(turned) || turned.some((one) => kept.has(one))) return false;
   if (stood[0]?.outcome === that) return true;

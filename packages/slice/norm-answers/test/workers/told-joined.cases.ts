@@ -10,10 +10,12 @@ import { begun, contract, eventAlso, eventOn, expunge, laid, laying } from "./su
 import { answersOf, world } from "./world.ts";
 
 type Args = Parameters<Parameters<typeof casesObject>[0][string]>;
-/** An act of which Bo loses every paper, and into which Ann then joins another that reads otherwise. */
+/** An act of which Bo loses every paper, and into which Ann then joins another that reads otherwise, of which he sees a paper
+ *  or not. */
 async function lostThenJoined(
   [state, env]: readonly [Args[0], Args[1]],
   goes: (w: World, act: { readonly event: string; readonly paper: string }) => Promise<unknown>,
+  isOtherSeen = false,
 ): Promise<void> {
   const w = world(state, env);
   const { of, contract: paper } = await begun(w, contract("£48,000"));
@@ -23,7 +25,7 @@ async function lostThenJoined(
   await laid(w, twin, "over_limit", await laying(w, other, "signed_contract", 1, [0]));
   const { document: note } = await bring(w, "The award is of 3 March 2026.", { limitedTo: [DUES] });
   await eventAlso(w, of.event, note, "2026-03-03");
-  await limit(w, other, [DUES]);
+  if (!isOtherSeen) await limit(w, other, [DUES]);
   await w.pass(SECOND);
   const then = at(w.clock.now());
   await goes(w, { event: of.event, paper });
@@ -40,6 +42,14 @@ export const Cases = casesObject({
   "an event joined into one that a member had withdrawn changes nothing of what they were told of that": (state, env) =>
     lostThenJoined([state, env], (w, { event }) =>
       w.done("bo", withdrawEvent, { event, reason: "It was never signed." }),
+    ),
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "nor does one that they see, whose the act's own id is to them since": (state, env) =>
+    lostThenJoined(
+      [state, env],
+      (w, { event }) => w.done("bo", withdrawEvent, { event, reason: "It was never signed." }),
+      true,
     ),
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
