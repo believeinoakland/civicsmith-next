@@ -7,12 +7,12 @@ Each is packages/<package>/test/<name>.test.ts and goes first by `pnpm -w once t
 | substrate/money | trail-hidden (4) | no | writer and reader (read-trails.md) |
 | substrate/money-sums | trail-hidden (1) | no | writer and reader |
 | substrate/judgments | kinds | once | writer, reader |
-| substrate/obligations | payment-since (4) | three ran once; the fourth, "takes, of whoever is told, that they could read its figures", is the joint's | the fourth by its writer alone |
+| substrate/obligations | payment-since (4) | three ran once; the fourth, "takes, of whoever is told, that they could read its figures", is the joint's | the fourth by its writer and the joint's reader |
 | substrate/obligations | seen-with, withdrawn-figure (2) | no | writer, two readers |
 | substrate/datasets | bound-since | once | writer |
 | substrate/datasets | covered-by, seen-with | no | writer, two readers |
 | substrate/analysis | unfound | the older form only | writer, two readers |
-| substrate/analysis | limit-unfound | once, before `[no, null]` and before the world found every limit | the change: the joint's writer alone |
+| substrate/analysis | limit-unfound | once, before `[no, null]` and before the world found every limit | the change: the joint's writer and reader |
 | substrate/analysis | workbook-results | once | writer, reader |
 | substrate/analysis-proposals | made-in | once | writer, reader |
 | slice/understanding | noticed-told (5) | once | writer, reader |
@@ -20,7 +20,7 @@ Each is packages/<package>/test/<name>.test.ts and goes first by `pnpm -w once t
 | ui/projects | asked-concluded | no | writer, two readers |
 | ui/question | divided-apart | no | writer, reader |
 | ui/subjects | limit-in-text | no | writer, two readers |
-| ui/subjects | book-gives (2) | no | its writer alone |
-| ui/subjects | tied-and-joined, told-beside, numbers | no | writer, two readers; the line on "book-gives-tied" in the first by its writer alone |
+| ui/subjects | book-gives (2) | no | its writer, the joint's reader |
+| ui/subjects | tied-and-joined, told-beside, numbers | no | writer, two readers; the line on "book-gives-tied" in the first by its writer and the joint's reader |
 
-Then the suites, once each, after the last reading: those packages, and obligation-forms, norms, policies, standards, norm-binding, edge/words, slice/aspirations, ui/matter, app/plane (compose.ts), and each whose test world changed (interest-checks, office-acts, organisations, patterns, people; slice: case-drafts, citing, contradiction, contradiction-acts, export, question-reading, reevaluation, review-copies, steps, watches). kernel/provenance: a comment alone. What the record holds as passed is skipped by itself.
+Then the suites, once each, after the last reading: those packages, and obligation-forms, norms, policies, standards, norm-binding, edge/words, slice/aspirations, ui/matter, app/plane (compose.ts, a comment of tools.ts), and, for what an AI is told alone (told-cut.md), intake/gathering, slice/find, slice/question-reading, slice/project-stances, slice/determinations, slice/action-dates; and each whose test world changed (interest-checks, office-acts, organisations, patterns, people; slice: case-drafts, citing, contradiction, contradiction-acts, export, question-reading, reevaluation, review-copies, steps, watches). kernel/provenance: a comment alone. What the record holds as passed is skipped by itself.

@@ -1,0 +1,68 @@
+(node:14145) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/success-records packages/slice/action-keeping packages/slice/case-signing packages/slice/escalation
+
+ran and passed: packages/slice/success-records/test/moved.test.ts
+ran and passed: packages/slice/success-records/test/office-numbered.test.ts
+ran and passed: packages/slice/success-records/test/for-cases.test.ts
+ran and passed: packages/slice/success-records/test/own-policy.test.ts
+ran and passed: packages/slice/success-records/test/parts.test.ts
+ran and passed: packages/slice/success-records/test/provisions.test.ts
+ran and passed: packages/slice/success-records/test/removing.test.ts
+ran and passed: packages/slice/success-records/test/outcomes.test.ts
+ran and passed: packages/slice/success-records/test/said.test.ts
+ran and passed: packages/slice/success-records/test/rules-moved.test.ts
+ran and passed: packages/slice/success-records/test/successes.test.ts
+ran and passed: packages/slice/success-records/test/uncarried.test.ts
+ran and passed: packages/slice/success-records/test/undone-unseen.test.ts
+ran and passed: packages/slice/success-records/test/why-no-words.test.ts
+ran and passed: packages/slice/success-records/test/why-out.test.ts
+ran and passed: packages/slice/success-records/test/undone.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-holds.test.ts
+ran and passed: packages/slice/success-records/test/withdrawn-since.test.ts
+ran and passed: packages/slice/success-records/test/words-gone.test.ts
+ran and passed: packages/slice/success-records/test/words-since.test.ts
+▶ withdrawn.cases.ts
+  ✔ an act whose event was withdrawn is in no case, and each owner is told that, whether or not a hidden paper holds the event (20809.924882ms)
+  ✖ a determination made since a member withdrew the act's event is told to them as out of their sight, and never by an outcome (14147.99111ms)
+  ✔ a breach is in no case while the event behind its undoing is withdrawn, whoever still holds that, and is stated without it once the link was ended (46409.485788ms)
+  ✔ a breach that a later act put right is in no case while that act's event is withdrawn, until the link is ended (15799.908761ms)
+✖ withdrawn.cases.ts (101215.126335ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 3
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101748.226661
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a determination made since a member withdrew the act's event is told to them as out of their sight, and never by an outcome (14147.99111ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected ... Lines skipped
+  
+  + [ [ [ [ 'DETR-2026-t5zz0x0soipl5g6n', 'replaced' ],
+  +       [ 'DETR-2026-qa8o98k4og5t45dq', 'event_withdrawn' ] ],
+  - [ [ [ [ 'DETR-2026-qa8o98k4og5t45dq', 'event_withdrawn' ],
+  -       [ 'DETR-2026-t5zz0x0soipl5g6n', 'replaced' ] ],
+        [ [ 'DETR-2026-qa8o98k4og5t45dq', 'event_withdrawn' ] ],
+  ...
+      [ [ [ 'DETR-2026-t5zz0x0soipl5g6n', 'event_withdrawn' ] ],
+        [ [ 'DETR-2026-t5zz0x0soipl5g6n', 'event_withdrawn' ] ],
+        true ] ]
+      at test/workers/withdrawn.cases.ts:107:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/slice/success-records/test/withdrawn.test.ts

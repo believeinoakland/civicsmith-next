@@ -1,2 +1,13 @@
 # Port #54's list (2 January 2027)
 - started; READY. Arch #48 asked which of P1's suites it has run or taken; no run before its answer. Port B #35 told.
+- 14:12 hourly task trig_01FGLiFGTazVafjQ7SVu4zEp. ARCH IS HANDING OVER to Arch #49: its handoff (claude/arch48) says its machine began determinations, action, litigation-holds, action-dates, filing-facts, then all the rest of P1 by scratch/arch48/rest.txt. NO RUN here before its answer.
+- 14:16 ARCH (handoff): two members who both wrote a letter, nobody else to approve: may say 'Anybody can get it', history says so. tools' ask+check words (78 of 75 hundredths) to be CUT in B2. STARTED readers: judge-4, headings-built, acts, joint.
+- 14:20 ARCH's split: here success-records, action-keeping, case-signing, escalation, counsel-packets, filings, plans, plan-replies, filing-templates (p1/mine54.txt, list.sh, RUNNING); Arch's machine all the rest.
+- 14:15 ARCH IS #49 now (session_018BhcedYkVacgbvCxYQkMjc). Merges: P1, then 1426 and P2 as ready, then S, then AI flow. Tell it P1's pull request and needless runs.
+- B2 acts read, mended 7ac7df97d2; 2nd reader running. B2 headings read, mended 75e1deb80d (Arch's both-writers built); 2nd reader running. judge-4 and joint readers running.
+- B2 judge efc89aa830 read, holds; mend a25e28a1d5 (limited paper's id told by restsOn, ON MAIN TOO): reader judge-5 running, raises the notice; tell Arch its id. ntmz1qedf raised (no form takes a duty's target).
+- 14:40 B2 ACTS 7b80c743eb: src and cases read by me, clean: SETTLED unless noted. Left running: judge-5, headings-2, joint.
+- 14:50 B2 headings 0263969b04 (reader 2 mended five more): being replaced by one plain rule, writer = whoever gave any version (writers-plain.md); ARCH ASKED, goes on unless no.
+- 14:33 P1: success-records withdrawn FAILED by the order of two lines (test alone wrong since 6c23d97152); mended, goes by once; then list.sh again (group 1 on). NEEDLESS: none.
+- B2 judge a25e28a1d5 read, holds; b86e3abf80 (expunged paper behind restsOn) read by me: clean. JUDGE SETTLED b86e3abf80. Notice ng65nex4d; Arch told. Doubt left: couldSee drops keys and "!" (read-judge-5.md).
+- B2 joint read, df44f6f5cc; a52879a48c cuts what an AI is told (13 packages): needs a reader + Arch's look at units/b2/told-cut.md. nkzcjq4c2, nh4n3902f STAY OPEN.
