@@ -1,4 +1,4 @@
-docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 dea28f5295, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
+docs/engineering/slices/SUMMARY.md, line numbers as on claude/br-p1-u7 8fb5a4af8f, which changed 41 and 161 itself. Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1418's summary.txt touches 123, 124, 139 and 148 and goes first; its addition to 139 stands elsewhere in that line.
 
 0. Line 161, "**Home addresses in a published document.**": mended in P1 itself (9fae208b00). f1411's two changes of this line (its notes.md, "Index and summary") stay as they are.
 

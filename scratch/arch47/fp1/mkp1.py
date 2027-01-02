@@ -2,6 +2,7 @@
 # put `canon show <key> --full` into now/ first. NUMBER is the ruling's.
 import json,os,glob
 B=os.path.dirname(os.path.abspath(__file__))+'/'; NUMBER='1428'
+LABEL=False  # True once a prohibition has a label of its own in a case (open.md, 8): then run again, and close n631f75tw
 def body(k):
     return '\n'.join(l[4:] if l.startswith('  | ') else '' for l in open(B+'now/'+k+'.txt').read().split('\n') if l.startswith('  |')).strip()
 def drafted(folder,k):
@@ -97,6 +98,8 @@ w=rep(body('1xppq4'),"- What is marked as fact and what as opinion, in every par
 - What may be cited, each by what it is of: a calculation by its question, a search by its words, or that it has none here, and why.
 - What is marked as fact and what as opinion, in every part a member writes.""")
 q=rep(on1418('tkkqcg'),"and no plan is told that it was kept.","and no plan is told that it was kept. Of an event that a member matched to one, a published case says that the member set it beside the prohibition, which doesn't show whether it was kept.")
+q=rep(q,"; and a published case says of it who owes it and when it is due.)", "; and a case that cites one by a day doesn't say what set it off.)" if LABEL else "; and a case that cites one by a day still writes \"Owed by\" before the office that it binds, and doesn't say what set it off.)")
+q=rep(q,"which doesn't show whether it was kept.","which doesn't show whether it was kept; and where a case cites one by a day, it says that it is a prohibition, and gives no day on which it was due.")
 fold('fold-case.json',"how days, places and papers read in a published case, what it says of an event matched to a prohibition, and what its owners read as they prepare it",
  {"s4een1":[],"78563s":[],"bas156":[],"1xppq4":[],"tkkqcg":[]},
  [('s4een1',o,"Two offices of one name read alike in public, and the owners weren't told as they signed.",[]),

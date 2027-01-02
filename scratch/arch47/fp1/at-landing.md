@@ -1,8 +1,8 @@
 # P1 at its landing (the case, with the email half of item 1409): the steps in order
-Held against claude/br-p1-u7 f702af736b by reading, and brought up to dea28f5295 (since then words alone, and one sentence of slice/case-checks), 2 January 2027. Nothing was run, folded, raised or closed. P1 is item 1428.
+Held against claude/br-p1-u7 f702af736b by reading, and brought up to 8fb5a4af8f (since then words alone, and what slice/case-checks says of a prohibition), 2 January 2027. Nothing was run, folded, raised or closed. P1 is item 1428.
 
 **Before its suites**
-1. Port: one line of 9fae208b00 goes back (open.md, 4: Arch's own mistake), and the description's mends of open.md, 3, with a line on a matched prohibition (open.md, 7), which claude/p52-scratch 99b15fac69 doesn't have yet.
+1. Port: open.md, 8: a label of its own for a prohibition, or, without it, the description without `n631f75tw` among the closed and with "Owed by" named as what stays.
 2. main in, once, with 1418. By `git merge-tree` f702af736b had no conflict with claude/sm-b32-joint f7d9384b97, nor with origin/main 4f3f7c5b46.
 
 **The order, as Arch decided on 2 January 2027**

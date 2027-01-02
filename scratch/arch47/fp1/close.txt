@@ -1,6 +1,6 @@
 nak7qjn3r,n39etd8ha,n2r9zd00w,n1xy9wm8w,nm1svmrq5,n2a95kbv7,n7pnp0178,nym3gzt75,nmmpxp948,nxm5d7z1r,nbn2tmtjf,ns17s3gag,nre2ge7at,n5p8w0b1d,npgaz2y28,nt9q6bh59,n8ac9xgrx,nvxzztmsy,nhac29emv,n675v3cwq,nv7hw1rr3,n8kzxc041,nw0pn2wtw,ny1y39v5v,nw8en5kxb,napz5fc8f,nf9ghac3k,n90stz729,n4w7cdn0m
 
-# The first line is for `canon notices-done`: the 29 of the description, all to close. Each was read in the canon on 2 January 2027 with its newest part (none is newer than 1 January, 23:41 UTC) against f702af736b (the words alone changed since, to 9fae208b00, and one sentence of slice/case-checks by dea28f5295, which closes nothing); nothing was run. Paths under packages/. "By Port" marks a part that an earlier landing met and that wasn't looked at again here.
+# The first line is for `canon notices-done`: the 29 of the description, all to close. Each was read in the canon on 2 January 2027 with its newest part (none is newer than 1 January, 23:41 UTC) against f702af736b (the words alone changed since, to 9fae208b00, and what slice/case-checks says of a prohibition, to 8fb5a4af8f); nothing was run. Paths under packages/. "By Port" marks a part that an earlier landing met and that wasn't looked at again here.
 nak7qjn3r: slice/success-records src/once.ts heldFor, src/for-cases.ts isActUnknown, src/stating.ts isKeptOf: a case goes by the project's sight. Its first five reports by items 1393 to 1399 (by Port).
 n39etd8ha: slice/filing-facts src/rests.ts determinationFor and isActKept, src/points.ts, src/evidence.ts beneathDetermination, src/blanks.ts actDay.
 n2r9zd00w: slice/determinations src/reading.ts mayHaveTold, src/acts.ts endNotes, src/consumer.ts noteStanding, src/spelling.ts knewUntil.
@@ -26,6 +26,8 @@ n8kzxc041: ui/case src/case-citing.ts calculationCited, lookedFor; src/rules-tol
 nw0pn2wtw: slice/docket src/judge.ts edition_names_nobody; ui/case src/docket-sign.ts preparing, src/docket-filing.ts, src/docket-stating.ts; slice/docket-signing src/prepare.ts listedBefore.
 ny1y39v5v: slice/case-checks src/notices.ts officesAlike; ui/case src/rules-told.ts, on Case and as it is signed (src/ceremony-rules.ts). Its second part by item 1398 (by Port).
 napz5fc8f, nf9ghac3k, n90stz729, n4w7cdn0m: comments of slice/contradiction, case-evidence (by Port), determinations and review-copies, which leave it to slice/litigation-holds; the three askings in case-evidence, case-preparation and case-checks name their ground now.
+
+# n631f75tw, which the description lists as the thirtieth: NOT to close at 8fb5a4af8f, since a case still says "Owed by" of a prohibition, which the notice asks to go. Close it once open.md, 8 is built; until then report its met part (no due day; the words "by a prohibition").
 
 # Raised by 1418 and met by P1: close them with it.
 - what 1418's fold of 8vc2p7 asks of slice/norm-answers ("what was laid before a norm for an event that is still another one to the caller ..., knewPair asks knownBy with `as`"): slice/norm-answers src/known.ts knewPair and knowsAll, src/leaving.ts leavingOf. Or leave that sentence out of 1418's `owes`, if it isn't folded yet.
