@@ -52,6 +52,7 @@ const signed = ref<{ readonly id: string }, Made, "authored">("release_documents
 const sent = ref<{ readonly id: string; readonly words: string }, Made, "authored">("capture_address");
 const guarded = ref<{ readonly id: string }, Made, "authored">("issue_reset_link");
 const onSet = ref<{ readonly ids: readonly string[] }, JsonValue, "authored">("set_aside_documents");
+const removing = ref<{ readonly id: string }, Made, "authored">("delete_note");
 const giving = ref<{ readonly name: string }, Made, "authored">("put_upload_part");
 
 const front = defineScreen<Record<never, never>, Record<never, never>>({
@@ -169,6 +170,7 @@ const aThing = defineScreen<
             : { id: on, words: typed("words") },
       }),
       act(guarded, { on, args: () => ({ id: on }) }),
+      act(removing, { on, args: () => ({ id: on }) }),
       field({ name: "file", label: "screen.shell.pick", takes: { file: "*/*" } }),
       act(giving, {
         args: ({ file }) => ({ name: file("file")?.name ?? "" }),

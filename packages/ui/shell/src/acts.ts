@@ -1,12 +1,13 @@
 // An act as the member meets it: whether it is there, how it is pressed, what it would refuse, and what came of it.
 
-import { actWords, type Said } from "@civicsmith/edge-words";
+import { actWords, removesForGood, type Said } from "@civicsmith/edge-words";
 import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
 import type { Given, Missing, Reading, RefusalCame, RefusalShown, SendStep, SignsIn, ViewPart } from "../contract.ts";
 import { type Bearing, bearingAsked, bearingOf, isAnswered, sayBearing } from "./bearing.ts";
 import { weightMark, weightMeans } from "./kit/marks.ts";
 import { couldNotRead, refusal } from "./kit/states.ts";
 import { type Came, mayPass, type Program, RETRIED, refusalFrom, refusalsFrom, saysSessionOver } from "./reach.ts";
+import { type Tells, tellingAsked } from "./telling.ts";
 import {
   type AnyActOptions,
   type Content,
@@ -70,6 +71,9 @@ type Standing = {
   password: string;
   /** Whether the act was refused for want of the password, which its op asks by its arguments. */
   wantsPassword: boolean;
+  /** What the member said of an act that removes something for good: whether that tells who a source is. It is kept as the
+   *  act is refused, since it is sent again, and forgotten once it is done or left. */
+  tells: Tells | null;
   /** The disputes of which the member has to say whether this act bears on them. */
   bearing: Bearing | null;
   /** What a hold was asked over at each such refusal of the act, where the refusal names it: the act itself may name a part
@@ -93,6 +97,7 @@ const begun = (): Standing => ({
   reason: "",
   password: "",
   wantsPassword: false,
+  tells: null,
   bearing: null,
   askedOver: [],
 });
@@ -195,13 +200,15 @@ const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> 
   item_by_item: "screen.shell.applies-item-by-item",
 };
 
-/** What the shell asks of the member for an act: a reason, and their password, which its op asks for or takes among its
- *  arguments. One that asks by its arguments is asked for only once the program said so. */
+/** What the shell asks of the member for an act: a reason; their password, which its op asks for or takes among its
+ *  arguments, and one that asks by its arguments is asked for only once the program said so; and at every removal for
+ *  good whether what goes tells who a source is. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 const asksOf = (op: OpDescription, options: AnyActOptions, at: Standing) => ({
   reason: asksReason(op, options.reason),
   password: options.password === true || op.asksPassword === "always" || at.wantsPassword,
   warns: options.warns !== undefined,
+  tells: removesForGood(op),
 });
 
 const sameWords = (one: readonly Phrase[], other: readonly Phrase[]): boolean =>
@@ -243,9 +250,9 @@ export class Acts {
     return [...this.#standing].some(([key, at]) => at.open && at.reason.trim() !== "" && this.#drawn.has(key));
   }
 
-  /** Forgets the passwords typed, as the screen is taken away. */
+  /** Forgets the passwords typed, and what was said of sources, as the screen is taken away. */
   forgetSecrets(): void {
-    for (const at of this.#standing.values()) at.password = "";
+    for (const at of this.#standing.values()) Object.assign(at, { password: "", tells: null });
   }
 
   /** Begins a drawing of the screen: the acts drawn from here on are its own. */
@@ -521,6 +528,14 @@ export class Acts {
     };
     const fields = [
       ...(at.bearing === null ? [] : [bearingAsked(at.bearing, id, () => this.#desk.redraw())]),
+      ...(asks.tells
+        ? [
+            tellingAsked(at.tells, id, (tells) => {
+              at.tells = tells;
+              this.#desk.redraw();
+            }),
+          ]
+        : []),
       ...(asks.reason
         ? [
             // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
@@ -533,7 +548,7 @@ export class Acts {
                   id: `${id}-reason`,
                   class: "cs-input rec",
                   "aria-describedby": `${id}-help`,
-                  "data-first": true,
+                  "data-first": !asks.tells,
                   value: at.reason,
                 },
                 [],
@@ -555,7 +570,7 @@ export class Acts {
                   type: "password",
                   autocomplete: "current-password",
                   "aria-describedby": `${id}-why`,
-                  "data-first": !asks.reason,
+                  "data-first": !asks.reason && !asks.tells,
                   value: at.password,
                 },
                 [],
@@ -658,6 +673,7 @@ export class Acts {
   /** What the shell itself asks for an act and the member has not given; `null` where nothing. */
   #owed(at: Standing, op: OpDescription, options: AnyActOptions): Phrase | null {
     const asks = asksOf(op, options, at);
+    if (asks.tells && at.tells === null) return "screen.shell.tells-needed";
     if (asks.reason && at.reason.trim() === "") return "screen.shell.reason-needed";
     if (asks.password && at.password === "") return "screen.shell.password-needed";
     return at.bearing !== null && !isAnswered(at.bearing) ? "screen.shell.bears-needed" : null;
@@ -823,6 +839,7 @@ export class Acts {
         args,
         options.bytes?.(made.given) ?? null,
         asks.password && (op.asksPassword !== "never" || at.wantsPassword) ? at.password : undefined,
+        at.tells ?? undefined,
       );
       if (came.is === "read" && options.next !== undefined && !didNone(op, came.value))
         await (options.next as (...given: unknown[]) => Promise<void>)(
@@ -867,7 +884,7 @@ export class Acts {
     let done = 0;
     let cut: Standing["cut"] = null;
     for (const { item, args } of every) {
-      const came = await this.#desk.program.send(op.name, args, null);
+      const came = await this.#desk.program.send(op.name, args, null, undefined, at.tells ?? undefined);
       if (came.is === "refused") {
         if (saysSessionOver(came.refusal.code)) {
           at.busy = false;

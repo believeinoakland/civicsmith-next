@@ -44,6 +44,7 @@ export type Asked = {
   readonly args?: Readonly<Record<string, unknown>>;
   readonly dryRun?: boolean;
   readonly password?: string;
+  readonly tellsSource?: string;
   readonly target?: { readonly kind: string; readonly id: string };
   readonly bytesAt?: readonly string[];
   readonly bytes?: string;

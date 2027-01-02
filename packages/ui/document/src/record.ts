@@ -196,6 +196,8 @@ function arrivalActs(
               help: "screen.document.giver-page-help",
               takes: "line",
             }),
+            // canon:b4dqn5 — The member records what becomes known about the source, never revealing it first
+            layout("small", said("screen.shell.call-sources")),
             act(OPS.recordGiver, {
               on: document,
               key: arrived,

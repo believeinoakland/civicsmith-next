@@ -41,9 +41,9 @@ export const forGood = (op: Pick<OpDescription, "weight">): boolean =>
 // canon:e2f4t3 — One dialog for every act, with the rung merely highlighted, is not used
 export function frictionOf(
   op: Pick<OpDescription, "weight">,
-  asked: { readonly reason: boolean; readonly password: boolean; readonly warns: boolean },
+  asked: { readonly reason: boolean; readonly password: boolean; readonly warns: boolean; readonly tells: boolean },
 ): Friction {
-  if (forGood(op) || op.weight?.effectOutside === true || asked.password || asked.warns) return "dialog";
+  if (forGood(op) || op.weight?.effectOutside === true || asked.password || asked.warns || asked.tells) return "dialog";
   return asked.reason ? "reason" : "at_once";
 }
 

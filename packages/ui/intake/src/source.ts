@@ -485,6 +485,8 @@ function recording(view: Told, { source, history }: Source): View {
           ? entryChoice(view, "confirms", "screen.source.confirms", "screen.source.confirms-none", claims)
           : null,
         claims.length === 0 ? null : layout("small", said("screen.source.confirms-says")),
+        // canon:b4dqn5 — The member records what becomes known about the source, never revealing it first
+        layout("small", said("screen.shell.call-sources")),
         layout(
           "acts",
           act(OPS.recordDisclosure, {
