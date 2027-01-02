@@ -78,6 +78,7 @@ test("cells tied to a figure entered are never told as held against their source
       { binding: "CALC-1-B2", agree: 3, differ: 0, differing: [] },
     ],
     ...{ lint: [], methodNotes: [], checks: [], grade: given.grade },
+    results: { cells: [{ sheet: "Model", cell: "C9", value: "90000" }], more: 0, untold: 0, allRead: true },
   };
   const named = <T>(of: T) => yes({ given: of, names: NAMES });
   const { says } = shown(calculation, given.id, { read: named(given), workbook: named(book) });
@@ -85,6 +86,7 @@ test("cells tied to a figure entered are never told as held against their source
     ["agree", "agree-entered", "differ", "differ-entered"].map((key) => says(`screen.calculation.cells-${key}`)),
     [1, 1, 0, 1],
   );
+  assert.equal(says("screen.calculation.book-gives-tied"), 1, "what the file gives stands on the page");
 });
 
 // canon:x6e7zq — Calculation

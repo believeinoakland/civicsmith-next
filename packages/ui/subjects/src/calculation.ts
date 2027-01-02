@@ -76,6 +76,7 @@ import {
   tieAnInput,
   workOut,
 } from "./calculation-forms.ts";
+import { bookGives } from "./calculation-gives.ts";
 import { comparing, otherwise } from "./calculation-measure.ts";
 import {
   type Acceptance,
@@ -426,7 +427,7 @@ const COMPARED = {
   figure: ["screen.calculation.cells-agree-entered", "screen.calculation.cells-differ-entered"],
 } as const;
 
-/** A member's spreadsheet: what each input cell is tied to and whether they agree, what was found each time it was worked
+/** A member's spreadsheet: what it comes to, by the file itself (`bookGives`); what each input cell is tied to and whether they agree, what was found each time it was worked
  *  out again, the usual faults looked for, how it was made, and a second member's check. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 function workbookOn(view: CalculationView, whole: Calculation, { given, names }: Named<Workbook>): View {
@@ -435,6 +436,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
   const { by } = whole;
   const written_ = methodNotes.at(-1);
   return together(
+    bookGives(given),
     subsection(
       "screen.calculation.tied-cells",
       bindings.length === 0
