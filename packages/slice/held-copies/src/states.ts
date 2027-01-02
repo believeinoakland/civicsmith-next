@@ -10,11 +10,11 @@
 // | `over` | any other | | |
 //
 // The first four are besides the newest of their hold, which isn't released. `downloaded` changes nothing.
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
-import { DEED, LOCK, REASON, TAKING } from "./tables.ts";
+import { DEED, FINGERPRINT, LOCK, REASON, TAKING } from "./tables.ts";
 import { textOf } from "./values.ts";
 
 const HOUR = 60 * 60 * 1000;
@@ -40,6 +40,7 @@ export type Held = {
   readonly reason: string | null;
   readonly lock: string | null;
   readonly deeds: readonly Deed[];
+  readonly downloads: readonly C.Download[];
   readonly asked: C.DoneBy;
   readonly agreed: (C.DoneBy & { readonly from: Instant }) | null;
   readonly stopped: C.DoneBy | null;
@@ -54,7 +55,9 @@ export function takingsHeld(state: State, { taking, hold }: { taking?: string; h
     sql`SELECT t.*, t.write_order AS n, r.words, l.lock AS its_lock, (SELECT max(o.write_order) FROM ${TAKING} o WHERE o.hold = t.hold) AS newest FROM ${TAKING} t LEFT JOIN ${REASON} r ON r.taking = t.taking LEFT JOIN ${LOCK} l ON l.taking = t.taking WHERE (${taking ?? null} IS NULL OR t.taking = ${taking ?? null}) AND (${hold ?? null} IS NULL OR t.hold = ${hold ?? null}) ORDER BY t.write_order DESC`,
   );
   return rows.map((row) => {
-    const deeds = state.rows(sql`SELECT * FROM ${DEED} WHERE taking = ${String(row.taking)} ORDER BY write_order`);
+    const deeds = state.rows(
+      sql`SELECT d.*, f.digest FROM ${DEED} d LEFT JOIN ${FINGERPRINT} f ON f.download = d.act WHERE d.taking = ${String(row.taking)} ORDER BY d.write_order`,
+    );
     const one = (did: Did) => deeds.find((deed) => deed.did === did);
     const [asked, agreed, stopped] = [one("asked"), one("agreed"), one("stopped")];
     if (asked === undefined) throw new TypeError("held-copies: a taking that nobody asked for");
@@ -67,6 +70,13 @@ export function takingsHeld(state: State, { taking, hold }: { taking?: string; h
       reason: textOf(row.words),
       lock: textOf(row.its_lock),
       deeds: deeds.map((deed) => ({ ...doneOf(deed), act: String(deed.act), did: String(deed.did) as Did })),
+      downloads: deeds
+        .filter(({ did }) => did === "downloaded")
+        .map((one) => ({
+          ...doneOf(one),
+          part: Number(one.part),
+          fingerprint: textOf(one.digest) as Sha256Hex | null,
+        })),
       asked: doneOf(asked),
       agreed: agreed === undefined ? null : { ...doneOf(agreed), from: String(agreed.from_at) as Instant },
       stopped: stopped === undefined ? null : doneOf(stopped),

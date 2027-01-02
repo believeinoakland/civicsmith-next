@@ -47,7 +47,7 @@ export async function factsOf(state: State, held: Held): Promise<Facts> {
 /** A taking as the call reads it. */
 export function shown(state: State, ctx: CallContext, held: Held, facts: Facts): C.Taking {
   const { stands, until } = standsNow(state, held, facts);
-  const { taking, hold, asked, reason, agreed, deeds, stopped } = held;
+  const { taking, hold, asked, reason, agreed, downloads, stopped } = held;
   const isAsker = ctx.caller === asked.by;
   const administers = ctx.class === "interface" && ctx.sight.administers;
   return {
@@ -57,7 +57,7 @@ export function shown(state: State, ctx: CallContext, held: Held, facts: Facts):
     agreed: agreed === null ? null : { by: agreed.by, at: agreed.at },
     stands,
     until,
-    downloads: deeds.filter(({ did }) => did === "downloaded").map(({ by, at }) => ({ by, at })),
+    downloads,
     stopped,
     may: {
       agree: stands === "asked" && administers && !isAsker,

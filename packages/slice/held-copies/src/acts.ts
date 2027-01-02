@@ -145,7 +145,7 @@ export async function agreeRun(state: State, ctx: CallContext, args: ArgsOf<type
     if (lock === null) return refuse("part_lock_malformed");
     const { taking, hold } = held;
     runIn(tx, sql`INSERT INTO ${LOCK} (taking, hold, lock) VALUES (${taking}, ${hold}, ${lock})`);
-    deed(state, tx, ctx, held, "agreed", takenFrom(state, held.placedAt));
+    deed(state, tx, ctx, held, "agreed", { from: takenFrom(state, held.placedAt) });
     return accept({ taking: shown(state, ctx, heldNow(state, taking), facts) });
   });
 }

@@ -2,7 +2,8 @@
 // nowhere. The reasons stand apart, from which an expunging can take them. Each row goes with its hold, so that a purge
 // of that takes them along. No statement here applies a call's sight, so every read does.
 //
-// Of a locked copy nothing is written here: no word, number, id or digest, nor how many parts a file had.
+// Of a locked copy nothing is written here: no word, number, id or digest, nor how many parts a file had. The digest in
+// `fingerprint` is of a sealed file as it was given out.
 // canon:yeq2a5 — `slice/held-copies`: a litigation hold's locked copies, taken out for a lawyer
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
@@ -38,14 +39,24 @@ export const TAKING = table(
   { key: ["taking"] },
 );
 /** Each act on a taking, in the order done (`Did` of `states.ts`), by whom and when. `from_at` is an agreement's: the
- *  instant from which on copies are taken. */
+ *  instant from which on copies are taken; `part`, a download's: which part it was. */
 export const DEED = table(
   "deed",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, taking TEXT NOT NULL, hold TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, from_at TEXT)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, taking TEXT NOT NULL, hold TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, from_at TEXT, part INTEGER)`,
     sql`CREATE INDEX ${t}_by_taking ON ${t} (taking)`,
   ],
   { key: ["act"] },
+);
+/** The fingerprint of the file that a download gave out, once all of it was made. A download without one is under way, or
+ *  broke off. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const FINGERPRINT = table(
+  "fingerprint",
+  (t) => [
+    sql`CREATE TABLE ${t} (download TEXT NOT NULL, taking TEXT NOT NULL, hold TEXT NOT NULL, digest TEXT NOT NULL)`,
+  ],
+  { key: ["download"] },
 );
 /** Why a taking was asked for. A row that is gone was expunged, and the reason then reads `null`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -69,4 +80,4 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
   bundleColumn: null,
 });
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([TAKING, DEED, REASON, LOCK, KEPT]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([TAKING, DEED, FINGERPRINT, REASON, LOCK, KEPT]);

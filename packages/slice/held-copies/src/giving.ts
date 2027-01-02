@@ -1,16 +1,18 @@
 // Giving a part of the file to whoever asked for it: what each part holds, worked out anew for each; that it was given,
 // recorded before the first byte; and its entries, made as they are read. Nothing of what is in it is written or logged.
 import { partLocks } from "@civicsmith/found-part-locks";
-import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { type Instant, parseSha256, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
 import { holdDispute } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import { dayOf, zoneOf } from "./acts.ts";
 import { PARSE } from "./declare.ts";
 import { type Copied, countsOf, FILES_ALONE, goesIn, newTally, type Tally } from "./goes-in.ts";
 import { factsIn, factsOf, holdSeen, takingFor } from "./sight.ts";
-import { deed, State, sessionRefused } from "./state.ts";
+import { add, deed, State, sessionRefused } from "./state.ts";
 import { type Held, standsNow } from "./states.ts";
+import { DEED, FINGERPRINT } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** As much as a part holds, in bytes. A file larger than that is in none. */
@@ -211,11 +213,12 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
   if (args.value.part > plan.parts) return refuse("file_part_unknown");
   const given = state.transact(ctx, (tx) => {
     const one = open();
-    if (one.ok) deed(state, tx, ctx, one.value.held, "downloaded");
-    return one;
+    if (!one.ok) return one;
+    const download = deed(state, tx, ctx, one.value.held, "downloaded", { part: args.value.part });
+    return accept({ ...one.value, download });
   });
   if (!given.ok) return given;
-  const { hold, lock } = given.value;
+  const { hold, lock, download } = given.value;
   const day = (at: Instant) => dayOf(state, at);
   /** What ends a taking, but for its time: a download that began in it may end after it. */
   const check = () => {
@@ -234,6 +237,7 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
   return accept({
     taking: held.taking,
     part: args.value.part,
+    download,
     lock,
     about: {
       ...{ zone: zoneOf(state), parts: plan.parts, making: plan.making, of: "hold" },
@@ -244,5 +248,20 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
       agreed: { by: agreed.by, on: day(agreed.at) },
     },
     entries: entriesOf(state, { held, part: args.value.part, plan, sizes, window, check }),
+  });
+};
+
+export const gaveWhole: typeof C.gaveWhole = (handle, { download, fingerprint }) => {
+  const state = State.of(handle);
+  const read = parseSha256(fingerprint);
+  if (!read.ok) return refuse("fingerprint_malformed");
+  return state.transact(null, (tx) => {
+    const [row] = state.rows(
+      sql`SELECT d.taking, d.hold, f.digest FROM ${DEED} d LEFT JOIN ${FINGERPRINT} f ON f.download = d.act WHERE d.act = ${download} AND d.did = 'downloaded'`,
+    );
+    if (row === undefined) return refuse("download_unknown");
+    if (row.digest !== null) return refuse("fingerprint_kept");
+    add(tx, FINGERPRINT, { download, taking: row.taking ?? null, hold: row.hold ?? null, digest: read.value });
+    return accept(true as const);
   });
 };

@@ -58,23 +58,26 @@ export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => 
 export const add = (tx: Transaction, table: TableDeclaration, row: Row): void =>
   void must(append(tx, table, row), "a row");
 
-/** Writes one act on a taking. */
+/** Writes one act on a taking, and answers its id: from when on copies are taken stands with an agreement, which part it
+ *  was with a download. */
 export function deed(
   state: State,
   tx: Transaction,
   ctx: CallContext,
   of: { readonly taking: string; readonly hold: string },
   did: Did,
-  from: Instant | null = null,
-): void {
+  { from = null, part = null }: { readonly from?: Instant | null; readonly part?: number | null } = {},
+): string {
   const bytes = new Uint8Array(16);
   state.given.randomness.fill(bytes);
   const drawn = [...bytes].map((one) => one.toString(16).padStart(2, "0")).join("");
+  const act = `held-copies.${drawn}`;
   const { taking, hold } = of;
   add(tx, DEED, {
-    ...{ act: `held-copies.${drawn}`, taking, hold, did },
-    ...{ by_actor: ctx.caller, at: state.instant(), from_at: from },
+    ...{ act, taking, hold, did },
+    ...{ by_actor: ctx.caller, at: state.instant(), from_at: from, part },
   });
+  return act;
 }
 
 /** Why a call may not make a member's act, nor read one: there is a session, and nobody is away. */

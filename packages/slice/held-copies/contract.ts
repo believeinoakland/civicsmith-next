@@ -6,7 +6,8 @@
 // It judges who may do what, and chooses what goes into the file and what stays out of it. Which holds stand, and who sees
 // one, is `slice/litigation-holds`'s; the locked copies are `kernel/store`'s; the form of the file, and the page by which
 // a lawyer opens it, `found/lawyer-file`'s. It shows nobody a locked copy, and keeps no word, number, id or digest of one,
-// nor logs any. It lives in the meaning scope.
+// nor logs any: the fingerprint kept of a download is of the sealed file, and tells nothing of what is in it. It lives in
+// the meaning scope.
 
 // Rule: who sees a taking. Whoever may see the hold: who asked, when and why, who agreed, each download, and who stopped it.
 // So does whoever has a part in it without seeing the hold, an administrator, or a member who placed the hold or asked and
@@ -23,7 +24,8 @@
 // | any other member | no | no, nor that there is a hold | no |
 //
 // None of them is told, by any answer, how much there is, of what, whose or by whom it was removed, or whether anything
-// stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told.
+// stayed out: every answer is the same where there is nothing at all. Only in the sealed file are any of these told. One
+// thing alone can be gathered: where a part after the first was downloaded, that there is more than one part holds.
 
 // Rule: how a taking stands.
 //
@@ -98,7 +100,7 @@ import {
   TAKING_ID as TAKING_IDImpl,
   takingsOf as takingsOfImpl,
 } from "./src/declare.ts";
-import { lawyersFile as lawyersFileImpl } from "./src/giving.ts";
+import { gaveWhole as gaveWholeImpl, lawyersFile as lawyersFileImpl } from "./src/giving.ts";
 import { HELD_COPIES_ITEMS as HELD_COPIES_ITEMSImpl } from "./src/items.ts";
 import {
   HELD_COPIES_READINGS as HELD_COPIES_READINGSImpl,
@@ -190,6 +192,11 @@ export type TakingStands = "asked" | "agreed" | "open" | "suspended" | "stopped"
 /** Who did something, and when. */
 export type DoneBy = { readonly by: Actor; readonly at: Instant };
 
+/** A download: who was given a part, and when; which part; and the `fingerprint` of the file that it was, which a member
+ *  reads to the lawyer (rule: the file's fingerprint, of `found/lawyer-file`). That is `null` while the download is under
+ *  way, and for good where it broke off. Each download has another, of the same part too. */
+export type Download = DoneBy & { readonly part: number; readonly fingerprint: Sha256Hex | null };
+
 /** A taking as the call may see it: its hold, `null` where the call may not see that; who asked, when and why, the reason
  *  `null` once it was removed; who agreed; how it stands; `until`, when that ends by itself, `null` for one that is
  *  suspended or has ended; each download, in order; who stopped it; and what the caller may do with it now. */
@@ -200,7 +207,7 @@ export type Taking = {
   readonly agreed: DoneBy | null;
   readonly stands: TakingStands;
   readonly until: Instant | null;
-  readonly downloads: readonly DoneBy[];
+  readonly downloads: readonly Download[];
   readonly stopped: DoneBy | null;
   readonly may: { readonly agree: boolean; readonly stop: boolean; readonly download: boolean };
 };
@@ -360,12 +367,14 @@ export type HeldLeft = {
 };
 export type HeldEntry = HeldCopy | HeldFileBytes | HeldLeft;
 
-/** A part of a file, for the door to seal and give out: the taking and the part, from 1; the lock to seal each page under
- *  (`PartLocks.seal` of `found/part-locks`); what it is; and what it holds, once. All but the taking and the part goes
- *  into sealed pages alone: the door shows, sends and logs none of it otherwise. */
+/** A part of a file, for the door to seal and give out: the taking and the part, from 1; `download`, by which the door
+ *  says that it gave it whole (`gaveWhole`); the lock to seal each page under (`PartLocks.seal` of `found/part-locks`);
+ *  what it is; and what it holds, once. What it is and what it holds go into sealed pages alone: the door shows, sends and
+ *  logs none of it otherwise, nor the lock. */
 export type LawyersPart = {
   readonly taking: TakingId;
   readonly part: number;
+  readonly download: string;
   readonly lock: PartLock;
   readonly about: HeldAbout;
   readonly entries: AsyncIterable<HeldEntry>;
@@ -384,8 +393,8 @@ export type FilePartUnknown = "file_part_unknown";
  *
  *  Rejects where a file's size can't be told now, and nothing is recorded then. Reading the entries throws where a file
  *  can't be read; once the taking was stopped or suspended, another asked for since, or the hold released; and where
- *  something that goes in was destroyed since this returned. What was given by then is a file that isn't whole, and a part asked for anew has
- *  nothing of what was destroyed. */
+ *  something that goes in was destroyed since this returned. What was given by then is a file that isn't whole, and a
+ *  part asked for anew has nothing of what was destroyed. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export const lawyersFile: (
@@ -398,6 +407,23 @@ export const lawyersFile: (
     ArgumentsMalformed | NotASession | TakingUnknown | NotYoursToDownload | TakingNotOpen | TakingOver | FilePartUnknown
   >
 > = lawyersFileImpl;
+
+/** There is no such download. */
+export type DownloadUnknown = "download_unknown";
+/** A fingerprint is 64 characters, in lower-case hexadecimal. */
+export type FingerprintMalformed = "fingerprint_malformed";
+/** One is kept of that download already, and stays. */
+export type FingerprintKept = "fingerprint_kept";
+
+/** Takes the handle, a download that `lawyersFile` began, and the SHA-256 digest of every byte that `writeLawyersFile` of
+ *  `found/lawyer-file` yielded for it; and keeps that as the download's fingerprint, once. It does nothing else. The door
+ *  holds the last bytes back until this has answered, and breaks the file off where it refuses: so nobody has a whole
+ *  file without a fingerprint. It asks for no member: whoever calls it gave the file out. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const gaveWhole: (
+  held: HeldCopies,
+  of: { readonly download: string; readonly fingerprint: string },
+) => Outcome<true, DownloadUnknown | FingerprintMalformed | FingerprintKept> = gaveWholeImpl;
 
 // ---- what members are told ----
 
