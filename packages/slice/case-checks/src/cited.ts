@@ -30,7 +30,14 @@ import {
   obligationOf,
   obligationRests,
 } from "@civicsmith/substrate-obligations";
-import { datedFactOf, dateGiven, type Event, eventListed, isDayUnfound } from "@civicsmith/substrate-time";
+import {
+  datedFactOf,
+  dateGiven,
+  type Event,
+  eventDocuments,
+  eventListed,
+  isDayUnfound,
+} from "@civicsmith/substrate-time";
 import { boundOver, type Span, turnsOn } from "./bound.ts";
 import { dueTo, dutyApart, endedStated, endKey, endOwn, setRunning } from "./ended.ts";
 import { eventApartKept } from "./event-apart.ts";
@@ -336,7 +343,7 @@ export async function occurrenceStated(
   if (by.kind === "event") making.eventsBehind.add(by.ref);
   if (match?.event != null) making.eventsBehind.add(match.event);
   const ended = own === null ? {} : endedStated(making, at, own, held.fields.source);
-  const forbidden = isForbidden ? { setOff: setOffSaid(making, target, at, read.value) } : null;
+  const forbidden = isForbidden ? { setOff: setOffSaid(making, target, at, by) } : null;
   return {
     duty,
     owedBy,
@@ -351,22 +358,27 @@ export async function occurrenceStated(
 /** What sets off what an office may not do: the day that its own words or a recurrence give, or the event, by its kind, its
  *  day and the bodies it concerns, and that it was canceled or put off, where it was. An event that the project's own papers
  *  tell is stated by these, beside the conflict with a record not shown where another paper tells it otherwise, unless the
- *  end of its law or its day is in such a conflict already (`endOwn`). */
+ *  end of its law or its day is in such a conflict already (`endOwn`). Of one that they don't tell nothing is said unless
+ *  the case has every paper by which the call knows it, as of an event that met a duty (`connectionBehind`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 function setOffSaid(
   making: Making,
   target: Of<"occurrence">,
   at: At,
-  { occurrence: { trigger: by }, trigger: ground }: OccurrenceRead,
+  by: OccurrenceRead["occurrence"]["trigger"],
 ): string {
   if (by.kind !== "event") return (by.when === null ? null : daySaid(making, by.when)) ?? SETS_OFF.untold;
   const { state, project, endsApart } = making;
-  const isOfProject = eventListed(state.given.time, ownSightOfRules(state, project), by.ref as Id<string>) !== null;
-  const event = eventSaid(making, by.ref, at, isOfProject);
+  const { time } = state.given;
+  const own = ownSightOfRules(state, project);
+  const isOfProject = eventListed(time, own, by.ref as Id<string>) !== null;
+  const papers = eventDocuments(time, isOfProject ? own : making.ctx, by.ref);
+  const carried = papers.ok ? papers.value.filter((one) => making.stated(one) !== null) : [];
+  const isWhole = papers.ok && carried.length > 0 && carried.length === papers.value.length;
+  const event = isOfProject || isWhole ? eventSaid(making, by.ref, at, isOfProject) : null;
   if (event === null) return SETS_OFF.untold;
-  const isHeld = (ground?.passages ?? []).length > 0;
-  const standing = isHeld ? event.words : SETS_OFF.undocumented(event.words);
+  const standing = carried.length > 0 ? event.words : SETS_OFF.undocumented(event.words);
   const words = event.isUnheld ? SETS_OFF.unheld(event.words) : standing;
   const isSaid = endsApart.some(({ key, question }) => key === endKey(target) && question === at.question);
   if (isOfProject && !isSaid) eventApartKept(making, at, { obligation: target.obligation, event: by.ref }, words);
