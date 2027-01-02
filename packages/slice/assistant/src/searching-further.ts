@@ -128,7 +128,10 @@ async function takesUp(
       const hit = { document, place: page.place };
       return !read.has(keyOf(hit)) && !message.has(hit) && !message.repeats(page);
     });
-    if (row.length > 0 && message.takes(document, title, row)) many += 1;
+    if (row.length === 0) continue;
+    // One that has no room counts too: else a full message would cost a look at each other paper, and leave none to the words.
+    many += 1;
+    message.takes(document, title, row);
   }
 }
 
