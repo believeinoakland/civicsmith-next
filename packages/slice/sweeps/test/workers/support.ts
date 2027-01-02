@@ -309,7 +309,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** Who may not see all that the assistant's runs had read: something of it is gone. */
     blind: new Set<string>(),
     /** From whom something of it is kept. */
-    kept: new Set<string>(),
+    runsKept: new Set<string>(),
   };
   value(
     registerHoldCheck(store, async (target) => {
@@ -442,7 +442,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       seen:
         ({ caller }) =>
         () =>
-          !here.kept.has(caller) && (!here.blind.has(caller) || "gone"),
+          !here.runsKept.has(caller) && (!here.blind.has(caller) || "gone"),
     }),
   );
   /** What each request that a route took concerns. */

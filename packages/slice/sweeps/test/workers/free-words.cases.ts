@@ -148,7 +148,7 @@ export const Cases = casesObject({
       await w.limit("ann", other, [DUES]);
       assert.deepEqual((await told(w, "bo", true))[0], [watch, "", null, "ann"]);
       // Taken up, it is there for him still where something that the run had read is kept from him.
-      w.here.kept.add("bo");
+      w.here.runsKept.add("bo");
       assert.deepEqual((await told(w, "bo", true))[0], [watch, "", null, "ann"]);
     },
 
