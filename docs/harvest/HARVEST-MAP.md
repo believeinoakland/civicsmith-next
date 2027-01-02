@@ -2297,6 +2297,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1440** [The search is counted once more, and by it one part of its mend is taken out again](rulings/1440.md). 2 January 2027, Bob
 - **1441** [What rests on a changed kernel is tested once: 1426, P2 and S land as one joint after P1](rulings/1441.md). 2 January 2027, Bob's question, a session's decision
 - **1442** [Lower contracts are settled before higher modules are begun, and a changed contract runs only the tests that a notice concerns](rulings/1442.md). 2 January 2027, Bob
+- **1443** [Before a case is signed, an owner decides with one press on each thing that the stronger AI found beside its evidence](rulings/1443.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 

@@ -4,9 +4,9 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 
 ## To do first
 
-**Look at `canon questions answered --json` by `answered_at`, at each hourly look.** Recorded are all up to 2 January 2027, 13:59:30 UTC. Open at him: `qg6rrpb37` (must an owner decide on what the second look found, before a case is signed); nothing waits for it.
+**Look at `canon questions answered --json` by `answered_at`, at each hourly look.** Recorded are all up to 2 January 2027, 14:28:40 UTC. None is open at him.
 
-**What governs:** two primary foci side by side (Bob, [1429](rulings/1429.md)): clearing the notices, lowest package first ([1417](rulings/1417.md)), and how AI models are used. Known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)). **The next free item is 1443.** Given out and not recorded yet: 1426, 1428, 1430, 1434 (S), 1436 (entries on a docket that aren't so any more).
+**What governs:** two primary foci side by side (Bob, [1429](rulings/1429.md)): clearing the notices, lowest package first ([1417](rulings/1417.md)), and how AI models are used. Known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)). **The next free item is 1444.** Given out and not recorded yet: 1426, 1428, 1430, 1434 (S), 1436 (entries on a docket that aren't so any more).
 
 **Bob, [1442](rulings/1442.md):** no job on a package begins while a notice is open that will change a contract item it uses; and only the tests that a change reaches run (`tools/build-cache`, built before the joint's list).
 
@@ -30,7 +30,7 @@ As of 2 January 2027, 14:20 UTC, by **Arch #48**, for **Arch #49**, on the same 
 
 **The search, and why its last commit takes something out** ([1440](rulings/1440.md)): Bob allowed two counts without an AI, and both are used up; a further one would be asked of him again. The turn among papers in the member's share stays; the same turn in the AI's share cost more than it brought and is taken out again; the second look's rule stays. It is in `claude/arch48-ai`. The counts and the script: store, `417d2ff035f2fc070d070bf42c5b8ee427acac02921b938000087260f625510a`.
 
-**Answered by Bob and applied only with their code:** `q5v5aq7hp` (1433), `qgkd0x6dc` (1437), `q3rq7r6c2` (1439). `q1a405x5r` and `q35q16985` (1438, 1440) have nothing to fold. For later, drafted and not raised: `scratch/arch48/flow-questions/`.
+**Answered by Bob and applied only with their code:** `q5v5aq7hp` (1433), `qgkd0x6dc` (1437), `q3rq7r6c2` (1439), `qg6rrpb37` (1443). `q1a405x5r` and `q35q16985` (1438, 1440) have nothing to fold. For later, drafted and not raised: `scratch/arch48/flow-questions/`.
 
 **Told to Bob in chat on 2 January by Arch #48, for him to overturn:** of 1418 readings 3, 7, 8 and 11; only administrators of 30 days count as another witness for a lawyer's file, and the gap that somebody can deactivate members meanwhile; "undetermined" where a target's limit can't be checked, and that no act confirms a limit yet (`nvcdx4787`); a list by race that is public already may go out with a letter by the word of an approver who didn't write it; what S shows and hides, with "overdue" for who may not see the paper; that a flagged place, sentence in a letter or in a case is told without why; the price of the stronger AI, forty times the cheap one, put right after he had chosen.
 **Not told yet:** of 1428 readings 1, 7, 9, 13 and 18; of 1430 readings 13 and 18 (r1430.md).

@@ -41,7 +41,7 @@
 - **How it ends:** by one press, no reason asked. "Use it too" opens the paper, to be cited for or against like any evidence; "Take my sentence out" leads to where that is done. The answer is kept with that draft or letter, by place, with who and when, and goes when the paper goes.
 - **Asked again:** never by itself for the same sentence there. Where papers with its names came in since, which the program sees without an AI, the line says "3 papers came in since. [Look again]". Another case uses the look again, but not the member's answer: a condition may matter there.
 - **It is no check that anybody made:** each passage is still compared with its page (item [1256](../../../../harvest/rulings/1256.md)), and no grade moves.
-- **It bars nothing.** What an AI suggests *against a claim* must be decided on before signing (item [1239](../../../../harvest/rulings/1239.md)); this AI never sees a claim. Whether an owner must all the same decide on what it found is drafted as a question for Bob, to be asked before this is built.
+- **Before a case is signed an owner decides on each thing found** (Bob, item [1443](../../../../harvest/rulings/1443.md)), with one press. "It doesn't matter here" ends it, and the case doesn't mention it. "It speaks against the claim" connects it to the question; from then on it is evidence like any other. An owner who may not see it isn't told and isn't held up. Signing never waits for an AI that is still looking. In a letter it is shown and bars nothing.
 
 ## 5. The smallest build
 
