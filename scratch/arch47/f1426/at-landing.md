@@ -1,5 +1,5 @@
 # Item 1426 at its landing: the steps in order
-Drafted against 4eef89922b, on the drafts for 116820915 (scratch/arch46/f1426). Nothing was folded, raised or closed.
+Drafted against 4eef89922b, on the drafts for 116820915 (scratch/arch46/f1426); rulings 43 to 45 and what rests on them held against e22e2ae5ec. Nothing was folded, raised or closed.
 
 **Before its ci**
 1. The description has the mends of open.md. Nothing is left to decide before the suites.

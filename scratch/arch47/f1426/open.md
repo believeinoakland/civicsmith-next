@@ -17,6 +17,11 @@ The description has taken all four, ruling 29's word and the fold of `24z7dk`.
 - **"A page that no paper has":** refused as `place_outside` with the number of pages and not the last one's (found/passages src/bounds.ts, `page`). Where a file's pages aren't counted it answers empty, and nothing more is read.
 - **Bounds and end:** each loop ends by the paper's end, a refusal, the room or the run's rest. The old cases, those on looks counted among them, were read against it: none should fail.
 
+## Rulings 43 to 45 at e22e2ae5ec
+Read whole; every turn and fill of the first message is as at ce87b53579, and only `named` differs. Left, neither holds the landing back:
+- **slice/assistant src/searching.ts:177, :730 to 735, :747 to 750, weight 1:** the comment says that the nearest *unread* page follows once the nearest was read. Where a paper's other pages have the name alone, the page that was read stays, and the second look reads only those beside it, though another page with the name is known and unread. "What did Bly say of the roof?", a note with "Bly" on pages 1 and 31, page 1 read: pages 2 and 3 are read, and 31 comes only by its weight among the words. The same comment doesn't say that a name isn't counted there. Told in ruling 44.
+- The case in test/papers-in-turn.test.ts was followed by hand and holds.
+
 ## Left, none holds the landing back
 1. **A mark is lost where a line goes beneath another or is "named at first"** (found/ai-jobs src/from-record.ts `takenAlong`), weight 1. A line that gives a thing in two ways itself stands there without it. The contract says so of groups; ruling 30 doesn't say it.
 2. **In one line alone two days of two acts, or a range, are told as "This gives two different days."** True, and no more is said; but the reader no longer sees that the AI called them a clash. Weight 1. Two lines are guarded against it, one isn't.

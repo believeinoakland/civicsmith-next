@@ -10,8 +10,8 @@ docs/engineering/slices/SUMMARY.md, line numbers looked at again on origin/main 
    Old:    "What the AI says another sentence there replaces or repeats stands last, marked so."
    New:    "Those that answer stand first, by the parts of the question, each with what is to be read with it. Where the AI found a sentence for each part, it is said that it may have missed one. That two sentences differ is told as what the AI says, unless the program proves that they give two amounts or two days."
    Old:    "What they showed is mended since, and no AI has been tried with the mended form yet."
-   New:    "What they showed was mended. In a third, with a cheaper AI and 80 questions, 66 answers were right and 7 misleading, by one reader. What that showed is mended too, and no AI has been tried with this form yet."
-   (The counts are those of scratch/arch47/README.md. If Opus has been asked by then, say what came of it.)
+   New:    "What they showed was mended. In a third, with a cheaper AI and 80 questions, 66 answers were right and 7 misleading, by one reader. What that showed was mended too. The stronger AI, asked 78 of the same questions on the mended form, was right in 77 and misleading in none; the cheaper one hasn't been asked again."
+   (The counts are those of scratch/arch47/README.md. The stronger AI's are those of item 1432; the search was mended once more since.)
 
 3. Line 48, "**The assistant.**"
    After:  "A run over a question sees no project at all; a run over a project sees only that one."

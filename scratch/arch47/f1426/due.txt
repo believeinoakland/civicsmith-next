@@ -1,5 +1,5 @@
 # 16 suites (17 tasks, app/plane has two) whose hash at claude/arch48-ai differs from main's (0186aff8b7); none is in the shared record. By the runner's dry run and a look in the record, 2 January 2027. Nothing was run.
 # groups.txt: line 1 rests on nothing that P1 (item 1428) changes, so its passes count before and after P1. Lines 2 and 3 do, and wait for P1 on main. fleet/ai-tester is left to ci.
 # first.txt: test files that have no pass since they were last changed; the first is new, the others are older ones. Every other new file has passed once as it is written now, but on other code beneath it, and runs with its suite.
-# slice/assistant papers-in-turn passed before its subject was mended (ce87b53579), and runs with the suite.
+# slice/assistant papers-in-turn: one case and two lines of another are new at e22e2ae5ec and have no pass; they run with the suite.
 # ui/interface isn't seen by due.mjs: its turbo.json counts packages/ui/*/src. P1's groups.txt lacks it too.
