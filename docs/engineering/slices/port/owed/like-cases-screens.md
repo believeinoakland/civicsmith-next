@@ -18,7 +18,7 @@ Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on 
 
 No member is asked whether a rule was followed, and none words a breach. What an office *decided* (granted, denied) is asked, in its document's words; how a duty stands is only shown.
 
-**Built:** 5a, 5b, and 5c with its gate (points 1 to 3 below, and of 6 the tables' own columns and codes); of 5d its first steps ([`like-cases-duties.md`](like-cases-duties.md)). 5e is built too, for a power's acts (item 1254). The table of a duty's acts isn't.
+**Built:** 5a, 5b, and 5c with its gate (points 1 to 3 below, and of 6 the tables' own columns and codes); of 5d its first steps ([`like-cases-duties.md`](like-cases-duties.md)). 5e is built too, for a power's acts (item 1254), and the table of a duty's acts, without its measures.
 
 ## Missing beneath
 
