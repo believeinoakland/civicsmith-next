@@ -63,7 +63,7 @@ export const ownSight = ({ given }: State, project: string): CallContext =>
   }) as unknown as CallContext;
 
 /** Whether whoever sees a project may be told of each of these, a document or a norm: it is open to every member, or
- *  limited to that project alone. A member who sees one of the projects that a thing is limited to sees it; but the
+ *  limited to that project alone. A member who has joined one of the projects that a thing is limited to sees it; but the
  *  assistant sees none that is limited to its own project and to another whose material is kept from AI, which may come to
  *  be so at any time (`keptAway` of `kernel/ops`). */
 // canon:m3nb22 — A count is a disclosure

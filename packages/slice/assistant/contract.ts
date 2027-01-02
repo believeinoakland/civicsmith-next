@@ -33,7 +33,7 @@
 // `WordsOf` of `slice/run-kinds`, and judged by the call's own sight as it is then, at every showing and in every
 // count: each document and thing of the record must be `seen` (`thingsSeen` of `slice/project-stances`), but a
 // document that stands among the things was gone before what rests on it was read, and may be `gone` too, as to a
-// call that sees one of the projects it was limited to and that is kept away from none of them; of each piece of a
+// call that has joined one of the projects it was limited to and is kept away from none of them; of each piece of a
 // project's own work `gate` there must let the call read the project and, where it does as `opened`, `tellsOfSource`
 // must not say that it tells of a source. One that names nothing, as a look that found nothing, is seen where the
 // call may read what the run is over, and of a project not as `opened`.
