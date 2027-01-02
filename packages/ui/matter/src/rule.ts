@@ -107,6 +107,15 @@ function forceOf(things: Things, act: Judged["act"], { norm, portion, inForce }:
     if ("takenBackBy" in reason) return said("screen.standard.taken-back");
     if ("versionsCover" in reason)
       return together(said("screen.standard.versions-cover"), space, names(reason.versionsCover));
+    // One that goes by an event lost to the member, whose day can't be told, and no other version, is unsettled by that.
+    const own = things.read("norm", String(norm));
+    if (
+      "noVersionDecides" in reason &&
+      reason.noVersionDecides.every((one) => String(one) === String(norm)) &&
+      own.is === "read" &&
+      [own.value.norm.period.start, own.value.norm.period.end].some((one) => !one.stated && one.withdrawn === true)
+    )
+      return said("screen.standard.event-undated");
     if ("noVersionDecides" in reason)
       return together(said("screen.standard.no-version"), space, names(reason.noVersionDecides));
     if ("provisionWithdrawn" in reason) return said("screen.standard.provision-withdrawn");
