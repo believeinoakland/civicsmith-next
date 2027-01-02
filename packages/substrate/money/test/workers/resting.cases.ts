@@ -80,7 +80,11 @@ const limited = (doc: string) => ({
 /** What money says rests on the document from outside project A, in the order of the ids. */
 function resting(w: World, doc: string): readonly string[] | null {
   const { documents, within, projects } = limited(doc);
-  const told = factsResting(w.money, () => w.ctx.scheduler)(documents, within, projects);
+  const told = factsResting(
+    w.money,
+    () => w.ctx.scheduler,
+    () => null,
+  )(documents, within, projects);
   return told === null ? null : [...new Set<string>(told)].sort();
 }
 

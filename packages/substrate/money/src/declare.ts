@@ -52,7 +52,7 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 export const MONEY_FACT_ID: IdKind<"MNY"> = must(declareIdKind("MNY", "opaque", null, false), "the fact id kind");
 /** The record type a fact is answered to a search as. */
 export const MONEY_FACT_TYPE = must(parseObjectTypeName("money_fact"), "the fact's record type");
-export const MONEY_SET_ID: IdKind<"MSR"> = must(declareIdKind("MSR", "sequential", null, false), "the set id kind");
+export const MONEY_SET_ID: IdKind<"MSR"> = must(declareIdKind("MSR", "opaque", "sequential", false), "the set id kind");
 
 // canon:crd775 — Money facts carry no project
 export const MONEY_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({

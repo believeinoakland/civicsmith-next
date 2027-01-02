@@ -315,6 +315,8 @@ export type World = {
       readonly since?: Readonly<Record<string, Instant>>;
     } & Pick<AdoptedBinding, "passage" | "standing" | "dated" | "membersOnly">
   >;
+  /** The projects that every member may learn of; any other is hidden. */
+  readonly discoverable: Set<string>;
   /** The documents, or `whole`, that a litigation hold stands over. */
   readonly holds: Set<string>;
   /** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
@@ -471,6 +473,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     ),
   );
+  const discoverable = new Set<string>();
   const start: MoneyStart = {
     store: value(bindPackage(store, MONEY_PACKAGE)),
     ops: value(bindOpsPackage(ops, MONEY_PACKAGE)),
@@ -482,6 +485,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     traverse,
     jurisdiction: () => current,
     fiscalYear: teamFiscalYearReader(instance),
+    position: ({ sight }, project) => {
+      if (sight.projects === "all") return "uninvited";
+      return sight.projects.includes(project) ? "joined" : discoverable.has(project) ? "uninvited" : null;
+    },
+    fence: ({ sight }, project) =>
+      sight.projects === "all" || sight.projects.includes(project) || discoverable.has(project) ? "open" : "fenced",
     clock,
   };
   const money = value(startMoney(start));
@@ -563,6 +572,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     lines,
     lineSight,
     bindings,
+    discoverable,
     heldFor,
     inside,
     holds,

@@ -19,6 +19,8 @@ export const moneyOf = starter("substrate-money", (w) => {
       traverse: traverseOf(w),
       jurisdiction: w.jurisdiction,
       fiscalYear: () => null,
+      position: w.authority.position,
+      fence: w.authority.fence,
       clock: w.clock,
     }),
   );

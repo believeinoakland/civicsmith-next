@@ -46,7 +46,8 @@
 // which reads the whole record, an event, an entity or a line that any of these concerns, or that another fact of its
 // subject does which the call sees and which might be one payment with one of them but for that. So nobody learns from a
 // result that a member said something of a fact they may not see, nor that something they may not see tells two payments
-// apart. That one was withheld is told nowhere.
+// apart. So is a result whose subject is a set that `substrate/money` doesn't tell the call of. That one was withheld is
+// told nowhere.
 
 import type {
   Figure,

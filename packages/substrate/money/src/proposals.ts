@@ -126,7 +126,7 @@ function judged(
     if (!keysAre(p, ["set", "fact", "reason"])) return refuse("arguments_malformed");
     const reason = mayBeSilent && p.reason === "" ? "" : memberText(p.reason);
     if (reason === null) return refuse("arguments_malformed");
-    const set = setRow(state, p.set);
+    const set = setRow(state, ctx, p.set);
     if (set === null) return refuse("set_unknown");
     if (set.purpose !== "trail") return refuse("arguments_malformed");
     const fact = seenRow(state, ctx, p.fact);
@@ -204,6 +204,12 @@ function toldTo(state: MoneyState, ctx: CallContext) {
     return one === null ? null : { ...one, proposal: one.proposal as unknown as MoneyProposal };
   };
 }
+
+/** Whether the caller may decide what is proposed: any proposed fact, and an inclusion where they take part in the project
+ *  of its trail, if it is of one. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
+const mayDecide = (state: MoneyState, ctx: CallContext, proposed: MoneyProposal): boolean =>
+  !("inclusion" in proposed) || state.takesPart(ctx, setRow(state, ctx, proposed.inclusion.set)?.focus ?? null);
 
 /** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
  *  proposer's, until a member takes it up. */
@@ -339,6 +345,7 @@ export async function acceptMoneyProposalRun(
   | "own_words_required"
   | "fact_unknown"
   | "set_unknown"
+  | "focus_refused"
   | "act_standing"
 > {
   const args = parseAcceptMoneyProposal(given);
@@ -351,12 +358,14 @@ export async function acceptMoneyProposalRun(
   // What is taken up is what the member was told.
   const held = toldTo(state, ctx)(row)?.proposal;
   if (held === undefined) return refuse("proposal_unknown");
+  if (!mayDecide(state, ctx, held)) return refuse("focus_refused");
   const isSilent = "inclusion" in held && held.inclusion.reason === "";
   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
   const uptake = judgeUptake(kind, args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content, isSilent);
   if (refused(content)) return content;
+  if (!mayDecide(state, ctx, content)) return refuse("focus_refused");
   if (addressed(content, held)) return refuse("text_malformed", tells(field("reason")));
   const kept = uptakeKept(heldIn(row), held, uptake.value);
   const taking = { id: args.value.proposal, uptake: kept as unknown as Taking["uptake"], reason };
@@ -393,13 +402,18 @@ export async function setAsideMoneyProposalRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown"> {
+): Answer<
+  ProposalSetAside,
+  "arguments_malformed" | "not_a_member" | "text_malformed" | "proposal_unknown" | "focus_refused"
+> {
   const args = parseSettingAside(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const { reason } = args.value;
   if (reason !== null && beginsWithAddress(reason)) return refuse("text_malformed", tells(field("reason")));
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
+  const held = row === undefined ? null : toldTo(state, ctx)(row);
+  if (held === null) return refuse("proposal_unknown");
+  if (!mayDecide(state, ctx, held.proposal)) return refuse("focus_refused");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

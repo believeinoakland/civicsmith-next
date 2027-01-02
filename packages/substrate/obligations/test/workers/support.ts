@@ -577,6 +577,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       traverse,
       jurisdiction: () => current,
       fiscalYear: () => null,
+      // No set here names a project.
+      position: () => null,
+      fence: () => "fenced",
       clock,
     }),
   );

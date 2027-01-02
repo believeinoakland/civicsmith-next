@@ -240,6 +240,9 @@ export async function fullWorld(
       time,
       traverse,
       fiscalYear: () => null,
+      // No set here names a project.
+      position: () => null,
+      fence: () => "fenced",
     }),
   );
   value(registerMoneyHypothesisTest(money, () => false));

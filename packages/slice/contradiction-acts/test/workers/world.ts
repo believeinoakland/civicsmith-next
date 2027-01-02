@@ -789,6 +789,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       traverse,
       jurisdiction,
       fiscalYear: () => null,
+      position,
+      fence: (ctx, project) => fence(ctx, project),
       clock,
     }),
   );

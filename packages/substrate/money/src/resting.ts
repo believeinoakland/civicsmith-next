@@ -14,12 +14,23 @@ import {
 } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { eventsOutside } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
 import type { Money, MoneyFactId } from "../contract.ts";
 import { boundOf, concernsOf, factRow, factsNamed, isEvent, tablePassage } from "./facts.ts";
 import { text, textOrNull } from "./shapes.ts";
 import { standingDocuments } from "./standing.ts";
 import { MoneyState, type Standing } from "./state.ts";
-import { CONCERN, EVENT_TIE, FACT, FUND_TYPE, SAME_FACT, SET_ACT, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
+import {
+  CONCERN,
+  EVENT_TIE,
+  FACT,
+  FUND_TYPE,
+  MONEY_SET,
+  SAME_FACT,
+  SET_ACT,
+  STANDING_SAID,
+  WITHDRAWAL,
+} from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
 const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
@@ -133,7 +144,11 @@ const typedBy = (state: MoneyState, limited: string): readonly string[] =>
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
-export function factsResting(money: Money, whole: () => CallContext): RestingReader {
+export function factsResting(
+  money: Money,
+  whole: () => CallContext,
+  hidden: Parameters<typeof C.factsResting>[2],
+): RestingReader {
   const state = MoneyState.of(money);
   return (documents, within, projects) => {
     state.serve();
@@ -158,8 +173,13 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
     }
     const left = new Set<string>();
     for (const act of state.rows(
-      sql`SELECT DISTINCT s.money_set, f.sight_document, f.sight_table, f.sight_binding, f.table_document, f.made_at FROM ${SET_ACT} s JOIN ${FACT} f ON f.id = s.fact WHERE f.sight_document IS NULL OR f.sight_document IN (SELECT value FROM json_each(${limited}))`,
+      sql`SELECT DISTINCT s.money_set, m.focus, f.sight_document, f.sight_table, f.sight_binding, f.table_document, f.made_at FROM ${SET_ACT} s JOIN ${MONEY_SET} m ON m.id = s.money_set JOIN ${FACT} f ON f.id = s.fact WHERE f.sight_document IS NULL OR f.sight_document IN (SELECT value FROM json_each(${limited}))`,
     )) {
+      // A trail of a hidden project that is named is seen by nobody outside. Where its hiding can't be told, it is taken as
+      // hidden, as the fence takes it.
+      // canon:yw3b6b — A hidden project answers as an id that names nothing
+      const focus = textOrNull(act.focus) as Id<string> | null;
+      if (focus !== null && within.includes(focus) && (hidden(focus)?.hidden ?? true)) continue;
       const stands = outside.source(act);
       if (stands === null) return null;
       if (stands === "goes") left.add(text(act.money_set));

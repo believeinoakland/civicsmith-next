@@ -443,6 +443,9 @@ export async function world(state: DurableObjectState): Promise<World> {
       traverse,
       jurisdiction: () => current,
       fiscalYear: () => null,
+      // No set here names a project.
+      position: () => null,
+      fence: () => "fenced",
       clock,
     }),
   );

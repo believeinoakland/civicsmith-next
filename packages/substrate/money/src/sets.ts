@@ -43,12 +43,14 @@ export function contractOf(state: MoneyState, ctx: CallContext, id: string | nul
   return held.ok && held.value.kind === "contract" ? held.value.id : "not_a_contract";
 }
 
-/** A set's row, or `null`. */
-export function setRow(state: MoneyState, id: unknown): Row | null {
+/** A set's row, or `null` where none has that id, or it names a project that the fence keeps from the call: every op that
+ *  is given a set's id asks this. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function setRow(state: MoneyState, ctx: CallContext, id: unknown): Row | null {
   const set = idText(id);
   if (set === null) return null;
   const [row] = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE id = ${set}`);
-  return row ?? null;
+  return row !== undefined && state.opensTo(ctx)(row.focus) ? row : null;
 }
 
 const actOf = (row: Row): SetAct => ({
@@ -108,7 +110,13 @@ export async function createSetRun(
   given: unknown,
 ): Answer<
   { readonly set: MoneySetId },
-  "arguments_malformed" | "not_a_member" | "text_malformed" | "vocabulary_unknown" | "not_a_contract" | "entity_unknown"
+  | "arguments_malformed"
+  | "not_a_member"
+  | "text_malformed"
+  | "vocabulary_unknown"
+  | "not_a_contract"
+  | "entity_unknown"
+  | "focus_refused"
 > {
   const args = parseCreateSet(given);
   if (!args.ok) return args;
@@ -128,7 +136,7 @@ export async function createSetRun(
     concerns = contract;
   } else if (args.value.concerns !== null) return refuse("arguments_malformed");
   const focus = args.value.focus;
-  if (focus !== null && (idText(focus) === null || !seesProject(ctx, focus))) return refuse("arguments_malformed");
+  if (focus !== null && (idText(focus) === null || !state.takesPart(ctx, focus))) return refuse("focus_refused");
   const made = inTransaction(state, ctx, (tx) => {
     const id = must(allocateId(tx, MONEY_SET_ID, state.year(), null), "a set's id") as MoneySetId;
     runIn(
@@ -178,6 +186,7 @@ export async function actInSetRun(
   | "text_malformed"
   | "not_a_member"
   | "set_unknown"
+  | "focus_refused"
   | "fact_unknown"
   | "vocabulary_unknown"
   | "act_standing"
@@ -187,8 +196,9 @@ export async function actInSetRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed", textTold("reason", args.value.reason));
-  const set = setRow(state, args.value.set);
+  const set = setRow(state, ctx, args.value.set);
   if (set === null) return refuse("set_unknown");
+  if (!state.takesPart(ctx, set.focus)) return refuse("focus_refused");
   const fact = seenRow(state, ctx, args.value.fact);
   if (fact === null) return refuse("fact_unknown");
   const act = args.value.act;
@@ -198,15 +208,14 @@ export async function actInSetRun(
   return inTransaction(state, ctx, (tx) => accept(holdAct(state, tx, ctx, text(set.id), text(fact.id), act, reason)));
 }
 
-/** A set as read at a moment: the focus shown only to who may see the project; the facts included; every act; and the
- *  machine's proposed inclusions not yet decided, on facts the call may see. */
+/** A set that the call may be told of (`setRow`), as read at a moment: the facts included; every act; and the machine's
+ *  proposed inclusions not yet decided, on facts the call may see. */
 // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
 // canon:g27nkw — The machine may propose trail inclusions, labeled
 export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Instant | null): MoneySet {
   const id = text(set.id);
   const acts = actsOf(state, ctx, id, at);
   const latest = latestActs(state, ctx, id, at);
-  const focus = textOrNull(set.focus);
   const proposed = state
     .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL AND aside_by IS NULL ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
@@ -222,7 +231,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
     purpose: text(set.purpose) as SetPurpose,
     label: text(set.label),
     concerns: textOrNull(set.concerns) as EntityId | null,
-    focus: focus !== null && seesProject(ctx, focus) ? (focus as Id<string>) : null,
+    focus: textOrNull(set.focus) as Id<string> | null,
     by: text(set.author) as MoneySet["by"],
     at: text(set.made_at) as Instant,
     reason: textOrNull(set.reason),
@@ -241,7 +250,7 @@ export async function readSetRun(
 ): Answer<MoneySet, "arguments_malformed" | "set_unknown" | "period_malformed"> {
   const args = parseReadSet(given);
   if (!args.ok) return args;
-  const set = setRow(state, args.value.set);
+  const set = setRow(state, ctx, args.value.set);
   if (set === null) return refuse("set_unknown");
   let at: Instant | null = null;
   if (args.value.at !== null) {
@@ -252,7 +261,10 @@ export async function readSetRun(
   return accept(setView(state, ctx, set, at));
 }
 
-/** A page of the sets that concern an entity, focus on a project, or do neither, oldest first. */
+/** A page of the sets that concern an entity, focus on a project, or do neither, oldest first: those alone that the call
+ *  may be told of. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:m3nb22 — A count is a disclosure
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 export async function setsOfRun(
   state: MoneyState,
@@ -265,20 +277,20 @@ export async function setsOfRun(
   const limit = pageLimit(args.value.limit);
   if (limit === null || (concerns !== null && focus !== null)) return refuse("arguments_malformed");
   if (purpose !== null && !oneOf(SET_PURPOSES, purpose)) return refuse("vocabulary_unknown", tells(field("purpose")));
-  if (after !== null && idText(after) === null) return refuse("position_malformed");
   let rows: readonly Row[];
   if (concerns !== null) {
     const entity = entityOf(state.entities, ctx, concerns);
     if (!entity.ok) return refuse("entity_unknown");
-    rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE concerns = ${entity.value.id} ORDER BY id`);
-  } else if (focus !== null) {
-    rows = seesProject(ctx, focus)
-      ? state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE focus = ${focus} ORDER BY id`)
-      : [];
-  } else rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE concerns IS NULL AND focus IS NULL ORDER BY id`);
-  const listed = rows
-    .filter((row) => purpose === null || row.purpose === purpose)
-    .filter((row) => after === null || text(row.id) > after);
+    rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE concerns = ${entity.value.id} ORDER BY made_at, rowid`);
+  } else if (focus !== null)
+    rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE focus = ${focus} ORDER BY made_at, rowid`);
+  else
+    rows = state.rows(sql`SELECT * FROM ${MONEY_SET} WHERE concerns IS NULL AND focus IS NULL ORDER BY made_at, rowid`);
+  const isOpen = state.opensTo(ctx);
+  const told = rows.filter((row) => (purpose === null || row.purpose === purpose) && isOpen(row.focus));
+  const from = after === null ? 0 : told.findIndex((row) => row.id === after) + 1;
+  if (after !== null && from === 0) return refuse("position_malformed");
+  const listed = told.slice(from);
   const page = listed.slice(0, limit);
   const last = page.at(-1);
   return accept({
