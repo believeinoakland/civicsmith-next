@@ -2,7 +2,7 @@
 // which is sealed, tells what was answered.
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument, flagForRedaction } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { RemovalSaid } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -35,12 +35,17 @@ export const Cases = casesObject({
       const open = await capture(w, "https://port.example.gov/minutes", "The board met in May.\n");
       const telling = await capture(w, "https://port.example.gov/agenda", "The night clerk was heard.\n");
       const hold = await placed(w, TIPS);
+      // What a place was flagged for can tell who a source is, whatever is answered of the document.
+      const why = "It names whoever told us.";
+      const removals = [{ place: { at: "page", page: 0 }, class: "confidential_source", reason: why }] as const;
+      assert.deepEqual(await w.done("ann", flagForRedaction, { document: open.document, removals }), { flagged: 1 });
       const plain = "The lease was signed in May.";
       const saidNo = await removedBoth(w, { mayTell: false }, open.document, plain);
       const { taking, part } = await downloaded(w, hold);
       const before = await read(part.entries);
       assert.equal(before.files.get(sha256(open.bytes)), "The board met in May.\n");
       assert.ok(before.copies.some(({ row }) => row.words === plain));
+      for (const secret of [why, "confidential_source"]) assert.ok(!before.all.includes(secret), secret);
       const counts = before.left[0]?.counts ?? assert.fail("no counts");
       await w.done("ann", stopLockedCopies, { taking });
 
@@ -54,10 +59,9 @@ export const Cases = casesObject({
       for (const one of after.copies) assert.ok(before.copies.some((each) => isDeepStrictEqual(each, one)));
       assert.ok(after.copies.some(({ row }) => row.words === plain));
       assert.deepEqual(after.files, before.files);
-      // The note, the document with its file and all that followed it, and what was cleared; and the first document once,
-      // where something that followed it stays out now and nothing of it did before.
-      const more = (after.left[0]?.counts?.stayedOut ?? 0) - counts.stayedOut;
-      assert.ok(more === 3 || more === 4, `${more} more`);
+      // The note, the document with its file and all that followed it, and what was cleared. The first document counts
+      // already, by the place flagged in it, so what followed it and stays out now adds nothing.
+      assert.equal(after.left[0]?.counts?.stayedOut, counts.stayedOut + 3);
     },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

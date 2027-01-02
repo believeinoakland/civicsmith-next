@@ -114,7 +114,8 @@
 // | the id of a source or of an item of the inbox stands in it, or its removal was of one | stays out |
 // | its removal was of a document that a person gave, or that was made from one; or it names one | stays out, with that one's files |
 // | whoever removed it didn't answer that it can't tell who a source is: they answered that it may, or that they don't know, or didn't answer, or nobody was asked, as of what is cleared on its day (`told` of `LockedRemoval` in `kernel/store`) | stays out, with its files |
-// | it names a document whose own copy stays out by the line above, whenever that was removed; or its removal was of one that came from such a document | stays out, and counts with that one |
+// | it is a place that was flagged in a document to be covered, with the kind of what stands there and why | stays out, whatever was answered, and counts with the document |
+// | it names a document whose own copy stays out by the line on what was answered, whenever that was removed; or its removal was of one that came from such a document | stays out, and counts with that one |
 // | while there is such a document: it isn't that which was removed but went with it, as a letter that quoted it, and doesn't name that; or an AI wrote it, or it was put together from several documents, and nothing in it shows that it is itself what somebody answered for | stays out, as nothing in it tells all that it was made from |
 // | else | goes in |
 //

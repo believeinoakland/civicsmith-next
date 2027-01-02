@@ -82,6 +82,10 @@ const BROUGHT_BY = "brought_by";
 const isOf = ({ from }: LockedCopy, owner: string, table: string): boolean =>
   from?.owner === owner && from.table === table;
 
+/** A place flagged in a document to be covered: what stands there by its kind, and why, in an AI's words or a member's.
+ *  The kind alone can tell who a source is, and some members are never told it. */
+const isFlag = (copy: LockedCopy): boolean => isOf(copy, nameOf("intake-withholding"), "candidate");
+
 /** A table's name as a file has it: `<owner>/<table>`. */
 export const nameOfTable = ({ owner, table }: NonNullable<LockedCopy["from"]>): string =>
   `${owner.replace("@civicsmith/", "")}/${table}`;
@@ -258,7 +262,10 @@ function* copiesOf(state: State, removal: LockedRemoval, back: HeldBack, tally: 
       tally.unread = true;
       continue;
     }
-    const thing = outWhole ?? isOutBeside(names) ?? (mayHoldOthers(copy, values) ? withIt : undefined);
+    const thing =
+      outWhole ??
+      isOutBeside(names) ??
+      (isFlag(copy) ? String(values.document) : mayHoldOthers(copy, values) ? withIt : undefined);
     if (thing !== undefined) {
       tally.things.add(thing);
       continue;
