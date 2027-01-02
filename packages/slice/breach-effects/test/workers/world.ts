@@ -11,12 +11,23 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf } from "@civicsmith/world-determinations";
 import { stancesOf } from "@civicsmith/world-stances";
-import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, startBreachEffects } from "../../contract.ts";
+import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, type NamesReader, startBreachEffects } from "../../contract.ts";
 
 export { determinationsOf, preparedOf } from "@civicsmith/world-determinations";
 
+/** What the words at each passage are told to have of the names asked for, as a case sets it, with the names asked for last;
+ *  until one does, it can be told of none. */
+export const namesReadOf = starter(
+  "the names in a text",
+  (): { has: ReturnType<NamesReader>; asked: readonly string[] } => ({
+    has: null,
+    asked: [],
+  }),
+);
+
 export const breachEffectsOf = starter("slice-breach-effects", (w) => {
   const own = w.holds(BREACH_EFFECTS_PACKAGE);
+  const names = namesReadOf(w);
   return value(
     startBreachEffects({
       store: own.store,
@@ -30,6 +41,10 @@ export const breachEffectsOf = starter("slice-breach-effects", (w) => {
       time: timeOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
+      named: (_ctx, _passage, asked) => {
+        names.asked = asked;
+        return names.has;
+      },
       contribute: w.authority.contribute,
       jurisdiction: () => w.jurisdiction(),
       whole: w.whole,

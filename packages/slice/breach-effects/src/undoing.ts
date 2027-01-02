@@ -3,14 +3,17 @@
 // links it.
 //
 // Whose a document is, the record tells in one way: an event is held of it, whose day the document gives, and it states
-// directly there that the office wrote, sent or signed it. That it was had from the office's own site tells nothing: others'
-// papers stand there too.
+// directly there that the office wrote, sent or signed it, and the words of it that are cited for that name the office or
+// whoever held it then, as far as it can be told. What another paper says of it tells nothing; nor does it that it was had
+// from the office's own site, since others' papers stand there too.
 
 import { compare } from "@civicsmith/found-civil-time";
 import { daysIn } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cite, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { holderOf, officesReadAlike } from "@civicsmith/substrate-organisations";
 import {
   type Attestation,
   attestationSeen,
@@ -83,6 +86,41 @@ function isUntold(state: State, asker: CallContext, event: Event, attestation: A
   const by = cameBy(state, event, attestation);
   return by.length > 0 && by.every((id) => withdrawn.has(id));
 }
+
+/** The dates by which a document says when it was made or given out, as `statedOrder` counts them. */
+const MADE: ReadonlySet<DatedFactKind> = new Set([
+  "adopted",
+  "signed",
+  "entered",
+  "issued",
+  "published",
+  "edited",
+] satisfies readonly DatedFactKind[]);
+/** What is open to the whole team. Who held an office is asked by this alone, so that whose a document is reads the same to
+ *  everybody, and tells nobody that a paper out of their sight says who held it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const openSight = ({ given }: State): CallContext =>
+  ({ ...given.whole(), sight: { projects: [], skeleton: [], administers: false } }) as unknown as CallContext;
+/** Whether the words cited were found to name neither an office nor whoever held it on the day that the document was made.
+ *  Where who held it isn't known, only words that hold nothing but a day are. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function namesNeither(state: State, cited: CitedPassage, { kind, value }: DatedFact, office: string): boolean {
+  const { named, entities, organisations, whole } = state.given;
+  if (named === undefined) return false;
+  const open = openSight(state);
+  const alike = officesReadAlike(organisations, office as EntityId);
+  const held = MADE.has(kind) ? alike.map((one) => holderOf(organisations, open, one, value)) : [];
+  const holders = held.flatMap((one) => (one.ok && one.value.holder !== null ? [one.value.holder] : []));
+  const isKnown =
+    holders.length > 0 &&
+    held.every((one) => one.ok && (one.value.holder !== null || one.value.undetermined === "no_line_covers"));
+  const names = [...alike, ...holders].flatMap((id) => {
+    const one = entityOf(entities, open, id);
+    return one.ok ? [one.value.label, ...one.value.aliases] : [];
+  });
+  const has = named(whole(), cited, [...new Set(names)]);
+  return has === "day_alone" || (has === "none" && isKnown);
+}
 /** The attestation by which a document states in an event of itself that it is the office's own, to a call (`asker`) where
  *  the whole record is read for it; `undefined` where none does. */
 // canon:vehp3e — Each participant cites the attestation that states it
@@ -102,8 +140,12 @@ function ownTold(
   return event.attestations.find((one) => {
     const { id, by, directness, stale } = one;
     if (!told.has(id) || directness !== "direct" || stale || !("datedFact" in by)) return false;
-    const isHere = datedFactOf(state.given.time, ctx, by.datedFact)?.passage.document === document;
-    return isHere && !isUntold(state, asker, event, one);
+    const fact = datedFactOf(state.given.time, ctx, by.datedFact);
+    if (fact?.passage.document !== document) return false;
+    const cited = by.passage ?? fact.passage;
+    // What another paper says of a document isn't what that states itself.
+    const isHere = cited.document === document && !isUntold(state, asker, event, one);
+    return isHere && !namesNeither(state, cited, fact, office);
   });
 }
 /** The first day of an event, as a window takes it; `null` where it gives none so exactly. */
@@ -140,15 +182,6 @@ export function ownBy(
 
 // ---- its day ----
 
-/** The dates by which a document says when it was made or given out, as `statedOrder` counts them. */
-const MADE: ReadonlySet<DatedFactKind> = new Set([
-  "adopted",
-  "signed",
-  "entered",
-  "issued",
-  "published",
-  "edited",
-] satisfies readonly DatedFactKind[]);
 /** Whether the words of a date give it, as one whole day. */
 const isGiven = ({ value, inText }: DatedFact): boolean => inText === true && /^\d{4}-\d{2}-\d{2}$/.test(value.value);
 /** Whether two days may be one, by what each says. */

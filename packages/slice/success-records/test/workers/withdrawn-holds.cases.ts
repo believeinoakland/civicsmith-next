@@ -34,7 +34,8 @@ export const Cases = casesObject({
       const stands = [true, null];
       assert.deepEqual(await told("bo"), [stands, stands]);
 
-      // That the office wrote the letter is told by its event; and, to ann alone, by a paper of her other project too.
+      // That the office wrote the letter is told by its event; and a paper of ann's other project says so to her alone, which
+      // isn't the letter's own word.
       const days = { from: "2024-08-04", to: null };
       const read = eventsConcerning(timeOf(w), await w.as("ann"), its.office as never, ["termination"], 100, days);
       const own = (read.ok ? read.value.events : []).at(-1) ?? assert.fail("the letter tells of an event");
@@ -55,26 +56,20 @@ export const Cases = casesObject({
       // No case goes by the letter any more, nor states the breach without it, which each of them is told.
       const inNoCase = [true, "event_withdrawn"];
       const over = [false, "event_withdrawn"];
-      assert.deepEqual(
-        [await told("ann"), await told("bo")],
-        [
-          [inNoCase, inNoCase],
-          [over, inNoCase],
-        ],
-      );
-      // Carrying it tells him of no such paper either: it is refused to him, though ann, who sees the paper, may carry it.
-      const refused = (what: Parameters<typeof carrying>[0]) => w.refused("bo", carryOutcome, carrying(what, its));
+      for (const who of ["ann", "bo"] as const) assert.deepEqual(await told(who), [over, inNoCase], who);
+      // Nor may either carry it anew.
+      const refused = (what: Parameters<typeof carrying>[0], who: Who = "bo") =>
+        w.refused(who, carryOutcome, carrying(what, its));
       await w.done("ann", withdrawCarried, { carried });
-      assert.equal(await refused({ cure }), "nothing_to_carry");
-      await w.done("ann", carryOutcome, carrying({ cure }, its));
+      for (const who of ["ann", "bo"] as const) assert.equal(await refused({ cure }, who), "nothing_to_carry", who);
       await w.pass(SECOND);
       await w.done("ann", withdrawEvent, { event: own.id, reason: "The paper is of another letter." });
-      assert.deepEqual(await told("bo"), [inNoCase, over]);
+      assert.deepEqual(await told("bo"), [inNoCase]);
       assert.equal(await refused({ cure }), "nothing_to_carry");
 
       await w.pass(SECOND);
       await w.done("bo", withdrawEvent, { event: its.act, reason: "It was never signed." });
-      assert.deepEqual(await told("bo"), [over, over]);
+      assert.deepEqual(await told("bo"), [over]);
       assert.deepEqual(
         [await refused({ cure }), await refused({ addressed })],
         ["nothing_to_carry", "nothing_to_carry"],

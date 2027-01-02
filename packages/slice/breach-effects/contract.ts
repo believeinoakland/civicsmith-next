@@ -44,7 +44,10 @@
 // Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no
 // cure. Neither says anything of the harm. That a passage says the act was undone is the word of the member who links it,
 // open to every reader, as that a document is about an act is. That the document is the office's own the record tells by an
-// event that it states directly, in which that office is its author, sender or signatory; and its day, by the dates it
+// event that it states directly, in which that office is its author, sender or signatory, by words of that document itself:
+// what another paper says of it tells nobody. Words found to hold nothing but a day don't tell it either, nor do any found
+// to have no word of the office's names or of those of whoever held it on the day that the document was made, as far as
+// papers open to the whole team tell who did; where that can't be told, they count. Its day is told by the dates it
 // gives of when it was made or given out, every one of which has to lie after the act. A day on which both lie doesn't tell.
 // Nor does a day that the words cited for it were found not to give (`isDayUnfound` of `substrate/time`), of either act:
 // such a day orders nothing, and so puts no later act before this one.
@@ -125,7 +128,7 @@ import type {
 import type { TeamText } from "@civicsmith/slice-find";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { ProjectStances } from "@civicsmith/slice-project-stances";
-import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { DatedFact, EventId, Time } from "@civicsmith/substrate-time";
@@ -161,8 +164,20 @@ export const BREACH_EFFECTS_TYPES: readonly BundleType[] = bundles.BREACH_EFFECT
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 export const BREACH_EFFECTS_TEAM_TEXTS: readonly TeamText[] = bundles.BREACH_EFFECTS_TEAM_TEXTS;
 
+/** What the words at a passage have of some names: `one`, by a word that tells whose it is; `none`, only where they were
+ *  read whole, by no machine, and no word of any stands there, shortened or in another script either; `day_alone`, where
+ *  nothing but a day or a month stands there, so that nobody is named, whoever is asked of; `null` where that can't be
+ *  told. It answers at once. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type NamesReader = (
+  ctx: CallContext,
+  passage: CitedPassage,
+  names: readonly string[],
+) => "one" | "none" | "day_alone" | null;
+
 /** What breach-effects is given: a day is read in the zone of `jurisdiction`, and `whole` is the scheduler's own call,
- *  which sees all, for what is shown to nobody. */
+ *  which sees all, for what is shown to nobody. Without `named` it can be told of no passage whom it names, so each
+ *  counts. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type BreachEffectsStart = {
   readonly store: PackageStore;
@@ -176,6 +191,7 @@ export type BreachEffectsStart = {
   readonly time: Time;
   readonly entities: Entities;
   readonly organisations: Organisations;
+  readonly named?: NamesReader;
   readonly contribute: ContributeReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly whole: () => CallContext;

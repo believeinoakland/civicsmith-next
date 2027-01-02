@@ -64,6 +64,7 @@ What each act has the feed of `slice/determinations` say is one table too: `TELL
 | may a piece be newly cited; what shows a statement                                                   | `Pieces`, `evidenceAt` (`evidence.ts`)                                                                                                       |
 
 - **Two contexts, never mixed:** the call's, for what is shown; `whole`, for what is so and is shown to nobody.
+- **Whose a document is reads the same to everybody.** Who held the office is asked by a third sight, what is open to the whole team (`openSight`, `undoing.ts`), and the words cited are read by `named`, which the root gives; a world of tests that gives none has every passage count.
 - **An act of the two packages is one commit.** What `EffectsOfBreach` is given a transaction for joins it (`joinTransaction`) and awaits nothing; `tellOfBreach` is given this package's in the same way.
 - **A look at a determination is an act of its own with each part of its harm** (`look`), by which its pins have their place in the order of what was done on the part. It and an expunging tell nothing here, and neither is shown to anybody: the look that a member is told of, and the feed's word, are `slice/determinations`'.
 - **A row goes with the bundle whose act wrote it,** in a purge and before a hold: what was said of a part with the part, a cure with the determination of its breach.

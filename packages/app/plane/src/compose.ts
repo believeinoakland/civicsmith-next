@@ -918,7 +918,7 @@ import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { aloneIn, casesOf, hasPublished, publishedRemoved, removedFrom, wasTextSent } from "./holds.ts";
 import { figureReader, limitReader } from "./in-figures.ts";
-import { clauseReader, dayGiven, dayReader, statedReader } from "./in-text.ts";
+import { clauseReader, dayGiven, dayReader, namesReader, statedReader } from "./in-text.ts";
 import { LIBRARY } from "./library.ts";
 import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactorOf, sheetEngine } from "./outside.ts";
@@ -2477,6 +2477,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       time,
       entities,
       organisations,
+      named: namesReader(text, common.view),
     }),
   );
   determiningMade = determining;

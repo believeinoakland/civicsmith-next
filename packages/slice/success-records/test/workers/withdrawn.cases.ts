@@ -118,7 +118,8 @@ export const Cases = casesObject({
       const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
       const { cure } = (await w.done("ann", linkCure, linking)).cure;
       await w.done("ann", carryOutcome, carrying({ cure }, its));
-      // That the office wrote the letter is told by its event; and, to ann alone, by a paper of her other project too.
+      // That the office wrote the letter is told by its event; and a paper of ann's other project says so to her alone, which
+      // isn't the letter's own word.
       const days = { from: "2024-08-04", to: null };
       const read = eventsConcerning(timeOf(w), await w.as("ann"), its.office as never, ["termination"], 100, days);
       const own = (read.ok ? read.value.events : []).at(-1) ?? assert.fail("the letter tells of an event");

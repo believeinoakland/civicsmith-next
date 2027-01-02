@@ -1,5 +1,5 @@
-// Whose a document is, to a member who withdrew the event that told it, once who sees that event by a hidden paper joined
-// it to one that everybody sees: nothing tells it to that member still, until somebody reads it in the document anew.
+// Whose a document is once a member withdrew the event that told it, and who sees that event by a hidden paper joined it to one
+// that everybody sees: nothing tells it, to anybody, until somebody reads it in the document itself anew.
 import assert from "node:assert/strict";
 import { addParticipant, attest, eventsConcerning, mergeEvents, withdrawEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -40,24 +40,25 @@ async function letterJoined(w: World, isOwnKept: boolean): Promise<void> {
   await w.pass(SECOND);
   await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
   const lost = [[false, "not_the_office"]];
-  assert.deepEqual([await told("bo"), await told("ann")], [lost, [[true, null]]]);
+  assert.deepEqual([await told("bo"), await told("ann")], [lost, lost]);
   await w.pass(SECOND);
   const joined = await w.done("ann", mergeEvents, { keep, absorb, reason: "They are one act." });
   await w.pass(SECOND);
-  const stands = [[true, null]];
-  assert.deepEqual([await told("bo"), await told("ann")], [lost, stands]);
+  assert.deepEqual([await told("bo"), await told("ann")], [lost, lost]);
 
-  // Linked since, by what the hidden paper tells alone, it is told to who sees that paper, and to bo not at all.
+  // By what the hidden paper says alone who sees that paper can link none either.
   const again = await judged(w, { ...of, event: await event(w, day("2026-06-03")) }, "noncompliant");
-  await w.done("ann", linkCure, { ...linking, breach: again });
-  assert.deepEqual([await told("bo", again), await told("ann", again)], [[], stands]);
+  assert.equal(await w.refused("ann", linkCure, { ...linking, breach: again }), "not_a_cure");
 
   const before = new Set<string>(joined.event.attestations.map(({ id }) => id));
   const anew = { event: keep, attestation: { datedFact: by.datedFact, passage: null } };
   const read = (await w.done("ann", attest, anew as never)).attestations.find(({ id }) => !before.has(id));
   const reading = { ...author, event: keep, attestation: read?.id ?? assert.fail("it isn't read anew") };
   await w.done("ann", addParticipant, reading);
-  assert.deepEqual([await told("bo"), await told("bo", again)], [stands, stands]);
+  await w.done("ann", linkCure, { ...linking, breach: again });
+  const stands = [[true, null]];
+  for (const who of ["bo", "ann"] as const)
+    assert.deepEqual([await told(who), await told(who, again)], [stands, stands], who);
 }
 
 export const Cases = casesObject({

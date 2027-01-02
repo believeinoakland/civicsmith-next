@@ -1,12 +1,13 @@
 // Whether the text at the passages cited holds the words that a member entered as its own, and the day that they read in
 // it: what `substrate/obligations` and `substrate/time` ask as either is entered, and keep with it, and `slice/action-dates` at each read; and what they read in it
-// of a person, which `substrate/people` asks.
+// of a person, which `substrate/people` asks; and whether they name anybody of some names, which `slice/breach-effects` asks.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import { type DateMatched, matchersOf } from "@civicsmith/found-recognisers";
 import { citedFacts, passageParts, type TextKeeping } from "@civicsmith/intake-text";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DayGiven } from "@civicsmith/slice-action-dates";
+import type { NamesReader } from "@civicsmith/slice-breach-effects";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { TextReader } from "@civicsmith/substrate-obligations";
 import type { StatedInPassage, StatedReader } from "@civicsmith/substrate-people";
@@ -345,6 +346,95 @@ export function hasStated(text: Read, { kind, value }: StatedInPassage, view: Vi
   return givesDay(text, { value: day.date, precision: "day", zone: "UTC" }, view);
 }
 
+/** A text without the days in it, nor the names of months beside figures and of the days of the week, by which a month is no
+ *  name ("April") and no shortened one ("May" of "Mayor"); `null` where none can be looked for. */
+function undated({ pieces }: Read, view: View): readonly string[] | null {
+  const [made, held] = [matchersOf(view), languageWords(view)];
+  if (!made.ok || !held.ok) return null;
+  const { months, month_abbreviations, weekdays } = held.words.words;
+  const any = (words: readonly { readonly pattern: { readonly re: string } }[]) =>
+    `(?<!\\p{L})(?:${words.map(({ pattern }) => pattern.re).join("|")})(?!\\p{L})`;
+  const month = any([...months, ...month_abbreviations]);
+  const near = "[ \\t.,]*";
+  const named = new RegExp(`${any(weekdays)}|(?<=\\d\\p{L}{0,2}${near})${month}|${month}(?=${near}\\d)`, "giu");
+  // A name in small letters that the language writes with a capital is another word ("may 3 people").
+  const isSmall = months.some(({ pattern }) => /^\p{Ll}/u.test(pattern.re));
+  return pieces.map((piece) => {
+    let [rest, from] = ["", 0];
+    for (const { start, end } of made.matchers.dates(piece)) {
+      rest += `${piece.slice(from, start)} `;
+      from = end;
+    }
+    return (rest + piece.slice(from)).replace(named, (name) => (!isSmall && /^\p{Ll}/u.test(name) ? name : " "));
+  });
+}
+/** Whether all letters of a shorter word stand in a longer one in their order, from its first: "dept" in "department". */
+function isWithin(short: string, word: string): boolean {
+  let at = 0;
+  for (const letter of word) if (letter === short[at]) at += 1;
+  return short.length < word.length && word.startsWith(short.slice(0, 1)) && at === short.length;
+}
+/** Whether a text may have a name by its first letters ("J. R.", "DPW"), or one of its words shortened ("Dept.", "Comm'r",
+ *  "Supt"). `words` are those of the name that tell whose it is, in small letters; an abbreviation that stands for no name
+ *  ("Mr.") shortens none. */
+function mayShorten(text: string, name: readonly string[], words: readonly string[], view: View): boolean {
+  const plain = text.normalize("NFKD").replace(/\p{M}+/gu, "");
+  const large = name.filter((word) => !/^\p{Ll}{1,3}$/u.test(word));
+  const isFirst = [name, large].some((some) => {
+    const first = some.map((word) => word.normalize("NFKD").slice(0, 1).toUpperCase());
+    // Another may stand between two of them, as of a name that the record lacks.
+    const letters = first.join("[.\\s]*(?:\\p{Lu}[.\\s]*)?");
+    return first.length > 1 && new RegExp(`(?<!\\p{L})${letters}(?!\\p{L})`, "u").test(plain);
+  });
+  if (isFirst) return true;
+  const held = languageWords(view);
+  const others = held.ok ? held.words.words.abbreviations.map(({ pattern }) => pattern.re) : [];
+  const other = new RegExp(`^(?:${others.join("|")})\\.?$`, "iu");
+  // Of letters that stand one by one, as in "5 P.M.", the first ones were looked for above.
+  const alone = "(?<!(?<!\\p{L})\\p{L}\\.\\s?)\\p{L}\\.(?!\\s?\\p{L}\\.)";
+  const shortened = new RegExp(`(?<![\\p{L}'\u2019])(?:\\p{L}[\\p{L}'\u2019]+\\.?|${alone})`, "gu");
+  return [...plain.matchAll(shortened)].some(([found]) => {
+    const isMarked = /['\u2019.]/u.test(found);
+    if (other.test(found) || (!isMarked && /^\p{Ll}{1,3}$/u.test(found))) return false;
+    const short = found.replace(/[^\p{L}]+/gu, "").toLowerCase();
+    const isEnding = (word: string) => word.endsWith(short.slice(-1)) || (short.length >= 3 && word.startsWith(short));
+    return words.some((word) => isWithin(short, word) && (isMarked || isEnding(word)));
+  });
+}
+/** Whether a text has a word of some names that tells whose it is. That it has none is said only where no word of any may
+ *  stand there, shortened, in another script or as a month's name; and where it holds nothing but a day, nobody is named
+ *  there, whoever is asked of. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function hasOneOf(read: Read, names: readonly string[], view: View): ReturnType<NamesReader> {
+  const rest = undated(read, view);
+  const isDated = rest?.some((piece, at) => piece !== read.pieces[at]) === true;
+  if (read.isWhole && isDated && !/\p{L}/u.test(rest?.join("") ?? "")) return "day_alone";
+  const own = rest ?? read.pieces;
+  const stands = (pieces: readonly string[], word: string) =>
+    WAYS.map((way) => hasWords({ ...read, pieces: pieces.map(way) }, way(word)));
+  // A number and a word of few letters may be another's.
+  const tells = (word: string) => !/\p{N}/u.test(word) && (word.length > 3 || !LATIN.test(word));
+  let isUntold = !read.isWhole || rest === null || names.length === 0;
+  for (const name of names) {
+    const all = name
+      .normalize("NFC")
+      .split(/[^\p{L}\p{M}\p{N}]+/u)
+      .filter((word) => word !== "");
+    // Beside capitals "of", "the" and "van" tell nobody.
+    const words = all.filter((word) => !(/\p{Lu}/u.test(name) && /^\p{Ll}{1,3}$/u.test(word)));
+    const telling = words.filter(tells);
+    for (const word of words) {
+      const has = stands(own, word);
+      if (tells(word) && has.includes(true)) return "one";
+      isUntold ||=
+        has.some((one) => one !== false) || (/\p{L}/u.test(word) && stands(read.pieces, word).includes(true));
+    }
+    const short = telling.map(unmarked);
+    isUntold ||= telling.length === 0 || mayWriteOtherwise(read, name) || mayShorten(own.join("\n"), all, short, view);
+  }
+  return isUntold ? null : "none";
+}
+
 /** The whole of a paper. */
 const WHOLE: Extent = { kind: "document", ref: "the whole document" };
 /** What is found of the text at the passages cited; what stands elsewhere in a paper than there is nothing that it
@@ -375,6 +465,14 @@ export const statedReader =
   (text: TextKeeping, view: () => View): StatedReader =>
   async (ctx, passage, stated) =>
     foundAt(text, ctx, [passage], (read) => hasStated(read, stated, view()));
+
+/** Of what stands elsewhere in the paper nothing is said, since the words cited alone tell whose it is; and of one that is
+ *  cited whole, which tells nobody where to look, it isn't read. */
+// canon:vehp3e — Each participant cites the attestation that states it
+export const namesReader =
+  (text: TextKeeping, view: () => View): NamesReader =>
+  (ctx, passage, names) =>
+    passage.extent.kind === "document" ? null : hasOneOf(textAt(text, ctx, [passage]), names, view());
 
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const dayGiven =

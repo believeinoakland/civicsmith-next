@@ -59,7 +59,7 @@ export const Cases = casesObject({
     },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "a cure by a letter isn't told to a member who had withdrawn the letter's event, which a hidden paper alone holds":
+  "a letter whose event a member withdrew is no cure for who sees that event by a hidden paper either, so that nothing tells of it":
     async (state, env) => {
       const w = world(state, env);
       const { of, its, office } = await begun(w);
@@ -82,9 +82,9 @@ export const Cases = casesObject({
       await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
       await w.pass(SECOND);
       const linking = { breach, norm: its.norm, portion: null, cure: { undone: piece }, why: null };
-      assert.equal(await w.refused("bo", linkCure, linking), "not_a_cure");
-      const { cure } = (await w.done("ann", linkCure, linking)).cure;
-      const told = async (who: Who) => (await seenBy(w, breach, who)).curedBy.map((one) => [one.cure, one.stands]);
-      assert.deepEqual([await told("ann"), await told("bo")], [[[cure, true]], []]);
+      for (const who of ["bo", "ann"] as const) {
+        assert.equal(await w.refused(who, linkCure, linking), "not_a_cure", who);
+        assert.deepEqual((await seenBy(w, breach, who)).curedBy, [], who);
+      }
     },
 });

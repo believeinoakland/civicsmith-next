@@ -1,5 +1,5 @@
-// An outcome that a member carried since another withdrew an event that it goes by, as recorded by mistake: only who sees
-// that event by another paper can have carried it then, so the member who withdrew it isn't told of it.
+// An outcome by a letter whose event a member withdrew, as recorded by mistake: nobody can carry it then, whoever sees that
+// event by another paper, until the event is brought back.
 import assert from "node:assert/strict";
 import { linkCure } from "@civicsmith/slice-breach-effects";
 import { addParticipant, attest, bringEventBack, eventsConcerning, withdrawEvent } from "@civicsmith/substrate-time";
@@ -14,7 +14,7 @@ import { world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "an outcome carried since a member withdrew the letter's event isn't told to them while a hidden paper alone holds it":
+  "an outcome isn't carried while the event of its letter is withdrawn, though a hidden paper holds that, and is once it is brought back":
     async (state, env) => {
       const w = world(state, env);
       const its = await breach(w);
@@ -25,7 +25,8 @@ export const Cases = casesObject({
       const carry = async () => (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried.carried;
       const first = await carry();
 
-      // That the office wrote the letter is told by its event; and, to ann alone, by a paper of her other project too.
+      // That the office wrote the letter is told by its event; and a paper of ann's other project says so to her alone, which
+      // isn't the letter's own word.
       const days = { from: "2024-08-04", to: null };
       const read = eventsConcerning(timeOf(w), await w.as("ann"), its.office as never, ["termination"], 100, days);
       const own = (read.ok ? read.value.events : []).at(-1) ?? assert.fail("the letter tells of an event");
@@ -46,16 +47,16 @@ export const Cases = casesObject({
       };
       await w.pass(SECOND);
       await w.done("bo", withdrawEvent, { event: own.id, reason: "The office never wrote it." });
-      const inNoCase = [true, "event_withdrawn"];
-      assert.deepEqual([await told("ann"), await told("bo")], [[inNoCase], [[false, "event_withdrawn"]]]);
+      const over = [[false, "event_withdrawn"]];
+      assert.deepEqual([await told("ann"), await told("bo")], [over, over]);
 
       await w.pass(SECOND);
       await w.done("ann", withdrawCarried, { carried: first });
-      const since = await carry();
-      assert.deepEqual([await told("ann"), await told("bo")], [[inNoCase], []]);
-      assert.equal(await w.refused("bo", withdrawCarried, { carried: since }), "carried_unknown");
+      assert.equal(await w.refused("ann", carryOutcome, carrying({ cure }, its)), "nothing_to_carry");
       await w.pass(SECOND);
       await w.done("bo", bringEventBack, { event: own.id });
-      assert.deepEqual(await told("bo"), [[true, null]]);
+      await carry();
+      const stands = [[true, null]];
+      assert.deepEqual([await told("ann"), await told("bo")], [stands, stands]);
     },
 });
