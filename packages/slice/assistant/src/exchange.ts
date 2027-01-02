@@ -559,6 +559,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
       isOpenUntold: came.isOpenUntold,
       // One that is left of two that differ would tell of the other.
       differ: isAll ? came.differ.map((set) => set.flatMap(placesOf)) : [],
+      differBy: isAll ? came.differBy : [],
       ...standing(came),
       notes,
       counted: isAll ? came.counted : null,
