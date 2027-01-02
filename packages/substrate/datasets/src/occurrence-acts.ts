@@ -98,7 +98,8 @@ export async function composeOccurrences(
     const composed = composedNow(state, ctx, asked, focus, waited.value);
     if (!composed.ok) return composed;
     if (composed.value === null || filesGone() !== before) continue;
-    if (restsSeen(state, ctx, composed.value, state.nowOf(composed.value.rests.flat(2)))) return accept(composed.value);
+    const told = { ...composed.value, events: [] };
+    if (restsSeen(state, ctx, told, state.nowOf(composed.value.rests.flat(2)))) return accept(composed.value);
   }
   return refuse("occurrences_unread");
 }
