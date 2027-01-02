@@ -152,7 +152,10 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
   const isOut = ({ sources, documents }: Named): string | undefined => sources[0] ?? documents.find(isGiven);
 
   const own = namedIn(removal.ids.join("\n"));
-  const outWhole = isOut(own);
+  // What may tell who a source is stays out with all that went with it, and counts once: by the document that it was of,
+  // or else once for the act, by a key that no row has. Only whoever removed it can have said that it doesn't tell that.
+  const { told } = removal;
+  const outWhole = isOut(own) ?? (told === null ? undefined : (own.documents[0] ?? `told/${told}`));
   // A document's own locked rows show that no person gave it where each way that it came says so. What follows its removal
   // is locked in commits of their own, after it.
   const { ways } = tally;
@@ -190,7 +193,7 @@ function* copiesOf(state: State, removal: LockedRemoval, tally: Tally): Generato
     const names = namedIn(text ?? "");
     if (from?.exportClass === "leaves_locked") {
       // Of a document that went, all that stays out is one thing with it.
-      tally.things.add(own.sources[0] ?? own.documents[0] ?? names.sources[0] ?? names.documents[0] ?? key);
+      tally.things.add(outWhole ?? own.documents[0] ?? names.sources[0] ?? names.documents[0] ?? key);
       continue;
     }
     if (from === null || values === null || text === null) {

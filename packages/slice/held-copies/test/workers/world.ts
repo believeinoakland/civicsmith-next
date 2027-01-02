@@ -11,8 +11,10 @@ import {
   fileSize,
   nameLockedReader,
   type PackageDeclaration,
+  type RemovalSaid,
   readFile,
   registerLocks,
+  registerRemovalSaid,
   run,
   sql,
   transact,
@@ -153,6 +155,11 @@ const preparingOf = starter("slice-case-preparation", (w) => {
     }),
   );
 });
+/** What is answered of each removal: that it can't tell who a source is, but where a case says otherwise; `null` is in no
+ *  member's call. */
+const NO: RemovalSaid = { mayTell: false };
+const ANSWERS = new WeakMap<World, RemovalSaid | null>();
+export const answers = (w: World, said: RemovalSaid | null): void => void ANSWERS.set(w, said);
 const holdsOf = starter("slice-litigation-holds", (w) => {
   const own = w.holds(LITIGATION_HOLDS_PACKAGE);
   const holds = value(
@@ -165,6 +172,7 @@ const holdsOf = starter("slice-litigation-holds", (w) => {
     }),
   );
   value(registerLocks(w.store, lockJudge(holds)));
+  registerRemovalSaid(w.store, () => ANSWERS.get(w) ?? (ANSWERS.has(w) ? null : NO));
   return holds;
 });
 

@@ -27,7 +27,7 @@ The rules a change must keep are in the head of the contract, by name: who sees 
 1. Whoever may not see the hold learns that there is a dispute only by having a part in a taking, as a member who may see something that stayed out of its file, or where nobody else would be told of it; and then never which hold it is or what it is on.
 2. No call, item, log or table tells how much is locked, of what, or that anything stayed out. What is counted stands in the entry `left` alone, which the door seals.
 3. That a member may see a source, was told of a file or made one of their own is read by them alone: no other call, item, refusal or table that leaves the team tells it.
-4. What can't be told stays out: a row that can't be read, a document of which nothing shows that no person gave it.
+4. What can't be told stays out: a row that can't be read, a document of which nothing shows that no person gave it, and whatever its remover didn't say can't tell who a source is (`told`).
 
 ## How it is built
 

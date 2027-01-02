@@ -7,7 +7,8 @@
 // A source's own records stay out of that file, and whatever a source's id, an item's of the inbox or a given document's
 // stands in (rule: what goes in). Each member who may see something of it is told that a file was made, and can make a
 // locked file of their own, of what they may see. A source whom somebody only named in their own words, as in a note, isn't
-// found: that goes into the file, and no member is told of it.
+// found. So what was removed goes in only if whoever removed it answered that it can't tell who a source is. They may have
+// been wrong, so that the file may still name one; and no member is told of what stayed out for want of that answer alone.
 //
 // It judges who may do what, and chooses what goes into the file and what stays out of it. Which holds stand, and who sees
 // one, is `slice/litigation-holds`'s; the locked copies are `kernel/store`'s; the form of the file, and the page by which
@@ -102,7 +103,7 @@
 // 3. whoever else may see the hold, but not one let in only to look by a published case.
 
 // Rule: what goes in. The locked copies made from the beginning of the day that the hold was placed, in the team's zone,
-// to the instant of the agreement, and that are still held, whatever they were of: nothing chooses among them. In a copy
+// to the instant of the agreement, and that are still held, whatever they were of: nobody chooses among them for it. In a copy
 // of the team that was put back since the hold was placed, from then on, as none of those before came along. Of each row
 // the first that holds:
 //
@@ -112,11 +113,13 @@
 // | its table leaves only locked, as those on sources do | stays out |
 // | the id of a source or of an item of the inbox stands in it, or its removal was of one | stays out |
 // | its removal was of a document that a person gave, or that was made from one; or it names one | stays out, with that one's files |
+// | whoever removed it didn't answer that it can't tell who a source is: they answered that it may, or that they don't know, or didn't answer, or nobody was asked, as of what is cleared on its day (`told` of `LockedRemoval` in `kernel/store`) | stays out, with its files |
 // | else | goes in |
 //
-// Of a document whose own locked rows don't show that no person gave it, what tells how it came stays out, and the rest
-// goes in: the file says of how many documents. What stayed out is counted by things and not by rows, each once, for the
-// whole taking. A file that is no longer held is told of as gone, and one too large to go in as such, with its size. No
+// Of a document that goes in and whose own locked rows don't show that no person gave it, what tells how it came stays out,
+// and the rest goes in: the file says of how many documents. What stayed out is counted by things and not by rows, each
+// once, for the whole taking; what stayed out by the answer alone by the document that it was of, and else once for all
+// that one act removed. A file that is no longer held is told of as gone, and one too large to go in as such, with its size. No
 // call tells any of this; it stands in the entries that are sealed.
 
 // Rule: a member's own file. With each download of a taking, before its first byte, every member active then is asked of,
