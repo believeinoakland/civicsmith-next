@@ -1,0 +1,14 @@
+tkkqcg  convention · settled   State, of an occurrence
+  in: The dimensions › Obligations › Occurrences › Occurrences and their states
+  | Where an occurrence stands. It is one of: met, met late, overdue, pending, discharged, undetermined. An occurrence that is no longer owed because its source ended is discharged, and says so.
+  | 
+  | Nobody owes, on any day, what a prohibition forbids. So of one it is told only what set it off, with its day, and it is undetermined, since Civicsmith doesn't say whether it was kept; or discharged, where nothing is asked any more. It is never pending, met, met late or overdue, whatever a member matched to it or a calculation says; nothing is noticed of it as overdue, and no plan is told that it was kept. A change recorded before as met or overdue stays in the record, with the undetermined one recorded after it, and a table frozen before keeps its rows. An event that a member matched to one isn't called what met it. Its page calls no day of it due, and shows a calculation that was held against it as that, without saying whether it was kept; and the assistant is told to say neither that it was, nor that it wasn't. (Not built yet: a phase of a plan can still be made to wait until it is met or overdue, which never comes; and a published case says of it who owes it and when it is due.)
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 5wvpvb "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+  implements ← 2c0b51 `substrate/obligation-forms`: what an obligation says, and how one that comes due is told
+  group 2bd3mr Occurrences and their states:  What an occurrence is, how it is derived and dated, and the states it may stand in.
+  last change: cpc4r7jfm 2027-01-02 (delegated) Harvest map §6 item 1418: how a prohibition stands, of which nobody is ever late, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

@@ -1,13 +1,13 @@
 nsnxvxy2k,nz2qgyrmp,nwyt7kcwj,n2jwrdtrq,nbyssmsw0,nmhpetam8,nn8pydjcq,ndjfacggf,n5gevjac4,nj4qdzjjp,n53mb5f2y,nj23j4xdy,nvjcmppzf,nrw0313j3,n000ne8jx,nepm8s8b6,nmt8535jd,npkqtg6ta,nr9vxjrzq,n89gmdxv2,nv9brp81f,n9w7fkqxd,nb4yxa8kq,ncaq32crs,njrqkf8hk,nknjmz76v,n5bm7znf6,nhhs976q8,njb2cmjg2,n4nejmt4b,ngxh50btj,nz86qfm23,ngpwsg44a,nwd2vjtvn,n6ewrae5m,n1wxrjd96,nmqmb75qh,nhad3b7vb,nzm6dc9re,nnrmq9b77,n8r27qm4s,nt8h26t51,n3qy51qfs,nrg1m2dr1,n83s5dtva,np7aqkctv,n5ck463gh
 
-# The first line is for `canon notices-done`: 47, the same as the description's. Each was open in the canon on 2 January 2027, about 02:05 UTC, and closes.md names the line that meets it. Paths under packages/. "By Port": its place was named by Port's readers, and not looked at again here.
+# The first line is for `canon notices-done`: 47, the same as the description's. Each was open in the canon on 2 January 2027, about 02:05 UTC (those of slice/held-copies, slice/filings and slice/litigation-holds again that afternoon), and closes.md names the line that meets it. Paths under packages/. "By Port": its place was named by Port's readers, and not looked at again here.
 nsnxvxy2k: following, standing-acts, wizard-scripts, guides, import-lens, watches (askHoldOf with the ground); contradiction by P1. Its two old remarks have notices of their own (`nfwn6cmp2`, `n9b9ksb6t`).
 nz2qgyrmp, nwyt7kcwj, n2jwrdtrq, nbyssmsw0, nmhpetam8, nn8pydjcq, ndjfacggf, n5gevjac4, nj4qdzjjp, n53mb5f2y, nj23j4xdy, nvjcmppzf, nrw0313j3, n000ne8jx, nepm8s8b6, nmt8535jd, npkqtg6ta: comments and CLAUDE.md of the package each stands on (by Port).
 nr9vxjrzq: ui/shell src/acts.ts askedOver, src/bearing.ts sayBearing; `items` of hold_unknown in the packages that it names.
 n89gmdxv2: slice/held-copies src/acts.ts agreeRun (not_an_administrator, your_own_asking); no answer has a copy.
 nv9brp81f, nhhs976q8: agree_to_locked_copies and make_my_lawyers_file are terminal and ask for the password (src/declare.ts).
-n9w7fkqxd, njb2cmjg2: src/acts.ts, src/goes-in.ts, src/giving.ts lawyersFile; app/plane src/lawyers-file.ts; the constant sentence, edge/words src/words/removing.ts.
-nb4yxa8kq: src/own.ts whoIsTold, tellThem, makeRun; src/for-member.ts. Only with 1937902390 (item 1431) in.
+n9w7fkqxd, njb2cmjg2: src/acts.ts, src/goes-in.ts, src/giving.ts lawyersFile; app/plane src/lawyers-file.ts; the constant sentence, edge/words src/words/removing.ts. Say as they are closed, unless open.md, 1 is mended by then: a source is known by its id alone, and one that is only named in somebody's words goes in; no page says so yet, and the fold of `5qbxm3` asks it of edge/words.
+nb4yxa8kq: src/own.ts whoIsTold, tellThem, makeRun; src/for-member.ts. 1937902390 (item 1431) is in the head 4aec47ac25.
 ncaq32crs: no consumer: who is told is written in the transaction of the download (src/giving.ts). Say so as it is closed.
 njrqkf8hk: how it stands is read off rows and the clock (src/states.ts, src/own.ts ownStands); tellThem tells nobody twice.
 nknjmz76v: the package whole. With nb4yxa8kq.
