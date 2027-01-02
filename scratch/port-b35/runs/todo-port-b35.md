@@ -20,3 +20,6 @@
 - 13:58 S SOUND, all eight parts (read-8.md; its word commits read by me). HEAD for Arch: claude/sm-b35-s (after the two comments' merge), landing.md, ids.txt (4), due.txt (150). Waits: Arch's holding against the code; 1426 and P1 on main; then take-main, due anew, the list split.
 - 14:05 S HANDED to Arch (43f1b0c2e1). AI FLOW drawers going: piece 2 (b35-flow2/), piece 3 (b35-flow3/); blind readers after them. Four: PDF, docket, flow2, flow3.
 - 14:20 PAPERS of PDF (b35-pdf) and DOCKET (b35-docket) ready; BLIND READERS going for both; for-arch of both sent to Arch. Unit A of PDF: tree /home/user/sm-b35-pages (claude/sm-b35-pages, on main) is there for its builder; lands alone. Unit B with C after P1, 1426, S. Docket is built after P2. Four: two blind readers, flow2, flow3.
+- S = ITEM 1434 (Arch holds 43f1b0c2e1 against the code). Flow pieces 2+3: begin with 'This held before', two amounts without a mark, picks on the device; how two AIs' lines come together is settled with piece 4.
+- AI FLOW redrawn: owed/ai-flow.md on claude/arch48-flow2 (item 1433): pieces 4a, 4b, 4c. 1426's head: claude/arch48-ai; into S only once on main.
+- ARCH: PDF = item 1435, docket = item 1436 (arch-answers.md in each folder; both agreed). Raised: docketOwes, acceptedWork. NEXT: PDF unit A's builder when its blind reader is back.
