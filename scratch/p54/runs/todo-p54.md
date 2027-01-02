@@ -52,3 +52,4 @@
 - BOB'S ITEM 1444 (via Arch): a job addresses EVERY open notice on each package it opens. Joint: left-notices.md (claude/arch49-scratch, ~90 on 81 packages): ready ones go in BEFORE the list: #55 starts with that. L the same.
 - limit-confirm upper part read b21deae59b; last reader runs (read-last.md, also composeCase flaw). Then join into br-joint.
 - ARCH: a flag's kind and the AI's reason on an expunged document STAY OUT of the lawyer's file, counted (to build in the joint, slice/held-copies; not begun). Arch's reader has the joint's four commits. Before the list: P1 by main, left-notices ready ones, small landings, the runner.
+- limit-confirm SETTLED 75a4456636 (read by me); being joined into claude/br-joint by its maker.
