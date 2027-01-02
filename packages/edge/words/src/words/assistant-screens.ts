@@ -40,6 +40,22 @@ export const ASSISTANT_SCREEN_WORDS = {
   // another one.
   "screen.assistant.read-with": { en: "Read this with it:" },
   "screen.assistant.read-with-sentence": { en: "Read sentence {number} with this." },
+  // In place of the first of these two, where a sentence that was replaced stands between.
+  "screen.assistant.read-with-number": { en: "Read this with sentence {number}:" },
+  // What folds of those beyond the first four.
+  "screen.assistant.more-with": { en: "More to read with this: {count}" },
+  // Above a sentence that another one replaces, by the AI's word alone; which one it is, by where that stands. Nothing is said of when:
+  // a change may hold only from a day to come.
+  "screen.assistant.replaces-this": { en: "The AI says that the sentence above replaces this:" },
+  "screen.assistant.sentence-replaces-this": { en: "The AI says that sentence {number} replaces this:" },
+  "screen.assistant.other-replaces-this": { en: "The AI says that another sentence here replaces this:" },
+  // Beneath each of two amounts that the program finds for one thing asked. It says that there are two, and not that one is wrong.
+  "screen.assistant.two-amounts": {
+    en: "Two amounts stand here for this. The other is in sentence {number}. They may be for two things.",
+  },
+  // Above the sentences under each number of a contract or case, where the question named none, and above those that are left.
+  "screen.assistant.under-number": { en: "{number} stands in these sentences or in their papers' titles:" },
+  "screen.assistant.under-none": { en: "These stand under none of these numbers, or under more than one:" },
   // What the sentences beyond the first eight fold to, and, last of all, those that are no part of the answer.
   "screen.assistant.more-sentences": { en: "More sentences that answer: {count}" },
   "screen.assistant.named-at-first": { en: "Named at first, before the AI had seen all the pages" },
