@@ -20,7 +20,7 @@ By Arch #47, 2 January 2027 (item [1420](../../../../harvest/rulings/1420.md)): 
 7. **Struck-out words read as though they stood.** Say first what it takes to see, in a PDF, a line drawn through words. If it is more than about half a day, it becomes a notice on the package that reads PDFs, and the papers concerned leave the trial.
 8. **A table's heading of several lines melts into one.** Not now. Under such a row the member is told to see its columns on the page, if the program can tell one; else a notice.
 
-*Not built, since it would be Bob's:* a mark of two things in one line that the program can't prove is refused, as now.
+*Changed since* ([item 1429](../../../../harvest/rulings/1429.md), `ai-flow.md` §2, a session's reading of canon `24z7dk` and none of Bob's words): a mark of two things in one line that the program can't prove is no longer sent back. It is shown as the AI's word. *Tradeoff:* a false one may be shown.
 
 ## 2. The next words (`from-record.ts`, `VERSION` 5)
 **Settled.** Searched for faults by somebody who knew nothing of the trial, with 22 made-up cases; the ten faults found are mended here. Another, without the key, then answered all 22 by these words: none came out against the key (in one, the line that shows that there is only a draft was named where nothing was expected; it harms nobody). The reader was one strong model, once: it says nothing of a cheap one.
