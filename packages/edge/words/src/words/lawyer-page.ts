@@ -11,14 +11,14 @@ export const LAWYERS_PAGE = {
   nothing_sent: "This page works without the internet, and sends nothing anywhere.",
   cannot: "What this page can't protect against",
   "cannot.changed":
-    "Somebody who changed this file on its way to you could have changed this page too. It would look the same, and could take your passphrase and all that is in here. This page can't show you that. Take the file only from somebody of the team whom you know, and ask them whether it is the one they sent. It is safer to disconnect this device from the internet before you type the passphrase, and to close the page before you connect it again.",
+    "Somebody who changed this file on its way to you could have changed this page too. It would look the same, and could take your passphrase and all that is in here. This page can't show you that. It is safest to be handed the file by somebody of the team whom you know, rather than to take it from a message. It is safer, too, to disconnect this device from the internet before you type the passphrase, and to close the page before you connect it again.",
   "cannot.device":
-    "Whoever sees your screen can read what is open here. So can a program or a browser add-on on this device that reads along, and it can take the passphrase as you type it.",
+    "Whoever sees your screen can read what is open here. So can a program on this device, a browser add-on, or an assistant in your browser that reads along, and it can take the passphrase as you type it.",
   "cannot.maker": "That the file opens doesn't prove who made it, or that what is in it is true.",
   "cannot.unlocked":
     "What you save, print or copy from here isn't locked any more. Nor is this page, if you save it from your browser while it is open.",
   "cannot.lost":
-    "Whoever has both the file and the passphrase can open it, and nobody can take that back. Keep the two apart. If the passphrase is lost, nobody can open this file.",
+    "Whoever has both the file and the passphrase can open it, and nobody can take that back. Keep the two apart, and if your browser offers to keep the passphrase, refuse. If the passphrase is lost, nobody can open this file.",
   passphrase: "Passphrase",
   "passphrase.show": "Show what I type",
   open: "Open the file",
@@ -37,16 +37,16 @@ export const LAWYERS_PAGE = {
   "hold.agreed": "Who agreed to it",
   "hold.by": "{by}, on {day}",
   "hold.copies":
-    "While a team has to keep things for a legal dispute, Civicsmith keeps a locked copy of most of what is removed. This file has those made from {from} to {until}.",
+    "While a team has to keep things for a legal dispute, Civicsmith keeps locked copies of things that are removed, though not of all. The copies here were made from {from} to {until}.",
   "hold.unchosen":
-    "These are all the locked copies of that time, but for those that stayed out, as said below. Nobody has read them or chosen among them, and some may have nothing to do with the dispute.",
+    "All the locked copies of that time that Civicsmith still had are here, or in the other parts if there are any, but for what stayed out, as said below. Nobody read them or chose among them for this file, and some may have nothing to do with the dispute.",
   "own.what":
     "{by} made this file on {day}. It has what they themselves may see of the things that stayed out of the team's file for a lawyer.",
   days: "The days in here are by the clock of {zone}.",
   "counts.stayed_out":
-    "Things that stayed out: {count}. They came from a person, or may tell who a source of the team is, or how something came to the team. Ask the team's members.",
+    "Things that stayed out because they came from a person, or may tell who a source of the team is, or how something came to the team: {count}. Ask the team's members about them.",
   "counts.giver_unknown":
-    "Documents in here of which nobody had recorded who gave them to the team: {count}. A person may have given one.",
+    "Documents in here of which nobody had recorded who gave them to the team: {count}. A person may have given such a document.",
   "counts.unread": "Some things that were removed could not be read as they are kept, and aren't in here.",
   remover: "This file doesn't tell who removed a thing.",
   unsafe:
