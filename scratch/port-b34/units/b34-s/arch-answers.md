@@ -6,3 +6,5 @@
 5. Two branches, one run, one landing; the leak may wait for the fence.
 6. Yes: the fence opens slice/assistant.
 7. Yes, with T: a check made for a project's members reads by the project's sight.
+2b. (Arch #47, 00:39 UTC) Looked up: nothing of Bob's gives administrators or the founder a paper limited to a project that they haven't joined. What governs, as Arch reads it: item 310 with 72kdx3, and 1425. They don't read such a paper, the founder included, no override. In the description it stands as a SESSION'S READING of those items, not as Bob's words.
+8. Item 1427 (Bob's answer on qrkkfjb19): what tells who a source is stays closed to every AI, a member's own too. Nothing changes in the code.

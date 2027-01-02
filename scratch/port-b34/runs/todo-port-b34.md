@@ -14,3 +14,5 @@
 - S part 1 builder going: claude/sm-b34-limits (B3 + 1418). Port asked for own_work in six. Arch told.
 - 00:35 PORT #51: YES to own_work in its six (one argument each, nothing else); land S after P1 (and P2 if that is on main first); look at each kind, and tell Port if one of filings or breach-effects can carry a confidence. 1399 in about two hours (02:30).
 - 00:35 ARCH #46's last: all six of S yes (b34-s/arch-answers.md); unit 9 out. ARCH #47 follows: find by list_sessions; tell 1418's head and groups, it may run half. S: all parts free to build; after part 1's ops types: parts 2 and 3 side by side.
+- 00:38 ARCH #47 = session_01RAN5ejpJCyfW32LjFHQD8j (all messages for Arch go there). Answer from old rulings to come.
+- 00:40 Arch #47: no ruling of Bob's behind the six texts; S as drawn (arch-answers.md 2b); item 1427: sources stay closed to every AI.
