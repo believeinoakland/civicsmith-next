@@ -206,10 +206,24 @@ function expandedIn({ from, to, today = to }: Days): readonly (readonly [string,
   return out;
 }
 
-/** Whether anything is ever owed under the obligation: under a power nothing is, whatever sets it off, so it gives no
- *  instance by any door. */
+/** Whether the obligation gives instances: under a power nothing is owed, whatever sets it off, so it gives none by any
+ *  door. A prohibition gives them, though nobody owes one: what set it off is told, and never that it is met or late. */
 // canon:a1s848 — Power
 export const isOwed = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality !== "power";
+
+/** Whether it is a duty, which alone falls due: what may not be done is owed on no day. */
+export const isDuty = ({ modality }: Pick<ObligationFields, "modality">): boolean => modality === "duty";
+
+/** How an instance of a prohibition stands, by no day, match or calculation: nothing shows whether it was kept. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const KEPT_UNTOLD = {
+  state: "undetermined",
+  reason: "kept_untold",
+  match: null,
+  evidence: null,
+  dated: [],
+  isMetUnfound: false,
+} as const;
 
 /** What an obligation's trigger gives over some days: its instances, the sources that could not answer, and what each
  *  event's rests on beside its date. */
@@ -813,7 +827,7 @@ export type Standing = {
  *  was before it was due. Nor is it called late where what was recorded was withdrawn of an event that says when it was
  *  met, or by which a calculation would say that it was, or, where its source isn't surely in force, of one behind that:
  *  that too can't be told (`event_withdrawn`); nor by a payment with an amount that wasn't found in its passage
- *  (`paid_amount_not_found`). */
+ *  (`paid_amount_not_found`). One of a prohibition is never pending, met, met late or overdue (`KEPT_UNTOLD`). */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -952,7 +966,9 @@ export function deriveOccurrence(
   const isSourceWithdrawn = (reader: SourceForce): boolean =>
     [days, dueOn].some((on) => on !== null && reader.withdrawn(on));
   // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
-  const by = (reader: SourceForce, lies: Lies | null, { state: stands, ...met }: ReturnType<typeof datesBy>) => {
+  const by = (reader: SourceForce, lies: Lies | null, byDates: ReturnType<typeof datesBy>) => {
+    const isUntoldKept = fields.modality === "prohibition" && byDates.state !== "discharged";
+    const { state: stands, ...met } = isUntoldKept ? { ...byDates, ...KEPT_UNTOLD } : byDates;
     const { read: inForce, holds: held } = reader(days ?? { earliest: today, latest: today });
     const holds = days === null ? "yes" : held;
     const none = lies?.lies === "outside" ? "outside" : holds === "no" ? "source" : null;

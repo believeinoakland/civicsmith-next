@@ -455,7 +455,7 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader 
  *  name `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition that it
  *  sees leaves it pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
  *  obligation's basis applied to the occurrence's trigger as it stands now, as its derivation asks calendar's
- *  `dueDate`). One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
+ *  `dueDate`). A prohibition, which nobody owes by a day, gives none. One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
  *  of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, nor
  *  one whose trigger the obligation no longer gives, or whose event was merged into another. Which they are is read
@@ -1211,7 +1211,7 @@ export type OverduePosition = Branded<string, "OverduePosition">;
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
  *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
- *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a duty
+ *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a prohibition, of a duty
  *  that a revision made a power, and of a person's obligation under a law that is a benchmark for them on the day read.
  *  Whoever can't see what a member matched is told by what they see. A position naming a change that isn't told to the
  *  call any more is refused, and whoever reads begins again, showing none twice. Read by the slice that shows
@@ -1334,7 +1334,7 @@ export type SightNotWhole = "sight_not_whole";
 /** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
  *  duty or prohibition arising in them (a power owes nothing, and is passed over) has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
  *  of the instant; or refuses. An event canceled owes nothing, nor does what a source that ended would have had due later,
- *  so such an occurrence is not among them, while that of an event put off is, and is not met, as is one that can't be told to lie within a condition. It is not said where an occurrence of one may have been left out unread, nor where none arises.
+ *  so such an occurrence is not among them, while that of an event put off is, and is not met, as is one that can't be told to lie within a condition, and one of a prohibition, of which nothing shows whether it was kept. It is not said where an occurrence of one may have been left out unread, nor where none arises.
  *  It is the system's own question, asked from the scheduler, whose sight is every project. Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const everyDutyMet: (
