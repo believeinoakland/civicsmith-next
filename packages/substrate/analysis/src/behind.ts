@@ -20,6 +20,7 @@ import {
 import { CALCULATION_ID } from "./declare.ts";
 import { behindCalculation } from "./documents.ts";
 import { goneBefore } from "./noted.ts";
+import { Once } from "./once.ts";
 import { json, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, runIn } from "./state.ts";
 import { BEHIND, CALC_INPUT, CALCULATION } from "./tables.ts";
@@ -217,20 +218,15 @@ export function readAmong(
 /** Whether the call may be told that a calculation went: one that could see all that stood behind it, each table by any
  *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
  *  was limited to, one that stays, though its file gave way, by who sees it, and an id that went with either by those
- *  that it went with; and till the pass that notes that, by the documents it was read in. */
+ *  that it went with; and till the pass that notes that, by the documents it was read in. One that counts a table which
+ *  rests on it too is judged by all else, as it was seen while it stood (`Asking` of `substrate/datasets`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure
 export function couldSee(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
-  const known = new Map<string, boolean>();
-  const could = (name: string): boolean => {
-    const held = known.get(name);
-    if (held !== undefined) return held;
-    known.set(name, false);
-    const answer = isCalculation(name) ? computed(name) : shaKey(name) === null ? named(name) : counted(name);
-    known.set(name, answer);
-    return answer;
-  };
+  const known = new Once<boolean>(true);
+  const could = (name: string): boolean =>
+    known.of(name, () => (isCalculation(name) ? computed(name) : shaKey(name) === null ? named(name) : counted(name)));
   const computed = (id: string): boolean => {
     const [row] = state.rows(sql`SELECT focus FROM ${CALCULATION} WHERE id = ${id}`);
     return row !== undefined && state.open(ctx, row.focus) && namesOf(state, id).every(could);

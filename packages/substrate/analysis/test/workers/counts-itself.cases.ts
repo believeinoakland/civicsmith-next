@@ -15,6 +15,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  capture,
   captured,
   column,
   day,
@@ -87,8 +88,16 @@ export const Cases = casesObject({
         [one.state, one.reason, one.evidence.map(({ calculation }) => calculation).toSorted()],
         ["undetermined", "measure_not_judged", [first, second].toSorted()],
       );
-      const [behind = assert.fail("it has one input")] = value(gradeFactsOf(w.analysis, bo, second)).restsOn();
-      assert.ok(behind.documents.some((document) => document === letter));
+      const behind = () => value(gradeFactsOf(w.analysis, bo, second)).restsOn();
+      const before = behind();
+      assert.ok(before.some(({ documents }) => documents.some((document) => document === letter)));
+
+      // Frozen once more, it rests on a calculation over a table of project A's too, of whose document Bo is told nothing.
+      const ports = "office\r\nPorts\r\n";
+      const hidden = value(await table(w, ports, [column("office")], { capture: capture(w, ports, true) }));
+      await counted(hidden.written.key);
+      assert.equal(await frozen(null), key);
+      assert.deepEqual(behind(), before);
 
       // Once the letter that states the award's day is limited, what was counted over the table goes, and nothing else.
       const noneHidden = () => ({ hidden: false, lastHidden: null });

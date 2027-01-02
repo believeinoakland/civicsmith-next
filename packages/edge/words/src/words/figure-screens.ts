@@ -24,7 +24,7 @@ export const FIGURE_SCREEN_WORDS = {
     en: "because it can't be told from the words cited whether they give this figure",
   },
   "screen.calculation.limit-help": {
-    en: "To have this told, enter the target's rule again as a correction of the one held, and cite a copy whose words can be read and give the limit. Then work this out again against the new entry. A duty held under the old entry has to be held anew under the new one.",
+    en: "To have this told, the target's rule has to be entered again as a correction of the one held, citing a copy whose words can be read and give the limit. No form takes a target's limit yet, so that can't be done on these pages. Once it is done, this can be worked out again against the new entry. A duty held under the old entry has to be held anew under the new one.",
   },
   "screen.calculation.limit-not-found": {
     en: "because the target's limit wasn't found in the words cited for it. It is what a member entered",

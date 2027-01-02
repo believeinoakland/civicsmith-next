@@ -105,12 +105,16 @@ class Behind {
 
   /** What a table is seen by. A frozen table of acts is seen by any one statement of each thing it tells, so it is asked
    *  of every one, and one that the call may not see is left out without a word: to the scheduler's context, which sees
-   *  all, none is. */
+   *  all, none is. Whether the call sees a calculation or a money fact among them is asked apart, since `#calculation` reads
+   *  one as for a call that sees it whole, and `#fact` tells of one that isn't seen that its documents can't be told. */
   // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   #stating(table: TableKey): Told {
-    const told = this.#seenBy({ table }).map((id) => this.#named(id));
-    return together(this.#ctx.class === "scheduler" ? told : told.filter((one) => one !== UNSEEN));
+    const all = this.#seenBy({ table });
+    if (this.#ctx.class === "scheduler") return together(all.map((id) => this.#named(id)));
+    const isAsked = (id: string) => [CALCULATION_ID, MONEY_FACT_ID].some((one) => parseId(one, id).ok);
+    const seen = all.filter((id) => !isAsked(id) || this.#state.sees(this.#ctx, id));
+    return together(seen.map((id) => this.#named(id)).filter((one) => one !== UNSEEN));
   }
 
   /** The documents a table was read from, and those of the crosswalks by which it is told whom its values name. A frozen
