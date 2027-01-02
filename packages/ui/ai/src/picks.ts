@@ -61,6 +61,10 @@ const putBack = (picking: Picking, key: string, pick: MemberPick): View =>
 const pressed = (name: string, title: Phrase, ...menu: readonly (View | null)[]): View =>
   layout("small", layout("small", fold(name, title, layout("stack", ...menu))));
 
+/** The heading over some of the sentences, as what is pressed: by these two the style sheet leaves it a heading's weight. */
+const headed = (name: string, title: Phrase, ...menu: readonly (View | null)[]): View =>
+  layout("note", layout("small", fold(name, title, layout("stack", ...menu))));
+
 /** A sentence as it stands: what it says, which is pressed, with its papers beneath. One that was left out stays at its place as one
  *  line, which holds what it said and what went with it. */
 // canon:3sjajj — What was decided for a member in an AI's work is changed where it stands in the data, by pressing it
@@ -183,7 +187,7 @@ export function twoAmountsShown(picking: Picking, at: number, nth: number, label
 export function headShown(picking: Picking, number: string, label: Phrase): View {
   const key = `head-${picking.name}-${number}`;
   const isChosen = chosenOf(picking) === number;
-  return pressed(
+  return headed(
     key,
     label,
     isChosen ? whose("picked-by-you") : null,
@@ -206,7 +210,7 @@ export function chosenOf({ picks, from: { heads = [] } }: Picking): string | nul
 /** In place of the heading and the sentences of a number that the reader didn't choose: one line, which holds them. Its fold has the
  *  heading's name, so that the keyboard stays there. */
 export const othersFolded = (picking: Picking, number: string, chosen: string, its: readonly View[]): View =>
-  pressed(
+  headed(
     `head-${picking.name}-${number}`,
     { key: "screen.assistant.left-out-number", values: { number } },
     ...its,

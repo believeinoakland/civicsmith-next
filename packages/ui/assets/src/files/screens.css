@@ -1619,17 +1619,26 @@ img.mk-thumb {
 }
 /* A sentence, or a line beneath it, that opens what can be done with it: it reads as the words it is, and no heading. */
 .mk-passage > .mk-details > summary,
-.mk-small > .mk-small > .mk-details > summary {
+.mk-small > .mk-small > .mk-details > summary,
+.mk-note > .mk-small > .mk-details > summary {
   font-weight: 400;
   color: inherit;
   list-style: none;
 }
+/* The heading over some of the sentences, which opens one too. */
+.mk-note > .mk-small > .mk-details > summary {
+  font-size: var(--t-md);
+  font-weight: 600;
+  color: var(--c-ink);
+}
 .mk-passage > .mk-details > summary::-webkit-details-marker,
-.mk-small > .mk-small > .mk-details > summary::-webkit-details-marker {
+.mk-small > .mk-small > .mk-details > summary::-webkit-details-marker,
+.mk-note > .mk-small > .mk-details > summary::-webkit-details-marker {
   display: none;
 }
 .mk-passage > .mk-details > summary:is(:hover, :focus-visible),
-.mk-small > .mk-small > .mk-details > summary:is(:hover, :focus-visible) {
+.mk-small > .mk-small > .mk-details > summary:is(:hover, :focus-visible),
+.mk-note > .mk-small > .mk-details > summary:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-decoration-color: var(--c-rule-strong);
   text-decoration-thickness: 1px;

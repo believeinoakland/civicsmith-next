@@ -22,6 +22,9 @@ export function leftAs(result: Answered, picks: readonly MemberPick[]): Answered
   const stands = (at: number): boolean => now(at) >= 0;
   const left = (places: readonly number[]): readonly number[] => places.filter(stands).map(now);
   const { differBy, counted } = searched;
+  const heads = (searched.heads ?? [])
+    .map(({ number, at }) => ({ number, at: left(at) }))
+    .filter(({ at }) => at.length > 0);
   // Of a set of which one is left nobody says that it differs: of that one alone it would say that it gives a thing in two ways.
   const sets = [...searched.differ.keys()].filter((n) => {
     const set = searched.differ[n] ?? [];
@@ -42,16 +45,15 @@ export function leftAs(result: Answered, picks: readonly MemberPick[]): Answered
         .filter(({ at }) => stands(at))
         .map(({ at, by }) => ({ at: now(at), by: left(by) }))
         .filter(({ by }) => by.length > 0),
-      first: left((searched.first ?? []).filter((at) => how.lines[at]?.stands !== "put_in")),
+      // Under which number of a contract one stands that the member put in nobody said, so beside headings it goes as what it was.
+      first: left((searched.first ?? []).filter((at) => heads.length > 0 || how.lines[at]?.stands !== "put_in")),
       ...(searched.parts === undefined
         ? {}
         : { parts: searched.parts.map((part) => ({ ...part, lines: left(part.lines) })) }),
       twoAmounts: (searched.twoAmounts ?? []).flatMap(([some, others], n) =>
         how.saidOfTwo[n] === null ? [[left(some), left(others)] as const] : [],
       ),
-      heads: (searched.heads ?? [])
-        .map(({ number, at }) => ({ number, at: left(at) }))
-        .filter(({ at }) => at.length > 0),
+      heads,
       notes: searched.notes
         .filter(({ at }) => stands(at))
         .map((note) => {
