@@ -98,7 +98,7 @@
 // them read (`columnRead`). A value is judged by the words that a heading is: a code or a number names nothing, as "1", "W"
 // or an age, and a contest called "Mayoral race" does. Where a value does name one, a member may say that these are figures,
 // and no list of people, only where the whole table surely holds such: under each heading for people stand groups, and no
-// bare number; each group stands once but for a total, or, where other headings of groups or years split them, each once
+// number but in a band ("18-24", never "34 yrs"); each group stands once but for a total, or, where other headings of groups or years split them, each once
 // with each of the others, none missing; at least two groups; and under every other heading, which says in English that it
 // counts ("Stops", "Percent", "2023"), stand numbers or percentages alone, that number no rows, people or papers. What can't
 // be told so, as money, a name, or a heading that isn't known, makes it a list. A number under ten in it isn't looked for, as

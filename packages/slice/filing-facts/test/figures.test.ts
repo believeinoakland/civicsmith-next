@@ -25,6 +25,11 @@ test("a table holds figures where each group stands once, or once with each othe
     assert.ok(areFigures(table(one)), one);
   const bands = "Race|Age|Stops\nHispanic|18-24|12\nHispanic|25+|30\nBlack|18-24|44\nBlack|25+|15";
   assert.ok(areFigures(table(bands, ["Race", "Age"])));
+  const words = "Age|Stops\nUnder 18|12\n18 to 64 years|30\n65 and over|44";
+  assert.ok(areFigures(table(words, ["Age"])));
+  assert.ok(
+    areFigures(table("Race|Fiscal year|Stops\nBlack|2022-23|44\nWhite|2022-23|15\n2 or more races|2022-23|19")),
+  );
 });
 
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
@@ -43,10 +48,15 @@ test("a table that may list people holds none: a group twice or missing, one alo
     "Race|Stops\nHispanic|$250\nBlack|$100",
     "Race|Cases\nHispanic|210345\nBlack|210871",
     "Race|Lists\nHispanic|1\nBlack|2\nWhite|3",
+    "Race|Total pay\nHispanic|52,310.20\nBlack|61,204.75",
+    "Race|Total ($)\nHispanic|52,310\nBlack|61,204",
+    "Race|Years|Complaints\nHispanic|12|2\nBlack|12|3",
     "Race\nHispanic\nBlack",
   ])
     assert.ok(!areFigures(table(one)), one);
   assert.ok(!areFigures(table("Race|Age|Stops\nHispanic|34|2\nBlack|27|4", ["Race", "Age"])), "ages");
+  assert.ok(!areFigures(table("Race|Age|Stops\nBlack|34 yrs|2\nBlack|27 yrs|4", ["Race", "Age"])), "ages with a unit");
+  assert.ok(!areFigures(table("R/S/A|Arrests\nW/F/34|2\nB/M/27|3", ["R/S/A"])), "a person's race, sex and age");
   const unread = table("Race|Stops\nHispanic|120\nBlack|80").map((one, at) =>
     at === 0 ? one : { ...one, cells: null },
   );
