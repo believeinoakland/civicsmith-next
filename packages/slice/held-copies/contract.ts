@@ -105,8 +105,8 @@
 // | a document that a person gave, or that was made from one: the document with its file, its text and how it arrived | who could see the document last, and sees by a statement or an item that is kept who gave it or what it was made from | an arrival whose receipt is of a project that they don't see |
 // | what a stranger or the giver wrote with a document, and what shows it genuine | who could see the document last, and what it was made from | the same |
 // | a detail of a source, or the evidence of a consent | the members named to read it | of its evidence, what it cites that they may not see |
-// | an item of the inbox and what its sender gave, with the file | who sees the item | the next row |
-// | a discarded knock that was cleared, or that a member removed, while the hold stood, with its file | who may see the hold | |
+// | an item of the inbox and what its sender gave, with the file | who sees the item | |
+// | a discarded knock that was cleared while the hold stood, with its file | who may see the hold | |
 // | the link from a source to a person | the members named to read it | |
 // | anything else | nobody | |
 //
@@ -114,7 +114,7 @@
 // went no longer shows who could see it, it is nobody's. Neither the file nor an answer says that there was such a one, nor
 // how much: its last entry has no counts.
 //
-// A copy of such a knock stays only while a hold stands, so that to have one tells of the hold. Whoever may not see that
+// A copy of a cleared knock stays only while a hold stands, so that to have one tells of the hold. Whoever may not see that
 // isn't told for such a one, and if they were told for something else, their file has nothing of it and nothing says so. In
 // the team's file it is counted among what stayed out.
 //
