@@ -1,0 +1,8 @@
+# Arch #47's drafts (2 January 2027)
+Older ones: scratch/arch46/README.md on this same branch.
+- f1418/: folds, ruling, index, summary, close, open of item 1418 by f7d9384b97; the flaws of open.md were given to Port B to mend before the suites, so adjust to the head that lands. Fold after 1399's.
+- THIRD TRIAL. Haiku's answers are read: 8a75de4ec584d1c49717e473ca316b1d8f0321d562e8e14155865296995c49e0 in the store (reading, totals, for-builder). By the reader 66 of 80 right for a member, 7 misleading. What is mended, and the next words: docs/engineering/slices/port/owed/ai-answering-third.md; Port B builds it on claude/sm-b34-answers.
+  **The set for Opus:** 636c2533b9ca439641132b999bc99d019fc46693a77304c218c6599be3b49798 (gzip; unpacked fc9b80510f56c1dadc4e6c6a859d5294cc88490ac3ccfc488dc511a6f78554ad), keys mended by the papers alone and checked by another (check2 b2dd1632a98be4cf317fbc07bc4937031348297169d6b7d1c7ce3f7f57f66fc6). Ask --without=c13,x02 (struck-out text read as standing) unless that is mended; c07 is read by hand (proposal and decision in the same words).
+  **The scorer and sender:** claude/arch47-answering c2effa15d8. Before asking: merge sm-b34-answers once its code is read, and pass its field for a cut reply on (product.cases.ts, claude-code.ts). Tell Bob the count both with and without folded lines ("named at first") counted as too much: that they don't count is a change of the mark, and his.
+  Left to Bob, not built: that an answer stands when one of its lines is held back; a clash in one line that can't be proved; "some" beside "none" (n02).
+- Administrators and the founder on limited papers: nothing of Bob's gives them one; S closes it (items 310, 1425).
