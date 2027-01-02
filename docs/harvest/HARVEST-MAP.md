@@ -2260,6 +2260,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1397** [An owner who knows what put a breach right is sent to the letter that leaves it out, and an office is named by its published number wherever Civicsmith states what the evidence shows](rulings/1397.md). 1 January 2027, a session, under Bob's delegation
 - **1398** [After an act the page says that it is being read again, leaving asks before something is lost, a tick tells which person is meant, and a button's mark says what the act really weighs](rulings/1398.md). 1 January 2027, a session, under Bob's delegation
 - **1399** [A letter goes out only as its writer has looked at it, and an edition's owners are told of every outcome that the team stands by no longer, or that its record leaves undetermined](rulings/1399.md). 2 January 2027, a session, under Bob's delegation
+- **1400** [Two events that were joined: each member is told only by the id they knew (landed with item 1418); the page on which events are joined comes with landing B2](rulings/1400.md). 2 January 2027, a session, under Bob's delegation
 - **1401** [No more walks for now: the interface to AI models and the open notices come first, for a clean build](rulings/1401.md). 1 January 2027, Bob
 - **1402** [Addresses, phone numbers and email addresses that an investigation needs are kept in the record, and published only where they are public already and material to the case](rulings/1402.md). 1 January 2027, Bob
 - **1403** [A member may not call a person or an office corrupt, a liar, a crook or the like in a conclusion, a bias statement in force, or words that leave the team](rulings/1403.md). 1 January 2027, Bob
@@ -2276,6 +2277,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1415** [Answering from the record: what two trials showed is mended, and what was missing is built. No team is offered it](rulings/1415.md). 1 January 2027, a session, under Bob's delegation
 - **1416** [Answering from the record, second trial, on real public papers: 43 of 60 answers without fault, 9 right but too long, 2 incomplete, 2 misleading](rulings/1416.md). 1 January 2027, a session, under Bob's delegation
 - **1417** [Both porting sessions open new items again and work through the notices, lowest layer first, before the quota resets](rulings/1417.md). 1 January 2027, Bob
+- **1418** [Each member knows a joined event by the id they knew, and the rules and money tell what wasn't found in the paper, which vote counts no more and when an order can't be told, and nothing that must not be done is called overdue](rulings/1418.md). 2 January 2027, a session, under Bob's delegation
 - **1419** [The session decides the order of the landings; the AI part of B3 goes before B2](rulings/1419.md). 1 January 2027, Bob
 - **1420** [Haiku is asked the next trial first, on the subscription; what it shows is mended, and only then is Opus asked](rulings/1420.md). 1 January 2027, Bob
 - **1421** [An AI may read whatever in the record isn't marked confidential, and a published case unless it is marked otherwise; the work done in a project kept from AI stays closed to it](rulings/1421.md). 1 January 2027, Bob
@@ -2286,6 +2288,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1427** [What tells who a source is stays closed to every AI, a member's own too](rulings/1427.md). 2 January 2027, Bob
 - **1429** [A concerted focus on how AI models are used, beside clearing the notices: the cheap model first, the stronger one where needed, the member asked where the situation calls for it, and what is wrong changed where it stands](rulings/1429.md). 2 January 2027, Bob
 - **1431** [Members of the team may know that there is a legal dispute, as long as nothing confidential shows](rulings/1431.md). 2 January 2027, Bob
+- **1432** [The stronger model answered 77 of 78 questions rightly; it is given one small question, and the search is mended](rulings/1432.md). 2 January 2027, a session (Arch #48)
 
 ### Leaning, not yet firm
 
