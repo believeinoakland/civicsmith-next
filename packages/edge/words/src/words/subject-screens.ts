@@ -167,7 +167,7 @@ export const SUBJECT_SCREEN_WORDS = {
     en: "By what the table's maker could see, what the duty rests on ended before this was due",
   },
   "screen.calculation.acts-duty-held-only": {
-    en: "The table goes by what your team held, and its maker could see, when it was made: of the acts and their amounts, of what met the duty, and of what the duty rests on. More may have happened.",
+    en: "The table goes by what your team held, and its maker could see, when it was made: of the acts and their amounts, of what met the duty, and of what the duty rests on. More may have happened. The office is the one that your team held as owing the duty then, whatever the day of an act.",
   },
   "screen.calculation.acts-duty-none-left-out": {
     en: "Of this duty and these days, no act that its maker could see was left out.",
