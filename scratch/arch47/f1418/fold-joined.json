@@ -1,0 +1,65 @@
+{
+ "reason": "Harvest map §6 item 1418: by which id an event that was joined to another is told to each member, and what is told to whoever had lost sight of one of the two before, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1418",
+ "owes": {
+  "8vc2p7": [
+   {
+    "package": "substrate/organisations",
+    "asks": "Before any screen joins events: a line bounded by an event that was lost to the caller (eventLost) says that the bound is stated and can't be told, and not that none is stated, so that holderAt answers line_undetermined and names nobody as recorded in the office (resolveValidity)."
+   },
+   {
+    "package": "substrate/analysis",
+    "asks": "Before any screen joins events: a calculation under a rule recorded only after two events were joined, at the event that the caller reads, says of a duty that it was met (restsOnWithdrawn asks eventLost as of when the rule was recorded)."
+   },
+   {
+    "package": "slice/norm-answers",
+    "asks": "Before any screen joins events: what was laid before a norm for an event that is still another one to the caller isn't told of the one that it was joined to (knewPair asks knownBy with `as`)."
+   }
+  ],
+  "hwv8dh": []
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "8vc2p7",
+   "body": "Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.\n\nWhere two events were joined into one, what a member kept by the id of one is told only to whoever knew the event by that id: before any joining, or by when it was kept. A paper added after the joining opens nothing that was kept before it. Once a paper is purged, what was known by it is told only to those whom it was limited to when its event last got a paper or was joined; what was known by an open one is told to everybody still. So it is with what was placed in a step, matched to a duty or linked to a power; with a calculation of whether a duty was met; with the events by which a rule or an adoption goes, or to which a figure is tied; with a project's progress; with an office's line and what is said of an office's act; with a hypothesis; and with the date of a plan's option, for which what counts is when its basis was last given. So it is with a determination, with how its norms read and what Civicsmith states of the act; with what was laid before a norm's questions; with the date of an action; with what a success is about; with a comparison that an AI proposed; with the source of what fills a letter or a packet; and with an event of the timeline that a draft cites. Each of these names the event to a reader only by an id that they knew it by. So does every answer that a page or the assistant gets. Files handed out, an export and a team's copy name it by the id that stands, and an id within a sentence that somebody, or an AI, wrote stays as it was written. So it is with a table or a calculation made since, where it goes by what was matched to a duty or linked to a power, by an office's line, by what was said of an office's act, by the event that one of its rows names, or by the events by which a rule or an adoption goes: it is told only to whoever could be told that.\n\nTo whoever saw nothing of an event any more as it was joined to another, since all that they had seen of it was withdrawn or removed before, the two are two still. By its own id it reads as it did, and nothing that was kept of it is told as the other's. That ends once what was withdrawn is brought back. Where the event kept is that one, its id opens the other for them from then on: what was kept by it before is withheld, and what was withdrawn of it, and an old act's number that it had, are told with the other. So there, and by a letter that says something of it, they may work the joining out.\n\nWhat goes by the event kept stays undetermined to them all the same, as it was since the withdrawal, and names neither event: a duty that it had met, that was paid at it, whose law goes by it or that was measured by it isn't called overdue or met for that, nor is a stage overdue in which it stood; whether a rule was in force, or bound somebody, by an event so lost can't be told; and a rule's page doesn't say that no end is stated. A frozen table that has the event as a row is withheld from them, and so is a calculation that counts it. Where a calculation shows that the duty's rule wasn't met, the duty is overdue as before. A calculation made since, over a table frozen since, counts for them as for the others, for its row is an act that they read. All this is so of what was withdrawn, and not of what was removed.\n\n(Not built yet: an office's line that begins or ends at such an event reads to them as one whose start or end isn't stated, so that somebody may be told as recorded in an office, with no end stated, though an end is; a duty measured by a calculation under a rule that was recorded only after the joining is undetermined to them, and could be met; one measured by a calculation withheld from them may read as overdue for a while, where its figures had changed and read as before again; what was laid before a norm for the one is told of the other; and a document that left the record with no day kept doesn't keep the two apart.)\n\nOnce every paper by which a member knew an act was removed for good, what they read of it, of a later determination of it, and of a published edition that states it is the same whether or not a paper that they can't see still shows the act. (Not built yet: preparing a case, and approving a letter that cites the determination, still tell of such a paper.)\n\nIn one place a statement goes before this: where Civicsmith's own statement in an approved letter fell by what a member can't see, its file is kept from them, and they are told that something they can't see is the cause.",
+   "note": "Answers named the id that stands, which told whoever knew only the other event that the two had been joined; and an event withdrawn or gone before the joining was told as the other. Written on the text of item 1399, whose \"not built\" on an act joined to an event that the member sees is met but for what is named here. (item 1418)"
+  },
+  {
+   "op": "source",
+   "key": "8vc2p7",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1418"
+  },
+  {
+   "op": "link",
+   "src": "8vc2p7",
+   "rel": "see",
+   "dst": "qd3qzv"
+  },
+  {
+   "op": "link",
+   "src": "8vc2p7",
+   "rel": "see",
+   "dst": "jxgqrg"
+  },
+  {
+   "op": "edit",
+   "key": "hwv8dh",
+   "body": "Any member who sees something of both events can part two that were joined. Each has again what was its own when they were joined, under its own id. What came since stays with the event that was kept, unless the member says that it is the other's. What the member may not see goes along, and they aren't told of it. Who joined and who parted them, when and why, stays. To anybody who saw nothing of one of the two as they were joined, as where all that they had seen of it was withdrawn or gone by then, neither the joining nor the parting is told, and a refusal doesn't say which of these is so. Whoever is told has one id for each of the two, and parts them by it. While two are joined, a member who is told of the joining can't split off as a new event all that they see of either of the two: they leave it as one event, choose other sources, or part the two. No AI parts events. (No screen offers this yet.)",
+   "note": "That two events were parted was told to who had read one of them alone; and who had seen no more of one than what was withdrawn before counted as having seen it. (item 1418)"
+  },
+  {
+   "op": "source",
+   "key": "hwv8dh",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1418"
+  },
+  {
+   "op": "link",
+   "src": "hwv8dh",
+   "rel": "see",
+   "dst": "8vc2p7"
+  }
+ ]
+}

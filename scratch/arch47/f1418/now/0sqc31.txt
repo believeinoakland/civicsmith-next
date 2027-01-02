@@ -1,0 +1,10 @@
+0sqc31  rule · settled   Nothing is owed for a meeting that did not happen
+  in: The work › Meaning › Connection rules and expected documents
+  | Nothing is owed for a meeting that did not happen. A canceled meeting owes no minutes. A postponed meeting owes none on its old date: until its new date is held, whatever its status says, what is timed from it is undetermined, and nothing of it is overdue. A canceled event of any kind dates nothing: no norm, post or amount. What was dated by it reads as having no date until a member says otherwise.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see ← w1n2k5 The period is the accounting period only; the date a payment happened is the event's
+  group k02hen Connection rules and expected documents:  The kinds of connection to look for are data that members edit. A rule's instance comes due; what the absence of an expected document means, and what it never means.
+  last change: c3ep7grkt 2026-12-22 (delegated) What a canceled event dates, an item placed in a full stage, and who asks whether every duty is met. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243), recorded as item 360.

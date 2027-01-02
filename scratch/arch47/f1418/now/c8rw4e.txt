@@ -1,0 +1,13 @@
+c8rw4e  step · settled   The member corrects a wrong match going forward, with notice
+  in: Experience › Journeys and wizards › Journeys: from a problem to evidence › Following a person
+  | The member corrects a wrong match going forward, with notice; a fact is removed, leaving a marker, only where the law requires it.
+  | 
+  | **Heavy step:** Terminal.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  part_of → 27322k Person
+  see ← qd3qzv An event recorded by mistake is withdrawn by a member, with a reason, and can be brought back
+  group cnratr Following a person:  Who holds a post, what they decided and signed, their career, credentials, memberships and interests, each fact dated and cited.  **Who:** any member; often an experienced investigator or a journalist.  **Front door:** A name in a document, a vote in the minutes, or a council seat: each opens the person's page.  **Wizard:** None; offered as "Start from a person"
+  last change: ccnhathe3 2026-12-19 (delegated) Population wave 7 (k1, build/rulings.md K1-K1499): records Bob's rulings as sources on the entries they govern, organisations, people, ties and sight, and the foundation rule that the canon describes the product; each entry already states the ruling, or carries it as superseded

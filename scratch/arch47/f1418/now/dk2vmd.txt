@@ -1,0 +1,11 @@
+dk2vmd  rule · settled   Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+  in: The dimensions › Shared rules › A dimension's facts › Figures: when two of them are the same
+  | Where sources give different figures for the same thing and the member hasn't chosen between them, a list leads with the latest by its source's date and shows the others behind it. A calculation shows them all, none leading, and waits until the member chooses. Beside each money figure it says what of it, or of the figure it was read from, wasn't found in the words cited. Such a figure can be chosen all the same.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → s9p9w3 Words or a day that a member enters from a passage are held against its text, and told as the document's own only where they were found there
+  implements ← h4cjzp `substrate/money-sums`: money facts taken together
+  group j09xnc Figures: when two of them are the same:  How any figure is held, whatever dimension or register it stands in: with what it measures, its own period and its standing; and how two figures come to count as one, which depends on the resolution a member asks for.
+  last change: cbgxrb72h 2027-01-01 (delegated) Harvest map §6 item 1395: where what was worked out is listed, whose a total from a money trail is, and what a choice between sources says of a figure that wasn't found, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

@@ -1,0 +1,10 @@
+vq861y  convention · settled   Sequence
+  in: The dimensions › Time and events › Relations, cause and sequence › Sequence and absence
+  | Whether one thing came before another: before, after or undetermined.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  group 8h8gts Sequence and absence:  Whether one thing came before another is computed from dates, never stored; and a missing record or a reply that never came is never an event.
+  last change: c4hfk1g6n 2026-12-19 (delegated) Population wave 3: spec 17a (Time and events), rules 67-69 and the term Sequence, into Time and events › Relations, cause and sequence › Sequence and absence

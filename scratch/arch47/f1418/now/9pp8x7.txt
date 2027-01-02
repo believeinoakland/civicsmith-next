@@ -1,0 +1,11 @@
+9pp8x7  rule · settled   A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
+  in: The dimensions › Money › Checks and detectors › Detectors
+  | A detector's results are held in their own table. They reach members only as "Noticed", labeled as the machine's, as a hypothesis.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → pkvndx A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
+  group btm1tg Detectors:  Data-defined patterns the machine runs on its own over the facts held: what they may be about, when they run, how their results reach members, and the false-alarm gate before any is shown.
+  last change: chcyf2x6m 2026-12-20 (delegated) Harvest map §6 item 180: Civicsmith's own words in American English, swept over the whole canon (Bob, 20 December 2026); spelling only. Part 9.

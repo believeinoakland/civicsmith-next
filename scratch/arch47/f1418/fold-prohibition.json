@@ -1,0 +1,36 @@
+{
+ "reason": "Harvest map §6 item 1418: how a prohibition stands, of which nobody is ever late, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.",
+ "source": "docs/harvest/HARVEST-MAP.md §6 item 1418",
+ "owes": {
+  "tkkqcg": [
+   {
+    "package": "substrate/obligations",
+    "asks": "An event matched to a prohibition isn't answered as what met it (metBy of src/neighbours.ts), and occurrences_of tells an AI what kept_untold means: that whether the prohibition was kept isn't judged, never that it was or wasn't met."
+   },
+   {
+    "package": "ui/subjects",
+    "asks": "Beside a time that a prohibition gives, a calculation held against its own rule is shown, whatever it says (metBy of src/due-met.ts), and its day isn't called one on which it falls due."
+   }
+  ]
+ },
+ "ops": [
+  {
+   "op": "edit",
+   "key": "tkkqcg",
+   "body": "Where an occurrence stands. It is one of: met, met late, overdue, pending, discharged, undetermined. An occurrence that is no longer owed because its source ended is discharged, and says so.\n\nNobody owes, on any day, what a prohibition forbids. So of one it is told only what set it off, with its day, and it is undetermined, since Civicsmith doesn't say whether it was kept; or discharged, where nothing is asked any more. It is never pending, met, met late or overdue, whatever a member matched to it or a calculation says; nothing is noticed of it as overdue, and no plan is told that it was kept. A change recorded before as met or overdue stays in the record, with the undetermined one recorded after it, and a table frozen before keeps its rows. (Not built yet: a page still lists its day as one on which it falls due; a calculation held against its own rule isn't shown beside it where that says whether the rule was met; where a member matched an event to it, Explore connections still says that it was met by that event; the assistant isn't told what the reason means; a phase of a plan can still be made to wait until it is met or overdue, which never comes; and a published case says of it who owes it and when it is due.)",
+   "note": "A prohibition read \"Overdue\" for good once its day had passed, as though an office were late with what it must not do. (item 1418)"
+  },
+  {
+   "op": "source",
+   "key": "tkkqcg",
+   "document": "docs/harvest/HARVEST-MAP.md",
+   "locator": "§6 item 1418"
+  },
+  {
+   "op": "link",
+   "src": "tkkqcg",
+   "rel": "see",
+   "dst": "5wvpvb"
+  }
+ ]
+}

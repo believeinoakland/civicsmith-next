@@ -1,0 +1,14 @@
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: The dimensions › Shared rules › A dimension's facts
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  see → 8vc2p7 Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  see → wtjztg The evidence stays shared, with named exceptions
+  implements ← 705rzq `substrate/datasets`: what is counted
+  see ← m6svhy A money fact follows its source's visibility
+  group kxjqs9 A dimension's facts: Every dimension holds facts read out of the record; what each fact must carry is the same in all of them. What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, who may see it, and when two figures count as one. The record's own rules on grades, undetermined answers and absence lie over these.
+  last change: c9ky71tk3 2027-01-01 (delegated) Harvest map §6 item 1395: to whom is told what was kept of an event before it was joined to another, as built in the pull request of that item. Technical readings of sessions under Bob's delegation; none of it his words.

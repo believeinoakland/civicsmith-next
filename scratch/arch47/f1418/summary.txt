@@ -1,0 +1,18 @@
+docs/engineering/slices/SUMMARY.md, line numbers as on origin/main 33bd5f8651 (looked at again on 16198d52fa; the branch changes nothing there; 1399's three additions are on other lines, 72 and 136). Find each by its words; go from the last to the first. The line of index.txt goes into HARVEST-MAP.md between those of 1417 and 1419.
+
+0. Line 148, "**A figure worked out for a duty.**", behind it a new point:
+   "- **What must not be done.** What a prohibition forbids is owed by nobody, so it is never told to be met, late or overdue, and nothing is noticed of it. What set it off is told, with its day, and that nothing shows whether it was kept to *(a session's decision)*. Its day is still listed as the one on which it is due, and a published case still says who owes it."
+
+1. Line 139, "**Words or a day that the paper doesn't have.**"
+   After:  "A figure typed into a calculation is looked for too."
+   add:    " So is the limit in a rule's target, such as eight minutes. That one wasn't found is told by the assistant alone so far, and no page says it *(sessions' decisions)*."
+
+2. Line 124, "**What the page of an event tells beside it.**"
+   Old:    "it says which of the two is the earlier by their dates, in the same plain words whichever it is, or that this is undetermined."
+   New:    "it says which of the two is the earlier by their dates, in the same plain words whichever it is, or that this is undetermined. A day that the paper cited doesn't give settles no order, nor does that of a meeting called off or put off; a member can then state the order, with a source."
+
+3. Line 123, "**An event entered by mistake.**"
+   After:  "A rule's page says it of a vote that had repealed or amended what the rule goes by, with who withdrew it, when and why."
+   add:    " The assistant says it too, with the day alone."
+
+Nothing of joined events: no screen joins them, and the page doesn't speak of it.

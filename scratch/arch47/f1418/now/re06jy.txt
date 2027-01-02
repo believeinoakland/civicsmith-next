@@ -1,0 +1,11 @@
+re06jy  rule · settled   A target is a norm with a metric, a threshold, a period and the body's own definition of the metric
+  in: The dimensions › Norms › Policies › Commitments and a body's own targets
+  | A target is a norm with a metric, a threshold, a period, and the body's own definition of the metric or "no definition stated". A member adopts the definition.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements ← v51cs6 `substrate/norm-forms`: what a norm says
+  group 79a6pa Commitments and a body's own targets:  A commitment is a policy once it is confirmed in writing or stated publicly; a body's own measurable target is a commitment, and whether it was met is a calculation.
+  last change: cwk2a280m 2026-12-19 (delegated) Population wave 3: spec 17e (Norms), rules 109, 109a, 110 and 129-131, and the policies ladder, into Norms › Policies › Commitments and a body's own targets

@@ -1,0 +1,11 @@
+tkkqcg  convention · settled   State, of an occurrence
+  in: The dimensions › Obligations › Occurrences › Occurrences and their states
+  | Where an occurrence stands. It is one of: met, met late, overdue, pending, discharged, undetermined. An occurrence that is no longer owed because its source ended is discharged, and says so.
+  overlay: kzpkr3 Design requirements
+  overlay: jxeg92 Principles
+  overlay: p3t6zb Shared rules
+  overlay: 338g2k The parties
+  overlay: hy0e10 The record
+  implements ← 2c0b51 `substrate/obligation-forms`: what an obligation says, and how one that comes due is told
+  group 2bd3mr Occurrences and their states:  What an occurrence is, how it is derived and dated, and the states it may stand in.
+  last change: cmzn44wr1 2026-12-29 (delegated) Harvest map §6 item 1141 (a session, under Bob's delegation, 29 December 2026; built in pull request 1152), on Bob's ruling of item 1108: a duty whose law or order has ended is owed no more, and how that reads.
