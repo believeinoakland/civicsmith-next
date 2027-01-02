@@ -1,9 +1,0 @@
-nbdjf6v51  flaw  memberSight  (open)
-  from: report by vm:30907 2027-01-02T00:03:36.121Z
-      Weight 1, a leak, on main today; found by reading on 1 January 2027, nothing was run.
-      
-      Administrators and the founder can read a paper that a member limited to a project they haven't joined, where that project isn't hidden. `memberSight` (src/sight.ts:26) puts every discoverable project into `projects` for them, as if they had joined; `visible` of `kernel/record` (src/rows.ts:403) then lets them see what is limited to it. `72kdx3` and `wtjztg` have such material seen only by the members of the projects that its holder names. Whoever handed it over was told so.
-      
-      Should: seeing a project's work (`cpep47`) and being a member of it are told apart in the sight, so that limited material goes by membership alone, in every read: the record's own, search, counts, and the lists of who is told. By item 1425 every member is to read the work of a project that isn't hidden; done on the list as it stands, that would open such papers to the whole team. So this comes first (landing S of docs/engineering/slices/port/owed/ai-sight.md).
-      
-      Look besides whether a limited paper's effects show: a proposal, a flag, a figure or a count that rests on it.

@@ -10,3 +10,6 @@ pnpm check packages/found/ai-jobs packages/slice/answer-check packages/slice/ass
 
 ## For piece 3's builder
 AnswerSearched.parts and counted.at are to be filled in exchange.ts resultOf; asRead maps both already.
+
+## After the first reading (read-1.md)
+Head 838b0d1ebb. New and green once: found/ai-jobs tied-and-proposed. Changed and not run: ui/ai replaced-shown (one expected order); it runs with its suite, which is due anyway.

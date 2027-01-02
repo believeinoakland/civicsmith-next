@@ -25,3 +25,4 @@
 - 15:15 PORT: takes 16e6402ca3 into claude/br-joint (being made). OURS once the joint is on main: nv5rba03s + nd9mchpzk (slice/understanding, before T), nhwz20pm2 (citing + case-preparation, beside T). Papers for them may be drawn now.
 - 15:16 ARCH: begin nothing new, hand over at about half, BOB STARTS #37 (give him the prompt). T credentials paper: serves(run, of) in place of issue's argument, sent to Arch, unread blind.
 - 15:16 ARCH: yes to serves (b36-t/arch-answers.md, three things for the blind reader).
+- 15:17 PIECES 2 + 3A READ, SOUND: claude/sm-b36-flow 838b0d1ebb (b35-flow2/read-1.md; two mends read by me). FOR ARCH, both older: a sentence whose guard ("this is a draft") is hidden or expunged stays without it (middling: decide whether it goes too); nothing tells an AI where a replaced sentence ends (light: new words).
