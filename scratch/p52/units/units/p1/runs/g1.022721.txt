@@ -147,3 +147,19 @@ ran and passed: packages/slice/review-copies/test/open-words.test.ts
 ran and passed: packages/slice/review-copies/test/word-alone.test.ts
 ran and passed: packages/slice/renditions/test/renditions.test.ts
 ran and passed: packages/slice/review-copies/test/word-told.test.ts
+Passed: 193 tasks in 10.7 minutes
+  90 had passed before (22 from the shared cache, 68 from this machine's)
+  103 ran, 0 failed
+  slowest: @civicsmith/slice-reevaluation#test 150 s, @civicsmith/slice-projects#test 106 s, @civicsmith/slice-project-stances#test 84 s, @civicsmith/slice-contradiction#test:leaving 58 s, @civicsmith/slice-docket-inbox#test 55 s, @civicsmith/slice-import-keeping#test 55 s, @civicsmith/slice-case-drafts#test 53 s, @civicsmith/slice-import-arrivals#test:bringing 45 s
+  378 new passes kept for everyone, by Cloudflare's API
+  @civicsmith/found-jurisdictions#test: 1 of 31 test files had passed before by themselves, 30 ran
+  @civicsmith/slice-case-document#test: 2 of 28 test files had passed before by themselves, 26 ran
+  @civicsmith/slice-case-judging#test: 2 of 25 test files had passed before by themselves, 23 ran
+  @civicsmith/slice-contradiction#test: 1 of 7 test files had passed before by themselves, 6 ran
+  @civicsmith/slice-contradiction-acts#test: 1 of 7 test files had passed before by themselves, 6 ran
+  @civicsmith/slice-docket#test: 1 of 9 test files had passed before by themselves, 8 ran
+  @civicsmith/slice-docket-signing#test: 3 of 29 test files had passed before by themselves, 26 ran
+  @civicsmith/slice-export#test: 1 of 5 test files had passed before by themselves, 4 ran
+  @civicsmith/slice-renditions#test: 1 of 9 test files had passed before by themselves, 8 ran
+  @civicsmith/slice-review-copies#test: 2 of 8 test files had passed before by themselves, 6 ran
+  the whole output: .turbo/check-1798856851640.log
