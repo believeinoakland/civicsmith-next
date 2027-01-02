@@ -2289,6 +2289,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1429** [A concerted focus on how AI models are used, beside clearing the notices: the cheap model first, the stronger one where needed, the member asked where the situation calls for it, and what is wrong changed where it stands](rulings/1429.md). 2 January 2027, Bob
 - **1431** [Members of the team may know that there is a legal dispute, as long as nothing confidential shows](rulings/1431.md). 2 January 2027, Bob
 - **1432** [The stronger model answered 77 of 78 questions rightly; it is given one small question, and the search is mended](rulings/1432.md). 2 January 2027, a session (Arch #48)
+- **1433** [Where a part of a question stays open though the program has read on, the whole question goes to the stronger AI too](rulings/1433.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 
