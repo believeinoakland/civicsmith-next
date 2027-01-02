@@ -109,6 +109,7 @@ import {
   sentenceAround as sentenceAroundImpl,
 } from "./src/answer.ts";
 import { guideRules as guideRulesImpl } from "./src/guide.ts";
+import { searchedLeft as searchedLeftImpl, wentAlong as wentAlongImpl } from "./src/left.ts";
 import { resultWithout as resultWithoutImpl, wordsWithout as wordsWithoutImpl } from "./src/without.ts";
 
 // ---- what a sentence rests on ----
@@ -483,7 +484,8 @@ export const sentenceAround: (words: string, against: Pick<CheckedAgainst, "read
  *  the member asked, or in the list of words that only join others. Of any other it can't be told what it rests on,
  *  since its AI had read the rest before it wrote, so it is left out: a sentence that only joins others most of all.
  *  Of an answer with `searched` a sentence stays where it stands, as it is quoted, among those readings: the program set
- *  it there from the paper, so there is nothing of an AI's to judge; and `searched` goes, which counts as left out.
+ *  it there from the paper, so there is nothing of an AI's to judge; but it goes with others by `wentAlong`; and of `searched` stays
+ *  `SearchedLeft`, which counts as left out.
  *  The question back, and the words of the interview's next question, stay by `wordsWithout`, and are `null` otherwise.
  *  An address suggested stays where one of those readings, or the member, shows it; an act offered stays where what it
  *  is on is among them, and one on nothing goes, and a determination where it is among them. `legal` stays only where
@@ -497,6 +499,22 @@ export const resultWithout: (
   asked: readonly string[],
   why: Extract<SentenceWithheld, "left_project" | "no_longer_seen">,
 ) => RunResult = resultWithoutImpl;
+/** Which of the papers' own sentences go once those at the places `gone` do, these among them: one that the AI says another here replaces
+ *  goes with any of those that may have replaced it, unless another entry for it is whole; and what stood only beneath sentences that
+ *  are gone goes with them. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const wentAlong: (
+  gone: ReadonlySet<number>,
+  stands: Pick<AnswerSearched, "with" | "replaced">,
+) => ReadonlySet<number> = wentAlongImpl;
+/** What is left of how an answer's sentences stand to each other, of so many (`of`), where only those that `isLeft` names may still be
+ *  shown; and the places that `stay` of them. With all of them nothing is left but these lists, as where only the question before went. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const searchedLeft: (
+  searched: Pick<AnswerSearched, "notes" | "with" | "first" | "replaced">,
+  of: number,
+  isLeft: (at: number) => boolean,
+) => { readonly searched: SearchedLeft; readonly stay: readonly number[] } = searchedLeftImpl;
 /** Takes words of an AI's own that rest on nothing named, such as what it understood or searched for, with the same,
  *  and returns whether they may still be read, by the second half of that rule. */
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents

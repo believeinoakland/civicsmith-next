@@ -6,6 +6,7 @@ import { isDetermination, judgeSentence, speaksOfLaw } from "./answer.ts";
 import { isAmong, numbersIn } from "./figures.ts";
 import { formed, wordsOf } from "./form.ts";
 import { judge } from "./judge.ts";
+import { searchedLeft } from "./left.ts";
 import { listsFor } from "./lists/index.ts";
 import { NO_GROUND, Readings } from "./readings.ts";
 
@@ -103,23 +104,12 @@ export function resultWithout(
   const left = ((): RunResult => {
     const both = { withheld: [], suggests };
     if (result.is === "answer") {
-      const isPapersOwn = result.searched !== undefined;
-      if (isPapersOwn) leftOut = true;
-      const still = isPapersOwn ? result.sentences.map((one) => stillQuoted(one, readings)) : [];
-      const stay = isPapersOwn ? still.filter((one) => one !== null) : sentences(result.sentences, null);
-      const placeOf = (at: number): number | null =>
-        (still[at] ?? null) === null ? null : still.slice(0, at).filter((one) => one !== null).length;
-      // A note is of its own sentence's page, and the same for each paper that has it, so it tells nothing of what goes.
-      const all = result.searched?.notes ?? [];
-      const notes = all.flatMap((note): typeof all => {
-        const at = placeOf(note.at);
-        if (at === null) return [];
-        if (note.why !== "next_shown") return [{ ...note, at }];
-        const next = placeOf(note.next);
-        if (next !== null) return [{ ...note, at, next }];
-        // The line that may change it stood there by another paper alone. One that asks something, or is a row, has its word.
-        return all.some((other) => other.at === note.at && other !== note) ? [] : [{ at, why: "around" }];
-      });
+      const { searched } = result;
+      if (searched !== undefined) leftOut = true;
+      const still = searched === undefined ? [] : result.sentences.map((one) => stillQuoted(one, readings));
+      const stands =
+        searched === undefined ? null : searchedLeft(searched, still.length, (at) => (still[at] ?? null) !== null);
+      const stay = stands === null ? sentences(result.sentences, null) : stands.stay.flatMap((at) => still[at] ?? []);
       return {
         ...both,
         is: result.is,
@@ -128,7 +118,7 @@ export function resultWithout(
         offers: kept(result.offers, ({ on }) => on !== null && readings.all.some((one) => one.names(on.id))),
         legal: result.legal && stay.some(speaksOfLaw),
         determinations: kept(result.determinations, (one) => isDetermination(one, readings)),
-        ...(isPapersOwn ? { searched: { withheld: true, notes } } : {}),
+        ...(stands === null ? {} : { searched: stands.searched }),
       };
     }
     if (result.is === "draft") {
