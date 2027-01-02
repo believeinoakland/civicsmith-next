@@ -13,6 +13,7 @@
 // | `cure`, by a later act | the same of that act | `document_removed` | `undetermined` | `null` |
 // | the same | every paper by which the owner knew that act was removed for good (`actFor`) | `undetermined` | `undetermined` | `undetermined` |
 // | `undone`, by the office's own document | that document was removed for good | `document_removed` | `undetermined` | `null` |
+// | the same | the document isn't told any more to be the office's own | `not_the_office` | `undetermined` | `null` |
 // | `addressed`, `success` | all that showed it was removed for good | `document_removed` | `undetermined` | `null` |
 // | any of these | a paper that can't be read, or is limited or out of use | nothing | nothing, or `null` as above | `null` |
 // | of a rule, or a later act's | something else that counts no more or reads otherwise, a corrected list, or a finding that fell | `undetermined` | as above | `null` |
@@ -69,7 +70,7 @@ import { writtenIn } from "./words.ts";
 /** What is told of a harm whose act the call has no event of any more. */
 const OF_NO_ACT: ReadonlySet<string> = new Set(["event_withdrawn", "act_gone"]);
 /** What leaves an outcome open, by which nothing is known of it any more, and shows nothing otherwise. */
-const OPEN: ReadonlySet<OutcomeOver["why"]> = new Set(["undetermined", "document_removed"] as const);
+const OPEN: ReadonlySet<OutcomeOver["why"]> = new Set(["undetermined", "document_removed", "not_the_office"] as const);
 /** That all which showed an outcome was removed for good: since the last of it went, as far as the record tells when. */
 // canon:tnxf4b — The removal of cited material is never silent
 function removedFor({ given: { record } }: State, shownBy: readonly Evidence[]): Ended {

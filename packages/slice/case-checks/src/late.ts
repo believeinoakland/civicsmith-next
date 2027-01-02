@@ -31,10 +31,12 @@ const late = (
   since,
 });
 
-/** How each reason reads in the To-do, where it isn't that the team stands by the outcome no longer. */
+/** How each reason reads in the To-do, where it isn't that the team stands by the outcome no longer. That a document isn't told
+ *  to be the office's own doesn't say that the office undid nothing. */
 const LEFT_OPEN: Partial<Record<C.OutcomeOver["why"], "undetermined" | "removed">> = {
   undetermined: "undetermined",
   document_removed: "removed",
+  not_the_office: "undetermined",
 };
 /** What names an outcome, or an act, whose ways the docket may tell one after another. An act is named with the edition too:
  *  another edition states the same one anew, and an entry on an earlier one answers nothing of that. */

@@ -1,10 +1,12 @@
 // What a published edition states of what came of an act, and the team stands by no longer.
 import assert from "node:assert/strict";
 import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
+import { correctParticipant } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type World } from "@civicsmith/world";
 import { limit } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { canceled } from "@civicsmith/world-determinations/cases";
 import { carryOutcome, type OutcomeCarriedAsked } from "../../contract.ts";
 import { caseOf } from "./given.ts";
@@ -15,7 +17,7 @@ type Its = Awaited<ReturnType<typeof breach>>;
 /** An act that the office undid and a harm that was put right, both stated by an edition. */
 async function stated(w: World) {
   const its = await breach(w);
-  const { document } = await canceled(w, { on: "2024-08-04", by: its.office });
+  const { document, writer } = await canceled(w, { on: "2024-08-04", by: its.office });
   const undone = await passage(w, document, 0);
   const links = async () => {
     const asked = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
@@ -32,7 +34,7 @@ async function stated(w: World) {
     overOnly(await slot.over(await w.as(who), TIPS, edition))?.map(
       (one) => one && [one.carried, one.is, one.why, one.determination],
     );
-  return { its, document, links, cure, part, carried, slot, edition, over };
+  return { its, document, writer, links, cure, part, carried, slot, edition, over };
 }
 const carry = async (w: World, its: Its, what: OutcomeCarriedAsked) =>
   (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried;
@@ -74,6 +76,23 @@ export const Cases = casesObject({
     const gone = [[carried[0], "undone", "document_removed", its.id]];
     assert.deepEqual([await over(), await over("bo")], [gone, gone]);
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:vehp3e — Each participant cites the attestation that states it
+  "that the letter isn't told to be the office's own any more is told to each owner as that, until it is told again":
+    async (state, env) => {
+      const w = world(state, env);
+      const { its, writer, carried, over } = await stated(w);
+      const reads = async (participant: string | null, as: string) => {
+        const correcting = { participant: participant ?? "", entity: as, reason: "It was read wrong." };
+        return (await w.done("ann", correctParticipant, correcting)).participant.id as string;
+      };
+      const wrong = await reads(writer, await entity(w, "institution", "The Ellery Gazette"));
+      const untold = [[carried[0], "undone", "not_the_office", its.id]];
+      assert.deepEqual([await over(), await over("bo")], [untold, untold]);
+      await reads(wrong, its.office);
+      assert.deepEqual([await over(), await over("bo")], [[], []]);
+    },
 
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:8ghvb1 — Undetermined is a first-class answer

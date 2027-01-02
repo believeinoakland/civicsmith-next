@@ -52,6 +52,14 @@ export const Cases = casesObject({
     assert.deepEqual([removed?.key, removed?.stated], [rule?.key, { says: broken, reads: "removed" }]);
     slots.over = [{ ...over, carried, is: "breach", says: broken, why: "no_breach" }];
     assert.equal((await owed()).late[0]?.key, `outcome_over ${carried} no_breach`);
+    // That a letter isn't told to be the office's own any more leaves it open too whether the act was undone.
+    slots.over = [{ ...over, why: "not_the_office" }];
+    const [untold] = (await owed()).late;
+    assert.deepEqual(
+      [untold?.key, untold?.stated],
+      ["outcome_over ACT-one undetermined", { says, reads: "undetermined" }],
+    );
+    assert.equal(untold?.values["why"], "not_the_office");
     // One that couldn't be looked for keeps the other from nobody.
     slots.over = [null, over];
     assert.deepEqual(await owed(), { late, untold: ["other_disclosures"] });
