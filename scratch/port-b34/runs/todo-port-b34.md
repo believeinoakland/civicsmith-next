@@ -1,1 +1,7 @@
 - 00:12 #34 began. Check READY.
+- 00:12 Four going: prohibition (sm-b32-joint), B3's mends (sm-b33-ai), blind judge.md, blind acts.md. NEXT SLOTS in order: lost-rests (Arch: in 1418; tree /home/user/sm-b34-rests made), S's drawer (ai-sight.md), reader of 1418 (after prohibition + lost-rests joined), B2 unit 1 (after that reader), blind paper-2.
+- 00:2x acts READ (acts-read.md governs; A 300, B 190 lines, ui/subjects + edge/words, after 1418+1399; keep nk11dd1v5 open with its rest; fold x6e7zq strike 'a share'). lost-rests builder GOING. Next: S's drawer.
+- B3's five mends built, 15e3ba15f (232 types ok); read by coordinator: see next line. S's DRAWER going (b34-s/).
+- B3's mends READ by coordinator, sound (head 15e3ba15f). Waits for 1418, then due.mjs; landing.md still has Arch's lesser differences 6-10 (arch-open.md): next reader. Four going: prohibition, judge reader, lost-rests, S's drawer.
+- judge READ (judge-read.md governs; 4 parts; unit 9 goes out, Arch asked; part 4 = slice/understanding leak).
+- PROHIBITION BUILT into 1418 dbbfc6d7de (ruling 49; raised n631f75tw on case-facts). READER of 1418 going (joins lost-rests himself when it is back). B2 judge part 4 builder going: claude/sm-b34-noticed. Next slots: B2 unit 1 / judge part 1 after the reader; blind paper-2; B's blind reader of S.

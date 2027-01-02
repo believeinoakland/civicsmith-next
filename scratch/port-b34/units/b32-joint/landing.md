@@ -23,6 +23,8 @@ Two pieces land together, since the second rests on the first: the first half of
 - "Before" and "after" were told by a day that the words cited were found not to give, and by the day of a meeting that was canceled or put off. Such a day orders nothing now: the answer is "undetermined", and a member may state the order with a source, which was refused before as settled by the dates.
 - So a later act whose day wasn't found cures a breach only once a member has stated that order. Before, it was taken by a day that no paper gives.
 
+**What must not be done.** "Overdue" stood beside a prohibition for good once its day had passed, as if an office were late with what it must not do. It reads "Undetermined" now, with why.
+
 **The assistant** takes no request to say whether two records are of one person. Nobody could make one yet.
 
 `substrate/norm-forms` is new: what a norm says, 29 types, beneath `substrate/norms`, which passes them on; word for word, but that `Norm` has `targetInText` besides. No user changes a line.
@@ -103,6 +105,10 @@ Two pieces land together, since the second rests on the first: the first half of
 47. **A calculation that rests on such an event stays, and says of no duty that it was met; a frozen table stays too, but where one of its rows is that event.** That id names the other event to them since, and a table's key is the hash of its rows, so no row can be shown with its event left out. *Tradeoff:* such a table, and a calculation that counts it, are withheld.
 48. **An office's line bounded by such an event stays, with that bound not stated.** *Tradeoff:* who held the office reads "its end isn't stated" where it read "can't be told"; neither names a holder.
 
+**A prohibition**
+
+49. **A prohibition is never owed, met, late or overdue (`nbgpdm772`).** What set it off, with its day, is told still, and it reads "Undetermined, because it says what must not be done, and nothing here shows whether that was kept to" (`kept_untold`), by whatever day, match or calculation; or that nothing is owed any more, as of a duty. It is in no list of what is overdue, is no live deadline, and nothing is noticed of it; a plan isn't told that it was kept. Of a duty and of a power nothing changes. *Tradeoff:* a prohibition that a calculation shows was kept isn't called met; and a change to "overdue" recorded before stays in the record, with "undetermined" recorded after it. Giving no time at all, as a power, would have taken from it the reasons an office gave and the tables of its acts.
+
 ### Not built
 - A screen on which events are joined.
 - A frozen table of acts one of whose rows is an event that was withdrawn for somebody is withheld from them once another was joined into it, and so is a calculation that counts that table. A duty that it measured can then still read "overdue" to them, where it read "undetermined" (raised on `eventLost`; before a screen joins events). A proposal, or a part of a norm's detail, that names such an event is withheld too.
@@ -117,7 +123,7 @@ Two pieces land together, since the second rests on the first: the first half of
 - Words for a payment's side that are kept inside the team still tell two payments apart for the assistant in what a detector noticed.
 
 ### Notices closed
-Fourteen: nv8yn4h1j, nn53yvfg3, nd1payden, nw5v4k0g4 (events); nmmpxp948 (events: the half that is `substrate/time`'s; `slice/determinations`' is under `p80hn5` below); nd472nkfm, nqpvcpgcg, n47q82fds, nz1gv0k33 (norms); nrkkjfmbe, nwwkcj1y7, nqabjj78k, nt210x3x5 (money); nh4hxj49x (the match of two people's records).
+Fifteen: nv8yn4h1j, nn53yvfg3, nd1payden, nw5v4k0g4 (events); nmmpxp948 (events: the half that is `substrate/time`'s; `slice/determinations`' is under `p80hn5` below); nd472nkfm, nqpvcpgcg, n47q82fds, nz1gv0k33 (norms); nrkkjfmbe, nwwkcj1y7, nqabjj78k, nt210x3x5 (money); nh4hxj49x (the match of two people's records); nbgpdm772 (a prohibition).
 
 Partly met here, and open still: nkxdyawpv until B2 (`substrate/analysis`); nqc1my2ee until B2 (`substrate/analysis`, `substrate/obligations`), for which `normEvents` tells packages by which ids a norm, a relation or an override keeps its events, and when that was recorded; nkzcjq4c2 until B2, nvfsxd2z9 until B3 (`ui/find`). nn913fa1k (nobody can ask for such work) waits as Arch decided. nc33tqa2x stays open: a postponed event whose new day is held gives no day until a status other than that is stated. Its mend is over the bound that Arch set, and a smaller one would tell duties as overdue by days that nobody gave as new.
 
@@ -142,8 +148,10 @@ The others that this landing changes something of, each without a change of text
 - **`xcrk91`**, `substrate/norms`, and **`5qbxm3`**: their texts say it already; the comments of two contracts were behind the second. *Owes:* none.
 - **`m3dd1t`**, people, roles and lines alone are proposed: kept now by what the assistant takes. *Not done of it:* the op by which an AI proposes a person or a line has a match among its forms still, though no work asks for one. *Owes:* none.
 - **`p80hn5`**, a fact follows its document: what is told of a joined event goes by the papers by which it was known, and what was kept of one of two that are two still to the reader, by that one's alone. *Owes:* `slice/determinations`, before a screen joins events: `wentAt` takes of each paper that `knownByEach` lists the earlier of its withdrawal and its removal, and of these the last (nmmpxp948).
+- **`tkkqcg`**, the states of an occurrence. To add: "One of a prohibition is undetermined, or discharged, and never any other." *Not done of it:* nothing. *Owes:* `ui/matter` offers a phase that waits until a prohibition is met or overdue, which never comes.
 
 ### Old cases changed
+- slice/understanding overdue: of a prohibition past its day nothing is told, where an item without what is owed was. A new case: `prohibition` (substrate/obligations). No other old case derives a time of a prohibition.
 - substrate/time known-by: an alias that is the event itself is no longer named. substrate/datasets event-joined: the table after a parting.
 - app/plane names and edge/words `TOLD_AS`: one package more. app/plane tools: one case more, of the two kinds of work.
 - The made-up world of substrate/law reads what took a vote back, as the team's own start does; that of substrate/money-sums takes a reader of figures, and a day held as another member.

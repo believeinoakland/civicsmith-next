@@ -7,3 +7,5 @@
 **Not done:** part 2 of two.md (B2, told under "Not built"); no pull request, no notice closed, no fold.
 **Told for the coordinator:** landing.md says "No words of a job change"; but the title line of a paper, once the job is offered, has a day more often (ruling 5). n0tbg9zbq is closed already, so it isn't in ids.txt. Arch may be told that a plain question has no way to published cases (under "Not built").
 Needless runs here: none (no test was run).
+
+**After mend.md (head 15e3ba15f, pushed):** all five done. Suites due besides g1.txt: slice/assistant (merge 5fc88ca08) and fleet/agent (bounds.ts); due.mjs makes the list anew after 1418. To be read by somebody else: 116820915..15e3ba15f. Types of it and what uses it: 233 passed (types2.txt).
