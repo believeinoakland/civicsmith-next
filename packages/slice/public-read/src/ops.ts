@@ -236,6 +236,21 @@ export const readCase: typeof Contract.readCase = look(
   }),
 );
 
+export const readCaseWords: typeof Contract.readCaseWords = look(
+  "read_case_words",
+  reading(({ case: of, edition, from }) =>
+    isCase(of) && (edition === null || isCount(edition)) && isTextOrNull(from) ? { case: of, edition, from } : null,
+  ),
+  asks(
+    "Read the words of a published case, a few parts at a time, each under its heading. `id` names the case with the edition read; `standing` says whether that edition is withdrawn, and which is the newest where there is a newer.",
+    {
+      case: CASE,
+      edition: shapes.orNull(EDITION),
+      from: shapes.orNull(shapes.text("What the answer before gave as its next, or null for the start.")),
+    },
+  ),
+);
+
 export const readPublishedFinding: typeof Contract.readPublishedFinding = look(
   "read_published_finding",
   reading(({ question, after, limit }) =>
