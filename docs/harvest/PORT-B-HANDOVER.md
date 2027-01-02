@@ -1,4 +1,4 @@
-# Port B: where it stands (2 January 2027, 01:58 UTC)
+# Port B: where it stands (2 January 2027, 02:12 UTC)
 
 For a session that starts with nothing but this repository. Port B #34 (`session_01RAN5eoTVfjPvCs958tStae`) followed Port B #33, beside the main chain ([`HANDOFF.md`](HANDOFF.md)). Nothing here waits for Bob's word (item [1160](rulings/1160.md)) but what its reading (4) keeps held: asking an AI model, money and accounts, the trial installation, and what CLAUDE.md reserves. Read heads, notices and pull requests again: what is said here is of the hour above. **What came last stands at the end of `scratch/port-b34/runs/todo-port-b34.md` on branch claude/port-b34-scratch, and governs where it is newer than this page.**
 
@@ -22,24 +22,26 @@ Item 1402: addresses, phone numbers and email addresses that an investigation ne
 
 ## First, in this order
 
-**A. Item 1418, claude/sm-b32-joint,** 8b87c42c13: built, read, main with 1399 in, 75 suites due. 14 and my groups h1 and h2 have passed here; h3 runs here (`b32-joint/h3.txt`) and 35 on Arch's machine (`arch.txt`). Once all have passed: `runs/open33.sh b32-joint claude/sm-b32-joint`, `runs/bg.sh <number>`. At the merge:
+**No Port B #35 was started.** Bob typed to Port B #34 on 2 January 2027, about 01:54 UTC: "The weekly quota is 97% consumed on this account. So I would suggest that you start winding down your work rather than refreshing. This will leave more room for the other sessions to continue longer than they other would be able." And then: "No need to stop the worker. Finish." The prompt for a successor is ready: `scratch/port-b34/runs/PROMPT-PORT-B35.md`; where it differs from this page, the page governs.
+
+**A. Item 1418, claude/sm-b32-joint,** 8b87c42c13: built and read. Of its 75 suites 40 passed on Port B's machine and 35 run on Arch's; the pull request lands by auto-merge once those are through. Look whether it is on main. Left at its merge, if it isn't done:
 - to Arch: `b32-joint/ids.txt`; the needless runs (ten by #32, none since); and what ci ran again because the shared record lacked it (it answered 429);
-- to Port #52: the merge; in `substrate/time` nothing changed since c07a8d5b03; `metBy` of obligations names no event matched to a prohibition;
-- once Arch has closed them, raised from `b33-raised/`: kept-since, same-day, unasked-limit, found-since, recorded-met-withdrawn, and known-after-purge in place of the text of `nqc1my2ee`. **Not** knew-pair nor rule-since-joining: Arch's fold raises them.
+- to Port #52: the merge;
+- once Arch has closed the notices, raised from `b33-raised/`: kept-since, same-day, unasked-limit, found-since, recorded-met-withdrawn, and known-after-purge in place of the text of `nqc1my2ee`. **Not** knew-pair nor rule-since-joining: Arch's fold raises them.
 
-**B. Item 1426 with the answers, claude/sm-b34-ai:** 1426, claude/sm-b34-answers (681520413a) and 1418 joined, types green. A holder makes one description (`b34-ai/landing.md`, `due.txt`, `g*.txt`) and counts `LOOKS_OF` anew. Still to go in, in this order: the three small things of `b34-answers/three.md` (on claude/sm-b34-answers, read once by somebody else, head to Arch, who asks Opus with it); the mend of `tools/build-cache` (`b34-record/build.md`: waiting after a 429, and a pass that stayed behind handed up later); and a small mend of the search, if Arch sends one within the hour. **Ask Arch before its list starts.** Then the suites, split with Arch, and the landing.
+**B. Item 1426 with the answers: ARCH #47 LANDS IT** from its own machine, on claude/arch47-ai, with the three small things of `b34-answers/three.md`. Port B's part is done: claude/sm-b34-ai, 5d00d8c4a2, with `b34-ai/landing.md` (34 rulings) and its 14 suites (`g1.txt`, `g2.txt`), none run. Not begun: the mend of `tools/build-cache` (`b34-record/build.md`: waiting after a 429, and a pass that stayed behind handed up later).
 
-**C. S** (`b34-s/`: arch-answers.md, port-answers.md, paper-read.md, paper.md, build.md). Two lines of branches, ONE run of suites, ONE landing, after Port's P1. Nothing of it lands in part.
+**C. S** (`b34-s/`: arch-answers.md, port-answers.md, paper-read.md, paper.md, build.md). **All seven parts are built and pushed, with green types; no suite has run.** Two lines of branches, ONE run of suites, ONE landing, after Port's P1. Nothing of it lands in part.
 
 | Part | Branch, head | State |
 |---|---|---|
-| 1, 2. What is only read; whose limit it is | claude/sm-b34-own, 4d69df1287 | built, read, sound |
-| 3, 4. Every judge of a limit; search, feed, texts | claude/sm-b34-screens (holds 1 to 3) | built; its reader is at work (`read-3-4.md`) |
-| 5. The fence in `kernel/work`, assistant, ties, review | claude/sm-b34-fence, 9712ba56fb | built, read, sound |
-| 6. contradiction, flags, time, bias, gathering | claude/sm-b34-fence2 | being built; then a reader |
-| 7. content, the old cases of who calls `proposalsTold` | claude/sm-b34-content | being built; then a reader |
+| 1, 2. What is only read; whose limit it is | claude/sm-b34-own, 4d69df1287 | read, sound |
+| 3, 4. Every judge of a limit; search, feed, texts | claude/sm-b34-screens, 948dc8c51b (holds 1 to 3) | read, sound (`read-3-4.md` names what wasn't looked at) |
+| 5. The fence in `kernel/work`, assistant, ties, review | claude/sm-b34-fence, 9712ba56fb | read, sound |
+| 6. contradiction, flags, time, bias, gathering | claude/sm-b34-fence2, ac4904678f | **read by nobody yet**; `left-6.md` says where to look |
+| 7. content, the old cases of who calls `proposalsTold` | claude/sm-b34-content, 463cb9737d | **read by nobody yet**; `left-7.md`, `pr-7.md` |
 
-Then: join all into one branch on main with 1426 and P1, types, a description from `pr-1.md` to `pr-7.md`, somebody who holds it against the code, the list (nearly every suite above `kernel/ops`), split with Arch. That administrators don't read a paper limited to a project they haven't joined is a **session's reading** of items 310 and 1425, never told as Bob's words. For T: what `port-answers.md`, `read-5.md` (4) and paper-read.md (F14) name.
+Left, in this order: a reader each for 6 and 7. **Before it lands, one thing that weighs** (`left-7.md`, 1): in Port's `slice/filings` a sentence that an AI pointed out no longer blocks approval by a member who may not see all that its run had read, and nothing tells them. A line each in steps, action-dates, register-imports and determinations (`left-7.md`, 2 and 3), agreed with Port. Then all joined on main with 1418, 1426 and P1; types, key lists, dry run; one description from `pr-1.md` to `pr-7.md`, held against the code by somebody new; the old cases of `app/plane` that remove a question; the list (nearly every suite above `kernel/ops`), split with Arch. Arch is to see that `2x4bv8` says more than the code does now (`pr-7.md`). That administrators don't read a paper limited to a project they haven't joined is a **session's reading** of items 310 and 1425, never told as Bob's words. For T: what `port-answers.md`, `read-5.md` (4), `read-3-4.md` and paper-read.md (F14) name.
 
 **D. The AI flow with T:** [`ai-flow.md`](../engineering/slices/port/owed/ai-flow.md) and [`ai-sight.md`](../engineering/slices/port/owed/ai-sight.md). Nothing of it begins before Arch says so: it waits for the trial with Opus and for somebody who searches the page for faults. With it goes claude/sm-b34-cases, 36663fa483: published cases for a plain question, built, **not read** (`b33-b3/pr-plain.md`), item 1421's rest.
 
