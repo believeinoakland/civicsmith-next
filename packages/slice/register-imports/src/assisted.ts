@@ -1,7 +1,7 @@
 // The assisted part: what a member asks for over the registers, what is proposed in answer, and a member's deciding it.
 // Until it has come (`REGISTERS_WAIT` of `slice/register-list`), `State.assistedWaits` holds all of it back: nothing is
 // asked for or held, so there is no proposal to list or to decide. One set aside is listed apart, and may be taken up.
-import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { forgetsWords } from "@civicsmith/kernel-passages";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
@@ -260,6 +260,8 @@ async function groundOf(state: State, ctx: CallContext, { proposal, how }: Held)
   const isRowThere = own.row === proposal.row ? stands : await isThere(own.row);
   return { stands, own: isRowThere && entityOf(state.given.entities, ctx, own.entity).ok };
 }
+/** That a member took it up in an edit, as a call is told it that may not see what that names: no word of it is theirs. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
 /** A proposal that the call is told of, and that nobody took up or has in hand; or `null`. */
 function untaken(state: State, ctx: CallContext, id: string): Told | null {
   const one = proposalTold(state, ctx, id);
@@ -341,7 +343,7 @@ export async function openProposalsRun(
       if (held === null || !isListed(held)) return [];
       // Taken up meanwhile, nobody looked at what the taker named.
       const isOwn = ground.own && canonicalJson(how) === canonicalJson(held.how);
-      return tellsNow(held, isOwn ? held.how : null) ?? [];
+      return tellsNow(held, isOwn ? held.how : UNTOLD) ?? [];
     })
     .slice(0, limit)
     .map((held) => ({

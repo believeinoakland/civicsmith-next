@@ -2,9 +2,9 @@
 // seen as its action is, which `slice/action` alone judges; what a call sees of that, and of what it names, is
 // `slice/filing-facts`' to say.
 
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { proposalsTold } from "@civicsmith/kernel-work";
+import { proposalsTold, type Uptake } from "@civicsmith/kernel-work";
 import {
   actOnAction as actOnSight,
   type Sight,
@@ -102,14 +102,19 @@ export class Eyes {
 export const isToldOf = ({ sight }: CallContext, { project }: Pick<ProposalKept, "project">): boolean =>
   project === null || sight.projects === "all" || sight.projects.includes(project);
 
+/** How each proposal here is handed to `proposalsTold`, as one of which no word is a member's: a sentence pointed out holds
+ *  an approval back until a member resolves it, and is resolved for everybody, so whoever may see the text is told that it
+ *  is. Nobody takes a proposal up here or sets it aside. */
+const UNTOLD: Uptake<JsonValue> = { uptake: "own_words", content: null };
 /** What tells what each proposal says, by its keys, of one answer to a call: `null` where that isn't told of it, or it was
- *  expunged; and why a machine proposed a sentence only where the call may see all that its run had read. */
+ *  expunged; and why a machine proposed a sentence only where the call may see all that its run had read, and else a text
+ *  of nothing, as where it gave none. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export function sayingTo(state: State, ctx: CallContext): (one: ProposalKept) => C.FilingsProposal | null {
   const told = proposalsTold(state.given.work, ctx, FILINGS_FREE_WORDS);
   return (one) => {
     if (one.says === null || !isToldOf(ctx, one)) return null;
-    const says = told(one, { proposal: asJson(one.says) });
+    const says = told(one, { proposal: asJson(one.says) }, UNTOLD);
     return says === null ? null : (says.proposal as unknown as C.FilingsProposal);
   };
 }

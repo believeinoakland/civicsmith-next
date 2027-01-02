@@ -27,7 +27,7 @@ export function runsOf(w: World): Runs {
       seen:
         ({ caller }) =>
         () =>
-          runs.seesAll(caller) || "gone",
+          runs.seesAll(caller),
     }),
   );
   value(
