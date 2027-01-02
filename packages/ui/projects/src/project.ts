@@ -86,6 +86,15 @@ const settings = (view: ProjectView): View =>
     ),
   );
 
+/** What a member who reads the project without taking part in it isn't shown, and can't act on, until they join: said of
+ *  every such project alike, so that it tells of no paper that is there. */
+// canon:cpep47 — Administrators and the founder see every discoverable project in full
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+const onlyRead = (view: ProjectView): View | null =>
+  view.readings.standing.is === "read" && !isIn(view) && (view.me?.administrator || view.me?.founder)
+    ? layout("note", said("screen.project.only-read"))
+    : null;
+
 // canon:e7r034 — Project
 export const project: Screen<Reads, Memory> = {
   id: "project",
@@ -109,6 +118,7 @@ export const project: Screen<Reads, Memory> = {
       );
     return together(
       top(view),
+      onlyRead(view),
       layout(
         "links",
         link(

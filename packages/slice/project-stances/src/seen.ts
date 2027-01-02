@@ -1,7 +1,14 @@
 // How a thing that a project's work names stands to a call, and whether everybody may see it.
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
-import type { CallContext, Sight } from "@civicsmith/kernel-ops";
-import { focusOf, heldAndVisible, purgedBundle, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  focusOf,
+  heldAndVisible,
+  limitLetsIn,
+  purgedBundle,
+  type RecordHold,
+  wholeRestriction,
+} from "@civicsmith/kernel-record";
 import { INQUIRY_ID, questionSeen as isQuestionTold, questionInRaisedWords } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./gate.ts";
@@ -16,11 +23,6 @@ function isUntold(record: RecordHold, thing: Id<string>): boolean {
   const focus = focusOf(record, thing);
   return !focus.ok && focus.code === "bundle_unknown";
 }
-
-/** Whether a sight holds a thing that was limited to these projects, as the record applies a limit. */
-const holds = ({ projects, keptAway = [] }: Sight, limitedTo: readonly Id<string>[]): boolean =>
-  projects === "all" ||
-  (limitedTo.some((one) => projects.includes(one)) && !limitedTo.some((one) => keptAway.includes(one)));
 
 /** A hold that reaches the shared record: one that no project has opened reaches no bundle, and any project's reaches
  *  the team-wide ones alike. */
@@ -43,7 +45,7 @@ export const thingsSeen: typeof C.thingsSeen = (stances, ctx, things) => {
     if (heldAndVisible(record, state.given.whole(), thing).ok) return "withheld";
     if (isUntold(record, thing)) return "untold";
     const limitedTo = wholeRestriction(record, thing);
-    return limitedTo === null || holds(ctx.sight, limitedTo) ? "gone" : "withheld";
+    return limitedTo === null || limitLetsIn(record, ctx.sight, thing, limitedTo) ? "gone" : "withheld";
   });
 };
 

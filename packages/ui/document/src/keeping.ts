@@ -587,8 +587,8 @@ function limiting(view: DocumentView, document: string): View {
   });
 }
 
-/** Keeping it to the project it was opened from, or to those the member picks; that this can't be, of one that is public;
- *  or, of one that is kept to some, what its holder may do. */
+/** Keeping it to the project it was opened from, where the member has joined that, or to those they pick; that this can't
+ *  be, of one that is public; or, of one that is kept to some, what its holder may do. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function whoSees(view: DocumentView, held: HeldDocument): View {
   const { document, limitedTo } = held;
@@ -603,16 +603,19 @@ function whoSees(view: DocumentView, held: HeldDocument): View {
     );
   if (isPublic(held)) return layout("small", said("screen.document.limit-public"));
   if (!view.offers(OPS.limitToProjects)) return together();
-  return within === null || !isProject(within)
-    ? limiting(view, document)
-    : together(
-        layout("note", said("screen.document.limit-says")),
-        act(OPS.limitToProjects, {
-          on: document,
-          label: "screen.document.limit-here",
-          args: ({ reason }) => ({ documents: [document], projects: [within], reason }),
-        }),
-      );
+  if (within === null || !isProject(within)) return limiting(view, document);
+  return state(view.readings.ownProjects, (own) =>
+    own.some(({ project, position }) => project === within && position !== "invited")
+      ? together(
+          layout("note", said("screen.document.limit-says")),
+          act(OPS.limitToProjects, {
+            on: document,
+            label: "screen.document.limit-here",
+            args: ({ reason }) => ({ documents: [document], projects: [within], reason }),
+          }),
+        )
+      : limiting(view, document),
+  );
 }
 
 // ---- a copy with parts covered ----

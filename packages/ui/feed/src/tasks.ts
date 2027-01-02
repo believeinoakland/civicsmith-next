@@ -19,6 +19,7 @@ import {
   receiptsOf,
   undeterminedRaised,
 } from "@civicsmith/kernel-provenance";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -129,7 +130,12 @@ export function anothers(state: State, ctx: CallContext, document: string): Acto
 
 // ---- its history ----
 
-const BY_PROJECT: ReadonlySet<C.RoutedBy | null> = new Set(["project_itself", "project_filed", "project_citing"]);
+const BY_PROJECT: ReadonlySet<C.RoutedBy | null> = new Set([
+  "project_itself",
+  "project_filed",
+  "project_citing",
+  "project_limited",
+]);
 
 type Line = {
   readonly did: C.TaskLine["did"];
@@ -254,8 +260,8 @@ export function projectSeen(state: State, ctx: CallContext, task: string): Id<st
 // ---- to whom one goes ----
 
 /** To whom a task on a document goes, and by what: the first active owner who may see it of the document itself, of the
- *  project it is recorded under, or of the first project that cites it; an administrator who may see it, the founder
- *  never; or nobody. */
+ *  project it is recorded under, of the first project that cites it, or of one that it is limited to; an administrator
+ *  who may see it, the founder never; or nobody. */
 // canon:6jk15z — A task goes to an active owner of a project the document bears on, else to an administrator, else it is unassigned
 // canon:2jcqrs — The founder is never a routing target; the administrator fallback picks only an administrator who may see the subject
 function route(
@@ -264,13 +270,14 @@ function route(
   filed: string | null,
   citing: string | null,
 ): { readonly to: Actor | null; readonly how: C.RoutedBy; readonly project: string | null } {
-  const { owners, custody } = state.given;
+  const { owners, custody, record } = state.given;
   const { administrators, founder } = custody();
   const sees = (member: Actor): boolean => member !== founder && maySee(state, member, document);
   for (const [project, how] of [
     [document, "project_itself"],
     [filed, "project_filed"],
     [citing, "project_citing"],
+    ...(wholeRestriction(record, document as Id<string>) ?? []).map((one) => [one, "project_limited"] as const),
   ] as const) {
     const to = project === null ? undefined : owners(project as Id<string>)?.active.find(sees);
     if (to !== undefined) return { to, how, project };

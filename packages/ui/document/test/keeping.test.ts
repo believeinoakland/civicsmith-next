@@ -74,7 +74,9 @@ test("what came from a public address is said never to be kept to a project, whe
     const { keys, acts } = drawn(fetched, { within });
     assert.ok(keys.includes("screen.document.limit-public") && !acts.has("limit_to_projects"));
   }
-  assert.ok(drawn(BROUGHT, { within: "PROJ-1" }).acts.has("limit_to_projects"));
+  const own = [{ project: "PROJ-1", name: "Pier 7", position: "joined", sight: "discoverable", active: true }];
+  const readings = { ownProjects: yes(own) };
+  assert.ok(drawn(BROUGHT, { within: "PROJ-1", readings }).acts.has("limit_to_projects"));
 });
 
 // canon:1h6m8e — Release a captured document: vouch for it
