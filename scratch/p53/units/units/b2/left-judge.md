@@ -15,3 +15,15 @@ New files by `once` first: obligations seen-with, withdrawn-figure; datasets see
 
 ## Open
 Unit 9 (out, by Arch); n47rpg6gh's second text; npk9ks2en (obligation-forms, after S); n2wjpvba6.
+
+## Added by the fresh reader (read-judge.md)
+- **Count once at B2's joint:** what an assistant is told has grown by six purposes (read_calculation, norms_in, read_policy, read_standard, obligations_arising_in, and read_norm of norm-binding): LOOKS_OF and the ask check of app/plane/src/tools.ts.
+- Arch's word on the sixth, read_norm.
+- A reader for 3e44238c8f and the norm-binding commit after it.
+- Runs due besides: analysis unfound by `once`, obligations withdrawn-figure now has two cases; the suite of norm-binding.
+- **Not mended, each small:**
+  1. A calculation that only project A sees, by an event withdrawn for A's people and still read by a paper of project B: who is in A alone is recorded "met" though they read "undetermined". `outsiders` don't see it, so `lostTo` misses it. Belongs to n47rpg6gh, which stays open.
+  2. `targetInText` `null` (can't be told): the page says it isn't known whether the target was met, and a duty by that calculation still reads "met", as unit 2 has it for a figure of which it can't be told. One rule for both is a question for Arch.
+  3. Whoever isn't shown the passage of a limit, as the assistant of a standard kept inside the team, isn't told `targetInText` either, and so reads "met". Needs a word in the contract of norms.
+  4. What a case carries of a calculation (`calculationForCase`) has the target's reading and not the mark. Nothing draws it today.
+  5. When the hidden letter of a passed-over version is expunged, the table goes for everybody, those too who never saw that version (datasets expunged.ts `statedIn`). Hides only.

@@ -39,8 +39,6 @@ slice/held-copies sources-told
 slice/held-copies told-later
 slice/held-copies cleared-knock
 slice/held-copies team-told
-# WRITER ALONE: left-in-wait, new with 7ba194d91b (account-five.md)
-slice/held-copies left-in-wait
 slice/held-copies own-file
 slice/held-copies own-detail
 slice/held-copies reason-removed

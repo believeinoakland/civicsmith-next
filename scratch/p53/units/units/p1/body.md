@@ -96,6 +96,10 @@ Nobody: every user of a changed contract item is changed here or reads it with n
 Closed, each with the line that meets it in closes.md: `nkpez1h29`, `nak7qjn3r`, `n39etd8ha`, `n2r9zd00w`, `n1xy9wm8w`, `nm1svmrq5`, `n2a95kbv7`, `n7pnp0178`, `nym3gzt75`, `n51eacvqc`, `nes7g7q83`, `nxm5d7z1r`, `nbn2tmtjf`, `ns17s3gag`, `nre2ge7at`, `n5p8w0b1d`, `npgaz2y28`, `nt9q6bh59`, `n8ac9xgrx`, `nvxzztmsy`, `nhac29emv`, `n675v3cwq`, `nv7hw1rr3`, `n8kzxc041`, `nw0pn2wtw`, `ny1y39v5v`, `napz5fc8f`, `nf9ghac3k`, `n90stz729`, `n4w7cdn0m`, `n631f75tw`, `nkvjrn8kb`, and `nw8en5kxb`: item 1418 met half of it, with `eventLost`, and it closes with this landing, whose packages ask that.
 Open: `nb37g643z`, `nv8hqpgxx`, `ng976mh7s`, `n9kwmdb60`, `n83s5dtva` (its second part), `nvmz6sak3`, the third report of `ndr52tnr3`, and four raised with this landing: `ngjvy04w3`, `nayna2wx2`, `nh4ty6q9h`, `n2wjpvba6`.
 
+### Found by the first runs, and mended in this landing
+- A paper that an event only tells was removed counted among those that attest it (`slice/norm-answers`, `eventDocuments`); on `main` until this.
+- This landing's own, never on `main`: an act whose papers are gone to somebody was judged for them as though its paper still stood, and its event was named (`slice/determinations`, `isActSeen`); and whether what a published edition states still stands ended in an error wherever anything stood, since `onceInCall` of `kernel/ops` refused a copy of the scheduler's context, under which its contract says that the work is done each time. Its code does so now; no contract item changed.
+
 ### Runs
 (For the lander: how many files ran, which failed and why, and how many runs were needless. By the writing of this page no case of P1 had run, but for one file of item 1409: found/jurisdictions test/details.test.ts, 7 of 7.)
 

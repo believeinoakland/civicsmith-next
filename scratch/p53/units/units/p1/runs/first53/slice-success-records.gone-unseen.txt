@@ -1,0 +1,10 @@
+(node:15373) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/gone-unseen.test.ts
+
+▶ gone-unseen.cases.ts
+  ✔ a case reads alike for every owner, and waits for none, whether or not a paper that they can't see attests its act (19397.508087ms)
+  ✔ what who sees the hidden paper does since, and its going, neither changes the case nor voids a prepared one (21989.890403ms)
+  ✔ an owner who never knew the act waits, also once nothing attests it (8804.192891ms)

@@ -2,7 +2,7 @@
 
 ## first.txt
 ```
-# P2's first runs, for once-list.mjs, in /home/user/br-p2-joint at 7ba194d91b (claude/br-p2-m and origin/main to d4c18ea6d1 are in). Why what is left out is: never-run.md.
+# P2's first runs, for once-list.mjs, in /home/user/br-p2-joint at 43eefc049d (claude/br-p2-m and origin/main to d4c18ea6d1 are in). Why what is left out is: never-run.md.
 found/lawyer-file opens
 intake/withholding asked-of-own
 slice/following asked-of-own
@@ -28,7 +28,6 @@ slice/held-copies sources-told
 slice/held-copies told-later
 slice/held-copies cleared-knock
 slice/held-copies team-told
-slice/held-copies left-in-wait
 slice/held-copies own-file
 slice/held-copies own-detail
 slice/held-copies reason-removed

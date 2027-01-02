@@ -19,3 +19,11 @@
 13:25:45 slice/determinations lost-since passed
 13:26:41 slice/breach-effects act-gone FAILED 1
 13:26:41 stopped
+13:29:21 slice/breach-effects act-gone passed
+13:29:21 ended
+13:37:13 slice/breach-effects joined-own passed
+13:38:04 slice/breach-effects withdrawn-removed passed
+13:38:54 slice/success-records borne-out-again FAILED 1
+13:38:54 stopped
+13:41:17 slice/success-records borne-out-again FAILED 1
+13:41:17 stopped

@@ -1,0 +1,19 @@
+(node:10046) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ once /home/user/br-p1-u7
+> node --no-warnings tools/build-cache/src/cli.ts once test/withdrawn-removed.test.ts
+
+▶ withdrawn-removed.cases.ts
+  ✔ a letter isn't told to be the office's own again once the withdrawn paper that told it is removed (16042.563386ms)
+  ✔ nor where another event was joined into the letter's since (13212.597367ms)
+✔ withdrawn-removed.cases.ts (32217.271413ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32630.472805
+ran and passed: packages/slice/breach-effects/test/withdrawn-removed.test.ts
