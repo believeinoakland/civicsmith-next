@@ -31,7 +31,7 @@ export const answerCheck = vocabulary<Met>()({
 /** How far the papers' own sentences answer, by the pages that were read and never by the whole record. */
 export const answerCheckAnswerSearchedAnswers = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "answers">>>()({
   all: "The AI found a sentence for each part. It may have missed one.",
-  some: "A part of what you asked has no sentence here, by the pages that were read.",
+  some: "The AI found no whole answer to a part of what you asked, by the pages that were read.",
   none: "None of the pages that were read answers this.",
 });
 /** By what another sentence is proved to give another thing. That the two are of one thing is only the AI's word, so it isn't said. */
