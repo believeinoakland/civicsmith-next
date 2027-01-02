@@ -218,9 +218,10 @@ export const ofJudging = <T>(...given: readonly T[]): readonly T[] => (IS_JUDGIN
  *  what works something out by an AI's own recipe. What every one of a part's looks tells, with its web and its captures
  *  where it has them, is to be under three quarters of what its usual tokens leave each of its usual calls, at three
  *  bytes a token (`PART_BOUNDS` of `fleet/agent`), so that a quarter is left for the conversation itself: measure it
- *  before one is added. On 2 January 2027 asking stood at 74 hundredths and checking at 75, just under it: each is to lose
- *  some before one is added. Every other stood at 70 or less. What several looks say of one thing in the same way,
- *  one of them says whole and the others point to, where no work is given one without the other (`slice/run-kinds`). */
+ *  before one is added. Counted in their texts on 2 January 2027, checking stands at 72 hundredths, writing a case's account
+ *  and reading a document for what is in it at 70, asking at 69, looking into something at 64, and every other at 58 or less.
+ *  What several looks say of one thing in the same way, one of them says whole and the others point to, where no work is
+ *  given one without the other (`slice/run-kinds`). */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   // A plain question, answered from what is held; and, for what a member asks to have made, what there is of it already.
