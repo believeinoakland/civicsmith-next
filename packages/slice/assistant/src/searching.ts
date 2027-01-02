@@ -236,11 +236,11 @@ const IN_TITLE = 0.5;
 const MEETINGS = 3;
 const VOTES = 2;
 const MANY_VOTES = 6;
-/** From which share of its lines on a page is a copy of what stands in the message, which lines count, and how many at its top and its
- *  foot may have a number that is another one there, as a page's own. */
+/** From which share of its lines on a page is a copy of one in the message, how many at its top and its foot may be other ones, as the
+ *  page's own number, and from how many characters on it is worth to leave a page out. */
 const COPY = 0.95;
-const LINE = 12;
 const EDGE = 2;
+const LONG = 500;
 /** After so many pages one after another for which there was no room, the message is full. */
 const NO_ROOM = 5;
 
@@ -419,19 +419,33 @@ const valueOf = <T>(answer: Answer<T, string>): T => {
 export const askOf = <Within>(query: string, within: Within) =>
   ({ query, within, only: null, lanes: ["passages"], on: null, join: "all" }) as const;
 const titleOf = (name: string | null): string => name ?? "Untitled";
-const AMOUNT = /\$ ?\d|\d ?%|\d(?:,\d{3})+|\b(?:dollars|per ?cent)\b/i;
-/** The lines of some pages that are long enough to tell one page from another. */
-const linesOf = (pages: readonly PageRead[]): readonly string[] =>
-  wordsOf(pages)
+/** What tells one edition from another wherever it stands: an amount, or a word on how the paper stands. */
+const EDITION =
+  /\$ ?\d|\d ?%|\d(?:,\d{3})+|\b(?:dollars|per ?cent|(?:draft|propos|amend|revis|correct|adopt|approv|effective|supersed|replac|repeal|rescind|withdr|cancel|void|final|strike|strick|struck|delet)\p{L}*)\b/iu;
+/** What a line within a page may turn on: a number, a name, or a word that allows, binds or denies. */
+const TELLS =
+  /[\p{N}\p{Lu}]|n['’]t\b|\b(?:not|no|nor|never|none|may|shall|must|will|only|unless|except|if|or|all|any)\b/u;
+const linesOf = ({ text }: PageRead): readonly string[] =>
+  text
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter((line) => line.length > LINE);
+    .filter((line) => line !== "");
+/** Whether what one page has and another lacks is next to nothing, and nothing by which they may be two editions. */
+function isLittle(lines: readonly string[], others: readonly string[]): boolean {
+  const there = new Set(others);
+  const own = lines.flatMap((line, n) =>
+    there.has(line) ? [] : [{ line, isWithin: n >= EDGE && n < lines.length - EDGE }],
+  );
+  const long = (some: readonly string[]): number => some.reduce((sum, line) => sum + line.length, 0);
+  if (long(own.map(({ line }) => line)) > (1 - COPY) * long(lines)) return false;
+  return !own.some(({ line, isWithin }) => EDITION.test(line) || (isWithin && TELLS.test(line)));
+}
 /** A message's papers as they are filled in, and what they take. */
 export class Message {
   readonly #room: Room;
   readonly #papers = new Map<string, { readonly title: string; readonly pages: Map<string, PageRead> }>();
   #most: { readonly documents: number; readonly text: number };
-  readonly #lines = new Set<string>();
+  readonly #lines: (readonly string[])[] = [];
   #taken = 0;
   constructor(room: Room) {
     this.#room = room;
@@ -465,15 +479,12 @@ export class Message {
     const isPlaced = this.#papers.has(document) || this.#papers.size < this.#most.documents;
     return isPlaced && this.#taken + this.#sizeOf(document, title, pages) <= Math.min(most, this.#most.text);
   }
-  /** Whether as good as all lines of a page stand in it already, by whatever page. One that has another amount, or within the page
-   *  another number, is no copy: two editions may differ in that alone. */
-  repeats(pages: readonly PageRead[]): boolean {
-    const lines = linesOf(pages);
-    const others = lines.filter((line) => !this.#lines.has(line));
-    const long = (some: readonly string[]): number => some.reduce((sum, line) => sum + line.length, 0);
-    if (lines.length === 0 || long(others) > (1 - COPY) * long(lines)) return false;
-    const within = new Set(lines.slice(EDGE, -EDGE));
-    return !others.some((line) => AMOUNT.test(line) || (/\d/.test(line) && within.has(line)));
+  /** Whether a page stands in it already as good as whole, by another page that has as good as nothing besides. What only one of the two
+   *  has counts on both sides, since an edition may differ from the one before by a sentence that it struck. */
+  repeats(page: PageRead): boolean {
+    if (page.text.length < LONG) return false;
+    const lines = linesOf(page);
+    return this.#lines.some((others) => isLittle(lines, others) && isLittle(others, lines));
   }
   /** Puts pages of one document in, all or none. */
   takes(document: string, title: string, pages: readonly PageRead[]): boolean {
@@ -483,7 +494,7 @@ export class Message {
     const size = this.#sizeOf(document, title, pages);
     const paper = held ?? { title, pages: new Map<string, PageRead>() };
     for (const page of added) paper.pages.set(keyOf({ document, place: page.place }), page);
-    for (const line of linesOf(added)) this.#lines.add(line);
+    this.#lines.push(...added.map(linesOf));
     this.#papers.set(document, paper);
     this.#taken += size;
     return true;
@@ -768,13 +779,13 @@ export async function fills(
     const title = titles.get(hit.document) ?? titleOf(null);
     const own = await reader.page(hit);
     if (own === null) continue;
-    if (!message.has(hit) && message.repeats([own])) {
+    if (!message.has(hit) && message.repeats(own)) {
       copies.add(keyOf(hit));
       continue;
     }
     const beside = (await reader.around(hit)).filter(
       (one) =>
-        one === own || !(before.has(keyOf({ document: hit.document, place: one.place })) || message.repeats([one])),
+        one === own || !(before.has(keyOf({ document: hit.document, place: one.place })) || message.repeats(one)),
     );
     const isIn =
       (n < WITH_NEIGHBOURS && message.takes(hit.document, title, beside)) || message.takes(hit.document, title, [own]);

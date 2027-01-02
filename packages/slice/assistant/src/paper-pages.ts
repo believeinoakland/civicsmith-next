@@ -84,9 +84,10 @@ export function paperPages<Within>(
       let isRead = false;
       const whole = (): readonly PageRead[] =>
         units.filter(({ place: { page = -1 } }) => page >= from && page <= to && (isRead || page < last));
-      while (!isRead && isOfUse([...all, ...whole()]) && mayRead(Math.min(AT_ONCE, to - last + 1))) {
-        // One unit more than there are pages shows that the last one is whole.
-        const limit = Math.min(UNITS, Math.max(2, to - last + 1));
+      // One unit more than there are pages shows that the last one is whole.
+      const limitOf = (): number => Math.min(UNITS, Math.max(2, to - last + 1));
+      while (!isRead && isOfUse([...all, ...whole()]) && mayRead(Math.min(AT_ONCE, limitOf()))) {
+        const limit = limitOf();
         const read = await looks.readText({ document, from: at, limit });
         if (!read.ok) break;
         const { items, next } = read.value;
