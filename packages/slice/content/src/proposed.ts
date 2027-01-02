@@ -6,7 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type FreeWords, freeWordsOf, type MadeBy, proposalsTold } from "@civicsmith/kernel-work";
 import type { Piece } from "./pieces.ts";
 import { type ContentState, runIn } from "./state.ts";
-import { PROPOSED } from "./tables.ts";
+import { PIECE, PROPOSED } from "./tables.ts";
 
 /** Each text that `proposeCitable` takes is held to the document it names. */
 export const CITABLE_FREE_WORDS: FreeWords = freeWordsOf<{
@@ -16,6 +16,7 @@ export const CITABLE_FREE_WORDS: FreeWords = freeWordsOf<{
 }>({ document: null, place: null, quote: null });
 
 type Named = Pick<Piece, "document" | "address">;
+type Placed = Pick<Piece, "document" | "canon">;
 
 /** Whether a piece is no more than what runs proposed: the assistant made it, and no member has used it since. */
 export const isProposed = (state: ContentState, { document, address }: Named): boolean =>
@@ -31,9 +32,19 @@ export function keepProposed(state: ContentState, tx: Transaction, { document, a
   );
 }
 
-/** Has a piece be the team's, as a member uses it: what runs proposed it is kept no more. */
-export function takeUp(tx: Transaction, { document, address }: Named): void {
-  runIn(tx, sql`DELETE FROM ${PROPOSED} WHERE document = ${document} AND address = ${address}`);
+/** Whether any piece of a place is no more than that, one of an earlier reading too. */
+export const isPlaceProposed = (state: ContentState, { document, canon }: Placed): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${PROPOSED} o JOIN ${PIECE} p ON p.document = o.document AND p.address = o.address WHERE o.document = ${document} AND p.canon = ${canon} LIMIT 1`,
+  ) !== null;
+
+/** Has a place's pieces be the team's, as a member uses one: what runs proposed them is kept no more. Those of an earlier
+ *  reading too, since whoever cites one by its address asks for its place as it reads now, and cites it all the same. */
+export function takeUp(tx: Transaction, { document, canon }: Placed): void {
+  runIn(
+    tx,
+    sql`DELETE FROM ${PROPOSED} WHERE document = ${document} AND address IN (SELECT address FROM ${PIECE} WHERE document = ${document} AND canon = ${canon})`,
+  );
 }
 
 /** What tells for one answer to a call whether it is told of a piece: of any but one that runs alone proposed, and of

@@ -594,7 +594,7 @@ export const markCitable: Op<
 /** Takes the same from the assistant, on its own, and marks the place as `markCitable` does. A quote is required where
  *  the place has text, and is held to the document's words. A piece it is the first to have made is labeled the
  *  assistant's for good, whoever cites it later, and is a proposal: nothing rests on it until a member's leg cites it,
- *  and until a member marks, cites or attests it, it is listed and found as `contentOfDocument` says. A member who marks
+ *  and until a member marks, cites or attests its place, it is listed and found as `contentOfDocument` says. A member who marks
  *  the same place unaware of it is given that piece, labeled so.
  *  A place in a text kept inside the team, or whose words are of a wider place that is, is refused as `not_a_session`,
  *  since whether some words stand there would tell what does: a member marks it. Admitted to the assistant alone. */

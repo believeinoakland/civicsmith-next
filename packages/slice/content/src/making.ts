@@ -26,7 +26,7 @@ import { named } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { addressOf, keptWith, type Making, makePiece, type PagesRead, type Piece, pieceAt } from "./pieces.ts";
 import { accountFacts, accountParts, asText, held, keyOf, orderOf, parsePlace } from "./places.ts";
-import { isProposed, keepProposed, takeUp } from "./proposed.ts";
+import { isPlaceProposed, isProposed, keepProposed, takeUp } from "./proposed.ts";
 import { rowsAt } from "./registers.ts";
 import { shownPiece } from "./standing.ts";
 import { ContentState } from "./state.ts";
@@ -203,10 +203,18 @@ function asRead(
   return isSame ? { viewer, holder } : null;
 }
 
+/** Whether the use of a piece by a call is to be kept: see `keepUse`. */
+const isUseKept = (state: ContentState, there: Piece | null, place: Pick<Piece, "document" | "canon">, by: Maker) =>
+  by === "member" ? isPlaceProposed(state, place) : there === null || isProposed(state, there);
 /** Keeps what the use of a piece by a call makes of it: one that the assistant makes, or finds still no more than
- *  proposed, its run proposes too; one that a member uses is the team's from then on. */
+ *  proposed, its run proposes too; one that a member uses is the team's from then on, with every other of its place. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-function keepUse({ state, ctx }: Viewer, tx: Transaction, piece: Pick<Piece, "document" | "address">, by: Maker): void {
+function keepUse(
+  { state, ctx }: Viewer,
+  tx: Transaction,
+  piece: Pick<Piece, "document" | "address" | "canon">,
+  by: Maker,
+): void {
   if (by === "assistant") keepProposed(state, tx, piece, ctx);
   else takeUp(tx, piece);
 }
@@ -218,10 +226,11 @@ function made(viewer: Viewer, read: Read, by: Maker): Piece {
   const { making, gathered, readInPart } = read;
   const { document } = making;
   const there = pieceAt(state, document, addressOf(making));
-  const isUse = there === null ? by === "assistant" : isProposed(state, there);
+  const canon = keyOf(making.place);
+  const isUse = isUseKept(state, there, { document, canon }, by);
   const address = state.write(null, (tx) => {
     const address = makePiece(tx, { ...making, readInPart }, gathered, by);
-    if (isUse) keepUse(viewer, tx, { document, address }, by);
+    if (isUse) keepUse(viewer, tx, { document, address, canon }, by);
     return address;
   });
   const piece = pieceAt(state, document, address);
@@ -379,7 +388,8 @@ function cited(viewer: Viewer, holder: Holder, read: Read): Content {
   const found = pieceAt(state, idOf(holder.document), addressOf(read.making));
   const maker = makerOf(ctx);
   if (found !== null) {
-    if (maker !== null && isProposed(state, found)) state.write(null, (tx) => keepUse(viewer, tx, found, maker));
+    if (maker !== null && isUseKept(state, found, found, maker))
+      state.write(null, (tx) => keepUse(viewer, tx, found, maker));
     return contentOf(viewer, found, holder);
   }
   if (maker === null) throw new TypeError("content: a piece is needed that this call makes none of");
