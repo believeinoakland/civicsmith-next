@@ -30,9 +30,14 @@ export const answerCheck = vocabulary<Met>()({
 
 /** How far the papers' own sentences answer, by the pages that were read and never by the whole record. */
 export const answerCheckAnswerSearchedAnswers = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "answers">>>()({
-  all: "Each part of what you asked has a sentence here, by the pages that were read.",
-  some: "A part of what you asked has no sentence here, by the pages that were read.",
-  none: "None of the pages that were read answers this.",
+  all: "The AI found a sentence for each part. It may have missed one.",
+  some: "The AI found no whole answer to a part of what you asked, by the pages that were read.",
+  none: "The AI found no sentence that answers this in the pages that were read.",
+});
+/** By what another sentence is proved to give another thing. That the two are of one thing is only the AI's word, so it isn't said. */
+export const answerCheckAnswerSearchedDifferBy = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "differBy">>>()({
+  amount: "Sentence {number} gives another amount.",
+  day: "Sentence {number} gives another day.",
 });
 /** What such a sentence is, where it may be taken for more. */
 export const answerCheckAnswerSearchedNotesWhy = vocabulary<Codes<At<AnswerCheck.AnswerSearched, "notes.why">>>()({

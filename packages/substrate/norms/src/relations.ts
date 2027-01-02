@@ -228,6 +228,9 @@ export function roleKinds(norms: C.Norms): Readonly<Partial<Record<C.RelationRol
 /** When a relation takes effect or an override ends, an event by the id by which the call knows it. */
 const atKnown = <At extends object>(state: NormsState, ctx: CallContext, at: At): At =>
   "event" in at ? { ...at, event: state.knownAs(ctx, String(at.event)) } : at;
+/** Whether that is an event that was lost to the call, by a row (`isLost` of the state). */
+const isLostAt = (state: NormsState, ctx: Asker, row: Row, at: unknown): boolean =>
+  at !== null && eventAt(json(at)).some((event) => state.isLost(ctx, event, madeAt(row)));
 /** The event that it is, or none. */
 const eventAt = (at: object | null): readonly string[] => (at !== null && "event" in at ? [String(at.event)] : []);
 
@@ -241,7 +244,10 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
     from: { norm: text(row.from_norm) as C.NormId, path: textOrNull(row.from_path) as PortionPath | null },
     to: { norm: text(row.to_norm) as C.NormId, path: textOrNull(row.to_path) as PortionPath | null },
     cites: json(row.cites),
-    effective: row.effective === null ? null : atKnown(state, ctx, json(row.effective)),
+    effective:
+      row.effective === null || isLostAt(state, ctx, row, row.effective)
+        ? null
+        : atKnown(state, ctx, json(row.effective)),
     detail: relationDetailSeen(state, ctx, id, madeAt(row), json(row.detail)),
     grade: { scale: "connection", letter: "B" },
     proposal: proposalSeen(state, ctx, row),
@@ -262,7 +268,7 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
     state.normRow(ctx, row.from_norm) !== null &&
     state.normRow(ctx, row.to_norm) !== null &&
     state.seesPassage(ctx, json(row.cites), madeAt(row)) &&
-    (effective?.event === undefined || state.seesEvent(ctx, effective.event, madeAt(row)))
+    (effective?.event === undefined || state.tellsBy(ctx, effective.event, madeAt(row)))
   );
 }
 
@@ -517,7 +523,9 @@ export function overrideFrom(state: NormsState, ctx: CallContext, row: Row): C.O
     id: id as C.FactId,
     by: { norm: text(row.by_norm) as C.NormId, path: text(row.by_path) as PortionPath },
     target: { norm: text(row.target_norm) as C.NormId, path: text(row.target_path) as PortionPath },
-    until: atKnown(state, ctx, json<C.Override["until"]>(row.until)),
+    until: isLostAt(state, ctx, row, row.until)
+      ? { withdrawn: true }
+      : atKnown(state, ctx, json<C.Override["until"]>(row.until)),
     cites: json(row.cites),
     author: text(row.author) as C.Override["author"],
     at: text(row.at) as C.Override["at"],

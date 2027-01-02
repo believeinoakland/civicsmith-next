@@ -174,7 +174,10 @@ export type SuggestedWhy = "composed" | "in_confidence" | "varied_spent";
  *    the check held back. `isOpenUntold`: a part has no whole answer, and the AI didn't say in the question's words which.
  *  - `differ`: sets of places, among the sentences, of those that give one thing differently: at least two of a set can't both be
  *    right, and nobody says which two. Alone in its set, or with none but its own words in another paper, a sentence gives it in two
- *    ways itself. `notes`: of a sentence that
+ *    ways itself. That they differ is the AI's word. `differBy`: for each set, in the same order, by what the program proves that there
+ *    are two things: each of its sentences gives another amount of money, or another day, than at least one other, and one alone gives
+ *    two itself. It is no proof that only one can be right. `null`, or a list that is missing as in an answer of an older release: that
+ *    isn't proved, and whoever shows it says whose word it is. `notes`: of a sentence that
  *    may be taken for more than it is, that it asks something, that it is a row of a table, or that what stands around it in its
  *    paper may turn it (`around`). `with_next`: it stands with what comes next in its paper, since that may turn it; `ends` is
  *    where among its words the sentence that was named ends, and whoever shows it shows both, each for what it is. `next_shown`:
@@ -210,6 +213,7 @@ export type AnswerSearched = {
   readonly answers: "all" | "some" | "none" | null;
   readonly notAnswered: readonly string[];
   readonly differ: readonly (readonly number[])[];
+  readonly differBy?: readonly ("amount" | "day" | null)[];
   readonly with?: readonly { readonly at: number; readonly needs: readonly number[] }[];
   readonly first?: readonly number[];
   readonly isOpenUntold?: boolean;

@@ -27,10 +27,15 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.around-it": { en: "Read around it" },
   // Above a sentence that another one speaks of.
   "screen.assistant.sentence-place": { en: "Sentence {number}" },
-  "screen.assistant.papers-differ": { en: "Sentence {number} here gives this differently." },
-  // Behind it stand their places.
-  "screen.assistant.some-differ": { en: "At least one of these sentences here gives this differently:" },
-  "screen.assistant.paper-differs": { en: "This gives one thing in two ways." },
+  // What the program doesn't prove by amounts or days is told as the AI's word.
+  "screen.assistant.papers-differ": { en: "The AI says that sentence {number} gives this differently." },
+  // Behind it stand their places, as behind the two after it.
+  "screen.assistant.some-differ": { en: "The AI says that at least one of these sentences gives this differently:" },
+  "screen.assistant.some-differ-amount": { en: "At least one of these sentences gives another amount:" },
+  "screen.assistant.some-differ-day": { en: "At least one of these sentences gives another day:" },
+  "screen.assistant.paper-differs": { en: "The AI says that this gives one thing in two ways. Look at it." },
+  "screen.assistant.paper-differs-amount": { en: "This gives two different amounts." },
+  "screen.assistant.paper-differs-day": { en: "This gives two different days." },
   // Between a sentence and those without which it would be taken for something else; and in their place where they stand beneath
   // another one.
   "screen.assistant.read-with": { en: "Read this with it:" },
@@ -46,9 +51,9 @@ export const ASSISTANT_SCREEN_WORDS = {
   "screen.assistant.no-page-read": {
     en: "No page was read for this, so nothing here answers it. That doesn't show that there is nothing.",
   },
-  "screen.assistant.nothing-found-for": { en: "Not answered here, or not wholly:" },
+  "screen.assistant.nothing-found-for": { en: "The AI found no whole answer to this:" },
   "screen.assistant.part-untold": {
-    en: "A part of what you asked isn't answered here, or not wholly. The AI didn't say in your words which part.",
+    en: "The AI found no whole answer to a part of what you asked, and didn't say in your words which part.",
   },
   "screen.assistant.ask-to-write": {
     en: "If you wanted something written, ask again and begin with what to do, such as “Write” or “Summarize”.",

@@ -55,8 +55,9 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 /** The days a bound or an event may fall on, both included, each `null` where the band is open there. */
 type Days = { readonly earliest: string | null; readonly latest: string | null };
 
-/** A bound read as days: its band, not stated, or an event with no date the call may read. */
-type Read = { readonly days: Days } | { readonly unstated: true } | { readonly undated: EventId };
+/** A bound read as days: its band, not stated, or an event with no date the call may read, `null` for one that was lost to
+ *  it (`isLost`). */
+type Read = { readonly days: Days } | { readonly unstated: true } | { readonly undated: EventId | null };
 
 /** The days an event's when covers, or `null` where it has none the call may read. */
 function eventDays(state: NormsState, ctx: Asker, event: string): Days | null {
@@ -68,6 +69,7 @@ function eventDays(state: NormsState, ctx: Asker, event: string): Days | null {
  *  what only such a document states isn't stated. */
 function readBound(state: NormsState, ctx: Asker, row: Row, name: "start" | "end", asked: Asked): Read {
   const bound: BoundHeld = boundSeen(state, ctx, json<PeriodHeld>(row.period)[name], madeAt(row));
+  if ("withdrawn" in bound) return { undated: null };
   if (!bound.stated || ("cites" in bound && isLeftOut(asked, bound.cites.document))) return { unstated: true };
   if ("event" in bound) {
     const days = isLeftOut(asked, bound.event) ? null : eventDays(state, ctx, bound.event);
@@ -85,6 +87,16 @@ const decided = (
   reason: C.InForceReason,
   version: string | null,
 ): C.InForceAnswer => ({ answer, reason, version: version as C.NormId | null });
+
+/** That an event behind a version has no date the call may read; of one that was lost to it, that the version doesn't
+ *  decide, and no more: by "not stated" a policy is read as one that stands still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const byUndated = (state: NormsState, ctx: CallContext, row: Row, event: EventId | null): C.InForceAnswer =>
+  decided(
+    "undetermined",
+    event === null ? { noVersionDecides: [text(row.id) as C.NormId] } : { eventUndated: state.knownAs(ctx, event) },
+    null,
+  );
 
 /** Whether the fact stands. */
 const notWithdrawn = (state: NormsState, id: unknown) =>
@@ -106,7 +118,7 @@ type RelationEnd =
       readonly first: string | null;
       readonly last: string | null;
     }
-  | { readonly id: string; readonly by: string; readonly moves: boolean; readonly undated: EventId };
+  | { readonly id: string; readonly by: string; readonly moves: boolean; readonly undated: EventId | null };
 
 /** Whether a relation is of a kind that moves a law to another place and ends nothing. */
 function isMove(state: NormsState, row: Row): boolean {
@@ -144,6 +156,10 @@ function relationEnds(
       const last = addDays(effective.date, -1);
       out.push({ ...did, first: last, last });
     } else if (effective?.event !== undefined) {
+      if (!state.seesEvent(ctx, effective.event, madeAt(row))) {
+        out.push({ id, by, moves: did.moves, undated: null });
+        continue;
+      }
       const days = isLeftOut(asked, effective.event) ? null : eventDays(state, ctx, effective.event);
       if (days === null || (days.earliest === null && days.latest === null))
         out.push({ id, by, moves: did.moves, undated: effective.event });
@@ -261,20 +277,16 @@ export const endOn: typeof C.endOn = (norms, ctx, { norm, path, date, asRule = f
   const all = [...ending.relations, ...ending.doubts];
   /** Whether one may have come: one whose event counts for nothing on any day, and one that nothing dates on none. */
   const mayHaveCome = (one: RelationEnd): boolean =>
-    "undated" in one ? uncounted.has(one.undated) : isPast(one, date);
+    "undated" in one ? one.undated !== null && uncounted.has(one.undated) : isPast(one, date);
   const moved = all.find((one) => one.moves && mayHaveCome(one));
   if (moved !== undefined) return accept(decided("undetermined", { movedBy: moved.id as C.FactId }, null));
   const isStatedPast =
     "undated" in stated
-      ? uncounted.has(stated.undated)
+      ? stated.undated !== null && uncounted.has(stated.undated)
       : "days" in stated && (stated.days.earliest === null || date > stated.days.earliest);
   if (isStatedPast || all.some(mayHaveCome)) return accept(decided("undetermined", { boundNotStated: "end" }, null));
   const undated = [stated, ...all].find((one) => "undated" in one);
-  return accept(
-    undated !== undefined && "undated" in undated
-      ? decided("undetermined", { eventUndated: state.knownAs(ctx, undated.undated) }, null)
-      : null,
-  );
+  return accept(undated !== undefined && "undated" in undated ? byUndated(state, ctx, row, undated.undated) : null);
 };
 
 /** Whether the end of the version, the whole of it, has come by the date, with no sight; `false` where its text is not
@@ -398,7 +410,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   // Then each bound needed to decide must be read: the start from the period, or, where it states none, from the two
   // captures the version rests on.
   let answer: C.InForceAnswer | null = null;
-  if ("undated" in start) answer = decided("undetermined", { eventUndated: state.knownAs(ctx, start.undated) }, null);
+  if ("undated" in start) answer = byUndated(state, ctx, row, start.undated);
   else if ("unstated" in start && captures === null)
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   else if ("days" in start && (start.days.latest === null || date < start.days.latest))
@@ -407,9 +419,8 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
     answer = decided("undetermined", { boundNotStated: "start" }, null);
   const undatedEnd = ending.relations.find((one) => "undated" in one);
   if (answer === null && undatedEnd !== undefined && "undated" in undatedEnd)
-    answer = decided("undetermined", { eventUndated: state.knownAs(ctx, undatedEnd.undated) }, null);
-  if (answer === null && "undated" in end)
-    answer = decided("undetermined", { eventUndated: state.knownAs(ctx, end.undated) }, null);
+    answer = byUndated(state, ctx, row, undatedEnd.undated);
+  if (answer === null && "undated" in end) answer = byUndated(state, ctx, row, end.undated);
   const movedBy = (all: readonly RelationEnd[]) => all.find((one) => "first" in one && one.moves && isPast(one, date));
   const [moved, partMoved] = [movedBy(ending.relations), movedBy(ending.doubts)];
   if (answer === null && moved !== undefined) answer = decided("undetermined", { movedBy: moved.id as C.FactId }, null);
@@ -446,7 +457,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, asked: Asked, 
   if (changed !== undefined) return decided("undetermined", { partChanged: changed.id as C.FactId }, null);
   const undatedChange = ending.doubts.find((one) => "undated" in one);
   return undatedChange !== undefined && "undated" in undatedChange
-    ? decided("undetermined", { eventUndated: state.knownAs(ctx, undatedChange.undated) }, null)
+    ? byUndated(state, ctx, row, undatedChange.undated)
     : answer;
 }
 
@@ -756,14 +767,21 @@ const byPortion = (row: Row): Asked => ({ path: text(row.by_path) as PortionPath
 
 /** The standing overrides that reach what is asked of a version, or may, that the call may see, by a norm it may see, the
  *  first recorded first, but any that counts for nothing by its own id: each with the overriding norm, the event that ends
- *  it (`null` where a later revision does), and whether it surely reaches all that is asked. */
+ *  it (`null` where a later revision does, or one that was lost to the call, told by `isLost`), and whether it surely
+ *  reaches all that is asked. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function overridesSeen(
   state: NormsState,
   ctx: CallContext,
   norm: Row,
   asked: Asked,
-): readonly { readonly row: Row; readonly by: Row; readonly event: EventId | null; readonly isAll: boolean }[] {
+): readonly {
+  readonly row: Row;
+  readonly by: Row;
+  readonly event: EventId | null;
+  readonly isLost: boolean;
+  readonly isAll: boolean;
+}[] {
   if (asked.path === null && asked.asRule !== true) return [];
   const rows = state.rows(sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${text(norm.id)} ORDER BY write_order`);
   return reaching(norm, rows, "target_path", asked).flatMap(({ row, reach }) => {
@@ -771,7 +789,8 @@ function overridesSeen(
     if (isLeftOut(asked, text(row.id))) return [];
     const by = state.normRow(ctx, row.by_norm);
     const event = json<{ event?: EventId }>(row.until).event ?? null;
-    return by === null ? [] : [{ row, by, event, isAll: reach !== "part" }];
+    const isLost = event !== null && state.isLost(ctx, event, madeAt(row));
+    return by === null ? [] : [{ row, by, event: isLost ? null : event, isLost, isAll: reach !== "part" }];
   });
 }
 
@@ -786,7 +805,7 @@ function* overridesOn(
   asked: Asked,
   date: string,
 ): Iterable<Omit<C.OverrideHeld, "override"> & { readonly row: Row }> {
-  for (const { row, by, event, isAll } of overridesSeen(state, ctx, norm, asked)) {
+  for (const { row, by, event, isLost, isAll } of overridesSeen(state, ctx, norm, asked)) {
     const isUntold = isLeftOut(asked, text(by.id));
     const { answer, reason } = boundedAt(state, ctx, by, { ...byPortion(row), ...alike(asked) }, date);
     const isExcluded = "excludedBy" in reason && (reason.boundBy !== null || !isAtEvent(by, reason.excludedBy));
@@ -794,7 +813,9 @@ function* overridesOn(
     const own = isOpen ? "undetermined" : answer;
     const ends: C.OverrideHeld["ends"] =
       event === null
-        ? revisionsOf(state, ctx, by, asked, date).map((one) => (isUntold ? { ...one, ended: "undetermined" } : one))
+        ? isLost
+          ? [{ by: text(by.id) as C.NormId, ended: "undetermined" }]
+          : revisionsOf(state, ctx, by, asked, date).map((one) => (isUntold ? { ...one, ended: "undetermined" } : one))
         : [
             {
               by: state.knownAs(ctx, event),
@@ -827,9 +848,11 @@ function undoingsOf(
     ...[...ends, ...doubts].flatMap((one) =>
       "first" in one && !one.moves ? endTakenBack(state, ctx, norm, one, WHOLE, taking) : [],
     ),
-    ...overridesSeen(state, ctx, norm, asked).flatMap(({ by, event }) =>
+    ...overridesSeen(state, ctx, norm, asked).flatMap(({ by, event, isLost }) =>
       event === null
-        ? revisionRows(state, ctx, by, WHOLE).flatMap((one) => enactmentTakenBack(state, ctx, one, taking))
+        ? (isLost ? [] : revisionRows(state, ctx, by, WHOLE)).flatMap((one) =>
+            enactmentTakenBack(state, ctx, one, taking),
+          )
         : ofEvents(state, ctx, [event], taking),
     ),
   ];
@@ -954,10 +977,10 @@ function amongVersions(answers: readonly VersionAnswer[], asked: string | null =
 /** The days on which an override that reaches what is asked of a version may begin or cease to displace it: those of the overriding
  *  portion's own bounds, and both days between which what ends it comes. */
 const overrideTurns = (state: NormsState, ctx: CallContext, norm: Row, asked: Asked): readonly string[] =>
-  overridesSeen(state, ctx, norm, asked).flatMap(({ row, by, event }) => {
+  overridesSeen(state, ctx, norm, asked).flatMap(({ row, by, event, isLost }) => {
     const ends =
       event === null
-        ? revisionRows(state, ctx, by, asked).map((one) => startDays(state, ctx, one, asked))
+        ? (isLost ? [] : revisionRows(state, ctx, by, asked)).map((one) => startDays(state, ctx, one, asked))
         : [eventDays(state, ctx, event)];
     return [
       ...turns(state, ctx, by, byPortion(row)),

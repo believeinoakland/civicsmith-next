@@ -240,11 +240,15 @@ function keeps(
   return wrote.ok ? "searched" : "halted";
 }
 /** The pages that a first search left, and those that it read, for a second look. */
-const leftBy = ({ isWhole, found, papers }: Extract<Searched, { readonly ok: true }>): Left | null =>
+const leftBy = ({ isWhole, found, papers, ends }: Extract<Searched, { readonly ok: true }>): Left | null =>
   isWhole
     ? null
     : {
-        unread: found.flatMap(({ document, place, title, isRead }) => (isRead ? [] : [{ document, place, title }])),
+        unread: found.flatMap(({ document, place, title, isRead, isCopy }) =>
+          isRead || isCopy ? [] : [{ document, place, title }],
+        ),
+        ends,
+        copies: found.flatMap(({ document, place, isCopy }) => (isCopy ? [{ document, place }] : [])),
         read: papers.flatMap(({ document, pages }) => pages.map(({ place }) => keyOf({ document, place }))),
       };
 /** Whether the run may look at anything more. Without that no AI is asked for words that nobody could search by. */
@@ -303,6 +307,8 @@ async function looksFurther(
       former,
       had,
       answered,
+      // What `by` tells counts the looks of the first search as still to come.
+      () => leftOf(state, run),
     );
   } catch (error) {
     if (error instanceof Moved) return "halted";
@@ -401,7 +407,7 @@ export async function prepares(
           const { looks, pages } = by.left();
           return looks > 0 && pages > 0;
         };
-        const others = { words: kept?.words ?? [], mayLook };
+        const others = { words: kept?.words ?? [], mayLook, left: () => leftOf(state, run) };
         searched = await searchedFor(question, withinOf(run), by, room, before, others);
       }
     } catch (error) {
@@ -535,7 +541,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
   };
   const judges: Judges = (sentences) => checked(sentences).why;
   const papers = [...(kept.first?.papers ?? []), ...kept.papers];
-  const { sentences, notes, placesOf, standing, isAll } = asShown(came.sentences, papers, judges);
+  const { sentences, notes, differing, standing, isAll } = asShown(came.sentences, papers, judges);
   const isAnswered = isAll && (came.answers === "all" || came.answers === "some");
   // What was named at first alone tells nothing of the contract that the answer is on.
   const answering = came.sentences.filter((_, at) => !came.namedAtFirst.includes(at));
@@ -557,8 +563,7 @@ function resultOf(state: State, ctx: CallContext, run: AtWork, kept: Exchange, b
       answers: isAll ? came.answers : null,
       notAnswered: came.notAnswered,
       isOpenUntold: came.isOpenUntold,
-      // One that is left of two that differ would tell of the other.
-      differ: isAll ? came.differ.map((set) => set.flatMap(placesOf)) : [],
+      ...differing(came),
       ...standing(came),
       notes,
       counted: isAll ? came.counted : null,

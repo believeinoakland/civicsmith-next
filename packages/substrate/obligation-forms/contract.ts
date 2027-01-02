@@ -93,8 +93,12 @@ export type OccurrenceTrigger = {
  *  One by which the duty's rule wasn't met leaves the duty as without it, whatever makes it stale. These, the stalings, are
  *  for the package that asks, and are shown to nobody: such an id may name what the call can't see. `withdrawn`, absent
  *  where there are none: the events of which what the call saw was withdrawn (`eventWithdrawn` of `substrate/time`), and by
- *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. Only an
- *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. */
+ *  which it says no more that the rule was met, each by the id that the call knew; of a withdrawn portion it has none. An
+ *  occurrence leaves out each that another was joined into since, as the call reads that other by its id, and would be told that
+ *  one was withdrawn. Only an
+ *  accepted calculation the call may see whole is answered; one with any input out of view is answered as absent. But one
+ *  that is so only since it counts a table with such an event as a row, which another was joined into since, is told to the
+ *  package that asks (`withheld`), so that no duty is overdue for that, and is shown to nobody: no occurrence has it. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export type MeasuredEvidence = {
   readonly calculation: Id<string>;
@@ -108,6 +112,7 @@ export type MeasuredEvidence = {
     readonly meets?: true | null;
   }[];
   readonly withdrawn?: readonly EventId[];
+  readonly withheld?: true;
 };
 
 // ---- what an obligation holds ----
@@ -398,7 +403,9 @@ export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITIO
  *  (`substrate/time`'s `eventWithdrawn`) of an event that it was matched to, that dates a payment of it, by which its
  *  law, or what stood in that law's place, was in force or not, or that a calculation made for it goes by, which would
  *  else say that it was enough. So no duty is called late since something behind it was
- *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that. */
+ *  withdrawn, until a member puts right what it goes by; but where a paper stands that says so, to whoever sees that.
+ *  And an occurrence of a prohibition, of which nothing shows whether it was kept (`kept_untold`): that is said after the
+ *  condition, and whatever its day, its match or a calculation says. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | ConditionUndetermined
@@ -414,7 +421,8 @@ export type UndeterminedReason =
   | "paid_amount_not_found"
   | "order_unsettled"
   | "source_unread"
-  | "measure_not_judged";
+  | "measure_not_judged"
+  | "kept_untold";
 
 /** An occurrence's due date as derived on the read, by `substrate/calendar`'s `dueDate`: the due date with its basis kind,
  *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
@@ -575,7 +583,9 @@ export type Derivation = {
  *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Of an obligation
  *  since withdrawn, nothing falls overdue after that: what was still to come stands as it did when it was withdrawn, by its
  *  due date and its source both, though a match may still say that it was met. Each call is
- *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  answered by what it may see of the source. What a prohibition forbids is owed by nobody, so an occurrence of one is never
+ *  pending, met, met late or overdue: it tells what set it off, and reads `undetermined` (`kept_untold`), or `discharged`
+ *  as any does. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence
@@ -595,7 +605,7 @@ export type Occurrence = {
   readonly met: AsJson<DateTime> | null;
   readonly match: Match | null;
   readonly matchTakenBack?: MatchTakenBack;
-  readonly evidence: readonly ({ readonly source: string } & Omit<MeasuredEvidence, "stalings">)[];
+  readonly evidence: readonly ({ readonly source: string } & Omit<MeasuredEvidence, "stalings" | "withheld">)[];
   readonly derivation: Derivation;
   readonly transitions: readonly Transition[];
 };

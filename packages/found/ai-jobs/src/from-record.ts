@@ -8,9 +8,10 @@ import type { AnswerFromRecord, AnswerSentence, Came, FormerQuestion, Handed, Ma
 import { hasTwo, isSameInFigures } from "./amounts.ts";
 import { asksHowLong } from "./asks-how-long.ts";
 import { daysIn, hasUnreadDay } from "./days.ts";
+import { differBy } from "./differ-by.ts";
 import { Findings } from "./found.ts";
 import { around, beyond, lengthOf } from "./laid.ts";
-import { compared, numbersOfMatters } from "./matter-numbers.ts";
+import { areOfOne } from "./matter-numbers.ts";
 import { namedIn, putInPlace, type Said, SHAPE, saidOf } from "./named-lines.ts";
 import { type Line, laidPages } from "./pages.ts";
 import { answersOf, besideOf, inOneList } from "./parts.ts";
@@ -18,7 +19,7 @@ import { answersOf, besideOf, inOneList } from "./parts.ts";
 /** Another with any change of these words or of a check. Of the rules that it is asked under too, where their holder changes which
  *  ones those are. */
 // It is made another too whenever a rule of `exchangeTold` of `fleet/agent` changes: that is in no other version.
-const VERSION = "5";
+const VERSION = "6";
 
 const askedOf = (question: string, former: string): string => `A member asks of the team's papers:
 ${question}
@@ -63,7 +64,8 @@ const ANSWER = "answer";
 const ELEMENTS: readonly Element[] = [{ id: ANSWER, words: "", form: `{${FIELDS.join(", ")}}`, shape: SHAPE }];
 
 /** What code proves of an answer: of its lines and the parts that they answer, and of those that it says differ. Each touches all
- *  of it. */
+ *  of it. That one line gives a thing in two ways doesn't go back where no two amounts or days are found in it: that proves nothing
+ *  against it. */
 // canon:24z7dk — Only what the program can prove wrong and can't put right goes back to an AI
 function wrongIn(
   said: Said,
@@ -74,14 +76,7 @@ function wrongIn(
       .filter((at) => !lines.has(at))
       .slice(0, 1)
       .map((words) => ({ code: "source_unknown", words }));
-  // Told once: the same answer given again can't stand either, and isn't asked for a third time.
-  const clash = (at: string): Finding => ({
-    ...{ code: "contradicts_itself", at: [at], isFirm: true, isOnce: true },
-    says: `You named ${at} alone in a group of "differ", and it gives neither two amounts nor two days.`,
-  });
   const lacks = (says: string): Finding => ({ code: "left_out", says });
-  const alone = said.differ.flatMap(([only = "", ...others]) => (others.length === 0 ? [only] : []));
-  const isOne = alone.find((at) => !hasTwo(lines.get(at)?.line ?? "") && lines.has(at));
   return {
     far: [
       ...unknown([...namedIn(said), ...said.with.flatMap(({ needs }) => needs)]),
@@ -93,13 +88,12 @@ function wrongIn(
         ? [lacks('You gave an entry in "parts" with "whole" as true, and named no line for it.')]
         : []),
     ],
-    differ: [...unknown(said.differ.flat()), ...(isOne === undefined ? [] : [clash(isOne)])],
+    differ: unknown(said.differ.flat()),
   };
 }
 
 /** Words by which a question asks for more than the pages that were read can settle. */
 const MAY_BE_MORE = /\b(?:which|every(?:one|body|thing)?|all|ever|latest|last|most recent)\b/i;
-const plain = (numbers: readonly string[]): readonly string[] => numbers.map(compared);
 
 /** The days between two days, where the sentences have exactly these two, and none of them stands under the number of a contract or
  *  case that another lacks. */
@@ -111,20 +105,7 @@ function countedOf(
   ].sort();
   if (from === undefined || to === undefined || others.length > 0) return null;
   if (sentences.some(({ line }) => hasUnreadDay(line))) return null;
-  const numbers = sentences.map(({ line, title }) => ({
-    own: plain(numbersOfMatters(line)),
-    under: plain([line, title].flatMap(numbersOfMatters)),
-  }));
-  const isOfOne = numbers.every((one) =>
-    numbers.every(
-      (other) =>
-        one.own.every((number) => other.under.includes(number)) &&
-        (one.under.length === 0 ||
-          other.under.length === 0 ||
-          one.under.some((number) => other.under.includes(number))),
-    ),
-  );
-  return isOfOne ? { from, to, days: (Date.parse(to) - Date.parse(from)) / 86_400_000 } : null;
+  return areOfOne(sentences) ? { from, to, days: (Date.parse(to) - Date.parse(from)) / 86_400_000 } : null;
 }
 /** The groups of sentences that differ, each once, and none that stands whole in a longer one; but of one sentence that differs from
  *  itself that is told, whatever else it differs from. */
@@ -219,31 +200,43 @@ function byWords({ sentences, parts, with: needed, differ }: AnswerFromRecord): 
     differ: differ.map(at),
   };
 }
-/** What a whole second answer takes along of the first, beside the lines that it names itself: of a group that differed those that it
- *  names again, where that is more than one; and the heading of a line that it names, on that line's page, unless it names one for it there itself. */
+/** What a whole second answer takes along of the first, beside the lines that it names itself. Of a group that differed of which it names
+ *  a line, all the others, each in that line's part and with what it needed: a clash that was found stays told. Only one that the second
+ *  puts beneath a line that answers doesn't come back, since that is where a line goes that another changed. Of a line that it names
+ *  itself the heading on that line's page, unless it names one for it there itself. */
 function takenAlong(first: ByWords, second: ByWords, all: Sentences): ByWords {
   const answers = new Set(second.parts.flatMap(({ lines }) => lines));
+  const beneath = new Set(second.with.flatMap(({ needs }) => needs));
+  const differed = first.differ
+    .filter((group) => group.some((line) => answers.has(line)))
+    .map((group) => ({ group, left: group.filter((line) => answers.has(line) || !beneath.has(line)) }))
+    // One that is left alone of several differs from none.
+    .filter(({ group, left }) => group.length === 1 || left.length > 1)
+    .map(({ left }) => left);
+  const parts = [...second.parts];
+  for (const group of differed) {
+    const to = parts.findIndex(({ lines }) => group.some((line) => answers.has(line) && lines.includes(line)));
+    const part = parts[to];
+    if (part !== undefined) parts[to] = { ...part, lines: [...new Set([...part.lines, ...group])] };
+  }
   const isOnOnePage = (one: string, other: string): boolean => {
     const [a, b] = [all.get(one), all.get(other)];
     return a !== undefined && a.paper === b?.paper && a.address === b.address;
   };
+  const needsOf = (line: string, needed: ByWords["with"]): readonly string[] =>
+    needed.flatMap(({ lines, needs }) => (lines.includes(line) ? needs : []));
   const headingsOf = (line: string, needed: ByWords["with"]): readonly string[] =>
-    needed
-      .flatMap(({ lines, needs }) => (lines.includes(line) ? needs : []))
-      .filter((need) => isHeadingAlone(need) && isOnOnePage(line, need));
-  const kept = [...answers].flatMap((line) => {
-    const needs = headingsOf(line, second.with).length > 0 ? [] : headingsOf(line, first.with);
+    needsOf(line, needed).filter((need) => isHeadingAlone(need) && isOnOnePage(line, need));
+  const kept = [...new Set(parts.flatMap(({ lines }) => lines))].flatMap((line) => {
+    const isOwn = answers.has(line);
+    const needs = !isOwn
+      ? needsOf(line, first.with)
+      : headingsOf(line, second.with).length > 0
+        ? []
+        : headingsOf(line, first.with);
     return needs.length === 0 ? [] : [{ lines: [line], needs }];
   });
-  const differed = first.differ.flatMap((group) => {
-    const again = group.filter((line) => answers.has(line));
-    return again.length === group.length || again.length > 1 ? [again] : [];
-  });
-  return {
-    parts: second.parts,
-    with: [...second.with, ...kept],
-    differ: [...differed, ...second.differ],
-  };
+  return { parts, with: [...second.with, ...kept], differ: [...differed, ...second.differ] };
 }
 
 export function answerFromRecord(
@@ -356,7 +349,10 @@ export function answerFromRecord(
       // A group with a fault of its own takes none of the others with it.
       differ: said.differ
         .filter((group) => wrongIn({ ...said, differ: [group] }, lines).differ.length === 0)
-        .map(wordsAt),
+        .map((group) => ({ isAlone: group.length === 1, words: wordsAt(group) }))
+        // Two that say the same word for word are one sentence, which doesn't differ from itself unless it is seen to give two things.
+        .filter(({ isAlone, words }) => isAlone || words.length > 1 || hasTwo(words[0] ?? ""))
+        .map(({ words }) => words),
     };
     const first = earlier === null ? null : byWords(earlier);
     const both: ByWords =
@@ -377,9 +373,12 @@ export function answerFromRecord(
     const sentences = [...of, ...atFirst].flatMap((one) => all.get(one) ?? []);
     const placesOf = (some: readonly string[]): readonly number[] =>
       [...new Set(some.map((one) => of.indexOf(one)))].filter((at) => at >= 0).sort((a, b) => a - b);
-    // Two that say the same word for word are one sentence, which doesn't differ from itself.
-    const isClash = (group: readonly string[]): boolean => group.length > 1 || hasTwo(group[0] ?? "");
-    const differ = groupsOf(both.differ.filter(isClash).flatMap(provenOf)).map(placesOf);
+    const differ = groupsOf(both.differ.flatMap(provenOf)).map(placesOf);
+    const titled = ({ paper, text, copies }: AnswerSentence) => ({
+      text,
+      titles: [paper, ...copies.map((one) => one.paper)].map((id) => byId.get(id)?.title ?? ""),
+      needs: both.with.flatMap((one) => (one.lines.includes(inLine(text)) ? one.needs : [])),
+    });
     const open = both.parts.filter(({ isWhole }) => !isWhole);
     const answers = !isSettled ? null : open.length === 0 ? "all" : answering.length === 0 ? "none" : "some";
     // By the words told, this count alone leaves no part open; an AI may take it for what is missing all the same. Nothing surely tells
@@ -388,6 +387,7 @@ export function answerFromRecord(
       (answers === "all" || answers === "some") && flaws.length === 0 && differ.length === 0 && asksHowLong(question);
     return {
       ...{ answers, sentences, differ },
+      differBy: differ.map((places) => differBy(places.flatMap((at) => sentences[at] ?? []).map(titled))),
       parts: both.parts.map((one) => ({ ...one, lines: placesOf(one.lines) })),
       with: both.with.flatMap(({ lines: some, needs }) => {
         const [own, theirs] = [placesOf(some), placesOf(needs.filter((need) => !some.includes(need)))];

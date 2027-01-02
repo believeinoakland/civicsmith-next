@@ -26,7 +26,7 @@ export function seenOnce(state: BindingState, ctx: CallContext): Sees {
   return {
     document,
     event: (id, at) =>
-      state.seesEvent(ctx, id, at) ||
+      state.tellsBy(ctx, id, at) ||
       knownBy(time, ctx, id as Id<string>, at).some((documents) => documents.every(document)),
   };
 }

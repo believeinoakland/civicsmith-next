@@ -38,7 +38,8 @@ const isOnOnePage = (one: At, other: At): boolean => one.paper === other.paper &
  *  paper and not in another, so each place is judged by itself: those of a sentence of which the same is to be said stand with it as
  *  one, and the others as another beside it. `placesOf` gives those of a sentence that was named, and `isAll` says that each has one.
  *  `standing` gives how sentences stand to each other, by their places: what is to be read `with` one that answers, and those named
- *  at `first` alone. One of these that may take back what another says is no such, and is read with that one. */
+ *  at `first` alone. One of these that may take back what another says is no such, and is read with that one. `differing` gives those
+ *  that differ. */
 // canon:ej0xnp — The assistant answers only from what the team holds
 export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, judges: Judges) {
   const all = named.flatMap(({ copies, ...one }, of) => [one, ...copies].map((place) => ({ ...place, of })));
@@ -107,6 +108,20 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     }
     return { with: [...beneath].map(([at, needs]) => ({ at, needs: [...needs] })), first: [...first] };
   }
+  /** The sets that differ of which each sentence is shown, with by what each is proved to. One that is left of two would tell of the
+   *  other. */
+  function differing({
+    differ,
+    differBy,
+  }: Pick<AnswerFromRecord, "differ"> & Partial<Pick<AnswerFromRecord, "differBy">>): Required<
+    Pick<AnswerSearched, "differ" | "differBy">
+  > {
+    const whole = differ.flatMap((set, n) => {
+      const places = set.map(placesOf);
+      return places.every((of) => of.length > 0) ? [{ set: places.flat(), by: differBy?.[n] ?? null }] : [];
+    });
+    return { differ: whole.map(({ set }) => set), differBy: whole.map(({ by }) => by) };
+  }
   return {
     sentences: sentences.map((one, at) =>
       quoting(one.places, nextAt(one, at) === null ? (one.both ?? one.text) : one.text),
@@ -114,6 +129,7 @@ export function asShown(named: AnswerFromRecord["sentences"], papers: Papers, ju
     notes,
     placesOf,
     standing,
+    differing,
     isAll: named.every((_, of) => sentences.some((one) => one.of === of)),
   };
 }

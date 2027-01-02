@@ -11,6 +11,7 @@ import {
   type Event,
   eventIdsSeen,
   eventKnownAs,
+  eventLost,
   eventOf,
   eventWithdrawn,
   knownBy,
@@ -76,11 +77,24 @@ export function wasSeen(state: ObligationsState, ctx: CallContext, event: string
   return one !== undefined && (one.since === null || isSince(made, one.since));
 }
 
-/** A match as answered: with the id that its event stands under, and no other's; or, of one of which the call sees only what
- *  was withdrawn, with the id that it had then, since only who still sees it can have joined it to another. */
+/** Whether a match is of an event of which all that the call saw had been withdrawn as another, which it reads, was joined
+ *  into it: it keeps the duty from being called late as before, and no day is read by its event's id, which is that
+ *  other's since. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function asStands(state: ObligationsState, ctx: CallContext, match: Match): Match {
+export const isLost = (
+  state: ObligationsState,
+  ctx: CallContext,
+  { event, at }: Pick<Match, "event"> & { readonly at?: string },
+): boolean => event !== null && eventLost(state.time, ctx, event, (at ?? null) as Instant | null) === "withdrawn";
+
+/** A match as answered: with the id that its event stands under, and no other's; or, of one of which the call sees only what
+ *  was withdrawn, with the id that it had then, since only who still sees it can have joined it to another. None of one
+ *  that is lost (`isLost`), since its event's id would name the other. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function asStands(state: ObligationsState, ctx: CallContext, match: Match): Match | null {
   if (match.event === null) return match;
+  if (isLost(state, ctx, match)) return null;
   const [withdrawn] = eventWithdrawn(state.time, ctx, match.event);
   const [stands] = withdrawn === undefined ? eventIdsSeen(state.time, ctx, match.event) : [];
   return { ...match, event: withdrawn?.event ?? stands?.id ?? match.event };

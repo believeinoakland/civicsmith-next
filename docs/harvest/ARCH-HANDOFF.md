@@ -4,15 +4,14 @@ As of 2 January 2027, 00:30 UTC, by **Arch #46**, for **Arch #47**. **You are th
 
 ## To do first
 
-**Look at `canon questions answered --json` by `answered_at`, at each hourly look and before you say that nothing is new:** Arch #46 looked at the open ones alone and missed two answers of Bob's. Recorded are all up to 1 January 2027, 23:53:34 UTC. Open at him: `qrkkfjb19` (may a member's own AI get what tells who a source is; no, until he answers).
+**Look at `canon questions answered --json` by `answered_at`, at each hourly look and before you say that nothing is new:** Arch #46 looked at the open ones alone and missed two answers of Bob's. Recorded are all up to 2 January 2027, 00:31:51 UTC (`qrkkfjb19` is item [1427](rulings/1427.md), and its fold comes with T). Nothing is open at him.
 
-**What governs now:** both builders open new items and work through the notices, lowest package first (Bob, [1417](rulings/1417.md)); the order is the session's, by two measures (Bob, [1419](rulings/1419.md)); known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)); Haiku is tried first, its flaws are mended, then Opus (Bob, [1420](rulings/1420.md)). **The next free item is 1427** (1426 is B3's AI part, 1418 is B1).
+**What governs now:** both builders open new items and work through the notices, lowest package first (Bob, [1417](rulings/1417.md)); the order is the session's, by two measures (Bob, [1419](rulings/1419.md)); known flaws are mended before a trial ([1414](rulings/1414.md)); no walks ([1401](rulings/1401.md)); Haiku is tried first, its flaws are mended, then Opus (Bob, [1420](rulings/1420.md)). **The next free item is 1428** (1426 is B3's AI part, 1418 is B1).
 
 **At 09:00 UTC on 2 January both builders come to a clean stop with everything pushed,** for a handover; they know it, and begin no list after about 07:30 that can't end by then. Bob has the reason from chat and your prompt.
 
 | Item | What | Who | State, and what you owe |
 |---|---|---|---|
-| **1399** | Owners, letters, small counts | Port #51 | `claude/br-joint-1399` d96d41fe13. Its suites: groups 1, 4, 5, 6 passed; 2 and 3 run at Port. Then it merges by itself. **After the merge:** `f1399/at-landing.md`: four folds, the ruling, index, three places of SUMMARY.md, 12 notices to close (not `nvmz6sak3`), needless runs nine or what Port says |
 | **1418** | B1: time, rules, money, joined events | Port B #34 | `claude/sm-b32-joint` c07a8d5b03 and what follows: lost-rests, the prohibition that reads "Overdue", one reader over all since c2ed6d424; then main with 1399, and its list of 71 suites without a further line. **Offer to run half of its groups on your machine** (see below). Drafts `f1418/`, by c2ed6d424: adjust them to the head; fold 1399 first |
 | **1426** | B3's AI part | Port B #34 | `claude/sm-b33-ai` 116820915 with five small mends and `claude/arch46-words` to take in; lands after 1418. Drafts `f1426/` |
 | **P1** with 1409's e-mail half | The case | Port #51 | Built, in reading; its one list waits for 1418 |

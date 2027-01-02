@@ -501,7 +501,7 @@ export function factSeen(
   id: string,
   sees: Sees = {
     passage: (one, at) => state.seesPassage(ctx, one, at),
-    event: (one, at) => state.seesEvent(ctx, one, at),
+    event: (one, at) => state.tellsBy(ctx, one, at),
   },
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const index = factIndex(state, id);

@@ -50,7 +50,7 @@ const restOf = (
 function readThen(state: NormsState, ctx: CallContext, { on, events, seenBy, at }: Rest): readonly ReadThen[] {
   let each: readonly (readonly string[])[] = [on];
   for (const event of events)
-    if (!state.seesEvent(ctx, event, at)) {
+    if (!state.tellsBy(ctx, event, at)) {
       const attested = knownBy(state.given.time, ctx, event as Id<string>, at);
       each = each.flatMap((documents) => attested.map((more) => [...documents, ...more]));
     }

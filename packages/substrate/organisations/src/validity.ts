@@ -13,7 +13,15 @@ import {
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { dateGiven, type Event, eventKnownAs, eventOf, eventWithdrawn, knownBy } from "@civicsmith/substrate-time";
+import {
+  dateGiven,
+  type Event,
+  eventKnownAs,
+  eventLost,
+  eventOf,
+  eventWithdrawn,
+  knownBy,
+} from "@civicsmith/substrate-time";
 import { asJson, isObject } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 
@@ -143,7 +151,9 @@ export function judgeValidity(
 /** A held validity as a read answers it, given when it was recorded: each event bound with its "when" as the call reads
  *  it, by the id that the call knows it by; or `null` where an event is not seen, or the call didn't know it by the id held,
  *  since what rests on an unseen event is withheld whole. One whose day is being worked out again, and
- *  one of which all that the call saw was withdrawn, bounds it still, by no day known. */
+ *  one of which all that the call saw was withdrawn, bounds it still, by no day known; as does one that was withdrawn so as
+ *  another was joined into it (`eventLost`). That one's id is the other's to the call now, so the bound has an empty one
+ *  and no day: it is stated, and can't be told, which is another thing than an end that nobody states. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function resolveValidity(
@@ -155,7 +165,10 @@ export function resolveValidity(
   const side = (bound: HeldBound): Validity["valid"]["from"] | undefined => {
     if (bound === null || typeof bound === "string") return bound;
     const event = eventOf(state.time, ctx, bound.event);
-    if (!knewEvent(state, ctx, event, bound.event, recorded)) return undefined;
+    if (!knewEvent(state, ctx, event, bound.event, recorded))
+      return eventLost(state.time, ctx, bound.event as Id<string>, recorded) === "withdrawn"
+        ? { event: "", edge: bound.edge, at: null }
+        : undefined;
     const id = isAlone(event) ? bound.event : eventKnownAs(state.time, ctx, bound.event as Id<string>);
     if (!event.ok) {
       const isHeld = event.code === "when_stale" || eventWithdrawn(state.time, ctx, bound.event).length > 0;

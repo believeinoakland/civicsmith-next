@@ -8097,6 +8097,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.fact-said": { en: "What members said of it" },
   "screen.due-date.fact-unworded": { en: "because it is held in a form that this page can't show" },
   "screen.due-date.fact-zone": { en: "Time zone" },
+  "screen.due-date.its-day": { en: "Day worked out for it" },
+  "screen.due-date.its-days": { en: "Days worked out for it" },
+  "screen.due-date.its-days-none": {
+    en: "No day was found for it, up to two years from now. Nothing that starts it is held, or what it rests on wasn't in force then.",
+  },
   "screen.due-date.falls": { en: "When it falls due" },
   "screen.due-date.falls-due": { en: "Due" },
   "screen.due-date.falls-more": { en: "More times to come within two years: {count}" },
@@ -8165,6 +8170,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.met-by-calculation": { en: "A calculation of when it was done" },
   "screen.due-date.worked-out": { en: "Worked out for it" },
   "screen.due-date.worked-out-unjudged": { en: "A calculation, which doesn't say whether it is enough" },
+  "screen.due-date.worked-out-held": { en: "A calculation held against this rule" },
+  "screen.due-date.kept-untold-held": {
+    en: "because it says what must not be done. A calculation was held against it, and this page doesn't say whether it was kept to",
+  },
   "screen.due-date.worked-out-so-far": { en: "A calculation, which hasn't met it so far" },
   "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
   "screen.due-date.met-by-payment": { en: "A payment" },

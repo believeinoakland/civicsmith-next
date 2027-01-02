@@ -40,3 +40,14 @@ test("one named at first that may change what another says is read with that one
     { at: 1, needs: [2] },
   ]);
 });
+
+test("sentences that differ are told so where another is held back, and one that is left of two tells nothing of the other", () => {
+  const held: Judges = (sentences) => sentences.map(({ words }) => (words === LEASED ? "quote_not_read" : null));
+  const { differing, isAll } = asShown([at("c", LEASED), at("a", SOLD), at("a", BACK)], PAPERS, held);
+  assert.equal(isAll, false);
+  assert.deepEqual(differing({ differ: [[0, 1], [1, 2], [2]], differBy: ["amount", "day", null] }), {
+    ...{ differ: [[0, 1], [1]], differBy: ["day", null] },
+  });
+  // An answer that an older release kept says nothing of proof.
+  assert.deepEqual(differing({ differ: [[1, 2]] }), { differ: [[0, 1]], differBy: [null] });
+});
