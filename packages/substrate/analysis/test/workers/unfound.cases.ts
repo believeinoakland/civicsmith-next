@@ -1,9 +1,9 @@
 // A calculation that counts a figure whose passage was found not to have its amount, or its year, or that is set against a
-// limit that wasn't found in its rule's words, says of no duty that it was met, nor that it wasn't.
+// limit that wasn't found in its rule's words, or of which that can't be told, says of no duty that it was met, nor that it
+// wasn't.
 import assert from "node:assert/strict";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { type MoneyFactId, registerFigureReader } from "@civicsmith/substrate-money";
-import { registerLimitReader } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { acceptCalculation, createCalculation, occurrenceEvidence } from "../../contract.ts";
 import {
@@ -25,8 +25,8 @@ import {
 
 /** An amount, and a day, that the reader given finds in no passage; of every other it can't tell. */
 const [NO_AMOUNT, NO_DAY] = ["900.00", "2025-04-01"];
-/** Two limits that the reader given finds in no rule's words; of every other it can't tell. */
-const NO_LIMIT = ["0.1", "0.3"] as const;
+/** Two limits that the rule's words don't have, and two of which it can't be told whether they do. They have every other. */
+const [NO_LIMIT, UNTOLD_LIMIT] = [["0.1", "0.3"] as const, ["0.15", "0.35"] as const];
 
 export const Cases = casesObject({
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
@@ -36,20 +36,18 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s, {
-      before: (_analysis, { money, norms }) => {
-        value(
+      before: (_analysis, { money }) =>
+        void value(
           registerFigureReader(money, async (_ctx, _passage, { figure, period }) => ({
             amount: "value" in figure && figure.value === NO_AMOUNT ? false : null,
             period: period.period?.value === NO_DAY ? false : null,
           })),
-        );
-        value(
-          registerLimitReader(norms, async (_ctx, _passage, figure) =>
-            "value" in figure && NO_LIMIT.some((one) => one === figure.value) ? false : null,
-          ),
-        );
-      },
+        ),
     });
+    w.fakes.limits = async (_ctx, _passage, figure) => {
+      const isOf = (limits: readonly string[]) => "value" in figure && limits.includes(figure.value);
+      return isOf(NO_LIMIT) ? false : isOf(UNTOLD_LIMIT) ? null : true;
+    };
     const harbour = await entity(w, "body", "Harbour Board");
     const { obligation } = await heldDuty(w);
     const evidenceOf = [{ obligation, occurrence: await occurrenceOf(w, obligation) }];
@@ -57,7 +55,6 @@ export const Cases = casesObject({
     const atLeast = async (least: string) =>
       (await targetPolicy(w, harbour, "at_least", { value: least, sign: "+", precision: "exact" })).id;
     const [low, high] = [await atLeast("0.2"), await atLeast("0.4")];
-    const [lowUnfound, highUnfound] = [await atLeast(NO_LIMIT[0]), await atLeast(NO_LIMIT[1])];
     const question = { question: "What share was paid?", period: YEAR, methodNote: null, focus: null };
 
     type Part =
@@ -123,12 +120,10 @@ export const Cases = casesObject({
     const noDay = await paid("Ports Supply", "$800.00", { period: { period: day(NO_DAY), fiscal: null } });
     const resting = await paid("Quay Motors", "$700.00", { source: { fact: noAmount } });
     assert.deepEqual(await both({ moneyFacts: [found] }), told);
-    const against = async (norm: string) => says({ moneyFacts: [found] }, norm);
-    assert.deepEqual(
-      [await against(lowUnfound), await against(highUnfound)],
-      untold,
-      "the limit that it is set against",
-    );
+    for (const limits of [NO_LIMIT, UNTOLD_LIMIT]) {
+      const against = async (least: string) => says({ moneyFacts: [found] }, await atLeast(least));
+      assert.deepEqual([await against(limits[0]), await against(limits[1])], untold, `the limits ${limits}`);
+    }
     assert.deepEqual(await both({ moneyFacts: [noAmount] }), untold, "its amount");
     assert.deepEqual(await both({ moneyFacts: [noDay] }), untold, "its day");
     assert.deepEqual(await both({ moneyFacts: [resting] }), untold, "that of the figure it was read from");

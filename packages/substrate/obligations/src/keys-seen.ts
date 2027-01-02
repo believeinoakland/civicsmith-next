@@ -50,9 +50,22 @@ function parsed(key: string): object | null {
 
 /** Whether the calculation is stale to the call by that, or was; or is by something that it is told of without what it is,
  *  as the scheduler is of what concerns everybody. A duty rewritten since, so that the event sets it off no more, says
- *  nothing of it. */
+ *  nothing of it. Among the calculations held against the duty there may be one over a table that rests on this very key:
+ *  whether the call sees that one is asked by the key again, and is then answered no, since it says nothing of this one,
+ *  which was there before the table. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 function isStaleTo(state: ObligationsState, ctx: CallContext, key: StaleKey): boolean {
+  const asked = canonical([key.source, key.calculation, key.by, ctx.sight]);
+  if (state.askedStale.has(asked)) return false;
+  state.askedStale.add(asked);
+  try {
+    return isStaleBy(state, ctx, key);
+  } finally {
+    state.askedStale.delete(asked);
+  }
+}
+
+function isStaleBy(state: ObligationsState, ctx: CallContext, key: StaleKey): boolean {
   const held = seenHeld(state, ctx, key.obligation);
   const { trigger, resting } = held === null ? { trigger: null, resting: null } : ofEvent(state, ctx, held, key.event);
   if (held === null || trigger === null) return false;

@@ -135,10 +135,12 @@ import {
   declareNorm,
   type KindRegistration,
   type LayerRegistration,
+  type LimitReader,
   type Norm,
   type Norms,
   openNorms,
   registerLayer,
+  registerLimitReader,
   takenBackBy,
 } from "@civicsmith/substrate-norms";
 import {
@@ -404,6 +406,9 @@ export type Fakes = {
   readonly discoverable: Set<string>;
   /** What is found of a figure typed in, in the words cited for it: that it can't be told, until a case says otherwise. */
   figures: AnalysisStart["figures"];
+  /** Whether the words cited for a target's limit have it, asked as its norm is declared: they do, where no case says
+   *  otherwise. */
+  limits: LimitReader;
 };
 
 /** Everything a case starts from. */
@@ -683,6 +688,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     parts,
     discoverable: new Set(),
     figures: async () => ({ amount: null, period: null }),
+    limits: async () => true,
   };
   const sees = (ctx: CallContext, project: string) =>
     ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
@@ -793,6 +799,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   if (options.hypothesisTest !== false) value(registerHypothesisTest(analysis, isHypothesis));
   value(registerAccountTest(analysis, (id) => parseId(OBS, id).ok));
   options.before?.(analysis, start);
+  // Refused where the case has registered its own just now.
+  registerLimitReader(norms, (ctx, passage, figure) => fakes.limits(ctx, passage, figure));
   const { above } = options;
   above?.start({
     store: value(bindPackage(store, above.of)),
