@@ -370,6 +370,15 @@ function noted(entry: EntryShown): readonly (string | null)[] {
   ].map((one) => one ?? null);
 }
 
+/** The first number from one to nine by which a text may count something, as it says it. */
+const smallSaid = (words: string): string | null =>
+  words
+    .split("\n")
+    .flatMap((line) => countsSaid(line))
+    .find(({ count }) => count >= 1 && count <= 9)?.said ?? null;
+/** Eyes of their own for what stands beneath one cite, since what is withheld there says nothing of another. */
+const apart = ({ state, ctx, action }: Eyes): Eyes | null =>
+  action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, action.action);
 /** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
  *  call may see all of what it holds, and `unread` whether some of its document's text isn't read. */
 type Holds = {
@@ -381,9 +390,8 @@ type Holds = {
   readonly kept: boolean;
 };
 async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds> {
-  const { state, ctx } = eyes;
-  // Eyes of its own, since what is withheld beneath one cite says nothing of another.
-  const own = eyes.action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
+  const { state } = eyes;
+  const own = apart(eyes);
   if (own === null || !citeSeen(own, { on: cite, thing }))
     return { parts: [], whole: false, unread: false, few: false, kept: true };
   const reading = new Reading(own);
@@ -403,6 +411,36 @@ async function holdsOf(eyes: Eyes, { on: cite, thing }: C.Cited): Promise<Holds>
   const parts = await read();
   return { parts, whole: !own.withheld, unread: reading.unread, few: reading.few, kept: reading.kept };
 }
+
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const smallCounts: typeof C.smallCounts = async (sight, texts, { cites, questions }) => {
+  const said = texts.map(smallSaid);
+  const none = texts.map(() => null);
+  if (said.every((one) => one === null)) return none;
+  const eyes = Eyes.of(sight);
+  const isFew = async (beneath: (reading: Reading, own: Eyes) => Promise<unknown>): Promise<boolean> => {
+    const own = apart(eyes);
+    if (own === null) return false;
+    const reading = new Reading(own);
+    await beneath(reading, own);
+    return reading.few;
+  };
+  const found = await Promise.all([
+    ...cites.map((cite) =>
+      isFew(async (reading, own) => {
+        // Only what stands beneath is asked, so each is read as one that bears nothing out.
+        if ("determination" in cite && own.sees(cite.determination))
+          await reading.determination(cite.determination, false);
+        if (!("finding" in cite)) return;
+        const { rests } = findingStands(eyes.state.given.determinations, cite.finding);
+        if (rests.from === "held") await reading.beneathFinding(rests);
+      }),
+    ),
+    ...questions.map((question) => isFew((reading) => reading.beneath(question))),
+  ]);
+  return found.includes(true) ? said : none;
+};
 
 /** The names any sentence may use, whatever it cites: the team's, those of whom the action speaks to, its partners' and
  *  the official's, as far as the call may see them. */
@@ -489,13 +527,13 @@ export async function checked(
     // What is borne out by what was read stays so: what wasn't may only hold what is missing.
     else if (found.length > 0 && one.cites.some((cite) => holds.get(keyOf(cite))?.unread === true))
       found.push({ code: "document_unread", said: null });
-    const few = countsSaid(one.words).find(({ count }) => count >= 1 && count <= 9);
+    const few = smallSaid(one.words);
     const held = one.cites.map((cite) => holds.get(keyOf(cite)));
     return {
       faults: found,
-      lacks: one.as === "fact" ? (lacks.get(at) ?? null) : null,
-      smallCount: held.some((each) => each?.few !== false) ? (few?.said ?? null) : null,
-      whole: held.every((each) => each?.whole === true && (few === undefined || !each.kept)),
+      lacks: one.as === "fact" || one.asks === true ? (lacks.get(at) ?? null) : null,
+      smallCount: held.some((each) => each?.few !== false) ? few : null,
+      whole: held.every((each) => each?.whole === true && (few === null || !each.kept)),
     };
   });
 }

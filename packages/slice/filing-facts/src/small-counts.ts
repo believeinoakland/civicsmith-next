@@ -2,12 +2,14 @@
 // that isn't known to have been public: no sentence that leaves the team and rests on one says a number under ten. Which
 // columns a calculation goes by is told by `whatItTells` of `substrate/like-cases`, and no recipe is followed a second time
 // for that. It is asked what is known, and never which numbers it gives: whatever can't be told counts as one that may.
+// And whether a document is itself such a list, which is told only where something says so.
 import { personHeading } from "@civicsmith/found-jurisdictions";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { wasPublic } from "@civicsmith/slice-renditions";
+import { photoSaid, wasPublic } from "@civicsmith/slice-renditions";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { whatItTells } from "@civicsmith/substrate-like-cases";
-import type { Eyes } from "./sight.ts";
+import type * as C from "../contract.ts";
+import { Eyes } from "./sight.ts";
 
 type Calculation = Id<"CALC">;
 
@@ -47,3 +49,16 @@ export function tellsOfFew(eyes: Eyes, id: Calculation): "none" | "may" | "unsee
   );
   return rests.length > 0 && isPublic ? "none" : "may";
 }
+
+/** By the headings of the tables that this call alone sees, so that one declared in a hidden project is told by nothing. */
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const listsPeople: typeof C.listsPeople = (sight, document) => {
+  const { state, ctx } = Eyes.of(sight);
+  const { profiles, renditions, tableHeadings } = state.given;
+  if (renditions !== undefined && wasPublic(renditions, document)) return false;
+  const reads = personHeading(profiles().view);
+  const isFact = (heading: string): boolean => ["fact", "both"].includes(reads?.(heading) ?? "");
+  if (tableHeadings?.(ctx, document).some(isFact) === true) return true;
+  return renditions !== undefined && photoSaid(renditions, document).lists === true ? true : null;
+};
