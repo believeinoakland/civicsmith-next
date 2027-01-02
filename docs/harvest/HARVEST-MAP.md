@@ -2284,7 +2284,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1424** [A lawyer's file of locked copies waits a day after the administrator's yes, and whoever placed the hold and every administrator can stop it](rulings/1424.md). 1 January 2027, Bob
 - **1425** [Every member may read the work of a project that isn't hidden; joining is needed only to act in it](rulings/1425.md). 1 January 2027, Bob
 - **1427** [What tells who a source is stays closed to every AI, a member's own too](rulings/1427.md). 2 January 2027, Bob
-- **1429** [A concerted focus on how AI models are used: the cheap model first, the stronger one where needed, the member asked where the situation calls for it, and what is wrong changed where it stands](rulings/1429.md). 2 January 2027, Bob
+- **1429** [A concerted focus on how AI models are used, beside clearing the notices: the cheap model first, the stronger one where needed, the member asked where the situation calls for it, and what is wrong changed where it stands](rulings/1429.md). 2 January 2027, Bob
 
 ### Leaning, not yet firm
 

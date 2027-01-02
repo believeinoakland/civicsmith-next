@@ -24,7 +24,7 @@ Lines are guesses, tests included. Look at a notice again before you build it, i
 
 **The order of Port B's landings is B1, B3, B2** (item [1419](../../../../harvest/rulings/1419.md)): B3 mends what could touch the next trial of the AI. `ui/projects`, `ui/question` and `ui/find`, with their notices and what else B3 has of them, go to B2, whose contracts they use; B3 then shares no package with B2 but `app/plane`. The names stay, so that what points to them holds; P2 stands beside B3 and B2.
 
-**From 2 January 2027 (item [1429](../../../../harvest/rulings/1429.md)):** after S, Port B builds the flow of AI work together with T; B2 goes to Port, after P2.
+**From 2 January 2027 (item [1429](../../../../harvest/rulings/1429.md)):** the notices and the flow of AI work go on side by side. Port clears P1, P2 and B2; Port B, after S, builds the flow together with T, and takes the notices of each package that it opens.
 
 **Two landings more, S and T,** for what an AI and every member may read (items 1422, 1423, 1425): [`ai-sight.md`](ai-sight.md). Port B's order is then B1, B3, S, B2, and T last. S takes over the kernel part of B2 (`kernel/record` and the comments in `kernel`), and the leak on `kernel/authority`.
 
