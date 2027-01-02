@@ -13,12 +13,14 @@ import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as members from "@civicsmith/kernel-members";
 import type * as provenance from "@civicsmith/kernel-provenance";
+import type * as actions from "@civicsmith/slice-action-dates";
 import type * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as aiUse from "@civicsmith/slice-ai-use";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
 import type * as contradiction from "@civicsmith/slice-contradiction";
 import type * as contradictionActs from "@civicsmith/slice-contradiction-acts";
+import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
@@ -120,6 +122,8 @@ type Owned = Pick<
     | "respondToConflict"
     | "unseenConflicts"
   > &
+  Pick<typeof actions, "readAction"> &
+  Pick<typeof filings, "lettersQuoting"> &
   Pick<typeof find, "search"> &
   Pick<
     typeof citing,
@@ -195,6 +199,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   interpretPart: opRef("interpret_part"),
   keepCited: opRef("keep_cited"),
   labelsOf: opRef("labels_of"),
+  lettersQuoting: opRef("letters_quoting"),
   limitedBearings: opRef("limited_bearings"),
   limitedDocuments: opRef("limited_documents"),
   limitedLook: opRef("limited_look"),
@@ -226,6 +231,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   projectStanding: opRef("project_standing"),
   questionHistory: opRef("question_history"),
   questions: opRef("questions"),
+  readAction: opRef("read_action"),
   readAgain: opRef("read_again"),
   readCandidate: opRef("read_candidate"),
   readContent: opRef("read_content"),

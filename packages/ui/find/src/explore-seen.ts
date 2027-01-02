@@ -316,7 +316,10 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   const walk = (from: string, end: string | null, depth: number, money: string | null = null) =>
     naming(look(OPS.explore, { from, to: end, kinds, at, depth, inquiry }), money);
   const followsMoney = settings.kinds.length === 0 || settings.kinds.includes("money" satisfies Group);
-  const looked = lookedFor(looking, looking?.for === "passage" ? ["passages"] : ["subjects", "documents", "team"]);
+  const looked = lookedFor(
+    looking,
+    looking?.for === "passage" ? ["passages"] : ["subjects", "documents", "question_reading"],
+  );
   return {
     ...(start !== null && { start: firstOf(start, dayOf(memory, now)) }),
     ...(walks &&

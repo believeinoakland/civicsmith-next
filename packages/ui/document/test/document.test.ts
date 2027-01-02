@@ -16,12 +16,14 @@ import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as members from "@civicsmith/kernel-members";
 import * as provenance from "@civicsmith/kernel-provenance";
+import * as actions from "@civicsmith/slice-action-dates";
 import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as aiUse from "@civicsmith/slice-ai-use";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
 import * as contradiction from "@civicsmith/slice-contradiction";
 import * as contradictionActs from "@civicsmith/slice-contradiction-acts";
+import * as filings from "@civicsmith/slice-filings";
 import * as find from "@civicsmith/slice-find";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
@@ -159,6 +161,8 @@ test("each op is asked for by its own name", () => {
     ...content,
     ...contradiction,
     ...inquiry,
+    ...actions,
+    ...filings,
     ...find,
     ...operations,
     ...watches,

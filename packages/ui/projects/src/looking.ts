@@ -42,12 +42,12 @@ const whoAsked = (lanes: readonly Lane[], now: () => number) =>
   });
 
 const LANES = {
-  question: ["team"],
-  selected: ["documents", "subjects", "team"],
+  question: ["question_reading"],
+  selected: ["documents", "subjects", "question_reading"],
   about: ["subjects"],
   flow: ["calendar"],
 } as const;
-/** How many are asked for: among what the team wrote only its questions are offered, and others may come first. */
+/** How many are asked for. */
 const ASKED = 50;
 
 export const lookedFor = (looking: Looking, now: () => number): Ask<Found> | null =>
@@ -103,15 +103,17 @@ function offered(found: Found, lane: Lane): readonly Offered[] {
         };
       });
     }
-    case "team":
-      return lane.hits
-        .filter(({ type }) => type === "inquiry")
-        .map(({ item, title }) => ({
-          id: String(item),
-          name: title === null ? said("screen.find.no-title") : called(title),
-          kind: said("screen.find.kind-question"),
-        }));
     case "records":
+      // The team's questions are answered by their own lane, each by its words.
+      if (lane.lane === "question_reading")
+        return lane.hits.map(({ found: { record, shown } }) => {
+          const words = shown.find(({ part }) => part === "words")?.value;
+          return {
+            id: String(record),
+            name: typeof words === "string" ? called(words) : said("screen.find.no-title"),
+            kind: said("screen.find.kind-question"),
+          };
+        });
       return lane.hits
         .filter(({ found: { type } }) => String(type) === "progression")
         .map(({ found: { record, shown } }) => {

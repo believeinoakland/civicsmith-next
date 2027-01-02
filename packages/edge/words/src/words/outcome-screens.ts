@@ -73,4 +73,15 @@ export const OUTCOME_SCREEN_WORDS = {
   "screen.matter.doesnt-cover": { en: "It doesn't cover" },
   "screen.matter.doesnt-cover-from": { en: "It doesn't cover the days from" },
   "screen.matter.doesnt-cover-to": { en: "to" },
+  // What whoever takes something back reads first, where a published edition states an outcome that it bears on.
+  // canon:ar00xf — A tension found after publication leaves the signed edition as it is
+  "screen.matter.edition-says": { en: "Edition {edition} of “{title}” is public and says: “{says}”" },
+  "screen.matter.edition-says-open": { en: "Open that edition" },
+  "screen.matter.edition-says-rest": { en: "Others that are public, and what they say: {count}" },
+  "screen.matter.edition-says-then": {
+    en: "An edition stays as it was published. If something that it rests on counts no more, your team's record may no longer say the same. The owners of its case who may see that are then told.",
+  },
+  "screen.matter.edition-says-unread": {
+    en: "It couldn't be read whether a published edition states an outcome that this bears on. If one does, it stays as it was published, and the owners of its case who may see what changed are told.",
+  },
 } as const satisfies Record<string, ScreenWord>;

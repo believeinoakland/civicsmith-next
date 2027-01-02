@@ -171,7 +171,7 @@ export function peopleStated(making: Making): CaseDocument["people"] {
       ...personTold(person),
       basis,
       ...(beside === null ? {} : { beside }),
-      cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])),
+      cites: making.placesOf(cites),
     };
   });
 }

@@ -53,10 +53,15 @@ import {
   checkPassages as checkPassagesImpl,
   writeExtractedText as writeExtractedTextImpl,
 } from "./src/extracted-text.ts";
-import { seemsMismarked as seemsMismarkedImpl, textsMarked as textsMarkedImpl } from "./src/marking.ts";
+import {
+  seemsMismarked as seemsMismarkedImpl,
+  sentenceSeems as sentenceSeemsImpl,
+  textsMarked as textsMarkedImpl,
+} from "./src/marking.ts";
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
 import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
+import { countsSaid as countsSaidImpl } from "./src/stated.ts";
 import { wordsToCheck as wordsToCheckImpl } from "./src/untold.ts";
 
 // ---- sentences ----
@@ -111,6 +116,13 @@ export type SentenceFault = {
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export const checkSentences: (sentences: readonly Sentence[], evidence: SentenceEvidence) => readonly SentenceFault[] =
   checkSentencesImpl;
+/** Takes a sentence, and returns each whole number by which it may count something in its author's own words, in
+ *  figures or written out in English, with how it is said there: no date or time, span of time, amount of money or
+ *  percentage, edition, nor what bears a number, as a section, a page or somebody's age; and nothing of what it
+ *  quotes. Of whom or what each is a count isn't told. Never throws. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+export const countsSaid: (sentence: string) => readonly { readonly said: string; readonly count: number }[] =
+  countsSaidImpl;
 
 // ---- the case document ----
 
@@ -832,6 +844,14 @@ export const textsMarked: (document: CaseDocument) => readonly MarkedText[] = te
 // canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export const seemsMismarked: (document: CaseDocument) => readonly SeemsMismarked[] = seemsMismarkedImpl;
+/** Takes one sentence outside a case, stated as anything but fact, with the people whom its text names and the claims of
+ *  what it cites, and returns why it seems to be a fact, by the same lists, nothing where it doesn't; and whether it says
+ *  itself that it is the writer's own view or wish ("in our view", "we ask"). For `slice/filings`. Never throws. */
+// canon:1ps0f1 — Civicsmith checks the marking of facts and opinions in a case, and then its publisher confirms it
+export const sentenceSeems: (
+  sentence: { readonly as: Exclude<Sentence["as"], "fact">; readonly text: string },
+  given: { readonly names: readonly string[]; readonly claims: readonly string[] },
+) => { readonly why: readonly SeemsWhy[]; readonly saysItsView: boolean } = sentenceSeemsImpl;
 
 /** How far a document's text could be searched for what an answer may have passed over: `whole`; `in_part`, a part of it
  *  being covered; `too_long`, more being asked of it than one document is given, as no honest case does; or

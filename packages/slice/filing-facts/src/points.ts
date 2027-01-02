@@ -17,7 +17,15 @@ import type * as C from "../contract.ts";
 import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
 import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
-import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
+import {
+  actionWhole,
+  citedNow,
+  claimOf,
+  determinationRead,
+  determinationWhole,
+  importedKey,
+  restsOf,
+} from "./rests.ts";
 import { actionSeen, Eyes } from "./sight.ts";
 import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
@@ -34,6 +42,8 @@ class Account {
   readonly reached: string[] = [];
   /** What its statements tell, at their end, of what put a breach right, once `statements` is read. */
   readonly cured: string[] = [];
+  /** Each harm as the whole record has it, one that was replaced too, once `consequences` is read. */
+  readonly harms: ConsequenceShown[] = [];
   constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
     this.eyes = eyes;
     this.held = held;
@@ -106,19 +116,20 @@ class Account {
         : rests.from === "held" && !this.eyes.sees(rests.finding)
           ? null
           : claimOf(this.eyes.state, rests);
-    return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
+    if (claim === null) return [];
+    const point = { point: "finding", says: claim, grade: null } as const;
+    if (rests.from !== "published") return [{ ...point, cites: [{ finding: rests }] }];
+    const { asked, newer } = citedNow(this.eyes.state, { from: "published", ...rests.at, finding: rests.finding });
+    if (newer !== null) return [{ ...point, cites: [], newer }];
+    const edition = asked.from === "published" ? asked.edition : rests.at.edition;
+    return [{ ...point, cites: [{ finding: { ...rests, at: { ...rests.at, edition } } }] }];
   }
   /** What the breaches that stand did, and what of that isn't known. What was recorded of one that the evidence doesn't
    *  show any more is no harm that anybody did. */
   async consequences(): Promise<readonly Point[]> {
-    const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
-    const { parts } = must(read, "what a determination's breaches did");
-    const { effects, whole } = this.given;
-    const isKept = (one: ConsequenceShown): boolean => {
-      const all = one.withheld ? consequenceOf(effects, whole(), one.consequence) : null;
-      return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
-    };
-    if (parts.some(isKept)) this.eyes.withheld = true;
+    const { parts, whole, isKept } = await harmsOf(this.eyes, this.held.determination);
+    if (isKept) this.eyes.withheld = true;
+    this.harms.push(...whole);
     const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
     return stand.flatMap((one) => this.consequence(one) ?? []);
   }
@@ -156,6 +167,19 @@ class Account {
     ]);
   }
 }
+/** What a determination's breaches did, what was replaced too: as the call sees it (`parts`) and as the whole record has it,
+ *  which is shown to nobody; and whether any of it is kept from the call. */
+export async function harmsOf(eyes: Eyes, determination: string) {
+  const { ops, effects, whole } = eyes.state.given;
+  const read = await call(ops, eyes.ctx, consequencesOf, { determination });
+  const { parts } = must(read, "what a determination's breaches did");
+  const all = parts.map((one) => (one.withheld ? consequenceOf(effects, whole(), one.consequence) : null));
+  return {
+    parts,
+    whole: parts.map((one, at) => (all[at]?.ok === true ? all[at].value : one)),
+    isKept: all.some((one, at) => one !== null && (!one.ok || eyes.keeps(parts[at], one.value))),
+  };
+}
 /** Whether it isn't told how a norm reads, so that what it asks is still uncertain. */
 const isOpen = ({ reads }: Pick<DeterminationShown["norms"][number], "reads">): boolean =>
   reads === null || reads === "undetermined";
@@ -181,7 +205,8 @@ function figureIn(value: Computed["value"]): string | null {
 }
 
 /** A determination that the call may see, with its points, as far as it may see them, and whom its harms of an unknown
- *  size `reached`, and what its statements tell of what put a breach right (`cured`). */
+ *  size `reached`, what its statements tell of what put a breach right (`cured`), and its `harms` as the whole record
+ *  has them, which are shown to nobody. */
 export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
   const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
   if (!held.ok) return null;
@@ -191,7 +216,8 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   const account = new Account(eyes, held.value, claims);
   const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
-  return { held: held.value, points, reached: account.reached, cured: account.cured };
+  const { reached, cured, harms } = account;
+  return { held: held.value, points, reached, cured, harms };
 }
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it

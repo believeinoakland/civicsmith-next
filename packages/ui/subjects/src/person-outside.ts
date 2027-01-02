@@ -17,6 +17,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { chooseLaw, NOWHERE } from "./choosing.ts";
+import { editionSays, statedBy } from "./edition-says.ts";
 import { OPS } from "./ops.ts";
 import { askHeld, atTimes, bundled, LABELS, menuAtOnce, namesFrom, note, removedSaid } from "./parts.ts";
 import { type More, onceMore, type Part, type PersonView } from "./person-page.ts";
@@ -46,10 +47,13 @@ export function outsideOn({ entity, more, view }: Part): ViewPart {
           removedSaid(removed, view.liking.language),
           outside.length === 0
             ? note("screen.standard.apart-none")
-            : layout(
-                "sheet",
-                ...outside.map((is) =>
-                  outsideRow(is, namesFrom(asked), { page: "office", cited: { is: "read", value: { more: asked } } }),
+            : together(
+                editionSays(statedBy(more.stated, entity.id), "outside"),
+                layout(
+                  "sheet",
+                  ...outside.map((is) =>
+                    outsideRow(is, namesFrom(asked), { page: "office", cited: { is: "read", value: { more: asked } } }),
+                  ),
                 ),
               ),
         ),

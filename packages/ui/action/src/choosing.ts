@@ -360,7 +360,11 @@ export const officesSuggested = (
 
 // ---- what the team holds, and a passage of it ----
 
-export const askHeld = (looked: Looking, name: string, lanes: readonly ("documents" | "team" | "passages")[]) =>
+export const askHeld = (
+  looked: Looking,
+  name: string,
+  lanes: readonly ("documents" | "question_reading" | "passages")[],
+) =>
   looked?.for !== name || looked.words === ""
     ? null
     : look(OPS.search, {
@@ -410,13 +414,16 @@ export const choosingHeld = (given: {
             const shown = nameOr(name, "screen.intake.no-name");
             return { held: { kind: "document", id: String(document), name }, shown };
           });
-        if (lane.of === "team")
-          return lane.hits
-            .filter(({ type }) => type === "inquiry")
-            .map(({ item, title }) => ({
-              held: { kind: "question", id: String(item), name: title ?? "" },
-              shown: nameOr(title ?? "", "screen.find.no-title"),
-            }));
+        // The team's questions are answered by their own lane, each by its words.
+        if (lane.of === "records" && lane.lane === "question_reading")
+          return lane.hits.map(({ found: { record, shown: parts } }) => {
+            const words = parts.find(({ part }) => part === "words")?.value;
+            const name = typeof words === "string" ? words : "";
+            return {
+              held: { kind: "question", id: String(record), name },
+              shown: nameOr(name, "screen.find.no-title"),
+            };
+          });
         return [];
       });
       return {

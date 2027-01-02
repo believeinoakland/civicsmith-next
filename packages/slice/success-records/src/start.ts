@@ -8,6 +8,7 @@ import { focusReader, onlyFromActs, SUCCESS_TYPE_NAME, WORDED } from "./bundles.
 import * as D from "./declare.ts";
 import { expungedUnderHold, expungeRun } from "./expunging.ts";
 import { carryRun, publishedIn, waitingRun, withdrawRun } from "./outcomes.ts";
+import { publishedRun } from "./rules-published.ts";
 import { State } from "./state.ts";
 import { documentHeld, listRun, readRun, recordRun, successHeld, successRead } from "./successes.ts";
 import { accept } from "./values.ts";
@@ -71,6 +72,7 @@ export const startSuccessRecords: typeof C.startSuccessRecords = (start) => {
     provide(D.carryOutcome, PARSE.carryOutcome, carryRun),
     provide(D.withdrawCarried, PARSE.withdrawCarried, withdrawRun),
     provide(D.outcomesCarried, PARSE.outcomesCarried, waitingRun),
+    provide(D.rulesPublished, PARSE.rulesPublished, publishedRun),
     provide(D.expungeFromSuccessRecords, PARSE.expungeFromSuccessRecords, (of, ctx, args) =>
       expungeRun(of, ctx, args as Parameters<typeof expungeRun>[2], cut.value),
     ),

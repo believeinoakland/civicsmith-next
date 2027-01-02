@@ -36,7 +36,13 @@ export type Named =
   | { readonly is: "action"; readonly action: ActionId; readonly project: Id<string> | null }
   | { readonly is: "determination"; readonly determination: DeterminationId; readonly project: Id<string> }
   | { readonly is: "question"; readonly question: QuestionId }
-  | { readonly is: "finding"; readonly pin: FindingPin; readonly asked: FindingAsked }
+  // With the edition that the member gave, where the finding is challenged at a newer one.
+  | {
+      readonly is: "finding";
+      readonly pin: FindingPin;
+      readonly asked: FindingAsked;
+      readonly movedFrom?: number;
+    }
   | { readonly is: "pressure"; readonly from: HoldFromAsked; readonly project: Id<string> | null }
   | { readonly is: "event"; readonly event: Id<string> }
   | { readonly is: "norm"; readonly norm: NormId }

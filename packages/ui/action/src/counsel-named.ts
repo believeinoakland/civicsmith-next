@@ -17,7 +17,7 @@ import {
 import type { Finding, Holds, Matter, More } from "./counsel-seen.ts";
 import { questionOf } from "./counsel-seen.ts";
 import { documentCalled, documentNamed } from "./holding.ts";
-import { type Bit, namedHere, outsideNamed, outsideToCome } from "./outgoing.ts";
+import { type Bit, editionMoved, namedHere, outsideNamed, outsideToCome } from "./outgoing.ts";
 import { isUnread, joined, maybe, subjectNamed, valueOf } from "./parts.ts";
 
 const labelIn = (labels: More["labels"], id: string): string | null =>
@@ -96,6 +96,7 @@ export function findingBits(more: More, finding: Finding): readonly Bit[] {
                 values: { case: String(finding.at.case), edition: finding.at.edition },
               },
             },
+            ...(finding.movedFrom === undefined ? [] : [{ word: editionMoved(finding.movedFrom, finding.at.edition) }]),
           ];
   return words !== null
     ? [...where, { name: "—" }, { theirs: words }]

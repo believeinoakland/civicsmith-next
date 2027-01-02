@@ -31,7 +31,7 @@ import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { saysOf } from "./saying.ts";
 import { eventTold, isOffice, normKey, officeNow } from "./spelling.ts";
 import {
-  isActKept,
+  actToCall,
   isActOfAll,
   isActSeen,
   isActTold,
@@ -197,20 +197,22 @@ function causeShown(
   return { says: writtenThere(showing.eyes, cause.act, "cause"), shownBy: showing.evidence(cause.shownBy) };
 }
 /** Whether something of a determination's norms or of their answers is withheld from this call, and not from the whole
- *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
+ *  record. Of an act whose papers are gone that the call knew it by, as after a purge, it is asked of the norms alone: how
+ *  they read is in no answer then, whether or not a paper that it may not see attests the act still. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
   const { state, ctx, gate } = eyes;
   const whole = wholeEyes(state, kept.project);
-  if (gate.reads === "opened" || isActKept(eyes, whole, kept) || isWithdrawnFor(eyes, kept)) return true;
+  const became = actToCall(eyes, kept);
+  if (gate.reads === "opened" || became === "unknown" || typeof became === "object") return true;
+  if (kept.norms.some(({ norm }) => !eyes.sees(norm) && whole.sees(norm))) return true;
+  if (became === "gone") return false;
   const reads = readTold(eyes, kept, kept.norms);
   const wholes = readWhole(state, ctx, kept, kept.norms);
   // Since when something went is counted from each caller's own look, and withholds nothing.
   const said = (read: NormRead | null | undefined) =>
     canonicalJson((read ? { ...read, removedSince: null } : null) as unknown as JsonValue);
-  return kept.norms.some(
-    ({ norm }, at) =>
-      (!eyes.sees(norm) && whole.sees(norm)) || (reads[at]?.withheld !== false && said(reads[at]) !== said(wholes[at])),
-  );
+  return kept.norms.some((_, at) => reads[at]?.withheld !== false && said(reads[at]) !== said(wholes[at]));
 }
 /** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be
  *  removed for good though no page gives them. That one was said tells that a norm wasn't followed then, so it is told

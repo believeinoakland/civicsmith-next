@@ -348,7 +348,7 @@ export function asks(
   const { is, id } = which;
   const { looking, version, opened, saving } = memory;
   const draft = draftOf({ address, memory });
-  const held = askHeld(looking, "matter", ["team"]);
+  const held = askHeld(looking, "matter", ["question_reading"]);
   const laws = askLaws(looking, LAWS);
   return {
     own: look(OPS.ownProjects, {}),
