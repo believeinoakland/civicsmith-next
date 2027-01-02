@@ -1,3 +1,21 @@
+# P2 at 43eefc049d, by reading alone
+Arch #48, 2 January 2027. Nothing was run. The round before, at 4aec47ac25, stands below as it was; this part goes first. Lines are of 43eefc049d.
+
+**The code is that of 4aec47ac25:** between the two only words, comments of one contract, SUMMARY.md and the owed page differ; the guard on deactivating is out again whole. Held against src: the new yes, `take-told`, `take-may-leave`, the lawyer's sentence (shown in every file of the team's, also where nothing stayed out) and the contract's rules are true by it.
+
+**Flaws of the round before:** 1 met in words, and the rest of it is `nascd1dx1`, with Bob as `qj9cj9fet`; 2 met; 3 stated openly in contract and owed page; 4 met.
+
+**Left**
+1. **The question to Bob and the notice say two things, weight 3 before he answers.** `qj9cj9fet`, option 1, asks a member "when somebody removes a text while a hold stands"; `nascd1dx1` asks at every removal, hold or none, "so that the question tells nobody that there is a hold". Asked only while one stands, each who removes something learns that a hold stands, one they may not see too, and when. The question's text should say: at every removal. Its cost is then one question more at each.
+2. **Port's body.md (claude/p53-scratch db9cf924ff) still tells of the guard as built, weight 3:** its line 28 (the row "A day passes"), 48 (ruling 5b whole), 126 ("three readers more"; they are two) and 134 (7ba194d91b "by which a deactivation ends a file"). Line 34's "if it ended, not why" goes too. In 5b's place the gap in a sentence, as the contract has it. Everything else that open.md asked of it is in.
+3. Weight 5: SUMMARY.md:85, "Where no administrator of 30 days or more is left to notice but the two who act" leaves out that fewer than two is enough, also where that one is neither of the two. In summary.txt.
+
+**Rulings 33 and 36 to 40, read now, and true:** 33 slice/filings src/approving.ts:215 and 249, one check as the page is read and one as it is approved; 36 slice/breach-effects src/above.ts:157 with slice/success-records src/over.ts:183, older only where the project's sight and the whole record both say so; 37 ui/matter src/question.ts:406, and nothing where the rule is withheld; 38 src/standing.ts:49 and 53, by what the reader is told of the event alone; 39 src/cures.ts, for `not_the_office` and `order_untold`; 40 ui/document src/keeping.ts:1136 and 1429, which says nothing of a hold that it couldn't read. No flaw found in them.
+
+**The drafts:** 25 entries in four folds, and nobody owes anything. Of these `5qbxm3` and `7vkb7r` changed in this round; no canon text of these two changed since. 47 closings, as before.
+
+---
+
 # P2 at its settled head, held against its description and the canon, by reading alone
 claude/br-p2-joint 4aec47ac25; Port's papers on claude/p53-scratch (body.md, folds.md, closes.md, read-m.md, read-m-2.md: the same as on claude/p52-scratch, but for a session link). **read-eb10.md is on no branch**: what it found is known by the commit's message alone. Arch #48, 2 January 2027. Nothing was run. Lines are of that head, under packages/. Weight: 1 the heaviest.
 

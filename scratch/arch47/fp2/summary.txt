@@ -1,8 +1,10 @@
-docs/engineering/slices/SUMMARY.md, as on claude/br-p2-joint 4aec47ac25 (lines 83, 85, 136 and 161 read there again), which changed lines 83, 85, 136 and 161 itself. Taking in main or P1's newest (7c401a856a) conflicts in this file alone: keep both sides. Find each line by its words. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1411's two changes of line 161 come before; their sentence on a letter and a packet and P2's say the same, so keep P2's.
+docs/engineering/slices/SUMMARY.md, as on claude/br-p2-joint 43eefc049d (lines 83, 85, 136 and 161 read there again), which changed lines 83, 85, 136 and 161 itself. Taking in main or P1's newest (7c401a856a) conflicts in this file alone: keep both sides. Find each line by its words. The line of index.txt goes into HARVEST-MAP.md in the order of its number. 1411's two changes of line 161 come before; their sentence on a letter and a packet and P2's say the same, so keep P2's.
 
-1. Line 85, "**What a litigation hold covers.**"
-   After:  "and a member who may see it can hand it over in a locked file of their own *(your ruling)*."
-   add:    " Of that file nobody else is told *(a session's decision)*. A message from the doorbell that was discarded was everybody's to see, so because of one of these every member who was one then is told that a file was made. Where nobody but the two who act has been an administrator for 30 days, or fewer than two people have, every member is told that a file for a lawyer is being made and when it can be downloaded, and not by whom, why or for which dispute; each can stop it one time *(a session's decision)*. A source whom somebody only named in their own words, as in a note, isn't found, and the lawyer may read of it there *(a session's reading)*."  (The line goes on with "Each such member so learns that there is a legal dispute ...", as P2 has it.)
+1. Line 85, "**What a litigation hold covers.**" P2 has written most of it itself (43eefc049d). What is left:
+   After:  "and a member who may see that can hand it over in a locked file of their own *(your ruling)*."
+   add:    " Of that file nobody else is told *(a session's decision)*. A message from the doorbell that was discarded was everybody's to see, so because of one of these every member who was one then is told that a file was made."
+   For:    "Where no administrator of 30 days or more is left to notice but the two who act, every member is told"
+   write:  "Where fewer than two people have been administrators for 30 days, or only the two who act have, every member is told"
 
 2. Line 86, "**How an escalation ends.**"
    After:  "or the act undone; a promise doesn't."
