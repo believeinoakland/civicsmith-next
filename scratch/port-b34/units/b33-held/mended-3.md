@@ -1,4 +1,4 @@
-# Findings A to F of read-found.md (claude/sm-b32-joint, head 2b1e1b0cb1, pushed)
+# Findings A to F of read-found.md (claude/sm-b32-joint, code head 2b1e1b0cb1, the owed page after it; pushed)
 "B" is the event that Bo withdrew, somebody else reads it still by a paper closed to him, and A, which he reads, is joined into it. The calculation says "met" by the duty's own rule, and the duty is past its day, unless said otherwise.
 
 ## What Bo reads

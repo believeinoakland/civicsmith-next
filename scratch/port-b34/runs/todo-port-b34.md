@@ -16,3 +16,12 @@
 - 00:35 ARCH #46's last: all six of S yes (b34-s/arch-answers.md); unit 9 out. ARCH #47 follows: find by list_sessions; tell 1418's head and groups, it may run half. S: all parts free to build; after part 1's ops types: parts 2 and 3 side by side.
 - 00:38 ARCH #47 = session_01RAN5ejpJCyfW32LjFHQD8j (all messages for Arch go there). Answer from old rulings to come.
 - 00:40 Arch #47: no ruling of Bob's behind the six texts; S as drawn (arch-answers.md 2b); item 1427: sources stay closed to every AI.
+- B2 UNIT 1 BUILT 913eff540a (claude/sm-b34-figure), 4 runs 1 NEEDLESS; to be read (second reader's places in left-figure.md); 3 texts to raise (stands-on-payment, match-limits-pass, gone-of-hidden-table). 1418's owed page needs a line for obligation-forms MeasuredEvidence.withheld (mender 3 told).
+- S PART 2 builder going: claude/sm-b34-own (on part 1's 8996e0d7d3); brief b34-s/build.md. Next slots: S part 3 (claude/sm-b34-judges), reader of B2 unit 1, narrow reader of 1418's mender 3.
+- 1418 MENDER 3 back: 8adeacc24b, types 232 ok. NARROW READER of 31721af2bf..8adeacc24b going (read-4.md). After it: main+1399.
+- PUBLISHED CASES built 36663fa483 (claude/sm-b34-cases; 5 runs, 1 NEEDLESS: total ours now 2, both B2); to be read. S PART 3 going: claude/sm-b34-judges. Waiting for slots: readers of B2 unit 1 and of cases; then S part 5 (kernel/work) after 2.
+- 00:47 ARCH #47: third trial: build §1 (1,2,4,6 first) and §3 of docs/engineering/slices/port/owed/ai-answering-third.md (claude/arch47) on a branch on 1426; point 7 say what it takes; §2 (words) NOT before Arch says settled; 1418 first; lands with 1426 if ready by 1418's merge, else 1426 alone. NEXT SLOT of all.
+- 00:48 ARCH #47: NOT lifted: nobody opens the scorer, its branch or the store; its worker builds §3. It needs from us the commit where AnswerFromRecord's new shape is fixed (claude/sm-b34-answers). Brief b34-answers/build.md; builder = next free slot.
+- 00:53 S PART 1 BUILT 566406a461 (types 233 ok; to be read with 2 and 3). ANSWERS builder going (claude/sm-b34-answers). Four: 1418 reader, S2, S3, answers. Then: readers of S1-3; B2 unit 1 and cases; S part 5.
+- 00:51 ARCH #47: §2 SETTLED, built to the letter (claude/arch47's head); answers builder told: shape for §1+§2 first; if full, a second builder takes §2. Tell Arch the shape's commit.
+- 00:58 1418 SOUND, head a63b639e89 (read-4.md). To raise after the closing: rule-since-joining, recorded-met-withdrawn too. Looking which suites 1399 can't touch, to run them now.
