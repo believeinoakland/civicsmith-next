@@ -156,16 +156,19 @@ function seen(state: TimeState, ctx: CallContext, row: Row): boolean {
 const NO_WORDS: FreeWords = { whole: [], beside: [] };
 /** That a member took one up, in whichever words. */
 const TAKEN: Uptake<JsonValue> = { uptake: "own_words", content: null };
-/** What says of each held proposal of one answer whether it is there for the call: it may see what the proposal names, and
- *  a machine's that no member took up only where nothing is kept from it that the run had read, or it set that aside. */
+/** What is told of each held proposal of one answer beside the proposal itself: how it was set aside, or `null` where it
+ *  isn't there for the call. It is where the call may see what the proposal names, and of a machine's that no member took
+ *  up only where nothing is kept from it that the run had read, or it set that aside. Why another did is told only where
+ *  nothing is kept. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
-function toldTo(state: TimeState, ctx: CallContext): (row: Row) => boolean {
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function toldTo(state: TimeState, ctx: CallContext): (row: Row) => { readonly aside: SetAside | null } | null {
   const told = proposalsTold(state.work, ctx, NO_WORDS);
   return (row) => {
-    if (!seen(state, ctx, row)) return false;
+    if (!seen(state, ctx, row)) return null;
     const made = { by: text(row.proposer), machine: Number(row.machine) === 1, at: text(row.made_at) as Instant };
     const aside = row.aside_by === null ? null : (asideOf(row).aside ?? null);
-    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN) !== null;
+    return told(made, { proposal: null, aside }, row.uptake === null ? null : TAKEN);
   };
 }
 
@@ -246,11 +249,11 @@ export async function openTimeProposalsRun(
   const args = parseProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit, aside, about } = args.value;
-  const isTold = toldTo(state, ctx);
+  const tells = toldTo(state, ctx);
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !isTold(row)) return refuse("position_malformed");
+    if (row === undefined || tells(row) === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -260,7 +263,8 @@ export async function openTimeProposalsRun(
   for (const row of rows) {
     if (!isMadeAbout(state.work, ctx, madeBy(row), about)) continue;
     const held = json<TimeProposal>(row.proposal);
-    if (!isTold(row)) continue;
+    const told = tells(row);
+    if (told === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -270,7 +274,7 @@ export async function openTimeProposalsRun(
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
       ...uncheckedOf(row),
-      ...(aside ? asideOf(row) : {}),
+      ...(told.aside === null || !aside ? {} : { ...asideOf(row), aside: told.aside }),
     });
   }
   return accept({ items, next: null });
@@ -320,7 +324,7 @@ export async function acceptTimeProposalRun(
     const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
     if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
     const held = json<TimeProposal>(row.proposal);
-    if (!toldTo(state, ctx)(row)) return refuse("proposal_unknown");
+    if (toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
     const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
     if (!uptake.ok) return refuse(uptake.code as ForeignCode);
     const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
@@ -442,6 +446,6 @@ export async function setAsideTimeProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason)) return refuse("text_malformed");
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !toldTo(state, ctx)(row)) return refuse("proposal_unknown");
+  if (row === undefined || toldTo(state, ctx)(row) === null) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

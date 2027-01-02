@@ -25,7 +25,8 @@ export const Cases = casesObject({
         return value(await act(w, proposeToTime, { request: null, proposal }, assistant)).proposal;
       };
       const [first, second] = [await propose(1), await propose(2)];
-      await wrote(w, setAsideTimeProposal, { proposal: second, reason: "It is a draft's." }, bo);
+      const [hers, his] = ["The page is undated.", "It is a draft's."];
+      await wrote(w, setAsideTimeProposal, { proposal: second, reason: his }, bo);
       w.reads.seen =
         ({ caller }) =>
         () =>
@@ -35,14 +36,14 @@ export const Cases = casesObject({
       const told = async (ctx: CallContext) => {
         const open = value(await act(w, openTimeProposals, asked, ctx)).items;
         const aside = value(await act(w, openTimeProposals, { ...asked, aside: true }, ctx)).items;
-        return [open.map(({ id }) => id), aside.map(({ id }) => id)];
+        return [open.map(({ id }) => id), aside.map((one) => [one.id, one.aside?.reason])];
       };
       // What he set aside himself he goes on reading.
       assert.deepEqual(
         [await told(ann), await told(bo)],
         [
-          [[first], [second]],
-          [[], [second]],
+          [[first], [[second, his]]],
+          [[], [[second, his]]],
         ],
       );
       const taking = { proposal: first, taken: { uptake: "as_proposed" } };
@@ -50,18 +51,43 @@ export const Cases = casesObject({
       refusedWith(await act(w, setAsideTimeProposal, { proposal: first, reason: null }, bo), "proposal_unknown");
       refusedWith(await act(w, openTimeProposals, { ...asked, after: first }, bo), "position_malformed");
 
-      await wrote(w, setAsideTimeProposal, { proposal: first, reason: null }, ann);
+      await wrote(w, setAsideTimeProposal, { proposal: first, reason: hers }, ann);
       assert.deepEqual(
         [await told(ann), await told(bo)],
         [
-          [[], [first, second]],
-          [[], [second]],
+          [
+            [],
+            [
+              [first, hers],
+              [second, his],
+            ],
+          ],
+          [[], [[second, his]]],
         ],
       );
 
-      // Taken up, it is that member's, and everybody is told what the date was drawn for.
+      // Taken up, it is that member's, and everybody is told what the date was drawn for. Why it had been set aside is not
+      // told to whoever something is kept from.
       await wrote(w, acceptTimeProposal, taking, ann);
-      assert.deepEqual(await told(bo), [[], [first, second]]);
+      assert.deepEqual(
+        [await told(ann), await told(bo)],
+        [
+          [
+            [],
+            [
+              [first, hers],
+              [second, his],
+            ],
+          ],
+          [
+            [],
+            [
+              [first, null],
+              [second, his],
+            ],
+          ],
+        ],
+      );
       const facts = value(await act(w, datedFactsFor, { document: doc }, bo));
       assert.deepEqual(
         facts.map(({ drawnFor }) => drawnFor),
