@@ -192,8 +192,7 @@ export type DoneBy = { readonly by: Actor; readonly at: Instant };
 
 /** A taking as the call may see it: its hold, `null` where the call may not see that; who asked, when and why, the reason
  *  `null` once it was removed; who agreed; how it stands; `until`, when that ends by itself, `null` for one that is
- *  suspended or has ended;
- *  each download, in order; who stopped it; and what the caller may do with it now. */
+ *  suspended or has ended; each download, in order; who stopped it; and what the caller may do with it now. */
 export type Taking = {
   readonly taking: TakingId;
   readonly hold: string | null;
@@ -275,10 +274,10 @@ export const agreeToLockedCopies: Op<
 /** The caller sees the taking, and has no part in it. */
 export type NotYoursToStop = "not_yours_to_stop";
 
-/** Takes a taking that is asked for, agreed to, open or suspended, and stops it for good: nothing of it can be downloaded from then
- *  on, and a download under way breaks off. What was downloaded before isn't called back. For whoever asked, whoever
- *  placed the hold and every administrator, one who may not see the hold too. Rung: reversible, since another can be
- *  asked for. */
+/** Takes a taking that is asked for, agreed to, open or suspended, and stops it for good: nothing of it can be downloaded
+ *  from then on, and a download under way breaks off. What was downloaded before isn't called back. For whoever asked,
+ *  whoever placed the hold and every administrator, one who may not see the hold too. One that the hold's release alone
+ *  has ended is taken as well, so that nothing hinders a stop. Rung: reversible, since another can be asked for. */
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export const stopLockedCopies: Op<
   { readonly taking: string },
@@ -295,9 +294,9 @@ export const takingsOf: Op<
   "look"
 > = takingsOfImpl;
 
-/** Takes nothing, and answers the takings that are asked for, agreed to, open or suspended and in which the caller has a part,
- *  newest first: for an administrator every one, and for any other member those they asked for or whose hold they placed.
- *  To everybody else it is an empty list. */
+/** Takes nothing, and answers the takings that are asked for, agreed to, open or suspended and in which the caller has a
+ *  part, newest first: for an administrator every one, and for any other member those they asked for or whose hold they
+ *  placed. To everybody else it is an empty list. */
 export const openTakings: Op<
   Record<never, never>,
   { readonly takings: readonly Taking[] },
@@ -311,9 +310,11 @@ export const openTakings: Op<
 export type HeldDay = string;
 /** What a part is, for its first sealed page: the zone its days are in; how many parts the taking has; `making`, which is
  *  one text in all parts that were made of the same copies, in the same order, and another where anything was destroyed,
- *  or told, between two downloads, so that things moved from one part to another; what the dispute is about, and why the
- *  hold was placed, each `null` once removed, or where whoever asked isn't let read it; the day the hold was placed; the day from which on copies were taken,
- *  which in a copy put back is later; and who asked and who agreed, until when they were taken. */
+ *  or told, between two downloads, so that things moved from one part to another; what the dispute is about, `null` where
+ *  that was never written down, as for a hold from before it was asked for, or was removed, or whoever asked can't read
+ *  it; why the hold was placed, `null` where that was removed or can't be read; the day the hold was placed; the day from
+ *  which on copies were taken, which in a copy put back is later; and who asked and who agreed, until when they were
+ *  taken. */
 export type HeldAbout = {
   readonly zone: string;
   readonly parts: number;
@@ -382,8 +383,8 @@ export type FilePartUnknown = "file_part_unknown";
  *  and told, before this returns. A part has up to 200 MB of files and rows, and a file larger than that is in none.
  *
  *  Rejects where a file's size can't be told now, and nothing is recorded then. Reading the entries throws where a file
- *  can't be read; once the taking was stopped or suspended, or the hold released; and where something that goes in was
- *  destroyed since this returned. What was given by then is a file that isn't whole, and a part asked for anew has
+ *  can't be read; once the taking was stopped or suspended, another asked for since, or the hold released; and where
+ *  something that goes in was destroyed since this returned. What was given by then is a file that isn't whole, and a part asked for anew has
  *  nothing of what was destroyed. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them

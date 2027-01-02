@@ -118,8 +118,8 @@ async function* bytesOf(state: State, digest: Sha256Hex, size: number, check: ()
   }
 }
 
-/** The entries of one part. Before each the taking is looked at again: once it was stopped, the hold released, or one of
- *  the two is gone, it breaks off. Without the last entry a file opens to nothing, so before that all is asked anew: the
+/** The entries of one part. Before each the taking is looked at again: once it was stopped, the hold released, another
+ *  asked for while it was suspended, or one of the two is gone, it breaks off. Without the last entry a file opens to nothing, so before that all is asked anew: the
  *  hold by the sight of whoever asked as it is by then, and whether this was the making that the first page names. */
 async function* entriesOf(
   state: State,
@@ -224,6 +224,7 @@ export const lawyersFile: typeof C.lawyersFile = async (handle, ctx, asked) => {
     const isOn =
       now !== null &&
       now.stopped === null &&
+      now.isNewest &&
       facts?.askerSeesIt === true &&
       !facts.isReleased &&
       state.given.activeMember(now.asked.by) &&

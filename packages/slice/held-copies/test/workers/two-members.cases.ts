@@ -114,7 +114,7 @@ export const Cases = casesObject({
       w.here.projects.get(TIPS)?.joined.add("dee");
       assert.deepEqual(await standsOf(w, hold, "dee"), ["asked"]);
       assert.equal(await w.refused("dee", stopLockedCopies, { taking }), "not_yours_to_stop");
-      // Bo has a part in it though they see the hold no more, and what they asked for is over.
+      // Bo has a part in it though they see the hold no more, and what they asked for is suspended.
       w.here.projects.get(TIPS)?.joined.delete("bo");
       assert.equal(await w.refused("bo", takingsOf, { hold }), "hold_not_found");
       assert.deepEqual([await codes(w, "bo"), await standsOf(w, hold)], [["copies_asked"], ["suspended"]]);
@@ -162,8 +162,16 @@ export const Cases = casesObject({
 
     const fourth = await ask(w, hold);
     await agree(w, fourth.taking);
+    w.clock.advance(DAY);
+    // Another is asked for while it is suspended: it is over, and what was begun of it breaks off, whoever is back.
+    const begun = value(await partFor(w, "ann", fourth.taking));
+    on("eve", {});
+    on("dee", { administers: true });
+    await ask(w, hold);
+    on("eve", { administers: true });
+    await assert.rejects(read(begun.entries), /is over/);
     await release(w, hold);
-    assert.deepEqual(await standsOf(w, hold), ["over", "stopped", "over", "over"]);
+    assert.deepEqual(await standsOf(w, hold), ["over", "over", "stopped", "over", "over"]);
     assert.equal(await w.refused("ann", askForLockedCopies, { hold, reason }), "hold_released");
     w.clock.advance(DAY);
     assert.equal(await answered(partFor(w, "ann", fourth.taking)), "taking_over");
