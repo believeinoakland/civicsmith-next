@@ -1,0 +1,6 @@
+packages/slice/success-records packages/slice/action-keeping packages/slice/case-signing packages/slice/escalation
+packages/slice/counsel-packets packages/slice/plans packages/slice/plan-replies packages/slice/filing-templates
+packages/slice/filings
+packages/edge/words packages/app/plane
+packages/ui/ai packages/ui/document packages/ui/entry packages/ui/find packages/ui/home packages/ui/intake packages/ui/matter packages/ui/projects packages/ui/published packages/ui/question packages/ui/settings packages/ui/subjects
+packages/ui/case packages/ui/action packages/ui/interface packages/dist/installer

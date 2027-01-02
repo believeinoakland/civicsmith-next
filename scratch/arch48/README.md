@@ -1,0 +1,3 @@
+# Arch #48's papers (2 January 2027)
+Reports by reading, each named after its item: r1418, r1426, r1428 (P1's drafts), r1430 (P2), r1434 (S). r-search and r-search-read: the search of 1426. r-flow2, flow-fold.json: the AI flow by item 1433 and its folds for the landing. flow-questions/: four questions for Bob that come later (the rules before a trial counts; the trial on fresh questions; his own team before the bar; counting calls); the fifth is raised as qg6rrpb37. rest.txt, groups.txt, groups.py, due.mjs: P1's list as Arch's machine ran it.
+Draft folds stand on branches of their own: claude/arch48-p1-drafts, -p2-drafts, -s-drafts, -ai-drafts.
