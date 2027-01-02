@@ -10,3 +10,5 @@ Rulings 1423 and 1425; what it means for a member stands in the pull request's d
 
 - `slice/contradiction-acts` * -> none: `recommendRespects` and `CandidateCode` say what the code does since part 6; a page shows a sentence of `edge/words`.
 - `slice/content` * -> none: the comments of its other items say what part 7 does.
+- `kernel/authority` `ProjectDiscoverable`, `projectMarks` -> none: their comments say that an administrator outside a discoverable project sees its work, and no longer that they see it in full.
+- `slice/case-drafts` `DraftingUnknown` -> none: its comment is set in lines anew.
