@@ -245,6 +245,7 @@ import {
   type PackageDeclaration,
   registerHoldCheck,
   registerLocks,
+  registerRemovalSaid,
   writesSoFar,
 } from "@civicsmith/kernel-store";
 import { leftWordsTakers, registerRoute, registerRunQuestions, wordsForgetters } from "@civicsmith/kernel-work";
@@ -950,6 +951,7 @@ import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
 import { Strangers } from "./strangers.ts";
+import { removalSaid } from "./telling.ts";
 import { textMarkReader } from "./text-mark.ts";
 import { toolsGiven } from "./tools.ts";
 import { watchedByAny } from "./watched.ts";
@@ -3010,6 +3012,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerHoldCheck(bound.store, holdCheck(litigation)));
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   kept(registerLocks(bound.store, lockJudge(litigation)));
+  registerRemovalSaid(bound.store, removalSaid);
   kept(registerLeftWordsTakers(litigation, () => leftWordsTakers(bound.work)));
   kept(registerRemovedUnderHold(litigation, "kernel/store", removedFrom(storeOf(LITIGATION_HOLDS_PACKAGE))));
   // The store expunges no published file, so of those their package tells.

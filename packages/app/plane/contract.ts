@@ -252,6 +252,10 @@ export const PATHS: Paths = PATHSImpl;
  *  member's own password, where the act asks for it (`kernel/ops`' `asksPassword`); or an object, whose acts' needs are
  *  asked. The body is this as JSON.
  *
+ *  `tellsSource` is what the member answered of an act that removes something for good: whether that tells who a source is.
+ *  It is for `kernel/store` alone, should a locked copy stay (`registerRemovalSaid`). Whatever isn't "no", and none, is as
+ *  "yes"; and no answer, refusal or wait tells that it was missing, or that a copy stayed.
+ *
  *  A file's bytes are no JSON. An op that takes some is asked with a body of the type `application/x-civicsmith-ask`: this
  *  as one line of JSON, a line feed, and then the bytes, which are put among the arguments where `bytesAt` says, each
  *  step a field's name (`["bytes"]` for a part of an upload, `["material", "file"]` for what a stranger hands in). */
@@ -263,6 +267,7 @@ export type Asked =
       readonly args: JsonValue;
       readonly dryRun?: boolean;
       readonly password?: string;
+      readonly tellsSource?: "yes" | "no" | "unknown";
       readonly bytesAt?: readonly string[];
     }
   | { readonly target: Target };

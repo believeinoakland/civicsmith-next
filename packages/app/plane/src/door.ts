@@ -45,6 +45,7 @@ import type { FileAskedOf, PlaneCode, Release, Told } from "../contract.ts";
 import type { Instance } from "./compose.ts";
 import { openLawyersFile, openMyLawyersFile } from "./lawyers-file.ts";
 import { FILE_KINDS, PATHS } from "./paths.ts";
+import { withAnswer } from "./telling.ts";
 
 /** The headers the entry puts what only the platform knows under, having taken away any the request brought. */
 export const FROM = { source: "civicsmith-source", country: "civicsmith-country" } as const;
@@ -401,7 +402,7 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
   const from = (name: string) => headers.get(name) ?? undefined;
   const { credential } = presented(headers);
   const takesMark = TAKES_MARK.has(asked.op) && isObject(asked.args);
-  const said = await instance.answers({
+  const call = {
     op: asked.op,
     args: takesMark ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
     dryRun: asked.dryRun,
@@ -412,7 +413,8 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
     country: from(FROM.country),
     browser: from("user-agent"),
     browserHints: Object.fromEntries(HINTS.flatMap((name) => (headers.has(name) ? [[name, headers.get(name)]] : []))),
-  });
+  };
+  const said = await withAnswer(asked.tellsSource, () => instance.answers(call));
   if (!said.ok) return turnedAway(instance, said, headers);
   if (asked.dryRun === true) return told(said);
   if (asked.op === SIGN_OUT) return told(said, 200, CLEARED);
