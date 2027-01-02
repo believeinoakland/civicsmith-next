@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { keysIn, type View } from "@civicsmith/ui-shell";
 import { madeShown } from "../src/conversation.ts";
-import type { Held, Shown } from "../src/keeper.ts";
+import { HELD_NOTHING, type Held, type Shown } from "../src/keeper.ts";
 import { panel } from "../src/panel.ts";
 import { QUESTION, SERVED, viewOf, yes } from "./drawn.ts";
 import { AT, answered, asked, run } from "./given.ts";
@@ -22,7 +22,7 @@ test("of work whose question only the device may have nothing is said while that
   const ended = run(QUESTION, ENDED);
   const items = [{ ...ended, own: { ...ended.own, asked: null } }];
   const readings = { ...SERVED, runs: yes({ given: { items, next: null }, each: [] }) };
-  const waiting: Held = { kept: null, readAt: null, isUnreadable: false, followed: {} };
+  const waiting: Held = HELD_NOTHING;
   const unreadable: Held = { ...waiting, isUnreadable: true };
   const read: Held = { ...waiting, kept: [], readAt: Date.parse(AT) };
   const says = saysOf(
@@ -58,7 +58,7 @@ test("the log of searches is offered only where there were looks, and where it s
       searches: [],
     };
     const followed = { "RUN-1": { shown, asked: asked(QUESTION).asked, progress: yes(progress), notKept: "shared" } };
-    const held = { kept: [], readAt: Date.parse(AT), isUnreadable: false, followed };
+    const held = { ...HELD_NOTHING, kept: [], readAt: Date.parse(AT), isUnreadable: false, followed };
     return says(viewOf(panel, QUESTION, { ...SERVED, log: yes({ items: [], next: null }) }, { held, log }));
   };
   assert.deepEqual(at(3, null), ["assistant.where-looked"]);

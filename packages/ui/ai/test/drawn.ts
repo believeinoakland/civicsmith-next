@@ -3,6 +3,7 @@ import type { RunShown } from "@civicsmith/slice-assistant";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type { RunEnd } from "@civicsmith/slice-run-states";
 import { keysIn, type Reading, type Screen, type ScreenView, type View } from "@civicsmith/ui-shell";
+import { HELD_NOTHING } from "../src/keeper.ts";
 import { panel } from "../src/panel.ts";
 import { AT, catalog, quoted, run, servedAi } from "./given.ts";
 
@@ -48,5 +49,5 @@ export function keysOf(of: AskedFor | null, end: RunEnd, result: object | null =
   };
   const shown: RunShown = run(QUESTION, state);
   const followed = { "RUN-1": { shown, asked: of, progress: yes(progress), notKept: "shared" } };
-  return keysIn(viewOf(panel, QUESTION, SERVED, { held: { kept: [], followed } }));
+  return keysIn(viewOf(panel, QUESTION, SERVED, { held: { ...HELD_NOTHING, kept: [], followed } }));
 }

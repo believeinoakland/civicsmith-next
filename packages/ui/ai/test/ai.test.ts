@@ -894,6 +894,7 @@ const beside = (memory: object, readings: object = {}) =>
 const followed = (state: object, progress: object = {}) => ({
   held: {
     kept: [],
+    picks: {},
     followed: {
       "RUN-1": {
         shown: run(QUESTION, state),
@@ -1011,9 +1012,9 @@ const keptOf = (state: object, over: object = {}) => ({
 test("a kept answer of a standing question's reading is no work that goes on, and the newest stands first", () => {
   const reading = { state: "between_readings", since: AT };
   const kept = [keptOf(reading), keptOf(reading, { mark: "m2", at: Date.parse(AT) + 1 })];
-  const elsewhere = drawn(panel, { subject: "INQ-9", memory: { held: { kept, followed: {} } } });
+  const elsewhere = drawn(panel, { subject: "INQ-9", memory: { held: { kept, picks: {}, followed: {} } } });
   assert.deepEqual([elsewhere.acts, elsewhere.says("screen.assistant.elsewhere")], [[], false]);
-  const held = { kept, followed: {} } as unknown as Parameters<typeof turnsOf>[0];
+  const held = { kept, picks: {}, followed: {} } as unknown as Parameters<typeof turnsOf>[0];
   assert.deepEqual(
     turnsOf(held, []).map(({ mark }) => mark),
     ["m2", "m1"],
@@ -1025,7 +1026,7 @@ test("an answer is said to be gone only once both the program and this device we
   const { held } = followed(ENDED);
   const ended = held.followed["RUN-1"];
   const says = (kept: readonly object[] | null, progress: object) =>
-    beside({ held: { kept, followed: { "RUN-1": { ...ended, notKept: null, progress } } } }).says;
+    beside({ held: { kept, picks: {}, followed: { "RUN-1": { ...ended, notKept: null, progress } } } }).says;
   const gone = "screen.assistant.answer-gone";
   assert.ok(says([], ended.progress)(gone));
   for (const [kept, progress, key] of [
@@ -1054,7 +1055,7 @@ test("that work gave no answer is said only where its record shows so, and what 
 test("work of which this device was last read before it ended isn't said to be gone from it", () => {
   const over = run(QUESTION, ENDED);
   const runs = yes({ given: { items: [{ ...over, own: { ...over.own, asked: null } }], next: null }, each: [] });
-  const at = (readAt: number) => beside({ held: { kept: [], readAt, followed: {} } }, { runs }).says;
+  const at = (readAt: number) => beside({ held: { kept: [], readAt, picks: {}, followed: {} } }, { runs }).says;
   assert.ok(at(Date.parse(AT) - 1)("screen.assistant.answer-device-unread"));
   assert.ok(at(Date.parse(AT))("screen.assistant.answer-gone"));
 });
@@ -1074,7 +1075,7 @@ test("the interview gives back all that was asked and answered, a question whose
     turn(2, [said("They closed it.")], { to: "what_happened", words: null }),
     turn(3, [said("They closed it."), said("In May.")], { to: "what_happened", words: "Who?" }),
   ];
-  const held = { kept, readAt: 0, followed: {} } as unknown as Parameters<typeof turnsOf>[0];
+  const held = { kept, readAt: 0, picks: {}, followed: {} } as unknown as Parameters<typeof turnsOf>[0];
   const turns = turnsOf(held, []);
   const { before } = saidBefore(turns, over);
   assert.deepEqual(
@@ -1109,6 +1110,7 @@ test("the interview gives back all that was asked and answered, a question whose
   const partly = {
     kept: [...kept.slice(0, 2), turn(4, [{ ...said("In May."), run: "RUN-3" }], null)],
     readAt: Date.parse(AT),
+    picks: {},
     followed: { "RUN-3": { shown: R3.shown, asked: R3.asked, progress, notKept: null } },
   };
   assert.deepEqual(
@@ -1159,7 +1161,7 @@ test("what is given back of a conversation stays within its room, and what is le
     return { ...kept, shown: { ...kept.shown, run: id, opened } };
   };
   const kept = [one("RUN-1", "2026-10-01T00:00:00.000Z"), one("RUN-2", AT)];
-  const turns = turnsOf({ kept, followed: {} } as unknown as Parameters<typeof turnsOf>[0], []);
+  const turns = turnsOf({ kept, picks: {}, followed: {} } as unknown as Parameters<typeof turnsOf>[0], []);
   const over = { kind: "question", item: QUESTION } as const;
   const all = saidBefore(turns, over);
   assert.deepEqual([all.before.length, all.cut], [4, 0]);

@@ -6,7 +6,7 @@ import type { RunId } from "@civicsmith/kernel-ops";
 import type { AnswerSentence, RunResult } from "@civicsmith/slice-answer-check";
 import type { OverAsked } from "../src/beside.ts";
 import { saidBefore, turnsOf } from "../src/conversation.ts";
-import type { Kept, Shown } from "../src/keeper.ts";
+import { HELD_NOTHING, type Kept, type Shown } from "../src/keeper.ts";
 import { AT, run } from "./given.ts";
 
 const ENDED = { state: "ended", at: AT, end: { why: "finished" } } as const;
@@ -33,6 +33,7 @@ const kept = (nth: number, words: string, sentences: readonly AnswerSentence[]):
   };
 };
 const HELD = {
+  ...HELD_NOTHING,
   kept: [
     kept(1, COST, [quote("INFO-1", "Bly gets $189,500.")]),
     // Two sentences rest on the same words, and count once.

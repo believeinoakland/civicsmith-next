@@ -3,6 +3,7 @@
 
 import type { AssistantAsked } from "@civicsmith/slice-assistant";
 import { type Arguments, look, type Reading, type ScreenDesk } from "@civicsmith/ui-shell";
+import type { MemberPick } from "./adjusted.ts";
 import { type Answer, OPS } from "./ops.ts";
 
 export type Progress = Answer<"runProgress">;
@@ -24,6 +25,8 @@ export type Kept = {
   readonly came: Pick<Progress, "understood" | "result" | "searches" | "news">;
   /** When it was taken over. */
   readonly at: number;
+  /** What its member changed of it, in the order in which they did. They stand with the answer, and go when it goes. */
+  readonly picks?: readonly MemberPick[];
 };
 
 /** A piece of work that is followed: as it was last read; what was asked of it, which stays known here once the program
@@ -44,8 +47,15 @@ export type Held = {
   readonly readAt: number | null;
   readonly isUnreadable: boolean;
   readonly followed: Readonly<Record<string, Followed>>;
+  /** What their member changed of answers that the device didn't keep, by the answers' marks, until it keeps them after all. */
+  readonly picks: Readonly<Record<string, readonly MemberPick[]>>;
+  /** The mark of the answer whose last change couldn't be kept, until the next one. */
+  readonly notPicked: string | null;
 };
-export const HELD_NOTHING: Held = { kept: null, readAt: null, isUnreadable: false, followed: {} };
+export const HELD_NOTHING: Held = {
+  ...{ kept: null, readAt: null, isUnreadable: false },
+  ...{ followed: {}, picks: {}, notPicked: null },
+};
 
 /** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out, as the
  *  program counts them (`RunQuoted.leavesOut` of `slice/assistant`); and the piece of work that waits for them to accept
@@ -105,6 +115,7 @@ export function filledIn(stood: Kept | null, one: Kept): Kept {
       searches: had.searches.length > 0 ? had.searches : has.searches,
       news: had.news ?? has.news,
     },
+    ...(stood.picks === undefined && one.picks !== undefined ? { picks: one.picks } : {}),
   };
   return JSON.stringify(filled) === JSON.stringify(stood) ? stood : filled;
 }
@@ -156,6 +167,32 @@ export class Keeper {
   putAway(): void {
     this.#quoting = null;
     this.#desk.remember({ quote: null });
+  }
+
+  /** Changes what the member picked of an answer, where the device keeps it and else here, for as long as this page stands. Of two
+   *  tabs each changes what stands then. What an estimate would send along was told before, so it is put away. */
+  // canon:3sjajj — What was decided for a member in an AI's work is changed where it stands in the data, by pressing it
+  async pick(mark: string, change: (picks: readonly MemberPick[]) => readonly MemberPick[]): Promise<void> {
+    if (this.#quoting !== null && this.#quoting.run === null) this.putAway();
+    const { kept, followed, picks } = this.#held;
+    const isOnlyHere = Object.values(followed).some(
+      ({ progress, notKept }) => notKept !== null && progress.is === "read" && progress.value.mark === mark,
+    );
+    if (isOnlyHere && kept?.some((one) => one.mark === mark) !== true)
+      return this.#hold({ picks: { ...picks, [mark]: change(picks[mark] ?? []) }, notPicked: null });
+    const isPicked = await this.#pickOnDevice(mark, change);
+    this.#hold({ notPicked: isPicked ? null : mark });
+    await this.#readKept();
+  }
+  /** Answers whether the device keeps the answer, with what was changed. */
+  async #pickOnDevice(mark: string, change: (picks: readonly MemberPick[]) => readonly MemberPick[]): Promise<boolean> {
+    let isThere = false;
+    const stands = await this.#desk.kept?.keep(mark, (stood) => {
+      const one = stood as Kept | null;
+      isThere = one?.form === 1;
+      return one?.form === 1 ? { ...one, picks: change(one.picks ?? []) } : stood;
+    });
+    return stands != null && isThere;
   }
 
   /** Follows a piece of work the reader has just begun. */
@@ -308,8 +345,16 @@ export class Keeper {
       came: { understood, result, searches, news },
       at: this.#desk.now(),
     };
-    const stands = await this.#desk.kept.keep(mark, (stood) => filledIn(stood as Kept | null, one));
+    let taken: Kept["picks"];
+    const stands = await this.#desk.kept.keep(mark, (stood) => {
+      taken = this.#held.picks[mark];
+      return filledIn(stood as Kept | null, taken === undefined ? one : { ...one, picks: taken });
+    });
     if (stands === null) return this.#change(run, { notKept: "failed" });
+    // One more may have been made while the device wrote.
+    const { [mark]: picks, ...others } = this.#held.picks;
+    if (picks !== undefined && picks !== taken) await this.#pickOnDevice(mark, () => picks);
+    this.#hold({ picks: others });
     this.#change(run, { notKept: null });
     if (!(await this.#readKept()) || this.#held.kept?.some((each) => each.mark === mark) !== true) return;
     const told = await this.#desk.tell(OPS.answerTaken, { run, mark });

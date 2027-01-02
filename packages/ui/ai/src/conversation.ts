@@ -39,6 +39,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import type { MemberPick } from "./adjusted.ts";
 import { documentCalled, isOver, itemOf, kindOf, type Names, named, type OverAsked } from "./beside.ts";
 import {
   type Asked,
@@ -52,6 +53,7 @@ import {
   type Progress,
   type Shown,
 } from "./keeper.ts";
+import { leftAs } from "./left-as.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
 import { asRead, namedAlone, papersShown, saidWithNext, searchedShown } from "./searched.ts";
@@ -89,6 +91,9 @@ export type Turn = {
   /** Until when this device keeps it, in milliseconds; or why it doesn't. */
   readonly kept: number | null;
   readonly notKept: Followed["notKept"];
+  /** What the reader changed of its answer, and whether their last change couldn't be kept. */
+  readonly picks: readonly MemberPick[];
+  readonly isNotPicked: boolean;
 };
 
 type DeviceRead = "read" | "waiting" | "unreadable";
@@ -96,7 +101,7 @@ type DeviceRead = "read" | "waiting" | "unreadable";
 const DAY = 86_400_000;
 /** An answer the device keeps is whole, though the work it is of may go on, as one that reads for a standing question
  *  does: how that stands is told by the work itself, where it is followed. */
-const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
+const ofKept = ({ mark, shown, asked, came, at, picks = [] }: Kept): Turn => ({
   key: keyOf(shown.run, mark, came.news),
   shown,
   asked,
@@ -109,6 +114,8 @@ const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
   device: "read",
   kept: at + KEPT_DAYS * DAY,
   notKept: null,
+  picks,
+  isNotPicked: false,
 });
 /** What names a turn, the same before its answer is kept and after, so that what is open in it stays open: its run, with
  *  the mark only where one run gives several answers. */
@@ -131,6 +138,8 @@ function ofFollowed({ shown, asked, progress, notKept }: Followed, device: Devic
     device,
     kept: null,
     notKept,
+    picks: [],
+    isNotPicked: false,
   };
 }
 export const ofListed = (shown: Shown, device: DeviceRead): Turn =>
@@ -143,7 +152,10 @@ const answeredAt = ({ kept, mark }: Turn): number =>
 
 /** All of the reader's turns, the newest first: those their device keeps, those under way, and those of whose words
  *  neither this device nor the team's copy has any more. */
-export function turnsOf({ kept, readAt, isUnreadable, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
+export function turnsOf(
+  { kept, readAt, isUnreadable, followed, picks, notPicked }: Held,
+  listed: readonly Shown[],
+): readonly Turn[] {
   const mine = kept ?? [];
   const device = kept !== null && readAt !== null ? "read" : isUnreadable ? "unreadable" : "waiting";
   const isKept = (run: string): boolean => mine.some(({ shown }) => shown.run === run);
@@ -176,7 +188,13 @@ export function turnsOf({ kept, readAt, isUnreadable, followed }: Held, listed: 
     const [first, second] = [answeredAt(one), answeredAt(other)];
     return opened !== 0 ? opened : first === second ? 0 : first > second ? -1 : 1;
   });
-  return all.map((turn) => ({ ...turn, isAgain: isAskedAgain(turn.asked, all) }));
+  return all.map((turn) => ({
+    ...turn,
+    isAgain: isAskedAgain(turn.asked, all),
+    // Where the device keeps the answer, they stand with it there.
+    picks: turn.kept === null && turn.mark !== null ? (picks[turn.mark] ?? []) : turn.picks,
+    isNotPicked: turn.mark !== null && turn.mark === notPicked,
+  }));
 }
 const isOverWith = ({ state: stands }: State): boolean => stands === "ended";
 /** Whether a piece of work is still to come to its end. */
@@ -215,11 +233,14 @@ export const MOST = { before: 200_000, words: 20_000, quotes: 20 } as const sati
   "before" | "words" | "quotes"
 >;
 
-/** What the assistant said in a turn, as plain words, blank where it said nothing. */
-function wordsOf(result: Result | null): string {
+/** What the assistant said in a turn, as plain words, blank where it said nothing: an answer as its reader left it, and where no
+ *  sentence of the papers stands as one, that. */
+function wordsOf(result: Result | null, picks: readonly MemberPick[]): string {
   switch (result?.is) {
     case "answer": {
-      const { sentences: all, searched, asksBack } = asRead(result);
+      const { sentences: all, searched, asksBack } = asRead(leftAs(result, picks));
+      if (searched !== undefined && all.length === 0)
+        return [say("screen.assistant.said-none"), asksBack ?? ""].filter(Boolean).join(" ");
       return [...saidWithNext(all, searched ?? { notes: [] }), asksBack ?? ""].filter(Boolean).join(" ");
     }
     case "note":
@@ -235,9 +256,9 @@ function wordsOf(result: Result | null): string {
 }
 /** The papers' words that an answer rests on, each once: by them the program finds again what the next question may lean on. Where
  *  several papers have a sentence, the first of each sentence comes before the others, in the order shown, since only so many go along. */
-function quotesOf(result: Result | null): NonNullable<SaidBefore["quotes"]> {
+function quotesOf(result: Result | null, picks: readonly MemberPick[]): NonNullable<SaidBefore["quotes"]> {
   if (result?.is !== "answer") return [];
-  const quoted = asRead(result).sentences.map(({ rests }) =>
+  const quoted = asRead(leftAs(result, picks)).sentences.map(({ rests }) =>
     rests.flatMap((one) => (one.on === "words" ? [{ document: String(one.document), quote: one.quote }] : [])),
   );
   const all = [...quoted.flatMap((one) => one.slice(0, 1)), ...quoted.flatMap((one) => one.slice(1))];
@@ -276,7 +297,8 @@ export function interviewed(turns: readonly Turn[]): readonly Turn[] {
 
 /** What was said over the same thing, the oldest first, and how many of the oldest turns are left out since no more than
  *  so much may be given back, each thing said being one. `room` is how much may be. The quotes of an answer go along
- *  with the newest turn alone: where that one has none, or nothing of it is left here, no earlier one passes for it. */
+ *  with the newest turn alone: where that one has none, or nothing of it is left here, no earlier one passes for it. Of one that
+ *  asked the papers they go along though there are none, which says that no sentence of theirs stands as its answer. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export function saidBefore(
   turns: readonly Turn[],
@@ -285,13 +307,15 @@ export function saidBefore(
 ): { readonly before: readonly SaidBefore[]; readonly cut: number } {
   const all = turns
     .filter(({ shown }) => isOver(shown.over, over))
-    .map(({ shown: { run }, asked, isAgain, came }, nth): readonly SaidBefore[] => {
-      const quotes = nth === 0 ? quotesOf(came?.result ?? null) : [];
+    .map(({ shown: { run }, asked, isAgain, came, picks }, nth): readonly SaidBefore[] => {
+      const result = came?.result ?? null;
+      const quotes = nth === 0 ? quotesOf(result, picks) : [];
+      const isOfPapers = nth === 0 && result?.is === "answer" && result.searched !== undefined;
       return [
         { by: "member" as const, words: isAgain ? "" : wordsAsked(asked), run },
         {
-          ...{ by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
-          ...(quotes.length === 0 ? {} : { quotes }),
+          ...{ by: "assistant" as const, words: wordsOf(result, picks), run },
+          ...(quotes.length === 0 && !isOfPapers ? {} : { quotes }),
         },
       ].filter(({ words }) => words !== "");
     })
@@ -950,10 +974,11 @@ const CAUSES = [
   "other",
 ] as const satisfies readonly (WrongBecause & CodeIn<"assistant">)[];
 
-/** Saying whether an answer was right. It stays folded: nobody is asked to. */
+/** Saying whether an answer was right. It stays folded: nobody is asked to. An answer of the papers' own sentences has none: what its
+ *  reader changes of it is changed in it. */
 // canon:vm8xj2 — Once the assistant answers what a charge or a rule means, its accuracy is measured over time and each wrong answer traced to its cause
-function judging({ mark, shown: { run } }: Turn, { is }: Result): View | null {
-  if (mark === null || is !== "answer") return null;
+function judging({ mark, shown: { run } }: Turn, result: Result): View | null {
+  if (mark === null || result.is !== "answer" || result.searched !== undefined) return null;
   const name = `because-${mark}`;
   return fold(
     `judge-${mark}`,

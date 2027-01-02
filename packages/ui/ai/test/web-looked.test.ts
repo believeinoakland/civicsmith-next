@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { keysIn } from "@civicsmith/ui-shell";
+import { HELD_NOTHING } from "../src/keeper.ts";
 import { panel } from "../src/panel.ts";
 import { QUESTION, SERVED, viewOf, yes } from "./drawn.ts";
 import { AT, answered, asked, run } from "./given.ts";
@@ -15,7 +16,7 @@ test("work that searched the open web alone has a way to the log of searches, an
     const counts = { looks: 0, pages: 2, proposals: 0 };
     const progress = { state, ...counts, understood: null, result: answered(), news: null, mark: "m1", searches: [] };
     const followed = { "RUN-1": { shown, asked: asked(QUESTION).asked, progress: yes(progress), notKept: "shared" } };
-    const held = { kept: [], readAt: Date.parse(AT), isUnreadable: false, followed };
+    const held = { ...HELD_NOTHING, kept: [], readAt: Date.parse(AT), isUnreadable: false, followed };
     const keys: readonly string[] = keysIn(viewOf(panel, QUESTION, SERVED, { held, log: null }));
     return keys.includes("screen.assistant.where-looked");
   };
